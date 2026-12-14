@@ -7,7 +7,7 @@ packages:
   - OfficeIMO.Email
 cmdlets:
   - Open-OfficeEmail
-  - New-OfficeEmailReaderOptions
+  - New-OfficeEmailLoadOptions
 limits: "Signed or encrypted messages can be saved unchanged in their source format; editing them or converting them to another format is blocked by default."
 search_terms:
   - email limits
@@ -50,7 +50,7 @@ if (!result.HasErrors) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxInputBytes 64MB
+$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 64MB
 $result = Open-OfficeEmail -Path .\message.msg -Options $options -AsResult
 $result.Diagnostics | Format-Table Severity, Code, Message
 ```

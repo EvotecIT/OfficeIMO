@@ -45,18 +45,18 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
     /// <summary>Maximum decoded data URI image bytes.</summary>
     [Parameter, ValidateRange(1, long.MaxValue)]
     public long? MaximumDataUriImageBytes { get; set; }
-    /// <summary>Native Markdown dialect profile; mutually exclusive with ReaderOptions.</summary>
+    /// <summary>Native Markdown dialect profile; mutually exclusive with LoadOptions.</summary>
     [Parameter]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
     /// <summary>Native parser, normalization and input-limit policy, captured independently.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ReaderOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either ReaderOptions or Profile.");
+        if (LoadOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either LoadOptions or Profile.");
         var options = new MarkdownPowerPointExportOptions();
-        if (ReaderOptions != null) options.ReaderOptions = ReaderOptions.Clone();
+        if (LoadOptions != null) options.ReaderOptions = LoadOptions.Clone();
         else if (Profile.HasValue) options.ReaderOptions = MarkdownLoadOptions.CreateProfile(Profile.Value);
         if (SlideBreak.HasValue) options.SlideBreak = SlideBreak.Value;
         if (TitleHeadingLevel.HasValue) options.TitleHeadingLevel = TitleHeadingLevel.Value;

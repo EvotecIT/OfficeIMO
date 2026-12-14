@@ -2,23 +2,21 @@ using System.Collections;
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO.Pdf;
-using OfficeIMO.Pdf.Ocr;
 using PSWriteOffice.Foundation;
-using PSWriteOffice.Models.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Creates a detached native PDF read policy and optional OCR-review settings.</summary>
+/// <summary>Creates settings for opening and reading PDF files.</summary>
 /// <example><summary>Read selected pages with bounded untrusted-input parsing.</summary>
-/// <code>$options = New-OfficePdfReadOptions -LoadOptions ([OfficeIMO.Pdf.PdfLoadOptions]::UntrustedDefaults) -Profile Fast -Page '2-4'
+/// <code>$options = New-OfficePdfLoadOptions -LoadOptions ([OfficeIMO.Pdf.PdfLoadOptions]::UntrustedDefaults) -Profile Fast -Page '2-4'
 /// Read-OfficeDocument -Path ./Report.pdf -Options $options -As Text</code></example>
 /// <example><summary>Limit rasterization before an explicitly requested OCR review.</summary>
-/// <code>$ocr = New-OfficeOcrOptions -NoLanguageDownload
-/// $options = New-OfficePdfReadOptions -OcrMergeOptions @{ MaxPixelsPerPage = 2000000; Dpi = 96 }
+/// <code>$ocr = New-OfficeOcrOptions -NoLanguageDownload -RecognitionOptions @{ MaxPixelsPerPage = 2000000; Dpi = 96 }
+/// $options = New-OfficePdfLoadOptions -Page '1-5'
 /// Read-OfficeDocument -Path ./Scan.pdf -Options $options -As Ocr -OcrOptions $ocr</code></example>
-[Cmdlet(VerbsCommon.New, "OfficePdfReadOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(PdfReadOptions))]
-public sealed class NewOfficePdfReadOptionsCommand : OfficeCmdlet {
+[Cmdlet(VerbsCommon.New, "OfficePdfLoadOptions", DefaultParameterSetName = "Default")]
+[OutputType(typeof(PdfLoadOptions))]
+public sealed class NewOfficePdfLoadOptionsCommand : OfficeCmdlet {
     /// <summary>Semantic reconstruction profile; omission preserves the base policy.</summary>
     [Parameter(ParameterSetName = "Default")]
     public PdfReadProfile? Profile { get; set; }
@@ -37,16 +35,12 @@ public sealed class NewOfficePdfReadOptionsCommand : OfficeCmdlet {
     /// <summary>Complete base policy, including strict parsing and resource ceilings.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(PdfLoadOptions)), ValidateNotNull]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>Native OCR-review settings, used by Read-OfficeDocument -As Ocr.</summary>
-    [Parameter, OfficeOptionsTransformation(typeof(PdfOcrMergeOptions)), ValidateNotNull]
-    public PdfOcrMergeOptions? OcrMergeOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (Profile.HasValue && !System.Enum.IsDefined(typeof(PdfReadProfile), Profile.Value))
             throw new PSArgumentException("Unsupported PDF read profile.");
-        var ocr = OcrMergeOptions?.Clone();
-        var policy = (LoadOptions ?? ocr?.ReadOptions ?? new PdfLoadOptions()).Clone();
+        var policy = (LoadOptions ?? new PdfLoadOptions()).Clone();
         var overrides = new Hashtable();
         if (Profile.HasValue) overrides[nameof(PdfLoadOptions.Profile)] = Profile.Value;
         if (Page != null) overrides[nameof(PdfLoadOptions.PageSelection)] = Page.Selection;
@@ -57,8 +51,6 @@ public sealed class NewOfficePdfReadOptionsCommand : OfficeCmdlet {
             overrides[nameof(PdfLoadOptions.PermissionPolicy)] = ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce;
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         new OfficeOptionsTransformationAttribute(typeof(PdfLoadOptions)).ApplyTo(engine, policy, overrides);
-        policy = policy.Clone();
-        if (ocr != null) ocr.ReadOptions = policy.Clone();
-        WriteObject(new PdfReadOptions { LoadOptions = policy, OcrMergeOptions = ocr });
+        WriteObject(policy.Clone());
     }
 }

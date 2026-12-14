@@ -91,7 +91,7 @@ Describe 'Save-Office commands' {
         New-OfficeMarkdown | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'ok.md') -ReportVariable report
         $report | Should -Not -BeNullOrEmpty
         $large = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'More than one byte' -PassThru
-        $large | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'large.md') -WriteOptions @{ MaxOutputBytes = 1 } -ReportVariable report -ErrorAction SilentlyContinue -ErrorVariable failed
+        $large | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'large.md') -SaveOptions @{ MaxOutputBytes = 1 } -ReportVariable report -ErrorAction SilentlyContinue -ErrorVariable failed
         $failed | Should -Not -BeNullOrEmpty
         $report | Should -BeNullOrEmpty
     }
@@ -147,8 +147,8 @@ Describe 'New-Office and Open-Office content blocks' {
     BeforeAll {
         $edits = @{
             Excel    = @{ Extension = '.xlsx'; Parameter = 'SaveOptions'; Create = { param($Path) New-OfficeExcel $Path { Add-OfficeExcelSheet -Name 'Data' } } }
-            Markdown = @{ Extension = '.md'; Parameter = 'WriteOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value '# Title' } }
-            Yaml     = @{ Extension = '.yaml'; Parameter = 'WriteOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value 'a: 1' } }
+            Markdown = @{ Extension = '.md'; Parameter = 'SaveOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value '# Title' } }
+            Yaml     = @{ Extension = '.yaml'; Parameter = 'SaveOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value 'a: 1' } }
         }
     }
 

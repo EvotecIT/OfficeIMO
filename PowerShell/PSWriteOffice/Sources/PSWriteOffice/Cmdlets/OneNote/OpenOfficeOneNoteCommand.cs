@@ -29,7 +29,7 @@ public sealed class OpenOfficeOneNoteCommand : PSCmdlet
 
     /// <summary>Bounded section and revision-store read options.</summary>
     [Parameter]
-    public object[]? Options { get; set; }
+    public object[]? LoadOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -39,7 +39,7 @@ public sealed class OpenOfficeOneNoteCommand : PSCmdlet
         var path = inputPath;
         var settings = new OfficeWorkflowRouteOptions();
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
-        foreach (var input in Options ?? Array.Empty<object>()) {
+        foreach (var input in LoadOptions ?? Array.Empty<object>()) {
             var slots = new[] {
                 ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteLoad))!),
                 ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteNotebookLoad))!)

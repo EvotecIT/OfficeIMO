@@ -42,7 +42,7 @@ public sealed class GetOfficeMarkdownHeadingCommand : PSCmdlet {
     public string Text { get; set; } = string.Empty;
     /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
     [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? Options { get; set; }
+    public object[]? LoadOptions { get; set; }
 
     /// <summary>Minimum heading level to return.</summary>
     [Parameter]
@@ -72,7 +72,7 @@ public sealed class GetOfficeMarkdownHeadingCommand : PSCmdlet {
             throw new PSArgumentException("-MinLevel cannot be greater than -MaxLevel.");
         }
 
-        var document = MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, Options);
+        var document = MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, LoadOptions);
 
         var wildcardOptions = CaseSensitive
             ? WildcardOptions.None

@@ -5,10 +5,10 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.IWork;
 
 /// <summary>Creates native IWorkLoadOptions settings for document operations.</summary>
-/// <example><summary>Create default settings.</summary><code>$options = New-OfficeIWorkReadOptions</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeIWorkReadOptions", DefaultParameterSetName = "Default")]
+/// <example><summary>Create default settings.</summary><code>$options = New-OfficeIWorkLoadOptions</code></example>
+[Cmdlet(VerbsCommon.New, "OfficeIWorkLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.IWork.IWorkLoadOptions))]
-public sealed class NewOfficeIWorkReadOptionsCommand : OfficeCmdlet {
+public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {
     /// <summary>NoSourceRecords override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public SwitchParameter NoSourceRecords { get; set; }
     /// <summary>MaximumPackageBytes override; omission preserves the native default.</summary>

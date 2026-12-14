@@ -5,10 +5,10 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.AsciiDoc;
 
 /// <summary>Creates native AsciiDocLoadOptions settings for document operations.</summary>
-/// <example><summary>Create default settings.</summary><code>$options = New-OfficeAsciiDocReadOptions</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeAsciiDocReadOptions", DefaultParameterSetName = "Default")]
+/// <example><summary>Create default settings.</summary><code>$options = New-OfficeAsciiDocLoadOptions</code></example>
+[Cmdlet(VerbsCommon.New, "OfficeAsciiDocLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.AsciiDoc.AsciiDocLoadOptions))]
-public sealed class NewOfficeAsciiDocReadOptionsCommand : OfficeCmdlet {
+public sealed class NewOfficeAsciiDocLoadOptionsCommand : OfficeCmdlet {
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public AsciiDocDocumentProfile? Profile { get; set; }
     /// <summary>MaximumInputLength override; omission preserves the native default.</summary>

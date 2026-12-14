@@ -14,7 +14,7 @@ packages:
   - OfficeIMO.OneNote.Markdown
 cmdlets:
   - Open-OfficeOneNote
-  - New-OfficeOneNoteReadOptions
+  - New-OfficeOneNoteLoadOptions
 commands:
   - officeimo reader read
 limits: Encrypted (password-protected) sections are detected and reported but not decrypted.
@@ -135,7 +135,7 @@ Console.WriteLine($"{section.Pages.Count} pages");
 ### PowerShell
 
 ```powershell
-$options = New-OfficeOneNoteReadOptions -MaxInputBytes 67108864
+$options = New-OfficeOneNoteLoadOptions -MaxInputBytes 67108864
 Open-OfficeOneNote -Path .\Planning.one -Options $options
 ```
 

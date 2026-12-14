@@ -52,7 +52,7 @@ public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdow
     public int? MaxTableExpandedColumns { get; set; }
     /// <summary>Native Markdown writer settings to copy.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
-    public MarkdownSaveOptions? WriteOptions { get; set; }
+    public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Start with a named Markdown writer profile.</summary>
     [Parameter]
     public OfficeMarkdownWriteProfile? WriteProfile { get; set; }

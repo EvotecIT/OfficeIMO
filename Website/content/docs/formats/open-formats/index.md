@@ -75,9 +75,9 @@ search_terms:
 | --- | --- | --- |
 | Create, open and save | [`Open-OfficeIWork`](/api/powershell/open-officeiwork/) | Reads a supported Apple Pages, Numbers, or Keynote package without launching iWork. |
 | Create, open and save | [`Open-OfficeOneNote`](/api/powershell/open-officeonenote/) | Reads an offline OneNote section, notebook hierarchy, or packaged notebook. |
-| Settings for other commands | [`New-OfficeIWorkReadOptions`](/api/powershell/new-officeiworkreadoptions/) | Creates native IWorkLoadOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeIWorkLoadOptions`](/api/powershell/new-officeiworkloadoptions/) | Creates native IWorkLoadOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeOneNoteNotebookOptions`](/api/powershell/new-officeonenotenotebookoptions/) | Creates native OneNoteNotebookReaderOptions settings for document operations. |
-| Settings for other commands | [`New-OfficeOneNoteReadOptions`](/api/powershell/new-officeonenotereadoptions/) | Creates native OneNoteLoadOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeOneNoteLoadOptions`](/api/powershell/new-officeonenoteloadoptions/) | Creates native OneNoteLoadOptions settings for document operations. |
 
 ## Related
 

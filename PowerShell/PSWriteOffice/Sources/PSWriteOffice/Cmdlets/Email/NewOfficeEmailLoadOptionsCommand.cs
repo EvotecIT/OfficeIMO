@@ -7,12 +7,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Read message diagnostics without retaining attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
+///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
 /// Get-OfficeEmail -Path .\Message.msg -Options $options -AsResult</code>
 /// </example>
-[Cmdlet(VerbsCommon.New, "OfficeEmailReaderOptions", DefaultParameterSetName = "Options")]
+[Cmdlet(VerbsCommon.New, "OfficeEmailLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailLoadOptions))]
-public sealed class NewOfficeEmailReaderOptionsCommand : PSCmdlet {
+public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
     /// <summary>Maximum artifact size accepted by the reader.</summary>
     [Parameter(ParameterSetName = "Options")] [ValidateRange(1, long.MaxValue)] public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
     /// <summary>Maximum bytes allowed in one MIME header section.</summary>

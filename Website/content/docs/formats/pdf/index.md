@@ -134,7 +134,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) | Creates native PDF layout-overlay layers, colors and resource limits. |
 | Settings for other commands | [`New-OfficePdfMergeOptions`](/api/powershell/new-officepdfmergeoptions/) | Creates native PDF annotation-flattening and page-normalization settings. |
 | Settings for other commands | [`New-OfficePdfPowerPointOptions`](/api/powershell/new-officepdfpowerpointoptions/) | Creates discoverable PDF-to-PowerPoint reconstruction settings. |
-| Settings for other commands | [`New-OfficePdfReadOptions`](/api/powershell/new-officepdfreadoptions/) | Creates a detached native PDF read policy and optional OCR-review settings. |
+| Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) | Creates a detached native PDF read policy and optional OCR-review settings. |
 | Settings for other commands | [`New-OfficePdfRewriteOptions`](/api/powershell/new-officepdfrewriteoptions/) | Creates native PDF rewrite preservation checks for Test-OfficeDocument. |
 | Settings for other commands | [`New-OfficePdfVisualComparisonOptions`](/api/powershell/new-officepdfvisualcomparisonoptions/) | Creates native PDF comparison settings and independent bounded policies for both inputs. |
 | Settings for other commands | [`New-OfficePdfWordOptions`](/api/powershell/new-officepdfwordoptions/) | Creates discoverable PDF-to-Word reconstruction settings. |

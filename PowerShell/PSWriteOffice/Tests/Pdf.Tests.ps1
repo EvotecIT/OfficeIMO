@@ -20,7 +20,7 @@ Describe 'PDF cmdlets' {
             )
         } | Out-Null
 
-        $logical = Read-OfficeDocument -Path $path -Options (New-OfficePdfReadOptions -Profile Structured)
+        $logical = Read-OfficeDocument -Path $path -Options (New-OfficePdfLoadOptions -Profile Structured)
         $logical.GetType().FullName | Should -Be 'OfficeIMO.Reader.OfficeDocumentReadResult'
         @($logical.Pages).Count | Should -BeGreaterThan 0
         ($logical | Read-OfficeDocument -As Text) | Should -Match 'Canonical paragraph marker'
@@ -34,7 +34,7 @@ Describe 'PDF cmdlets' {
 
         $live = Open-OfficePdf -LiteralPath $path
         try {
-            $fromLive = $live.Read((New-OfficePdfReadOptions -Page 1).LoadOptions)
+            $fromLive = $live.Read((New-OfficePdfLoadOptions -Page 1))
             $fromLive.GetType().FullName | Should -Be 'OfficeIMO.Pdf.PdfDocumentReadResult'
             @($fromLive.Pages).Count | Should -Be 1
             $fromLive.Text | Should -Match 'Canonical paragraph marker'
@@ -94,18 +94,18 @@ Describe 'PDF cmdlets' {
             PdfParagraph 'Second page marker'
         } | Out-Null
 
-        $options = New-OfficePdfReadOptions -Profile Fast -Page 2
+        $options = New-OfficePdfLoadOptions -Profile Fast -Page 2
         $fromOptions = @(Read-OfficeDocument -LiteralPath $path -As Text -ByPage -Options $options)
         $fromOptions.Count | Should -Be 1
         $fromOptions[0].Page.Number | Should -Be 2
         $fromOptions[0].Text | Should -Match 'Second page marker'
 
-        $overrides = New-OfficePdfReadOptions -LoadOptions $options.LoadOptions -Profile Structured -Page 1
+        $overrides = New-OfficePdfLoadOptions -LoadOptions $options -Profile Structured -Page 1
         $overridden = @(Read-OfficeDocument -LiteralPath $path -As Text -ByPage -Options $overrides)
         $overridden.Count | Should -Be 1
         $overridden[0].Page.Number | Should -Be 1
         $overridden[0].Text | Should -Match 'First page marker'
-        $options.LoadOptions.Profile.ToString() | Should -Be 'Fast'
+        $options.Profile.ToString() | Should -Be 'Fast'
         @(Read-OfficeDocument -LiteralPath $path -As Text -ByPage -Options $options)[0].Page.Number | Should -Be 2
     }
 
@@ -1069,7 +1069,7 @@ startxref
         $field = Get-OfficePdfFormField -Path $outputPath -Name Name
         $field.Value | Should -Be 'Grace'
         # This synthetic fixture needs explicit native recovery for its incorrect stream length.
-        $preflight = (Get-OfficeDocumentInfo -Detailed -Path $outputPath -Options (New-OfficePdfReadOptions)).PdfPreflight
+        $preflight = (Get-OfficeDocumentInfo -Detailed -Path $outputPath -Options (New-OfficePdfLoadOptions)).PdfPreflight
         $preflight.CanRead | Should -BeTrue
         $preflight.ReadBlockers | Should -BeNullOrEmpty
         $security = $preflight.Probe.Security

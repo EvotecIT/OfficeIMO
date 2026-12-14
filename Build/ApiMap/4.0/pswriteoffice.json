@@ -713,6 +713,85 @@
         "Set-OfficeWordImage -Opacity 0.8"
       ],
       "replacement": "Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused."
+    },
+    {
+      "id": "powershell-load-and-save-options",
+      "title": "Load and save options in PowerShell",
+      "action": "rename",
+      "old": [
+        "New-OfficePdfReadOptions",
+        "New-OfficeMarkdownReaderOptions",
+        "New-OfficeEmailReaderOptions",
+        "New-OfficeEmailMailboxReaderOptions",
+        "New-OfficeOneNoteReadOptions",
+        "New-OfficeAsciiDocReadOptions",
+        "New-OfficeLatexReadOptions",
+        "New-OfficeIWorkReadOptions",
+        "-WriteOptions",
+        "-ReaderOptions"
+      ],
+      "new": [
+        "New-OfficePdfLoadOptions",
+        "New-OfficeMarkdownLoadOptions",
+        "New-OfficeEmailLoadOptions",
+        "New-OfficeEmailMailboxLoadOptions",
+        "New-OfficeOneNoteLoadOptions",
+        "New-OfficeAsciiDocLoadOptions",
+        "New-OfficeLatexLoadOptions",
+        "New-OfficeIWorkLoadOptions",
+        "-LoadOptions",
+        "-SaveOptions"
+      ],
+      "replacement": "Commands that create options are named like the C# type: `…LoadOptions` for opening a file and `…SaveOptions` for writing one. `Open-`, `Get-OfficeMarkdown…` and `Test-OfficeYaml` commands take them as `-LoadOptions` instead of `-Options`, and `Save-OfficeEmail`, `Save-OfficeEmailMailbox` and `Save-OfficeOpenDocument` as `-SaveOptions`. The Markdown and YAML `-WriteOptions` is now `-SaveOptions`, and `-ReaderOptions` on the Markdown conversion options is `-LoadOptions`. `New-OfficePdfLoadOptions` returns a `PdfLoadOptions` object itself, so `$options.LoadOptions.Profile` becomes `$options.Profile`; OCR settings go to `New-OfficeOcrOptions -RecognitionOptions` instead of `-OcrMergeOptions`. Commands that read, convert or inspect many formats keep `-Options`.",
+      "renames": [
+        {
+          "old": "New-OfficePdfReadOptions",
+          "new": "New-OfficePdfLoadOptions"
+        },
+        {
+          "old": "New-OfficeMarkdownReaderOptions",
+          "new": "New-OfficeMarkdownLoadOptions"
+        },
+        {
+          "old": "New-OfficeEmailReaderOptions",
+          "new": "New-OfficeEmailLoadOptions"
+        },
+        {
+          "old": "New-OfficeEmailMailboxReaderOptions",
+          "new": "New-OfficeEmailMailboxLoadOptions"
+        },
+        {
+          "old": "New-OfficeOneNoteReadOptions",
+          "new": "New-OfficeOneNoteLoadOptions"
+        },
+        {
+          "old": "New-OfficeAsciiDocReadOptions",
+          "new": "New-OfficeAsciiDocLoadOptions"
+        },
+        {
+          "old": "New-OfficeLatexReadOptions",
+          "new": "New-OfficeLatexLoadOptions"
+        },
+        {
+          "old": "New-OfficeIWorkReadOptions",
+          "new": "New-OfficeIWorkLoadOptions"
+        },
+        {
+          "old": "-WriteOptions",
+          "new": "-SaveOptions",
+          "note": "Markdown and YAML commands"
+        },
+        {
+          "old": "-ReaderOptions",
+          "new": "-LoadOptions",
+          "note": "Markdown conversion options"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$options = New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -Options $options",
+        "after": "$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -LoadOptions $options"
+      }
     }
   ]
 }

@@ -29,7 +29,7 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
 
     /// <summary>Optional parser settings.</summary>
     [Parameter]
-    public AsciiDocLoadOptions? Options { get; set; }
+    public AsciiDocLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
     [Parameter]
@@ -46,11 +46,11 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
         {
             var path = inputPath!;
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' was not found.", path);
-            result = AsciiDocDocument.Load(path, Options);
+            result = AsciiDocDocument.Load(path, LoadOptions);
         }
         else
         {
-            result = AsciiDocDocument.Parse(Text ?? string.Empty, Options);
+            result = AsciiDocDocument.Parse(Text ?? string.Empty, LoadOptions);
         }
 
         WriteObject(AsResult.IsPresent ? result : result.Document);

@@ -35,7 +35,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "MarkdownSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -152,13 +152,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "MarkdownSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -206,13 +206,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "MarkdownSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -248,7 +248,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -256,7 +256,7 @@
           ]
         }
       ],
-      "notes": "Path/LiteralPath with a content block saves back to the file when the block ends. The Text set only parses and returns the document (no file to save). Reader settings (dialect profile, URL policy, input limits, normalization) come from New-OfficeMarkdownReaderOptions in -Options; they are no longer repeated as parameters. -Options takes New-OfficeMarkdownReaderOptions.",
+      "notes": "Path/LiteralPath with a content block saves back to the file when the block ends. The Text set only parses and returns the document (no file to save). Reader settings (dialect profile, URL policy, input limits, normalization) come from New-OfficeMarkdownLoadOptions in -Options; they are no longer repeated as parameters. -Options takes New-OfficeMarkdownLoadOptions.",
       "examples": [
         {
           "title": "Open a Markdown file",
@@ -301,7 +301,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "MarkdownSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -400,7 +400,7 @@
       ]
     },
     {
-      "name": "New-OfficeMarkdownReaderOptions",
+      "name": "New-OfficeMarkdownLoadOptions",
       "alias": null,
       "status": "new",
       "synopsis": "Creates Markdown reader options (dialect profile, URL policy, input limits) for Open-OfficeMarkdown, the Markdown readers and conversions.",
@@ -479,12 +479,12 @@
         {
           "title": "Read GitHub-flavored Markdown",
           "description": "Creates reader options that parse tables, task lists and other GitHub extensions.",
-          "code": "$options = New-OfficeMarkdownReaderOptions -Profile GitHubFlavoredMarkdown"
+          "code": "$options = New-OfficeMarkdownLoadOptions -Profile GitHubFlavoredMarkdown"
         },
         {
           "title": "Read untrusted uploads safely",
           "description": "Limits input size and allows only https and mailto links before parsing files that users uploaded.",
-          "code": "$options = New-OfficeMarkdownReaderOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https\nGet-ChildItem .\\Uploads -Filter *.md | ForEach-Object {\n    Get-OfficeMarkdownHeading -LiteralPath $_.FullName -Options $options\n}"
+          "code": "$options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https\nGet-ChildItem .\\Uploads -Filter *.md | ForEach-Object {\n    Get-OfficeMarkdownHeading -LiteralPath $_.FullName -LoadOptions $options\n}"
         }
       ]
     },
@@ -501,7 +501,7 @@
           "default": true,
           "parameters": [
             {
-              "name": "ReaderOptions",
+              "name": "LoadOptions",
               "type": "MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -716,7 +716,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "MarkdownSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -1031,7 +1031,7 @@
               "pipeline": "none"
             },
             {
-              "name": "ReaderOptions",
+              "name": "LoadOptions",
               "type": "MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -2807,7 +2807,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -2862,7 +2862,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -2912,7 +2912,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -2969,7 +2969,7 @@
           "code": "$readme = Get-Content -Path .\\README.md -Raw\n(Get-OfficeMarkdownHeading -Text $readme -HeadingText 'Installation').Anchor"
         }
       ],
-      "notes": "-Options takes New-OfficeMarkdownReaderOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
+      "notes": "-Options takes New-OfficeMarkdownLoadOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
       "name": "Get-OfficeMarkdownTable",
@@ -3010,7 +3010,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3039,7 +3039,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3063,7 +3063,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3089,7 +3089,7 @@
           "code": "Get-OfficeMarkdownTable -Path .\\Docs\\Inventory.md -AsObject |\n    Where-Object Environment -eq 'Production' |\n    Export-OfficeExcel -Path .\\Reports\\Production-Servers.xlsx -Sheet Servers"
         }
       ],
-      "notes": "-Options takes New-OfficeMarkdownReaderOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
+      "notes": "-Options takes New-OfficeMarkdownLoadOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
       "name": "Get-OfficeMarkdownFrontMatter",
@@ -3137,7 +3137,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3173,7 +3173,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3204,7 +3204,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3237,7 +3237,7 @@
           "code": "Get-ChildItem -Path .\\Site\\content\\posts -Filter *.md | Where-Object {\n    (Get-OfficeMarkdownFrontMatter -LiteralPath $_.FullName -Key draft).Value -eq $true\n} | Select-Object Name, LastWriteTime"
         }
       ],
-      "notes": "-Options takes New-OfficeMarkdownReaderOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
+      "notes": "-Options takes New-OfficeMarkdownLoadOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
       "name": "Get-OfficeMarkdownNode",
@@ -3297,7 +3297,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3345,7 +3345,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3388,7 +3388,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -3433,7 +3433,7 @@
           "code": "Get-ChildItem -Path .\\Docs -Filter *.md | ForEach-Object {\n    $file = $_.Name\n    Get-OfficeMarkdownNode -LiteralPath $_.FullName -NodeType '*Table*' -MaxDepth 2 |\n        Select-Object @{ Name = 'File'; Expression = { $file } }, Type, StartLine\n}"
         }
       ],
-      "notes": "-Options takes New-OfficeMarkdownReaderOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
+      "notes": "-Options takes New-OfficeMarkdownLoadOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
       "name": "ConvertTo-OfficeMarkdown",
@@ -4743,7 +4743,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "SaveOptions",
               "type": "OfficeIMO.OpenDocument.OdfSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -4859,12 +4859,12 @@
         {
           "title": "Save for an older ODF consumer",
           "description": "Write the ODF 1.3 profile for an application that cannot read ODF 1.4.",
-          "code": "$options = New-OfficeOpenDocumentSaveOptions -CompatibilityProfile Odf13\nSave-OfficeOpenDocument -Document $doc -Path .\\Exports\\Budget.ods -Options $options"
+          "code": "$options = New-OfficeOpenDocumentSaveOptions -CompatibilityProfile Odf13\nSave-OfficeOpenDocument -Document $doc -Path .\\Exports\\Budget.ods -SaveOptions $options"
         },
         {
           "title": "Keep a signed document valid",
           "description": "Refuse saves that would invalidate an existing signature.",
-          "code": "$doc = Open-OfficeOpenDocument -Path .\\Contracts\\Signed.odt\n$options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation\nSave-OfficeOpenDocument -Document $doc -Path .\\Contracts\\Signed-Copy.odt -Options $options"
+          "code": "$doc = Open-OfficeOpenDocument -Path .\\Contracts\\Signed.odt\n$options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation\nSave-OfficeOpenDocument -Document $doc -Path .\\Contracts\\Signed-Copy.odt -SaveOptions $options"
         }
       ]
     },
@@ -6086,7 +6086,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6115,7 +6115,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6139,7 +6139,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6153,7 +6153,7 @@
           ]
         }
       ],
-      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeAsciiDocReadOptions.",
+      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeAsciiDocLoadOptions.",
       "examples": [
         {
           "title": "Open an AsciiDoc file",
@@ -6240,7 +6240,7 @@
       ]
     },
     {
-      "name": "New-OfficeAsciiDocReadOptions",
+      "name": "New-OfficeAsciiDocLoadOptions",
       "alias": null,
       "status": "new",
       "synopsis": "Creates the parse options for Open-OfficeAsciiDoc.",
@@ -6306,12 +6306,12 @@
         {
           "title": "Parse with tighter limits",
           "description": "Bound the work done for an uploaded file.",
-          "code": "$options = New-OfficeAsciiDocReadOptions -MaximumInputLength 2000000 -MaximumBlockCount 50000\n$doc = Open-OfficeAsciiDoc -Path .\\Uploads\\guide.adoc -Options $options"
+          "code": "$options = New-OfficeAsciiDocLoadOptions -MaximumInputLength 2000000 -MaximumBlockCount 50000\n$doc = Open-OfficeAsciiDoc -Path .\\Uploads\\guide.adoc -LoadOptions $options"
         },
         {
           "title": "Check uploaded docs before publishing",
           "description": "Report parse diagnostics for each file under the same limits.",
-          "code": "$options = New-OfficeAsciiDocReadOptions -MaximumTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -Options $options -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
+          "code": "$options = New-OfficeAsciiDocLoadOptions -MaximumTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
         }
       ]
     },
@@ -6336,7 +6336,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6365,7 +6365,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6389,7 +6389,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6403,7 +6403,7 @@
           ]
         }
       ],
-      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeLatexReadOptions.",
+      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeLatexLoadOptions.",
       "examples": [
         {
           "title": "Open a LaTeX file",
@@ -6490,7 +6490,7 @@
       ]
     },
     {
-      "name": "New-OfficeLatexReadOptions",
+      "name": "New-OfficeLatexLoadOptions",
       "alias": null,
       "status": "new",
       "synopsis": "Creates the parse options for Open-OfficeLatex.",
@@ -6568,12 +6568,12 @@
         {
           "title": "Expand document macros",
           "description": "Expand simple \\newcommand definitions so converted text shows their results.",
-          "code": "$options = New-OfficeLatexReadOptions -MacroExpansion SafeSimpleDefinitions\n$doc = Open-OfficeLatex -Path .\\paper.tex -Options $options"
+          "code": "$options = New-OfficeLatexLoadOptions -MacroExpansion SafeSimpleDefinitions\n$doc = Open-OfficeLatex -Path .\\paper.tex -LoadOptions $options"
         },
         {
           "title": "Bound untrusted LaTeX",
           "description": "Cap tokens and expansion for files submitted through a portal.",
-          "code": "$options = New-OfficeLatexReadOptions -MaximumTokenCount 500000 -MaximumExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -Options $options -AsResult"
+          "code": "$options = New-OfficeLatexLoadOptions -MaximumTokenCount 500000 -MaximumExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -LoadOptions $options -AsResult"
         }
       ]
     },
@@ -6604,7 +6604,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.IWork.IWorkLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6633,7 +6633,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.IWork.IWorkLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -6641,7 +6641,7 @@
           ]
         }
       ],
-      "notes": "Read-only: iWork files are converted, not saved, so there is no New-/Save-/Close-. -Options takes New-OfficeIWorkReadOptions.",
+      "notes": "Read-only: iWork files are converted, not saved, so there is no New-/Save-/Close-. -Options takes New-OfficeIWorkLoadOptions.",
       "examples": [
         {
           "title": "Open a Numbers file",
@@ -6656,7 +6656,7 @@
       ]
     },
     {
-      "name": "New-OfficeIWorkReadOptions",
+      "name": "New-OfficeIWorkLoadOptions",
       "alias": null,
       "status": "new",
       "synopsis": "Creates the read options for Open-OfficeIWork.",
@@ -6728,12 +6728,12 @@
         {
           "title": "Read a large Numbers file",
           "description": "Raise the cell limit for a big export.",
-          "code": "$options = New-OfficeIWorkReadOptions -MaximumMaterializedCells 50000000\n$source = Open-OfficeIWork -Path .\\Finance\\Ledger.numbers -Options $options"
+          "code": "$options = New-OfficeIWorkLoadOptions -MaximumMaterializedCells 50000000\n$source = Open-OfficeIWork -Path .\\Finance\\Ledger.numbers -LoadOptions $options"
         },
         {
           "title": "Open untrusted Keynote files lean",
           "description": "Lower the package limits and drop source records for files from email.",
-          "code": "$options = New-OfficeIWorkReadOptions -NoSourceRecords -MaximumPackageBytes 52428800 -MaximumProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -Options $options }"
+          "code": "$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaximumPackageBytes 52428800 -MaximumProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }"
         }
       ]
     },
@@ -6758,7 +6758,7 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6781,7 +6781,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6789,7 +6789,7 @@
           ]
         }
       ],
-      "notes": "Read-only model; OneNote output goes through Convert-OfficeDocument. -Options takes New-OfficeOneNoteReadOptions and, for notebooks, New-OfficeOneNoteNotebookOptions in the same list (-NotebookOptions is merged into -Options; objects are routed by type).",
+      "notes": "Read-only model; OneNote output goes through Convert-OfficeDocument. -Options takes New-OfficeOneNoteLoadOptions and, for notebooks, New-OfficeOneNoteNotebookOptions in the same list (-NotebookOptions is merged into -Options; objects are routed by type).",
       "examples": [
         {
           "title": "Open a OneNote section",
@@ -6804,7 +6804,7 @@
       ]
     },
     {
-      "name": "New-OfficeOneNoteReadOptions",
+      "name": "New-OfficeOneNoteLoadOptions",
       "alias": null,
       "status": "new",
       "synopsis": "Creates the section read options for Open-OfficeOneNote.",
@@ -6864,12 +6864,12 @@
         {
           "title": "Read a damaged section",
           "description": "Relax validation to recover what can be read.",
-          "code": "$options = New-OfficeOneNoteReadOptions -NoStrictHeaderValidation -NoChecksumValidation\n$section = Open-OfficeOneNote -Path .\\Recovered\\Projects.one -Options $options"
+          "code": "$options = New-OfficeOneNoteLoadOptions -NoStrictHeaderValidation -NoChecksumValidation\n$section = Open-OfficeOneNote -Path .\\Recovered\\Projects.one -LoadOptions $options"
         },
         {
           "title": "Limit embedded files",
           "description": "Cap embedded asset sizes when reading sections from a shared drive.",
-          "code": "$options = New-OfficeOneNoteReadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200\nOpen-OfficeOneNote -Path \\\\files\\Team\\Notebook\\Meetings.one -Options $options"
+          "code": "$options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200\nOpen-OfficeOneNote -Path \\\\files\\Team\\Notebook\\Meetings.one -LoadOptions $options"
         }
       ]
     },
@@ -6923,17 +6923,17 @@
           ]
         }
       ],
-      "notes": "Section content is loaded, section groups are recursed and a failing section is skipped by default; -NoSectionContent, -NoSectionGroupRecursion and -StopOnSectionError change that (G19). Section-level limits come from New-OfficeOneNoteReadOptions in the same -Options list.",
+      "notes": "Section content is loaded, section groups are recursed and a failing section is skipped by default; -NoSectionContent, -NoSectionGroupRecursion and -StopOnSectionError change that (G19). Section-level limits come from New-OfficeOneNoteLoadOptions in the same -Options list.",
       "examples": [
         {
           "title": "List the sections of a notebook",
           "description": "Read the notebook structure without loading page content.",
-          "code": "$options = New-OfficeOneNoteNotebookOptions -NoSectionContent\n$notebook = Open-OfficeOneNote -Path .\\Notebooks\\Operations -Options $options"
+          "code": "$options = New-OfficeOneNoteNotebookOptions -NoSectionContent\n$notebook = Open-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options"
         },
         {
           "title": "Read a whole notebook strictly",
           "description": "Stop at the first unreadable section and include the recycle bin.",
-          "code": "$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -Options $options, (New-OfficeOneNoteReadOptions -MaxObjects 2000000)"
+          "code": "$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)"
         }
       ]
     },
@@ -9846,7 +9846,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -9939,7 +9939,7 @@
               "pipeline": "byValue"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -9963,7 +9963,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10004,7 +10004,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10028,7 +10028,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10046,7 +10046,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10082,7 +10082,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10148,7 +10148,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlSaveOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10182,7 +10182,7 @@
         {
           "title": "Write a reformatted copy",
           "description": "Opens the values file and saves a copy rewritten with four-space mappings.",
-          "code": "$doc = Open-OfficeYaml -Path .\\Charts\\web\\values.yaml\nSave-OfficeYaml -Document $doc -Path .\\Publish\\values.yaml -WriteOptions @{ Reformat = $true; WriterOptions = [OfficeIMO.Yaml.YamlWriterOptions]@{ MappingIndent = 4 } } -PassThru"
+          "code": "$doc = Open-OfficeYaml -Path .\\Charts\\web\\values.yaml\nSave-OfficeYaml -Document $doc -Path .\\Publish\\values.yaml -SaveOptions @{ Reformat = $true; WriterOptions = [OfficeIMO.Yaml.YamlWriterOptions]@{ MappingIndent = 4 } } -PassThru"
         }
       ]
     },
@@ -10560,7 +10560,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlWriterOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10578,7 +10578,7 @@
         {
           "title": "Write nested data with indented sequences",
           "description": "Writes three services with their dependencies, indenting sequences under their keys.",
-          "code": "Get-Service | Select-Object -First 3 -Property Name, Status, DependentServices |\n    ConvertTo-OfficeYaml -Depth 3 -WriteOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }"
+          "code": "Get-Service | Select-Object -First 3 -Property Name, Status, DependentServices |\n    ConvertTo-OfficeYaml -Depth 3 -SaveOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }"
         }
       ]
     },
@@ -10750,7 +10750,7 @@
               "pipeline": "none"
             },
             {
-              "name": "WriteOptions",
+              "name": "SaveOptions",
               "type": "YamlWriterOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10804,7 +10804,7 @@
               "pipeline": "byValue"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10856,7 +10856,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -10904,7 +10904,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "YamlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -11081,7 +11081,7 @@
               "pipeline": "byValue"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "TomlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -11128,7 +11128,7 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "TomlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -11152,7 +11152,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "TomlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -11176,7 +11176,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "TomlLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -12299,17 +12299,17 @@
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "ReaderOptions": "Options",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme"
+        "ReaderOptions": "LoadOptions",
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme"
       },
       "hint": "$md = Open-OfficeMarkdown -Path .\\README.md",
       "reason": "Get- commands that open a file become Open-. Path aliases became the Path/LiteralPath sets; bool? reader parameters became switches."
@@ -12569,23 +12569,23 @@
       "action": "keep",
       "new": "Get-OfficeMarkdownHeading",
       "parameters": {
-        "ReaderOptions": "Options",
+        "ReaderOptions": "LoadOptions",
         "InputPath": "Path",
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme"
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme"
       },
-      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownReaderOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
+      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownLoadOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
     },
     {
       "old": "Get-OfficeMarkdownTable",
@@ -12593,23 +12593,23 @@
       "action": "keep",
       "new": "Get-OfficeMarkdownTable",
       "parameters": {
-        "ReaderOptions": "Options",
+        "ReaderOptions": "LoadOptions",
         "InputPath": "Path",
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme"
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme"
       },
-      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownReaderOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
+      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownLoadOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
     },
     {
       "old": "Get-OfficeMarkdownFrontMatter",
@@ -12617,23 +12617,23 @@
       "action": "keep",
       "new": "Get-OfficeMarkdownFrontMatter",
       "parameters": {
-        "ReaderOptions": "Options",
+        "ReaderOptions": "LoadOptions",
         "InputPath": "Path",
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme"
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme"
       },
-      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownReaderOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
+      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownLoadOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
     },
     {
       "old": "Get-OfficeMarkdownNode",
@@ -12641,23 +12641,23 @@
       "action": "keep",
       "new": "Get-OfficeMarkdownNode",
       "parameters": {
-        "ReaderOptions": "Options",
+        "ReaderOptions": "LoadOptions",
         "InputPath": "Path",
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme"
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme"
       },
-      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownReaderOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
+      "reason": "The ten reader switches were repeated on six commands. They stay as parameters on Open-OfficeMarkdown and on New-OfficeMarkdownLoadOptions; content readers take -Options or a document from Open-OfficeMarkdown. bool? parameters became switches (an explicit -Switch:$false still overrides a profile default)."
     },
     {
       "old": "ConvertTo-OfficeMarkdown",
@@ -12686,17 +12686,17 @@
         "CssDelivery": "New-OfficeMarkdownHtmlOptions -DefaultStyles",
         "AssetMode": "New-OfficeMarkdownHtmlOptions -AssetMode",
         "Title": "New-OfficeMarkdownHtmlOptions -Title",
-        "ReaderOptions": "New-OfficeMarkdownHtmlOptions -ReaderOptions",
-        "Profile": "New-OfficeMarkdownReaderOptions -Profile",
-        "BaseUri": "New-OfficeMarkdownReaderOptions -BaseUri",
-        "MaxInputCharacters": "New-OfficeMarkdownReaderOptions -MaxInputCharacters",
-        "NormalizeInput": "New-OfficeMarkdownReaderOptions -NormalizeInput",
-        "DisallowFileUrls": "New-OfficeMarkdownReaderOptions -DisallowFileUrls",
-        "AllowDataUrls": "New-OfficeMarkdownReaderOptions -AllowDataUrls",
-        "AllowMailtoUrls": "New-OfficeMarkdownReaderOptions -AllowMailtoUrls",
-        "AllowProtocolRelativeUrls": "New-OfficeMarkdownReaderOptions -AllowProtocolRelativeUrls",
-        "RestrictUrlSchemes": "New-OfficeMarkdownReaderOptions -RestrictUrlSchemes",
-        "AllowedUrlScheme": "New-OfficeMarkdownReaderOptions -AllowedUrlScheme",
+        "ReaderOptions": "New-OfficeMarkdownHtmlOptions -LoadOptions",
+        "Profile": "New-OfficeMarkdownLoadOptions -Profile",
+        "BaseUri": "New-OfficeMarkdownLoadOptions -BaseUri",
+        "MaxInputCharacters": "New-OfficeMarkdownLoadOptions -MaxInputCharacters",
+        "NormalizeInput": "New-OfficeMarkdownLoadOptions -NormalizeInput",
+        "DisallowFileUrls": "New-OfficeMarkdownLoadOptions -DisallowFileUrls",
+        "AllowDataUrls": "New-OfficeMarkdownLoadOptions -AllowDataUrls",
+        "AllowMailtoUrls": "New-OfficeMarkdownLoadOptions -AllowMailtoUrls",
+        "AllowProtocolRelativeUrls": "New-OfficeMarkdownLoadOptions -AllowProtocolRelativeUrls",
+        "RestrictUrlSchemes": "New-OfficeMarkdownLoadOptions -RestrictUrlSchemes",
+        "AllowedUrlScheme": "New-OfficeMarkdownLoadOptions -AllowedUrlScheme",
         "Theme": "New-OfficeMarkdownHtmlOptions -Theme",
         "RawHtmlHandling": "New-OfficeMarkdownHtmlOptions -RawHtmlHandling",
         "IncludeAnchorLinks": "New-OfficeMarkdownHtmlOptions -IncludeAnchorLinks",
@@ -12716,7 +12716,7 @@
         "PassThru": null
       },
       "hint": "Convert-OfficeDocument -Path .\\README.md -To Html -OutputPath .\\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)",
-      "reason": "File conversion: Convert-OfficeDocument -To Html (PathFile set; -Text -From Markdown and -Document for in-memory input; -AsString returns the HTML text that was returned when no -OutputPath was given). HTML settings move to New-OfficeMarkdownHtmlOptions, reader settings to New-OfficeMarkdownReaderOptions (its -ReaderOptions)."
+      "reason": "File conversion: Convert-OfficeDocument -To Html (PathFile set; -Text -From Markdown and -Document for in-memory input; -AsString returns the HTML text that was returned when no -OutputPath was given). HTML settings move to New-OfficeMarkdownHtmlOptions, reader settings to New-OfficeMarkdownLoadOptions (its -ReaderOptions)."
     },
     {
       "old": "ConvertTo-MarkdownHtml",
@@ -12752,7 +12752,7 @@
         "Base64ImageOutputDirectory": "New-OfficeHtmlMarkdownOptions -ImageDirectory",
         "ListingCardMetadataMode": "New-OfficeHtmlMarkdownOptions -ListingCardMetadataMode",
         "MaxTableExpandedColumns": "New-OfficeHtmlMarkdownOptions -MaxTableExpandedColumns",
-        "WriteOptions": "New-OfficeHtmlMarkdownOptions -WriteOptions",
+        "WriteOptions": "New-OfficeHtmlMarkdownOptions -SaveOptions",
         "WriteProfile": "New-OfficeHtmlMarkdownOptions -WriteProfile",
         "ImageRenderingMode": "New-OfficeHtmlMarkdownOptions -ImageRenderingMode",
         "LineEnding": "New-OfficeHtmlMarkdownOptions -LineEnding",
@@ -13252,7 +13252,7 @@
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "NotebookOptions": "Options"
+        "NotebookOptions": "LoadOptions"
       },
       "hint": "$section = Open-OfficeOneNote -Path .\\Notes.one",
       "reason": "Get- commands that open a file become Open-."

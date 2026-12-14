@@ -21,7 +21,7 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
     public string? Path { get; set; }
     /// <summary>Native save settings, or a hashtable of native option properties.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
-    public MarkdownSaveOptions? WriteOptions { get; set; }
+    public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Friendly Markdown writer profile.</summary>
     [Parameter]
     public OfficeMarkdownWriteProfile? WriteProfile { get; set; }
@@ -34,7 +34,7 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
     /// <summary>Unordered list marker.</summary>
     [Parameter, ValidateSet("-", "*", "+")]
     public string? UnorderedListMarker { get; set; }
-    /// <summary>Accept explicit native-save omissions, overriding WriteOptions when supplied.</summary>
+    /// <summary>Accept explicit native-save omissions, overriding SaveOptions when supplied.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
     string? IMarkdownWriteOptionSource.LineEnding => LineEnding?.ToString();

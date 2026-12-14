@@ -40,7 +40,7 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
     public string Text { get; set; } = string.Empty;
     /// <summary>Native load options or a hashtable of their properties.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(YamlLoadOptions)), ValidateNotNull]
-    public YamlLoadOptions? Options { get; set; }
+    public YamlLoadOptions? LoadOptions { get; set; }
     /// <summary>Caps every limit at the engine's untrusted defaults.</summary>
     [Parameter]
     public SwitchParameter Untrusted { get; set; }
@@ -62,7 +62,7 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(Options, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
+        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(LoadOptions, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
         if (ParameterSetName == "Text") {
             Write(null, () => YamlDocument.Parse(Text, options));
             return;

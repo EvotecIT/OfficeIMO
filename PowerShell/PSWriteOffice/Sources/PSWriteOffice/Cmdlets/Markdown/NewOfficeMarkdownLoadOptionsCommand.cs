@@ -7,11 +7,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 
 /// <summary>Creates native Markdown dialect, normalization, URL and input-limit settings.</summary>
 /// <example><summary>Bound input from uploaded files.</summary>
-/// <code>$options = New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000 -DisallowFileUrls
-/// Open-OfficeMarkdown -Path ./Uploads/*.md -Options $options</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeMarkdownReaderOptions", DefaultParameterSetName = "Default")]
+/// <code>$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000 -DisallowFileUrls
+/// Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options</code></example>
+[Cmdlet(VerbsCommon.New, "OfficeMarkdownLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownLoadOptions))]
-public sealed class NewOfficeMarkdownReaderOptionsCommand : OfficeCmdlet, IMarkdownReaderOptionSource {
+public sealed class NewOfficeMarkdownLoadOptionsCommand : OfficeCmdlet, IMarkdownReaderOptionSource {
     /// <summary>Native Markdown dialect profile.</summary>
     [Parameter(ParameterSetName = "Default")]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
@@ -42,7 +42,7 @@ public sealed class NewOfficeMarkdownReaderOptionsCommand : OfficeCmdlet, IMarkd
     /// <summary>Allowed URL schemes; supplying this enables the allow-list.</summary>
     [Parameter]
     public string[]? AllowedUrlScheme { get; set; }
-    MarkdownLoadOptions? IMarkdownReaderOptionSource.ReaderOptions => null;
+    MarkdownLoadOptions? IMarkdownReaderOptionSource.LoadOptions => null;
     bool? IMarkdownReaderOptionSource.DisallowFileUrls => BoundSwitch(nameof(DisallowFileUrls));
     bool? IMarkdownReaderOptionSource.AllowDataUrls => BoundSwitch(nameof(AllowDataUrls));
     bool? IMarkdownReaderOptionSource.AllowMailtoUrls => BoundSwitch(nameof(AllowMailtoUrls));

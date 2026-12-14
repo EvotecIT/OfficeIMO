@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Save a message and report accepted loss.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -AllowLoss
-/// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report
+/// $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmail", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -30,7 +30,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
 
     /// <summary>Optional preservation, projection, encoding, and output limits.</summary>
     [Parameter]
-    public EmailSaveOptions? Options { get; set; }
+    public EmailSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
@@ -43,7 +43,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
     }
 
     private EmailWriteResult Save(string output) {
-        EmailSaveOptions options = Options?.Clone() ?? new EmailSaveOptions();
+        EmailSaveOptions options = SaveOptions?.Clone() ?? new EmailSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Format.HasValue) options.Format = Format;
         if (options.Format != EmailFileFormat.Emlx &&

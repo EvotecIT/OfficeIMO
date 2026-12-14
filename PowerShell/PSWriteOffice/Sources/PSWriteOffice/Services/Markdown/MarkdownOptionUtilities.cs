@@ -7,7 +7,7 @@ namespace PSWriteOffice.Services.Markdown;
 
 internal interface IMarkdownReaderOptionSource
 {
-    MarkdownLoadOptions? ReaderOptions { get; }
+    MarkdownLoadOptions? LoadOptions { get; }
     MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; }
     string? BaseUri { get; }
     int? MaxInputCharacters { get; }
@@ -22,7 +22,7 @@ internal interface IMarkdownReaderOptionSource
 
 internal interface IMarkdownWriteOptionSource
 {
-    MarkdownSaveOptions? WriteOptions { get; }
+    MarkdownSaveOptions? SaveOptions { get; }
     OfficeMarkdownWriteProfile? WriteProfile { get; }
     MarkdownImageRenderingMode? ImageRenderingMode { get; }
     string? LineEnding { get; }
@@ -56,17 +56,17 @@ internal static class MarkdownOptionUtilities
 
     internal static MarkdownLoadOptions? BuildReaderOptions(IMarkdownReaderOptionSource source)
     {
-        if (source.ReaderOptions != null && source.Profile.HasValue)
+        if (source.LoadOptions != null && source.Profile.HasValue)
         {
-            throw new PSArgumentException("Specify either -ReaderOptions or -Profile, not both.");
+            throw new PSArgumentException("Specify either -LoadOptions or -Profile, not both.");
         }
 
-        if (source.ReaderOptions == null && !source.Profile.HasValue && !HasReaderOverrides(source))
+        if (source.LoadOptions == null && !source.Profile.HasValue && !HasReaderOverrides(source))
         {
             return null;
         }
 
-        var options = source.ReaderOptions?.Clone()
+        var options = source.LoadOptions?.Clone()
             ?? (source.Profile.HasValue
                 ? MarkdownLoadOptions.CreateProfile(source.Profile.Value)
                 : MarkdownLoadOptions.CreateOfficeIMOProfile());
@@ -122,17 +122,17 @@ internal static class MarkdownOptionUtilities
 
     internal static MarkdownSaveOptions? BuildWriteOptions(IMarkdownWriteOptionSource source, MarkdownSaveOptions? defaults = null)
     {
-        if (source.WriteOptions != null && source.WriteProfile.HasValue)
+        if (source.SaveOptions != null && source.WriteProfile.HasValue)
         {
-            throw new PSArgumentException("Specify either -WriteOptions or -WriteProfile, not both.");
+            throw new PSArgumentException("Specify either -SaveOptions or -WriteProfile, not both.");
         }
-        if (source.WriteOptions == null && !source.WriteProfile.HasValue && !source.ImageRenderingMode.HasValue
+        if (source.SaveOptions == null && !source.WriteProfile.HasValue && !source.ImageRenderingMode.HasValue
             && string.IsNullOrWhiteSpace(source.LineEnding) && string.IsNullOrWhiteSpace(source.UnorderedListMarker))
         {
             return null;
         }
 
-        var options = source.WriteOptions?.Clone() ?? (source.WriteProfile.HasValue
+        var options = source.SaveOptions?.Clone() ?? (source.WriteProfile.HasValue
             ? CreateWriteProfile(source.WriteProfile) : defaults?.Clone() ?? CreateWriteProfile(null));
 
         if (source.ImageRenderingMode.HasValue)

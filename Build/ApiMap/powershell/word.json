@@ -8870,7 +8870,7 @@
               "pipeline": "none"
             },
             {
-              "name": "ReaderOptions",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -9528,7 +9528,7 @@
         "AllowLocalImages": "New-OfficeMarkdownWordOptions -AllowLocalImages",
         "AllowedImageDirectory": "New-OfficeMarkdownWordOptions -AllowedImageDirectory",
         "AllowRemoteImages": "New-OfficeMarkdownWordOptions -AllowRemoteImages",
-        "ReaderOptions": "New-OfficeMarkdownWordOptions -ReaderOptions",
+        "ReaderOptions": "New-OfficeMarkdownWordOptions -LoadOptions",
         "Profile": "New-OfficeMarkdownWordOptions -Profile",
         "Theme": "New-OfficeMarkdownWordOptions -Theme",
         "AllowDataUriImages": "New-OfficeMarkdownWordOptions -NoDataUriImages",

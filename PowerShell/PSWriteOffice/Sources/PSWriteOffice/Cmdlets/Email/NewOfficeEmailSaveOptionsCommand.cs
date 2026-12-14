@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Preserve the original source when possible and keep an existing file.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
-/// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report</code>
+/// $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailSaveOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailSaveOptions))]

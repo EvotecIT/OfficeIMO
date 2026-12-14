@@ -22,12 +22,6 @@ internal static class OfficeDocumentValidationOptionBinding {
         var result = new OfficeDocumentValidationOptions();
         foreach (object item in values ?? Array.Empty<object>()) {
             object? value = OfficeArgumentValue.Unwrap(item);
-            if (value is Models.Pdf.PdfReadOptions shellPdf && pdf) {
-                var captured = shellPdf.Snapshot();
-                if (captured.OcrMergeOptions != null)
-                    throw new PSArgumentException("OCR options apply to Read-OfficeDocument -As Ocr, not document validation.");
-                value = captured.LoadOptions;
-            }
             if (value is ExcelTestOptions shell && excel) value = new OfficeExcelValidationOptions {
                 Doctor = shell.Doctor, Capability = shell.Capability, IncludeFeatures = shell.IncludeFeatures, IncludeRepairHints = shell.IncludeRepairHints
             };

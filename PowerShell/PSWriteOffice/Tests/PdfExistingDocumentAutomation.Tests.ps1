@@ -55,8 +55,8 @@ Describe 'Authenticated PDF automation' {
         } | Out-Null
 
         { Read-OfficeDocument -As Text -Path $path -Password 'open' -ErrorAction Stop } | Should -Throw
-        { Read-OfficeDocument -As Text -Path $path -Password 'wrong' -Options (New-OfficePdfReadOptions -IgnorePermissionRestrictions) -ErrorAction Stop } | Should -Throw
-        Read-OfficeDocument -As Text -Path $path -Password 'open' -Options (New-OfficePdfReadOptions -IgnorePermissionRestrictions) |
+        { Read-OfficeDocument -As Text -Path $path -Password 'wrong' -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) -ErrorAction Stop } | Should -Throw
+        Read-OfficeDocument -As Text -Path $path -Password 'open' -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) |
             Should -Match 'Authenticated restricted text'
         Read-OfficeDocument -As Text -Path $path -Password 'owner' |
             Should -Match 'Authenticated restricted text'
@@ -85,7 +85,7 @@ Describe 'Authenticated PDF automation' {
             Should -Throw
 
         $report = Merge-OfficeDocument -Path $first, $second -Password 'open-one', 'open-two' `
-            -Options (New-OfficePdfReadOptions -IgnorePermissionRestrictions) -OutputPath $output -PassThruReport
+            -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) -OutputPath $output -PassThruReport
 
         $report.GetType().FullName | Should -Be 'OfficeIMO.Pdf.PdfMergeReport'
         $report.Sources.Count | Should -Be 2
@@ -98,7 +98,7 @@ Describe 'Authenticated PDF automation' {
         { Read-OfficeDocument -As Text -Path $output -Password 'open-one' -ErrorAction Stop } | Should -Throw
         { Read-OfficeDocument -As Text -Path $output -Password 'owner-two' -ErrorAction Stop } | Should -Throw
         Read-OfficeDocument -As Text -Path $output -Password 'owner-one' | Should -Match 'Restricted source one'
-        Read-OfficeDocument -As Text -Path $output -Password 'open-one' -Options (New-OfficePdfReadOptions -IgnorePermissionRestrictions) |
+        Read-OfficeDocument -As Text -Path $output -Password 'open-one' -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) |
             Should -Match 'Restricted source two'
     }
 

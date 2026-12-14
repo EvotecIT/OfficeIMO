@@ -9,7 +9,7 @@ packages:
 cmdlets:
   - Open-OfficeEmail
   - Save-OfficeEmail
-  - New-OfficeEmailReaderOptions
+  - New-OfficeEmailLoadOptions
   - New-OfficeEmailSaveOptions
   - Convert-OfficeDocument
 commands:
@@ -104,7 +104,7 @@ await message.SaveAsync("message.msg", cancellationToken: cancellation.Token);
 ```powershell
 $options = New-OfficeEmailSaveOptions -AllowLoss
 Open-OfficeEmail -Path .\message.msg |
-    Save-OfficeEmail -Path .\message.eml -Options $options -ReportVariable report
+    Save-OfficeEmail -Path .\message.eml -SaveOptions $options -ReportVariable report
 $report.Diagnostics
 Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg
 ```
@@ -164,7 +164,7 @@ foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
 
 ```powershell
 $options = New-OfficeEmailSaveOptions -AllowLoss
-Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Options $options -ReportVariable report
+Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -SaveOptions $options -ReportVariable report
 ```
 
 ## Stream large attachments
@@ -197,7 +197,7 @@ Attachment names come from the message. Sanitize them before using them as file 
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailReaderOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
+$options = New-OfficeEmailLoadOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
 $result = Open-OfficeEmail -Path .\large-message.msg -Options $options -AsResult
 $result.Diagnostics | Format-Table Severity, Code, Message
 ```

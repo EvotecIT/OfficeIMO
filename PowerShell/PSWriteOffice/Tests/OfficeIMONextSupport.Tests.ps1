@@ -226,7 +226,7 @@ Describe 'Expanded OfficeIMO support' {
         $saveOptions = [Activator]::CreateInstance($odfSaveOptionsType)
         $saveOptions.SignatureHandling = 'RemoveInvalidated'
         $unsignedPath = Join-Path $TestDrive 'unsigned.odt'
-        $signed | Save-OfficeOpenDocument -Path $unsignedPath -Options $saveOptions -ReportVariable removal -ErrorAction Stop
+        $signed | Save-OfficeOpenDocument -Path $unsignedPath -SaveOptions $saveOptions -ReportVariable removal -ErrorAction Stop
         Test-Path -LiteralPath $unsignedPath | Should -BeTrue
         $removal.Diagnostics.Count | Should -BeGreaterThan 0
 
@@ -257,13 +257,13 @@ Describe 'Expanded OfficeIMO support' {
     }
 
     It 'round-trips EML, EMLX, MSG, TNEF, and mbox artifacts' {
-        $readerOptions = New-OfficeEmailReaderOptions -NoAttachmentContent -PreserveRawSource -MaxAttachmentBytes 25MB
+        $readerOptions = New-OfficeEmailLoadOptions -NoAttachmentContent -PreserveRawSource -MaxAttachmentBytes 25MB
         $readerOptions.IncludeAttachmentContent | Should -BeFalse
         $readerOptions.PreserveRawSource | Should -BeTrue
         $readerOptions.MaxAttachmentBytes | Should -Be 25MB
         $writerOptions = New-OfficeEmailSaveOptions -IncludeBccHeader -Base64LineLength 80
         $writerOptions.IncludeBccHeader | Should -BeTrue
-        $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxReaderOptions -MaxMessageCount 250
+        $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxLoadOptions -MaxMessageCount 250
         [object]::ReferenceEquals($mailboxReaderOptions.MessageOptions, $readerOptions) | Should -BeTrue
         $mailboxReaderOptions.MaxMessageCount | Should -Be 250
         $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions

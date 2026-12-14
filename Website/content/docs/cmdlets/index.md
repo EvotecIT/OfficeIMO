@@ -344,7 +344,7 @@ Author PDFs, read text, fonts, images and forms, edit pages, fill forms, annotat
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) |  | Creates native PDF layout-overlay layers, colors and resource limits. |
 | Settings for other commands | [`New-OfficePdfMergeOptions`](/api/powershell/new-officepdfmergeoptions/) |  | Creates native PDF annotation-flattening and page-normalization settings. |
 | Settings for other commands | [`New-OfficePdfPowerPointOptions`](/api/powershell/new-officepdfpowerpointoptions/) |  | Creates discoverable PDF-to-PowerPoint reconstruction settings. |
-| Settings for other commands | [`New-OfficePdfReadOptions`](/api/powershell/new-officepdfreadoptions/) |  | Creates a detached native PDF read policy and optional OCR-review settings. |
+| Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) |  | Creates a detached native PDF read policy and optional OCR-review settings. |
 | Settings for other commands | [`New-OfficePdfRewriteOptions`](/api/powershell/new-officepdfrewriteoptions/) |  | Creates native PDF rewrite preservation checks for Test-OfficeDocument. |
 | Settings for other commands | [`New-OfficePdfVisualComparisonOptions`](/api/powershell/new-officepdfvisualcomparisonoptions/) |  | Creates native PDF comparison settings and independent bounded policies for both inputs. |
 | Settings for other commands | [`New-OfficePdfWordOptions`](/api/powershell/new-officepdfwordoptions/) |  | Creates discoverable PDF-to-Word reconstruction settings. |
@@ -565,7 +565,7 @@ Compose Markdown from typed blocks, parse documents into headings, tables, front
 | Settings for other commands | [`New-OfficeMarkdownHtmlOptions`](/api/powershell/new-officemarkdownhtmloptions/) |  | Creates native Markdown HTML document, styling and resource-link settings. |
 | Settings for other commands | [`New-OfficeMarkdownPdfOptions`](/api/powershell/new-officemarkdownpdfoptions/) |  | Creates native Markdown-to-PDF conversion options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeMarkdownPowerPointOptions`](/api/powershell/new-officemarkdownpowerpointoptions/) |  | Creates native Markdown slide boundaries, speaker-note, front-matter and image policies. |
-| Settings for other commands | [`New-OfficeMarkdownReaderOptions`](/api/powershell/new-officemarkdownreaderoptions/) |  | Creates native Markdown dialect, normalization, URL and input-limit settings. |
+| Settings for other commands | [`New-OfficeMarkdownLoadOptions`](/api/powershell/new-officemarkdownloadoptions/) |  | Creates native Markdown dialect, normalization, URL and input-limit settings. |
 | Settings for other commands | [`New-OfficeMarkdownRtfOptions`](/api/powershell/new-officemarkdownrtfoptions/) |  | Creates native MarkdownRtfExportOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeMarkdownWordOptions`](/api/powershell/new-officemarkdownwordoptions/) |  | Creates native Markdown-to-Word settings, including an engine-owned template path. |
 
@@ -629,9 +629,9 @@ Read and write EML, EMLX, MSG and TNEF messages and mbox mailboxes, with reader 
 | Read and inspect | [`Get-OfficeEmailMigrationPlan`](/api/powershell/get-officeemailmigrationplan/) |  | Plans an offline PST migration to a Thunderbird mailbox bundle without writing files. |
 | Convert, export and publish | [`Convert-OfficeEmailStore`](/api/powershell/convert-officeemailstore/) |  | Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint. |
 | Validate, protect and compare | [`Test-OfficeEmailMigration`](/api/powershell/test-officeemailmigration/) |  | Reopens a published mailbox bundle and verifies its contents against the migration manifest. |
-| Settings for other commands | [`New-OfficeEmailMailboxReaderOptions`](/api/powershell/new-officeemailmailboxreaderoptions/) |  | Creates bounded mbox reader settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailMailboxLoadOptions`](/api/powershell/new-officeemailmailboxloadoptions/) |  | Creates bounded mbox reader settings through ordinary PowerShell parameters. |
 | Settings for other commands | [`New-OfficeEmailMailboxSaveOptions`](/api/powershell/new-officeemailmailboxwriteroptions/) |  | Creates deterministic mbox writer settings through ordinary PowerShell parameters. |
-| Settings for other commands | [`New-OfficeEmailReaderOptions`](/api/powershell/new-officeemailreaderoptions/) |  | Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailLoadOptions`](/api/powershell/new-officeemailloadoptions/) |  | Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters. |
 | Settings for other commands | [`New-OfficeEmailStoreReaderOptions`](/api/powershell/new-officeemailstorereaderoptions/) |  | Creates bounded email-store reader settings without requiring .NET constructor syntax. |
 | Settings for other commands | [`New-OfficeEmailSaveOptions`](/api/powershell/new-officeemailwriteroptions/) |  | Creates deterministic email writer settings through ordinary PowerShell parameters. |
 
@@ -660,8 +660,8 @@ Parse AsciiDoc and LaTeX files or strings into the shared document model, then s
 | Create, open and save | [`Open-OfficeLatex`](/api/powershell/open-officelatex/) |  | Parses a LaTeX file or source string into OfficeIMO's native document model. |
 | Create, open and save | [`Save-OfficeAsciiDoc`](/api/powershell/save-officeasciidoc/) |  | Saves an OfficeIMO AsciiDoc document. |
 | Create, open and save | [`Save-OfficeLatex`](/api/powershell/save-officelatex/) |  | Saves an OfficeIMO LaTeX document. |
-| Settings for other commands | [`New-OfficeAsciiDocReadOptions`](/api/powershell/new-officeasciidocreadoptions/) |  | Creates native AsciiDocParseOptions settings for document operations. |
-| Settings for other commands | [`New-OfficeLatexReadOptions`](/api/powershell/new-officelatexreadoptions/) |  | Creates native LatexParseOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeAsciiDocLoadOptions`](/api/powershell/new-officeasciidocloadoptions/) |  | Creates native AsciiDocParseOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeLatexLoadOptions`](/api/powershell/new-officelatexloadoptions/) |  | Creates native LatexParseOptions settings for document operations. |
 
 ## OneNote and iWork
 
@@ -671,9 +671,9 @@ Read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynot
 | --- | --- | --- | --- |
 | Create, open and save | [`Open-OfficeIWork`](/api/powershell/open-officeiwork/) |  | Reads a supported Apple Pages, Numbers, or Keynote package without launching iWork. |
 | Create, open and save | [`Open-OfficeOneNote`](/api/powershell/open-officeonenote/) |  | Reads an offline OneNote section, notebook hierarchy, or packaged notebook. |
-| Settings for other commands | [`New-OfficeIWorkReadOptions`](/api/powershell/new-officeiworkreadoptions/) |  | Creates native IWorkLoadOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeIWorkLoadOptions`](/api/powershell/new-officeiworkloadoptions/) |  | Creates native IWorkLoadOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeOneNoteNotebookOptions`](/api/powershell/new-officeonenotenotebookoptions/) |  | Creates native OneNoteNotebookReaderOptions settings for document operations. |
-| Settings for other commands | [`New-OfficeOneNoteReadOptions`](/api/powershell/new-officeonenotereadoptions/) |  | Creates native OneNoteLoadOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeOneNoteLoadOptions`](/api/powershell/new-officeonenoteloadoptions/) |  | Creates native OneNoteLoadOptions settings for document operations. |
 
 ## CSV
 

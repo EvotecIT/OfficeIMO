@@ -52,7 +52,7 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
     public Stream? Stream { get; set; }
     /// <summary>Native load options or a hashtable of their properties: limits, schema, strictness and duplicate keys.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(YamlLoadOptions)), ValidateNotNull]
-    public YamlLoadOptions? Options { get; set; }
+    public YamlLoadOptions? LoadOptions { get; set; }
     /// <summary>Caps every limit at the engine's untrusted defaults, for files from outside.</summary>
     [Parameter]
     public SwitchParameter Untrusted { get; set; }
@@ -65,11 +65,11 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
     /// <summary>Native save settings used when an editing block saves; omission writes a minimal-change save.</summary>
     [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(YamlSaveOptions)), ValidateNotNull]
-    public YamlSaveOptions? WriteOptions { get; set; }
+    public YamlSaveOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(Options, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
+        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(LoadOptions, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
         try {
             if (ParameterSetName == "Text") {
                 WriteObject(YamlDocument.Parse(Text, options));
@@ -82,8 +82,8 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
         } catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
             ThrowTerminatingError(OfficeYamlDocuments.Error(error, ParameterSetName == "Text" ? Text : Stream));
         }
-        if (Content == null && WriteOptions != null) {
-            InvalidArgument(new PSArgumentException("WriteOptions require a content block; use Save-OfficeYaml for a live document."), Path);
+        if (Content == null && SaveOptions != null) {
+            InvalidArgument(new PSArgumentException("SaveOptions require a content block; use Save-OfficeYaml for a live document."), Path);
             return;
         }
         bool literal = ParameterSetName == "LiteralPath";
@@ -91,7 +91,7 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
             try {
                 RunDocument(source, isNew: false, force: false,
                     path => YamlDocument.Load(path!, options),
-                    (document, path, _) => document.Save(path, WriteOptions), saveOptions: WriteOptions);
+                    (document, path, _) => document.Save(path, SaveOptions), saveOptions: SaveOptions);
             } catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
                 WriteError(OfficeYamlDocuments.Error(error, source));
             }

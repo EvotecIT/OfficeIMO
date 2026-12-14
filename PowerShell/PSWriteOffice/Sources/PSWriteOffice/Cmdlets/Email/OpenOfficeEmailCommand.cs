@@ -10,8 +10,8 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Read a message without retaining attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailReaderOptions -ExcludeAttachmentContent -MaxAttachmentBytes 25MB
-/// Open-OfficeEmail -Path .\Message.msg -Options $options -AsResult</code>
+///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
+/// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmail", DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailDocument), typeof(EmailReadResult), typeof(EmailStoreReadResult))]
@@ -29,7 +29,7 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
 
     /// <summary>Optional format detection, compound-file, MIME, attachment, and size limits.</summary>
     [Parameter]
-    public EmailLoadOptions? Options { get; set; }
+    public EmailLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Optional Apple Mail EMLX envelope, metadata, attachment, and size limits.</summary>
     [Parameter]
@@ -69,13 +69,13 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
             throw new PSArgumentException("-StoreOptions is supported only for Apple Mail .emlx artifacts.", nameof(StoreOptions));
         }
 
-        var result = new EmailDocumentReader(Options ?? EmailLoadOptions.Default).ReadDocument(input);
+        var result = new EmailDocumentReader(LoadOptions ?? EmailLoadOptions.Default).ReadDocument(input);
         WriteObject(AsResult.IsPresent ? result : result.Document);
     }
 
     private EmailStoreReaderOptions CreateStoreOptions()
     {
-        var options = Options ?? EmailLoadOptions.Default;
+        var options = LoadOptions ?? EmailLoadOptions.Default;
         return new EmailStoreReaderOptions(
             maxInputBytes: options.MaxInputBytes,
             maxItemCount: 1,

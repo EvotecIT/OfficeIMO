@@ -5,10 +5,10 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.OneNote;
 
 /// <summary>Creates native OneNoteLoadOptions settings for document operations.</summary>
-/// <example><summary>Create default settings.</summary><code>$options = New-OfficeOneNoteReadOptions</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeOneNoteReadOptions", DefaultParameterSetName = "Default")]
+/// <example><summary>Create default settings.</summary><code>$options = New-OfficeOneNoteLoadOptions</code></example>
+[Cmdlet(VerbsCommon.New, "OfficeOneNoteLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.OneNote.OneNoteLoadOptions))]
-public sealed class NewOfficeOneNoteReadOptionsCommand : OfficeCmdlet {
+public sealed class NewOfficeOneNoteLoadOptionsCommand : OfficeCmdlet {
     /// <summary>MaxInputBytes override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public long? MaxInputBytes { get; set; }
     /// <summary>MaxObjects override; omission preserves the native default.</summary>

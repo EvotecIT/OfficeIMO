@@ -14,7 +14,7 @@ Describe 'Markdown cmdlets' {
     }
 
     It 'supports reader profiles when parsing Markdown' {
-        $doc = Open-OfficeMarkdown -Text "---`ntitle: Test`n---`n# Title" -Options (New-OfficeMarkdownReaderOptions -Profile CommonMark)
+        $doc = Open-OfficeMarkdown -Text "---`ntitle: Test`n---`n# Title" -LoadOptions (New-OfficeMarkdownLoadOptions -Profile CommonMark)
         $doc.HasDocumentHeader | Should -BeFalse
     }
 

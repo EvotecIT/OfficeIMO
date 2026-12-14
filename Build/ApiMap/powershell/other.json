@@ -5149,10 +5149,10 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailLoadOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5181,10 +5181,10 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailLoadOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5210,7 +5210,7 @@
         {
           "title": "Summarise a folder of saved messages",
           "description": "Reads each message without loading attachment content and exports sender, subject and date to Excel.",
-          "code": "$options = New-OfficeEmailReaderOptions -NoAttachmentContent\nGet-ChildItem -Path .\\Mail -Include *.msg, *.eml -Recurse | ForEach-Object {\n    $mail = Open-OfficeEmail -LiteralPath $_.FullName -Options $options\n    [pscustomobject]@{\n        File = $_.Name\n        From = \"$($mail.From)\"\n        Subject = $mail.Subject\n        Date = $mail.Date\n        Attachments = $mail.Attachments.Count\n    }\n} | Export-OfficeExcel -Path .\\Reports\\Mail-Summary.xlsx"
+          "code": "$options = New-OfficeEmailLoadOptions -NoAttachmentContent\nGet-ChildItem -Path .\\Mail -Include *.msg, *.eml -Recurse | ForEach-Object {\n    $mail = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options\n    [pscustomobject]@{\n        File = $_.Name\n        From = \"$($mail.From)\"\n        Subject = $mail.Subject\n        Date = $mail.Date\n        Attachments = $mail.Attachments.Count\n    }\n} | Export-OfficeExcel -Path .\\Reports\\Mail-Summary.xlsx"
         },
         {
           "title": "Inspect read diagnostics",
@@ -5242,10 +5242,10 @@
               "wildcards": true
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5268,10 +5268,10 @@
               ]
             },
             {
-              "name": "Options",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5291,7 +5291,7 @@
         {
           "title": "List senders in an archive",
           "description": "Reads up to 10,000 messages and counts messages per sender.",
-          "code": "$options = New-OfficeEmailMailboxReaderOptions -MessageOptions (New-OfficeEmailReaderOptions -NoAttachmentContent) -MaxMessageCount 10000\n$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox -Options $options\n$mailbox.Messages | Group-Object { \"$($_.Document.From)\" } | Sort-Object Count -Descending | Select-Object -First 10 Name, Count"
+          "code": "$options = New-OfficeEmailMailboxLoadOptions -MessageOptions (New-OfficeEmailLoadOptions -NoAttachmentContent) -MaxMessageCount 10000\n$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox -LoadOptions $options\n$mailbox.Messages | Group-Object { \"$($_.Document.From)\" } | Sort-Object Count -Descending | Select-Object -First 10 Name, Count"
         }
       ]
     },
@@ -5327,7 +5327,7 @@
               "mandatory": false
             },
             {
-              "name": "Options",
+              "name": "SaveOptions",
               "type": "OfficeIMO.Email.EmailSaveOptions",
               "mandatory": false,
               "notes": "Options from New-OfficeEmailSaveOptions (EmailSaveOptions), routed by type; hashtables accepted."
@@ -5391,7 +5391,7 @@
               "position": 0
             },
             {
-              "name": "Options",
+              "name": "SaveOptions",
               "type": "OfficeIMO.Email.EmailMailboxSaveOptions",
               "mandatory": false,
               "notes": "Options from New-OfficeEmailMailboxSaveOptions (EmailMailboxSaveOptions), routed by type; hashtables accepted."
@@ -5423,7 +5423,7 @@
         {
           "title": "Rewrite an archive in mboxrd format",
           "description": "Saves a copy that quotes From lines unambiguously for long-term storage.",
-          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -Options $options -PassThru"
+          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -SaveOptions $options -PassThru"
         }
       ]
     },
@@ -5694,7 +5694,7 @@
       ]
     },
     {
-      "name": "New-OfficeEmailReaderOptions",
+      "name": "New-OfficeEmailLoadOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates per-message read limits and attachment policy.",
@@ -5788,12 +5788,12 @@
         {
           "title": "Skip attachment content",
           "description": "Reads message metadata and bodies without loading attachments.",
-          "code": "$options = New-OfficeEmailReaderOptions -NoAttachmentContent"
+          "code": "$options = New-OfficeEmailLoadOptions -NoAttachmentContent"
         },
         {
           "title": "Read untrusted messages with limits",
           "description": "Caps message size, attachment size and MIME depth before reading quarantined mail.",
-          "code": "$options = New-OfficeEmailReaderOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    Open-OfficeEmail -LiteralPath $_.FullName -Options $options -AsResult\n}"
+          "code": "$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -AsResult\n}"
         }
       ]
     },
@@ -6015,12 +6015,12 @@
         {
           "title": "Convert .msg to .eml with Bcc kept",
           "description": "Keeps the Bcc header in the archive copy and accepts properties that MIME cannot store.",
-          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -Options $options"
+          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -SaveOptions $options"
         }
       ]
     },
     {
-      "name": "New-OfficeEmailMailboxReaderOptions",
+      "name": "New-OfficeEmailMailboxLoadOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates mailbox read limits around a per-message policy.",
@@ -6060,12 +6060,12 @@
         {
           "title": "Limit the number of messages",
           "description": "Reads at most 1,000 messages from a mailbox.",
-          "code": "$options = New-OfficeEmailMailboxReaderOptions -MaxMessageCount 1000"
+          "code": "$options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 1000"
         },
         {
           "title": "Read a large archive safely",
           "description": "Combines per-message limits with a mailbox size cap.",
-          "code": "$message = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxReaderOptions -MessageOptions $message -MaxMailboxBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -Options $options -AsResult"
+          "code": "$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxMailboxBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -LoadOptions $options -AsResult"
         }
       ]
     },
@@ -6105,7 +6105,7 @@
         {
           "title": "Write a mailbox with message settings",
           "description": "Uses the preserved raw source of each message where possible.",
-          "code": "$message = New-OfficeEmailSaveOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
+          "code": "$message = New-OfficeEmailSaveOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -SaveOptions $options"
         }
       ]
     },
@@ -7671,12 +7671,12 @@
     {
       "old": "New-OfficeEmailReaderOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailReaderOptions",
+      "action": "rename",
+      "new": "New-OfficeEmailLoadOptions",
       "parameters": {
         "ExcludeAttachmentContent": "NoAttachmentContent"
       },
-      "hint": "New-OfficeEmailReaderOptions -NoAttachmentContent",
+      "hint": "New-OfficeEmailLoadOptions -NoAttachmentContent",
       "reason": "Features that are on by default are turned off with -No{Feature}."
     },
     {
@@ -7706,8 +7706,10 @@
     {
       "old": "New-OfficeEmailMailboxReaderOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailMailboxReaderOptions"
+      "action": "rename",
+      "new": "New-OfficeEmailMailboxLoadOptions",
+      "reason": "Options for a file that is opened are named like the C# type, LoadOptions.",
+      "hint": "New-OfficeEmailMailboxLoadOptions"
     },
     {
       "old": "New-OfficeEmailMailboxWriterOptions",

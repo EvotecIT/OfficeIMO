@@ -21,7 +21,7 @@ public sealed class NewOfficeMarkdownCommand : OfficeNewLifecycleCmdlet<Markdown
     public SwitchParameter Force { get; set; }
     /// <summary>Native Markdown save settings or a hashtable, used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content"), OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
-    public MarkdownSaveOptions? WriteOptions { get; set; }
+    public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Writer profile used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content")]
     public OfficeMarkdownWriteProfile? WriteProfile { get; set; }

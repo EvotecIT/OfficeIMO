@@ -289,9 +289,9 @@ Describe 'YAML data conversion' {
     }
 
     It 'writes several piped objects as one sequence and honors writer options' {
-        $yaml = [pscustomobject]@{ id = 1 }, [pscustomobject]@{ id = 2 } | ConvertTo-OfficeYaml -WriteOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }
+        $yaml = [pscustomobject]@{ id = 1 }, [pscustomobject]@{ id = 2 } | ConvertTo-OfficeYaml -SaveOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }
         $yaml | Should -BeExactly "- id: 1`n- id: 2`n"
-        ([ordered]@{ list = 1, 2 } | ConvertTo-OfficeYaml -WriteOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }) |
+        ([ordered]@{ list = 1, 2 } | ConvertTo-OfficeYaml -SaveOptions @{ SequenceIndent = 4; SequenceDashOffset = 2 }) |
             Should -BeExactly "list:`n  - 1`n  - 2`n"
     }
 

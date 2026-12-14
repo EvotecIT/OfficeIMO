@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Save an mboxrd mailbox and return its diagnostics.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
-/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -ReportVariable report
+/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmailMailbox", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -25,7 +25,7 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
 
     /// <summary>Optional mailbox variant, envelope, and output limits.</summary>
     [Parameter]
-    public EmailMailboxSaveOptions? Options { get; set; }
+    public EmailMailboxSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
@@ -34,7 +34,7 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string output = ResolveOutputPath(Path);
-        EmailMailboxSaveOptions options = Options?.Clone() ?? new EmailMailboxSaveOptions();
+        EmailMailboxSaveOptions options = SaveOptions?.Clone() ?? new EmailMailboxSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         SaveDocument(output, "Save mbox mailbox", () => Document.Save(output, options));
     }

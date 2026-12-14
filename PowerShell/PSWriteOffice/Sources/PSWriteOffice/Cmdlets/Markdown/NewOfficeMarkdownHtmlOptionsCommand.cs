@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     /// <summary>Native syntax, normalization, URL and input-limit policy, captured independently.</summary>
     [Parameter(ParameterSetName = "Default"), OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    public MarkdownLoadOptions? LoadOptions { get; set; }
     /// <summary>Built-in theme, shared theme object or theme template.</summary>
     [Parameter(ParameterSetName = "Default"), OfficeThemeTransformation]
     public OfficeThemeInput? Theme { get; set; }
@@ -81,7 +81,7 @@ public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new MarkdownHtmlExportOptions();
-        if (ReaderOptions != null) options.ReaderOptions = ReaderOptions.Clone();
+        if (LoadOptions != null) options.ReaderOptions = LoadOptions.Clone();
         if (Theme != null) options.Theme = MarkdownVisualTheme.FromOfficeTheme(Theme.Resolve(OfficeTheme.FromDocument));
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;
         if (Style.HasValue) options.Style = Style.Value;

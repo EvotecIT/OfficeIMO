@@ -47,19 +47,6 @@ public sealed class FoundationBindingTests {
         Assert.Equal("Only", Assert.Single(single.Sheets!).Name);
     }
     [Fact]
-    public void PdfReadOptionsBindAsIndependentNativePolicySnapshots() {
-        var source = new PSWriteOffice.Models.Pdf.PdfReadOptions {
-            LoadOptions = new OfficeIMO.Pdf.PdfLoadOptions { Password = "open", PermissionPolicy = OfficeIMO.Pdf.PdfPermissionPolicy.IgnoreRestrictions }
-        };
-        var policy = Assert.IsType<OfficeIMO.Pdf.PdfLoadOptions>(new OfficeOptionsTransformationAttribute(typeof(OfficeIMO.Pdf.PdfLoadOptions)).Transform(null!, source));
-        Assert.NotSame(source.LoadOptions, policy);
-        Assert.Equal("open", policy.Password);
-        Assert.Equal(OfficeIMO.Pdf.PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
-        Assert.NotSame(source.LoadOptions.Limits, policy.Limits);
-        source.LoadOptions = new OfficeIMO.Pdf.PdfLoadOptions { Password = "different" };
-        Assert.Equal("open", policy.Password);
-    }
-    [Fact]
     public void AccountSecretsKeepCredentialIdentityWithoutSharingPasswordMetadata() {
         using var secret = new SecureString();
         secret.AppendChar('x');

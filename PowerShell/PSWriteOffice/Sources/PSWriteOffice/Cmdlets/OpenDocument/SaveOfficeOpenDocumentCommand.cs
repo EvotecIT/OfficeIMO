@@ -21,7 +21,7 @@ public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
 
     /// <summary>Optional package save and preservation settings.</summary>
     [Parameter]
-    public OdfSaveOptions? Options { get; set; }
+    public OdfSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
@@ -36,7 +36,7 @@ public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
         }
         destination = ResolveOutputPath(destination!);
         OpenDocumentCommandUtilities.ValidateOpenDocumentExtension(destination, Document.Kind, nameof(Path));
-        OdfSaveOptions options = Options?.Clone() ?? new OdfSaveOptions();
+        OdfSaveOptions options = SaveOptions?.Clone() ?? new OdfSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         SaveDocument(destination, "Save OpenDocument package", () => Document.Save(destination, options));
     }

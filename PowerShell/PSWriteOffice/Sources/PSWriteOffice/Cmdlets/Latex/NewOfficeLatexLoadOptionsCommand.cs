@@ -5,10 +5,10 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Latex;
 
 /// <summary>Creates native LatexLoadOptions settings for document operations.</summary>
-/// <example><summary>Create default settings.</summary><code>$options = New-OfficeLatexReadOptions</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeLatexReadOptions", DefaultParameterSetName = "Default")]
+/// <example><summary>Create default settings.</summary><code>$options = New-OfficeLatexLoadOptions</code></example>
+[Cmdlet(VerbsCommon.New, "OfficeLatexLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.Latex.LatexLoadOptions))]
-public sealed class NewOfficeLatexReadOptionsCommand : OfficeCmdlet {
+public sealed class NewOfficeLatexLoadOptionsCommand : OfficeCmdlet {
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public LatexDocumentProfile? Profile { get; set; }
     /// <summary>MacroExpansion override; omission preserves the native default.</summary>

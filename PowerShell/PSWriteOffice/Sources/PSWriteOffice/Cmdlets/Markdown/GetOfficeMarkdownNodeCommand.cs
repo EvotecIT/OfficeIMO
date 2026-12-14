@@ -44,7 +44,7 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
     public string Text { get; set; } = string.Empty;
     /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
     [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? Options { get; set; }
+    public object[]? LoadOptions { get; set; }
 
     /// <summary>Optional wildcard pattern matched against node type names.</summary>
     [Parameter]
@@ -77,7 +77,7 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
     }
 
     private MarkdownDocument ResolveDocument() =>
-        MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, Options, captureSyntax: true);
+        MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, LoadOptions, captureSyntax: true);
 
     private void WriteNode(MarkdownObject node, int depth, string path, WildcardPattern? nodeTypePattern) {
         if (depth > MaxDepth) {

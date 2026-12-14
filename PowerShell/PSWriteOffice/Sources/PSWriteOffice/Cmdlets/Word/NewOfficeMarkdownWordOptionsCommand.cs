@@ -48,10 +48,10 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
     /// <summary>Allow the native bounded HTTP image loader. Omission keeps remote images disabled.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter AllowRemoteImages { get; set; }
-    /// <summary>ReaderOptions override; omission preserves the native default.</summary>
+    /// <summary>LoadOptions override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    public MarkdownLoadOptions? LoadOptions { get; set; }
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
@@ -89,7 +89,7 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
     public SwitchParameter PreferDocumentStyles { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ReaderOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either -ReaderOptions or -Profile.");
+        if (LoadOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either -LoadOptions or -Profile.");
         if (string.IsNullOrWhiteSpace(Template) && (BookmarkName != null || ContentControlTag != null || ContentControlAlias != null))
             throw new PSArgumentException("Template insertion parameters require -Template.");
         var options = new MarkdownWordExportOptions();
@@ -107,7 +107,7 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
         if (BaseUri != null) options.BaseUri = BaseUri;
         if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.ImageSources.IncludeLocalFiles = local;
         foreach (var directory in AllowedImageDirectory ?? Array.Empty<string>()) options.ImageSources.AllowedDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
-        var reader = ReaderOptions?.Clone() ?? (Profile.HasValue ? MarkdownLoadOptions.CreateProfile(Profile.Value) : null);
+        var reader = LoadOptions?.Clone() ?? (Profile.HasValue ? MarkdownLoadOptions.CreateProfile(Profile.Value) : null);
         if (NormalizeInput.HasValue) {
             reader ??= MarkdownLoadOptions.CreateOfficeIMOProfile();
             reader.InputNormalization.ApplyPreset(NormalizeInput.Value);

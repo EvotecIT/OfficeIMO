@@ -35,14 +35,14 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
 
     /// <summary>Bounded OfficeIMO iWork read options.</summary>
     [Parameter]
-    public IWorkLoadOptions? Options { get; set; }
+    public IWorkLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: true)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        IWorkLoadOptions options = Options?.Clone() ?? new IWorkLoadOptions();
+        IWorkLoadOptions options = LoadOptions?.Clone() ?? new IWorkLoadOptions();
         options.ExpectedKind = Kind ?? options.ExpectedKind;
         WriteObject(IWorkSourceDocument.Load(inputPath, options));
     }

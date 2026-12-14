@@ -7,13 +7,13 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Read a bounded mailbox with a reusable per-message policy.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$messageOptions = New-OfficeEmailReaderOptions -ExcludeAttachmentContent
-/// $options = New-OfficeEmailMailboxReaderOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-/// Get-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -AsResult</code>
+///   <code>$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
+/// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
+/// Get-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -AsResult</code>
 /// </example>
-[Cmdlet(VerbsCommon.New, "OfficeEmailMailboxReaderOptions", DefaultParameterSetName = "Options")]
+[Cmdlet(VerbsCommon.New, "OfficeEmailMailboxLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxLoadOptions))]
-public sealed class NewOfficeEmailMailboxReaderOptionsCommand : PSCmdlet {
+public sealed class NewOfficeEmailMailboxLoadOptionsCommand : PSCmdlet {
     /// <summary>Bounded policy applied independently to each message.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Options")] public EmailLoadOptions? MessageOptions { get; set; }
     /// <summary>Escaping convention to decode.</summary>

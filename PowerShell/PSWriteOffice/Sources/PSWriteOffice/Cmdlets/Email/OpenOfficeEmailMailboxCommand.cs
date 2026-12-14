@@ -9,8 +9,8 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Read a bounded mbox mailbox with diagnostics.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailMailboxReaderOptions -MaxMessageCount 5000
-/// Open-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -AsResult</code>
+///   <code>$options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 5000
+/// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmailMailbox", DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailMailbox), typeof(EmailMailboxReadResult))]
@@ -28,7 +28,7 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
 
     /// <summary>Optional mailbox variant and input limits.</summary>
     [Parameter]
-    public EmailMailboxLoadOptions? Options { get; set; }
+    public EmailMailboxLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Return the mailbox read result with diagnostics.</summary>
     [Parameter]
@@ -39,7 +39,7 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var result = new EmailMailboxReader(Options ?? EmailMailboxLoadOptions.Default).Read(
+        var result = new EmailMailboxReader(LoadOptions ?? EmailMailboxLoadOptions.Default).Read(
             inputPath);
         WriteObject(AsResult.IsPresent ? result : result.Mailbox);
     }

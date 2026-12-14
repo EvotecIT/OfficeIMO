@@ -55,7 +55,7 @@ foreach (EmailDiagnostic diagnostic in converted.NativeDiagnostics) {
 ```powershell
 $options = New-OfficeEmailSaveOptions -AllowLoss
 Open-OfficeEmail -Path .\message.msg |
-    Save-OfficeEmail -Path .\message.eml -Options $options -ReportVariable report
+    Save-OfficeEmail -Path .\message.eml -SaveOptions $options -ReportVariable report
 $report.Diagnostics
 ```
 

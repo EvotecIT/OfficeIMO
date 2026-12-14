@@ -305,3 +305,30 @@ Rows, columns, list items, notebook cells, sections and list levels count from 1
 ## `Set-OfficeWordImage -Opacity`
 
 Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused.
+
+## Load and save options in PowerShell
+
+Commands that create options are named like the C# type: `…LoadOptions` for opening a file and `…SaveOptions` for writing one. `Open-`, `Get-OfficeMarkdown…` and `Test-OfficeYaml` commands take them as `-LoadOptions` instead of `-Options`, and `Save-OfficeEmail`, `Save-OfficeEmailMailbox` and `Save-OfficeOpenDocument` as `-SaveOptions`. The Markdown and YAML `-WriteOptions` is now `-SaveOptions`, and `-ReaderOptions` on the Markdown conversion options is `-LoadOptions`. `New-OfficePdfLoadOptions` returns a `PdfLoadOptions` object itself, so `$options.LoadOptions.Profile` becomes `$options.Profile`; OCR settings go to `New-OfficeOcrOptions -RecognitionOptions` instead of `-OcrMergeOptions`. Commands that read, convert or inspect many formats keep `-Options`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `New-OfficePdfReadOptions` | `New-OfficePdfLoadOptions` |  |
+| `New-OfficeMarkdownReaderOptions` | `New-OfficeMarkdownLoadOptions` |  |
+| `New-OfficeEmailReaderOptions` | `New-OfficeEmailLoadOptions` |  |
+| `New-OfficeEmailMailboxReaderOptions` | `New-OfficeEmailMailboxLoadOptions` |  |
+| `New-OfficeOneNoteReadOptions` | `New-OfficeOneNoteLoadOptions` |  |
+| `New-OfficeAsciiDocReadOptions` | `New-OfficeAsciiDocLoadOptions` |  |
+| `New-OfficeLatexReadOptions` | `New-OfficeLatexLoadOptions` |  |
+| `New-OfficeIWorkReadOptions` | `New-OfficeIWorkLoadOptions` |  |
+| `-WriteOptions` | `-SaveOptions` | Markdown and YAML commands |
+| `-ReaderOptions` | `-LoadOptions` | Markdown conversion options |
+
+```powershell
+# Before
+$options = New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000
+$document = Open-OfficeMarkdown -Path .\Report.md -Options $options
+
+# After
+$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000
+$document = Open-OfficeMarkdown -Path .\Report.md -LoadOptions $options
+```
