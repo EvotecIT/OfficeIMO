@@ -100,7 +100,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
     }
 
     [Fact]
-    public void SplitDocumentNoClobberResolvesSharedBasenamesAtomicallyAndPreservesExistingParts() {
+    public void SplitDocumentRefusesSharedBasenamesAndNoClobberPreservesExistingParts() {
         string root = Directory.CreateTempSubdirectory("officeimo-split-collision-").FullName;
         try {
             string first = Path.Combine(root, "first", "scan.pdf"), second = Path.Combine(root, "second", "scan.pdf");
@@ -112,15 +112,19 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("destination", destination);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("Split-OfficeDocument -LiteralPath $sources -OutputDirectory $destination -PageCount 3 -NoClobber -ErrorAction Continue");
-            var output = shell.Invoke();
-            var file = Assert.IsType<FileInfo>(Assert.Single(output).BaseObject);
+            Assert.Empty(shell.Invoke());
             Assert.Single(shell.Streams.Error);
+            Assert.False(Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any());
+            shell.Commands.Clear(); shell.Streams.Error.Clear();
+            shell.AddScript("Split-OfficeDocument -LiteralPath $sources[0] -OutputDirectory $destination -PageCount 3 -NoClobber -ErrorAction Continue");
+            var file = Assert.IsType<FileInfo>(Assert.Single(shell.Invoke()).BaseObject);
+            Assert.Empty(shell.Streams.Error);
             using (var document = PdfDocument.Load(file.FullName)) Assert.Equal(3, document.Inspect().PageCount);
             byte[] retained = File.ReadAllBytes(file.FullName);
             shell.Commands.Clear(); shell.Streams.Error.Clear();
-            shell.AddScript("Split-OfficeDocument -LiteralPath $sources -OutputDirectory $destination -PageCount 3 -NoClobber -ErrorAction Continue");
+            shell.AddScript("Split-OfficeDocument -LiteralPath $sources[0] -OutputDirectory $destination -PageCount 3 -NoClobber -ErrorAction Continue");
             Assert.Empty(shell.Invoke());
-            Assert.Equal(2, shell.Streams.Error.Count);
+            Assert.Single(shell.Streams.Error);
             Assert.Equal(retained, File.ReadAllBytes(file.FullName));
             Assert.Single(Directory.GetFiles(destination));
         } finally { Directory.Delete(root, true); }
