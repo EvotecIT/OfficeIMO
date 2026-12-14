@@ -19,4 +19,16 @@ namespace OfficeIMO.Word.Html {
         /// <summary>Exports the stored result and an inert inventory of field instructions and state.</summary>
         VisibleResultWithReviewMetadata
     }
+
+    /// <summary>Controls how inline content controls are represented in static HTML.</summary>
+    public enum WordContentControlExportPolicy {
+        /// <summary>Exports each inline content control as a disabled HTML form control, which HTML import turns back into a content control.</summary>
+        FormControls,
+
+        /// <summary>
+        /// Exports what each inline content control shows in Word as formatted text, without form controls, as a
+        /// printed copy of the document reads. Picture controls still export their pictures.
+        /// </summary>
+        VisibleContent
+    }
 }

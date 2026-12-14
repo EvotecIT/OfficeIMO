@@ -151,6 +151,13 @@ namespace OfficeIMO.Word.Html {
         public WordFieldExportPolicy FieldPolicy { get; set; } = WordFieldExportPolicy.VisibleResult;
 
         /// <summary>
+        /// Inline content control representation. Defaults to disabled form controls, which HTML import turns back into
+        /// content controls. <see cref="WordContentControlExportPolicy.VisibleContent"/> exports the formatted text Word
+        /// shows instead, for previews and read-only copies.
+        /// </summary>
+        public WordContentControlExportPolicy ContentControlPolicy { get; set; } = WordContentControlExportPolicy.FormControls;
+
+        /// <summary>
         /// Emits inert wrap, anchor, crop, transform, and supported picture-effect metadata for
         /// review without claiming browser reconstruction of Word's floating-layout algorithm.
         /// Named export profiles enable this; the compatibility default remains false.
@@ -315,6 +322,7 @@ namespace OfficeIMO.Word.Html {
                 DocumentOutput = DocumentOutput.Clone(),
                 TrackedChangePolicy = TrackedChangePolicy,
                 FieldPolicy = FieldPolicy,
+                ContentControlPolicy = ContentControlPolicy,
                 IncludeDrawingReviewMetadata = IncludeDrawingReviewMetadata,
                 MaxDocumentElements = MaxDocumentElements,
                 MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,

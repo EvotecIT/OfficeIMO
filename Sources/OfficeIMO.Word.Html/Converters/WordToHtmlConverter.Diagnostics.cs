@@ -24,6 +24,9 @@ namespace OfficeIMO.Word.Html {
             if (!Enum.IsDefined(typeof(WordFieldExportPolicy), options.FieldPolicy)) {
                 throw new ArgumentOutOfRangeException(nameof(options.FieldPolicy));
             }
+            if (!Enum.IsDefined(typeof(WordContentControlExportPolicy), options.ContentControlPolicy)) {
+                throw new ArgumentOutOfRangeException(nameof(options.ContentControlPolicy));
+            }
 
             long elements = 0;
             bool hasFields = false;

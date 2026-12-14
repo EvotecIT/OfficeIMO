@@ -126,13 +126,14 @@ namespace OfficeIMO.Word.Html {
             return input;
         }
 
-        IElement CreateStructuredDocumentTagInput(IDocument htmlDoc, WordStructuredDocumentTag structuredDocumentTag) {
+        // The value is the control's whole visible text: every run it holds and any control nested in it, not only its first run.
+        IElement CreateStructuredDocumentTagInput(IDocument htmlDoc, WordStructuredDocumentTag structuredDocumentTag, string value) {
             ReleaseReplacedContentControlContent(htmlDoc, structuredDocumentTag.SdtElementNode());
-            if (HasLineBreaks(structuredDocumentTag.Text)) {
+            if (HasLineBreaks(value)) {
                 var textArea = CreateOutputElement(htmlDoc, "textarea");
                 SetOutputAttribute(textArea, "disabled", string.Empty, "ContentControl:disabled");
-                SetOutputText(htmlDoc, textArea, structuredDocumentTag.Text ?? string.Empty, "ContentControl:text");
-                FitTextAreaToValue(textArea, structuredDocumentTag.Text!);
+                SetOutputText(htmlDoc, textArea, value, "ContentControl:text");
+                FitTextAreaToValue(textArea, value);
                 ApplyContentControlMetadata(textArea, structuredDocumentTag.Alias, structuredDocumentTag.Tag);
                 return textArea;
             }
@@ -140,9 +141,9 @@ namespace OfficeIMO.Word.Html {
             var input = CreateOutputElement(htmlDoc, "input");
             SetOutputAttribute(input, "type", "text", "ContentControl:type");
             SetOutputAttribute(input, "disabled", string.Empty, "ContentControl:disabled");
-            if (!string.IsNullOrEmpty(structuredDocumentTag.Text)) {
-                SetOutputAttribute(input, "value", structuredDocumentTag.Text!, "ContentControl:value");
-                FitTextInputToValue(input, structuredDocumentTag.Text!);
+            if (!string.IsNullOrEmpty(value)) {
+                SetOutputAttribute(input, "value", value, "ContentControl:value");
+                FitTextInputToValue(input, value);
             }
             ApplyContentControlMetadata(input, structuredDocumentTag.Alias, structuredDocumentTag.Tag);
             return input;
