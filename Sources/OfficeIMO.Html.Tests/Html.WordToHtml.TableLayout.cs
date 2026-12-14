@@ -212,26 +212,42 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableStyleConditionalCellMarginPadsItsRegion() {
             using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(2, 1);
+            UseTableStyleWithRegionTopMargin(document, table, "firstRow");
+            table.ConditionalFormattingFirstRow = true;
+
+            Assert.Equal(new[] { "padding:12pt 5.4pt 0 5.4pt", "padding:0 5.4pt 0 5.4pt" }, CellPaddings(document));
+        }
+
+        // Word applies a conditional cell margin to the whole row, so a first-column margin pads every cell.
+        [Fact]
+        public void Test_WordToHtml_ConditionalCellMarginPadsTheWholeRow() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 2);
+            UseTableStyleWithRegionTopMargin(document, table, "firstCol");
+            table.ConditionalFormattingFirstRow = false;
+            table.ConditionalFormattingFirstColumn = true;
+
+            Assert.Equal(new[] { "padding:12pt 5.4pt 0 5.4pt", "padding:12pt 5.4pt 0 5.4pt" }, CellPaddings(document));
+        }
+
+        private static void UseTableStyleWithRegionTopMargin(WordDocument document, WordTable table, string regionType) {
             var styles = WordRunFormatting.GetStylesRoot(document);
             var style = styles.Append(styles.CreateElement(WordXml.W, "style"));
             style.SetAttribute(WordXml.W, "type", "table");
-            style.SetAttribute(WordXml.W, "styleId", "PaddedHeader");
-            style.Append(style.CreateElement(WordXml.W, "name")).SetAttribute(WordXml.W, "val", "Padded Header");
+            style.SetAttribute(WordXml.W, "styleId", "PaddedRegion");
+            style.Append(style.CreateElement(WordXml.W, "name")).SetAttribute(WordXml.W, "val", "Padded Region");
             var region = style.Append(style.CreateElement(WordXml.W, "tblStylePr"));
-            region.SetAttribute(WordXml.W, "type", "firstRow");
+            region.SetAttribute(WordXml.W, "type", regionType);
             var cellProperties = region.Append(region.CreateElement(WordXml.W, "tcPr"));
             var margins = cellProperties.Append(cellProperties.CreateElement(WordXml.W, "tcMar"));
             var margin = margins.Append(margins.CreateElement(WordXml.W, "top"));
             margin.SetAttribute(WordXml.W, "w", "240");
             margin.SetAttribute(WordXml.W, "type", "dxa");
-            WordTable table = document.AddTable(2, 1);
             var properties = table.PropertiesNode();
             var styleReference = properties.WChild("tblStyle");
             if (styleReference.IsNone) styleReference = properties.InsertBefore(properties.CreateElement(WordXml.W, "tblStyle"), properties.FirstChild);
-            styleReference.SetAttribute(WordXml.W, "val", "PaddedHeader");
-            table.ConditionalFormattingFirstRow = true;
-
-            Assert.Equal(new[] { "padding:12pt 5.4pt 0 5.4pt", "padding:0 5.4pt 0 5.4pt" }, CellPaddings(document));
+            styleReference.SetAttribute(WordXml.W, "val", "PaddedRegion");
         }
 
         // A nil cell margin is not a margin, so the table's applies.
@@ -280,6 +296,32 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new OfficeLength?[] { null, OfficeLength.Points(20) },
                 Assert.Single(document.Tables).Rows.Select(_ => _.MinimumHeight).ToArray());
+        }
+
+        // The winning declaration, by priority and skipping invalid values, decides both the value and its diagnostic.
+        [Theory]
+        [InlineData("writing-mode:sideways-rl !important;writing-mode:vertical-rl", WordTextDirection.TopToBottomRightToLeft, true)]
+        [InlineData("writing-mode:vertical-rl !important;writing-mode:sideways-rl", WordTextDirection.TopToBottomRightToLeft, false)]
+        [InlineData("writing-mode:vertical-rl;writing-mode:garbage", WordTextDirection.TopToBottomRightToLeft, false)]
+        [InlineData("writing-mode:sideways-lr;writing-mode:horizontal-tb", null, false)]
+        public void Test_HtmlToWord_CellWritingModeDiagnosticFollowsTheWinningDeclaration(string style, WordTextDirection? direction, bool reported) {
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse("<table><tr><td style=\"" + style + "\">a</td></tr></table>")
+                .ConvertToWordWithEvidence(new HtmlWordExportOptions());
+            using WordDocument document = conversion.Value;
+
+            Assert.Equal(direction, Assert.Single(document.Tables).Rows[0].Cells[0].TextDirection);
+            Assert.Equal(reported, conversion.Report.Diagnostics.Any(_ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal)));
+        }
+
+        [Theory]
+        [InlineData("height:20pt;height:garbage", 20D)]
+        [InlineData("height:30pt !important;height:10pt", 30D)]
+        public void Test_HtmlToWord_RowHeightSkipsInvalidAndHonoursPriority(string style, double points) {
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse("<table><tr style=\"" + style + "\"><td>a</td></tr></table>")
+                .ConvertToWordWithEvidence(new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
+            using WordDocument document = conversion.Value;
+
+            Assert.Equal(OfficeLength.Points(points), Assert.Single(document.Tables).Rows[0].MinimumHeight);
         }
 
         private static string[] CellPaddings(WordDocument document) =>

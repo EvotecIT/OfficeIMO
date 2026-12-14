@@ -634,7 +634,7 @@ namespace OfficeIMO.Word.Html {
 
             // A row's CSS height is a minimum, as Word's at-least row height is; the winning declaration
             // decides, so a later auto or 0 leaves the row without one.
-            if (TryGetInlineProperty(style, "height", out string heightValue)) {
+            if (TryGetInlineProperty(style, "height", IsValidCssRowHeight, out string heightValue)) {
                 var decl = ParseInlineDeclaration($"height:{heightValue}");
                 row.MinimumHeight = TryConvertToTwip(decl.GetProperty("height")?.RawValue, out int twips) && twips > 0
                     ? global::OfficeIMO.OfficeLength.Points(twips / 20D)
@@ -739,7 +739,7 @@ namespace OfficeIMO.Word.Html {
             string? backgroundValue = null;
             ApplyTableCellPadding(cell, htmlCell);
             // The winning declaration decides, with its priority marker removed.
-            if (TryGetInlineProperty(style, "writing-mode", out string writingMode) &&
+            if (TryGetInlineProperty(style, "writing-mode", IsValidCssWritingMode, out string writingMode) &&
                 TryMapCellTextDirection(writingMode, out WordTextDirection? textDirection)) {
                 cell.TextDirection = textDirection;
             }
