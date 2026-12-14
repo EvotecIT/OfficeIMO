@@ -172,7 +172,7 @@ Every printer failure is a `PrinterException` with a `Reason`:
 | `DeliveryUncertain` | Delivery was interrupted after it began. Check the queue before printing again, because some pages may have printed. |
 | `Failed` | Anything else the printer, driver or scheduler reported. |
 
-A missing file throws `FileNotFoundException`, and a PDF that needs a password throws `PdfPasswordRequiredException`, as when you open the document yourself.
+A missing file throws `FileNotFoundException`, and a PDF that needs a password throws `OfficePasswordException`, as when you open the document yourself.
 
 Only `DeliveryUncertain` can leave a job behind. After any other failure nothing was printed.
 

@@ -7,7 +7,7 @@ namespace OfficeIMO.Fuzzing;
 /// Malformed input may be rejected with <see cref="InvalidDataException"/>, with <see cref="System.Xml.XmlException"/>
 /// for malformed XML in XML-based formats, with <see cref="NotSupportedException"/> for a feature or variant the
 /// reader does not support, or with an exception type that OfficeIMO itself declares (format, corruption, limit and
-/// password exceptions). Encrypted legacy files opened without the right password are rejected with
+/// password exceptions). Damaged or changed encrypted content is rejected with
 /// <see cref="System.Security.Cryptography.CryptographicException"/>. An <see cref="IOException"/> that only wraps one
 /// of these with context is accepted too.
 /// Anything else - <see cref="NullReferenceException"/>, <see cref="IndexOutOfRangeException"/>,

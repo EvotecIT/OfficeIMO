@@ -58,9 +58,9 @@ namespace OfficeIMO.Tool.Tests {
         public async Task AgentStillRequiresValidAuthenticationBeforePlanning(string? password) {
             using PrintFixture fixture = new(PdfStandardPermissions.Print, password);
             if (password is null) {
-                await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => Plan(fixture, "1", supplyPassword: false));
+                Assert.Equal(OfficePasswordFailureReason.Required, (await Assert.ThrowsAsync<OfficePasswordException>(() => Plan(fixture, "1", supplyPassword: false))).Reason);
             } else {
-                await Assert.ThrowsAsync<PdfInvalidPasswordException>(() => Plan(fixture, "1"));
+                Assert.Equal(OfficePasswordFailureReason.Incorrect, (await Assert.ThrowsAsync<OfficePasswordException>(() => Plan(fixture, "1"))).Reason);
             }
             Assert.Equal(fixture.Bytes, await File.ReadAllBytesAsync(fixture.Path));
         }

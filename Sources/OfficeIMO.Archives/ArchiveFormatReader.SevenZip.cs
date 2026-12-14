@@ -20,7 +20,7 @@ internal static partial class ArchiveFormatReader {
     /// <summary>Lists the validated file table of a 7z archive. Encoded metadata may be decompressed,
     /// but file payloads are not decoded. The source is read from its current position and left open.</summary>
     /// <exception cref="NotSupportedException">The archive uses an unsupported structure, codec or encryption profile.</exception>
-    /// <exception cref="ArchivePasswordException">The encrypted file table requires a password or could not be verified.</exception>
+    /// <exception cref="OfficePasswordException">The encrypted file table requires a password or could not be verified.</exception>
     public static IReadOnlyList<SevenZipArchiveEntry> ListSevenZip(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

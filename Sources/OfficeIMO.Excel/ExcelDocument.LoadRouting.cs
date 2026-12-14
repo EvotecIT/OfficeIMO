@@ -154,7 +154,8 @@ namespace OfficeIMO.Excel {
                     if (encryptedLoad) {
                         return false;
                     }
-                    throw new InvalidDataException("The input is a password-encrypted Office Open XML package. Use ExcelDocument.Load with ExcelLoadOptions.Password or ExcelDocument.OpenReader with ExcelReaderOptions.Password.");
+                    throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Required,
+                        "The workbook is encrypted. Set ExcelLoadOptions.Password, or ExcelReaderOptions.Password for a reader, to open it.");
                 case OfficeCompoundDocumentDetector.DocumentKind.Ambiguous:
                     throw new InvalidDataException("The OLE compound file contains more than one root Office document stream and cannot be routed safely.");
                 default:

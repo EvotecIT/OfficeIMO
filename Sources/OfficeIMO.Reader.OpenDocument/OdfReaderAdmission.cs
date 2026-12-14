@@ -10,8 +10,6 @@ internal static class OdfReaderAdmission {
             throw ReaderLimit.Exceeded(exception.Owner + "." + exception.LimitName, exception.Limit, exception);
         } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.CompressionRatio) {
             throw ReaderLimit.NotAdmitted("OpenDocument.MaxCompressionRatio", Whole(exception.Limit), Whole(exception.ObservedValue), exception, exception.Message);
-        } catch (OdfEncryptedPackageException exception) when (exception.Reason == OdfEncryptionFailureReason.ResourceLimitExceeded) {
-            throw ReaderLimit.NotAdmitted("OpenDocument.Encryption.ResourceLimitExceeded", null, null, exception);
         }
     }
 

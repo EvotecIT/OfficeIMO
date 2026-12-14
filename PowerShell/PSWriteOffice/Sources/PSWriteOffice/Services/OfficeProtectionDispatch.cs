@@ -38,10 +38,7 @@ internal static class OfficeProtectionDispatch {
                 }),
                 _ => PdfDocument.Load(path)
             };
-        } catch (PdfInvalidPasswordException error) {
-            throw new PSArgumentException("Encrypted PDF input requires an input-password path unavailable on this command. The source was not changed.", error);
-        } catch (InvalidDataException error) when (error.Message.IndexOf("encrypt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            error.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0) {
+        } catch (OfficePasswordException error) {
             throw new PSArgumentException("Encrypted input requires an input-password path unavailable on this command. The source was not changed.", error);
         }
     }
@@ -94,7 +91,7 @@ internal static class OfficeProtectionDispatch {
                 if (!changes) break;
                 PdfDocumentSecurityInfo security;
                 try { security = pdf.InspectGeometryForViewing().Security; }
-                catch (PdfInvalidPasswordException error) {
+                catch (OfficePasswordException error) {
                     throw new PSArgumentException("Encrypted PDF input requires an input-password path unavailable on Protect-OfficeDocument.", error);
                 }
                 if (security.HasEncryption)

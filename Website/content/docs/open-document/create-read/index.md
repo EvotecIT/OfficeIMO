@@ -249,7 +249,7 @@ document.Save("protected-updated.odt", new OdfSaveOptions {
 });
 ```
 
-A missing or wrong password throws `OdfEncryptedPackageException` with a `Reason`. Saving an encrypted source without `Encryption` also fails, so protection is never removed by accident; set `EncryptionHandling = OdfEncryptionHandling.Remove` to write plaintext on purpose.
+A missing or wrong password throws `OfficePasswordException`; its `Reason` says which. Saving an encrypted source without `Encryption` also fails, so protection is never removed by accident; set `EncryptionHandling = OdfEncryptionHandling.Remove` to write plaintext on purpose.
 
 ### PowerShell
 

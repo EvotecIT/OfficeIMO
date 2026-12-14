@@ -74,10 +74,10 @@ public sealed class SevenZipAesTests {
         ArchiveReadPlan plan = inspection.PlanRead(order);
         Assert.Equal(1, plan.SevenZipFolderCount);
 
-        var failure = Assert.Throws<ArchivePasswordException>(() => {
+        var failure = Assert.Throws<OfficePasswordException>(() => {
             using var batch = inspection.ReadMembers(order, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         });
-        Assert.True(failure.PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, failure.Reason);
         Assert.Equal("repeat.bin", failure.EntryName);
     }
 
@@ -87,8 +87,8 @@ public sealed class SevenZipAesTests {
         using var missing = ArchiveReader.Open(source);
         var entry = Assert.Single(missing.Entries);
         Assert.Equal("7Z_PASSWORD_REQUIRED", entry.Diagnostic?.Code);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.PlanRead(new[] { entry.Ordinal })).PasswordSupplied);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.OpenRead(entry.Ordinal)).PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => missing.PlanRead(new[] { entry.Ordinal })).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => missing.OpenRead(entry.Ordinal)).Reason);
         ArchiveMemberVerification outcome = Assert.Single(missing.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, outcome.Status);
         Assert.Equal("7Z_PASSWORD_REQUIRED", outcome.Code);
@@ -96,8 +96,8 @@ public sealed class SevenZipAesTests {
         using var wrong = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = WrongPassword });
         using var destination = new MemoryStream();
         destination.WriteByte(0x82);
-        var failure = Assert.Throws<ArchivePasswordException>(() => wrong.CopyTo(entry.Ordinal, destination));
-        Assert.True(failure.PasswordSupplied);
+        var failure = Assert.Throws<OfficePasswordException>(() => wrong.CopyTo(entry.Ordinal, destination));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, failure.Reason);
         Assert.DoesNotContain(WrongPassword, failure.Message);
         Assert.Equal(new byte[] { 0x82 }, destination.ToArray());
         Assert.Equal("7Z_PASSWORD_REJECTED", Assert.Single(wrong.Verify().Members).Code);
@@ -109,9 +109,9 @@ public sealed class SevenZipAesTests {
     [InlineData("hand-plaintext-crc-bad", Password)]
     [InlineData("hand-folder-crc-only", WrongPassword)]
     public void ReportsUnverifiedHeaderOrPayloadAsPasswordFailure(string fixture, string password) {
-        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z"),
+        var failure = Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z"),
             new ArchiveMemberReadOptions { Password = password }));
-        Assert.True(failure.PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, failure.Reason);
         Assert.Null(failure.InnerException);
     }
 
@@ -183,7 +183,7 @@ public sealed class SevenZipAesTests {
         string archive = Path.Combine(scope.Root, "encrypted.7z");
         File.WriteAllBytes(archive, Fixture("header-compressed.7z"));
         var options = new ArchiveExtractionOptions { Password = WrongPassword };
-        Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Extract(archive, scope.Destination, options));
+        Assert.Throws<OfficePasswordException>(() => ArchiveReader.Extract(archive, scope.Destination, options));
         Assert.False(Directory.Exists(scope.Destination));
         options.Password = Password;
         options.IncludeFile = path => path == "repeat.bin";

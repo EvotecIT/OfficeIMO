@@ -50,7 +50,7 @@ public class PdfDebuggerTests {
         PdfDebugPage page = Assert.Single(report.Pages);
         Assert.Equal(2, page.ContentOperators.Count);
         Assert.True(page.ContentOperatorsTruncated);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDebugger.Dump(encrypted));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDebugger.Dump(encrypted)).Reason);
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDebugger.Dump(encrypted, new PdfDebuggerOptions { MaxContentOperatorsPerPage = 0 }, new PdfLoadOptions { Password = "open" }));
     }
 

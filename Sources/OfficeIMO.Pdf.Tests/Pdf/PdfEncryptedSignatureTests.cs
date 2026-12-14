@@ -61,8 +61,8 @@ public class PdfEncryptedSignatureTests {
             PdfReadDocument user = PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "open" });
             Assert.True(user.Security.HasEncryption);
             Assert.Equal(PdfStandardPermissions.Print, user.Security.AllowedStandardPermissions);
-            Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(signed));
-            Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "wrong" }));
+            Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(signed)).Reason);
+            Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "wrong" })).Reason);
             string raw = System.Text.Encoding.ASCII.GetString(signed);
             Assert.DoesNotContain("Protected signing content", raw);
             Assert.DoesNotContain("Protected reason", raw);

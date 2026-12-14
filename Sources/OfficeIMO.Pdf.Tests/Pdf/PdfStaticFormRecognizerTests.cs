@@ -298,7 +298,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
         Assert.Single(PdfReadDocument.Open(output.ToBytes(), new PdfLoadOptions { Password = "owner" }).FormFields);
         byte[] protectedOutput = output.ToBytes();
         Assert.True(PdfReadDocument.Open(protectedOutput, new PdfLoadOptions { Password = "owner" }).Security.HasEncryption);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(protectedOutput));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(protectedOutput)).Reason);
     }
 
     [Fact]

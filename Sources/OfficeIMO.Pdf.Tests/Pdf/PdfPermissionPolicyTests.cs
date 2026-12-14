@@ -90,9 +90,9 @@ public class PdfPermissionPolicyTests {
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
         };
 
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(pdf, options));
-        Assert.Throws<PdfInvalidPasswordException>(() =>
-            PdfTextExtractor.ExtractAllText(pdf, (PdfTextLayoutOptions?)null, options));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, options)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() =>
+            PdfTextExtractor.ExtractAllText(pdf, (PdfTextLayoutOptions?)null, options)).Reason);
     }
 
     [Fact]

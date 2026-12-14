@@ -260,7 +260,8 @@ namespace OfficeIMO.Word {
             }
             ValidateSourcePackage(encryptedBytes, resolved.PackageSecurity);
             cancellationToken.ThrowIfCancellationRequested();
-            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password);
+            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, CancellationToken.None,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Word);
             using var decryptedSource = new MemoryStream(packageBytes, writable: false);
             return WithSourcePackageInspection(LoadFromStream(decryptedSource, resolved, captureSourcePackageSecurity: false,
                 cancellationToken: cancellationToken), encryptedBytes, resolved, "encrypted-source-container");
@@ -288,7 +289,8 @@ namespace OfficeIMO.Word {
             byte[] encryptedBytes = ReadSourceBytes(stream, resolved, cancellationToken);
             ValidateSourcePackage(encryptedBytes, resolved.PackageSecurity);
             cancellationToken.ThrowIfCancellationRequested();
-            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password);
+            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, CancellationToken.None,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Word);
             using var decryptedSource = new MemoryStream(packageBytes, writable: false);
             return WithSourcePackageInspection(LoadFromStream(decryptedSource, resolved, captureSourcePackageSecurity: false,
                 cancellationToken: cancellationToken), encryptedBytes, resolved, "encrypted-source-container");

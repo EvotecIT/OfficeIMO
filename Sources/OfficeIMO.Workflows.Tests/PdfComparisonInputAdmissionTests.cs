@@ -40,7 +40,7 @@ namespace OfficeIMO.Workflows.Tests {
 
                 Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
                 OfficeDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
-                Assert.Equal(encrypted ? nameof(PdfInvalidPasswordException) : nameof(PdfParseException), failure.Details["exceptionType"]);
+                Assert.Equal(encrypted ? nameof(OfficePasswordException) : nameof(PdfParseException), failure.Details["exceptionType"]);
                 Assert.Equal("existing report", File.ReadAllText(output));
                 Assert.Equal(expectedBytes, File.ReadAllBytes(expected));
                 Assert.Equal(actualBytes, File.ReadAllBytes(actual));

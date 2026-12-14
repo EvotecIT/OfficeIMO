@@ -254,8 +254,8 @@ public sealed class PdfManagedInspectionEvidenceTests {
             }).Pdf;
         Assert.Throws<PdfPermissionDeniedException>(() => PdfDocument.Load(encrypted,
             new PdfLoadOptions { Password = "reader" }).ReadForInspection());
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(encrypted,
-            new PdfLoadOptions { Password = "wrong" }).ReadForInspection());
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(encrypted,
+            new PdfLoadOptions { Password = "wrong" }).ReadForInspection()).Reason);
     }
 
     [Fact]

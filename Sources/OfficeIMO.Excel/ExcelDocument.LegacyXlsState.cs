@@ -181,6 +181,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private static void ThrowIfPasswordFailed(LegacyXlsWorkbook workbook, string? password) {
+            if (!workbook.WasEncryptedSource) return;
+            if (string.IsNullOrEmpty(password)) {
+                throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Required,
+                    "The XLS workbook is encrypted. Set ExcelLoadOptions.Password to open it.");
+            }
+            if (workbook.Diagnostics.Any(static diagnostic => diagnostic.Code == OfficeDiagnosticCodes.XlsBiffFilepassPasswordInvalid)) {
+                throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Incorrect,
+                    "The password does not open the encrypted XLS workbook.");
+            }
+        }
+
         internal static ExcelDocument ProjectLoadedLegacyXlsWorkbook(
             LegacyXlsWorkbook workbook,
             string? sourcePath,
@@ -190,9 +202,6 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
 
             if (workbook.Worksheets.Count == 0 && workbook.ChartSheets.Count == 0) {
-                if (workbook.Diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.XlsBiffFilepassPasswordInvalid)) {
-                    throw OfficePasswordRejection.Mark(new InvalidDataException("Legacy XLS import failed: the password did not open the encrypted workbook."));
-                }
                 throw new InvalidDataException("Legacy XLS import failed: no supported worksheets or chart sheets were projected. Unsupported legacy sheet content cannot be saved as a normal .xlsx workbook.");
             }
 

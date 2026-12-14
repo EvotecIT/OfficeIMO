@@ -1046,7 +1046,7 @@ document.Save("protected-updated.odt", new OdfSaveOptions {
 
 The password is UTF-8, used only for the current load or save, and is not retained. Input accepts 10,000 through 10,000,000 PBKDF2 iterations per entry and preflights the complete manifest against `OdfLoadOptions.MaxTotalKdfIterations` (10,000,000 by default) before deriving any entry key. Output uses AES-256-CBC, a SHA-256 password start key, per-entry PBKDF2-HMAC-SHA1 with 100,000 iterations by default, and SHA-256/1K checksums. Each encrypted entry receives fresh salt and initialization-vector material.
 
-Encrypted input fails with a classified `OdfEncryptedPackageException` when a password is missing or incorrect, the profile is unsupported, metadata is malformed, or decrypted content exceeds configured limits. Saving an encrypted source without `OdfSaveOptions.Encryption` also fails so protection is not removed accidentally. To write plaintext intentionally, set `EncryptionHandling = OdfEncryptionHandling.Remove`.
+A missing or incorrect password throws `OfficePasswordException`, and decrypted content that exceeds a configured limit throws `OfficeLimitExceededException`. `OdfEncryptedPackageException` reports an unsupported profile or malformed encryption metadata. Saving an encrypted source without `OdfSaveOptions.Encryption` also fails so protection is not removed accidentally. To write plaintext intentionally, set `EncryptionHandling = OdfEncryptionHandling.Remove`.
 
 ## Supported editing surface
 

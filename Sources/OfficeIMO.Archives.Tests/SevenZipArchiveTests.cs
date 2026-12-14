@@ -150,7 +150,7 @@ public sealed class SevenZipArchiveTests {
         using var clear = new MemoryStream(ReadFixture("encrypted-member.7z"), writable: false);
         Assert.Equal("notes/café.txt", Assert.Single(ArchiveFormatReader.ListSevenZip(clear)).RelativePath);
         using var encrypted = new MemoryStream(ReadFixture("encrypted-header.7z"), writable: false);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListSevenZip(encrypted)).PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ListSevenZip(encrypted)).Reason);
     }
 
     [Fact]

@@ -66,6 +66,8 @@
 *REMOVED*OfficeIMO.Pdf.PdfImageImportOptionsFluent
 *REMOVED*OfficeIMO.Pdf.PdfImageStampOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfImageStampOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfInvalidPasswordException
+*REMOVED*OfficeIMO.Pdf.PdfInvalidPasswordException.PdfInvalidPasswordException(string! message) -> void
 *REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaximumSegmentsPerParagraph.get -> int
 *REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaximumSegmentsPerParagraph.init -> void
 *REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MinimumConfidence.get -> double
@@ -155,6 +157,8 @@
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.get -> int?
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptionsFluent
+*REMOVED*OfficeIMO.Pdf.PdfPasswordRequiredException
+*REMOVED*OfficeIMO.Pdf.PdfPasswordRequiredException.PdfPasswordRequiredException(string! message) -> void
 *REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.MinimumImagePpi.get -> double?
 *REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.MinimumImagePpi.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumArtifactProbes.get -> int

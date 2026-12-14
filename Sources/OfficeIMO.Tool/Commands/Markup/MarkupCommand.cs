@@ -66,7 +66,7 @@ internal static class MarkupCommand {
         } catch (FileNotFoundException ex) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
-        } catch (MarkupInputException ex) {
+        } catch (Exception ex) when (ex is MarkupInputException || OfficeIMO.Core.Internal.OfficeInputFailure.Is(ex)) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (IOException ex) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(ex)) {

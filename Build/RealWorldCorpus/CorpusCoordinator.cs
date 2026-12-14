@@ -348,6 +348,6 @@ internal static class CorpusCoordinator {
     private static bool IsPolicyRejection(string? exceptionType) =>
         string.Equals(exceptionType, "OfficeIMO.OfficeLimitExceededException", StringComparison.Ordinal) ||
         string.Equals(exceptionType, "OfficeIMO.Pdf.PdfPermissionDeniedException", StringComparison.Ordinal) ||
-        string.Equals(exceptionType, "OfficeIMO.Pdf.PdfPasswordRequiredException", StringComparison.Ordinal) ||
+        string.Equals(exceptionType, "OfficeIMO.OfficePasswordException", StringComparison.Ordinal) ||
         string.Equals(exceptionType, "OfficeIMO.OfficePackageSecurityException", StringComparison.Ordinal);
 }

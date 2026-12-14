@@ -67,7 +67,7 @@ public sealed partial class PdfDocumentPreflight {
 
     /// <summary>Preserves authentication failures and caller-selected resource admission errors for throwing APIs.</summary>
     internal void RethrowTypedReadFailure(bool includeResourceLimits = false) {
-        if (_readFailure is PdfInvalidPasswordException || (includeResourceLimits && _readFailure is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf })) {
+        if (_readFailure is OfficePasswordException { Reason: OfficePasswordFailureReason.Incorrect } || (includeResourceLimits && _readFailure is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf })) {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_readFailure).Throw();
         }
     }

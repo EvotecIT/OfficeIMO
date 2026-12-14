@@ -14,7 +14,7 @@ rejected with:
 - `XmlException` for malformed XML in XML-based formats;
 - `NotSupportedException` for a feature or variant the reader does not support;
 - an exception type declared by OfficeIMO (corruption, format, limit and password exceptions);
-- `CryptographicException` when an encrypted legacy file is opened without the right password;
+- `CryptographicException` when encrypted content is damaged or was changed;
 - an `IOException` that only wraps one of the above with context (the Excel package loader does this).
 
 Anything else is a defect: `NullReferenceException`, `IndexOutOfRangeException`, `ArgumentException`,

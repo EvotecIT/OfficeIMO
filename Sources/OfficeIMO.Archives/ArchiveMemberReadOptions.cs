@@ -8,7 +8,7 @@ internal sealed class ArchiveMemberReadOptions {
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     internal int? ZipLegacyCodePage { get; set; }
     /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
-    /// Null means no password was supplied and encrypted members raise <see cref="ArchivePasswordException"/> when read;
+    /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     internal string? Password { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>

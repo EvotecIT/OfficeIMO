@@ -131,7 +131,7 @@ internal static partial class ZipEncryption {
             return OpenPlaintext(window, scheme, record.UncompressedSize, token);
         }
         if (password == null)
-            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply Password to read it.");
+            throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required, $"ZIP member '{name}' is encrypted; supply Password to read it.", item: name);
         long payload = ValidatePayload(source, record, scheme, out _);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto
@@ -150,7 +150,7 @@ internal static partial class ZipEncryption {
         // modification time instead, so either is accepted there. One byte is all the format offers.
         byte check = header[ZipCryptoHeaderLength - 1];
         bool matches = check == (byte)(record.Crc32 >> 24) || (record.Flags & 8) != 0 && check == (byte)(record.DosTime >> 8);
-        if (!matches) throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}'.");
+        if (!matches) throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect, $"The password does not open ZIP member '{name}'.", item: name);
         long start = payload + ZipCryptoHeaderLength, length = record.CompressedSize - ZipCryptoHeaderLength;
         var decrypted = new ZipCryptoStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), keys);
         return OpenPlaintext(decrypted, scheme, record.UncompressedSize, token);
@@ -168,7 +168,7 @@ internal static partial class ZipEncryption {
         Buffer.BlockCopy(prefix, 0, salt, 0, saltLength);
         byte[] derived = DeriveKeys(password, salt, 2 * scheme.KeyLength + AesVerifierLength);
         if (derived[2 * scheme.KeyLength] != prefix[saltLength] || derived[2 * scheme.KeyLength + 1] != prefix[saltLength + 1])
-            throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}'.");
+            throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect, $"The password does not open ZIP member '{name}'.", item: name);
         var key = new byte[scheme.KeyLength];
         var macKey = new byte[scheme.KeyLength];
         Buffer.BlockCopy(derived, 0, key, 0, key.Length);

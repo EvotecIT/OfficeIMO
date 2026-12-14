@@ -78,19 +78,20 @@ namespace OfficeIMO.Archives {
                                 if (!outcomes.ContainsKey(entry.Ordinal))
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
                             }
-                        } catch (ArchivePasswordException error) {
+                        } catch (OfficePasswordException error) {
                             bool sevenZip = Kind == ArchiveFormatKind.SevenZip;
+                            bool incorrect = error.Reason == OfficePasswordFailureReason.Incorrect;
                             var status = sevenZip
-                                ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
-                                : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
+                                ? (incorrect ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
+                                : (incorrect ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
                             string code = Kind switch {
-                                ArchiveFormatKind.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
-                                ArchiveFormatKind.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
-                                _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
+                                ArchiveFormatKind.SevenZip => incorrect ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                                ArchiveFormatKind.Rar5 => incorrect ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
+                                _ => incorrect ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
                             };
                             foreach (var entry in group) {
                                 if (outcomes.ContainsKey(entry.Ordinal)) continue;
-                                string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                                string message = sevenZip && !incorrect ? entry.Diagnostic?.Message ?? error.Message : error.Message;
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
                             }
                         }

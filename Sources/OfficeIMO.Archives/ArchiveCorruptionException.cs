@@ -3,7 +3,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Malformed, inconsistent or unsafe archive or compressed data. Every reader, inspection and extraction in this
 /// package reports corrupt input with this exception. Decoders that know where the problem is also name the format,
 /// the byte offset and the structure expected there.</summary>
-/// <remarks>Derives from <see cref="IOException"/>, like <see cref="ArchivePasswordException"/>.
+/// <remarks>Derives from <see cref="IOException"/>, like <see cref="OfficePasswordException"/>.
 /// Resource limits raise <see cref="OfficeLimitExceededException"/> instead.</remarks>
 public sealed class ArchiveCorruptionException : IOException {
     /// <summary>Creates the exception with a description of the problem.</summary>

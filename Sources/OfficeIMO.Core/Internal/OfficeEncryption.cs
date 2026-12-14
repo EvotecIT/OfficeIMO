@@ -143,7 +143,8 @@ namespace OfficeIMO.Core.Internal {
             password, CancellationToken.None);
 
         /// <summary>
-        /// Decrypts an encrypted Office package and observes cancellation while deriving keys and decrypting payload segments.
+        /// Decrypts an encrypted Office package and observes cancellation while deriving keys and decrypting payload segments. The
+        /// engines use the overload that names them, which a wrong password reports.
         /// </summary>
         public static byte[] DecryptPackage(byte[] encryptedPackageBytes,
             string password, CancellationToken cancellationToken) {
@@ -153,7 +154,7 @@ namespace OfficeIMO.Core.Internal {
 
         internal static byte[] DecryptPackage(byte[] encryptedPackageBytes,
             string password, CancellationToken cancellationToken,
-            long? maximumDecryptedPackageBytes) {
+            long? maximumDecryptedPackageBytes, string owner = OfficeLimitOwners.Office) {
             ArgumentNullException.ThrowIfNull(encryptedPackageBytes);
             ArgumentNullException.ThrowIfNull(password);
             if (maximumDecryptedPackageBytes.HasValue
@@ -189,13 +190,13 @@ namespace OfficeIMO.Core.Internal {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsStandardEncryptionInfo(encryptionInfoBytes)) {
                 return DecryptStandardPackage(encryptionInfoBytes, encryptedPackage, password, cancellationToken,
-                    maximumDecryptedPackageBytes);
+                    maximumDecryptedPackageBytes, owner);
             }
             var descriptor = AgileDescriptor.Parse(encryptionInfoBytes);
             byte[]? secretKey = null;
 
             try {
-                secretKey = DecryptSecretKey(descriptor, password,
+                secretKey = DecryptSecretKey(descriptor, password, owner,
                     cancellationToken);
                 VerifyIntegrity(descriptor, encryptedPackage, secretKey,
                     cancellationToken);
@@ -225,7 +226,7 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static byte[] DecryptSecretKey(AgileDescriptor descriptor,
-            string password, CancellationToken cancellationToken) {
+            string password, string owner, CancellationToken cancellationToken) {
             byte[]? passwordHash = null;
             byte[]? verifierKey = null;
             byte[]? verifierIv = null;
@@ -262,7 +263,7 @@ namespace OfficeIMO.Core.Internal {
                 expectedHash = Hash(verifier, descriptor.PasswordHashAlgorithm);
 
                 if (!ConstantTimeEquals(expectedHash, 0, decryptedVerifierHash, 0, descriptor.PasswordHashSize)) {
-                    throw OfficePasswordRejection.Mark(new CryptographicException("The password is incorrect."));
+                    throw new OfficePasswordException(owner, OfficePasswordFailureReason.Incorrect);
                 }
 
                 keyKey = DeriveKeyFromPasswordHash(

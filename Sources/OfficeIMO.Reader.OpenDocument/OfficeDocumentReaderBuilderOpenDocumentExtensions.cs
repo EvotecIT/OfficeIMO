@@ -40,8 +40,6 @@ public static class OfficeDocumentReaderBuilderOpenDocumentExtensions {
 
     private static string? ClassifyReadError(Exception exception) => exception is OdfEncryptedPackageException encrypted
         ? encrypted.Reason switch {
-            OdfEncryptionFailureReason.PasswordRequired => ReaderErrorCodes.PasswordRequired,
-            OdfEncryptionFailureReason.IncorrectPassword => ReaderErrorCodes.InvalidPassword,
             OdfEncryptionFailureReason.UnsupportedProfile => ReaderErrorCodes.UnsupportedEncryption,
             OdfEncryptionFailureReason.InvalidEncryptedPackage => ReaderErrorCodes.InvalidContent,
             _ => null

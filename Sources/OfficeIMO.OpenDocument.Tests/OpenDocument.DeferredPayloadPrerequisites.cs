@@ -116,8 +116,8 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
         Assert.Equal(OdfPackageEntryPayloadState.Decrypted, ordinary.GetPackageEntryPayloadState("Vendor/payload.bin"));
         Assert.Equal(new byte[] { 1, 3, 5, 7 }, ordinary.GetPackageEntryBytes("Vendor/payload.bin"));
         options.MaxTotalKdfIterations = 1;
-        Assert.Equal(OdfEncryptionFailureReason.ResourceLimitExceeded,
-            Assert.Throws<OdfEncryptedPackageException>(() => OdtDocument.Load(new MemoryStream(bytes), options)).Reason);
+        Assert.Equal(nameof(OdfLoadOptions.MaxTotalKdfIterations),
+            Assert.Throws<OfficeLimitExceededException>(() => OdtDocument.Load(new MemoryStream(bytes), options)).LimitName);
     }
 
     [Theory]
@@ -142,8 +142,8 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
         Assert.Contains(document.ContentBlocks, block => block.Paragraph?.Text.Contains("LibreOffice encrypted producer fixture") == true);
         Assert.Equal(OdfPackageEntryPayloadState.Decrypted, document.GetPackageEntryPayloadState("content.xml"));
         options.Password = "wrong";
-        Assert.Equal(OdfEncryptionFailureReason.IncorrectPassword,
-            Assert.Throws<OdfEncryptedPackageException>(() => OdtDocument.Load(path, options)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect,
+            Assert.Throws<OfficePasswordException>(() => OdtDocument.Load(path, options)).Reason);
     }
 
     private static byte[] Package(byte[] payload) {

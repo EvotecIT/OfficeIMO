@@ -100,11 +100,13 @@ internal sealed class SevenZipAes {
         }
     }
 
-    internal static ArchivePasswordException MissingPassword(string subject) =>
-        new(subject, false, "The 7z member or encoded header is encrypted. Supply Password to read it.");
+    internal static OfficePasswordException MissingPassword(string subject) =>
+        new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required,
+            "The 7z member or encoded header is encrypted. Supply Password to read it.", item: subject);
 
-    internal static ArchivePasswordException Unverified(string subject) =>
-        new(subject, true, "The encrypted 7z member or encoded header could not be decoded or verified.");
+    internal static OfficePasswordException Unverified(string subject) =>
+        new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
+            "The encrypted 7z member or encoded header could not be decoded or verified.", item: subject);
 
     private static (int Rounds, long Bytes) KeyCost(int power, int saltLength, int passwordLength) {
         if (power == DirectPower) return (0, 32);

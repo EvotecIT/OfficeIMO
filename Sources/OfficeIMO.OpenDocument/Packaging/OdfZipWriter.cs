@@ -120,6 +120,10 @@ internal static class OdfZipWriter {
         return output.ToArray();
     }
 
+    internal static OfficeLimitExceededException EntryTooLarge(string entryPath, long maxBytes, long actual) =>
+        new(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxEntryUncompressedBytes), maxBytes, actual,
+            $"Decrypted OpenDocument entry '{entryPath}' exceeds its configured uncompressed read budget ({maxBytes}).", detail: entryPath);
+
     internal static byte[] Inflate(byte[] data, long maxBytes, string entryPath) {
         using var source = new MemoryStream(data, writable: false);
         using var inflater = new DeflateStream(source, CompressionMode.Decompress, leaveOpen: false);
@@ -130,9 +134,7 @@ internal static class OdfZipWriter {
         while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
             total = checked(total + read);
             if (total > maxBytes) {
-                throw new OdfEncryptedPackageException(
-                    $"Decrypted OpenDocument entry '{entryPath}' exceeds its configured uncompressed read budget ({maxBytes}).",
-                    OdfEncryptionFailureReason.ResourceLimitExceeded, entryPath);
+                throw EntryTooLarge(entryPath, maxBytes, total);
             }
             output.Write(buffer, 0, read);
         }

@@ -38,7 +38,7 @@ internal static class ArchiveCommand {
         } catch (FileNotFoundException failure) {
             await error.WriteLineAsync(failure.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
-        } catch (Exception failure) when (failure is ArchiveCorruptionException or ArchivePasswordException or InvalidDataException
+        } catch (Exception failure) when (failure is ArchiveCorruptionException or OfficePasswordException or InvalidDataException
             or NotSupportedException or OfficeLimitExceededException) {
             await error.WriteLineAsync(failure.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;

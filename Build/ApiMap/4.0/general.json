@@ -677,6 +677,49 @@
         "before": "try {\n    document = PdfDocument.Load(path, options);\n} catch (PdfReadLimitException exception) {\n    Report(exception.Kind, exception.Actual, exception.Limit);\n}",
         "after": "try {\n    document = PdfDocument.Load(path, options);\n} catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {\n    Report(exception.LimitName, exception.Actual, exception.Limit);\n}"
       }
+    },
+    {
+      "id": "one-exception-for-passwords",
+      "title": "One exception for a missing or wrong password",
+      "action": "merge",
+      "old": [
+        "PdfPasswordRequiredException",
+        "PdfInvalidPasswordException",
+        "ArchivePasswordException",
+        "EmailStorePasswordException"
+      ],
+      "new": [
+        "OfficePasswordException",
+        "OfficePasswordFailureReason"
+      ],
+      "replacement": "Every format throws `OfficeIMO.OfficePasswordException` when a file needs a password or the supplied password is wrong. `Reason` is `Required` or `Incorrect`, and `Owner` names the format with the same values as `OfficeLimitExceededException.Owner`. It derives from `IOException`, so catch it before a general `IOException` handler.\n\nEncrypted Word, Excel and PowerPoint files threw `InvalidDataException` without a password and `CryptographicException` with a wrong one; a changed or damaged encrypted file still throws `CryptographicException`. An encryption method that is not supported still throws `NotSupportedException` or the format's own type, such as `PdfUnsupportedEncryptionException`, and `PdfEncryptionException` no longer covers passwords.\n\nFor OpenDocument files, `OdfEncryptionFailureReason` loses `PasswordRequired`, `IncorrectPassword` and `ResourceLimitExceeded`. The first two are `OfficePasswordException`, the last one is `OfficeLimitExceededException` with the name of the exceeded `OdfLoadOptions` limit.",
+      "renames": [
+        {
+          "old": "PdfPasswordRequiredException",
+          "new": "OfficePasswordException",
+          "note": "`Reason` is `Required`."
+        },
+        {
+          "old": "PdfInvalidPasswordException",
+          "new": "OfficePasswordException",
+          "note": "`Reason` is `Incorrect`."
+        },
+        {
+          "old": "ArchivePasswordException",
+          "new": "OfficePasswordException",
+          "note": "`Reason` replaces `PasswordSupplied`, `Item` names the archive member."
+        },
+        {
+          "old": "EmailStorePasswordException",
+          "new": "OfficePasswordException",
+          "note": "`Reason` replaces `PasswordWasProvided`. It was an `UnauthorizedAccessException`."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "try {\n    document = PdfDocument.Load(path, new PdfLoadOptions { Password = password });\n    document.Read();\n} catch (PdfPasswordRequiredException) {\n    Ask(\"Enter the password.\");\n} catch (PdfInvalidPasswordException) {\n    Ask(\"The password is wrong.\");\n}",
+        "after": "try {\n    document = PdfDocument.Load(path, new PdfLoadOptions { Password = password });\n    document.Read();\n} catch (OfficePasswordException exception) {\n    Ask(exception.Reason == OfficePasswordFailureReason.Required ? \"Enter the password.\" : \"The password is wrong.\");\n}"
+      }
     }
   ]
 }

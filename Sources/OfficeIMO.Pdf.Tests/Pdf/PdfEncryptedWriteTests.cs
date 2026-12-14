@@ -111,8 +111,8 @@ public class PdfEncryptedWriteTests {
         Assert.True(PdfInspector.Probe(pdf).HasEncryption);
         Assert.False(preflight.CanRead);
         Assert.Contains(preflight.ReadBlockers, blocker => blocker.Kind == PdfReadBlockerKind.Encryption);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(pdf));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
     [Fact]

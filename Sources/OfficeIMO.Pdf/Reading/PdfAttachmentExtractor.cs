@@ -610,7 +610,7 @@ internal static class PdfAttachmentExtractor {
             bool requireSuccessfulDecoding = false) {
             Checkpoint();
             if (stream.DecodingFailed && string.Equals(stream.DecodingError, PdfStandardSecurityHandler.EmbeddedFileNeedsPasswordMessage, StringComparison.Ordinal)) {
-                throw new PdfPasswordRequiredException(PdfStandardSecurityHandler.EmbeddedFileNeedsPasswordMessage);
+                throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, PdfStandardSecurityHandler.EmbeddedFileNeedsPasswordMessage);
             }
 
             if (_decodedEmbeddedStreams.TryGetValue(stream, out byte[]? cachedBytes) && cachedBytes is not null) {

@@ -108,10 +108,10 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                     Assert.Equal("OpenDocument.MaxCompressionRatio", error.LimitName);
                     Assert.Equal(300, error.Limit); Assert.Equal((long)Math.Ceiling(native.ObservedValue!.Value), error.Actual);
                 } else {
-                    OdfEncryptedPackageException native = Assert.IsType<OdfEncryptedPackageException>(error.InnerException);
-                    Assert.Equal(OdfEncryptionFailureReason.ResourceLimitExceeded, native.Reason);
-                    Assert.Equal("OpenDocument.Encryption.ResourceLimitExceeded", error.LimitName);
-                    Assert.Null(error.Limit); Assert.Null(error.Actual);
+                    OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+                    Assert.Equal(nameof(OdfLoadOptions.MaxTotalKdfIterations), native.LimitName);
+                    Assert.Equal("opendocument.MaxTotalKdfIterations", error.LimitName);
+                    Assert.Equal(native.Limit, error.Limit);
                 }
             }
         } finally { Directory.Delete(directory, true); }

@@ -63,7 +63,7 @@ namespace OfficeIMO.Core.Internal {
         }
 
         internal static OfficeBinaryRc4CryptoApiSession Open(byte[] encryptionHeader,
-            string password) {
+            string password, string owner) {
             ArgumentNullException.ThrowIfNull(encryptionHeader);
             ValidatePassword(password);
             ParsedHeader parsed = ParseEncryptionHeader(encryptionHeader);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Core.Internal {
                 0, VerifierSize));
             if (!FixedTimeEquals(expectedHash, verifierAndHash,
                     VerifierSize, Sha1HashSize)) {
-                throw OfficePasswordRejection.Mark(new CryptographicException("The password is incorrect."));
+                throw new OfficePasswordException(owner, OfficePasswordFailureReason.Incorrect);
             }
             return session;
         }

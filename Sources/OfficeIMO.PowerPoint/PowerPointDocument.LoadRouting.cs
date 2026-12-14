@@ -21,7 +21,8 @@ namespace OfficeIMO.PowerPoint {
                     case OfficeCompoundDocumentDetector.DocumentKind.ExcelWorkbook:
                         throw new InvalidDataException("The input contains a legacy Excel workbook, not a PowerPoint presentation. Load it with OfficeIMO.Excel.ExcelDocument.");
                     case OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage:
-                        throw new InvalidDataException("The input is a password-encrypted Office Open XML package. Use PowerPointDocument.LoadEncrypted and provide its password.");
+                        throw new OfficePasswordException(OfficeLimitOwners.PowerPoint, OfficePasswordFailureReason.Required,
+                            "The presentation is encrypted. Set PowerPointLoadOptions.Password to open it.");
                     case OfficeCompoundDocumentDetector.DocumentKind.Ambiguous:
                         throw new InvalidDataException("The OLE compound file contains more than one root Office document stream and cannot be routed safely.");
                     default:

@@ -43,9 +43,9 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
 
-        var error = Assert.Throws<ArchivePasswordException>(() => inspection.CopyTo(1, output));
+        var error = Assert.Throws<OfficePasswordException>(() => inspection.CopyTo(1, output));
 
-        Assert.Equal(password != null, error.PasswordSupplied);
+        Assert.Equal(password != null ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required, error.Reason);
         if (password != null) Assert.Equal("a.bin", error.EntryName);
         Assert.Equal(status, Assert.Single(inspection.Verify(new[] { 1 }).Members).Status);
         Assert.Equal(new byte[] { 42 }, output.ToArray());

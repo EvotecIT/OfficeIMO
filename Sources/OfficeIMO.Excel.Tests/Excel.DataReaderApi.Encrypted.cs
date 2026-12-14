@@ -72,10 +72,10 @@ public partial class Excel {
     public async Task EncryptedReader_RejectsWrongPasswordsAndPreservesCallerPosition() {
         byte[] encrypted = EncryptedReaderFixture("xlsx");
         using var source = new MemoryStream(encrypted, writable: false);
-        Assert.Throws<CryptographicException>(() => ExcelDocument.OpenEncryptedDataReader(source, "wrong"));
+        Assert.Throws<OfficePasswordException>(() => ExcelDocument.OpenEncryptedDataReader(source, "wrong"));
         Assert.Equal(0, source.Position);
         Assert.True(source.CanRead);
-        await Assert.ThrowsAsync<CryptographicException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "wrong"));
+        await Assert.ThrowsAsync<OfficePasswordException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "wrong"));
         Assert.Equal(0, source.Position);
         Assert.True(source.CanRead);
     }

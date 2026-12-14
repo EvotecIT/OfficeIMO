@@ -30,12 +30,12 @@ public sealed class ZipEncryptionTests {
     [InlineData("zipcrypto-infozip.zip")]
     [InlineData("aes256-7zip.zip")]
     public void MissingAndWrongPasswordsRaiseThePasswordError(string fixture) {
-        ArchivePasswordException missing = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(ReadFixture(fixture)));
-        Assert.False(missing.PasswordSupplied);
+        OfficePasswordException missing = Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ReadZip(ReadFixture(fixture)));
+        Assert.Equal(OfficePasswordFailureReason.Required, missing.Reason);
 
-        ArchivePasswordException wrong = Assert.Throws<ArchivePasswordException>(() =>
+        OfficePasswordException wrong = Assert.Throws<OfficePasswordException>(() =>
             ArchiveFormatReader.ReadZip(ReadFixture(fixture), new ArchiveMemberReadOptions { Password = "battery staple" }));
-        Assert.True(wrong.PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, wrong.Reason);
     }
 
     [Fact]
@@ -44,11 +44,11 @@ public sealed class ZipEncryptionTests {
             ArchiveEntry text = locked.Entries.Single(entry => entry.RawName == "text.txt");
             Assert.Equal("ZIP_PASSWORD", text.Diagnostic?.Code);
             Assert.Equal(ArchiveCompression.Deflate, text.Compression);
-            Assert.Throws<ArchivePasswordException>(() => locked.OpenRead(text.Ordinal));
-            Assert.Throws<ArchivePasswordException>(() => locked.ReadMembers(new[] { text.Ordinal }, long.MaxValue));
+            Assert.Throws<OfficePasswordException>(() => locked.OpenRead(text.Ordinal));
+            Assert.Throws<OfficePasswordException>(() => locked.ReadMembers(new[] { text.Ordinal }, long.MaxValue));
             var destination = new MemoryStream();
-            ArchivePasswordException copyError = Assert.Throws<ArchivePasswordException>(() => locked.CopyTo(text.Ordinal, destination));
-            Assert.False(copyError.PasswordSupplied);
+            OfficePasswordException copyError = Assert.Throws<OfficePasswordException>(() => locked.CopyTo(text.Ordinal, destination));
+            Assert.Equal(OfficePasswordFailureReason.Required, copyError.Reason);
             Assert.Equal(0, destination.Length);
         }
 
@@ -158,7 +158,7 @@ public sealed class ZipEncryptionTests {
                 foreach (ArchiveMemberData entry in entries!) Assert.Equal(ReadInput(entry.RelativePath), entry.Data);
                 continue;
             }
-            Assert.True(error is ArchivePasswordException or ArchiveCorruptionException or InvalidDataException
+            Assert.True(error is OfficePasswordException or ArchiveCorruptionException or InvalidDataException
                     or NotSupportedException or OfficeLimitExceededException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
         }

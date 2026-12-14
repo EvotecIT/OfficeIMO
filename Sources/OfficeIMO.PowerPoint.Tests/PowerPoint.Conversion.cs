@@ -388,7 +388,7 @@ public sealed class PowerPointConversionTests {
         });
 
         byte[] bytes = File.ReadAllBytes(destination);
-        Assert.Throws<CryptographicException>(() => LegacyPptDocument.Load(bytes));
+        Assert.Throws<OfficePasswordException>(() => LegacyPptDocument.Load(bytes));
         LegacyPptDocument legacy = LegacyPptDocument.Load(bytes, new LegacyPptImportOptions { Password = "convert-pass" });
         Assert.Equal(40, legacy.EncryptionKeySizeBits);
     }

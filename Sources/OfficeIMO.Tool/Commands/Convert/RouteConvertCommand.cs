@@ -76,7 +76,7 @@ internal static class RouteConvertCommand {
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionRequestInvalid)) return (int)OfficeImoToolExitCode.Usage;
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionOutputFailed)) return (int)OfficeImoToolExitCode.OutputFailed;
             return (int)OfficeImoToolExitCode.OperationFailed;
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException || OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (IOException exception) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {

@@ -81,7 +81,7 @@ internal sealed partial class PdfStandardSecurityHandler {
         byte[] userEntry = GetRequiredBytes(encryptionDictionary, "U");
         if (ownerEntry.Length < 32 || userEntry.Length < (revision == 2 ? 32 : 16)) {
             // No password can authenticate against these entries; report the damage once a password was tried.
-            if (!passwordWasSupplied) throw new PdfPasswordRequiredException("Encrypted PDF requires a password.");
+            if (!passwordWasSupplied) throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, "Encrypted PDF requires a password.");
             throw new PdfUnsupportedEncryptionException("PDF Standard security /O and /U entries are too short for revision " +
                 revision.ToString(System.Globalization.CultureInfo.InvariantCulture) + "; the encryption dictionary is damaged.");
         }
@@ -127,10 +127,10 @@ internal sealed partial class PdfStandardSecurityHandler {
         }
 
         if (!passwordWasSupplied) {
-            throw new PdfPasswordRequiredException("Encrypted PDF requires a password.");
+            throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, "Encrypted PDF requires a password.");
         }
 
-        throw new PdfInvalidPasswordException("The supplied PDF password is invalid.");
+        throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Incorrect, "The supplied PDF password is invalid.");
     }
 
     public PdfObject DecryptObject(int objectNumber, int generation, PdfObject value, CancellationToken cancellationToken = default) {

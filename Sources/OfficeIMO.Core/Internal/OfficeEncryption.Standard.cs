@@ -21,12 +21,12 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static byte[] DecryptStandardPackage(byte[] encryptionInfo, byte[] encryptedPackage, string password,
-            CancellationToken cancellationToken, long? maximumDecryptedPackageBytes) {
+            CancellationToken cancellationToken, long? maximumDecryptedPackageBytes, string owner) {
             StandardDescriptor descriptor = StandardDescriptor.Parse(encryptionInfo);
             byte[]? key = null;
             try {
                 key = DeriveStandardKey(password, descriptor, cancellationToken);
-                VerifyStandardPassword(descriptor, key);
+                VerifyStandardPassword(descriptor, key, owner);
                 return DecryptStandardPayload(encryptedPackage, key, cancellationToken, maximumDecryptedPackageBytes);
             } finally {
                 Clear(key);
@@ -66,7 +66,7 @@ namespace OfficeIMO.Core.Internal {
         }
 
         // MS-OFFCRYPTO 2.3.4.9: the SHA-1 hash of the decrypted verifier must match the decrypted verifier hash.
-        private static void VerifyStandardPassword(StandardDescriptor descriptor, byte[] key) {
+        private static void VerifyStandardPassword(StandardDescriptor descriptor, byte[] key, string owner) {
             byte[]? verifier = null;
             byte[]? verifierHash = null;
             byte[]? expectedHash = null;
@@ -75,7 +75,7 @@ namespace OfficeIMO.Core.Internal {
                 verifierHash = DecryptAesEcb(descriptor.EncryptedVerifierHash, 0, descriptor.EncryptedVerifierHash.Length, key);
                 expectedHash = Hash(verifier, "SHA1");
                 if (!ConstantTimeEquals(expectedHash, 0, verifierHash, 0, StandardVerifierHashSize)) {
-                    throw OfficePasswordRejection.Mark(new CryptographicException("The password is incorrect."));
+                    throw new OfficePasswordException(owner, OfficePasswordFailureReason.Incorrect);
                 }
             } finally {
                 Clear(verifier, verifierHash, expectedHash);

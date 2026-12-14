@@ -334,6 +334,7 @@ namespace OfficeIMO.Excel {
                 .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
+                ThrowIfPasswordFailed(workbook, effectiveOptions.Password);
                 throw new InvalidDataException("Legacy XLS import failed: " + FormatLegacyXlsDiagnostics(errors));
             }
             beforeProjection?.Invoke(workbook);
@@ -458,7 +459,8 @@ namespace OfficeIMO.Excel {
                 return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
-            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
+            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
         }
 
@@ -515,7 +517,8 @@ namespace OfficeIMO.Excel {
                 return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
-            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
+            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
         }
 
@@ -640,6 +643,7 @@ namespace OfficeIMO.Excel {
             if (!workbook.WasEncryptedSource) {
                 throw new InvalidDataException("LoadEncrypted requires a password-encrypted legacy XLS workbook.");
             }
+            ThrowIfPasswordFailed(workbook, password);
             return ProjectLoadedLegacyXlsWorkbook(workbook, sourcePath: null, readOnly, cancellationToken);
         }
 

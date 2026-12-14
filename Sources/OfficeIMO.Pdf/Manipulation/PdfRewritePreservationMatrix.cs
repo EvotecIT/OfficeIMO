@@ -46,9 +46,7 @@ internal static class PdfRewritePreservationMatrix {
                 preservationReport,
                 failureType: null,
                 failureMessage: null);
-        } catch (PdfEncryptionException exception) {
-            return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.Blocked, exception);
-        } catch (NotSupportedException exception) {
+        } catch (Exception exception) when (exception is NotSupportedException or OfficePasswordException) {
             return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.Blocked, exception);
         } catch (ArgumentException exception) {
             return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.OperationFailed, exception);

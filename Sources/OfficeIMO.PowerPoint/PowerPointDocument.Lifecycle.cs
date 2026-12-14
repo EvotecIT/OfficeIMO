@@ -340,7 +340,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
@@ -385,7 +385,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
@@ -419,7 +419,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
@@ -460,7 +460,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }

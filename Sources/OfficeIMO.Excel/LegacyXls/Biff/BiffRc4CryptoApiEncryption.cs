@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 throw new InvalidDataException("The FilePass record is not RC4 CryptoAPI.");
             var header = new byte[payload.Length - 2];
             Buffer.BlockCopy(payload, 2, header, 0, header.Length);
-            return OfficeBinaryRc4CryptoApiSession.Open(header, password);
+            return OfficeBinaryRc4CryptoApiSession.Open(header, password, OfficeLimitOwners.Excel);
         }
 
         internal static bool TryDecrypt(byte[] workbookStream, BiffRecord filePassRecord,
@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 var session = OpenSession(filePassRecord, password);
                 decryptedWorkbookStream = BiffRc4RecordStreamCipher.Transform(workbookStream, session, cancellationToken);
                 return true;
-            } catch (CryptographicException) {
+            } catch (OfficePasswordException) {
                 AddError(diagnostics, filePassRecord, "xls-biff-filepass-password-invalid",
                     "The supplied legacy XLS password did not match the workbook FilePass verifier.");
             } catch (Exception error) when (error is InvalidDataException or NotSupportedException or ArgumentException or OverflowException) {

@@ -29,8 +29,8 @@ public class PdfIncrementalUpdaterTests {
             readOptions: ownerOptions);
 
         Assert.True(updated.AsSpan(0, original.Length).SequenceEqual(original));
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfInspector.Inspect(updated));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(updated, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(updated)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(updated, new PdfLoadOptions { Password = "wrong" })).Reason);
         PdfDocumentInfo userInfo = PdfInspector.Inspect(updated, userOptions);
         PdfDocumentSecurityInfo after = PdfSyntax.ReadDocumentSecurityInfo(updated, ownerOptions);
         Assert.Equal("Encrypted updated", userInfo.Metadata.Title);

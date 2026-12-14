@@ -36,7 +36,7 @@ public sealed class ArchiveStagedSelectionTests {
         TestArchives.Write(ArchiveFormat.Zip, source, new[] { ArchiveWriteEntry.File("private.txt", Encoding.UTF8.GetBytes("test content")) },
             new ZipArchiveWriterOptions { Password = "fixture password" });
         using var missing = ArchiveReader.Open(source);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.ReadMembers(new[] { 0 }, 64, ArchiveMemberStorage.TemporaryFile)).PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => missing.ReadMembers(new[] { 0 }, 64, ArchiveMemberStorage.TemporaryFile)).Reason);
         Assert.Equal(ArchiveVerificationStatus.PasswordRequired, Assert.Single(missing.Verify().Members).Status);
         using var wrong = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = "incorrect" });
         Assert.Equal(ArchiveVerificationStatus.PasswordRejected, Assert.Single(wrong.Verify().Members).Status);

@@ -26,7 +26,7 @@ public sealed class PowerPointLegacyEncryptionPersistenceTests {
             using var reopened = PowerPointDocument.Load(output, removePassword ? null : new PowerPointLoadOptions { Password = "second" });
             Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Saved again");
             if (!removePassword) {
-                Assert.ThrowsAny<CryptographicException>(() => PowerPointDocument.Load(output, new PowerPointLoadOptions { Password = "first" }));
+                Assert.Throws<OfficePasswordException>(() => PowerPointDocument.Load(output, new PowerPointLoadOptions { Password = "first" }));
                 Assert.Equal(128, LegacyPptDocument.Load(File.ReadAllBytes(output), new LegacyPptImportOptions { Password = "second" }).Package.EncryptionKeySizeBits);
             }
             else Assert.False(LegacyPptDocument.Load(File.ReadAllBytes(output)).Package.WasEncryptedSource);

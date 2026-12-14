@@ -66,8 +66,8 @@ public sealed partial class Rar5ArchiveTests {
         using var input = new MemoryStream(Fixture("encrypted-headers.rar"), writable: false);
         var options = new ArchiveMemberReadOptions { Password = password };
 
-        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListRar5(input, options));
-        Assert.Equal(supplied, failure.PasswordSupplied);
+        var failure = Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ListRar5(input, options));
+        Assert.Equal(supplied ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required, failure.Reason);
     }
 
     [Theory]

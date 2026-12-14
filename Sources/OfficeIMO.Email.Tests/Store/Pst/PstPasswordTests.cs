@@ -18,14 +18,14 @@ public sealed class PstPasswordTests {
             new MapiProperty(0x67FF, MapiPropertyType.Integer32, unchecked((int)checksum))
         };
 
-        EmailStorePasswordException missing = Assert.Throws<EmailStorePasswordException>(
+        OfficePasswordException missing = Assert.Throws<OfficePasswordException>(
             () => PstPassword.Validate(properties, new EmailStoreReaderOptions()));
-        EmailStorePasswordException mismatch = Assert.Throws<EmailStorePasswordException>(
+        OfficePasswordException mismatch = Assert.Throws<OfficePasswordException>(
             () => PstPassword.Validate(properties, new EmailStoreReaderOptions(pstPassword: "wrong")));
         PstPassword.Validate(properties, new EmailStoreReaderOptions(pstPassword: password));
 
-        Assert.False(missing.PasswordWasProvided);
-        Assert.True(mismatch.PasswordWasProvided);
+        Assert.Equal(OfficePasswordFailureReason.Required, missing.Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, mismatch.Reason);
     }
 
     [Fact]

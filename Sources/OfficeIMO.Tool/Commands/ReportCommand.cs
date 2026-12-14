@@ -64,6 +64,7 @@ internal static class ReportCommand {
             or FormatException or InvalidOperationException) {
             var code = ex switch {
                 FileNotFoundException => OfficeImoToolExitCode.InputNotFound,
+                _ when OfficeIMO.Core.Internal.OfficeInputFailure.Is(ex) => OfficeImoToolExitCode.UnsupportedInput,
                 _ when OfficeIMO.Core.Internal.OfficeContentLimit.Is(ex) => OfficeImoToolExitCode.OperationFailed,
                 IOException or UnauthorizedAccessException when destination != null => OfficeImoToolExitCode.OutputFailed,
                 InvalidOperationException => OfficeImoToolExitCode.OperationFailed,

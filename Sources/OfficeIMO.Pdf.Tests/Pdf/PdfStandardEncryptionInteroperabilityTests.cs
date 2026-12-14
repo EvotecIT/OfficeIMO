@@ -26,7 +26,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
 
         Assert.Equal(expected, info.Metadata.Title);
         Assert.Equal(PdfPasswordAuthenticationRole.User, info.Security.PasswordAuthenticationRole);
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "SaSL-prep" }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "SaSL-prep" })).Reason);
     }
 
     // Acrobat X/XI pad /O and /U to 127 bytes; only the first 48 carry the hash and salts. Strict mode accepts them too,
@@ -104,8 +104,8 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
             Assert.Contains("AES-GCM R7", Text(pdf, options), StringComparison.Ordinal);
         }
 
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "wrong" }));
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfInspector.Inspect(pdf));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf)).Reason);
     }
 
     [Theory]
@@ -153,7 +153,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         Assert.Contains("Indirect filters R6", PdfDocument.Load(open).ExtractText(), StringComparison.Ordinal);
 
         byte[] locked = WithEncryptionDictionaryInTrailer(Fixture("r6-saslprep.pdf"));
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(locked).ExtractText());
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(locked).ExtractText()).Reason);
     }
 
     // The security information describes a trailer encryption dictionary as it does a referenced one, so permission
@@ -198,7 +198,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         byte[] pdf = Fixture("r6-embedded-files-only.pdf");
 
         Assert.Contains("Attachments only R6", Text(pdf, new PdfLoadOptions()), StringComparison.Ordinal);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(pdf).Attachments.Extract());
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(pdf).Attachments.Extract()).Reason);
         var options = new PdfLoadOptions { Password = "open" };
         PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(pdf, options).Attachments.Extract(options));
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));
@@ -225,7 +225,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));
         // The rewrite keeps embedded-file-only encryption: pages read without the password, attachments do not.
         Assert.Contains("Attachments only R6", Text(rewritten, new PdfLoadOptions()), StringComparison.Ordinal);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(rewritten).Attachments.Extract());
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(rewritten).Attachments.Extract()).Reason);
     }
 
     [Fact]

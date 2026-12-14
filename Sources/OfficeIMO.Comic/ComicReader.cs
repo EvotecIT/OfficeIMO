@@ -12,7 +12,7 @@ public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
     public const long MaximumInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
-    private const string SourcePasswordFailure = "OfficeIMO.Comic.SourcePasswordFailure";
+    private const string PasswordOwner = "comic";
 
     /// <summary>Projects a CBZ, CBT, CB7 or CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
@@ -31,15 +31,11 @@ public static partial class ComicReader {
             var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
                 sourcePassword: sourcePassword);
             return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
-        } catch (ArchivePasswordException error) {
-            // Reader can retry this source using the common OpenPassword option.
-            error.Data[SourcePasswordFailure] = true;
-            throw;
+        } catch (OfficePasswordException error) {
+            // The password belongs to the comic itself, not to a member of an archive the caller opened.
+            throw new OfficePasswordException(PasswordOwner, error.Reason, error.Message, error, error.Item);
         }
     }
-
-    internal static bool IsSourcePasswordFailure(ArchivePasswordException error) =>
-        error.Data.Contains(SourcePasswordFailure);
 
     /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
@@ -152,7 +148,7 @@ public static partial class ComicReader {
             }
             return ArchiveFormatReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                 entry.Compression != ArchiveCompression.Unknown && IsPageCandidate(entry.RelativePath));
-        } catch (ArchivePasswordException) {
+        } catch (OfficePasswordException) {
             // An explicit comic extension selected this container. Let import report the protected table's password failure.
             return true;
         } catch (Exception error) when (error is not Rar5EncryptionNotSupportedException &&

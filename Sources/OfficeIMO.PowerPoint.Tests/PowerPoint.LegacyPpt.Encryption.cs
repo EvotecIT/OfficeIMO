@@ -29,9 +29,9 @@ namespace OfficeIMO.Tests {
                     });
             }
 
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedBytes));
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedBytes,
                     new LegacyPptImportOptions { Password = "wrong" }));
 
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 byte[] savedBytes = File.ReadAllBytes(path);
-                Assert.Throws<CryptographicException>(() =>
+                Assert.Throws<OfficePasswordException>(() =>
                     LegacyPptDocument.Load(savedBytes));
                 LegacyPptDocument reopened =
                     LegacyPptDocument.Load(savedBytes,
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests {
                     });
             }
 
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedEdited,
                     new LegacyPptImportOptions { Password = sourcePassword }));
             LegacyPptDocument edited = LegacyPptDocument.Load(

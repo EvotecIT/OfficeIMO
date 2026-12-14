@@ -82,7 +82,7 @@ internal sealed partial class PdfStandardSecurityHandler {
                 decodingError = EmbeddedFileNeedsPasswordMessage;
             } else {
                 // Only embedded files may stay encrypted when the document opened without its password.
-                throw new PdfPasswordRequiredException("Encrypted PDF requires a password.");
+                throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, "Encrypted PDF requires a password.");
             }
         }
 

@@ -196,7 +196,7 @@ namespace OfficeIMO.Shared.Tests {
         }
 
         [Fact]
-        public void Excel_LoadEncrypted_WithWrongPassword_ThrowsCryptographicException() {
+        public void Excel_LoadEncrypted_WithWrongPassword_ThrowsOfficePasswordException() {
             string path = CreateTempPath(".xlsx");
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
@@ -204,7 +204,7 @@ namespace OfficeIMO.Shared.Tests {
                 document.Save(path, new ExcelSaveOptions { Password = Password });
             }
 
-            Assert.Throws<CryptographicException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = "wrong-password" }));
+            Assert.Throws<OfficePasswordException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = "wrong-password" }));
         }
 
         [Fact]

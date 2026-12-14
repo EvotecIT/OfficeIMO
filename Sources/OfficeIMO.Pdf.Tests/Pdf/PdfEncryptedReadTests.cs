@@ -9,10 +9,10 @@ public class PdfEncryptedReadTests {
     public void StandardPasswordEncryptedPdf_RequiresValidPassword() {
         byte[] pdf = EncryptedPdfFixture.CreateRevision2("open", "owner", "Secret PDF Text");
 
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(pdf));
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfTextExtractor.ExtractAllText(pdf));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "wrong" }));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfTextExtractor.ExtractAllText(pdf, (PdfTextLayoutOptions?)null, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfTextExtractor.ExtractAllText(pdf)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfTextExtractor.ExtractAllText(pdf, (PdfTextLayoutOptions?)null, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class PdfEncryptedReadTests {
     public void StandardPasswordEncryptedPdf_ExtractWithWrongPasswordReportsPasswordError() {
         byte[] pdf = EncryptedPdfFixture.CreateRevision2WithPageLabels("open", "owner", "Secret PDF Text");
 
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfPageExtractor.ExtractPages(pdf, new PdfLoadOptions { Password = "wrong" }, 1));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfPageExtractor.ExtractPages(pdf, new PdfLoadOptions { Password = "wrong" }, 1)).Reason);
     }
 
     [Fact]

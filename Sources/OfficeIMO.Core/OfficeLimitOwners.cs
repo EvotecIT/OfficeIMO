@@ -1,7 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>
-/// The values of <see cref="OfficeLimitExceededException.Owner"/> that most callers filter by. A component that is not listed
+/// The values of <see cref="OfficeLimitExceededException.Owner"/> and <see cref="OfficePasswordException.Owner"/> that most callers filter by. A component that is not listed
 /// here uses its own name.
 /// </summary>
 public static class OfficeLimitOwners {
@@ -39,6 +39,8 @@ public static class OfficeLimitOwners {
     public const string ImageExport = "image-export";
     /// <summary>Export of a batch of images.</summary>
     public const string ImageExportBatch = "image-export-batch";
+    /// <summary>Encrypted Office packages read without naming the format.</summary>
+    internal const string Office = "office";
     /// <summary>Reading offline address books.</summary>
     public const string OfflineAddressBook = "offline-address-book";
     /// <summary>OpenDocument reading.</summary>

@@ -1747,8 +1747,8 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.True(PdfCore.PdfInspector.Probe(encrypted).HasEncryption);
         Assert.False(blockedPreflight.CanRead);
         Assert.Contains(blockedPreflight.ReadBlockers, blocker => blocker.Kind == PdfCore.PdfReadBlockerKind.Encryption);
-        Assert.Throws<PdfCore.PdfPasswordRequiredException>(() => PdfCore.PdfReadDocument.Open(encrypted));
-        Assert.Throws<PdfCore.PdfInvalidPasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted, new PdfCore.PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted, new PdfCore.PdfLoadOptions { Password = "wrong" })).Reason);
         Assert.True(readablePreflight.CanRead);
         Assert.False(readablePreflight.CanRewrite);
         Assert.True(info.Security.HasEncryption);

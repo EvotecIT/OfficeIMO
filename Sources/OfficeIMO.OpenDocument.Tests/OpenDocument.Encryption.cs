@@ -76,14 +76,14 @@ public sealed class OpenDocumentEncryptionTests {
         });
         string originalPackage = Convert.ToBase64String(encrypted);
 
-        OdfEncryptedPackageException missing = Assert.Throws<OdfEncryptedPackageException>(() =>
+        OfficePasswordException missing = Assert.Throws<OfficePasswordException>(() =>
             OdtDocument.Load(new MemoryStream(encrypted)));
-        Assert.Equal(OdfEncryptionFailureReason.PasswordRequired, missing.Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, missing.Reason);
 
-        OdfEncryptedPackageException wrong = Assert.Throws<OdfEncryptedPackageException>(() =>
+        OfficePasswordException wrong = Assert.Throws<OfficePasswordException>(() =>
             OdtDocument.Load(new MemoryStream(encrypted), new OdfLoadOptions { Password = "wrong-password" }));
-        Assert.Equal(OdfEncryptionFailureReason.IncorrectPassword, wrong.Reason);
-        Assert.False(string.IsNullOrEmpty(wrong.EntryPath));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, wrong.Reason);
+        Assert.False(string.IsNullOrEmpty(wrong.Item));
         Assert.Equal(originalPackage, Convert.ToBase64String(encrypted));
     }
 
@@ -163,9 +163,9 @@ public sealed class OpenDocumentEncryptionTests {
         Assert.Contains(document.ContentBlocks, block =>
             block.Paragraph?.Text.IndexOf("LibreOffice encrypted producer fixture", StringComparison.Ordinal) >= 0);
 
-        OdfEncryptedPackageException wrong = Assert.Throws<OdfEncryptedPackageException>(() =>
+        OfficePasswordException wrong = Assert.Throws<OfficePasswordException>(() =>
             OdtDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { Password = "wrong-password" }));
-        Assert.Equal(OdfEncryptionFailureReason.IncorrectPassword, wrong.Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, wrong.Reason);
     }
 
     [Fact]
@@ -176,14 +176,14 @@ public sealed class OpenDocumentEncryptionTests {
             Encryption = new OdfEncryptionOptions { Password = Password }
         });
 
-        OdfEncryptedPackageException limit = Assert.Throws<OdfEncryptedPackageException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             OdtDocument.Load(new MemoryStream(encrypted), new OdfLoadOptions {
                 Password = Password,
                 MaxEntryUncompressedBytes = 64L * 1024L
             }));
 
-        Assert.Equal(OdfEncryptionFailureReason.ResourceLimitExceeded, limit.Reason);
-        Assert.Equal("content.xml", limit.EntryPath);
+        Assert.Equal(nameof(OdfLoadOptions.MaxEntryUncompressedBytes), limit.LimitName);
+        Assert.Equal("content.xml", limit.Detail);
     }
 
     [Fact]
@@ -194,14 +194,14 @@ public sealed class OpenDocumentEncryptionTests {
             Encryption = new OdfEncryptionOptions { Password = Password, IterationCount = 100_000 }
         });
 
-        OdfEncryptedPackageException limit = Assert.Throws<OdfEncryptedPackageException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             OdtDocument.Load(new MemoryStream(encrypted), new OdfLoadOptions {
                 Password = Password,
                 MaxTotalKdfIterations = 100_000
             }));
 
-        Assert.Equal(OdfEncryptionFailureReason.ResourceLimitExceeded, limit.Reason);
-        Assert.False(string.IsNullOrEmpty(limit.EntryPath));
+        Assert.Equal(nameof(OdfLoadOptions.MaxTotalKdfIterations), limit.LimitName);
+        Assert.False(string.IsNullOrEmpty(limit.Detail));
     }
 
     private static XDocument ReadXml(ZipArchive archive, string path) {

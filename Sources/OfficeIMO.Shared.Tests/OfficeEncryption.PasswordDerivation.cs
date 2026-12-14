@@ -11,7 +11,7 @@ namespace OfficeIMO.Shared.Tests {
             byte[] encrypted = ReadFixture(filename);
             Assert.Equal(ReadFixture("agile-aes256-sha512.plain.xlsx"),
                 OfficeEncryption.DecryptPackage(encrypted, password));
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 OfficeEncryption.DecryptPackage(encrypted, password + "x"));
         }
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Shared.Tests {
                 byte[] encrypted = useFirst ? first : second;
                 string password = useFirst ? "Zażółć-🙂-密碼" : "Другой-🔑-päss";
                 Assert.Equal(expected, OfficeEncryption.DecryptPackage(encrypted, password));
-                Assert.Throws<CryptographicException>(() =>
+                Assert.Throws<OfficePasswordException>(() =>
                     OfficeEncryption.DecryptPackage(encrypted,
                         useFirst ? "Другой-🔑-päss" : "Zażółć-🙂-密碼"));
             })).ToArray();

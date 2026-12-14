@@ -185,6 +185,14 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.UseRenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.UseQuality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
 OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficePasswordException
+OfficeIMO.OfficePasswordException.Item.get -> string?
+OfficeIMO.OfficePasswordException.OfficePasswordException(string! owner, OfficeIMO.OfficePasswordFailureReason reason, string? message = null, System.Exception? innerException = null, string? item = null) -> void
+OfficeIMO.OfficePasswordException.Owner.get -> string!
+OfficeIMO.OfficePasswordException.Reason.get -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.Incorrect = 1 -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.Required = 0 -> OfficeIMO.OfficePasswordFailureReason
 const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 OfficeIMO.Drawing.OfficeChartErrorBarDirection

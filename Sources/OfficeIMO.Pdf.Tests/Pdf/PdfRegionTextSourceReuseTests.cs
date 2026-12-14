@@ -50,7 +50,7 @@ public sealed class PdfRegionTextSourceReuseTests {
         Assert.Equal(originalFont.EmbeddedProgramBytes, editedFont.EmbeddedProgramBytes);
         Assert.Equal(originalFont.ToUnicodeMappingCount, editedFont.ToUnicodeMappingCount);
         Assert.Equal(encrypted, PdfReadDocument.Open(output, readOptions).Security.HasEncryption);
-        if (encrypted) Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(output));
+        if (encrypted) Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(output)).Reason);
 
         using var after = PdfPigDocument.Open(output, independentOptions);
         var words = after.GetPage(1).GetWords().ToArray();

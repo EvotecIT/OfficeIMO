@@ -448,9 +448,9 @@ public sealed class ConverterTests {
 
         byte[] bytes = section.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect());
-        Assert.Throws<PdfInvalidPasswordException>(() =>
-            PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "wrong" }).Inspect());
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect()).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() =>
+            PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "wrong" }).Inspect()).Reason);
         Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(
             bytes),
             new PdfLoadOptions { Password = "open" }).Pages);

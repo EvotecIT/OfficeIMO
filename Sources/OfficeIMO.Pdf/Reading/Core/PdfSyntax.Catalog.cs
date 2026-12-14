@@ -729,7 +729,7 @@ internal static partial class PdfSyntax {
             return false;
         }
 
-        return options is null || exception is not PdfEncryptionException;
+        return options is null || exception is not (PdfEncryptionException or OfficePasswordException);
     }
 
     private static bool VisitParsedPdfNames(PdfObject value, Func<string, bool> visit, CancellationToken cancellationToken = default) {

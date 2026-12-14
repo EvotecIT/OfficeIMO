@@ -71,6 +71,10 @@ internal static partial class DocumentReaderEngine {
                 if (!string.IsNullOrWhiteSpace(code)) return code!;
             }
         }
+        // A password does not help with a protected member of an archive, because the read options only open the file itself.
+        if (chain.OfType<OfficePasswordException>().FirstOrDefault(static current => current.Owner != OfficeLimitOwners.Archives) is { } password) {
+            return password.Reason == OfficePasswordFailureReason.Required ? ReaderErrorCodes.PasswordRequired : ReaderErrorCodes.InvalidPassword;
+        }
         if (chain.Any(static current => current.Data.Contains(UnsupportedEncryptionDataKey))) {
             return ReaderErrorCodes.UnsupportedEncryption;
         }
@@ -89,31 +93,20 @@ internal static partial class DocumentReaderEngine {
     }
 
     /// <summary>
-    /// <see cref="Exception.Data"/> key the Office engines set on an exception thrown because the supplied password did
-    /// not verify. It keeps a wrong password apart from damaged content that fails an integrity check after the password
-    /// was accepted, which surfaces as the same exception type.
-    /// </summary>
-    internal const string OfficePasswordRejectedDataKey = "OfficeIMO.PasswordRejected";
-
-    /// <summary>
     /// <see cref="Exception.Data"/> key the Office engines set on an exception thrown because the input uses an encryption
     /// method they cannot open, such as encrypted ZIP entries in a package. Without it that failure reads as damaged content.
     /// </summary>
     internal const string UnsupportedEncryptionDataKey = "OfficeIMO.UnsupportedEncryption";
 
     /// <summary>
-    /// Classifies a failed file read. A general load or decryption failure is refined when the cause is the password: an
-    /// Office engine marks a rejected password, and an encrypted Office or legacy Office file read without
-    /// <see cref="ReaderOptions.OpenPassword"/> is found by bounded detection of the same file, which follows the read's
+    /// Classifies a failed file read. A general load failure of an encrypted Office or legacy Office file read without
+    /// <see cref="ReaderOptions.OpenPassword"/> is refined by bounded detection of the same file, which follows the read's
     /// detection limits and container-inspection setting. Other codes, such as an unsupported projection, are kept.
     /// </summary>
     internal static string ClassifyReadError(Exception exception, string? path, ReaderOptions? options) {
         string code = ClassifyReadError(exception);
         if (code is not (ReaderErrorCodes.InvalidContent or ReaderErrorCodes.ReadFailed)) return code;
         bool hasPassword = !string.IsNullOrEmpty(options?.OpenPassword);
-        if (GetExceptionChain(exception).Any(static current => current.Data.Contains(OfficePasswordRejectedDataKey))) {
-            return hasPassword ? ReaderErrorCodes.InvalidPassword : ReaderErrorCodes.PasswordRequired;
-        }
         if (path == null || hasPassword) return code;
 
         try {

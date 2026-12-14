@@ -28,7 +28,7 @@ public class PdfSourceFontEditingTests {
             Assert.True(span.TryGetGlyphs(out IReadOnlyList<PdfTextGlyph> glyphs));
             Assert.Equal(span.Text, string.Concat(glyphs.Select(glyph => glyph.Text)));
         });
-        if (encrypted) Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(edit.Document.ToBytes()));
+        if (encrypted) Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(edit.Document.ToBytes())).Reason);
     }
 
     [Theory]

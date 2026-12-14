@@ -94,7 +94,7 @@ public partial class PdfReadStreamTests {
         AssertEncrypted(() => PdfPageExtractor.ExtractPages(encrypted, 1));
 
         static void AssertPreciseEncryptedReadFailure(Action action) {
-            var exception = Assert.Throws<PdfPasswordRequiredException>(action);
+            var exception = Assert.Throws<OfficePasswordException>(action);
             Assert.Contains("Encrypted PDF requires a password.", exception.Message, StringComparison.Ordinal);
         }
 

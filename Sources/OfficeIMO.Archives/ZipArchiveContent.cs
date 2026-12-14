@@ -263,8 +263,9 @@ internal static partial class ZipArchiveContent {
             }
         }
 
-        private ArchivePasswordException PasswordOrDamage(Exception error) =>
-            new(_name, true, $"The password does not open ZIP member '{_name}', or the member is damaged.", error);
+        private OfficePasswordException PasswordOrDamage(Exception error) =>
+            new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
+                $"The password does not open ZIP member '{_name}', or the member is damaged.", error, _name);
 
         public override bool CanRead => true;
         public override bool CanSeek => false;

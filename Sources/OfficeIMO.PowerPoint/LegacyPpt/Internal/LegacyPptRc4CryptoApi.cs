@@ -21,8 +21,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             ArgumentNullException.ThrowIfNull(recordBudget);
             ArgumentNullException.ThrowIfNull(decodedStorageBudget);
             if (options.Password == null) {
-                throw new CryptographicException(
-                    "The binary PowerPoint presentation is encrypted. Provide LegacyPptImportOptions.Password or use PowerPointDocument.LoadEncrypted.");
+                throw new OfficePasswordException(OfficeLimitOwners.PowerPoint, OfficePasswordFailureReason.Required,
+                    "The binary PowerPoint presentation is encrypted. Set PowerPointLoadOptions.Password to open it.");
             }
             cancellationToken.ThrowIfCancellationRequested();
             byte[] documentStream = GetRequiredStream(source,
@@ -63,7 +63,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 encryptionRecord.Length - 8);
             OfficeBinaryRc4CryptoApiSession session =
                 OfficeBinaryRc4CryptoApiSession.Open(encryptionHeader,
-                    options.Password);
+                    options.Password, OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             keySizeBits = session.KeySizeBits;
             encryptedDocumentProperties = session.EncryptsDocumentProperties;

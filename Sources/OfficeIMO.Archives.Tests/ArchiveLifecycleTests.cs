@@ -112,7 +112,7 @@ public sealed class ArchiveLifecycleTests {
         }, new ZipArchiveWriterOptions { Password = password, DataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
-        Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
+        Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
         using var inventory = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = password });
         using var batch = inventory.ReadMembers(new[] { 1, 0, 2 }, data.Length * 2);
         foreach (var member in batch.Members.Take(2)) {

@@ -76,7 +76,7 @@ public sealed class StudioProtectionPreviewTests {
                     Assert.Null(model.ErrorMessage); Assert.NotNull(completed); Assert.True(completed.CanOpenOutput); Assert.Equal(folderNavigation, completed.CanRevealOutput); Assert.NotNull(completed.Verification);
                     var document = PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output)), new PdfLoadOptions { Password = "captured-owner" });
                     Assert.Equal(3, document.Inspect().Pages.Count); Assert.True(document.Inspect().Security.HasEncryption);
-                    Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output)), new PdfLoadOptions { Password = "later-reader" }).Inspect());
+                    Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output)), new PdfLoadOptions { Password = "later-reader" }).Inspect()).Reason);
                     var job = Assert.Single(services.Jobs.Entries); Assert.False(job.IsActive); Assert.True(job.HasOutput);
                     await model.UndoCommand.ExecuteAsync(null); Assert.Equal(2, model.Pages.Count); Assert.False(model.CanUndo);
                 }

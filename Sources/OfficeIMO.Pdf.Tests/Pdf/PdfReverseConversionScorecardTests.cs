@@ -115,8 +115,8 @@ public sealed class PdfReverseConversionScorecardTests {
         byte[] encrypted = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Credentialed conversion"))
             .ToBytes();
-        Assert.Throws<PdfCore.PdfPasswordRequiredException>(() => PdfCore.PdfDocumentReadResult.Load(encrypted));
-        Assert.Throws<PdfCore.PdfInvalidPasswordException>(() => PdfCore.PdfDocumentReadResult.Load(encrypted, null, new PdfCore.PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfDocumentReadResult.Load(encrypted)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfDocumentReadResult.Load(encrypted, null, new PdfCore.PdfLoadOptions { Password = "wrong" })).Reason);
         PdfCore.PdfDocumentReadResult decrypted = PdfCore.PdfDocumentReadResult.Load(encrypted, null, new PdfCore.PdfLoadOptions { Password = "open" });
         Assert.Contains(decrypted.TextBlocks, block => block.Text.Contains("Credentialed conversion", StringComparison.Ordinal));
         Assert.Contains("Credentialed", decrypted.ToHtml(), StringComparison.Ordinal);

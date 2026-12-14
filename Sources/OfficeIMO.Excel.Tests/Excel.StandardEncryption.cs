@@ -49,12 +49,12 @@ public partial class Excel {
     public void StandardEncryption_RejectsWrongPasswordAsPasswordFailure() {
         byte[] encrypted = File.ReadAllBytes(StandardEncryptionFixturePath(128));
 
-        CryptographicException load = Assert.Throws<CryptographicException>(() =>
+        OfficePasswordException load = Assert.Throws<OfficePasswordException>(() =>
             ExcelDocument.Load(new MemoryStream(encrypted, writable: false), new ExcelLoadOptions { Password = "wrong" }));
-        Assert.Equal(true, load.Data[OfficePasswordRejection.DataKey]);
-        CryptographicException reader = Assert.Throws<CryptographicException>(() =>
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, load.Reason);
+        OfficePasswordException reader = Assert.Throws<OfficePasswordException>(() =>
             ExcelDocument.OpenEncryptedDataReader(encrypted, "wrong"));
-        Assert.Equal(true, reader.Data[OfficePasswordRejection.DataKey]);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, reader.Reason);
     }
 
     private static string StandardEncryptionFixturePath(int keyBits) => Path.Combine(

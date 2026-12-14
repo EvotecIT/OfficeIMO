@@ -70,8 +70,7 @@ internal static class OdfPasswordEncryption {
                 OdfEncryptionFailureReason.UnsupportedProfile, entryPath, ex);
         }
         if (expectedSize > maxBytes) {
-            throw Failure($"Decrypted ODF entry exceeds its configured uncompressed read budget ({maxBytes}).",
-                OdfEncryptionFailureReason.ResourceLimitExceeded, entryPath);
+            throw OdfZipWriter.EntryTooLarge(entryPath, maxBytes, expectedSize);
         }
         if (salt.Length == 0 || salt.Length > 1024 || iv.Length != IvSize || expectedChecksum.Length != 32 ||
             ciphertext.Length == 0 || ciphertext.Length % IvSize != 0) {
@@ -103,7 +102,7 @@ internal static class OdfPasswordEncryption {
             int checksumLength = Math.Min(1024, compressed.Length);
             byte[] actualChecksum = sha256.ComputeHash(compressed, 0, checksumLength);
             if (!FixedTimeEquals(actualChecksum, expectedChecksum)) {
-                throw Failure("The supplied ODF password is incorrect.", OdfEncryptionFailureReason.IncorrectPassword, entryPath);
+                throw IncorrectPassword(entryPath);
             }
         }
 
@@ -116,7 +115,7 @@ internal static class OdfPasswordEncryption {
             return plaintext;
         } catch (OdfEncryptedPackageException) {
             throw;
-        } catch (Exception ex) when (ex is InvalidDataException || ex is IOException) {
+        } catch (Exception ex) when (ex is InvalidDataException or IOException and not OfficeLimitExceededException) {
             throw Failure("Decrypted ODF entry contains invalid compressed data.",
                 OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath, ex);
         }
@@ -150,8 +149,7 @@ internal static class OdfPasswordEncryption {
         }
         int padding = value[value.Length - 1];
         if (padding < 1 || padding > IvSize || padding > value.Length) {
-            throw Failure("Encrypted ODF entry has invalid W3C block padding.",
-                OdfEncryptionFailureReason.IncorrectPassword, entryPath);
+            throw IncorrectPassword(entryPath);
         }
         byte[] output = new byte[value.Length - padding];
         Buffer.BlockCopy(value, 0, output, 0, output.Length);
@@ -171,6 +169,9 @@ internal static class OdfPasswordEncryption {
         for (int i = 0; i < left.Length; i++) difference |= left[i] ^ right[i];
         return difference == 0;
     }
+
+    private static OfficePasswordException IncorrectPassword(string entryPath) =>
+        new(OfficeLimitOwners.OpenDocument, OfficePasswordFailureReason.Incorrect, "The password does not open the encrypted document.", item: entryPath);
 
     private static OdfEncryptedPackageException Failure(string message, OdfEncryptionFailureReason reason,
         string entryPath, Exception? innerException = null) =>

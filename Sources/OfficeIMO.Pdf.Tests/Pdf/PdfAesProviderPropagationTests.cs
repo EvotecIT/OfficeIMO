@@ -50,8 +50,8 @@ public sealed class PdfAesProviderPropagationTests {
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => document.Render.Page(1, display, cancellation.Token));
         Assert.Equal(first, document.Render.Page(1, display).Bytes);
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(bytes,
-            new PdfLoadOptions { Password = "wrong", AesCryptographyProvider = provider }).Render.Pages(render.ForPages("1")));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(bytes,
+            new PdfLoadOptions { Password = "wrong", AesCryptographyProvider = provider }).Render.Pages(render.ForPages("1"))).Reason);
         Assert.Equal(first, document.Render.Page(1, display).Bytes);
     }
 

@@ -328,7 +328,7 @@ public class PdfEncryptedMutationTests {
         Assert.Equal(PdfSyntax.ReadPermanentTrailerIdentifier(before.TrailerRaw), PdfSyntax.ReadPermanentTrailerIdentifier(user.TrailerRaw));
         Assert.Equal(PdfPasswordAuthenticationRole.Owner,
             PdfReadDocument.Open(output, new PdfLoadOptions { Password = "owner" }).Security.PasswordAuthenticationRole);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(output));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(output, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(output)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(output, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 }

@@ -12,8 +12,8 @@ public sealed class ReaderPdfPasswordTests {
         byte[] encrypted = PdfDocument.Load(plain).Security.Encrypt(new("reader") {
             OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.Accessibility
         }).Pdf;
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReaderAdapter.ReadDocument(encrypted,
-            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReaderAdapter.ReadDocument(encrypted,
+            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } })).Reason);
         Assert.Throws<PdfPermissionDeniedException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "reader" } }));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.ReadDocument(encrypted,
@@ -45,8 +45,8 @@ public sealed class ReaderPdfPasswordTests {
         Assert.Same(policy, format.LoadOptions);
         Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
 
-        Assert.Throws<PdfInvalidPasswordException>(() => reader.ReadDocument(encrypted, "protected.pdf",
-            new ReaderOptions { OpenPassword = "incorrect", Projection = projection }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(encrypted, "protected.pdf",
+            new ReaderOptions { OpenPassword = "incorrect", Projection = projection })).Reason);
         var enforced = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         Assert.Throws<PdfPermissionDeniedException>(() => enforced.ReadDocument(encrypted, "protected.pdf", common));
         IOException error = Assert.Throws<IOException>(() => reader.ReadDocument(encrypted, "protected.pdf",
