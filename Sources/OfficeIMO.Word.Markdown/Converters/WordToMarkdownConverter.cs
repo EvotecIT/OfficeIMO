@@ -26,7 +26,7 @@ namespace OfficeIMO.Word.Markdown {
 
             var markdown = MarkdownDocument.Create();
             Dictionary<string, string>? previousAnchors = _headingAnchorSlugs;
-            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document);
+            _headingAnchorSlugs = null;
             try {
                 // Table cells, running content and notes resolve list info per paragraph, and
                 // each appended block would otherwise rebind the whole Markdown object tree.
@@ -44,7 +44,45 @@ namespace OfficeIMO.Word.Markdown {
         // after export (a Word bookmark "quick_start" on "Quick start" becomes "#quick-start").
         [ThreadStatic] private static Dictionary<string, string>? _headingAnchorSlugs;
 
-        private static Dictionary<string, string> BuildHeadingAnchorSlugs(WordDocument document) {
+        // The visible number of each numbered heading ("1 ", "2.1 "), keyed by paragraph. A numbered heading stays a
+        // heading, with Word's number written before its text, instead of becoming a list item.
+        private Dictionary<OfficeXmlNode, string>? _headingNumbers;
+        private WordDocument? _headingNumbersDocument;
+
+        private void UseHeadingNumbers(WordDocument document,
+            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
+            _headingNumbers = BuildHeadingNumbers(listMarkers);
+            _headingNumbersDocument = document;
+        }
+
+        private static Dictionary<OfficeXmlNode, string> BuildHeadingNumbers(
+            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
+            var numbers = new Dictionary<OfficeXmlNode, string>();
+            foreach (KeyValuePair<WordParagraph, WordDocumentTraversal.ResolvedListMarker> item in listMarkers) {
+                if (!IsHeading(item.Key)) continue;
+                WordDocumentTraversal.ResolvedListMarker marker = item.Value;
+                if (!marker.Info.MarkerVisible || string.IsNullOrEmpty(marker.Marker)) continue;
+                // Word follows the number with a tab or a space unless its level says nothing.
+                numbers[item.Key.Node()] = marker.Marker + (marker.Info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : " ");
+            }
+            return numbers;
+        }
+
+        private static bool IsHeading(WordParagraph paragraph) =>
+            paragraph.Style.HasValue && WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value) > 0;
+
+        /// <summary>The number Word draws before a numbered heading, followed by its separator, or null.</summary>
+        internal string? GetHeadingNumber(WordParagraph paragraph) {
+            if (!ReferenceEquals(_headingNumbersDocument, paragraph._document)) {
+                // A paragraph converted on its own, such as a chunk, numbers its heading from the whole document.
+                using (WordDocumentTraversal.UseListNumberingCatalog(paragraph._document))
+                    UseHeadingNumbers(paragraph._document, WordDocumentTraversal.BuildResolvedListMarkers(paragraph._document));
+            }
+            return _headingNumbers!.TryGetValue(paragraph.Node(), out string? number) ? number : null;
+        }
+
+        private static Dictionary<string, string> BuildHeadingAnchorSlugs(WordDocument document,
+            IReadOnlyDictionary<OfficeXmlNode, string> headingNumbers) {
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
             var registry = MarkdownSlug.CreateRegistry();
             OfficeXmlNode body = document.MainBodyNode();
@@ -54,7 +92,8 @@ namespace OfficeIMO.Word.Markdown {
                 if (document.GetHeadingLevel(styleId) == 0) continue;
                 // Headings inside table cells are not Markdown headings, so they take no slug.
                 if (paragraph.Ancestor(WordXml.W, "tc").Exists) continue;
-                string text = string.Concat(paragraph.ModelDescendants("t").Select(item => item.InnerText)).Trim();
+                string? number = headingNumbers.TryGetValue(paragraph, out string? found) ? found : null;
+                string text = (number + string.Concat(paragraph.ModelDescendants("t").Select(item => item.InnerText))).Trim();
                 if (text.Length == 0) continue;
                 string slug = MarkdownSlug.Generate(text, MarkdownHeadingIdentifierStyle.OfficeIMO, registry);
                 foreach (OfficeXmlNode bookmark in paragraph.ModelDescendants("bookmarkStart")) {

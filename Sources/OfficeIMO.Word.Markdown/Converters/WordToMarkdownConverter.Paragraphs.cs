@@ -26,11 +26,13 @@ namespace OfficeIMO.Word.Markdown {
             int? headingLevel = paragraph.Style.HasValue
                 ? WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value)
                 : (int?)null;
-            if (headingLevel.HasValue && headingLevel.Value > 0) {
-                sb.Append(new string('#', headingLevel.Value)).Append(' ');
+            bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
+            if (isHeading) {
+                sb.Append(new string('#', headingLevel!.Value)).Append(' ');
+                sb.Append(GetHeadingNumber(paragraph));
             }
 
-            var listInfo = WordDocumentTraversal.GetListInfo(paragraph);
+            var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
             if (listInfo != null && listInfo.Value.MarkerVisible) {
                 int level = ValidateListLevel(listInfo.Value.Level, options.MaxListNestingDepth);
                 sb.Append(new string(' ', checked(level * 2)));

@@ -42,6 +42,8 @@ namespace OfficeIMO.Word.Markdown {
             _exportedImageFileNames.Clear();
             var listIndices = WordDocumentTraversal.BuildListIndices(document);
             var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
+            UseHeadingNumbers(document, listMarkers);
+            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, _headingNumbers!);
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -394,7 +396,7 @@ namespace OfficeIMO.Word.Markdown {
                     WordDocumentTraversal.ListInfo? listInfo = listMarkers != null
                         ? listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null
                         : WordDocumentTraversal.GetListInfo(paragraph);
-                    if (listInfo != null) {
+                    if (listInfo != null && !IsHeading(paragraph)) {
                         markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
                         int renderLevel = listInfo.Value.Level;
                         if (!listInfo.Value.MarkerVisible) {
@@ -919,6 +921,10 @@ namespace OfficeIMO.Word.Markdown {
             int headingLevel = paragraph.Style.HasValue
                 ? WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value)
                 : 0;
+
+            if (headingLevel > 0 && GetHeadingNumber(paragraph) is string number) {
+                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(number) }.Concat(inlines.Nodes).ToArray());
+            }
 
             IMarkdownBlock block = headingLevel > 0
                 ? new HeadingBlock(headingLevel, inlines)
