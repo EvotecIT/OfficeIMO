@@ -4,10 +4,19 @@ namespace OfficeIMO.Word.Html {
             string? style = element.GetAttribute("style");
             if (string.IsNullOrWhiteSpace(style) || style!.IndexOf("padding", StringComparison.OrdinalIgnoreCase) < 0) return;
             CssStyleMapper.CssProperties parsed = ParseElementBoxStyles(element);
-            if (parsed.PaddingTop.HasValue) cell.MarginTop = global::OfficeIMO.OfficeLength.Points((NormalizeTableCellPadding(parsed.PaddingTop.Value, "top")) / 20D);
-            if (parsed.PaddingRight.HasValue) cell.MarginRight = global::OfficeIMO.OfficeLength.Points((NormalizeTableCellPadding(parsed.PaddingRight.Value, "right")) / 20D);
-            if (parsed.PaddingBottom.HasValue) cell.MarginBottom = global::OfficeIMO.OfficeLength.Points((NormalizeTableCellPadding(parsed.PaddingBottom.Value, "bottom")) / 20D);
-            if (parsed.PaddingLeft.HasValue) cell.MarginLeft = global::OfficeIMO.OfficeLength.Points((NormalizeTableCellPadding(parsed.PaddingLeft.Value, "left")) / 20D);
+            // A side that matches the margin the cell gets from its table anyway needs no margin of its own,
+            // so a Word table exported to HTML and read back does not gain a tcMar in every cell.
+            if (Margin(parsed.PaddingTop, "top") is { } top) cell.MarginTop = top;
+            if (Margin(parsed.PaddingRight, "right") is { } right) cell.MarginRight = right;
+            if (Margin(parsed.PaddingBottom, "bottom") is { } bottom) cell.MarginBottom = bottom;
+            if (Margin(parsed.PaddingLeft, "left") is { } left) cell.MarginLeft = left;
+
+            global::OfficeIMO.OfficeLength? Margin(int? padding, string side) {
+                if (!padding.HasValue) return null;
+                short twips = NormalizeTableCellPadding(padding.Value, side);
+                if (twips == WordConverterNodes.ResolveTableCellMarginTwips(cell, cell.ParentTable, side)) return null;
+                return global::OfficeIMO.OfficeLength.Points(twips / 20D);
+            }
         }
 
         private short NormalizeTableCellPadding(int twips, string side) {

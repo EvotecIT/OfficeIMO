@@ -64,7 +64,8 @@ namespace OfficeIMO.Tests {
             Assert.All(cssDocument.Document.QuerySelectorAll("td"), cell => {
                 Assert.Empty(computed[cell].GetValue("background-color"));
                 Assert.Empty(computed[cell].GetValue("border-bottom-style"));
-                Assert.Empty(computed[cell].GetValue("padding-top"));
+                // Word's default cell margins, from the source rather than the shell stylesheet.
+                Assert.Contains("padding:0 5.4pt 0 5.4pt", cell.GetAttribute("style"), StringComparison.Ordinal);
             });
         }
 

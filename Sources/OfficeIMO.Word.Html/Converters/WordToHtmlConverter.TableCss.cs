@@ -113,12 +113,14 @@ namespace OfficeIMO.Word.Html {
 
             // A fixed Word width is a share of the page's text column. Expressing it as a share of
             // the HTML body keeps the table's proportions instead of pinning it to a narrow pixel width.
-            string? GetTopLevelTableWidthCss(WordTable table) {
+            // The share is of the text column of the section the table is in, which can be landscape or have
+            // other margins than the first section.
+            string? GetTopLevelTableWidthCss(WordTable table, WordSection? section) {
                 if (table.Width?.LengthValue is not { } length || length <= OfficeLength.Zero) {
                     return GetWidthCss(table.Width);
                 }
 
-                WordSection? section = table.Document.Sections.FirstOrDefault();
+                section ??= table.Document.Sections.FirstOrDefault();
                 double pageWidth = section?.PageSetup.Size.Width?.ToPoints() ?? 612D;
                 double textWidth = pageWidth - (section?.PageSetup.Margins.Left?.ToPoints() ?? 72D) - (section?.PageSetup.Margins.Right?.ToPoints() ?? 72D);
                 if (textWidth <= 0D) return GetWidthCss(table.Width);
@@ -236,6 +238,15 @@ namespace OfficeIMO.Word.Html {
                     ? gridWidths.Select(width => (WordTableWidth?)WordTableWidth.Length(width)).ToList()
                     : new List<WordTableWidth?>();
             }
+
+            // A cell whose text Word turns on its side: top to bottom, or bottom to top as in a rotated header.
+            static string? GetCellWritingMode(WordTextDirection? direction) => direction switch {
+                WordTextDirection.TopToBottomRightToLeft or WordTextDirection.TopToBottomRightToLeft2010 or
+                    WordTextDirection.TopToBottomRightToLeftRotated or WordTextDirection.TopToBottomRightToLeftRotated2010 => "vertical-rl",
+                WordTextDirection.TopToBottomLeftToRightRotated or WordTextDirection.TopToBottomLeftToRightRotated2010 => "vertical-lr",
+                WordTextDirection.BottomToTopLeftToRight or WordTextDirection.BottomToTopLeftToRight2010 => "sideways-lr",
+                _ => null,
+            };
 
             static string FormatCssNumber(double value) {
                 return OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);

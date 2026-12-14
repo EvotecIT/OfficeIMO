@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "A centred or right-aligned Word table is exported to HTML centred or against the right margin (auto margins) instead of against the left, and its indent is ignored as Word ignores it. A fixed-width table's share of the text column is taken from the section the table is in, so a table in a landscape or differently-margined section is no longer sized against the first section.",
+  "pr": 4525
+}

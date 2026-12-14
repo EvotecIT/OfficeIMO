@@ -81,11 +81,19 @@ namespace OfficeIMO.Word.Html {
 
             var declarations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var rawPropertyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var importantPropertyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var pair in ParseCssDeclarationPairs(style!)) {
                 rawPropertyNames.Add(pair.Key);
                 // The canonical cascade consumes admitted variable definitions; their
                 // resolved uses still pass through the normal declaration diagnostics.
                 if (pair.Key.StartsWith("--", StringComparison.Ordinal) && admittedCustomProperties?.Contains(pair.Key) == true) continue;
+                // Check the declaration that wins, as import applies it: an important one over a later normal one,
+                // and a valid one over a later invalid one.
+                bool valid = IsValidCssDiagnosticCandidate(pair.Key, NormalizeCssDiagnosticValue(pair.Value));
+                if (!valid && declarations.ContainsKey(pair.Key)) continue;
+                bool important = valid && pair.Value.IndexOf("!important", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!important && importantPropertyNames.Contains(pair.Key)) continue;
+                if (important) importantPropertyNames.Add(pair.Key);
                 declarations[pair.Key] = pair.Value;
             }
 
@@ -192,7 +200,8 @@ namespace OfficeIMO.Word.Html {
                     return elementName is "img" or "table" or "td" or "th" or "col" ||
                            IsExportedSectionDimension(element, "data-page-width-twips");
                 case "height":
-                    return elementName == "img" ||
+                    // A table row's height is Word's at-least row height.
+                    return elementName is "img" or "tr" ||
                            IsExportedSectionDimension(element, "data-page-height-twips");
                 case "min-height":
                     // A Word section exported to HTML is at least a page tall and grows with its content.
@@ -214,6 +223,9 @@ namespace OfficeIMO.Word.Html {
                     return IsBlockSpacingElement(elementName);
                 case "line-height":
                     return elementName is "html" or "body" || IsBlockSpacingElement(elementName);
+                case "writing-mode":
+                    // A table cell's text direction.
+                    return IsTableCellElement(elementName);
                 case "text-align":
                     return elementName == "body" || IsBlockSpacingElement(elementName) || IsTableCellElement(elementName);
             }
@@ -259,6 +271,13 @@ namespace OfficeIMO.Word.Html {
 
             var lower = value.ToLowerInvariant();
             switch (propertyName.ToLowerInvariant()) {
+                case "writing-mode":
+                    // sideways-rl has no Word direction of its own and is read as vertical-rl.
+                    if (lower is "horizontal-tb" or "vertical-rl" or "vertical-lr" or "sideways-lr") {
+                        return false;
+                    }
+                    reason = $"Unsupported writing-mode value '{value}'.";
+                    return true;
                 case "display" when elementName == "img":
                     // A picture is in the line, or on a line of its own as top-and-bottom wrapping.
                     if (lower is "inline" or "block") {
@@ -474,6 +493,24 @@ namespace OfficeIMO.Word.Html {
             }
 
             return false;
+        }
+
+        private static bool IsValidCssDiagnosticCandidate(string propertyName, string value) =>
+            propertyName.ToLowerInvariant() switch {
+                "writing-mode" => IsValidCssWritingMode(value),
+                "height" => IsValidCssRowHeight(value),
+                _ => true,
+            };
+
+        private static bool IsValidCssWritingMode(string value) =>
+            NormalizeCssDiagnosticValue(value).ToLowerInvariant() is
+                "horizontal-tb" or "vertical-rl" or "vertical-lr" or "sideways-rl" or "sideways-lr";
+
+        private static bool IsValidCssRowHeight(string value) {
+            string normalized = NormalizeCssDiagnosticValue(value);
+            if (normalized.Equals("auto", StringComparison.OrdinalIgnoreCase)) return true;
+            return TryConvertToTwipAllowNegative(ParseInlineDeclaration($"height:{normalized}").GetProperty("height")?.RawValue, out int twips) &&
+                twips >= 0;
         }
 
         private static bool IsTableCellElement(string elementName) =>
