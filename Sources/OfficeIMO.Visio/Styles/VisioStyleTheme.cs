@@ -49,7 +49,7 @@ namespace OfficeIMO.Visio {
             Size = 22,
             Bold = true,
             HorizontalAlignment = OfficeAlignment.Center,
-            VerticalAlignment = VisioTextVerticalAlignment.Middle
+            VerticalAlignment = OfficeTextVerticalAlignment.Center
         };
 
         /// <summary>Diagram legend text style.</summary>
@@ -58,7 +58,7 @@ namespace OfficeIMO.Visio {
             Color = Color.FromRgb(20, 75, 120),
             Size = 10,
             HorizontalAlignment = OfficeAlignment.Left,
-            VerticalAlignment = VisioTextVerticalAlignment.Middle
+            VerticalAlignment = OfficeTextVerticalAlignment.Center
         };
 
         /// <summary>Creates a detached copy of the theme.</summary>
@@ -277,7 +277,7 @@ namespace OfficeIMO.Visio {
                 Size = 10,
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
         }
 

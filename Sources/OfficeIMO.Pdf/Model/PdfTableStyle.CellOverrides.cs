@@ -79,7 +79,7 @@ public partial class PdfTableStyle {
     /// <param name="row">Zero-based table row.</param>
     /// <param name="column">Zero-based table column.</param>
     /// <param name="alignment">Alignment, or <see langword="null"/> to use the column alignment.</param>
-    public PdfTableStyle SetCellVerticalAlignment(int row, int column, PdfCellVerticalAlign? alignment) {
+    public PdfTableStyle SetCellVerticalAlignment(int row, int column, OfficeTextVerticalAlignment? alignment) {
         var key = CellKey(row, column, nameof(CellVerticalAlignments));
         if (alignment is { } value) {
             Guard.TableCellVerticalAlign(value, nameof(alignment));

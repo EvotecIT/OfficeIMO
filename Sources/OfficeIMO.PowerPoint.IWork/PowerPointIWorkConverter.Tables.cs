@@ -45,9 +45,9 @@ public static partial class PowerPointIWorkConverter {
                     fillTarget.PaddingBottom = global::OfficeIMO.OfficeLength.Points(padding.BottomPoints);
                 }
                 if (source.GetVerticalAlignment(row, column) is { } vertical) fillTarget.VerticalAlignment = vertical switch {
-                    IWorkCellVerticalAlignment.Top => PowerPointTextVerticalAlignment.Top,
-                    IWorkCellVerticalAlignment.Middle => PowerPointTextVerticalAlignment.Center,
-                    _ => PowerPointTextVerticalAlignment.Bottom
+                    OfficeTextVerticalAlignment.Top => OfficeTextVerticalAlignment.Top,
+                    OfficeTextVerticalAlignment.Center => OfficeTextVerticalAlignment.Center,
+                    _ => OfficeTextVerticalAlignment.Bottom
                 };
                 if (source.GetParagraphStyle(row, column) is { } style) {
                     PowerPointParagraph paragraph = table.GetCell(row - 1, column - 1).Paragraphs[0];

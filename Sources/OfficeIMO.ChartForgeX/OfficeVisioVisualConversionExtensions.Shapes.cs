@@ -140,10 +140,10 @@ public static partial class OfficeVisioVisualConversionExtensions {
             "right" => OfficeAlignment.Right,
             _ => null
         };
-        VisioTextVerticalAlignment? position = vertical switch {
-            "top" => VisioTextVerticalAlignment.Top,
-            "middle" => VisioTextVerticalAlignment.Middle,
-            "bottom" => VisioTextVerticalAlignment.Bottom,
+        OfficeTextVerticalAlignment? position = vertical switch {
+            "top" => OfficeTextVerticalAlignment.Top,
+            "middle" => OfficeTextVerticalAlignment.Center,
+            "bottom" => OfficeTextVerticalAlignment.Bottom,
             _ => null
         };
         if (horizontal == null && position == null) return;

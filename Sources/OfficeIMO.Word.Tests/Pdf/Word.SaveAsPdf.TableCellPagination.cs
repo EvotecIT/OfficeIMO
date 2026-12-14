@@ -169,7 +169,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_BreakingRowContinuesCenteredCellsAtTheTop() {
         using WordDocument document = CreateBreakingRowDocument(fillerLines: 14, widowControl: true, spacingAfter: 0D);
-        document.Tables[0].Rows[0].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Center;
+        document.Tables[0].Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(CellPaginationOptions()).ToBytes());
 

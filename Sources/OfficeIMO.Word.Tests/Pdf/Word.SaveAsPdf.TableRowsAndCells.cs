@@ -873,7 +873,7 @@ public partial class Word {
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "BottomCell";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "TopPeer";
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[0].Paragraphs[0].Text = "DirectTop";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "DirectTopPeer";
 
@@ -1624,15 +1624,15 @@ public partial class Word {
             leftCell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
             leftCell.Paragraphs[1].Alignment = WordParagraphAlignment.Left;
             leftCell.Paragraphs[2].Alignment = WordParagraphAlignment.Left;
-            leftCell.VerticalAlignment = WordTableVerticalAlignment.Top;
+            leftCell.VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             centerCell.Paragraphs[0].Text = "MID";
             centerCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
-            centerCell.VerticalAlignment = WordTableVerticalAlignment.Center;
+            centerCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             rightCell.Paragraphs[0].Text = "END";
             rightCell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
-            rightCell.VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            rightCell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1786,13 +1786,13 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TopPeer";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Left2";
             table.Rows[0].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Left;
-            table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "TopCell";
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "R2";
             table.Rows[1].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Right;
-            table.Rows[1].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            table.Rows[1].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1833,7 +1833,7 @@ public partial class Word {
             table.Rows[0].Cells[2].Paragraphs[0].Text = "TopTail";
 
             table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), addStyle: true, tooltip: "Row span metadata");
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Center;
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Upper";
             table.Rows[1].Cells[2].Paragraphs[0].Text = "UpperTail";
             table.Rows[2].Cells[1].Paragraphs[0].Text = "Lower";

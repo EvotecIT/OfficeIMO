@@ -95,8 +95,7 @@ public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
         }
         var cell = new PdfTableCell(content.Runs, ColumnSpan, Link, LinkContents, RowSpan,
             content.CheckBoxes, content.Fields, content.Images, LinkBookmark, Bookmark).WithNoWrap(NoWrap);
-        string? vertical = VerticalAlignment == OfficeTextVerticalAlignment.Center ? "Middle" : VerticalAlignment?.ToString();
-        var style = new OfficeTableCellStyle { FillColor = BackgroundColor?.ToString(), Align = Alignment?.ToString(), VerticalAlign = vertical };
+        var style = new OfficeTableCellStyle { FillColor = BackgroundColor?.ToString(), Align = Alignment?.ToString(), VerticalAlign = VerticalAlignment?.ToString() };
         WriteObject(new OfficeTableCellSpec(cell.Text, ColumnSpan, RowSpan, style.HasAnyValue ? style : null, runs: null, nativeCell: cell));
     }
 }

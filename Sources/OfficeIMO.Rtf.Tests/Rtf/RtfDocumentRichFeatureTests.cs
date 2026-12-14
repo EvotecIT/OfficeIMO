@@ -438,7 +438,7 @@ public partial class RtfDocumentRichFeatureTests {
             .Shading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
             .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
             .Padding(top: OfficeLength.Points(3));
-        cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
         cell.TopBorder.Width = OfficeLength.Points(0.4);
         cell.TopBorder.ColorIndex = blue;
@@ -493,7 +493,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(blue, readCell.ShadingForegroundColorIndex);
         Assert.Equal(3750, readCell.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkHorizontal, readCell.ShadingPattern);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, readCell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, readCell.VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, readCell.TextFlow);
         Assert.Equal(RtfTableCellBorderStyle.Double, readCell.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), readCell.TopBorder.Width);

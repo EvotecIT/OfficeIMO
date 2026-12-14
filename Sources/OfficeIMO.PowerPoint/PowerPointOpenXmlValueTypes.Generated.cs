@@ -101,16 +101,6 @@ public enum PowerPointTextAlignment {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointTextVerticalAlignment {
-    /// <summary>Represents the Open XML value <c>t</c>.</summary>
-    Top,
-    /// <summary>Represents the Open XML value <c>ctr</c>.</summary>
-    Center,
-    /// <summary>Represents the Open XML value <c>b</c>.</summary>
-    Bottom,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointNumberingScheme {
     /// <summary>Represents the Open XML value <c>alphaLcParenBoth</c>.</summary>
     AlphaLowerCharacterParenBoth,
@@ -585,21 +575,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this PowerPointTextAlignment value) =>
         (uint)(int)value < (uint)PowerPointTextAlignmentTokens.Length ? PowerPointTextAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static readonly string[] PowerPointTextVerticalAlignmentTokens = {
-        "t",
-        "ctr",
-        "b",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointTextVerticalAlignment value) {
-        int index = Array.IndexOf(PowerPointTextVerticalAlignmentTokens, token);
-        value = index < 0 ? default : (PowerPointTextVerticalAlignment)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointTextVerticalAlignment value) =>
-        (uint)(int)value < (uint)PowerPointTextVerticalAlignmentTokens.Length ? PowerPointTextVerticalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
-
     private static readonly string[] PowerPointNumberingSchemeTokens = {
         "alphaLcParenBoth",
         "alphaUcParenBoth",
@@ -882,6 +857,21 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this PowerPointPatternType value) =>
         (uint)(int)value < (uint)PowerPointPatternTypeTokens.Length ? PowerPointPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeTextVerticalAlignmentTokens = {
+        "t",
+        "ctr",
+        "b",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeTextVerticalAlignment value) {
+        int index = Array.IndexOf(OfficeTextVerticalAlignmentTokens, token);
+        value = index < 0 ? default : (OfficeTextVerticalAlignment)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeTextVerticalAlignment value) =>
+        (uint)(int)value < (uint)OfficeTextVerticalAlignmentTokens.Length ? OfficeTextVerticalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartDisplayUnitTokens = {
         "hundreds",

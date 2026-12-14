@@ -14,7 +14,7 @@ public sealed partial class PdfTableCellViewportTests {
             PdfPngTestImages.CreateRgbPng(2, 2), global::OfficeIMO.OfficeLength.Points(36), global::OfficeIMO.OfficeLength.Points(12),
             new PdfImageStyle { Alignment = OfficeAlignment.Center, ClipPath = OfficeIMO.Drawing.OfficeClipPath.Rectangle(36, 6) },
             linkUri: "https://example.com/") });
-        byte[] bytes = Render(mode, source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetX: global::OfficeIMO.OfficeLength.Points(100))), PdfCellVerticalAlign.Top);
+        byte[] bytes = Render(mode, source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetX: global::OfficeIMO.OfficeLength.Points(100))), OfficeTextVerticalAlignment.Top);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var link = Assert.Single(pdf.GetPage(1).GetHyperlinks());
         Assert.InRange(link.Bounds.Left, 23.99, 24.01);
@@ -37,7 +37,7 @@ public sealed partial class PdfTableCellViewportTests {
         });
         var upper = source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24)));
         var lower = source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetY: global::OfficeIMO.OfficeLength.Points(24)));
-        var align = bottomAligned ? PdfCellVerticalAlign.Bottom : PdfCellVerticalAlign.Top;
+        var align = bottomAligned ? OfficeTextVerticalAlignment.Bottom : OfficeTextVerticalAlignment.Top;
         using PdfPigDocument first = PdfPigDocument.Open(Render(mode, upper, align));
         using PdfPigDocument second = PdfPigDocument.Open(Render(mode, lower, align));
         Assert.Equal(bottomAligned ? 0 : 1, first.GetPage(1).GetImages().Count());
@@ -55,7 +55,7 @@ public sealed partial class PdfTableCellViewportTests {
         var source = PdfTableCell.WithImages(string.Empty, new[] {
             new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), global::OfficeIMO.OfficeLength.Points(36), global::OfficeIMO.OfficeLength.Points(36), linkUri: "https://example.com/")
         });
-        byte[] bytes = Render(mode, source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetY: global::OfficeIMO.OfficeLength.Points(24))), PdfCellVerticalAlign.Top);
+        byte[] bytes = Render(mode, source.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetY: global::OfficeIMO.OfficeLength.Points(24))), OfficeTextVerticalAlignment.Top);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPage(1).GetImages());
         var image = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));

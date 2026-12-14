@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows;
 internal static class TeamOrganisation {
     internal static void Create(string folder) {
         var theme = VisioStyleTheme.Modern();
-        theme.Container.TextStyle!.VerticalAlignment = VisioTextVerticalAlignment.Top;
+        theme.Container.TextStyle!.VerticalAlignment = OfficeTextVerticalAlignment.Top;
         theme.Container.TextStyle.TopMargin = 0.08;
         var document = VisioDocument.Create(Path.Combine(folder, "example.vsdx"))
             .OrgChartDiagram("Service team", org => org

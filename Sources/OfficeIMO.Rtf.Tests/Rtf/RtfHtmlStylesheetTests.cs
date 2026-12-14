@@ -208,7 +208,7 @@ public class RtfHtmlStylesheetTests {
             .Padding(top: OfficeLength.Points(3), left: OfficeLength.Points(3.5), bottom: OfficeLength.Points(4), right: OfficeLength.Points(4.5));
         cell.HorizontalMerge = RtfTableCellMerge.First;
         cell.VerticalMerge = RtfTableCellMerge.Continue;
-        cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
         cell.TopBorder.Width = OfficeLength.Points(0.4);
         cell.TopBorder.ColorIndex = blue;
@@ -283,7 +283,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(blue, roundTripCell.ShadingForegroundColorIndex);
         Assert.Equal(3750, roundTripCell.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkHorizontal, roundTripCell.ShadingPattern);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, roundTripCell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, roundTripCell.VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, roundTripCell.TextFlow);
         Assert.Equal(60, roundTripCell.PaddingTopTwips);
         Assert.Equal(70, roundTripCell.PaddingLeftTwips);

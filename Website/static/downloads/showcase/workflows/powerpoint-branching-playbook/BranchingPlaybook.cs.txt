@@ -36,7 +36,7 @@ internal static class BranchingPlaybook {
             PowerPointTextBox card = AddText(menu, title, left, 7, 14.4, 6, 30, OfficeColor.White);
             card.Bold = true;
             card.FillColor = accent;
-            card.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+            card.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             card.TextMargins(OfficeLength.Centimeters(1), OfficeLength.Centimeters(0.5), OfficeLength.Centimeters(1), OfficeLength.Centimeters(0.5));
             PowerPointTextRun hint = card.AddParagraph().AddText(action);
             hint.FontSize = OfficeLength.Points(18);

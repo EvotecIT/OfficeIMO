@@ -418,13 +418,13 @@ internal static partial class RtfSemanticReader {
                     _pendingCellProperties.PaddingRightUnit = control.Parameter;
                     return true;
                 case "clvertalt":
-                    _pendingCellProperties.VerticalAlignment = RtfTableCellVerticalAlignment.Top;
+                    _pendingCellProperties.VerticalAlignment = OfficeTextVerticalAlignment.Top;
                     return true;
                 case "clvertalc":
-                    _pendingCellProperties.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+                    _pendingCellProperties.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     return true;
                 case "clvertalb":
-                    _pendingCellProperties.VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
+                    _pendingCellProperties.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
                     return true;
                 case "cltxlrtb":
                     _pendingCellProperties.TextFlow = RtfTableCellTextFlow.LeftToRightTopToBottom;

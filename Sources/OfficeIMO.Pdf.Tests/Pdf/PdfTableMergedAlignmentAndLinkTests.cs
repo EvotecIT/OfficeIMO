@@ -8,19 +8,19 @@ namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfDocumentVisualQualityTests {
     [Theory]
-    [InlineData(false, PdfCellVerticalAlign.Middle, 0)]
-    [InlineData(true, PdfCellVerticalAlign.Middle, 0)]
-    [InlineData(false, PdfCellVerticalAlign.Bottom, 0)]
-    [InlineData(true, PdfCellVerticalAlign.Bottom, 0)]
-    [InlineData(false, PdfCellVerticalAlign.Middle, 2)]
-    [InlineData(true, PdfCellVerticalAlign.Middle, 2)]
-    [InlineData(false, PdfCellVerticalAlign.Bottom, 2)]
-    [InlineData(true, PdfCellVerticalAlign.Bottom, 2)]
-    public void MergedAlignmentUsesTheCompleteLogicalCell(bool inRow, PdfCellVerticalAlign alignment, double rowGap) {
+    [InlineData(false, OfficeTextVerticalAlignment.Center, 0)]
+    [InlineData(true, OfficeTextVerticalAlignment.Center, 0)]
+    [InlineData(false, OfficeTextVerticalAlignment.Bottom, 0)]
+    [InlineData(true, OfficeTextVerticalAlignment.Bottom, 0)]
+    [InlineData(false, OfficeTextVerticalAlignment.Center, 2)]
+    [InlineData(true, OfficeTextVerticalAlignment.Center, 2)]
+    [InlineData(false, OfficeTextVerticalAlignment.Bottom, 2)]
+    [InlineData(true, OfficeTextVerticalAlignment.Bottom, 2)]
+    public void MergedAlignmentUsesTheCompleteLogicalCell(bool inRow, OfficeTextVerticalAlignment alignment, double rowGap) {
         double Position(double height, out int markerPage) {
             PdfTableStyle style = Style();
             style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80) };
-            style.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign>() { [(0, 0)] = alignment };
+            style.CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment>() { [(0, 0)] = alignment };
             style.CellSpacing = global::OfficeIMO.OfficeLength.Points(rowGap);
             PdfDocument document = PdfDocument.Create(Options(height));
             AddTable(document, new[] {
@@ -37,7 +37,7 @@ public partial class PdfDocumentVisualQualityTests {
         double whole = Position(300, out int wholePage);
         double split = Position(140, out int splitPage);
         Assert.Equal(1, wholePage);
-        Assert.Equal(alignment == PdfCellVerticalAlign.Middle ? 2 : 3, splitPage);
+        Assert.Equal(alignment == OfficeTextVerticalAlignment.Center ? 2 : 3, splitPage);
         Assert.InRange(Math.Abs(whole - split), 0, .1);
     }
 

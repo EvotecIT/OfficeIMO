@@ -117,7 +117,7 @@ public sealed partial class WordPaperStyle {
     public void ApplyValueCard(WordTableCell cell, string label, string value, string tone, string tint) {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = tint;
-        cell.VerticalAlignment = WordTableVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.MarginTop = global::OfficeIMO.OfficeLength.Points(7.5D);
         cell.MarginBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
         cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(8.5D);

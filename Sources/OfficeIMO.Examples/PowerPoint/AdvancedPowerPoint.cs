@@ -75,7 +75,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 PowerPointTextBox placeholder = slide2.AddTextBox("(image placeholder)",mediaBox);
                 placeholder.FillColor = OfficeColor.Parse("F3F3F3");
                 placeholder.OutlineColor = OfficeColor.Parse("CCCCCC");
-                placeholder.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                placeholder.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
                 placeholder.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("777777")));
             }
 
@@ -95,7 +95,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 PowerPointTableCell header = kpiTable.GetCell(0, c);
                 header.Bold = true;
                 header.HorizontalAlignment = PowerPointTextAlignment.Center;
-                header.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 
             // Slide 4: KPI chart

@@ -26,7 +26,7 @@ public sealed class PdfPageOverlayOptions : IPdfOperationCancellation {
     private double _rotationDegrees;
     private OfficeBlendMode _blendMode = OfficeBlendMode.Normal;
     private OfficeAlignment _horizontalAlignment = OfficeAlignment.Center;
-    private PdfVerticalAlign _verticalAlignment = PdfVerticalAlign.Middle;
+    private OfficeTextVerticalAlignment _verticalAlignment = OfficeTextVerticalAlignment.Center;
     private PdfPageOverlayFit _fit = PdfPageOverlayFit.Contain;
 
     /// <summary>One-based page number imported from the source PDF.</summary>
@@ -59,10 +59,10 @@ public sealed class PdfPageOverlayOptions : IPdfOperationCancellation {
         }
     }
     /// <summary>Vertical alignment inside the target page or target rectangle.</summary>
-    public PdfVerticalAlign VerticalAlignment {
+    public OfficeTextVerticalAlignment VerticalAlignment {
         get => _verticalAlignment;
         set {
-            if (value != PdfVerticalAlign.Top && value != PdfVerticalAlign.Middle && value != PdfVerticalAlign.Bottom) throw new ArgumentOutOfRangeException(nameof(VerticalAlignment), value, "Unsupported imported-page vertical alignment.");
+            if (value != OfficeTextVerticalAlignment.Top && value != OfficeTextVerticalAlignment.Center && value != OfficeTextVerticalAlignment.Bottom) throw new ArgumentOutOfRangeException(nameof(VerticalAlignment), value, "Unsupported imported-page vertical alignment.");
             _verticalAlignment = value;
         }
     }

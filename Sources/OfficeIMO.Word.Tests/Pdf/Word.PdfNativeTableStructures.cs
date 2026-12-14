@@ -81,7 +81,7 @@ public partial class Word {
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
         table.Rows[0].Cells[0].Paragraphs[0].Text = "LeftCell";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "ControlledCell";
-        table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
+        table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         table.Rows[0].Edit(row => {
             W.TableCell controlled = row.Elements<W.TableCell>().ElementAt(1);
             row.ReplaceChild(new W.SdtCell(new W.SdtProperties(new W.Tag { Val = "inert-cell" }),

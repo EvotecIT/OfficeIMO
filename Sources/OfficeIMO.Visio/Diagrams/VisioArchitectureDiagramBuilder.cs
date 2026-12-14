@@ -414,7 +414,7 @@ namespace OfficeIMO.Visio.Diagrams {
             style.FontFamily = string.IsNullOrWhiteSpace(style.FontFamily) ? "Aptos" : style.FontFamily;
             style.Size = Math.Max(style.Size ?? 0D, 9D);
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             return style;
         }
 

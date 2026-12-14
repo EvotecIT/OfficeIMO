@@ -32,7 +32,7 @@ internal sealed class IWorkTableCellLayoutReader {
                         budget.MaxTextStyleInheritanceDepth, type => type == 6004,
                         tolerateStyleDepth: true, references, ref complete);
                     IWorkCellPadding? padding = null;
-                    IWorkCellVerticalAlignment? vertical = null;
+                    OfficeTextVerticalAlignment? vertical = null;
                     bool paddingComplete = true, verticalComplete = true;
                     var reader = new IWorkCellLayoutReader(references);
                     for (int i = chain.Count - 1; i >= 0; i--) {

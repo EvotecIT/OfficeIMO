@@ -390,26 +390,26 @@ namespace OfficeIMO.Word.Pdf {
             return global::OfficeIMO.OfficeAlignment.Left;
         }
 
-        private static PdfCore.PdfCellVerticalAlign MapNativeCellVerticalAlign(string? alignment) =>
-            MapNativeNullableCellVerticalAlign(alignment) ?? PdfCore.PdfCellVerticalAlign.Top;
+        private static global::OfficeIMO.OfficeTextVerticalAlignment MapNativeCellVerticalAlign(string? alignment) =>
+            MapNativeNullableCellVerticalAlign(alignment) ?? global::OfficeIMO.OfficeTextVerticalAlignment.Top;
 
-        private static PdfCore.PdfCellVerticalAlign? MapNativeNullableCellVerticalAlign(string? alignment) {
+        private static global::OfficeIMO.OfficeTextVerticalAlignment? MapNativeNullableCellVerticalAlign(string? alignment) {
             if (alignment == null) {
                 return null;
             }
 
             if (alignment == "center") {
-                return PdfCore.PdfCellVerticalAlign.Middle;
+                return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
             }
 
             if (alignment == "bottom") {
-                return PdfCore.PdfCellVerticalAlign.Bottom;
+                return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
             }
 
-            return PdfCore.PdfCellVerticalAlign.Top;
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
         }
 
-        private static PdfCore.PdfCellVerticalAlign? MapNativeNullableCellVerticalAlign(WordTableVerticalAlignment? alignment) =>
+        private static global::OfficeIMO.OfficeTextVerticalAlignment? MapNativeNullableCellVerticalAlign(OfficeTextVerticalAlignment? alignment) =>
             MapNativeNullableCellVerticalAlign(NativeCellVerticalAlignmentToken(alignment));
 
         private static int GetHeadingLevel(WordParagraph paragraph) {
@@ -674,11 +674,11 @@ namespace OfficeIMO.Word.Pdf {
         };
 
         /// <summary>The <c>w:vAlign</c> token of a cell vertical alignment, or null.</summary>
-        private static string? NativeCellVerticalAlignmentToken(WordTableVerticalAlignment? alignment) => alignment switch {
+        private static string? NativeCellVerticalAlignmentToken(OfficeTextVerticalAlignment? alignment) => alignment switch {
             null => null,
-            WordTableVerticalAlignment.Top => "top",
-            WordTableVerticalAlignment.Center => "center",
-            WordTableVerticalAlignment.Bottom => "bottom",
+            OfficeTextVerticalAlignment.Top => "top",
+            OfficeTextVerticalAlignment.Center => "center",
+            OfficeTextVerticalAlignment.Bottom => "bottom",
             _ => throw new ArgumentOutOfRangeException(nameof(alignment), alignment, "Unsupported cell vertical alignment.")
         };
 

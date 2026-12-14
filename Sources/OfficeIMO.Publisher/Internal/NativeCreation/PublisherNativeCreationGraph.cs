@@ -129,7 +129,7 @@ internal static class PublisherNativeCreationGraph {
                 if (item.Source.Table == null) fields.Add(PublisherOplWriter.UInt32(0x28, item.Source.FrameOrder, 0x20));
             }
             if (item.Source.Table != null) fields.AddRange(PublisherNativeCreationTableRecords.Fields(item.Source.Table, tableCells[item.Id], context));
-            if (item.Source.FrameLayout is { VerticalAlignment: not OfficeIMO.Drawing.OfficeTextVerticalAlignment.Top } layout)
+            if (item.Source.FrameLayout is { VerticalAlignment: not global::OfficeIMO.OfficeTextVerticalAlignment.Top } layout)
                 fields.Add(PublisherOplWriter.UInt32(0x35, (uint)layout.VerticalAlignment, 0x20));
             if (pictureResources.TryGetValue(item.Id, out uint resource)) fields.Add(PublisherOplWriter.UInt32(0x3A, resource, 0x70));
             chunks.Add(new NativeRecord(item.Source.NativeKind, item.OwnerPageId, PublisherOplWriter.Chunk(fields.ToArray())));

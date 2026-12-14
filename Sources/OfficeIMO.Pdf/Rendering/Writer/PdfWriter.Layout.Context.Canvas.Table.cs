@@ -382,11 +382,11 @@ internal static partial class PdfWriter {
             }
 
             double verticalOffset = 0D;
-            PdfCellVerticalAlign verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
+            OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
             if (availableHeight > contentHeight) {
-                if (verticalAlign == PdfCellVerticalAlign.Middle) {
+                if (verticalAlign == OfficeTextVerticalAlignment.Center) {
                     verticalOffset = (availableHeight - contentHeight) / 2D;
-                } else if (verticalAlign == PdfCellVerticalAlign.Bottom) {
+                } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom) {
                     verticalOffset = availableHeight - contentHeight;
                 }
             }

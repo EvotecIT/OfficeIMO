@@ -138,7 +138,7 @@ PowerPointTextBox AddPanel(PowerPointLayoutBox area, string heading, OfficeColor
     band.Color = OfficeColor.White;
     band.FontSize = OfficeLength.Points(22);
     band.Bold = true;
-    band.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+    band.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
 
     PowerPointTextBox list = slide.AddTextBox(string.Empty,
         area.Inset(OfficeLength.Zero, OfficeLength.Centimeters(1.8), OfficeLength.Zero, OfficeLength.Zero));

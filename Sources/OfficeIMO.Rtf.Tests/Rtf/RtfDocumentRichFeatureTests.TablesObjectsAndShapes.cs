@@ -68,7 +68,7 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].Cells[0].HorizontalMerge = RtfTableCellMerge.First;
         table.Rows[0].Cells[0].VerticalMerge = RtfTableCellMerge.First;
         table.Rows[0].Cells[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
-        table.Rows[0].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        table.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
         table.Rows[0].Cells[0].TextFlow = RtfTableCellTextFlow.TopToBottomRightToLeftVertical;
         table.Rows[0].Cells[0].PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(90)));
         table.Rows[0].Cells[0].HideCellMark();
@@ -90,7 +90,7 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].Cells[0].AddParagraph("Merged");
         table.Rows[0].Cells[1].HorizontalMerge = RtfTableCellMerge.Continue;
         table.Rows[0].Cells[1].AddParagraph("Continue");
-        table.Rows[0].Cells[2].VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
+        table.Rows[0].Cells[2].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         RtfTableCell resetCell = table.Rows[0].Cells[2];
         foreach (RtfTableCellBorder border in new[] { resetCell.TopBorder, resetCell.LeftBorder, resetCell.BottomBorder,
             resetCell.RightBorder, resetCell.TopLeftToBottomRightBorder, resetCell.TopRightToBottomLeftBorder }) {
@@ -157,14 +157,14 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(patternColor, readRow.Cells[0].ShadingForegroundColorIndex);
         Assert.Equal(3750, readRow.Cells[0].ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, readRow.Cells[0].ShadingPattern);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, readRow.Cells[0].VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, readRow.Cells[0].VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeftVertical, readRow.Cells[0].TextFlow);
         Assert.Equal(RtfTableWidthUnit.Twips, readRow.Cells[0].PreferredWidthUnit);
         Assert.Equal(1800, readRow.Cells[0].PreferredWidthValue);
         Assert.True(readRow.Cells[0].HideCellMark);
         Assert.True(readRow.Cells[0].NoWrap);
         Assert.True(readRow.Cells[0].FitText);
-        Assert.Equal(RtfTableCellVerticalAlignment.Bottom, readRow.Cells[2].VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, readRow.Cells[2].VerticalAlignment);
         Assert.Equal(120, readRow.Cells[0].PaddingTopTwips);
         Assert.Equal(180, readRow.Cells[0].PaddingLeftTwips);
         Assert.Equal(240, readRow.Cells[0].PaddingBottomTwips);

@@ -93,8 +93,8 @@ public static partial class PowerPointHtmlConverterExtensions {
             _ => "left"
         });
         AppendCss(css, "vertical-align", cell.VerticalAlignment switch {
-            PptCore.PowerPointTextVerticalAlignment.Center => "middle",
-            PptCore.PowerPointTextVerticalAlignment.Bottom => "bottom",
+            global::OfficeIMO.OfficeTextVerticalAlignment.Center => "middle",
+            global::OfficeIMO.OfficeTextVerticalAlignment.Bottom => "bottom",
             _ => "top"
         });
         OfficeBorderBox borders = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column, tableStyle);

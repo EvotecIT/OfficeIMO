@@ -473,7 +473,7 @@ namespace OfficeIMO.Tests {
             header.Bold = true;
             header.FontSize = global::OfficeIMO.OfficeLength.Points(11);
             header.HorizontalAlignment = PowerPointTextAlignment.Center;
-            header.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+            header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             PowerPointTableCell merged = table.GetCell(1, 0);
             merged.Text = "Shared table renderer";

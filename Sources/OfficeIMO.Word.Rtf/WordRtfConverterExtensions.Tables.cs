@@ -514,17 +514,17 @@ public static partial class WordRtfConverterExtensions {
         return null;
     }
 
-    private static RtfTableCellVerticalAlignment? ToRtfCellVerticalAlignment(WordTableVerticalAlignment? value) {
-        if (value == WordTableVerticalAlignment.Center) return RtfTableCellVerticalAlignment.Center;
-        if (value == WordTableVerticalAlignment.Bottom) return RtfTableCellVerticalAlignment.Bottom;
-        if (value == WordTableVerticalAlignment.Top) return RtfTableCellVerticalAlignment.Top;
+    private static OfficeTextVerticalAlignment? ToRtfCellVerticalAlignment(OfficeTextVerticalAlignment? value) {
+        if (value == OfficeTextVerticalAlignment.Center) return OfficeTextVerticalAlignment.Center;
+        if (value == OfficeTextVerticalAlignment.Bottom) return OfficeTextVerticalAlignment.Bottom;
+        if (value == OfficeTextVerticalAlignment.Top) return OfficeTextVerticalAlignment.Top;
         return null;
     }
 
-    private static WordTableVerticalAlignment? ToWordCellVerticalAlignment(RtfTableCellVerticalAlignment? value) {
-        if (value == RtfTableCellVerticalAlignment.Center) return WordTableVerticalAlignment.Center;
-        if (value == RtfTableCellVerticalAlignment.Bottom) return WordTableVerticalAlignment.Bottom;
-        if (value == RtfTableCellVerticalAlignment.Top) return WordTableVerticalAlignment.Top;
+    private static OfficeTextVerticalAlignment? ToWordCellVerticalAlignment(OfficeTextVerticalAlignment? value) {
+        if (value == OfficeTextVerticalAlignment.Center) return OfficeTextVerticalAlignment.Center;
+        if (value == OfficeTextVerticalAlignment.Bottom) return OfficeTextVerticalAlignment.Bottom;
+        if (value == OfficeTextVerticalAlignment.Top) return OfficeTextVerticalAlignment.Top;
         return null;
     }
 

@@ -35,7 +35,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(1, firstHeader.BackgroundColorIndex);
         Assert.Equal(1250, firstHeader.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, firstHeader.PreferredWidthUnit);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, firstHeader.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, firstHeader.VerticalAlignment);
         Assert.Equal(RtfTextAlignment.Center, firstHeader.Paragraphs[0].Alignment);
         Assert.Contains(firstHeader.Paragraphs[0].Runs, run => run.Text == "Name" && run.Bold);
 
@@ -46,7 +46,7 @@ public partial class RtfHtmlConverterTests {
 
         RtfTableCell pulseCell = table.Rows[1].Cells[0];
         Assert.Equal(2, pulseCell.BackgroundColorIndex);
-        Assert.Equal(RtfTableCellVerticalAlignment.Bottom, pulseCell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, pulseCell.VerticalAlignment);
 
         string rtf = document.ToRtf().Value;
         Assert.Contains(@"\trhdr", rtf, StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public partial class RtfHtmlConverterTests {
         Assert.True(roundTripTable.Rows[0].RepeatHeader);
         Assert.Equal(RtfTableWidthUnit.Percent, roundTripTable.Rows[0].Cells[0].PreferredWidthUnit);
         Assert.Equal(1250, roundTripTable.Rows[0].Cells[0].PreferredWidthValue);
-        Assert.Equal(RtfTableCellVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[0].VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[0].VerticalAlignment);
     }
 
     [Fact]
@@ -72,13 +72,13 @@ public partial class RtfHtmlConverterTests {
         table.Rows[0].Cells[0]
             .BackgroundColor(headerBackground)
             .PreferredWidth(RtfTableWidth.Percent(25));
-        table.Rows[0].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        table.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
         table.Rows[0].Cells[0].AddParagraph("Name");
         table.Rows[0].Cells[1]
             .PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(72)))
             .AddParagraph("Value");
         table.Rows[1].Cells[0].BackgroundColor(bodyBackground);
-        table.Rows[1].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
+        table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         table.Rows[1].Cells[0].AddParagraph("Pulse");
         table.Rows[1].Cells[1].AddParagraph("72");
 
@@ -244,7 +244,7 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(document.Blocks));
         RtfTableCell cell = table.Rows[0].Cells[0];
         Assert.Equal(RtfTextAlignment.Right, cell.Paragraphs[0].Alignment);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, cell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
         Assert.Equal(1, cell.BackgroundColorIndex);
         Assert.Equal(1500, cell.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, cell.PreferredWidthUnit);
@@ -257,7 +257,7 @@ public partial class RtfHtmlConverterTests {
 
         RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Document.Blocks));
         Assert.True(roundTripTable.Rows[0].Cells[0].NoWrap);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, roundTripTable.Rows[0].Cells[0].VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, roundTripTable.Rows[0].Cells[0].VerticalAlignment);
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public partial class RtfHtmlConverterTests {
         cell.BackgroundColor(background)
             .PreferredWidth(RtfTableWidth.Percent(30))
             .NoWrap();
-        cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.AddParagraph("Result");
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());

@@ -71,7 +71,7 @@ namespace OfficeIMO.Examples.Visio {
                 Size = 9.5,
                 Color = Color.FromRgb(87, 96, 106),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             document.Save();
@@ -97,14 +97,14 @@ namespace OfficeIMO.Examples.Visio {
                 Bold = true,
                 Color = Color.FromRgb(32, 55, 75),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             page.AddTextBox("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.48), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Dependency-free .vssx/.vstx catalog discovery, source-aware auto-import, and graph-style placement").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 Size = 10.5,
                 Color = Color.FromRgb(85, 99, 113),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
         }
 
@@ -121,7 +121,7 @@ namespace OfficeIMO.Examples.Visio {
                 Bold = true,
                 Color = Color.FromRgb(71, 85, 99),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             label.MarkAsGeneratedDiagramAdornment();
         }
@@ -133,7 +133,7 @@ namespace OfficeIMO.Examples.Visio {
                 Size = 9.5,
                 Color = Color.FromRgb(33, 37, 41),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             label.MarkAsGeneratedDiagramAdornment();
         }

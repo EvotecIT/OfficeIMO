@@ -503,17 +503,17 @@ public static partial class PowerPointPdfConverterExtensions {
         return null;
     }
 
-    private static PdfCore.PdfCellVerticalAlign? MapVerticalAlign(PptCore.PowerPointTextVerticalAlignment? alignment) {
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Center) {
-            return PdfCore.PdfCellVerticalAlign.Middle;
+    private static global::OfficeIMO.OfficeTextVerticalAlignment? MapVerticalAlign(global::OfficeIMO.OfficeTextVerticalAlignment? alignment) {
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Center) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
         }
 
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Bottom) {
-            return PdfCore.PdfCellVerticalAlign.Bottom;
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Bottom) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
         }
 
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Top) {
-            return PdfCore.PdfCellVerticalAlign.Top;
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Top) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
         }
 
         return null;

@@ -4,11 +4,11 @@ namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
     [Theory]
-    [InlineData("inherit", 4, 4, 4, 4, IWorkCellVerticalAlignment.Middle)]
-    [InlineData("clear", 0, 0, 0, 0, IWorkCellVerticalAlignment.Top)]
-    [InlineData("partial", 2, 0, 0, 0, IWorkCellVerticalAlignment.Bottom)]
+    [InlineData("inherit", 4, 4, 4, 4, OfficeTextVerticalAlignment.Center)]
+    [InlineData("clear", 0, 0, 0, 0, OfficeTextVerticalAlignment.Top)]
+    [InlineData("partial", 2, 0, 0, 0, OfficeTextVerticalAlignment.Bottom)]
     public void Selected_cell_layout_inheritance_and_whole_padding_override_retain_empty_cells(
-        string mode, double left, double top, double right, double bottom, IWorkCellVerticalAlignment vertical) {
+        string mode, double left, double top, double right, double bottom, OfficeTextVerticalAlignment vertical) {
         byte[] child = mode switch {
             "clear" => Message(VarintField(8, 0), BytesField(9, Message())),
             "partial" => Message(VarintField(8, 2), BytesField(9, FloatField(1, 2))),
@@ -77,7 +77,7 @@ public sealed partial class IWorkBoundaryTests {
         var cell = Assert.Single(projection.Tables).GetCell(1, 1)!;
         Assert.Null(cell.Fill);
         Assert.Equal(4, cell.Padding!.LeftPoints);
-        Assert.Equal(IWorkCellVerticalAlignment.Bottom, cell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, cell.VerticalAlignment);
         Assert.Contains(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_FILL_UNSUPPORTED");
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_LAYOUT_UNSUPPORTED");
     }
@@ -104,7 +104,7 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal((short)80, checked((short?)(cell.MarginTop?.ToTwips())));
                 Assert.Equal((short)80, checked((short?)(cell.MarginRight?.ToTwips())));
                 Assert.Equal((short)80, checked((short?)(cell.MarginBottom?.ToTwips())));
-                Assert.Equal(OfficeIMO.Word.WordTableVerticalAlignment.Center, cell.VerticalAlignment);
+                Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
             });
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = source.ToExcel();
@@ -128,7 +128,7 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(4, cell.PaddingTop?.ToPoints());
                 Assert.Equal(4, cell.PaddingRight?.ToPoints());
                 Assert.Equal(4, cell.PaddingBottom?.ToPoints());
-                Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextVerticalAlignment.Center, cell.VerticalAlignment);
+                Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
             }
         }
         package.Position = 0;

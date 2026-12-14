@@ -1,18 +1,8 @@
 namespace OfficeIMO.IWork;
 
-/// <summary>Vertical alignment of text inside a native text frame.</summary>
-public enum IWorkTextVerticalAlignment {
-    /// <summary>Text starts at the top of the frame.</summary>
-    Top,
-    /// <summary>Text is centered vertically.</summary>
-    Middle,
-    /// <summary>Text ends at the bottom of the frame.</summary>
-    Bottom
-}
-
 /// <summary>Selected text-frame formatting, including inherited padding and alignment.</summary>
 public sealed class IWorkTextBoxLayout {
-    internal IWorkTextBoxLayout(bool? shrinkToFit, IWorkTextVerticalAlignment? verticalAlignment,
+    internal IWorkTextBoxLayout(bool? shrinkToFit, OfficeTextVerticalAlignment? verticalAlignment,
         double? left, double? top, double? right, double? bottom, bool singleColumn = false) {
         ShrinkToFit = shrinkToFit;
         VerticalAlignment = verticalAlignment;
@@ -29,7 +19,7 @@ public sealed class IWorkTextBoxLayout {
     /// <summary>Gets whether text scales down to fit its fixed frame; null means unspecified.</summary>
     public bool? ShrinkToFit { get; }
     /// <summary>Gets the selected vertical alignment.</summary>
-    public IWorkTextVerticalAlignment? VerticalAlignment { get; }
+    public OfficeTextVerticalAlignment? VerticalAlignment { get; }
     internal double? LeftInsetPoints { get; }
     /// <summary>Gets left text padding.</summary>
     public OfficeLength? LeftInset => IWorkUnits.FromPoints(LeftInsetPoints);

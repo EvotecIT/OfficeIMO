@@ -20,7 +20,7 @@ public sealed partial class IWorkTable {
 
     /// <summary>Gets supported effective top, middle or bottom alignment at a one-based position, including unstored empty cells.</summary>
     /// <remarks>Unresolved selected alignment suppresses region defaults. Header and footer rows precede header columns.</remarks>
-    public IWorkCellVerticalAlignment? GetVerticalAlignment(int row, int column) {
+    public OfficeTextVerticalAlignment? GetVerticalAlignment(int row, int column) {
         IWorkTableCell? cell = GetCell(row, column);
         if (cell?.HasUnresolvedVerticalAlignment == true) return null;
         return cell?.VerticalAlignment ?? GetDefaultCellLayout(row, column)?.VerticalAlignment;

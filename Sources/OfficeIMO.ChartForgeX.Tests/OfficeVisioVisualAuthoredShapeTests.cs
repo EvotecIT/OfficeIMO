@@ -83,7 +83,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var text = Assert.Single(page.Shapes, item => item.Id == "api").TextStyle;
         Assert.Equal(OfficeAlignment.Right, text?.HorizontalAlignment);
-        Assert.Equal(VisioTextVerticalAlignment.Bottom, text?.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, text?.VerticalAlignment);
         var connector = Assert.Single(page.Connectors);
         Assert.Equal(4d / 120, connector.LineWeight, 6);
         Assert.Equal(textOverride ? OfficeColor.FromRgb(204, 0, 51) : OfficeColor.FromRgb(18, 52, 86), connector.TextStyle?.Color);

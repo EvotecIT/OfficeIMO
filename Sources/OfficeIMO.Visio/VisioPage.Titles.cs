@@ -13,7 +13,7 @@ public partial class VisioPage {
         shape.TextStyle = new VisioTextStyle {
             Size = 22, Bold = true,
             HorizontalAlignment = OfficeAlignment.Center,
-            VerticalAlignment = VisioTextVerticalAlignment.Middle
+            VerticalAlignment = OfficeTextVerticalAlignment.Center
         };
         configure?.Invoke(shape);
         return shape;

@@ -13,7 +13,7 @@ namespace OfficeIMO.Visio {
                 style.Color = Color.FromRgb(32, 55, 75);
             }
             style.HorizontalAlignment = OfficeAlignment.Center;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             return style;
         }
     }

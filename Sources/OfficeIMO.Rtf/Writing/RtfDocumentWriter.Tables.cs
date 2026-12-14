@@ -269,8 +269,8 @@ internal static partial class RtfDocumentWriter {
         WriteCellShadingPattern(builder, cell.ShadingPattern);
         if (cell.VerticalAlignment.HasValue) {
             builder.Append(cell.VerticalAlignment.Value switch {
-                RtfTableCellVerticalAlignment.Center => @"\clvertalc",
-                RtfTableCellVerticalAlignment.Bottom => @"\clvertalb",
+                OfficeTextVerticalAlignment.Center => @"\clvertalc",
+                OfficeTextVerticalAlignment.Bottom => @"\clvertalb",
                 _ => @"\clvertalt"
             });
         }

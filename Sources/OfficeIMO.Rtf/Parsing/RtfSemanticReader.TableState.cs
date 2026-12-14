@@ -570,7 +570,7 @@ internal static partial class RtfSemanticReader {
 
             public RtfShadingPattern ShadingPattern { get; set; } = RtfShadingPattern.None;
 
-            public RtfTableCellVerticalAlignment? VerticalAlignment { get; set; }
+            public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
 
             public RtfTableCellTextFlow? TextFlow { get; set; }
 

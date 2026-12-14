@@ -1,15 +1,15 @@
-namespace OfficeIMO.Drawing;
+namespace OfficeIMO;
 
 /// <summary>
-/// Vertical alignment for reusable OfficeIMO drawing text.
+/// Vertical alignment of text in a text box, shape or table cell, shared by every format.
 /// </summary>
 public enum OfficeTextVerticalAlignment {
-    /// <summary>Align text to the top edge of the text box.</summary>
+    /// <summary>Align text to the top edge.</summary>
     Top,
 
-    /// <summary>Center text inside the text box.</summary>
+    /// <summary>Center text vertically.</summary>
     Center,
 
-    /// <summary>Align text to the bottom edge of the text box.</summary>
+    /// <summary>Align text to the bottom edge.</summary>
     Bottom
 }

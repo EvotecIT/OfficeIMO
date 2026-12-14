@@ -365,8 +365,8 @@ internal static partial class PdfWriter {
     private static bool IsValidPdfColumnAlign(OfficeAlignment alignment) =>
         alignment == OfficeAlignment.Left || alignment == OfficeAlignment.Center || alignment == OfficeAlignment.Right;
 
-    private static bool IsValidPdfCellVerticalAlign(PdfCellVerticalAlign align) =>
-        align == PdfCellVerticalAlign.Top || align == PdfCellVerticalAlign.Middle || align == PdfCellVerticalAlign.Bottom;
+    private static bool IsValidPdfCellVerticalAlign(OfficeTextVerticalAlignment align) =>
+        align == OfficeTextVerticalAlignment.Top || align == OfficeTextVerticalAlignment.Center || align == OfficeTextVerticalAlignment.Bottom;
 
     private static void DistributeFlexibleColumns(
         double[] widths,

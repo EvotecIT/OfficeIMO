@@ -148,8 +148,8 @@ internal static class Guard {
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void TableCellVerticalAlign(PdfCellVerticalAlign value, string paramName) {
-        if (value != PdfCellVerticalAlign.Top && value != PdfCellVerticalAlign.Middle && value != PdfCellVerticalAlign.Bottom) {
+    public static void TableCellVerticalAlign(OfficeTextVerticalAlignment value, string paramName) {
+        if (value != OfficeTextVerticalAlignment.Top && value != OfficeTextVerticalAlignment.Center && value != OfficeTextVerticalAlignment.Bottom) {
             throw new System.ArgumentException("Table vertical alignments must be defined PDF cell vertical alignment values.", paramName);
         }
     }

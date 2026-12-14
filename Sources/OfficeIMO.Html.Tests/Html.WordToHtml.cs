@@ -1329,7 +1329,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableCellVerticalAlignment_RoundTrips() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
-            table.Rows[0].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Center;
+            table.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Centered";
 
             string html = doc.ToHtml();
@@ -1338,7 +1338,7 @@ namespace OfficeIMO.Tests {
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
-            Assert.Equal(WordTableVerticalAlignment.Center, roundTrip.Tables[0].Rows[0].Cells[0].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Center, roundTrip.Tables[0].Rows[0].Cells[0].VerticalAlignment);
         }
 
         [Fact]

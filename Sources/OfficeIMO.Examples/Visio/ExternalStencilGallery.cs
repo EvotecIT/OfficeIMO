@@ -41,7 +41,7 @@ namespace OfficeIMO.Examples.Visio {
                 Size = 8.2D,
                 Color = Color.FromRgb(91, 101, 112),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             document.Save();

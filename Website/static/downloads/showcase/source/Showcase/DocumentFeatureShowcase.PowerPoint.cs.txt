@@ -59,7 +59,7 @@ internal static partial class DocumentFeatureShowcase {
                 cell.Bold = row == 0;
                 cell.Color = OfficeColor.Parse(row == 0 ? "FFFFFF" : "17365D");
                 cell.FillColor = OfficeColor.Parse(row == 0 ? "17365D" : row % 2 == 0 ? "EAF1FB" : "F8FAFC");
-                cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                 cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(14);
                 cell.HorizontalAlignment = column == 0 ? PowerPointTextAlignment.Left : PowerPointTextAlignment.Center;
             }

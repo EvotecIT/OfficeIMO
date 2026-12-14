@@ -38,11 +38,11 @@ internal static class VisioDrawingTextAlignment {
         }
     }
 
-    internal static OfficeTextVerticalAlignment ToOfficeTextVerticalAlignment(VisioTextVerticalAlignment? alignment) {
+    internal static OfficeTextVerticalAlignment ToOfficeTextVerticalAlignment(OfficeTextVerticalAlignment? alignment) {
         switch (alignment) {
-            case VisioTextVerticalAlignment.Top:
+            case OfficeTextVerticalAlignment.Top:
                 return OfficeTextVerticalAlignment.Top;
-            case VisioTextVerticalAlignment.Bottom:
+            case OfficeTextVerticalAlignment.Bottom:
                 return OfficeTextVerticalAlignment.Bottom;
             default:
                 return OfficeTextVerticalAlignment.Center;

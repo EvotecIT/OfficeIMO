@@ -129,8 +129,8 @@ namespace OfficeIMO.Visio {
                         break;
                     case "VerticalAlign":
                         if (TryParseCellIntValue(v, out int verticalAlign) &&
-                            Enum.IsDefined(typeof(VisioTextVerticalAlignment), verticalAlign)) {
-                            EnsureTextStyle(shape).VerticalAlignment = (VisioTextVerticalAlignment)verticalAlign;
+                            Enum.IsDefined(typeof(OfficeTextVerticalAlignment), verticalAlign)) {
+                            EnsureTextStyle(shape).VerticalAlignment = (OfficeTextVerticalAlignment)verticalAlign;
                         } else {
                             shape.PreservedCellElements.Add(new XElement(cell));
                         }

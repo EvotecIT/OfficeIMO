@@ -35,7 +35,7 @@ public sealed partial class PdfDocumentStamper {
                 canvas.TextBox(snapshot.Text, x, y, width, height,
                     new PdfCanvasTextBoxStyle {
                         Font = snapshot.Font, FontSize = snapshot.FontSize * Math.Min(fitX, fitY), TextColor = snapshot.Color,
-                        Alignment = OfficeAlignment.Center, VerticalAlign = PdfVerticalAlign.Middle,
+                        Alignment = OfficeAlignment.Center, VerticalAlignment = OfficeTextVerticalAlignment.Center,
                         PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), Background = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0D)
                     }, -snapshot.RotationDegrees);
             }

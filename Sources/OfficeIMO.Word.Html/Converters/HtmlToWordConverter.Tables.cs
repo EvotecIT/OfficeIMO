@@ -831,19 +831,19 @@ namespace OfficeIMO.Word.Html {
             return alignment;
         }
 
-        private static bool TryMapTableCellVerticalAlignment(string? value, out WordTableVerticalAlignment alignment) {
-            alignment = WordTableVerticalAlignment.Top;
+        private static bool TryMapTableCellVerticalAlignment(string? value, out OfficeTextVerticalAlignment alignment) {
+            alignment = OfficeTextVerticalAlignment.Top;
             var normalized = value?.Trim().ToLowerInvariant();
             switch (normalized) {
                 case "top":
-                    alignment = WordTableVerticalAlignment.Top;
+                    alignment = OfficeTextVerticalAlignment.Top;
                     return true;
                 case "middle":
                 case "center":
-                    alignment = WordTableVerticalAlignment.Center;
+                    alignment = OfficeTextVerticalAlignment.Center;
                     return true;
                 case "bottom":
-                    alignment = WordTableVerticalAlignment.Bottom;
+                    alignment = OfficeTextVerticalAlignment.Bottom;
                     return true;
                 default:
                     return false;

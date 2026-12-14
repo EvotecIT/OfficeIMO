@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private readonly record struct NativeTableColumnAlignments(
             List<global::OfficeIMO.OfficeAlignment>? Horizontal,
-            List<PdfCore.PdfCellVerticalAlign>? Vertical);
+            List<global::OfficeIMO.OfficeTextVerticalAlignment>? Vertical);
 
         private static NativeTableColumnAlignments CreateNativeTableColumnAlignments(TableLayout layout) {
             int columnCount = GetNativeTableColumnCount(layout);
@@ -17,12 +17,12 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var horizontalValues = new global::OfficeIMO.OfficeAlignment?[columnCount];
-            var verticalValues = new PdfCore.PdfCellVerticalAlign?[columnCount];
+            var verticalValues = new global::OfficeIMO.OfficeTextVerticalAlignment?[columnCount];
             var horizontalConflicts = new bool[columnCount];
             var verticalConflicts = new bool[columnCount];
             foreach ((WordTableCell Cell, int Column, int ColumnSpan) cell in EnumerateNativeTableCells(layout)) {
                 global::OfficeIMO.OfficeAlignment horizontal = GetNativeCellHorizontalAlignment(cell.Cell);
-                PdfCore.PdfCellVerticalAlign? vertical = MapNativeNullableCellVerticalAlign(cell.Cell.VerticalAlignment);
+                global::OfficeIMO.OfficeTextVerticalAlignment? vertical = MapNativeNullableCellVerticalAlign(cell.Cell.VerticalAlignment);
                 int endColumn = Math.Min(columnCount, cell.Column + cell.ColumnSpan);
                 for (int columnIndex = Math.Max(0, cell.Column); columnIndex < endColumn; columnIndex++) {
                     if (!horizontalConflicts[columnIndex]) {
@@ -48,20 +48,20 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var horizontalAlignments = new List<global::OfficeIMO.OfficeAlignment>(columnCount);
-            var verticalAlignments = new List<PdfCore.PdfCellVerticalAlign>(columnCount);
+            var verticalAlignments = new List<global::OfficeIMO.OfficeTextVerticalAlignment>(columnCount);
             bool hasExplicitHorizontalAlignment = false;
             bool hasExplicitVerticalAlignment = false;
             for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
                 global::OfficeIMO.OfficeAlignment horizontal = horizontalConflicts[columnIndex]
                     ? global::OfficeIMO.OfficeAlignment.Left
                     : horizontalValues[columnIndex] ?? global::OfficeIMO.OfficeAlignment.Left;
-                PdfCore.PdfCellVerticalAlign vertical = verticalConflicts[columnIndex]
-                    ? PdfCore.PdfCellVerticalAlign.Top
-                    : verticalValues[columnIndex] ?? PdfCore.PdfCellVerticalAlign.Top;
+                global::OfficeIMO.OfficeTextVerticalAlignment vertical = verticalConflicts[columnIndex]
+                    ? global::OfficeIMO.OfficeTextVerticalAlignment.Top
+                    : verticalValues[columnIndex] ?? global::OfficeIMO.OfficeTextVerticalAlignment.Top;
                 if (horizontal != global::OfficeIMO.OfficeAlignment.Left) {
                     hasExplicitHorizontalAlignment = true;
                 }
-                if (vertical != PdfCore.PdfCellVerticalAlign.Top) {
+                if (vertical != global::OfficeIMO.OfficeTextVerticalAlignment.Top) {
                     hasExplicitVerticalAlignment = true;
                 }
 

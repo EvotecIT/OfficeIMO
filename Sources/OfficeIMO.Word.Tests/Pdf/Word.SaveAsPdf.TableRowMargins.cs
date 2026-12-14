@@ -30,11 +30,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(false, WordTableVerticalAlignment.Center)]
-    [InlineData(true, WordTableVerticalAlignment.Center)]
-    [InlineData(false, WordTableVerticalAlignment.Bottom)]
-    [InlineData(true, WordTableVerticalAlignment.Bottom)]
-    public void SaveAsPdf_UnspacedNeighborsShareTheirVerticalMarginAlignmentFrame(bool minimum, WordTableVerticalAlignment alignment) {
+    [InlineData(false, OfficeTextVerticalAlignment.Center)]
+    [InlineData(true, OfficeTextVerticalAlignment.Center)]
+    [InlineData(false, OfficeTextVerticalAlignment.Bottom)]
+    [InlineData(true, OfficeTextVerticalAlignment.Bottom)]
+    public void SaveAsPdf_UnspacedNeighborsShareTheirVerticalMarginAlignmentFrame(bool minimum, OfficeTextVerticalAlignment alignment) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 2, 0);
         WordTableRow row = table.Rows[0];

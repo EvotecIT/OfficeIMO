@@ -850,7 +850,6 @@ OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlig
 OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
 OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.Title.get -> string!
 OfficeIMO.Excel.ExcelShape.Title.set -> void
@@ -897,7 +896,6 @@ OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.get -> System.Collections.Generic.IList<OfficeIMO.Excel.ExcelRichTextRun!>?
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Title.get -> string?
 OfficeIMO.Excel.ExcelShapeOptions.Title.set -> void
@@ -1404,7 +1402,6 @@ static OfficeIMO.Excel.ExcelShapeFluent.RotationDegrees(this OfficeIMO.Excel.Exc
 static OfficeIMO.Excel.ExcelShapeFluent.Text(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextRuns(this OfficeIMO.Excel.ExcelShape! excelShape, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>! value) -> OfficeIMO.Excel.ExcelShape!
-static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Title(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Description(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
@@ -1425,7 +1422,6 @@ static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Exce
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRun(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelRichTextRun! item) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! items) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Title(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.BottomBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
@@ -1464,3 +1460,9 @@ static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(string! path, OfficeIMO
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
+*REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment

@@ -411,7 +411,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
 
             if (!string.IsNullOrWhiteSpace(cellStyle.VerticalAlign))
             {
-                style.SetCellVerticalAlignment(key.RowIndex, key.ColumnIndex, ParseCellEnum<PdfCellVerticalAlign>(cellStyle.VerticalAlign!, nameof(cellStyle.VerticalAlign)));
+                style.SetCellVerticalAlignment(key.RowIndex, key.ColumnIndex, ParseCellEnum<OfficeTextVerticalAlignment>(cellStyle.VerticalAlign!, nameof(cellStyle.VerticalAlign)));
             }
         }
 

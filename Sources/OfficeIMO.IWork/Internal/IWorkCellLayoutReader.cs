@@ -32,7 +32,7 @@ internal sealed class IWorkCellLayoutReader(IWorkSourceReferenceIssueCollector r
     }
 
     internal void ReadVerticalAlignment(IWorkArchiveRecord owner, IWorkWireMessage properties,
-        ref IWorkCellVerticalAlignment? vertical, ref bool complete) {
+        ref OfficeTextVerticalAlignment? vertical, ref bool complete) {
         if (!properties.HasField(8)) return;
         ulong? value = properties.GetUnsigned(8);
         if (properties.FieldCount(8) != 1 || properties.HasUnexpectedWireKind(8, IWorkWireKind.Varint)
@@ -42,13 +42,13 @@ internal sealed class IWorkCellLayoutReader(IWorkSourceReferenceIssueCollector r
             complete = false;
             return;
         }
-        vertical = (IWorkCellVerticalAlignment)value.Value;
+        vertical = (OfficeTextVerticalAlignment)value.Value;
     }
 
 }
 
 /// <summary>One resolved region layout; unknown properties remain independent.</summary>
-internal sealed class IWorkCellLayout(IWorkCellPadding? padding, IWorkCellVerticalAlignment? verticalAlignment) {
+internal sealed class IWorkCellLayout(IWorkCellPadding? padding, OfficeTextVerticalAlignment? verticalAlignment) {
     internal IWorkCellPadding? Padding { get; } = padding;
-    internal IWorkCellVerticalAlignment? VerticalAlignment { get; } = verticalAlignment;
+    internal OfficeTextVerticalAlignment? VerticalAlignment { get; } = verticalAlignment;
 }

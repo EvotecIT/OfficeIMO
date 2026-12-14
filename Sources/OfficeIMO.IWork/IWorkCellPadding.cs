@@ -23,12 +23,3 @@ public sealed class IWorkCellPadding {
     public OfficeLength Bottom => IWorkUnits.FromPoints(BottomPoints);
 }
 
-/// <summary>The native vertical position of content within a table cell.</summary>
-public enum IWorkCellVerticalAlignment {
-    /// <summary>Content sits at the top of the cell.</summary>
-    Top,
-    /// <summary>Content is centered vertically.</summary>
-    Middle,
-    /// <summary>Content sits at the bottom of the cell.</summary>
-    Bottom
-}

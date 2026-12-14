@@ -654,11 +654,11 @@ internal static partial class RtfHtmlWriter {
         }
     }
 
-    private static string FormatCellVerticalAlignment(RtfTableCellVerticalAlignment alignment) {
+    private static string FormatCellVerticalAlignment(OfficeTextVerticalAlignment alignment) {
         switch (alignment) {
-            case RtfTableCellVerticalAlignment.Center:
+            case OfficeTextVerticalAlignment.Center:
                 return "middle";
-            case RtfTableCellVerticalAlignment.Bottom:
+            case OfficeTextVerticalAlignment.Bottom:
                 return "bottom";
             default:
                 return "top";

@@ -391,7 +391,7 @@ namespace OfficeIMO.Visio {
                 Color = Color.FromRgb(15, 23, 42),
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle,
+                VerticalAlignment = OfficeTextVerticalAlignment.Center,
                 LeftMargin = 0.03D,
                 RightMargin = 0.03D,
                 TopMargin = 0.01D,

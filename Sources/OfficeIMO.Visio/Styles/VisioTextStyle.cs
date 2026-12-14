@@ -91,7 +91,7 @@ namespace OfficeIMO.Visio {
         public OfficeAlignment? HorizontalAlignment { get; set; }
 
         /// <summary>Vertical text alignment.</summary>
-        public VisioTextVerticalAlignment? VerticalAlignment { get; set; }
+        public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
 
         /// <summary>Left text margin in inches.</summary>
         public double? LeftMargin { get; set; }

@@ -153,8 +153,8 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var table = doc.Tables[0];
 
-            Assert.Equal(WordTableVerticalAlignment.Center, table.Rows[0].Cells[0].VerticalAlignment);
-            Assert.Equal(WordTableVerticalAlignment.Bottom, table.Rows[0].Cells[1].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Center, table.Rows[0].Cells[0].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, table.Rows[0].Cells[1].VerticalAlignment);
         }
     }
 }

@@ -89,7 +89,7 @@ public sealed class VisioConnectorLabelRenderingTests {
             Color = OfficeColor.Black,
             BackgroundColor = OfficeColor.Red,
             HorizontalAlignment = OfficeAlignment.Center,
-            VerticalAlignment = VisioTextVerticalAlignment.Middle
+            VerticalAlignment = OfficeTextVerticalAlignment.Center
         };
         return document;
     }

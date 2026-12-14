@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                     Italic = true,
                     Underline = false,
                     HorizontalAlignment = OfficeAlignment.Center,
-                    VerticalAlignment = VisioTextVerticalAlignment.Middle,
+                    VerticalAlignment = OfficeTextVerticalAlignment.Center,
                     LeftMargin = 0.08,
                     RightMargin = 0.09,
                     TopMargin = 0.1,
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
                     Size = 12,
                     Bold = true,
                     HorizontalAlignment = OfficeAlignment.Right,
-                    VerticalAlignment = VisioTextVerticalAlignment.Bottom,
+                    VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
                     LeftMargin = 0.12,
                     BackgroundColor = Color.LightCyan,
                     BackgroundTransparency = 25,
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             Assert.False(loadedShape.TextStyle.Italic);
             Assert.False(loadedShape.TextStyle.Underline);
             Assert.Equal(OfficeAlignment.Right, loadedShape.TextStyle.HorizontalAlignment);
-            Assert.Equal(VisioTextVerticalAlignment.Bottom, loadedShape.TextStyle.VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, loadedShape.TextStyle.VerticalAlignment);
             Assert.Equal(0.12, loadedShape.TextStyle.LeftMargin);
             Assert.Equal(Color.LightCyan, loadedShape.TextStyle.BackgroundColor);
             Assert.Equal(25, loadedShape.TextStyle.BackgroundTransparency);
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                     Bold = true,
                     Underline = true,
                     HorizontalAlignment = OfficeAlignment.Center,
-                    VerticalAlignment = VisioTextVerticalAlignment.Middle,
+                    VerticalAlignment = OfficeTextVerticalAlignment.Center,
                     LeftMargin = 0.03,
                     RightMargin = 0.04,
                     TopMargin = 0.05,
@@ -348,7 +348,7 @@ namespace OfficeIMO.Tests {
                     Size = 10,
                     Italic = true,
                     HorizontalAlignment = OfficeAlignment.Right,
-                    VerticalAlignment = VisioTextVerticalAlignment.Bottom,
+                    VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
                     LeftMargin = 0.07,
                     BackgroundColor = Color.LightCyan,
                     BackgroundTransparency = 35
@@ -367,7 +367,7 @@ namespace OfficeIMO.Tests {
             Assert.True(loadedConnector.TextStyle.Italic);
             Assert.False(loadedConnector.TextStyle.Underline);
             Assert.Equal(OfficeAlignment.Right, loadedConnector.TextStyle.HorizontalAlignment);
-            Assert.Equal(VisioTextVerticalAlignment.Bottom, loadedConnector.TextStyle.VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, loadedConnector.TextStyle.VerticalAlignment);
             Assert.Equal(0.07, loadedConnector.TextStyle.LeftMargin);
             Assert.Equal(Color.LightCyan, loadedConnector.TextStyle.BackgroundColor);
             Assert.Equal(35, loadedConnector.TextStyle.BackgroundTransparency);

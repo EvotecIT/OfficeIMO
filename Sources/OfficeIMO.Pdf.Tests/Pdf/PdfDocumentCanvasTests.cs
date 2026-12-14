@@ -1162,7 +1162,7 @@ public class PdfDocumentCanvasTests {
 
     [Fact]
     public void CanvasTextBox_UsesConfiguredVerticalAlignmentInsideFixedFrame() {
-        static PdfCanvasTextBoxStyle Style(PdfVerticalAlign verticalAlign) =>
+        static PdfCanvasTextBoxStyle Style(OfficeTextVerticalAlignment verticalAlign) =>
             new PdfCanvasTextBoxStyle {
                 Background = null,
                 BorderColor = null,
@@ -1170,7 +1170,7 @@ public class PdfDocumentCanvasTests {
                 PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                 LineHeight = global::OfficeIMO.OfficeLength.Points(12D),
-                VerticalAlign = verticalAlign
+                VerticalAlignment = verticalAlign
             };
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
@@ -1178,9 +1178,9 @@ public class PdfDocumentCanvasTests {
                 CompressContentStreams = false
             })
             .Canvas(canvas => canvas
-                .TextBox("TopAlign", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(PdfVerticalAlign.Top))
-                .TextBox("MiddleAlign", global::OfficeIMO.OfficeLength.Points(130), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(PdfVerticalAlign.Middle))
-                .TextBox("BottomAlign", global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(PdfVerticalAlign.Bottom)))
+                .TextBox("TopAlign", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(OfficeTextVerticalAlignment.Top))
+                .TextBox("MiddleAlign", global::OfficeIMO.OfficeLength.Points(130), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(OfficeTextVerticalAlignment.Center))
+                .TextBox("BottomAlign", global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90), Style(OfficeTextVerticalAlignment.Bottom)))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -1198,7 +1198,7 @@ public class PdfDocumentCanvasTests {
     public void CanvasTextBox_RejectsInvalidVerticalAlignment() {
         ArgumentException ex = Assert.Throws<ArgumentException>(() =>
             new PdfCanvasTextBoxStyle {
-                VerticalAlign = (PdfVerticalAlign)99
+                VerticalAlignment = (OfficeTextVerticalAlignment)99
             });
 
         Assert.Contains("Canvas text box vertical alignment must be Top, Middle, or Bottom.", ex.Message, StringComparison.Ordinal);
@@ -1251,8 +1251,8 @@ public class PdfDocumentCanvasTests {
             CellAlignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment> {
                 [(1, 1)] = OfficeAlignment.Center
             },
-            CellVerticalAlignments = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-                [(1, 1)] = PdfCellVerticalAlign.Middle
+            CellVerticalAlignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+                [(1, 1)] = OfficeTextVerticalAlignment.Center
             }
         };
 

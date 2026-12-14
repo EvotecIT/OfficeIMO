@@ -194,7 +194,7 @@ public class PowerPointTablesWithoutSdkTests {
         cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), PowerPointLineDashStyle.Dash);
         cell.HideBorders(PowerPointTableCellBorders.DiagonalDown);
         cell.PaddingLeft = OfficeLength.Points(6);
-        cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.HorizontalAlignment = PowerPointTextAlignment.Center;
         cell.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(80, 10));
         table.GetCell(2, 2).NoFill = true;

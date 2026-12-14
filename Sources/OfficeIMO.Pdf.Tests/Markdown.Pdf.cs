@@ -944,8 +944,8 @@ Validation notes.
         Assert.True(tableStyle.LineHeight >= 1.18);
         Assert.True(frontMatterStyle.AutoFitColumns);
         Assert.True(frontMatterStyle.SpacingAfter.ToPoints() >= 8);
-        Assert.Equal(PdfCore.PdfCellVerticalAlign.Top, theme.ChecklistTableStyle!.VerticalAlignments![0]);
-        Assert.Equal(PdfCore.PdfCellVerticalAlign.Top, theme.ChecklistTableStyle.VerticalAlignments![1]);
+        Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Top, theme.ChecklistTableStyle!.VerticalAlignments![0]);
+        Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Top, theme.ChecklistTableStyle.VerticalAlignments![1]);
     }
 
     [Fact]

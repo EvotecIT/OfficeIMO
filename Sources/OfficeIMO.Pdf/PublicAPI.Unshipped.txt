@@ -672,7 +672,6 @@ OfficeIMO.Pdf.PdfTableStyle.CellFills.get -> System.Collections.Generic.IReadOnl
 OfficeIMO.Pdf.PdfTableStyle.CellHeaderScopes.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCanvasTableHeaderScope>?
 OfficeIMO.Pdf.PdfTableStyle.CellIcons.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellIcon!>?
 OfficeIMO.Pdf.PdfTableStyle.CellPaddings.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellPadding!>?
-OfficeIMO.Pdf.PdfTableStyle.CellVerticalAlignments.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellVerticalAlign>?
 OfficeIMO.Pdf.PdfTableStyle.ColumnMaxWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>?
 OfficeIMO.Pdf.PdfTableStyle.ColumnMinWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>?
 OfficeIMO.Pdf.PdfTableStyle.ColumnWidthWeights.get -> System.Collections.Generic.IReadOnlyList<double>?
@@ -687,8 +686,6 @@ OfficeIMO.Pdf.PdfTableStyle.SetCellFill(int row, int column, OfficeIMO.OfficeCol
 OfficeIMO.Pdf.PdfTableStyle.SetCellHeaderScope(int row, int column, OfficeIMO.Pdf.PdfCanvasTableHeaderScope? scope) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfTableStyle.SetCellIcon(int row, int column, OfficeIMO.Pdf.PdfCellIcon? icon) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfTableStyle.SetCellPadding(int row, int column, OfficeIMO.Pdf.PdfCellPadding? padding) -> OfficeIMO.Pdf.PdfTableStyle!
-OfficeIMO.Pdf.PdfTableStyle.SetCellVerticalAlignment(int row, int column, OfficeIMO.Pdf.PdfCellVerticalAlign? alignment) -> OfficeIMO.Pdf.PdfTableStyle!
-OfficeIMO.Pdf.PdfTableStyle.VerticalAlignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCellVerticalAlign>?
 OfficeIMO.Pdf.PdfTextEditOptions.MinFontSize.get -> double
 OfficeIMO.Pdf.PdfTextEditOptions.MinFontSize.set -> void
 OfficeIMO.Pdf.PdfTextImportOptions.MaxCharacters.get -> int
@@ -814,7 +811,6 @@ static OfficeIMO.Pdf.PdfTableStyleFluent.CellFills(this OfficeIMO.Pdf.PdfTableSt
 static OfficeIMO.Pdf.PdfTableStyleFluent.CellHeaderScopes(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCanvasTableHeaderScope>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.CellIcons(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellIcon!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddings(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellPadding!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellVerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellVerticalAlign>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMaxWidths(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMinWidths(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidthWeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<double>? value) -> OfficeIMO.Pdf.PdfTableStyle!
@@ -822,7 +818,6 @@ static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidths(this OfficeIMO.Pdf.PdfTabl
 static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPages(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<bool?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
-static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCellVerticalAlign>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTextEditOptionsFluent.MinFontSize(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, double value) -> OfficeIMO.Pdf.PdfTextEditOptions!
 static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxCharacters(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
 static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxPages(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
@@ -1059,3 +1054,26 @@ static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderStyle(this OfficeIMO.Pdf.PdfF
 OfficeIMO.Pdf.PdfAnnotationCreateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfBorderStyle?
 OfficeIMO.Pdf.PdfAnnotationUpdateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfBorderStyle?
 OfficeIMO.Pdf.PdfImagePlacement.EffectiveOpacity.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfCanvasTextBoxStyle.VerticalAlign.get -> OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfCanvasTextBoxStyle.VerticalAlign.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Bottom = 2 -> OfficeIMO.Pdf.PdfCellVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Middle = 1 -> OfficeIMO.Pdf.PdfCellVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Top = 0 -> OfficeIMO.Pdf.PdfCellVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfPageOverlayOptions.VerticalAlignment.get -> OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfVerticalAlign.Bottom = 2 -> OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfVerticalAlign.Middle = 1 -> OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*OfficeIMO.Pdf.PdfVerticalAlign.Top = 0 -> OfficeIMO.Pdf.PdfVerticalAlign
+*REMOVED*static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlign(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.Pdf.PdfVerticalAlign value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+*REMOVED*static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, OfficeIMO.Pdf.PdfVerticalAlign value) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
+static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellVerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.OfficeTextVerticalAlignment>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeTextVerticalAlignment>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+OfficeIMO.Pdf.PdfPageOverlayOptions.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.VerticalAlignment.set -> void
+OfficeIMO.Pdf.PdfTableStyle.CellVerticalAlignments.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.OfficeTextVerticalAlignment>?
+OfficeIMO.Pdf.PdfTableStyle.SetCellVerticalAlignment(int row, int column, OfficeIMO.OfficeTextVerticalAlignment? alignment) -> OfficeIMO.Pdf.PdfTableStyle!
+OfficeIMO.Pdf.PdfTableStyle.VerticalAlignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeTextVerticalAlignment>?

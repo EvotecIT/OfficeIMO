@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Pdf {
                 tableStyle.CellAlignments = cellAlignments;
             }
 
-            Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? cellVerticalAlignments = CreateCellVerticalAlignments(styles, rowIndexes, columnOffset, exportedColumns);
+            Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>? cellVerticalAlignments = CreateCellVerticalAlignments(styles, rowIndexes, columnOffset, exportedColumns);
             if (cellVerticalAlignments != null) {
                 tableStyle.CellVerticalAlignments = cellVerticalAlignments;
             }
@@ -405,14 +405,14 @@ namespace OfficeIMO.Excel.Pdf {
             return alignments;
         }
 
-        private static Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? CreateCellVerticalAlignments(ExcelCellStyleInfo?[,]? styles, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
+        private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>? CreateCellVerticalAlignments(ExcelCellStyleInfo?[,]? styles, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
             if (styles == null) {
                 return null;
             }
 
             int columnEnd = exportedColumns > 0 ? columnOffset + exportedColumns : styles.GetLength(1);
             int columns = Math.Min(columnEnd, styles.GetLength(1));
-            Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? alignments = null;
+            Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>? alignments = null;
             for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                 int row = rowIndexes[localRow];
                 if (row < 0 || row >= styles.GetLength(0)) {
@@ -420,9 +420,9 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 for (int column = columnOffset; column < columns; column++) {
-                    PdfCore.PdfCellVerticalAlign? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignment);
+                    global::OfficeIMO.OfficeTextVerticalAlignment? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignment);
                     if (alignment.HasValue) {
-                        alignments ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>();
+                        alignments ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
                         alignments[(localRow, column - columnOffset)] = alignment.Value;
                     }
                 }
@@ -515,18 +515,18 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static PdfCore.PdfCellVerticalAlign? ToPdfVerticalAlignment(string? alignment) {
+        private static global::OfficeIMO.OfficeTextVerticalAlignment? ToPdfVerticalAlignment(string? alignment) {
             if (string.IsNullOrWhiteSpace(alignment)) {
                 return null;
             }
 
             switch (alignment!.Trim().ToLowerInvariant()) {
                 case "top":
-                    return PdfCore.PdfCellVerticalAlign.Top;
+                    return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
                 case "center":
-                    return PdfCore.PdfCellVerticalAlign.Middle;
+                    return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
                 case "bottom":
-                    return PdfCore.PdfCellVerticalAlign.Bottom;
+                    return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
                 default:
                     return null;
             }

@@ -10,7 +10,7 @@ public sealed partial class PdfTableCellViewportTests {
     [InlineData("column")]
     [InlineData("canvas")]
     public void Independent_perimeter_cells_clip_vertical_margins_and_omit_empty_ink_frames(string mode) {
-        byte[] Create(bool hidden) => Render(mode, new PdfTableCell("A"), PdfCellVerticalAlign.Top, style => {
+        byte[] Create(bool hidden) => Render(mode, new PdfTableCell("A"), OfficeTextVerticalAlignment.Top, style => {
             style.ClipTextToCellBounds = true;
             style.PreservePartialCellLines = true;
             style.CellPaddingFromBorderInterior = true;
@@ -38,7 +38,7 @@ public sealed partial class PdfTableCellViewportTests {
     [InlineData("canvas", 90)]
     public void Inside_frame_borders_clip_at_their_paint_interior_and_retain_partial_text(string mode, int rotation) {
         var cell = new PdfTableCell(new[] { PdfTextRun.Create("A") }, paragraphs: null, textRotation: rotation);
-        byte[] Create(bool hidden) => Render(mode, cell, PdfCellVerticalAlign.Top, style => {
+        byte[] Create(bool hidden) => Render(mode, cell, OfficeTextVerticalAlignment.Top, style => {
             style.ClipTextToCellBounds = true;
             style.PreservePartialCellLines = true;
             style.CellBorders = new Dictionary<(int, int), PdfCellBorder> {

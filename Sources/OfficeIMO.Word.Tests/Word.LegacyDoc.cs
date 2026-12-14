@@ -256,8 +256,8 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
-            Assert.Equal(WordTableVerticalAlignment.Center, row.Cells[0].VerticalAlignment);
-            Assert.Equal(WordTableVerticalAlignment.Bottom, row.Cells[1].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Center, row.Cells[0].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, row.Cells[1].VerticalAlignment);
         }
 
         [Fact]
@@ -8792,9 +8792,9 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 3, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("Top", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("Center", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Center;
+                    table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     table.Rows[0].Cells[2].AddParagraph("Bottom", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[2].VerticalAlignment = WordTableVerticalAlignment.Bottom;
+                    table.Rows[0].Cells[2].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
                     document.Save(docPath);
                 }
@@ -8815,9 +8815,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Top", row.Cells[0].Paragraphs[0].Text);
                 Assert.Null(row.Cells[0].VerticalAlignment);
                 Assert.Equal("Center", row.Cells[1].Paragraphs[0].Text);
-                Assert.Equal(WordTableVerticalAlignment.Center, row.Cells[1].VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Center, row.Cells[1].VerticalAlignment);
                 Assert.Equal("Bottom", row.Cells[2].Paragraphs[0].Text);
-                Assert.Equal(WordTableVerticalAlignment.Bottom, row.Cells[2].VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Bottom, row.Cells[2].VerticalAlignment);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9492,7 +9492,7 @@ namespace OfficeIMO.Tests {
                     });
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Center;
+                    table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(18D);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
@@ -9506,7 +9506,7 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableCell firstStyledCell = reloadedTable.Rows[0].Cells[0];
                 Assert.Equal("A1", firstStyledCell.Paragraphs[0].Text);
-                Assert.Equal(WordTableVerticalAlignment.Bottom, firstStyledCell.VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Bottom, firstStyledCell.VerticalAlignment);
                 Assert.Equal(WordTextDirection.TopToBottomRightToLeft, firstStyledCell.TextDirection);
                 Assert.True(firstStyledCell.FitText);
                 Assert.False(firstStyledCell.WrapText);
@@ -9516,7 +9516,7 @@ namespace OfficeIMO.Tests {
 
                 WordTableCell directOverrideCell = reloadedTable.Rows[0].Cells[1];
                 Assert.Equal("B1", directOverrideCell.Paragraphs[0].Text);
-                Assert.Equal(WordTableVerticalAlignment.Center, directOverrideCell.VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Center, directOverrideCell.VerticalAlignment);
                 Assert.Equal((short)120, checked((short?)(directOverrideCell.MarginTop?.ToTwips())));
                 Assert.Equal((short)360, checked((short?)(directOverrideCell.MarginLeft?.ToTwips())));
 
@@ -9787,10 +9787,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
                 Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[2].Cells[0].ShadingFillColor);
 
-                Assert.Equal(WordTableVerticalAlignment.Bottom, reloadedTable.Rows[0].Cells[0].VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Bottom, reloadedTable.Rows[0].Cells[0].VerticalAlignment);
                 Assert.False(reloadedTable.Rows[0].Cells[1].WrapText);
-                Assert.Equal(WordTableVerticalAlignment.Bottom, reloadedTable.Rows[0].Cells[2].VerticalAlignment);
-                Assert.Equal(WordTableVerticalAlignment.Bottom, reloadedTable.Rows[1].Cells[0].VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Bottom, reloadedTable.Rows[0].Cells[2].VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Bottom, reloadedTable.Rows[1].Cells[0].VerticalAlignment);
                 Assert.False(reloadedTable.Rows[1].Cells[1].WrapText);
             } finally {
                 DeleteIfExists(docPath);

@@ -12,7 +12,7 @@ namespace OfficeIMO.Visio.Diagrams {
             style.Size ??= 9D;
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             style.LeftMargin = 0.06D;
             style.RightMargin = 0.04D;
             style.TopMargin = 0.02D;

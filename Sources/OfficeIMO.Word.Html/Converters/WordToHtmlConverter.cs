@@ -1329,9 +1329,9 @@ namespace OfficeIMO.Word.Html {
                         // Vertical alignment within table cells
                         if (cell.VerticalAlignment != null) {
                             string vAlign = "top";
-                            if (cell.VerticalAlignment.Value == WordTableVerticalAlignment.Center) {
+                            if (cell.VerticalAlignment.Value == OfficeTextVerticalAlignment.Center) {
                                 vAlign = "middle";
-                            } else if (cell.VerticalAlignment.Value == WordTableVerticalAlignment.Bottom) {
+                            } else if (cell.VerticalAlignment.Value == OfficeTextVerticalAlignment.Bottom) {
                                 vAlign = "bottom";
                             }
                             cellStyles.Add($"vertical-align:{vAlign}");

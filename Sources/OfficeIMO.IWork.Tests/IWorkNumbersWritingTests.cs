@@ -24,7 +24,7 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Equal("003366", table.GetParagraphStyle(4, 4)!.TextStyle.Color!.RgbHex);
         Assert.Equal("FFFFFF", table.GetFill(4, 4)!.Color!.RgbHex);
         Assert.Equal(4, table.GetPadding(4, 4)!.BottomPoints);
-        Assert.Equal(IWorkCellVerticalAlignment.Top, table.GetVerticalAlignment(4, 4));
+        Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(4, 4));
         Assert.False(table.AutoResizeRows);
         Assert.Equal(new[] { "Data", "Totals" }, projection.Sheets[0].Drawables.Select(drawable => drawable.Table!.Name));
     }

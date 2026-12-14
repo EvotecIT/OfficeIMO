@@ -234,10 +234,10 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void Table_RejectsOutOfRangeVerticalAlignment() {
         var style = PdfTableStyles.Minimal();
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> {
-            PdfCellVerticalAlign.Top,
-            PdfCellVerticalAlign.Middle,
-            PdfCellVerticalAlign.Bottom
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> {
+            OfficeTextVerticalAlignment.Top,
+            OfficeTextVerticalAlignment.Center,
+            OfficeTextVerticalAlignment.Bottom
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -254,10 +254,10 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void RowColumnTable_RejectsOutOfRangeVerticalAlignment() {
         var style = PdfTableStyles.Minimal();
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> {
-            PdfCellVerticalAlign.Top,
-            PdfCellVerticalAlign.Middle,
-            PdfCellVerticalAlign.Bottom
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> {
+            OfficeTextVerticalAlignment.Top,
+            OfficeTextVerticalAlignment.Center,
+            OfficeTextVerticalAlignment.Bottom
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -279,10 +279,10 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void ParagraphKeepWithNext_RejectsFollowingTableWithOutOfRangeVerticalAlignment() {
         var style = PdfTableStyles.Minimal();
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> {
-            PdfCellVerticalAlign.Top,
-            PdfCellVerticalAlign.Middle,
-            PdfCellVerticalAlign.Bottom
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> {
+            OfficeTextVerticalAlignment.Top,
+            OfficeTextVerticalAlignment.Center,
+            OfficeTextVerticalAlignment.Bottom
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>

@@ -97,7 +97,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 PowerPointTextBox placeholder = slide.AddTextBox("(image placeholder)",rightColumn);
                 placeholder.FillColor = OfficeColor.Parse("F3F3F3");
                 placeholder.OutlineColor = OfficeColor.Parse("CCCCCC");
-                placeholder.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                placeholder.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 
             PowerPointShape? shape = slide.GetShape("Hero Card");

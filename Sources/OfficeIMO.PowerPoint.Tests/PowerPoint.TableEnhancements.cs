@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 2,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(3000));
 
-                table.CellAlignment(PowerPointTextAlignment.Center, PowerPointTextVerticalAlignment.Center,
+                table.CellAlignment(PowerPointTextAlignment.Center, OfficeTextVerticalAlignment.Center,
                     startRow: 0, endRow: 0, startColumn: 0, endColumn: 1);
 
                 Assert.Equal(PowerPointTextAlignment.Center, table.GetCell(0, 0).HorizontalAlignment);

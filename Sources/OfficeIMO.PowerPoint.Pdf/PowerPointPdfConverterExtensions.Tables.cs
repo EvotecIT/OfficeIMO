@@ -180,7 +180,7 @@ public static partial class PowerPointPdfConverterExtensions {
             style.CellAlignments = MergeTableCellMap(style.CellAlignments, cellAlignments);
         }
 
-        Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? cellVerticalAlignments = CreateTableCellVerticalAlignments(table);
+        Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>? cellVerticalAlignments = CreateTableCellVerticalAlignments(table);
         if (cellVerticalAlignments != null) {
             style.CellVerticalAlignments = MergeTableCellMap(style.CellVerticalAlignments, cellVerticalAlignments);
         }
@@ -303,10 +303,10 @@ public static partial class PowerPointPdfConverterExtensions {
         return alignments.Count == 0 ? null : alignments;
     }
 
-    private static Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? CreateTableCellVerticalAlignments(PptCore.PowerPointTable table) {
-        var alignments = new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>();
+    private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>? CreateTableCellVerticalAlignments(PptCore.PowerPointTable table) {
+        var alignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
-            PdfCore.PdfCellVerticalAlign? align = MapVerticalAlign(cell.VerticalAlignment);
+            global::OfficeIMO.OfficeTextVerticalAlignment? align = MapVerticalAlign(cell.VerticalAlignment);
             if (align.HasValue) {
                 alignments[(row, column)] = align.Value;
             }

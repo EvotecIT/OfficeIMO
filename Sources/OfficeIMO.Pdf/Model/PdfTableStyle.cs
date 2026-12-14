@@ -7,7 +7,7 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfTableStyle {
     private OfficeAlignment _captionAlign = OfficeAlignment.Left;
     private System.Collections.Generic.List<OfficeAlignment>? _alignments;
-    private System.Collections.Generic.List<PdfCellVerticalAlign>? _verticalAlignments;
+    private System.Collections.Generic.List<OfficeTextVerticalAlignment>? _verticalAlignments;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _columnWidths;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _columnMinWidths;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _columnMaxWidths;
@@ -19,7 +19,7 @@ public sealed partial class PdfTableStyle {
     private System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>? _cellBorders;
     private System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>? _cellPaddings;
     private System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? _cellAlignments;
-    private System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellVerticalAlign>? _cellVerticalAlignments;
+    private System.Collections.Generic.Dictionary<(int Row, int Column), OfficeTextVerticalAlignment>? _cellVerticalAlignments;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _rowMinHeights;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _fixedRowHeights;
     private System.Collections.Generic.List<bool?>? _rowAllowBreakAcrossPages;
@@ -310,7 +310,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-cell vertical alignment overrides keyed by zero-based row and column.</summary>
-    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellVerticalAlign>? CellVerticalAlignments {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeTextVerticalAlignment>? CellVerticalAlignments {
         get => _cellVerticalAlignments;
         set {
             if (value == null) {
@@ -318,7 +318,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellVerticalAlign>();
+            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeTextVerticalAlignment>();
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell vertical alignment coordinates cannot be negative.", nameof(CellVerticalAlignments));
@@ -629,7 +629,7 @@ public sealed partial class PdfTableStyle {
         }
     }
     /// <summary>Optional per-column vertical alignment; defaults to Top.</summary>
-    public System.Collections.Generic.IReadOnlyList<PdfCellVerticalAlign>? VerticalAlignments {
+    public System.Collections.Generic.IReadOnlyList<OfficeTextVerticalAlignment>? VerticalAlignments {
         get => _verticalAlignments;
         set {
             if (value != null) {
@@ -638,7 +638,7 @@ public sealed partial class PdfTableStyle {
                 }
             }
 
-            _verticalAlignments = value == null ? null : new System.Collections.Generic.List<PdfCellVerticalAlign>(value);
+            _verticalAlignments = value == null ? null : new System.Collections.Generic.List<OfficeTextVerticalAlignment>(value);
         }
     }
     /// <summary>Optional fixed column widths as a physical length. Null or missing entries are sized by relative weights.</summary>

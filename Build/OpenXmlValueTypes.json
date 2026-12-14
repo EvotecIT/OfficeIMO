@@ -837,7 +837,7 @@
     "MongolianVertical": "mongolianVert",
     "WordArtVerticalRightToLeft": "wordArtVertRtl"
   },
-  "PowerPointTextVerticalAlignment": {
+  "OfficeTextVerticalAlignment": {
     "Top": "t",
     "Center": "ctr",
     "Bottom": "b"

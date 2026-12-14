@@ -89,16 +89,6 @@ public enum WordUnderlineStyle {
     None
 }
 
-/// <summary>Specifies vertical alignment within a table cell.</summary>
-public enum WordTableVerticalAlignment {
-    /// <summary>Aligns content to the top.</summary>
-    Top,
-    /// <summary>Centers content vertically.</summary>
-    Center,
-    /// <summary>Aligns content to the bottom.</summary>
-    Bottom
-}
-
 /// <summary>Specifies the editing restriction applied to a Word document.</summary>
 public enum WordDocumentProtectionType {
     /// <summary>Does not restrict editing.</summary>

@@ -251,8 +251,8 @@ public sealed class PdfLogicalReadingOrderTests {
                 [(1, 0)] = OfficeAlignment.Center,
                 [(3, 0)] = OfficeAlignment.Center
             },
-            CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-                [(1, 0)] = PdfCellVerticalAlign.Middle
+            CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+                [(1, 0)] = OfficeTextVerticalAlignment.Center
             }
         };
         var rows = new[] {

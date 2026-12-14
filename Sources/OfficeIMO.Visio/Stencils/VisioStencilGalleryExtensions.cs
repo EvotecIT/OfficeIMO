@@ -66,7 +66,7 @@ namespace OfficeIMO.Visio.Stencils {
                 Bold = true,
                 Color = effectiveOptions.TitleColor,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             double gridTop = page.HeightInches - effectiveOptions.Top - titleHeight - titleGap;
@@ -180,7 +180,7 @@ namespace OfficeIMO.Visio.Stencils {
                 BackgroundColor = OfficeColor.White,
                 BackgroundTransparency = 0,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
         }
 

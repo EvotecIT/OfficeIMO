@@ -41,7 +41,7 @@ internal static partial class RtfHtmlReader {
             ApplyDirectCellInt(values, prefix + ".shadingForeground", value => cell.ShadingForegroundColorIndex = value);
             ApplyDirectCellInt(values, prefix + ".shadingPercent", value => cell.ShadingPatternPercent = value);
             ApplyDirectCellEnum<RtfShadingPattern>(values, prefix + ".shadingPattern", value => cell.ShadingPattern = value.GetValueOrDefault());
-            ApplyDirectCellEnum<RtfTableCellVerticalAlignment>(values, prefix + ".verticalAlignment", value => cell.VerticalAlignment = value);
+            ApplyDirectCellEnum<OfficeTextVerticalAlignment>(values, prefix + ".verticalAlignment", value => cell.VerticalAlignment = value);
             ApplyDirectCellEnum<RtfTableCellTextFlow>(values, prefix + ".textFlow", value => cell.TextFlow = value);
             ApplyDirectCellInt(values, prefix + ".preferredWidth", value => cell.PreferredWidthValue = value);
             ApplyDirectCellEnum<RtfTableWidthUnit>(values, prefix + ".preferredWidthUnit", value => cell.PreferredWidthUnit = value);
@@ -68,7 +68,7 @@ internal static partial class RtfHtmlReader {
             cell.ShadingForegroundColorIndex = ReadInt(values, prefix + ".shadingForeground");
             cell.ShadingPatternPercent = ReadInt(values, prefix + ".shadingPercent");
             cell.ShadingPattern = ReadEnum(values, prefix + ".shadingPattern", RtfShadingPattern.None);
-            cell.VerticalAlignment = ReadEnum<RtfTableCellVerticalAlignment>(values, prefix + ".verticalAlignment");
+            cell.VerticalAlignment = ReadEnum<OfficeTextVerticalAlignment>(values, prefix + ".verticalAlignment");
             cell.TextFlow = ReadEnum<RtfTableCellTextFlow>(values, prefix + ".textFlow");
             cell.PreferredWidthValue = ReadInt(values, prefix + ".preferredWidth");
             cell.PreferredWidthUnit = ReadEnum<RtfTableWidthUnit>(values, prefix + ".preferredWidthUnit");

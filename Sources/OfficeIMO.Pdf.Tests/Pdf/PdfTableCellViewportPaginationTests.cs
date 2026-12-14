@@ -84,7 +84,7 @@ public sealed partial class PdfTableCellViewportTests {
         style.FixedRowHeights = (repeatHeader ? new List<double?> { 20, rowHeight, rowHeight } : new List<double?> { rowHeight, rowHeight }) is { } lengths5090 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths5090, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Bottom, PdfCellVerticalAlign.Top };
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Bottom, OfficeTextVerticalAlignment.Top };
         var cell = new PdfTableCell("BottomFragment", rowSpan: 2)
             .WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(rowHeight * 4), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(rowHeight * 2), offsetY: global::OfficeIMO.OfficeLength.Points(rowHeight * 2)));
         var rows = new List<PdfTableCell[]>();

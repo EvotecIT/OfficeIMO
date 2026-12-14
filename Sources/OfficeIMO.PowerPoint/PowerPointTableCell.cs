@@ -289,9 +289,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the vertical alignment of the cell text (top/center/bottom).
         /// </summary>
-        public PowerPointTextVerticalAlignment? VerticalAlignment {
+        public OfficeTextVerticalAlignment? VerticalAlignment {
             get => PropertiesElement.Attribute("anchor") is { } token
-                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextVerticalAlignment alignment) ? alignment : null;
+                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeTextVerticalAlignment alignment) ? alignment : null;
             set {
                 string? token = value?.ToOpenXmlToken();
                 EnsureProperties().SetAttribute("anchor", token);

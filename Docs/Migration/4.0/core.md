@@ -96,3 +96,19 @@ Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherw
 | `OfficeLegacyInertContentKind` | `LegacyInertContentKind` |
 | `OfficeLegacyImportLimits` | `LegacyImportLimits` |
 | `OfficeLegacyImportReport` | `LegacyImportReport` |
+
+## Text and cell vertical alignment
+
+Word table cells, PowerPoint text, RTF table cells, PDF text boxes, stamps and table cells, iWork text boxes and table cells and Visio text use one `OfficeTextVerticalAlignment` with `Top`, `Center` and `Bottom`. It moved from the `OfficeIMO.Drawing` namespace to `OfficeIMO`. Replace the format type name, and replace `Middle` with `Center` for PDF, iWork and Visio. `PdfCanvasTextBoxStyle.VerticalAlign` is `VerticalAlignment`. Enums that carry more than three positions, such as `ExcelVerticalAlignment` and `WordTableVerticalAnchor`, stay as they are. In PowerShell, table cell specifications and `New-OfficePdfTableCell` take `Center` for PDF cells as they already did for Word and PowerPoint.
+
+| Before | After |
+| --- | --- |
+| `WordTableVerticalAlignment` | `OfficeTextVerticalAlignment` |
+| `PowerPointTextVerticalAlignment` | `OfficeTextVerticalAlignment` |
+| `RtfTableCellVerticalAlignment` | `OfficeTextVerticalAlignment` |
+| `PdfVerticalAlign.Middle` | `OfficeTextVerticalAlignment.Center` |
+| `PdfCellVerticalAlign.Middle` | `OfficeTextVerticalAlignment.Center` |
+| `IWorkTextVerticalAlignment.Middle` | `OfficeTextVerticalAlignment.Center` |
+| `IWorkCellVerticalAlignment.Middle` | `OfficeTextVerticalAlignment.Center` |
+| `VisioTextVerticalAlignment.Middle` | `OfficeTextVerticalAlignment.Center` |
+| `PdfCanvasTextBoxStyle.VerticalAlign` | `PdfCanvasTextBoxStyle.VerticalAlignment` |

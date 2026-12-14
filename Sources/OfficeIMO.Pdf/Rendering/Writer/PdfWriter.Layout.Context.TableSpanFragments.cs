@@ -115,8 +115,8 @@ internal static partial class PdfWriter {
         private static double ResolveTableSpanAlignmentLeadingHeight(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double[] widths, double columnGap, double rowGap) {
             if (span.AlignmentLeadingHeight.HasValue) return span.AlignmentLeadingHeight.Value;
-            PdfCellVerticalAlign alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column);
-            if (alignment == PdfCellVerticalAlign.Top) return 0D;
+            OfficeTextVerticalAlignment alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column);
+            if (alignment == OfficeTextVerticalAlignment.Top) return 0D;
             TableCellTextLayout text = rows.Lines[span.Row][span.Cell.Column];
             double innerWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap) -
                 GetTableCellPaddingLeft(style, span.Row, span.Cell.Column) - GetTableCellPaddingRight(style, span.Row, span.Cell.Column);
@@ -125,7 +125,7 @@ internal static partial class PdfWriter {
             double textHeight = MeasureTableCellContentHeight(span.Cell, text, 0, text.LineCount,
                 rows.Leadings[span.Row], innerWidth, includeObjects: false);
             double unusedHeight = Math.Max(0D, logicalHeight - textHeight);
-            return alignment == PdfCellVerticalAlign.Middle ? unusedHeight / 2D : unusedHeight;
+            return alignment == OfficeTextVerticalAlignment.Center ? unusedHeight / 2D : unusedHeight;
         }
 
         private static int GetTableSpanAdmittedLineCount(TableSpanCellFlow span, PdfTableStyle style,

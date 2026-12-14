@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         // Shared immutable snapshots keep nested table projection off the thread stack.
-        private sealed record NativeTableStyleDefaults(PdfCore.PdfCellPadding? CellPadding, global::OfficeIMO.OfficeColor? CellFill, PdfCore.PdfCellVerticalAlign? CellVerticalAlignment, (global::OfficeIMO.OfficeColor Color, double Width)? TableBorder, OfficeXmlNode Borders, OfficeXmlNode PreferredWidth, string? Layout, double? LeftIndent, double? CellSpacing, string? Alignment, double? ParagraphLineHeight, double? ParagraphLineSpacingPoints, string? ParagraphLineSpacingRule, double? ParagraphSpacingBefore, double? ParagraphSpacingAfter, string? ParagraphAlignment, double? ParagraphLeftIndent, double? ParagraphRightIndent, double? ParagraphFirstLineIndent, NativeTableRunStyleDefaults RunStyle, NativeTableConditionalStyleDefaults FirstRowStyle, NativeTableConditionalStyleDefaults LastRowStyle, NativeTableConditionalStyleDefaults FirstColumnStyle, NativeTableConditionalStyleDefaults LastColumnStyle, NativeTableConditionalStyleDefaults Band1HorizontalStyle, NativeTableConditionalStyleDefaults Band1VerticalStyle) {
+        private sealed record NativeTableStyleDefaults(PdfCore.PdfCellPadding? CellPadding, global::OfficeIMO.OfficeColor? CellFill, global::OfficeIMO.OfficeTextVerticalAlignment? CellVerticalAlignment, (global::OfficeIMO.OfficeColor Color, double Width)? TableBorder, OfficeXmlNode Borders, OfficeXmlNode PreferredWidth, string? Layout, double? LeftIndent, double? CellSpacing, string? Alignment, double? ParagraphLineHeight, double? ParagraphLineSpacingPoints, string? ParagraphLineSpacingRule, double? ParagraphSpacingBefore, double? ParagraphSpacingAfter, string? ParagraphAlignment, double? ParagraphLeftIndent, double? ParagraphRightIndent, double? ParagraphFirstLineIndent, NativeTableRunStyleDefaults RunStyle, NativeTableConditionalStyleDefaults FirstRowStyle, NativeTableConditionalStyleDefaults LastRowStyle, NativeTableConditionalStyleDefaults FirstColumnStyle, NativeTableConditionalStyleDefaults LastColumnStyle, NativeTableConditionalStyleDefaults Band1HorizontalStyle, NativeTableConditionalStyleDefaults Band1VerticalStyle) {
             public NativeLineSpacing LineSpacing { get; init; }
             public NativeParagraphSpacing ParagraphSpacing { get; init; }
             public bool? SeparateCellBorders { get; init; }
@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Pdf {
             public static NativeTableRunStyleDefaults Empty { get; } = new(null, null, null, null, null, null, null, null, null, null, null);
         }
 
-        private readonly record struct NativeTableConditionalStyleDefaults(global::OfficeIMO.OfficeColor? CellFill, OfficeXmlNode CellBorders, PdfCore.PdfCellPadding? CellPadding, PdfCore.PdfCellVerticalAlign? CellVerticalAlignment, global::OfficeIMO.OfficeColor? TextColor, double? FontSize, string? FontFamily, bool? Bold, bool? Italic, OfficeTextDecorationStyle? UnderlineStyle, OfficeTextDecorationStyle? StrikeStyle, bool? AllCaps, string? Baseline, string? Highlight, double? ParagraphLineHeight, double? ParagraphLineSpacingPoints, string? ParagraphLineSpacingRule, double? ParagraphSpacingBefore, double? ParagraphSpacingAfter, string? ParagraphAlignment, double? ParagraphLeftIndent, double? ParagraphRightIndent, double? ParagraphFirstLineIndent) {
+        private readonly record struct NativeTableConditionalStyleDefaults(global::OfficeIMO.OfficeColor? CellFill, OfficeXmlNode CellBorders, PdfCore.PdfCellPadding? CellPadding, global::OfficeIMO.OfficeTextVerticalAlignment? CellVerticalAlignment, global::OfficeIMO.OfficeColor? TextColor, double? FontSize, string? FontFamily, bool? Bold, bool? Italic, OfficeTextDecorationStyle? UnderlineStyle, OfficeTextDecorationStyle? StrikeStyle, bool? AllCaps, string? Baseline, string? Highlight, double? ParagraphLineHeight, double? ParagraphLineSpacingPoints, string? ParagraphLineSpacingRule, double? ParagraphSpacingBefore, double? ParagraphSpacingAfter, string? ParagraphAlignment, double? ParagraphLeftIndent, double? ParagraphRightIndent, double? ParagraphFirstLineIndent) {
             public bool? SmallCaps { get; init; }
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Word.Pdf {
             double? marginLeft = null;
             double? marginRight = null;
             global::OfficeIMO.OfficeColor? cellFill = null;
-            PdfCore.PdfCellVerticalAlign? cellVerticalAlignment = null;
+            global::OfficeIMO.OfficeTextVerticalAlignment? cellVerticalAlignment = null;
             (global::OfficeIMO.OfficeColor Color, double Width)? tableBorder = null;
             OfficeXmlNode tableBorders = default;
             OfficeXmlNode preferredWidth = default;
@@ -309,7 +309,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeColor? cellFill = ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellProperties.WChild("shd"), document));
                 OfficeXmlNode cellBorders = ResolveNativeTableBorderColors(cellProperties.WChild("tcBorders"), document);
                 PdfCore.PdfCellPadding? cellPadding = CreateNativeConditionalTableCellPadding(cellProperties.WChild("tcMar"));
-                PdfCore.PdfCellVerticalAlign? cellVerticalAlignment = MapNativeNullableCellVerticalAlign(cellProperties.ChildVal("vAlign"));
+                global::OfficeIMO.OfficeTextVerticalAlignment? cellVerticalAlignment = MapNativeNullableCellVerticalAlign(cellProperties.ChildVal("vAlign"));
 
                 OfficeXmlNode runProperties = properties.WChild("rPr");
                 NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, runProperties.WChild("rFonts")).Inherit(result.FontFamilies);

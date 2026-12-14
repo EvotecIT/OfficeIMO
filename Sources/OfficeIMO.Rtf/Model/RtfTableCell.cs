@@ -36,7 +36,7 @@ public sealed partial class RtfTableCell {
     public RtfShadingPattern ShadingPattern { get; set; } = RtfShadingPattern.None;
 
     /// <summary>Vertical alignment for cell content.</summary>
-    public RtfTableCellVerticalAlignment? VerticalAlignment { get; set; }
+    public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
 
     /// <summary>Text flow for cell content.</summary>
     public RtfTableCellTextFlow? TextFlow { get; set; }

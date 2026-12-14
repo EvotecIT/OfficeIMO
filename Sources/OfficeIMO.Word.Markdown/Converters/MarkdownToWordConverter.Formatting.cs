@@ -261,7 +261,7 @@ namespace OfficeIMO.Word.Markdown {
                     cell.Borders.BottomSize = borderSize.HasValue ? WordBorderLengths.FromSize(borderSize.Value) : null;
                     cell.Borders.TopColorValue = borderHex;
                     cell.Borders.BottomColorValue = borderHex;
-                    cell.VerticalAlignment = WordTableVerticalAlignment.Center;
+                    cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     foreach (var cellParagraph in cell.Paragraphs) {
                         // Body spacing after would make every row tall with the text at the top.
                         cellParagraph.LineSpacingAfter ??= OfficeLength.Zero;

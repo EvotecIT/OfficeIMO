@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
                 TextWidth = 0.85,
                 TextHeight = 0.42,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.55, page.DefaultUnit)), "Done");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
@@ -491,7 +491,7 @@ namespace OfficeIMO.Tests {
                 TextWidth = 0.76,
                 TextHeight = 0.96,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions {
@@ -541,7 +541,7 @@ namespace OfficeIMO.Tests {
                 TextWidth = 1.4,
                 TextHeight = 0.8,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions {

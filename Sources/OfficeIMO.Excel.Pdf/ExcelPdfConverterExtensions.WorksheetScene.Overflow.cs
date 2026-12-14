@@ -286,10 +286,10 @@ namespace OfficeIMO.Excel.Pdf {
                 string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem);
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle, tableVisual, hyperlink, span: null, sheetDestinations, cellDestinations,
                     plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily, scale, preserveWorksheetNoWrap: true, formatColor: null);
-                PdfCore.PdfCellVerticalAlign verticalAlignment =
-                    sceneStyle.CellVerticalAlignments != null && sceneStyle.CellVerticalAlignments.TryGetValue((overflow.Row, overflow.Column), out PdfCore.PdfCellVerticalAlign authored)
+                global::OfficeIMO.OfficeTextVerticalAlignment verticalAlignment =
+                    sceneStyle.CellVerticalAlignments != null && sceneStyle.CellVerticalAlignments.TryGetValue((overflow.Row, overflow.Column), out global::OfficeIMO.OfficeTextVerticalAlignment authored)
                         ? authored
-                        : PdfCore.PdfCellVerticalAlign.Bottom;
+                        : global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
                 double width = overflow.Width * scale;
                 double height = rowHeights[overflow.Row] * scale;
                 var style = new PdfCore.PdfTableStyle {
@@ -310,7 +310,7 @@ namespace OfficeIMO.Excel.Pdf {
                     ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(width) },
                     FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(height) },
                     Alignments = new List<global::OfficeIMO.OfficeAlignment> { overflow.Alignment },
-                    VerticalAlignments = new List<PdfCore.PdfCellVerticalAlign> { verticalAlignment },
+                    VerticalAlignments = new List<global::OfficeIMO.OfficeTextVerticalAlignment> { verticalAlignment },
                     MinRowHeight = OfficeLength.Points(0D),
                     PreserveWidth = true,
                     SpacingBefore = OfficeLength.Points(0D),

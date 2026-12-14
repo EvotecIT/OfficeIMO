@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests
                 typeof(WordHeaderFooterType),
                 typeof(WordParagraphAlignment),
                 typeof(WordUnderlineStyle),
-                typeof(WordTableVerticalAlignment),
+                typeof(OfficeTextVerticalAlignment),
                 typeof(WordDocumentProtectionType),
                 typeof(WordTextDirection),
                 typeof(WordHorizontalRelativePosition),
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests
             Assert.NotNull(section.PageSetup.FirstPageHeader);
             Assert.NotNull(section.PageSetup.EvenPageFooter);
             WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-            cell.VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
             cell.TextDirection = WordTextDirection.TopToBottomRightToLeft;
             document.Settings.ProtectionPassword = "TemporaryTestOnly";
             document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests
             Assert.Equal(WordParagraphAlignment.Center, paragraph.Alignment);
             Assert.Equal(WordUnderlineStyle.Double, paragraph.Underline);
             Assert.Contains(paragraph.Xml().Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
-            Assert.Equal(WordTableVerticalAlignment.Bottom, cell.VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, cell.VerticalAlignment);
             Assert.Equal(WordTextDirection.TopToBottomRightToLeft, cell.TextDirection);
             cell.TextDirection = null;
             Assert.Null(cell.TextDirection);

@@ -92,19 +92,19 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox leftCard = third.AddTextBox("Left column\n(overview)",topColumns[0]);
             leftCard.FillColor = OfficeColor.Parse("E7F7FF");
             leftCard.OutlineColor = OfficeColor.Parse("5B9BD5");
-            leftCard.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+            leftCard.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             leftCard.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("1F4E79")));
 
             PowerPointTextBox rightCard = third.AddTextBox("Right column\n(details)",topColumns[1]);
             rightCard.FillColor = OfficeColor.Parse("FFF4E5");
             rightCard.OutlineColor = OfficeColor.Parse("C48A00");
-            rightCard.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+            rightCard.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             rightCard.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("7F6000")));
 
             PowerPointTextBox footer = third.AddTextBox("Content boxes keep spacing consistent across slides.",rows[1]);
             footer.FillColor = OfficeColor.Parse("F3F3F3");
             footer.OutlineColor = OfficeColor.Parse("CCCCCC");
-            footer.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+            footer.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             presentation.Save();
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);

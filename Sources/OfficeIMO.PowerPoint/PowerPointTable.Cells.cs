@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets cell alignment for all cells.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical) {
+        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, OfficeTextVerticalAlignment? vertical) {
             ApplyToCells(cell => {
                 cell.HorizontalAlignment = horizontal;
                 cell.VerticalAlignment = vertical;
@@ -121,7 +121,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets cell alignment for a range of cells.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical,
+        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, OfficeTextVerticalAlignment? vertical,
             int startRow, int endRow, int startColumn, int endColumn) {
             ApplyToCells(startRow, endRow, startColumn, endColumn, cell => {
                 cell.HorizontalAlignment = horizontal;

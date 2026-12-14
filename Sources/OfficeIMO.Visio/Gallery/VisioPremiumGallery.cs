@@ -204,7 +204,7 @@ namespace OfficeIMO.Visio {
                     Bold = true,
                     Color = Color.FromRgb(124, 45, 18),
                     HorizontalAlignment = OfficeAlignment.Center,
-                    VerticalAlignment = VisioTextVerticalAlignment.Middle
+                    VerticalAlignment = OfficeTextVerticalAlignment.Center
                 }
             });
             graphic.Bar("Slo", maximumValue: 100, label: "SLO", fillStyle: new VisioShapeStyle(Color.FromRgb(14, 165, 233), Color.FromRgb(2, 132, 199), 0.006D));

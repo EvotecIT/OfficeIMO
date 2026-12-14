@@ -35,7 +35,7 @@ public sealed class IWorkPagesTableWritingTests {
                     IWorkCellPadding padding = Assert.IsType<IWorkCellPadding>(table.GetPadding(row, column));
                     Assert.Equal(new double[] { 4, 4, 4, 4 },
                         new[] { padding.LeftPoints, padding.TopPoints, padding.RightPoints, padding.BottomPoints });
-                    Assert.Equal(IWorkCellVerticalAlignment.Top, table.GetVerticalAlignment(row, column));
+                    Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(row, column));
                 }
             }
         }
@@ -79,7 +79,7 @@ public sealed class IWorkPagesTableWritingTests {
         Assert.Equal(-1234.5, Cell(2, 1).Value); Assert.Equal(true, Cell(2, 2).Value); Assert.Equal(false, Cell(2, 3).Value);
         Assert.DoesNotContain(table.Cells, cell => cell.Row == 3 && cell.Column == 3);
         Assert.Equal(4, table.GetPadding(3, 3)!.BottomPoints);
-        Assert.Equal(IWorkCellVerticalAlignment.Top, table.GetVerticalAlignment(3, 3));
+        Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(3, 3));
         Assert.Equal("003366", table.GetParagraphStyle(3, 3)!.TextStyle.Color!.RgbHex);
         using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();

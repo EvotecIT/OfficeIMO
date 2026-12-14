@@ -436,8 +436,8 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
-        private static PdfCore.PdfCellVerticalAlign? ResolveNativeTableCellVerticalAlignment(WordTableCell cell, NativeTableStyleDefaults cellStyleDefaults) {
-            PdfCore.PdfCellVerticalAlign? directAlignment = MapNativeNullableCellVerticalAlign(cell.VerticalAlignment);
+        private static global::OfficeIMO.OfficeTextVerticalAlignment? ResolveNativeTableCellVerticalAlignment(WordTableCell cell, NativeTableStyleDefaults cellStyleDefaults) {
+            global::OfficeIMO.OfficeTextVerticalAlignment? directAlignment = MapNativeNullableCellVerticalAlign(cell.VerticalAlignment);
             if (directAlignment.HasValue) {
                 return directAlignment.Value;
             }

@@ -48,7 +48,7 @@ namespace OfficeIMO.Examples.Visio {
                 Bold = true,
                 Color = Color.FromRgb(32, 55, 75),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             page.AddTextBox("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.5), "External VSSX stencil pack: real imported masters").TextStyle = titleStyle;
 
@@ -57,7 +57,7 @@ namespace OfficeIMO.Examples.Visio {
                 Size = 11,
                 Color = Color.FromRgb(85, 99, 113),
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             double[] x = { 2.1, 4.8, 7.5, 10.2, 12.2, 7.5 };
@@ -75,7 +75,7 @@ namespace OfficeIMO.Examples.Visio {
                     Size = 11,
                     Color = Color.FromRgb(33, 37, 41),
                     HorizontalAlignment = OfficeAlignment.Center,
-                    VerticalAlignment = VisioTextVerticalAlignment.Middle
+                    VerticalAlignment = OfficeTextVerticalAlignment.Center
                 };
             }
 

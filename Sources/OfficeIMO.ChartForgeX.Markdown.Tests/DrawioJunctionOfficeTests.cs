@@ -55,7 +55,7 @@ public sealed class DrawioJunctionOfficeTests {
         foreach (var name in new[] { "One", "Two", "Three", "Station" }) Assert.Contains(page.Shapes, item => item.Text == name);
         var first = page.Shapes.Single(item => item.Text == "One");
         Assert.Equal(OfficeAlignment.Left, first.TextStyle?.HorizontalAlignment);
-        Assert.Equal(VisioTextVerticalAlignment.Top, first.TextStyle?.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Top, first.TextStyle?.VerticalAlignment);
         var branch = page.Connectors.Single(x => x.Id == "branch");
         Assert.Equal("Station", branch.From!.Text);
         Assert.Equal(0, branch.To!.LinePattern);

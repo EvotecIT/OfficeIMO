@@ -766,7 +766,7 @@ var fragmentStyle = PdfTableStyles.Minimal();
 fragmentStyle.HeaderRowCount = 0;
 fragmentStyle.ColumnWidths = new OfficeLength?[] { OfficeLength.Points(100) };
 fragmentStyle.FixedRowHeights = new OfficeLength?[] { OfficeLength.Points(24) };
-fragmentStyle.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Bottom };
+fragmentStyle.VerticalAlignments = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Bottom };
 
 PdfDocument.Create().Compose(document => document.Page(page =>
     page.Content(content => content.Item(item =>

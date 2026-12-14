@@ -80,7 +80,7 @@ internal sealed class HtmlStyleDeclaration {
 
     internal bool PageBreakAfter { get; set; }
 
-    internal RtfTableCellVerticalAlignment? TableCellVerticalAlignment { get; set; }
+    internal OfficeTextVerticalAlignment? TableCellVerticalAlignment { get; set; }
 
     internal RtfTableCellTextFlow? TableCellTextFlow { get; set; }
 

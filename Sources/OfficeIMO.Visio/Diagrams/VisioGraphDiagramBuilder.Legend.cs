@@ -134,7 +134,7 @@ namespace OfficeIMO.Visio.Diagrams {
             }
             style.BackgroundTransparency = 100;
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             return style;
         }
 

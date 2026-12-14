@@ -477,7 +477,7 @@ public class RtfPdfConverterTests {
         RtfTableCell styledCell = header.Cells[0];
         styledCell.AddParagraph("Styled");
         styledCell.BackgroundColor(cellFill);
-        styledCell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+        styledCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         styledCell.Padding(top: OfficeLength.Points(10), left: OfficeLength.Points(11), bottom: OfficeLength.Points(12), right: OfficeLength.Points(13));
         styledCell.TopBorder.Style = RtfTableCellBorderStyle.Single;
         styledCell.TopBorder.Width = OfficeLength.Points(0.6);
@@ -494,7 +494,7 @@ public class RtfPdfConverterTests {
         header.Cells[1].AddParagraph("RowFill");
 
         table.Rows[1].Cells[0].AddParagraph("Bottom");
-        table.Rows[1].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
+        table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         table.Rows[1].Cells[1].AddParagraph("Plain");
 
         PdfCore.PdfDocument pdfDocument = document.ToPdf();
@@ -508,8 +508,8 @@ public class RtfPdfConverterTests {
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(0, 170, 85), style.CellFills![(0, 0)]);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(230, 242, 255), style.CellFills[(0, 1)]);
         Assert.NotNull(style.CellVerticalAlignments);
-        Assert.Equal(PdfCore.PdfCellVerticalAlign.Middle, style.CellVerticalAlignments![(0, 0)]);
-        Assert.Equal(PdfCore.PdfCellVerticalAlign.Bottom, style.CellVerticalAlignments[(1, 0)]);
+        Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, style.CellVerticalAlignments![(0, 0)]);
+        Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Bottom, style.CellVerticalAlignments[(1, 0)]);
         Assert.NotNull(style.CellPaddings);
         PdfCore.PdfCellPadding padding = style.CellPaddings![(0, 0)];
         Assert.Equal(10, padding.Top?.ToPoints());

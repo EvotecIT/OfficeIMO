@@ -20,9 +20,9 @@ public static partial class PowerPointIWorkConverter {
             if (layout.RightInsetPoints.HasValue) textBox.TextMarginRight = global::OfficeIMO.OfficeLength.Points(layout.RightInsetPoints.Value);
             if (layout.BottomInsetPoints.HasValue) textBox.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(layout.BottomInsetPoints.Value);
             if (layout.VerticalAlignment.HasValue) textBox.TextVerticalAlignment = layout.VerticalAlignment.Value switch {
-                IWorkTextVerticalAlignment.Middle => PowerPointTextVerticalAlignment.Center,
-                IWorkTextVerticalAlignment.Bottom => PowerPointTextVerticalAlignment.Bottom,
-                _ => PowerPointTextVerticalAlignment.Top
+                OfficeTextVerticalAlignment.Center => OfficeTextVerticalAlignment.Center,
+                OfficeTextVerticalAlignment.Bottom => OfficeTextVerticalAlignment.Bottom,
+                _ => OfficeTextVerticalAlignment.Top
             };
             if (layout.ShrinkToFit.HasValue) textBox.TextAutoFit = layout.ShrinkToFit.Value
                 ? PowerPointTextAutoFit.Normal : PowerPointTextAutoFit.None;

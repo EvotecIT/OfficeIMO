@@ -62,7 +62,7 @@ public partial class HtmlOfficeAdapters {
         cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("#654321"), OfficeLength.Points(2));
         cell.PaddingLeft = OfficeLength.Zero;
         cell.HorizontalAlignment = PowerPointTextAlignment.Right;
-        cell.VerticalAlignment = PowerPointTextVerticalAlignment.Bottom;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         var transparent = table.Rows[0].Cells[1];
         transparent.Text = "Unfilled";
         transparent.NoFill = true;

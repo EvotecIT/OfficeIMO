@@ -103,7 +103,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 BackgroundColor = _theme.PageBackgroundColor ?? Color.White,
                 BackgroundTransparency = 0,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             MarkDiagramAdornment(label);
         }
