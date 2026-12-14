@@ -1163,7 +1163,7 @@ Creates selection, timescale and page settings for Get-OfficeProjectView -Option
 Creates an RTF document, optionally with paragraphs from -Text or the pipeline.
 
 ### [New-OfficeRtfHtmlOptions](New-OfficeRtfHtmlOptions.md)
-Creates settings for converting RTF to HTML through the Word document model.
+Creates RTF-to-HTML options for Convert-OfficeDocument.
 
 ### [New-OfficeRtfMarkdownOptions](New-OfficeRtfMarkdownOptions.md)
 Creates native RtfMarkdownExportOptions settings for document operations.

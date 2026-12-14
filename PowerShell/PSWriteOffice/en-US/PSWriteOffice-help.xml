@@ -138466,7 +138466,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
           <command:parameterValueGroup>
@@ -138631,7 +138631,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
         <command:parameterValueGroup>
@@ -150943,7 +150943,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
           <command:parameterValueGroup>
@@ -151131,7 +151131,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
         <command:parameterValueGroup>
@@ -157685,7 +157685,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
           <command:parameterValueGroup>
@@ -157910,7 +157910,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
         <command:parameterValueGroup>
@@ -160924,19 +160924,19 @@ All adds them.</maml:para>
       <command:verb>New</command:verb>
       <command:noun>OfficeRtfHtmlOptions</command:noun>
       <maml:description>
-        <maml:para>Creates settings for converting RTF to HTML through the Word document model.</maml:para>
+        <maml:para>Creates RTF-to-HTML options for Convert-OfficeDocument.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
       <maml:para>Creates native WordHtmlExportOptions settings for document operations.</maml:para>
     </maml:description>
     <command:syntax>
-      <command:syntaxItem parameterSetName="Default">
+      <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>New-OfficeRtfHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>How the built-in styles reach the page: Inline, the default, or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
           <command:parameterValueGroup>
@@ -160952,21 +160952,9 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Font</maml:name>
-          <maml:description>
-            <maml:para>Font family applied to exported text.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
-          <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ImageExportMode</maml:name>
           <maml:description>
-            <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
+            <maml:para>How images are written: None, the default, leaves them out and reports each one; Embedded or Auto writes them into the page as data URIs.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -160983,9 +160971,21 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeParagraphClasses</maml:name>
+          <maml:name>MaxEmbeddedImageBytes</maml:name>
           <maml:description>
-            <maml:para>Write paragraph styles as CSS classes.</maml:para>
+            <maml:para>Largest image in bytes that is embedded. Larger images are left out and reported. Defaults to 1,000,000.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoEncapsulatedHtml</maml:name>
+          <maml:description>
+            <maml:para>Convert the RTF body even when the file carries the original Outlook HTML. By default that HTML is used.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -160995,9 +160995,9 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeRunClasses</maml:name>
+          <maml:name>NoMetadata</maml:name>
           <maml:description>
-            <maml:para>Write character styles as CSS classes.</maml:para>
+            <maml:para>Leave the RTF document properties, such as its title and author, out of the HTML head. A -Title is still written.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -161007,25 +161007,73 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoFontStyles</maml:name>
+          <maml:name>Shell</maml:name>
           <maml:description>
-            <maml:para>Leave out run font information.</maml:para>
+            <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeHtmlShell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoListStyles</maml:name>
+          <maml:name>Style</maml:name>
           <maml:description>
-            <maml:para>Leave out list style information.</maml:para>
+            <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StylesheetHref</maml:name>
+          <maml:description>
+            <maml:para>Address of your own stylesheet, used with -DefaultStyles Link.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Theme</maml:name>
+          <maml:description>
+            <maml:para>Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeThemeInput</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeThemeInput</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Title</maml:name>
+          <maml:description>
+            <maml:para>Page title. Without it the RTF title is used.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -161036,7 +161084,7 @@ All adds them.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>How the built-in styles reach the page: Inline, the default, or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
         <command:parameterValueGroup>
@@ -161052,21 +161100,9 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Font</maml:name>
-        <maml:description>
-          <maml:para>Font family applied to exported text.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
-        <dev:type>
-          <maml:name>String</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ImageExportMode</maml:name>
         <maml:description>
-          <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
+          <maml:para>How images are written: None, the default, leaves them out and reports each one; Embedded or Auto writes them into the page as data URIs.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
         <command:parameterValueGroup>
@@ -161083,9 +161119,21 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeParagraphClasses</maml:name>
+        <maml:name>MaxEmbeddedImageBytes</maml:name>
         <maml:description>
-          <maml:para>Write paragraph styles as CSS classes.</maml:para>
+          <maml:para>Largest image in bytes that is embedded. Larger images are left out and reported. Defaults to 1,000,000.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoEncapsulatedHtml</maml:name>
+        <maml:description>
+          <maml:para>Convert the RTF body even when the file carries the original Outlook HTML. By default that HTML is used.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -161095,9 +161143,9 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeRunClasses</maml:name>
+        <maml:name>NoMetadata</maml:name>
         <maml:description>
-          <maml:para>Write character styles as CSS classes.</maml:para>
+          <maml:para>Leave the RTF document properties, such as its title and author, out of the HTML head. A -Title is still written.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -161107,25 +161155,73 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoFontStyles</maml:name>
+        <maml:name>Shell</maml:name>
         <maml:description>
-          <maml:para>Leave out run font information.</maml:para>
+          <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeHtmlShell</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoListStyles</maml:name>
+        <maml:name>Style</maml:name>
         <maml:description>
-          <maml:para>Leave out list style information.</maml:para>
+          <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StylesheetHref</maml:name>
+        <maml:description>
+          <maml:para>Address of your own stylesheet, used with -DefaultStyles Link.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Theme</maml:name>
+        <maml:description>
+          <maml:para>Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeThemeInput</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeThemeInput</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Title</maml:name>
+        <maml:description>
+          <maml:para>Page title. Without it the RTF title is used.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -161141,7 +161237,7 @@ All adds them.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Word.Html.WordHtmlExportOptions</maml:name>
+          <maml:name>OfficeIMO.Html.RtfHtmlExportOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -161152,9 +161248,17 @@ All adds them.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Convert RTF to HTML with paragraph style classes and no built-in stylesheet.</maml:title>
-        <dev:code>$options = New-OfficeRtfHtmlOptions -IncludeParagraphClasses -DefaultStyles None
+        <maml:title>Convert RTF to HTML with the stylesheet in its own file.</maml:title>
+        <dev:code>$options = New-OfficeRtfHtmlOptions -DefaultStyles ExternalFile
             Convert-OfficeDocument -Path ./Letter.rtf -To Html -OutputPath ./Letter.html -Options $options</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Keep the images of a trusted RTF file and convert its plain-text body.</maml:title>
+        <dev:code>$options = New-OfficeRtfHtmlOptions -ImageExportMode Embedded -NoEncapsulatedHtml
+            Convert-OfficeDocument -Path ./Message.rtf -To Html -OutputPath ./Message.html -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -164770,7 +164874,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
           <command:parameterValueGroup>
@@ -164942,7 +165046,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
         <command:parameterValueGroup>
