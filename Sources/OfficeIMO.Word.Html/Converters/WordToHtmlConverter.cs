@@ -218,6 +218,22 @@ namespace OfficeIMO.Word.Html {
                 bool inQuote = false;
                 IElement? quote = null;
 
+                static bool HasTextLineBreaks(WordParagraph run) =>
+                    run.Break != null && run.PageBreak == null && run.Text.IndexOf('\n') >= 0;
+
+                INode CreateRunTextNode(WordParagraph run) {
+                    if (!HasTextLineBreaks(run)) return htmlDoc.CreateTextNode(run.Text);
+                    IDocumentFragment content = htmlDoc.CreateDocumentFragment();
+                    string[] lines = run.Text.Split('\n');
+                    // Each break was counted as a character of text; its element is counted on its own.
+                    ReleaseOutputCharacters(htmlDoc, lines.Length - 1);
+                    for (int line = 0; line < lines.Length; line++) {
+                        if (line > 0) content.AppendChild(CreateOutputElement(htmlDoc, "br"));
+                        if (lines[line].Length > 0) content.AppendChild(htmlDoc.CreateTextNode(lines[line]));
+                    }
+                    return content;
+                }
+
                 void AppendNode(INode node) {
                     if (inQuote && quote != null) {
                         quote.AppendChild(node);
@@ -392,7 +408,8 @@ namespace OfficeIMO.Word.Html {
                         target.Add(lineBreak);
                         return true;
                     }
-                    if ((includeAll || artifactElement.IsW("br") || artifactElement.IsW("cr")) && run.Break != null && run.PageBreak == null) {
+                    // Breaks between the run's text are written with the text, in their place.
+                    if (includeAll && run.Break != null && run.PageBreak == null && !HasTextLineBreaks(run)) {
                         target.Add(CreateOutputElement(htmlDoc, "br"));
                         appendedBreak = true;
                     }
@@ -608,8 +625,7 @@ namespace OfficeIMO.Word.Html {
                         continue;
                     }
 
-                    // Ensure null-safe text handling
-                    INode node = htmlDoc.CreateTextNode(run.Text ?? string.Empty);
+                    INode node = CreateRunTextNode(run);
                     if (IsInlineCodeRun(run, para._document.Settings.FontFamily)
                         && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal)) {
                         var inlineCode = CreateOutputElement(htmlDoc, "code");

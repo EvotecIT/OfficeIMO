@@ -67,12 +67,19 @@ namespace OfficeIMO.Word.Html {
 
             resetParagraphFlow();
             // Elements holds one object per run or content control of a paragraph, and each one writes the whole paragraph.
+            // The one that carries the paragraph's bookmark is preferred, as in the document body.
             var appendedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
-            foreach (var child in headerFooter.Elements) {
+            var elements = headerFooter.Elements.ToList();
+            for (int index = 0; index < elements.Count; index++) {
+                var child = elements[index];
                 cancellationToken.ThrowIfCancellationRequested();
                 if (child is WordParagraph paragraph) {
                     if (appendedParagraphs.Contains(paragraph) || !IsRenderableHeaderFooterParagraph(paragraph)) {
                         continue;
+                    }
+                    for (int next = index + 1; !paragraph.IsBookmark && next < elements.Count &&
+                        elements[next] is WordParagraph sibling && SameParagraphElement(sibling, paragraph); next++) {
+                        if (sibling.IsBookmark) paragraph = sibling;
                     }
                     appendedParagraphs.Add(paragraph);
                     appendParagraph(element, paragraph);

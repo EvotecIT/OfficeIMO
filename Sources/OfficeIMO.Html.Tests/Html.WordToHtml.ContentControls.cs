@@ -132,6 +132,41 @@ namespace OfficeIMO.Tests {
             Assert.EndsWith(" High", paragraph.TextContent, StringComparison.Ordinal);
         }
 
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void Test_WordToHtml_RunWithTextAroundLineBreaks_KeepsTheBreaksInPlace(bool inContentControl, bool bold) {
+            using var document = WordDocument.Create();
+            var run = new Run(new Text("Line one"), new Break(), new Text("Line two"), new Break(), new Text("Line three"));
+            if (bold) run.PrependChild(new RunProperties(new Bold()));
+            document.AddParagraph("Notes: ").Edit(paragraph => paragraph.Append(inContentControl ? InlineControl("Notes", run) : run));
+
+            IElement paragraph = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions {
+                ContentControlPolicy = WordContentControlExportPolicy.VisibleContent
+            })).QuerySelectorAll("p"));
+
+            const string lines = "Line one<br>Line two<br>Line three";
+            Assert.Equal("Notes: " + (bold ? "<strong>" + lines + "</strong>" : lines), paragraph.InnerHtml);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_HeaderParagraphWithStructuralBookmark_KeepsItsSection() {
+            using var document = WordDocument.Create();
+            document.AddParagraph("Body");
+            document.Sections[0].PageSetup.Header.AddParagraph().Edit(paragraph => paragraph.Append(
+                TextRun("Reference "),
+                new BookmarkStart { Id = "7", Name = "section:target" },
+                new BookmarkEnd { Id = "7" },
+                InlineControl("Value", TextRun("1234"))));
+
+            IElement header = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true })).QuerySelectorAll("header"));
+
+            Assert.Equal("target", Assert.Single(header.QuerySelectorAll("section")).Id);
+            Assert.Single(header.QuerySelectorAll("p"));
+        }
+
         [Fact]
         public void Test_WordToHtml_FormControlsPolicy_IsTheDefault() {
             Assert.Equal(WordContentControlExportPolicy.FormControls, new WordHtmlExportOptions().ContentControlPolicy);

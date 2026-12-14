@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML gives a content control's form field its whole value, across all of its runs and any control nested in it, rather than only its first run. Header and footer paragraphs with more than one run are written once rather than once per run.",
+  "description": "Word to HTML gives a content control's form field its whole value, across all of its runs and any control nested in it, rather than only its first run. Header and footer paragraphs with more than one run are written once rather than once per run. A line break between the text of one run stays in its place, where it was written before the text.",
   "pr": 4520
 }
