@@ -52,20 +52,18 @@ public static partial class OfficeVisualPlacementExtensions {
     public static PowerPointImage AddVisualArtifact(
         this PowerPointSlide slide,
         OfficeVisualConversionResult conversion,
-        double leftPoints = 0D,
-        double topPoints = 0D) {
+        OfficeLength left = default,
+        OfficeLength top = default) {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(conversion);
-        ValidateFinite(leftPoints, nameof(leftPoints));
-        ValidateFinite(topPoints, nameof(topPoints));
         using var stream = new MemoryStream(conversion.GetPlacementBytes(), writable: false);
         PowerPointImage picture = slide.AddImage(
             stream,
             conversion.PlacementFormat == OfficeVisualMediaFormat.Svg ? OfficeImageFormat.Svg : OfficeImageFormat.Png,
-            global::OfficeIMO.OfficeLength.Points(leftPoints),
-            global::OfficeIMO.OfficeLength.Points(topPoints),
-            global::OfficeIMO.OfficeLength.Points(conversion.WidthPoints),
-            global::OfficeIMO.OfficeLength.Points(conversion.HeightPoints));
+            left,
+            top,
+            conversion.Width,
+            conversion.Height);
         if (conversion.IsDecorative) {
             picture.Decorative = true;
         } else {
@@ -142,11 +140,5 @@ public static partial class OfficeVisualPlacementExtensions {
         string name = string.IsNullOrWhiteSpace(id) ? "chartforgex-visual" : id;
         foreach (char invalid in Path.GetInvalidFileNameChars()) name = name.Replace(invalid, '-');
         return name + extension;
-    }
-
-    private static void ValidateFinite(double value, string parameterName) {
-        if (double.IsNaN(value) || double.IsInfinity(value)) {
-            throw new ArgumentOutOfRangeException(parameterName, value, "Value must be finite.");
-        }
     }
 }

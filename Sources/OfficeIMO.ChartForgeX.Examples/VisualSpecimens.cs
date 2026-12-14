@@ -14,7 +14,7 @@ internal sealed record VisualSpecimen(string Name, ThemeMode Mode, VisualArtifac
     public string Caption => Artifact.Accessibility.Description ?? Artifact.Title;
     public OfficeVisualConversionResult Convert(double usableWidthPoints) => Artifact.ToOfficeVisual(
         new OfficeVisualConversionOptions {
-            WidthPoints = Math.Min(450D, usableWidthPoints),
+            Width = global::OfficeIMO.OfficeLength.Points(Math.Min(450D, usableWidthPoints)),
             SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
         });
 }

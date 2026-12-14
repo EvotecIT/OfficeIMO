@@ -21,3 +21,18 @@ Set `OnReport` on `OfficeVisualConversionOptions` to receive the report when ins
 ## `OfficeVisioVisualConversionReport.HasSemanticLoss`
 
 Read `HasLoss`; it returns the same value.
+
+## ChartForgeX Office visual sizes
+
+Sizes and positions are `OfficeLength` values with plain names. Write `Width = OfficeLength.Points(420)` instead of `WidthPoints = 420`, and read `result.Width.ToPoints()` where a number is needed. `WithSize(width, height)`, `CreateContext(width, height)`, the `OfficeVisualDocumentStyle` constructor (`headingSize`, `captionSize`, `labelSize`, `subtitleSize`) and the slide overload of `AddVisualArtifact(left, top)` take `OfficeLength` too. `PointsPerPixel` stays a number.
+
+| Before | After |
+| --- | --- |
+| `WidthPoints` | `Width` |
+| `HeightPoints` | `Height` |
+| `HeadingSizePoints` | `HeadingSize` |
+| `CaptionSizePoints` | `CaptionSize` |
+| `LabelSizePoints` | `LabelSize` |
+| `SubtitleSizePoints` | `SubtitleSize` |
+| `leftPoints` | `left` |
+| `topPoints` | `top` |

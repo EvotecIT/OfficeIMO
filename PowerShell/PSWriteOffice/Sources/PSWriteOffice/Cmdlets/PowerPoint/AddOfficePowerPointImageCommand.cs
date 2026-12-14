@@ -75,8 +75,8 @@ public sealed class AddOfficePowerPointImageCommand : OfficeVisualCommandBase {
             var horizontal = PowerPointManualPlacement.Horizontal(target.Slide, X, Width, Column, Span);
             OfficeVisualConversionResult? visual = ParameterSetName == "Visual" ? ResolveVisual(InputObject!, nativePlacement: true) : null;
             string? path = Path == null ? null : OfficePath.ResolveInput(SessionState, Path, literal: true)[0];
-            OfficeLength width = horizontal.Width ?? OfficeLength.Points(visual?.WidthPoints ?? 200);
-            OfficeLength height = Height ?? OfficeLength.Points(visual?.HeightPoints ?? 150);
+            OfficeLength width = horizontal.Width ?? visual?.Width ?? OfficeLength.Points(200);
+            OfficeLength height = Height ?? visual?.Height ?? OfficeLength.Points(150);
             OfficeLength left = horizontal.X ?? OfficeLength.Zero, top = Y ?? OfficeLength.Zero;
             picture = visual == null ? target.Slide.AddImage(path!, left, top, width, height)
                 : target.Slide.AddVisualArtifact(visual, new PowerPointLayoutBox(left, top, width, height));

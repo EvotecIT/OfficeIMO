@@ -76,7 +76,7 @@ Word uses the containing cell or owning section, authored columns, margins and d
 
 PDF constrains oversized drawings to their actual flow width, including padded containers and columns, without enlarging smaller visuals. Supply a `PdfDrawingStyle` to explicitly choose placement behavior; set `ConstrainToContentWidth = true` to retain automatic fitting with custom styling.
 
-Set `WidthPoints` or `HeightPoints` for an explicit size. With both supplied, the default `Fit = OfficeImageFit.Contain` keeps the whole visual within the box without distortion. Choose `Stretch` explicitly for exact dimensions. Cropped `Cover` fitting is not supported by this bridge. Slide boxes and worksheet ranges supply their own final placement bounds.
+Set `Width` or `Height` for an explicit size. With both supplied, the default `Fit = OfficeImageFit.Contain` keeps the whole visual within the box without distortion. Choose `Stretch` explicitly for exact dimensions. Cropped `Cover` fitting is not supported by this bridge. Slide boxes and worksheet ranges supply their own final placement bounds.
 
 ## Reuse a conversion and inspect fidelity
 
@@ -89,16 +89,16 @@ The bridge returns an `OfficeVisualConversionResult` containing:
 
 ```csharp
 OfficeVisualConversionResult visual = artifact.ToOfficeVisual(
-    new OfficeVisualConversionOptions { WidthPoints = 420 });
+    new OfficeVisualConversionOptions { Width = OfficeLength.Points(420) });
 
 paragraph.AddVisualArtifact(visual);
 sheet.AddVisualArtifact(2, 2, visual);
-slide.AddVisualArtifact(visual, leftPoints: 36, topPoints: 72);
+slide.AddVisualArtifact(visual, OfficeLength.Points(36), OfficeLength.Points(72));
 
 content.AddVisualArtifact(visual);
 
 // Change placement size without rendering or importing the source again.
-slide.AddVisualArtifact(visual.WithSize(300), leftPoints: 36, topPoints: 72);
+slide.AddVisualArtifact(visual.WithSize(OfficeLength.Points(300)), OfficeLength.Points(36), OfficeLength.Points(72));
 foreach (var diagnostic in visual.Report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
@@ -107,9 +107,9 @@ When you insert an artifact directly, set `OnReport` on the options to receive i
 
 The default `RasterizeWhenNeeded` policy preserves appearance with vector output when supported and PNG fallback when SVG import is incomplete. Fallback remains a reported approximation, with loss of vector editability. Choose `PreserveVector` to keep the imported vector scene and report unsupported features, or `RequireVector` to reject incomplete vector conversion. Word, Excel, and PowerPoint use the selected placement payload; PDF uses the converted `OfficeDrawing` scene.
 
-Prepared artifacts retain their resolved viewport and accessible text. The default scale is 0.75 points per pixel; `PointsPerPixel` changes that scale, while `WidthPoints` or `HeightPoints` can set the document size explicitly. Raster DPI metadata does not change the chosen placement size.
+Prepared artifacts retain their resolved viewport and accessible text. The default scale is 0.75 points per pixel; `PointsPerPixel` changes that scale, while `Width` or `Height` can set the document size explicitly. Raster DPI metadata does not change the chosen placement size.
 
-Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(widthPoints, heightPoints)` supplies readable document typography at that size; its font and point sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
+Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(width, height)` supplies readable document typography at that size; its font and sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
 
 Document contexts use 18-point padding for ordinary charts. For compact visuals such as a 64 × 18-point sparkline, padding scales down to a quarter of the shorter side so the plot retains usable space.
 

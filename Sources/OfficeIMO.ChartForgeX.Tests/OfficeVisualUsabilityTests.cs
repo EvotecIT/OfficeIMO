@@ -18,24 +18,24 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void ExplicitBoundsContainByDefaultAndStretchOnlyWhenRequested() {
         var source = new OfficeVisualSource("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100'><rect width='200' height='100' fill='#123456'/></svg>");
-        var contained = source.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 100D, HeightPoints = 100D });
-        var stretched = source.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 100D, HeightPoints = 100D, Fit = OfficeImageFit.Stretch });
-        Assert.Equal(100D, contained.WidthPoints);
-        Assert.Equal(50D, contained.HeightPoints);
-        Assert.Equal(100D, stretched.HeightPoints);
+        var contained = source.ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(100D), Height = OfficeLength.Points(100D) });
+        var stretched = source.ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(100D), Height = OfficeLength.Points(100D), Fit = OfficeImageFit.Stretch });
+        Assert.Equal(100D, contained.Width.ToPoints());
+        Assert.Equal(50D, contained.Height.ToPoints());
+        Assert.Equal(100D, stretched.Height.ToPoints());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Fit = OfficeImageFit.Cover }.Validate());
     }
 
     [Fact]
     public void ResizingReusesPayloadAndFidelityWhileScalingRegionsWithoutMutatingSource() {
         var original = CreateArtifact().ToOfficeVisual();
-        var resized = original.WithSize(original.WidthPoints / 2D);
+        var resized = original.WithSize(original.Width * 0.5D);
         Assert.Equal(original.GetPlacementBytes(), resized.GetPlacementBytes());
         Assert.Equal(original.GetSvgBytes(), resized.GetSvgBytes());
         Assert.Same(original.Report, resized.Report);
         Assert.Equal(original.AlternativeText, resized.AlternativeText);
-        Assert.Equal(original.HeightPoints / 2D, resized.Drawing.Height);
-        Assert.Equal(original.WidthPoints, original.Drawing.Width);
+        Assert.Equal(original.Height.ToPoints() / 2D, resized.Drawing.Height);
+        Assert.Equal(original.Width.ToPoints(), original.Drawing.Width);
         var originalRegion = Assert.Single(original.Regions);
         var resizedRegion = Assert.Single(resized.Regions);
         Assert.Equal(originalRegion.Left / 2D, resizedRegion.Left);
@@ -46,12 +46,12 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     [Fact]
     public void DocumentStylePreparesAtPlacementScaleWithSharedThemeAndReadableLabels() {
-        var style = new OfficeVisualDocumentStyle("Arial", labelSizePoints: 12D);
-        var context = style.CreateContext(300D, 180D, ThemeMode.Dark);
+        var style = new OfficeVisualDocumentStyle("Arial", labelSize: OfficeLength.Points(12D));
+        var context = style.CreateContext(OfficeLength.Points(300D), OfficeLength.Points(180D), ThemeMode.Dark);
         Assert.Equal(400D, context.Layout.Size.Width);
         Assert.Equal(240D, context.Layout.Size.Height);
         Assert.Equal(12D, context.Theme.Typography.AxisSize * .75D);
-        Assert.Equal(style.HeadingSizePoints, context.Theme.Typography.TitleSize * .75D);
+        Assert.Equal(style.HeadingSize.ToPoints(), context.Theme.Typography.TitleSize * .75D);
         Assert.Equal(style.FontFamily, context.Theme.Typography.Family);
         Assert.Equal(VisualTheme.Graphite().Resolve(ThemeMode.Dark).Background,
             context.Theme.Resolve(ThemeMode.Dark).Background);
@@ -60,7 +60,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void SimpleInsertionsFitSavedDestinationsAndRetainAccessibility() {
         var chart = Chart.Create().AddLine("Requests", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20) });
-        var artifact = chart.Prepare(OfficeVisualDocumentStyle.Default.CreateContext(600D, 300D,
+        var artifact = chart.Prepare(OfficeVisualDocumentStyle.Default.CreateContext(OfficeLength.Points(600D), OfficeLength.Points(300D),
             frame: new VisualFrame("Requests", showLegend: false))).ToArtifact("requests");
         artifact.Accessibility.TextAlternative("Requests", "Two measured requests.");
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-VisualFit-" + Guid.NewGuid().ToString("N"));

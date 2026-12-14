@@ -31,7 +31,7 @@ public sealed class OfficeVisualPdfConversionTests {
             pdf = document.ToPdf(new() { OnReport = r => report = r }).ToBytes();
         } else {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.AddSlide().AddVisualArtifact(artifact, 36D, 36D);
+            presentation.AddSlide().AddVisualArtifact(artifact, OfficeLength.Points(36D), OfficeLength.Points(36D));
             pdf = presentation.ToPdf(new() { OnReport = r => report = r }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 

@@ -60,11 +60,15 @@ public sealed class OfficeVisualConversionResult {
     /// <summary>Gets the file extension of the payload used by image-based Office placements.</summary>
     public string PlacementFileExtension => PlacementFormat == OfficeVisualMediaFormat.Svg ? ".svg" : ".png";
 
-    /// <summary>Gets the resolved output width in points.</summary>
-    public double WidthPoints { get; }
+    /// <summary>Gets the resolved output width.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
 
-    /// <summary>Gets the resolved output height in points.</summary>
-    public double HeightPoints { get; }
+    /// <summary>Gets the resolved output height.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
+
+    internal double WidthPoints { get; }
+
+    internal double HeightPoints { get; }
 
     /// <summary>Gets the resolved accessible description used by document placement helpers.</summary>
     public string AlternativeText { get; }
@@ -88,13 +92,13 @@ public sealed class OfficeVisualConversionResult {
     public byte[] GetPlacementBytes() => (byte[])_placementBytes.Clone();
 
     /// <summary>Returns a resized representation without rendering or importing the source again.</summary>
-    /// <param name="widthPoints">Target width, or the containing box width when height is supplied.</param>
-    /// <param name="heightPoints">Optional containing box height. When omitted, proportions are preserved.</param>
+    /// <param name="width">Target width, or the containing box width when height is supplied.</param>
+    /// <param name="height">Optional containing box height. When omitted, proportions are preserved.</param>
     /// <param name="fit">Contain preserves proportions; Stretch explicitly permits distortion.</param>
     /// <remarks>Payload bytes, accessibility and fidelity diagnostics are retained. Resizing scales existing text; prepare again for a different chart layout or typography.</remarks>
-    public OfficeVisualConversionResult WithSize(double widthPoints, double? heightPoints = null,
+    public OfficeVisualConversionResult WithSize(OfficeLength width, OfficeLength? height = null,
         OfficeImageFit fit = OfficeImageFit.Contain) {
-        var options = new OfficeVisualConversionOptions { WidthPoints = widthPoints, HeightPoints = heightPoints, Fit = fit };
+        var options = new OfficeVisualConversionOptions { Width = width, Height = height, Fit = fit };
         var size = options.ResolveSize(WidthPoints, HeightPoints);
         var drawing = new OfficeDrawing(size.Width, size.Height);
         double scaleX = size.Width / WidthPoints, scaleY = size.Height / HeightPoints;

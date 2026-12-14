@@ -101,13 +101,13 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
         if (InputObject != null) {
             var visual = ResolveVisual(InputObject, nativePlacement: true);
             if (Width.HasValue || Height.HasValue) {
-                double width = Width?.ToPoints() ?? visual.WidthPoints * Height!.Value.ToPoints() / visual.HeightPoints;
-                visual = visual.WithSize(width, Height?.ToPoints(), OfficeImageFit.Stretch);
+                OfficeLength width = Width ?? visual.Width * (Height!.Value.ToPoints() / visual.Height.ToPoints());
+                visual = visual.WithSize(width, Height, OfficeImageFit.Stretch);
             }
             if (cell != null) {
                 if (visual.PlacementFormat == OfficeVisualMediaFormat.Svg)
                     throw new PSNotSupportedException("Native PDF table-cell images require a raster placement; this vector visual needs a native drawing cell.");
-                cell.Images.Add(new PdfTableCellImage(visual.GetPlacementBytes(), OfficeLength.Points(visual.WidthPoints), OfficeLength.Points(visual.HeightPoints),
+                cell.Images.Add(new PdfTableCellImage(visual.GetPlacementBytes(), visual.Width, visual.Height,
                     new PdfImageStyle { AltText = AlternativeText ?? visual.AlternativeText }, Link, LinkContents));
                 return;
             }

@@ -56,8 +56,8 @@ public sealed class AddOfficeWordImageCommand : OfficeVisualCommandBase {
         string? path = Path == null ? null : OfficePath.ResolveInput(SessionState, Path, literal: true)[0];
         OfficeVisualConversionResult? visual = ParameterSetName == "Visual" ? ResolveVisual(InputObject!, nativePlacement: true) : null;
         if (visual != null && (Width.HasValue || Height.HasValue)) {
-            double width = Width?.ToPoints() ?? visual.WidthPoints * Height!.Value.ToPoints() / visual.HeightPoints;
-            visual = visual.WithSize(width, Height?.ToPoints(), OfficeImageFit.Stretch);
+            OfficeLength width = Width ?? visual.Width * (Height!.Value.ToPoints() / visual.Height.ToPoints());
+            visual = visual.WithSize(width, Height, OfficeImageFit.Stretch);
         }
         WordParagraph paragraph = Paragraph ?? ResolveParagraph();
         WordImage image = visual == null

@@ -183,8 +183,8 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
         {
             SvgPolicy = SvgPolicy,
             PointsPerPixel = PointsPerPixel,
-            WidthPoints = nativePlacement ? null : Width?.ToPoints(),
-            HeightPoints = nativePlacement ? null : Height?.ToPoints()
+            Width = nativePlacement ? null : Width,
+            Height = nativePlacement ? null : Height
         };
         if (MaximumSvgElements.HasValue)
         {

@@ -50,6 +50,66 @@
         "OfficeConversionReport.HasLoss"
       ],
       "replacement": "Read `HasLoss`; it returns the same value."
+    },
+    {
+      "id": "office-visual-lengths",
+      "title": "ChartForgeX Office visual sizes",
+      "action": "change",
+      "old": [
+        "OfficeVisualConversionOptions.WidthPoints",
+        "OfficeVisualConversionOptions.HeightPoints",
+        "OfficeVisualConversionResult.WidthPoints",
+        "OfficeVisualConversionResult.HeightPoints",
+        "OfficeVisualDocumentStyle.HeadingSizePoints",
+        "OfficeVisualDocumentStyle.CaptionSizePoints",
+        "OfficeVisualDocumentStyle.LabelSizePoints",
+        "OfficeVisualDocumentStyle.SubtitleSizePoints"
+      ],
+      "new": [
+        "OfficeVisualConversionOptions.Width",
+        "OfficeVisualConversionOptions.Height",
+        "OfficeVisualConversionResult.Width",
+        "OfficeVisualConversionResult.Height",
+        "OfficeVisualDocumentStyle.HeadingSize",
+        "OfficeVisualDocumentStyle.CaptionSize",
+        "OfficeVisualDocumentStyle.LabelSize",
+        "OfficeVisualDocumentStyle.SubtitleSize"
+      ],
+      "replacement": "Sizes and positions are `OfficeLength` values with plain names. Write `Width = OfficeLength.Points(420)` instead of `WidthPoints = 420`, and read `result.Width.ToPoints()` where a number is needed. `WithSize(width, height)`, `CreateContext(width, height)`, the `OfficeVisualDocumentStyle` constructor (`headingSize`, `captionSize`, `labelSize`, `subtitleSize`) and the slide overload of `AddVisualArtifact(left, top)` take `OfficeLength` too. `PointsPerPixel` stays a number.",
+      "renames": [
+        {
+          "old": "WidthPoints",
+          "new": "Width"
+        },
+        {
+          "old": "HeightPoints",
+          "new": "Height"
+        },
+        {
+          "old": "HeadingSizePoints",
+          "new": "HeadingSize"
+        },
+        {
+          "old": "CaptionSizePoints",
+          "new": "CaptionSize"
+        },
+        {
+          "old": "LabelSizePoints",
+          "new": "LabelSize"
+        },
+        {
+          "old": "SubtitleSizePoints",
+          "new": "SubtitleSize"
+        },
+        {
+          "old": "leftPoints",
+          "new": "left"
+        },
+        {
+          "old": "topPoints",
+          "new": "top"
+        }
+      ]
     }
   ]
 }

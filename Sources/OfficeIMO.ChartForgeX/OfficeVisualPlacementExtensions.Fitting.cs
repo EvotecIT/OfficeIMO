@@ -16,7 +16,7 @@ public static partial class OfficeVisualPlacementExtensions {
         PowerPointLayoutBox box, OfficeImageFit fit = OfficeImageFit.Contain) {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(conversion);
-        var fitted = conversion.WithSize(box.Width.ToPoints(), box.Height.ToPoints(), fit);
+        var fitted = conversion.WithSize(box.Width, box.Height, fit);
         return PlaceInSlideBox(slide, fitted, box);
     }
 
@@ -32,18 +32,18 @@ public static partial class OfficeVisualPlacementExtensions {
         ArgumentNullException.ThrowIfNull(conversion);
         var bounds = sheet.GetRangeBounds(range);
         var size = sheet.GetRangeSize(range);
-        var fitted = conversion.WithSize(size.Width.ToPoints(), size.Height.ToPoints(), fit);
+        var fitted = conversion.WithSize(size.Width, size.Height, fit);
         return PlaceInRange(sheet, bounds.r1, bounds.c1, size.Width, size.Height, fitted);
     }
 
     private static PowerPointImage PlaceInSlideBox(PowerPointSlide slide, OfficeVisualConversionResult fitted, PowerPointLayoutBox box) =>
-        slide.AddVisualArtifact(fitted, box.Left.ToPoints() + (box.Width.ToPoints() - fitted.WidthPoints) / 2D,
-            box.Top.ToPoints() + (box.Height.ToPoints() - fitted.HeightPoints) / 2D);
+        slide.AddVisualArtifact(fitted, box.Left + (box.Width - fitted.Width) * 0.5D,
+            box.Top + (box.Height - fitted.Height) * 0.5D);
 
     private static ExcelImage PlaceInRange(ExcelSheet sheet, int row, int column, OfficeLength width, OfficeLength height,
         OfficeVisualConversionResult fitted) {
-        OfficeLength offsetX = OfficeLength.Emus(Math.Max(0L, (width - OfficeLength.Points(fitted.WidthPoints)).ToEmus() / 2));
-        OfficeLength offsetY = OfficeLength.Emus(Math.Max(0L, (height - OfficeLength.Points(fitted.HeightPoints)).ToEmus() / 2));
+        OfficeLength offsetX = OfficeLength.Emus(Math.Max(0L, (width - fitted.Width).ToEmus() / 2));
+        OfficeLength offsetY = OfficeLength.Emus(Math.Max(0L, (height - fitted.Height).ToEmus() / 2));
         return sheet.AddVisualArtifact(row, column, fitted, offsetX, offsetY);
     }
 }

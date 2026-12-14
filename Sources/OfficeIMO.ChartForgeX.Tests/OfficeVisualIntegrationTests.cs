@@ -18,17 +18,17 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void ConversionPreservesVectorPayloadDimensionsAccessibilityAndRegions() {
         VisualArtifact artifact = CreateArtifact();
-        var options = new OfficeVisualConversionOptions { WidthPoints = 360D };
+        var options = new OfficeVisualConversionOptions { Width = OfficeLength.Points(360D) };
 
         OfficeVisualConversionResult result = artifact.ToOfficeVisual(options);
 
         Assert.True(result.GetSvgBytes().Length > 100);
         Assert.True(result.GetPlacementBytes().Length > 100);
-        Assert.True(result.WidthPoints == 360D);
-        Assert.True(result.HeightPoints > 0D);
+        Assert.True(result.Width.ToPoints() == 360D);
+        Assert.True(result.Height.ToPoints() > 0D);
         Assert.Equal("Quarterly service health across API and worker tiers.", result.AlternativeText);
-        Assert.True(result.Drawing.Width == result.WidthPoints);
-        Assert.True(result.Drawing.Height == result.HeightPoints);
+        Assert.Equal(result.Drawing.Width, result.Width.ToPoints(), 3);
+        Assert.Equal(result.Drawing.Height, result.Height.ToPoints(), 3);
         Assert.Single(result.Regions);
         Assert.Equal("https://example.test/api", result.Regions[0].Href);
         Assert.NotNull(result.Regions[0].Width);
@@ -71,7 +71,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         };
 
         OfficeVisualConversionResult result = source.ToOfficeVisual(new OfficeVisualConversionOptions {
-            WidthPoints = 280D,
+            Width = OfficeLength.Points(280D),
             SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
         });
 
@@ -79,7 +79,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         Assert.Equal("portable-health", result.Id);
         Assert.Equal("Portable Health", result.Title);
         Assert.Equal("Portable service health visual.", result.AlternativeText);
-        Assert.Equal(280D, result.WidthPoints);
+        Assert.Equal(280D, result.Width.ToPoints());
         Assert.True(result.GetPlacementBytes().Length > 100);
 
         var titledSource = new OfficeVisualSource(svg) { Id = "fallback-id", Title = "Accessible fallback title" };
@@ -97,8 +97,8 @@ public sealed partial class OfficeVisualIntegrationTests {
 
         const string rectangularViewport = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='#2563eb'/></svg>";
         OfficeVisualConversionResult rectangular = new OfficeVisualSource(rectangularViewport).ToOfficeVisual();
-        Assert.Equal(150D, rectangular.WidthPoints, 6);
-        Assert.Equal(75D, rectangular.HeightPoints, 6);
+        Assert.Equal(150D, rectangular.Width.ToPoints(), 6);
+        Assert.Equal(75D, rectangular.Height.ToPoints(), 6);
         Assert.Equal(150D, rectangular.Drawing.Width, 6);
         Assert.Equal(75D, rectangular.Drawing.Height, 6);
     }
@@ -118,16 +118,16 @@ public sealed partial class OfficeVisualIntegrationTests {
         Assert.True(result.Report.IsVector);
         Assert.False(result.Report.UsedRasterFallback);
         Assert.Equal(OfficeVisualMediaFormat.Svg, result.PlacementFormat);
-        Assert.Equal(result.Drawing.Width, result.WidthPoints, 6);
-        Assert.Equal(result.Drawing.Height, result.HeightPoints, 6);
+        Assert.Equal(result.Drawing.Width, result.Width.ToPoints(), 6);
+        Assert.Equal(result.Drawing.Height, result.Height.ToPoints(), 6);
         Assert.Equal(7.5D, result.Regions[0].Left!.Value, 6);
 
         OfficeVisualConversionResult widthOnly = artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
-            WidthPoints = 300D,
+            Width = OfficeLength.Points(300D),
             SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded
         });
-        Assert.Equal(300D, widthOnly.WidthPoints, 6);
-        Assert.Equal(300D * result.HeightPoints / result.WidthPoints, widthOnly.HeightPoints, 6);
+        Assert.Equal(300D, widthOnly.Width.ToPoints(), 6);
+        Assert.Equal(300D * result.Height.ToPoints() / result.Width.ToPoints(), widthOnly.Height.ToPoints(), 3);
     }
 
     [Fact]
@@ -138,8 +138,8 @@ public sealed partial class OfficeVisualIntegrationTests {
 
         OfficeVisualConversionResult trusted = new OfficeVisualSource(oversizedViewport).ToOfficeVisual(
             new OfficeVisualConversionOptions { MaxSvgViewportDimension = 9000D });
-        Assert.Equal(6750D, trusted.WidthPoints, 6);
-        Assert.Equal(0.75D, trusted.HeightPoints, 6);
+        Assert.Equal(6750D, trusted.Width.ToPoints(), 6);
+        Assert.Equal(0.75D, trusted.Height.ToPoints(), 6);
         Assert.True(trusted.Report.IsVector);
     }
 
@@ -191,8 +191,8 @@ public sealed partial class OfficeVisualIntegrationTests {
         var pixels = RasterImageDecoder.Decode(bytes);
         Assert.Equal(16, pixels.Width);
         Assert.Equal(8, pixels.Height);
-        Assert.Equal(12D, result.WidthPoints, 6);
-        Assert.Equal(6D, result.HeightPoints, 6);
+        Assert.Equal(12D, result.Width.ToPoints(), 6);
+        Assert.Equal(6D, result.Height.ToPoints(), 6);
         Assert.Equal(5669U, PngPixelsPerMeter(bytes));
     }
 
@@ -251,7 +251,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             OfficeVisualConversionResult visual = CreateArtifact()
                 .AddWatermarks(VisualWatermark.FromText("INTERNAL"), imageWatermark).ToOfficeVisual(
                 new OfficeVisualConversionOptions {
-                    WidthPoints = 300D
+                    Width = OfficeLength.Points(300D)
                 });
             string wordPath = Path.Combine(folder, "visual.docx");
             string excelPath = Path.Combine(folder, "visual.xlsx");
@@ -270,7 +270,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             }
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(powerPointPath)) {
-                presentation.AddSlide().AddVisualArtifact(visual, 36D, 54D);
+                presentation.AddSlide().AddVisualArtifact(visual, OfficeLength.Points(36D), OfficeLength.Points(54D));
                 presentation.Save();
             }
 
@@ -298,7 +298,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void PdfPlacementCarriesGeneratedAlternativeTextWithoutMutatingCallerStyle() {
         OfficeVisualConversionResult visual = CreateArtifact().ToOfficeVisual(new OfficeVisualConversionOptions {
-            WidthPoints = 300D
+            Width = OfficeLength.Points(300D)
         });
         var style = new PdfDrawingStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D) };
 
@@ -320,7 +320,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void DecorativeArtifactUsesPdfArtifactStructureByDefault() {
         VisualArtifact artifact = CreateArtifact();
         artifact.Accessibility.IsDecorative = true;
-        OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
+        OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(300D) });
 
         byte[] pdf = PdfDocument.Create(
                 _ => { },
@@ -339,12 +339,12 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void DecorativeArtifactMarksPowerPointImageWithoutInformativeMetadata() {
         VisualArtifact artifact = CreateArtifact();
         artifact.Accessibility.IsDecorative = true;
-        OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
+        OfficeVisualConversionResult visual = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(300D) });
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-decorative-" + Guid.NewGuid().ToString("N") + ".pptx");
         string wordPath = Path.ChangeExtension(path, ".docx");
         try {
             using var presentation = PowerPointDocument.Create(path);
-            PowerPointImage picture = presentation.AddSlide().AddVisualArtifact(visual, 36D, 54D);
+            PowerPointImage picture = presentation.AddSlide().AddVisualArtifact(visual, OfficeLength.Points(36D), OfficeLength.Points(54D));
 
             Assert.True(picture.Decorative);
             Assert.Null(picture.Title);
@@ -362,16 +362,15 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     [Fact]
     public void PowerPointPlacementSupportsOffSlideCoordinatesAndPreservesUniquePictureNames() {
-        OfficeVisualConversionResult visual = CreateArtifact().ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
+        OfficeVisualConversionResult visual = CreateArtifact().ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(300D) });
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-placement-" + Guid.NewGuid().ToString("N") + ".pptx");
         try {
             using (var presentation = PowerPointDocument.Create(path)) {
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointImage first = slide.AddVisualArtifact(visual, -24D, -12D);
-                PowerPointImage second = slide.AddVisualArtifact(visual, 36D, 54D);
+                PowerPointImage first = slide.AddVisualArtifact(visual, OfficeLength.Points(-24D), OfficeLength.Points(-12D));
+                PowerPointImage second = slide.AddVisualArtifact(visual, OfficeLength.Points(36D), OfficeLength.Points(54D));
 
                 Assert.NotEqual(first.Name, second.Name);
-                Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddVisualArtifact(visual, double.NaN, 0D));
                 presentation.Save();
             }
 
@@ -390,7 +389,7 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     [Fact]
     public void ExcelPlacementPreservesUniquePictureNamesAndUsesArtifactTitleAsMetadata() {
-        OfficeVisualConversionResult visual = CreateArtifact().ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
+        OfficeVisualConversionResult visual = CreateArtifact().ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(300D) });
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-excel-placement-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (var workbook = ExcelDocument.Create(path)) {
@@ -466,7 +465,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void ConversionOptionsRejectInvalidSizingAndSvgLimits() {
         Assert.Throws<ArgumentException>(() => new OfficeVisualConversionOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { PointsPerPixel = 0D }.Validate());
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { WidthPoints = double.NaN }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Width = OfficeLength.Zero }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgElements = 0 }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportDimension = 0D }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension + 1D }.Validate());

@@ -13,9 +13,9 @@ public static partial class OfficeVisualPlacementExtensions {
         OfficeVisualConversionOptions? options = null, WordImageTextWrapping wrapping = WordImageTextWrapping.InLineWithText) =>
         Place(artifact, options, conversion => {
             ArgumentNullException.ThrowIfNull(paragraph);
-            if (options?.WidthPoints == null && options?.HeightPoints == null) {
-                double width = paragraph.GetContentWidth().ToPoints();
-                if (conversion.WidthPoints > width) conversion = conversion.WithSize(width);
+            if (options?.Width == null && options?.Height == null) {
+                OfficeLength width = paragraph.GetContentWidth();
+                if (conversion.Width > width) conversion = conversion.WithSize(width);
             }
             return paragraph.AddVisualArtifact(conversion, wrapping);
         });
@@ -25,11 +25,11 @@ public static partial class OfficeVisualPlacementExtensions {
         OfficeVisualConversionOptions? options = null, OfficeLength offsetX = default, OfficeLength offsetY = default) =>
         Place(artifact, options, conversion => sheet.AddVisualArtifact(row, column, conversion, offsetX, offsetY));
 
-    /// <summary>Inserts a visual at a slide position expressed in points.</summary>
+    /// <summary>Inserts a visual at a slide position.</summary>
     /// <remarks>Use a layout box to constrain both dimensions.</remarks>
     public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, VisualArtifact artifact,
-        double leftPoints = 0D, double topPoints = 0D, OfficeVisualConversionOptions? options = null) =>
-        Place(artifact, options, conversion => slide.AddVisualArtifact(conversion, leftPoints, topPoints));
+        OfficeLength left = default, OfficeLength top = default, OfficeVisualConversionOptions? options = null) =>
+        Place(artifact, options, conversion => slide.AddVisualArtifact(conversion, left, top));
 
     /// <summary>Adds a visual to PDF flow, with proportional width constrained to the actual content frame by default.</summary>
     public static PdfContentBuilder AddVisualArtifact(this PdfContentBuilder content, VisualArtifact artifact,
