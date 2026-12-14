@@ -16,7 +16,7 @@ public sealed partial class VisioMasterReplacementTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Page", OfficeLength.Inches(8), OfficeLength.Inches(8));
         VisioShape root = page.AddShape("group", old, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(old.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(old.Shape.Height.ToInches(), page.DefaultUnit)));
         VisioShape child = root.Children[0]; child.Text = "Edited relation";
-        child.SetUserCell("Approval", "reviewed"); child.TextStyle!.Size = 12;
+        child.SetUserCell("Approval", "reviewed"); child.TextStyle!.FontSize = OfficeLength.Points(12);
         string masterBefore = MasterDefinition(old);
         page.ReplaceMaster(root, replacement);
         Assert.Equal(masterBefore, MasterDefinition(old));
@@ -24,7 +24,7 @@ public sealed partial class VisioMasterReplacementTests {
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
             VisioShape saved = candidate.Pages[0].FindShapeById(child.Id)!;
             Assert.Equal("Negative Atom", saved.MasterNameU);
-            Assert.Equal("Edited relation", saved.Text); Assert.Equal(12, saved.TextStyle!.Size);
+            Assert.Equal("Edited relation", saved.Text); Assert.Equal(12, saved.TextStyle!.FontSize?.ToPoints());
             Assert.Equal("reviewed", saved.GetUserCellValue("Approval"));
             Assert.Equal(child.MasterShapeId, saved.MasterShapeId);
         }
@@ -129,7 +129,7 @@ public sealed partial class VisioMasterReplacementTests {
         document.Pages[0].ReplaceMaster(document.Pages[0].FindShapeById("10")!, document.GetMaster("New"));
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
             VisioShape child = candidate.Pages[0].FindShapeById("11")!;
-            Assert.Equal(local ? 72 : 12, child.TextStyle!.Size!.Value, 8);
+            Assert.Equal(local ? 72 : 12, child.TextStyle!.FontSize!.Value.ToPoints(), 8);
             XElement saved = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single()
                 .Descendants(Legacy + "Shape").Single(shape => (string?)shape.Attribute("ID") == "11");
             Assert.Equal(local ? "Sheet.2!Width/6" : "Sheet.11!Width/6", (string?)saved.Element(Legacy + "Char")!.Element(Legacy + "Size")!.Attribute("F"));

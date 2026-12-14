@@ -315,8 +315,8 @@ namespace OfficeIMO.Tests {
             second.Label = "A much longer connector label";
             first.PlaceLabel();
             second.PlaceLabel();
-            first.TextStyle = new VisioTextStyle { FontFamily = "Calibri", Size = 8 };
-            second.TextStyle = new VisioTextStyle { FontFamily = "Calibri", Size = 14 };
+            first.TextStyle = new VisioTextStyle { FontFamily = "Calibri", FontSize = OfficeLength.Points(8) };
+            second.TextStyle = new VisioTextStyle { FontFamily = "Calibri", FontSize = OfficeLength.Points(14) };
 
             new VisioConnectorSelection(new[] { first, second })
                 .ResizeLabelsToText(maximumWidth: 2.0);

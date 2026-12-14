@@ -302,7 +302,7 @@ public sealed class VisioLayerRenderingTests {
     private static VisioShape AddColoredShape(VisioPage page, string name, double pinX, OfficeColor color) {
         VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(pinX, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), name + " text");
         shape.NameU = name; shape.FillColor = color; shape.LinePattern = 0;
-        shape.TextStyle = new VisioTextStyle { Size = 5 };
+        shape.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(5) };
         return shape;
     }
 

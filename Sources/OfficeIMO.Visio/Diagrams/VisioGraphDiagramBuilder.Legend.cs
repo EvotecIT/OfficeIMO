@@ -128,7 +128,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioTextStyle CreateLegendTextStyle() {
             VisioTextStyle style = _theme.Connector.TextStyle?.Clone() ?? new VisioTextStyle();
             style.FontFamily = string.IsNullOrWhiteSpace(style.FontFamily) ? "Aptos" : style.FontFamily;
-            style.Size = Math.Max(style.Size ?? 0D, 8.5D);
+            style.FontSizePoints = Math.Max(style.FontSizePoints ?? 0D, 8.5D);
             if (!style.Color.HasValue) {
                 style.Color = _theme.Container.TextStyle?.Color ?? _theme.Connector.LineColor;
             }

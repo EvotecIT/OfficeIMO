@@ -106,7 +106,7 @@ public sealed class VisioTextFramePlacementTests {
         var blueprint = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "MMMMMM") {
             Angle = Math.PI / 2, FillPattern = 0, LinePattern = 0,
             TextStyle = new VisioTextStyle {
-                FontFamily = "Arial", Size = 16, Color = OfficeColor.Black, BackgroundColor = OfficeColor.Red,
+                FontFamily = "Arial", FontSize = OfficeLength.Points(16), Color = OfficeColor.Black, BackgroundColor = OfficeColor.Red,
                 HorizontalAlignment = OfficeAlignment.Center, VerticalAlignment = OfficeTextVerticalAlignment.Center,
                 LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0,
                 TextPinX = 1.5, TextPinY = 0.5, TextWidth = 1, TextHeight = 0.25,
@@ -121,7 +121,7 @@ public sealed class VisioTextFramePlacementTests {
         foreach (VisioDocument candidate in Reopened(document)) {
             VisioTextStyle style = candidate.Pages[0].Shapes[0].TextStyle!;
             Assert.Equal("Arial", style.FontFamily);
-            Assert.Equal(16, style.Size);
+            Assert.Equal(16, style.FontSize?.ToPoints());
             Assert.Equal(1, style.TextWidth);
             Assert.Equal(-Math.PI / 2, style.TextAngle!.Value, 12);
             AssertPlacement(candidate.Pages[0], 2.5, 3.5, 0, rich: null);

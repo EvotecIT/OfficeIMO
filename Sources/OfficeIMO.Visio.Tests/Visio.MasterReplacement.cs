@@ -36,7 +36,7 @@ public sealed partial class VisioMasterReplacementTests {
         child.SetUserCell("Approval", "complete"); child.LayerNames.Add("Review");
         child.AddHyperlink("https://example.org/item"); child.Protection.Deletion();
         child.FillColor = OfficeColor.LightBlue;
-        child.TextStyle = new VisioTextStyle { Size = 12, TextWidth = .5, TextPinX = .6 };
+        child.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), TextWidth = .5, TextPinX = .6 };
         VisioTextStyle style = child.TextStyle;
         var point = new VisioConnectionPoint(.8, .25, 1, 0); child.ConnectionPoints.Add(point);
         VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
@@ -58,7 +58,7 @@ public sealed partial class VisioMasterReplacementTests {
         double factor = resize ? 2 : 1;
         Assert.Equal(4 * factor, root.Width.ToInches()); Assert.Equal(2 * factor, root.Height.ToInches());
         Assert.Equal(1.5 * factor, child.Width.ToInches()); Assert.Equal(.8 * factor, point.X);
-        Assert.Equal(.5 * factor, style.TextWidth); Assert.Equal(12, style.Size);
+        Assert.Equal(.5 * factor, style.TextWidth); Assert.Equal(12, style.FontSize?.ToPoints());
         Assert.NotEqual(originalSvg, page.ToSvgText(RenderOptions()));
 
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
@@ -133,7 +133,7 @@ public sealed partial class VisioMasterReplacementTests {
         Assert.False(shape.HasInheritedText);
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
             VisioShape retained = candidate.Pages[0].Shapes[0];
-            Assert.Equal("Retained text", retained.Text); Assert.Equal(12, retained.TextStyle!.Size!.Value, 8);
+            Assert.Equal("Retained text", retained.Text); Assert.Equal(12, retained.TextStyle!.FontSize!.Value.ToPoints(), 8);
             Assert.Equal(OfficeAlignment.Center, retained.TextStyle.HorizontalAlignment);
             XElement pageShape = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single().Descendants(Legacy + "Shape").Single();
             Assert.Equal("7", Assert.Single(pageShape.Elements(Legacy + "Char")).Attribute("IX")!.Value);

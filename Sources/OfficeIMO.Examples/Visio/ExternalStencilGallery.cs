@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioShape note = page.AddTextBox("source-packages", OfficeLength.Inches(page.Width.ToInches() / 2D), OfficeLength.Inches(0.36D), OfficeLength.Inches(page.Width.ToInches() - 1.2D), OfficeLength.Inches(0.28D), "Source packages: " + string.Join(", ", packagePaths.Select(Path.GetFileName)));
             note.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 8.2D,
+                FontSize = OfficeLength.Points(8.2D),
                 Color = Color.FromRgb(91, 101, 112),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center

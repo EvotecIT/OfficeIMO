@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             start.FillColor = OfficeColor.FromRgb(238, 247, 255);
             start.LineColor = OfficeColor.FromRgb(37, 99, 235);
             start.TextStyle = new VisioTextStyle {
-                Size = 12,
+                FontSize = OfficeLength.Points(12),
                 Bold = true,
                 Color = OfficeColor.FromRgb(17, 24, 39)
             };
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 TextWidth = 1.2,
                 TextHeight = 0.42,
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 10,
+                FontSize = OfficeLength.Points(10),
                 TextPinX = 0.2,
                 TextPinY = 0.2,
                 TextWidth = 0.8,
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 TextWidth = 0.32,
                 TextHeight = 1.55,
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 24,
+                FontSize = OfficeLength.Points(24),
                 TextWidth = 1.6,
                 TextHeight = 0.55,
                 Color = OfficeColor.FromRgba(220, 38, 38, 128)
@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 24,
+                FontSize = OfficeLength.Points(24),
                 TextWidth = 1.6,
                 TextHeight = 0.55,
                 Underline = true,
@@ -699,7 +699,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 22,
+                FontSize = OfficeLength.Points(22),
                 TextWidth = 2.0,
                 TextHeight = 0.5,
                 Color = OfficeColor.Black,
@@ -2533,7 +2533,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 24,
+                FontSize = OfficeLength.Points(24),
                 TextWidth = 1.6,
                 TextHeight = 0.55,
                 Italic = italic,
@@ -2555,7 +2555,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 24,
+                FontSize = OfficeLength.Points(24),
                 TextWidth = 1.6,
                 TextHeight = 0.55,
                 TextAngle = textAngle,
@@ -2577,7 +2577,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
-                Size = 24,
+                FontSize = OfficeLength.Points(24),
                 TextWidth = 1.6,
                 TextHeight = 0.55,
                 TextAngle = textAngle,

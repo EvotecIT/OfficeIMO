@@ -86,7 +86,7 @@ public partial class VisioDocument {
         style.FontFamily = null;
         style.FontFamilyAssigned = false;
         style.Color = null;
-        style.Size = null;
+        style.FontSizePoints = null;
         style.Bold = null;
         style.Italic = null;
         style.UnderlineStyle = null;

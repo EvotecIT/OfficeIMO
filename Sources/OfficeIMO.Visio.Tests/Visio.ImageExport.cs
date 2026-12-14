@@ -833,7 +833,7 @@ public class VisioImageExport {
         VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Scoped Visio text");
         shape.TextStyle = new VisioTextStyle {
             FontFamily = "Scoped Visio",
-            Size = 18D
+            FontSize = OfficeLength.Points(18D)
         };
         var options = new VisioImageExportOptions {
             Supersampling = 1

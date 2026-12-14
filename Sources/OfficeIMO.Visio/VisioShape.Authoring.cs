@@ -43,7 +43,7 @@ namespace OfficeIMO.Visio {
                 throw new System.ArgumentOutOfRangeException(nameof(size), "Font size must be a finite positive number.");
             }
 
-            EnsureTextStyle().Size = size;
+            EnsureTextStyle().FontSizePoints = size;
             return this;
         }
 

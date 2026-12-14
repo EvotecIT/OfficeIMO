@@ -91,7 +91,7 @@ namespace OfficeIMO.Visio.Stencils {
             VisioSemanticUserCells.MarkGeneratedAdornment(heading);
             heading.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos Display",
-                Size = 22D,
+                FontSizePoints = 22D,
                 Bold = true,
                 Color = OfficeColor.FromRgb(27, 43, 57),
                 HorizontalAlignment = OfficeAlignment.Center,
@@ -106,7 +106,7 @@ namespace OfficeIMO.Visio.Stencils {
             VisioSemanticUserCells.MarkGeneratedAdornment(subtitle);
             subtitle.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 10.5D,
+                FontSizePoints = 10.5D,
                 Color = OfficeColor.FromRgb(78, 93, 108),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -137,7 +137,7 @@ namespace OfficeIMO.Visio.Stencils {
                 VisioSemanticUserCells.MarkGeneratedAdornment(row);
                 row.TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 9.4D,
+                    FontSizePoints = 9.4D,
                     Color = OfficeColor.FromRgb(41, 54, 68),
                     HorizontalAlignment = OfficeAlignment.Left,
                     VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -157,7 +157,7 @@ namespace OfficeIMO.Visio.Stencils {
             };
             shape.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 10D,
+                FontSizePoints = 10D,
                 Bold = true,
                 Color = OfficeColor.FromRgb(27, 43, 57),
                 HorizontalAlignment = OfficeAlignment.Center,
@@ -178,7 +178,7 @@ namespace OfficeIMO.Visio.Stencils {
             VisioSemanticUserCells.MarkGeneratedAdornment(footer);
             footer.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 7.5D,
+                FontSizePoints = 7.5D,
                 Color = OfficeColor.FromRgb(93, 107, 122),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center

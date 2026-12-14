@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.AddPage("Fonts")
                 .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, VisioMeasurementUnit.Inches)), "Bounded font")
-                .ApplyTextStyle(new VisioTextStyle { FontFamily = new string('F', 10_000), Size = 12 });
+                .ApplyTextStyle(new VisioTextStyle { FontFamily = new string('F', 10_000), FontSize = OfficeLength.Points(12) });
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
                     Color = Color.FromRgb(0x33, 0x66, 0x99),
-                    Size = 13.5,
+                    FontSize = OfficeLength.Points(13.5),
                     Bold = true,
                     Italic = true,
                     Underline = false,
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Consolas",
                     Color = Color.Crimson,
-                    Size = 12,
+                    FontSize = OfficeLength.Points(12),
                     Bold = true,
                     HorizontalAlignment = OfficeAlignment.Right,
                     VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(loadedShape.TextStyle);
             Assert.Equal("Consolas", loadedShape.TextStyle!.FontFamily);
             Assert.Equal(Color.Crimson, loadedShape.TextStyle.Color);
-            Assert.Equal(12, loadedShape.TextStyle.Size);
+            Assert.Equal(12, loadedShape.TextStyle.FontSize?.ToPoints());
             Assert.True(loadedShape.TextStyle.Bold);
             Assert.False(loadedShape.TextStyle.Italic);
             Assert.False(loadedShape.TextStyle.Underline);
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                 .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, VisioMeasurementUnit.Inches)), "Mixed Case")
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 14,
+                    FontSize = OfficeLength.Points(14),
                     Bold = true,
                     Italic = true,
                     UnderlineStyle = OfficeTextDecorationStyle.Double,
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
                 .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.25, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, VisioMeasurementUnit.Inches)), "WWWW")
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 24,
+                    FontSize = OfficeLength.Points(24),
                     Baseline = OfficeTextBaseline.Superscript,
                     TextWidth = 1.25,
                     TextHeight = 0.6
@@ -248,7 +248,7 @@ namespace OfficeIMO.Tests {
                 .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, VisioMeasurementUnit.Inches)), "Styled")
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 14,
+                    FontSize = OfficeLength.Points(14),
                     Color = Color.FromRgb(0x33, 0x66, 0x99),
                     Bold = true,
                     Italic = true,
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
                     Color = Color.DodgerBlue,
-                    Size = 9.5,
+                    FontSize = OfficeLength.Points(9.5),
                     Bold = true,
                     Underline = true,
                     HorizontalAlignment = OfficeAlignment.Center,
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Consolas",
                     Color = Color.Crimson,
-                    Size = 10,
+                    FontSize = OfficeLength.Points(10),
                     Italic = true,
                     HorizontalAlignment = OfficeAlignment.Right,
                     VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
@@ -362,7 +362,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(loadedConnector.TextStyle);
             Assert.Equal("Consolas", loadedConnector.TextStyle!.FontFamily);
             Assert.Equal(Color.Crimson, loadedConnector.TextStyle.Color);
-            Assert.Equal(10, loadedConnector.TextStyle.Size);
+            Assert.Equal(10, loadedConnector.TextStyle.FontSize?.ToPoints());
             Assert.False(loadedConnector.TextStyle.Bold);
             Assert.True(loadedConnector.TextStyle.Italic);
             Assert.False(loadedConnector.TextStyle.Underline);
@@ -461,19 +461,19 @@ namespace OfficeIMO.Tests {
             VisioShape first = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "One");
             VisioShape second = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Two");
             VisioTextStyle style = new() {
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Justify
             };
 
             page.SelectShapes(_ => true).ApplyTextStyle(style);
-            style.Size = 20;
+            style.FontSize = OfficeLength.Points(20);
             first.TextStyle!.Bold = false;
 
             Assert.NotSame(style, first.TextStyle);
             Assert.NotSame(first.TextStyle, second.TextStyle);
-            Assert.Equal(11, first.TextStyle.Size);
-            Assert.Equal(11, second.TextStyle!.Size);
+            Assert.Equal(11, first.TextStyle.FontSize?.ToPoints());
+            Assert.Equal(11, second.TextStyle!.FontSize?.ToPoints());
             Assert.False(first.TextStyle.Bold);
             Assert.True(second.TextStyle.Bold);
             Assert.Equal(OfficeAlignment.Justify, second.TextStyle.HorizontalAlignment);
@@ -489,19 +489,19 @@ namespace OfficeIMO.Tests {
             VisioConnector first = page.AddConnector(source, middle, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             VisioConnector second = page.AddConnector(middle, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             VisioTextStyle style = new() {
-                Size = 8,
+                FontSize = OfficeLength.Points(8),
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center
             };
 
             new VisioConnectorSelection(new[] { first, second }).ApplyTextStyle(style);
-            style.Size = 20;
+            style.FontSize = OfficeLength.Points(20);
             first.TextStyle!.Bold = false;
 
             Assert.NotSame(style, first.TextStyle);
             Assert.NotSame(first.TextStyle, second.TextStyle);
-            Assert.Equal(8, first.TextStyle.Size);
-            Assert.Equal(8, second.TextStyle!.Size);
+            Assert.Equal(8, first.TextStyle.FontSize?.ToPoints());
+            Assert.Equal(8, second.TextStyle!.FontSize?.ToPoints());
             Assert.False(first.TextStyle.Bold);
             Assert.True(second.TextStyle.Bold);
             Assert.Equal(OfficeAlignment.Center, second.TextStyle.HorizontalAlignment);

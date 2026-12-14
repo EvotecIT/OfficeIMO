@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             VisioShape textBox = page.AddTextBox("title", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Generated diagram title");
             textBox.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center
             };

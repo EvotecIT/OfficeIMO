@@ -85,7 +85,7 @@ public sealed class VisioConnectorLabelRenderingTests {
         connector.Label = "X";
         connector.PlaceLabelAt(2, 1.5, width: 0.4, height: 0.12);
         connector.TextStyle = new VisioTextStyle {
-            Size = 9,
+            FontSize = OfficeLength.Points(9),
             Color = OfficeColor.Black,
             BackgroundColor = OfficeColor.Red,
             HorizontalAlignment = OfficeAlignment.Center,

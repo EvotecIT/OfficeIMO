@@ -46,7 +46,7 @@ namespace OfficeIMO.Visio {
         public VisioTextStyle TitleText { get; set; } = new VisioTextStyle {
             FontFamily = "Aptos Display",
             Color = Color.FromRgb(0, 0, 0),
-            Size = 22,
+            FontSizePoints = 22,
             Bold = true,
             HorizontalAlignment = OfficeAlignment.Center,
             VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -56,7 +56,7 @@ namespace OfficeIMO.Visio {
         public VisioTextStyle LegendText { get; set; } = new VisioTextStyle {
             FontFamily = "Aptos",
             Color = Color.FromRgb(20, 75, 120),
-            Size = 10,
+            FontSizePoints = 10,
             HorizontalAlignment = OfficeAlignment.Left,
             VerticalAlignment = OfficeTextVerticalAlignment.Center
         };
@@ -274,7 +274,7 @@ namespace OfficeIMO.Visio {
             return new VisioTextStyle {
                 FontFamily = "Aptos",
                 Color = color,
-                Size = 10,
+                FontSizePoints = 10,
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -285,7 +285,7 @@ namespace OfficeIMO.Visio {
             return new VisioTextStyle {
                 FontFamily = "Aptos",
                 Color = color,
-                Size = 9,
+                FontSizePoints = 9,
                 HorizontalAlignment = OfficeAlignment.Center
             };
         }

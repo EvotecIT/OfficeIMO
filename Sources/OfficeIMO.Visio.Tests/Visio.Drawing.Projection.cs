@@ -15,7 +15,7 @@ public sealed class VisioDrawingProjectionTests {
         first.PageScale = new VisioScaleSetting(0.25, VisioMeasurementUnit.Inches);
         first.DrawingScale = new VisioScaleSetting(1, VisioMeasurementUnit.Inches);
         VisioShape shape = first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), "Searchable label");
-        shape.TextStyle = new VisioTextStyle { FontFamily = "Arial", Size = 10 };
+        shape.TextStyle = new VisioTextStyle { FontFamily = "Arial", FontSize = OfficeLength.Points(10) };
         source.AddPage("Tiny", OfficeLength.Inches(0.001), OfficeLength.Inches(0.002));
         source.AddPage("Blank", OfficeLength.Inches(2), OfficeLength.Inches(3));
         foreach (VisioDocument candidate in Reopened(source)) {
@@ -158,13 +158,13 @@ public sealed class VisioDrawingProjectionTests {
     public void FittedAndOverflowingTextRemainSearchableAndImpossibleFramesReportLocatedOmission() {
         VisioDocument source = VisioDocument.Create(); source.UseMastersByDefault = false;
         VisioPage page = source.AddPage("Fitting");
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { Size = 24 };
+        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(24) };
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Cannot fit").TextStyle = new VisioTextStyle {
-            Size = 24, TopMargin = 0, BottomMargin = 0
+            FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
         };
         // Like Visio, text taller than its block overflows it instead of disappearing.
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.1, page.DefaultUnit)), "Overflows the block").TextStyle = new VisioTextStyle {
-            Size = 24, TopMargin = 0, BottomMargin = 0
+            FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
         };
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToLegacyXmlResult().Value;

@@ -23,8 +23,13 @@ namespace OfficeIMO.Visio {
         /// <summary>Text color.</summary>
         public Color? Color { get; set; }
 
-        /// <summary>Font size in points.</summary>
-        public double? Size { get; set; }
+        /// <summary>Font size.</summary>
+        public OfficeLength? FontSize {
+            get => FontSizePoints is { } points ? OfficeLength.Points(points) : null;
+            set => FontSizePoints = value?.ToPoints();
+        }
+
+        internal double? FontSizePoints { get; set; }
 
         /// <summary>Whether text is bold.</summary>
         public bool? Bold { get; set; }
@@ -155,7 +160,7 @@ namespace OfficeIMO.Visio {
             return new VisioTextStyle {
                 FontFamily = FontFamily,
                 Color = Color,
-                Size = Size,
+                FontSizePoints = FontSizePoints,
                 Bold = Bold,
                 Italic = Italic,
                 UnderlineStyle = UnderlineStyle,
@@ -192,7 +197,7 @@ namespace OfficeIMO.Visio {
             if (inheritCharacter) {
                 _fontFamily ??= source.FontFamily;
                 Color ??= source.Color;
-                Size ??= source.Size;
+                FontSizePoints ??= source.FontSizePoints;
                 Bold ??= source.Bold;
                 Italic ??= source.Italic;
                 UnderlineStyle ??= source.UnderlineStyle;

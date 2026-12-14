@@ -11,7 +11,7 @@ public partial class VisioPage {
         VisioShape shape = AddTextBox(id, OfficeLength.Inches(WidthInches / 2),
             OfficeLength.Inches(HeightInches - margin.ToInches() - titleHeight.ToInches() / 2), width, titleHeight, text);
         shape.TextStyle = new VisioTextStyle {
-            Size = 22, Bold = true,
+            FontSizePoints = 22, Bold = true,
             HorizontalAlignment = OfficeAlignment.Center,
             VerticalAlignment = OfficeTextVerticalAlignment.Center
         };

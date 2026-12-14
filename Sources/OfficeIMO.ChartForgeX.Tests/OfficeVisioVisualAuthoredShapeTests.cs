@@ -51,11 +51,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal(OfficeAlignment.Right, node.HorizontalAlignment);
         Assert.Equal(OfficeColor.FromRgb(102, 51, 153), node.Color);
         Assert.Equal("Arial", node.FontFamily);
-        Assert.Equal(12, node.Size!.Value, 5);
+        Assert.Equal(12, node.FontSize!.Value.ToPoints(), 5);
         Assert.True(node.Bold);
         Assert.True(node.Italic);
         var link = Assert.Single(page.Connectors).TextStyle!;
-        Assert.Equal(9, link.Size!.Value, 5);
+        Assert.Equal(9, link.FontSize!.Value.ToPoints(), 5);
         Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
         Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
         Assert.False(link.Bold == true);

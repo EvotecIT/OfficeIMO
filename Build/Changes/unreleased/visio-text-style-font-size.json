@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "`VisioTextStyle.Size` is `FontSize`, an `OfficeLength`.",
+  "breaking": [
+    "visio/visio-text-style-font-size"
+  ]
+}

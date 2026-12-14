@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                 options.ShapeStyle = new VisioShapeStyle(Color.LightYellow, Color.DarkBlue, 0.03, linePattern: 2, fillPattern: 1) {
                     TextStyle = new VisioTextStyle {
                         Color = Color.DarkBlue,
-                        Size = 13,
+                        FontSize = OfficeLength.Points(13),
                         Bold = true
                     }
                 };
@@ -181,7 +181,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.03, updatedContainer.LineWeight, 6);
             Assert.Equal(2, updatedContainer.LinePattern);
             Assert.NotNull(updatedContainer.TextStyle);
-            Assert.Equal(13, updatedContainer.TextStyle!.Size);
+            Assert.Equal(13, updatedContainer.TextStyle!.FontSize?.ToPoints());
             Assert.Equal(true, updatedContainer.TextStyle.Bold);
         }
 

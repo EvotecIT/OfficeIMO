@@ -17,7 +17,7 @@ public sealed class VisioRasterRotationTests {
     [InlineData(-30, true, true)]
     public void NativePlainAndRichTextBoxesRotateInThePageDirection(double degrees, bool connector, bool rich) {
         var document = VisioDocument.Create(); var page = document.AddPage("Rotation", OfficeLength.Inches(8), OfficeLength.Inches(8));
-        var style = new VisioTextStyle { Size = 18, BackgroundColor = OfficeColor.Red, TextAngle = degrees * Math.PI / 180 };
+        var style = new VisioTextStyle { FontSize = OfficeLength.Points(18), BackgroundColor = OfficeColor.Red, TextAngle = degrees * Math.PI / 180 };
         if (connector) {
             var line = page.AddConnector("c", new OfficePoint(1, 2), new OfficePoint(7, 2));
             line.LinePattern = 0; line.Label = "MMMMMMMM"; line.TextStyle = style;

@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio {
                 ?? theme.Emphasis.TextStyle?.Clone()
                 ?? new VisioTextStyle();
             style.FontFamily = string.IsNullOrWhiteSpace(style.FontFamily) ? "Aptos Display" : style.FontFamily;
-            style.Size = Math.Max(style.Size ?? 0D, minimumSize);
+            style.FontSizePoints = Math.Max(style.FontSizePoints ?? 0D, minimumSize);
             style.Bold = true;
             if (!style.Color.HasValue || style.Color.Value.A == 0) {
                 style.Color = Color.FromRgb(32, 55, 75);

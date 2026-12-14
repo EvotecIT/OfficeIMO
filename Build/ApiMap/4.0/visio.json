@@ -254,6 +254,24 @@
           "new": "VsdImportOptions"
         }
       ]
+    },
+    {
+      "id": "visio-text-style-font-size",
+      "title": "`VisioTextStyle.Size`",
+      "action": "change",
+      "old": [
+        "VisioTextStyle.Size"
+      ],
+      "new": [
+        "VisioTextStyle.FontSize"
+      ],
+      "replacement": "Set `FontSize` to an `OfficeLength`, for example `FontSize = OfficeLength.Points(14)`, and read `FontSize?.ToPoints()` where a number is needed. The name matches the Word, Excel and PowerPoint text styles.",
+      "renames": [
+        {
+          "old": "Size",
+          "new": "FontSize"
+        }
+      ]
     }
   ]
 }

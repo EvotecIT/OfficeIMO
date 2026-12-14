@@ -387,7 +387,7 @@ namespace OfficeIMO.Visio {
         internal VisioTextStyle GetLabelTextStyle() {
             return LabelTextStyle?.Clone() ?? new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 7.5D,
+                FontSizePoints = 7.5D,
                 Color = Color.FromRgb(15, 23, 42),
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center,

@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioShape note = page.AddTextBox("source-note", OfficeLength.Inches(7), OfficeLength.Inches(0.75), OfficeLength.Inches(11.5), OfficeLength.Inches(0.42), "Catalog composed from installed Microsoft Visio stencil packages: " + string.Join(", ", selectedPackages.Select(Path.GetFileName)));
             note.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 9.5,
+                FontSize = OfficeLength.Points(9.5),
                 Color = Color.FromRgb(87, 96, 106),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -93,7 +93,7 @@ namespace OfficeIMO.Examples.Visio {
         private static void AddHeader(VisioPage page) {
             page.AddTextBox("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.48), "Installed Visio stencil packages: hybrid network graph").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos Display",
-                Size = 21,
+                FontSize = OfficeLength.Points(21),
                 Bold = true,
                 Color = Color.FromRgb(32, 55, 75),
                 HorizontalAlignment = OfficeAlignment.Center,
@@ -101,7 +101,7 @@ namespace OfficeIMO.Examples.Visio {
             };
             page.AddTextBox("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.48), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Dependency-free .vssx/.vstx catalog discovery, source-aware auto-import, and graph-style placement").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 10.5,
+                FontSize = OfficeLength.Points(10.5),
                 Color = Color.FromRgb(85, 99, 113),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -117,7 +117,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioShape label = page.AddTextBox("zone-" + title.Replace(" ", "-", StringComparison.OrdinalIgnoreCase), OfficeLength.Inches(x), OfficeLength.Inches(y + (height / 2) - 0.25), OfficeLength.Inches(width - 0.25), OfficeLength.Inches(0.3), title);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 10,
+                FontSize = OfficeLength.Points(10),
                 Bold = true,
                 Color = Color.FromRgb(71, 85, 99),
                 HorizontalAlignment = OfficeAlignment.Center,
@@ -130,7 +130,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioShape label = page.AddTextBox(id, OfficeLength.Inches(x), OfficeLength.Inches(y), OfficeLength.Inches(1.7), OfficeLength.Inches(0.36), text);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 9.5,
+                FontSize = OfficeLength.Points(9.5),
                 Color = Color.FromRgb(33, 37, 41),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -147,7 +147,7 @@ namespace OfficeIMO.Examples.Visio {
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.16, 1.05, 0.28);
             connector.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 8.5,
+                FontSize = OfficeLength.Points(8.5),
                 Color = Color.FromRgb(36, 79, 124),
                 BackgroundColor = Color.FromRgb(255, 255, 255),
                 BackgroundTransparency = 0

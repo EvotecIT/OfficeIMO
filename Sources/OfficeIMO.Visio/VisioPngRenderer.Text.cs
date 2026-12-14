@@ -20,7 +20,7 @@ namespace OfficeIMO.Visio {
                 return;
             }
             text = ResolveRasterDisplayText(text, style);
-            double pointSize = style?.Size ?? defaultSize;
+            double pointSize = style?.FontSizePoints ?? defaultSize;
             double pixelHeight = Math.Max(canvas.Supersampling * 7D, pointSize * canvas.Projection.PhysicalDensity / 72D);
             Color color = style?.Color ?? Color.FromRgb(17, 24, 39);
             string fontFamily = string.IsNullOrWhiteSpace(style?.FontFamily)

@@ -44,7 +44,7 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioTextStyle titleStyle = new() {
                 FontFamily = "Aptos Display",
-                Size = 22,
+                FontSize = OfficeLength.Points(22),
                 Bold = true,
                 Color = Color.FromRgb(32, 55, 75),
                 HorizontalAlignment = OfficeAlignment.Center,
@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.Visio {
 
             page.AddTextBox("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.45), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Microsoft Integration and Azure stencil artwork imported from a .vssx package").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 Color = Color.FromRgb(85, 99, 113),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
@@ -72,7 +72,7 @@ namespace OfficeIMO.Examples.Visio {
                 VisioShape label = page.AddTextBox(id + "-label", OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i] - Math.Max(0.7, shape.Height.ToInches() / 2D + 0.28)), OfficeLength.Inches(1.7), OfficeLength.Inches(0.42), stencil.Name);
                 label.TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 11,
+                    FontSize = OfficeLength.Points(11),
                     Color = Color.FromRgb(33, 37, 41),
                     HorizontalAlignment = OfficeAlignment.Center,
                     VerticalAlignment = OfficeTextVerticalAlignment.Center

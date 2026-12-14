@@ -204,7 +204,7 @@ namespace OfficeIMO.Visio {
 
             return new OfficeFontInfo(
                 string.IsNullOrWhiteSpace(textStyle.FontFamily) ? OfficeFontInfo.Default.FamilyName : textStyle.FontFamily,
-                textStyle.Size ?? OfficeFontInfo.Default.Size,
+                textStyle.FontSizePoints ?? OfficeFontInfo.Default.Size,
                 style);
         }
 

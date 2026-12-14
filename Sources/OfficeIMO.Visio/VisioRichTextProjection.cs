@@ -145,7 +145,7 @@ internal sealed partial class VisioRichTextProjection {
         VisioTextStyle? fallback, double scale, double defaultSize) {
         int bits = TryInt(Cell(row, "Style"), out int parsedBits) ? parsedBits :
             (fallback?.Bold == true ? 1 : 0) | (fallback?.Italic == true ? 2 : 0) | (fallback?.Underline == true ? 4 : 0);
-        double points = fallback?.Size ?? defaultSize;
+        double points = fallback?.FontSizePoints ?? defaultSize;
         if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(Cell(row, "Size"), NumberStyles.Float, CultureInfo.InvariantCulture, out double inches)
             && inches > 0D && !double.IsInfinity(inches)) points = inches * 72D;
         int casing = TryInt(Cell(row, "Case"), out int parsedCase) ? parsedCase : (int?)fallback?.Capitalization ?? 0;

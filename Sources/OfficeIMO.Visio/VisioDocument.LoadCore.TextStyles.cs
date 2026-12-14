@@ -96,7 +96,7 @@ namespace OfficeIMO.Visio {
             textStyle.FontFamily = fontFamily;
             textStyle.FontFamilyAssigned = false;
             textStyle.Color = color;
-            textStyle.Size = size;
+            textStyle.FontSizePoints = size;
             textStyle.Bold = bold;
             textStyle.Italic = italic;
             textStyle.UnderlineStyle = ResolveDecorationStyle(underline, doubleUnderline);
@@ -217,7 +217,7 @@ namespace OfficeIMO.Visio {
             textStyle.FontFamily = fontFamily;
             textStyle.FontFamilyAssigned = false;
             textStyle.Color = color;
-            textStyle.Size = size;
+            textStyle.FontSizePoints = size;
             textStyle.Bold = bold;
             textStyle.Italic = italic;
             textStyle.UnderlineStyle = ResolveDecorationStyle(underline, doubleUnderline);

@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var theme = VisioStyleTheme.Technical();
             theme.TitleText.FontFamily = "Arial";
-            theme.TitleText.Size = 22D;
+            theme.TitleText.FontSize = OfficeLength.Points(22D);
             theme.TitleText.TopMargin = 0.04D;
             theme.TitleText.BottomMargin = 0.04D;
             try {
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                     Assert.True(title.Height.ToInches() > 2D * 22D / 72D);
                     Assert.Equal(5.45D, title.Width.ToInches(), 6);
                     Assert.Equal("Arial", title.TextStyle!.FontFamily);
-                    Assert.Equal(22D, title.TextStyle.Size!.Value, 6);
+                    Assert.Equal(22D, title.TextStyle.FontSize!.Value.ToPoints(), 6);
                     Assert.True(title.TextStyle.Bold);
                     Assert.Equal(0.04D, title.TextStyle.TopMargin!.Value, 6);
                     Assert.Equal(0.04D, title.TextStyle.BottomMargin!.Value, 6);
