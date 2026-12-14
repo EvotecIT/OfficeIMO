@@ -43,6 +43,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(Codes.WorkbookElement, workbookSingletonReason ?? "workbook singleton elements");
             }
 
+            foreach (string property in UnwritableWorkbookProperties(workbook.Child(Main, "workbookPr"))) {
+                Omit(Codes.WorkbookProperty, property);
+            }
+
             if (!SupportsCustomWorkbookViews(workbook, out string? customWorkbookViewReason)) {
                 Omit(Codes.CustomView, customWorkbookViewReason ?? "custom workbook views");
             }
@@ -260,6 +264,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string CustomView = "xls-write-custom-view";
             internal const string DefinedName = "xls-write-defined-name";
             internal const string WorkbookProtection = "xls-write-workbook-protection";
+            internal const string WorkbookProperty = "xls-write-workbook-property";
             internal const string WriteReservation = "xls-write-write-reservation";
             internal const string Calculation = "xls-write-calculation";
             internal const string TableStyle = "xls-write-table-style";
@@ -398,6 +403,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 && SupportsSingleWorkbookElement(workbook, "pivotCaches", "PivotCache collections", out reason)
                 && SupportsSingleWorkbookElement(workbook, "customWorkbookViews", "custom workbook-view containers", out reason)
                 && SupportsSingleWorkbookElement(workbook, "extLst", "workbook extension-list elements", out reason);
+        }
+
+        /// <summary>
+        /// Workbook properties set to something other than their default that BIFF8 has no record for. The writer encodes
+        /// codeName, date1904, backupFile, showObjects, refreshAllConnections, saveExternalLinkValues and
+        /// showBorderUnselectedTables; defaultThemeVersion describes the theme, which an .xls file doesn't carry.
+        /// </summary>
+        private static IEnumerable<string> UnwritableWorkbookProperties(OfficeXmlNode properties) {
+            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
+                if (attribute.NamespaceUri.Length != 0) continue;
+                bool unwritable = attribute.LocalName switch {
+                    "codeName" or "date1904" or "backupFile" or "showObjects" or "refreshAllConnections"
+                        or "saveExternalLinkValues" or "showBorderUnselectedTables" or "defaultThemeVersion" => false,
+                    "dateCompatibility" or "autoCompressPictures" => attribute.Value is not ("1" or "true"),
+                    "updateLinks" => attribute.Value != "userSet",
+                    _ => attribute.Value is not ("0" or "false")
+                };
+                if (unwritable) yield return $"workbook property '{attribute.LocalName}' with value '{attribute.Value}'";
+            }
+            if (properties.FirstChild.Exists) yield return "workbook property extensions";
         }
 
         private static bool SupportsSingleWorkbookElement(OfficeXmlNode workbook, string localName, string featureName, out string? reason) {

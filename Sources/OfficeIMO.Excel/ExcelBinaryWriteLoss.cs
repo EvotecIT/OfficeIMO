@@ -59,27 +59,35 @@ namespace OfficeIMO.Excel {
 
         /// <param name="code">Stable code of the kind of content left out.</param>
         /// <param name="sheet">The worksheet it belongs to, or null for workbook content.</param>
-        /// <param name="message">What can't be written, in a sentence, for the first place it occurs.</param>
+        /// <param name="message">What can't be written, in a sentence. Distinct sentences for the same kind and worksheet, such as
+        /// one per workbook property, are all kept.</param>
         /// <param name="cell">The cell or range left out, such as B2, for cell-level loss.</param>
         internal void Omit(string code, ExcelSheet? sheet, string message, string? cell = null) {
             if (!_omitted.TryGetValue((code, sheet?.Name), out Finding? finding)) {
-                finding = new Finding(code, sheet?.Name, message);
+                finding = new Finding(code, sheet?.Name);
+                finding.AddMessage(message);
                 _omitted.Add((code, sheet?.Name), finding);
                 _findings.Add(finding);
+            } else if (cell == null) {
+                finding.AddMessage(message);
             }
             if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);
         }
 
         private sealed class Finding {
-            internal Finding(string code, string? sheet, string message) {
+            internal Finding(string code, string? sheet) {
                 Code = code;
                 Sheet = sheet;
-                Message = message;
             }
 
             internal string Code { get; }
             internal string? Sheet { get; }
-            internal string Message { get; }
+            internal string Message => string.Join(" ", _messages);
+            private readonly List<string> _messages = new();
+
+            internal void AddMessage(string message) {
+                if (!_messages.Contains(message, StringComparer.Ordinal)) _messages.Add(message);
+            }
             internal List<string> Cells { get; } = new();
             internal HashSet<string> Seen { get; } = new(StringComparer.OrdinalIgnoreCase);
 

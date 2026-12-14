@@ -131,6 +131,47 @@ public class ExcelBinaryWriteLossTests {
         Assert.Empty(reopened.ValidateDocument());
     }
 
+    [Theory]
+    [InlineData(ExcelFileFormat.Xls)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    public void Workbook_settings_the_format_cant_write_are_reported_by_name(ExcelFileFormat format) {
+        using ExcelDocument document = LoadWithWorkbookProperties("filterPrivacy=\"1\" backupFile=\"1\"");
+
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
+            document.ToBytes(new ExcelSaveOptions { Format = format }));
+
+        OfficeDiagnostic settings = Assert.Single(refusal.Report.Diagnostics, finding => finding.Message.Contains("filterPrivacy"));
+        Assert.Null(settings.Location);
+        if (format == ExcelFileFormat.Xlsb) Assert.Contains("backupFile", settings.Message);
+        byte[] written = document.ToBytes(new ExcelSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Equal(7d, reopened["Data"].Cell(1, 1).GetValue<double>());
+    }
+
+    private static ExcelDocument LoadWithWorkbookProperties(string attributes) {
+        byte[] xlsx;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            created.AddSheet("Data").Cell(1, 1).Value(7d);
+            xlsx = created.ToBytes();
+        }
+        using var package = new MemoryStream();
+        package.Write(xlsx, 0, xlsx.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("xl/workbook.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            // The generated part may use a namespace prefix, such as x:sheets.
+            System.Text.RegularExpressions.Match sheets = System.Text.RegularExpressions.Regex.Match(xml, "<(\\w+:)?sheets[ >]");
+            Assert.True(sheets.Success);
+            Assert.DoesNotContain("workbookPr", xml);
+            xml = xml.Insert(sheets.Index, "<" + sheets.Groups[1].Value + "workbookPr " + attributes + "/>");
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/workbook.xml").Open(), new System.Text.UTF8Encoding(false));
+            writer.Write(xml);
+        }
+        return ExcelDocument.Load(new MemoryStream(package.ToArray()));
+    }
+
     // A custom XML part (workbook content) and, on two worksheets, formulas calling a function neither binary
     // format can encode, each with a cached result.
     private static ExcelDocument CreateWorkbookWithLoss() {
