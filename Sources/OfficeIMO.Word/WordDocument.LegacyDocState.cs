@@ -110,10 +110,21 @@ namespace OfficeIMO.Word {
         private bool RefusesLegacyDocImportLoss(WordSaveOptions? options) =>
             SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState() && options?.AcceptsLoss != true;
 
+        private string LegacyDocSourceDescription => string.IsNullOrWhiteSpace(_legacyDocSourcePath)
+            ? "a legacy binary DOC source"
+            : $"legacy binary DOC source '{_legacyDocSourcePath}'";
+
+        /// <summary>The DOC writer's refusal, with the losses of the DOC import listed beside it.</summary>
+        private OfficeConversionException RefuseLegacyDocWriteWithImportLoss(OfficeConversionException writerRefusal) {
+            ReportLegacyDocLoss();
+            _saveReport.Add(writerRefusal.Report.Diagnostics);
+            return _saveReport.Refused(writerRefusal.Message
+                + $" This document was also loaded from {LegacyDocSourceDescription} with unsupported or preserve-only content; the report lists those losses too.",
+                writerRefusal.InnerException ?? writerRefusal);
+        }
+
         private void RefuseLegacyDocImportLoss(int writerLosses) {
-            string source = string.IsNullOrWhiteSpace(_legacyDocSourcePath)
-                ? "a legacy binary DOC source"
-                : $"legacy binary DOC source '{_legacyDocSourcePath}'";
+            string source = LegacyDocSourceDescription;
             ReportLegacyDocLoss();
             string writer = writerLosses == 0 ? string.Empty
                 : $" The binary DOC format also can't hold {writerLosses} kind(s) of content in it; the report lists them.";

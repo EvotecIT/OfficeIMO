@@ -167,6 +167,31 @@ public partial class Word {
         Assert.Equal(3, refusal.Report.Diagnostics.Count(finding => finding.Code == DocOmittedContentCode));
     }
 
+    // A setting the format can't express refuses a save loaded from .doc under every policy, and the refusal still
+    // lists what the import couldn't load.
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public void LegacyDoc_SettingRefusalListsTheImportLossesToo(OfficeLossPolicy lossPolicy) {
+        byte[] source = LegacyDocTestBuilder.CreateSimpleDocWithCompoundPayloadStreams(
+            new byte[] { 0x01, 0x00, 0x56, 0x42, 0x41 }, new byte[] { 0x10, 0x20 }, new byte[] { 0x41, 0x58 }, new byte[] { 0x44, 0x41 },
+            "Imported text");
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        Assert.True(document.LegacyDocCompoundFeatures.Count >= 2);
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2013;
+        document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = false;
+        var reports = new List<OfficeConversionReport>();
+
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
+            new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = lossPolicy, OnReport = reports.Add }));
+
+        Assert.Contains("DoNotUseIndentAsNumberingTabStop=false", refusal.Message);
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Message.Contains("DoNotUseIndentAsNumberingTabStop=false", StringComparison.Ordinal));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code.StartsWith("doc-", StringComparison.Ordinal)
+            && !finding.Message.Contains("DoNotUseIndentAsNumberingTabStop", StringComparison.Ordinal));
+        Assert.Equal(refusal.Report.Diagnostics.Count, Assert.Single(reports).Diagnostics.Count);
+    }
+
     [Fact]
     public void LegacyDoc_ReportPolicyKeepsFieldResultTextWhenTheFieldCannotBeWritten() {
         using WordDocument document = WordDocument.Create();

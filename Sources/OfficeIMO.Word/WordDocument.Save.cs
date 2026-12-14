@@ -332,16 +332,25 @@ namespace OfficeIMO.Word {
                         WordSaveOptions.CreateEffective(options).WithLossPolicy(OfficeConversionLossPolicy.Allow), isTemplate, omitUnsupported: true);
                     writerLosses = collected.Diagnostics.Count(static finding => finding.LossKind != OfficeConversionLossKind.None);
                     _saveReport.Add(collected.Diagnostics);
+                } catch (OfficeConversionException writerRefusal) {
+                    throw RefuseLegacyDocWriteWithImportLoss(writerRefusal);
                 } catch (NotSupportedException) {
                     // A document no DOC file can hold is refused for its import losses alone.
                 }
                 RefuseLegacyDocImportLoss(writerLosses);
             }
-            byte[] bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate, omitUnsupported: true);
-            ReportLegacyDocLoss();
-            _saveReport.Add(written.Diagnostics);
+            byte[] bytes;
+            try {
+                bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate, omitUnsupported: true);
+                ReportLegacyDocLoss();
+                _saveReport.Add(written.Diagnostics);
+            } catch (OfficeConversionException writerRefusal) when (SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState()) {
+                // A setting the format can't express refuses under Report too; the refusal still lists the import's losses.
+                throw RefuseLegacyDocWriteWithImportLoss(writerRefusal);
+            }
             return bytes;
         }
+
 
         private void EnsureDestinationFileWritable(string filePath) {
             EnsureSeparateXmlDestination(filePath);
