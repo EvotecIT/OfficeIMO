@@ -150,7 +150,7 @@ links them.
 
 The other `Style` values, a `Theme`, and both factories use the shared responsive OfficeIMO stylesheet. It styles headings, tables, forms, figures, code, document regions, compact screens, and print output. It does not enable JavaScript, remote execution, or live browser behavior.
 
-`TrackedChangePolicy` selects final, original, or static markup projection without mutating the source document. `FieldPolicy` keeps stored field results by default and can add inert instruction metadata for review; HTML never evaluates Word fields. Floating-picture wrap, anchor, offset, crop, transform, and supported effect values are written as inert review metadata with an explicit approximation diagnostic rather than claiming Word/browser layout parity.
+`TrackedChangePolicy` selects final, original, or static markup projection without mutating the source document. `FieldPolicy` keeps stored field results by default and can add inert instruction metadata for review; HTML never evaluates Word fields. `ContentControlPolicy` exports inline content controls as disabled form controls by default, which HTML import turns back into content controls; `VisibleContent` exports the formatted text Word shows instead, for previews and read-only copies. Floating-picture wrap, anchor, offset, crop, transform, and supported effect values are written as inert review metadata with an explicit approximation diagnostic rather than claiming Word/browser layout parity.
 
 ## What it maps
 

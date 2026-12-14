@@ -679,3 +679,6 @@ static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxCharacters(this OfficeIMO.Pdf
 static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxPages(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
 static OfficeIMO.Pdf.PdfTextRedlineOptionsFluent.MinMoveLength(this OfficeIMO.Pdf.PdfTextRedlineOptions! pdfTextRedlineOptions, int value) -> OfficeIMO.Pdf.PdfTextRedlineOptions!
 static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, long value) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!
+OfficeIMO.Pdf.PdfTableStyle.RowPageBreakBefore.get -> System.Collections.Generic.IReadOnlyList<bool>?
+OfficeIMO.Pdf.PdfTableStyle.RowPageBreakBefore.set -> void
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowPageBreakBefore(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<bool>? value) -> OfficeIMO.Pdf.PdfTableStyle!

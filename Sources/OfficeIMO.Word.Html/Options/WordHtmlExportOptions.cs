@@ -72,6 +72,13 @@ namespace OfficeIMO.Word.Html {
         public WordFieldExportPolicy FieldPolicy { get; set; } = WordFieldExportPolicy.VisibleResult;
 
         /// <summary>
+        /// Inline content control representation. Defaults to disabled form controls, which HTML import turns back into
+        /// content controls. <see cref="WordContentControlExportPolicy.VisibleContent"/> exports the formatted text Word
+        /// shows instead, for previews and read-only copies.
+        /// </summary>
+        public WordContentControlExportPolicy ContentControlPolicy { get; set; } = WordContentControlExportPolicy.FormControls;
+
+        /// <summary>
         /// Emits inert wrap, anchor, crop, transform, and supported picture-effect metadata for
         /// review without claiming browser reconstruction of Word's floating-layout algorithm. Defaults to true.
         /// </summary>
@@ -240,6 +247,7 @@ namespace OfficeIMO.Word.Html {
                 Theme = Theme,
                 TrackedChangePolicy = TrackedChangePolicy,
                 FieldPolicy = FieldPolicy,
+                ContentControlPolicy = ContentControlPolicy,
                 IncludeDrawingReviewMetadata = IncludeDrawingReviewMetadata,
                 MaxDocumentElements = MaxDocumentElements,
                 MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
@@ -294,6 +302,7 @@ namespace OfficeIMO.Word.Html {
             }
             if (!Enum.IsDefined(typeof(WordTrackedChangeExportPolicy), TrackedChangePolicy)) throw new ArgumentOutOfRangeException(nameof(TrackedChangePolicy));
             if (!Enum.IsDefined(typeof(WordFieldExportPolicy), FieldPolicy)) throw new ArgumentOutOfRangeException(nameof(FieldPolicy));
+            if (!Enum.IsDefined(typeof(WordContentControlExportPolicy), ContentControlPolicy)) throw new ArgumentOutOfRangeException(nameof(ContentControlPolicy));
             DocumentOutput.Validate();
         }
 

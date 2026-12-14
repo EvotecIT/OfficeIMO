@@ -77,11 +77,12 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(input, "disabled", string.Empty, "ComboBox:disabled");
             SetOutputAttribute(input, "list", listId, "ComboBox:list");
             if (!string.IsNullOrEmpty(selectedValue)) {
+                string displayedValue = string.IsNullOrEmpty(selectedDisplayText) ? selectedValue! : selectedDisplayText!;
                 SetOutputAttribute(
                     htmlDoc,
                     input,
                     "value",
-                    string.IsNullOrEmpty(selectedDisplayText) ? selectedValue! : selectedDisplayText!,
+                    displayedValue,
                     "ComboBox:selected-display");
                 if (!string.IsNullOrEmpty(selectedDisplayText) &&
                     !string.IsNullOrEmpty(selectedInternalValue) &&
@@ -93,6 +94,7 @@ namespace OfficeIMO.Word.Html {
                         selectedInternalValue!,
                         "ComboBox:selected-internal-value");
                 }
+                FitTextInputToValue(input, displayedValue);
             }
             ApplyContentControlMetadata(input, comboBox.Alias, comboBox.Tag);
             yield return input;
@@ -124,12 +126,14 @@ namespace OfficeIMO.Word.Html {
             return input;
         }
 
-        IElement CreateStructuredDocumentTagInput(IDocument htmlDoc, WordStructuredDocumentTag structuredDocumentTag) {
+        // The value is the control's whole visible text: every run it holds and any control nested in it, not only its first run.
+        IElement CreateStructuredDocumentTagInput(IDocument htmlDoc, WordStructuredDocumentTag structuredDocumentTag, string value) {
             ReleaseReplacedContentControlContent(htmlDoc, structuredDocumentTag.SdtElementNode());
-            if (HasLineBreaks(structuredDocumentTag.Text)) {
+            if (HasLineBreaks(value)) {
                 var textArea = CreateOutputElement(htmlDoc, "textarea");
                 SetOutputAttribute(textArea, "disabled", string.Empty, "ContentControl:disabled");
-                SetOutputText(htmlDoc, textArea, structuredDocumentTag.Text ?? string.Empty, "ContentControl:text");
+                SetOutputText(htmlDoc, textArea, value, "ContentControl:text");
+                FitTextAreaToValue(textArea, value);
                 ApplyContentControlMetadata(textArea, structuredDocumentTag.Alias, structuredDocumentTag.Tag);
                 return textArea;
             }
@@ -137,8 +141,9 @@ namespace OfficeIMO.Word.Html {
             var input = CreateOutputElement(htmlDoc, "input");
             SetOutputAttribute(input, "type", "text", "ContentControl:type");
             SetOutputAttribute(input, "disabled", string.Empty, "ContentControl:disabled");
-            if (!string.IsNullOrEmpty(structuredDocumentTag.Text)) {
-                SetOutputAttribute(input, "value", structuredDocumentTag.Text!, "ContentControl:value");
+            if (!string.IsNullOrEmpty(value)) {
+                SetOutputAttribute(input, "value", value, "ContentControl:value");
+                FitTextInputToValue(input, value);
             }
             ApplyContentControlMetadata(input, structuredDocumentTag.Alias, structuredDocumentTag.Tag);
             return input;
@@ -150,6 +155,27 @@ namespace OfficeIMO.Word.Html {
             if (sourceControl.IsNone) return;
             ReleaseOutputCharacters(htmlDoc, MeasureOutputContentCharacters(sourceControl));
         }
+
+        // A browser draws a text box 20 characters wide and a text area 20 by 2, whatever they hold, so
+        // a longer value is cut off where Word's content control grows to fit its text. size, cols and
+        // rows fit the value in any renderer, as near as its average character width allows;
+        // field-sizing fits it exactly where it is supported, and max-width keeps a long value from
+        // widening the page.
+        const string FitToValueStyle = "field-sizing:content;max-width:100%";
+
+        static void FitTextInputToValue(IElement input, string value) {
+            SetOutputAttribute(input, "size", TextWidth(value).ToString(CultureInfo.InvariantCulture), "ContentControl:size");
+            SetOutputAttribute(input, "style", FitToValueStyle, "ContentControl:style");
+        }
+
+        static void FitTextAreaToValue(IElement textArea, string value) {
+            string[] lines = value.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+            SetOutputAttribute(textArea, "cols", lines.Max(TextWidth).ToString(CultureInfo.InvariantCulture), "ContentControl:cols");
+            SetOutputAttribute(textArea, "rows", lines.Length.ToString(CultureInfo.InvariantCulture), "ContentControl:rows");
+            SetOutputAttribute(textArea, "style", FitToValueStyle, "ContentControl:style");
+        }
+
+        static int TextWidth(string text) => Math.Max(1, new StringInfo(text).LengthInTextElements);
 
         static bool HasLineBreaks(string? text) =>
             !string.IsNullOrEmpty(text) && (text!.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0);

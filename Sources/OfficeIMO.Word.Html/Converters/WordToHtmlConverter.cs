@@ -221,7 +221,8 @@ namespace OfficeIMO.Word.Html {
 
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 AppendAdditionalBookmarkAnchors(parent, para, options);
-                var runs = para.GetRuns().ToList();
+                bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
+                var runs = para.GetRuns(expandContentControls: controlsAsContent).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
                 IReadOnlyList<WordEquationOccurrence> equations = para._document.EquationOccurrences(para.Node());
                 List<INode> nodes = new();
@@ -229,6 +230,22 @@ namespace OfficeIMO.Word.Html {
                 var expandedEquationContainers = new HashSet<OfficeXmlNode>();
                 bool inQuote = false;
                 IElement? quote = null;
+
+                static bool HasTextLineBreaks(WordParagraph run) =>
+                    run.Break != null && run.PageBreak == null && run.Text.IndexOf('\n') >= 0;
+
+                INode CreateRunTextNode(WordParagraph run) {
+                    if (!HasTextLineBreaks(run)) return htmlDoc.CreateTextNode(run.Text);
+                    IDocumentFragment content = htmlDoc.CreateDocumentFragment();
+                    string[] lines = run.Text.Split('\n');
+                    // Each break was counted as a character of text; its element is counted on its own.
+                    ReleaseOutputCharacters(htmlDoc, lines.Length - 1);
+                    for (int line = 0; line < lines.Length; line++) {
+                        if (line > 0) content.AppendChild(CreateOutputElement(htmlDoc, "br"));
+                        if (lines[line].Length > 0) content.AppendChild(htmlDoc.CreateTextNode(lines[line]));
+                    }
+                    return content;
+                }
 
                 void AppendNode(INode node) {
                     if (inQuote && quote != null) {
@@ -249,6 +266,14 @@ namespace OfficeIMO.Word.Html {
                     if ((includeAll || commentArtifact) &&
                         TryAppendCommentReference(htmlDoc, run, options, commentsById, comments, commentMap, target,
                             commentArtifact ? artifactElement : default)) {
+                        return true;
+                    }
+
+                    // The runs of an expanded control come to the run loop on their own. Only a check box, list or
+                    // date control that an equation's container holds reaches here whole, so it shows its content.
+                    if (controlsAsContent && (includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) &&
+                        run.SdtRunNode().WChild("sdtContent") is { Exists: true } shownContent && !run.IsPictureControl) {
+                        target.AddRange(CreateExpandedEquationContainerNodes(shownContent, Array.Empty<WordEquationOccurrence>(), run));
                         return true;
                     }
 
@@ -274,7 +299,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsStructuredDocumentTag && run.StructuredDocumentTag != null && !run.IsPictureControl && !run.IsRepeatingSection) {
-                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag));
+                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, run.Text));
                         return true;
                     }
 
@@ -398,7 +423,8 @@ namespace OfficeIMO.Word.Html {
                         target.Add(lineBreak);
                         return true;
                     }
-                    if ((includeAll || artifactElement.IsW("br") || artifactElement.IsW("cr")) && run.Break != null && run.PageBreak == null) {
+                    // Breaks between the run's text are written with the text, in their place.
+                    if (includeAll && run.Break != null && run.PageBreak == null && !HasTextLineBreaks(run)) {
                         target.Add(CreateOutputElement(htmlDoc, "br"));
                         appendedBreak = true;
                     }
@@ -579,11 +605,13 @@ namespace OfficeIMO.Word.Html {
                     }
                     OfficeXmlNode selectedRun = run.RunNode();
                     IReadOnlyList<OfficeXmlNode>? visibleRunSourceChildren = run.VisibleRunSourceChildNodes();
-                    bool multipleReferences = (visibleRunSourceChildren ?? (selectedRun.Exists ? selectedRun.Elements().ToList() : null))
+                    int references = (visibleRunSourceChildren ?? (selectedRun.Exists ? selectedRun.Elements().ToList() : null))
                         ?.Count(child => child.IsModelElement() &&
-                        (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) > 1;
+                        (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) ?? 0;
+                    // A picture or reference beside text in one run is written in its place, so neither hides the other.
+                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text);
                     if ((run.IsChart || HasExtendedChart(selectedRun) ||
-                        selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || multipleReferences) && selectedRun.Exists) {
+                        selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || mixedContent) && selectedRun.Exists) {
                         foreach (INode expandedNode in CreateExpandedEquationContainerNodes(selectedRun,
                             Array.Empty<WordEquationOccurrence>(), run, visibleRunSourceChildren)) {
                             AppendNode(expandedNode);
@@ -614,8 +642,7 @@ namespace OfficeIMO.Word.Html {
                         continue;
                     }
 
-                    // Ensure null-safe text handling
-                    INode node = htmlDoc.CreateTextNode(run.Text ?? string.Empty);
+                    INode node = CreateRunTextNode(run);
                     if (IsInlineCodeRun(run, para._document.Settings.FontFamily)
                         && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal)) {
                         var inlineCode = CreateOutputElement(htmlDoc, "code");
@@ -1136,6 +1163,40 @@ namespace OfficeIMO.Word.Html {
                 tableElement.AppendChild(caption);
             }
 
+            // gridBefore and gridAfter leave grid columns at the start or end of a row with no cell,
+            // and Word draws them blank. HTML places a row's cells from the first column, so without
+            // a cell for them the row's cells line up with the wrong columns of the rows around it.
+            void AppendSkippedGridColumns(IElement tr, int columns, OfficeXmlNode width) {
+                if (columns <= 0) {
+                    return;
+                }
+
+                var cellElement = CreateOutputElement(htmlDoc, "td");
+                if (columns > 1) {
+                    SetOutputAttribute(cellElement, "colspan", columns.ToString(CultureInfo.InvariantCulture), "TableCell:colspan");
+                }
+
+                var cellStyles = new List<string>();
+                if (GetWidthCss(ReadSkippedGridWidth(width)) is { } widthCss) {
+                    cellStyles.Add($"width:{widthCss}");
+                }
+                // Padding would hold the cell, and its columns, wider than the grid gives them.
+                cellStyles.Add("border:none");
+                cellStyles.Add("padding:0");
+                SetOutputAttribute(cellElement, "style", string.Join(";", cellStyles), "TableCell:style");
+                tr.AppendChild(cellElement);
+            }
+
+            // The width only sizes a blank cell, so one that can't be read leaves the cell unsized
+            // rather than failing the conversion.
+            static WordTableWidth? ReadSkippedGridWidth(OfficeXmlNode width) {
+                try {
+                    return WordConverterNodes.ReadTableWidth(width);
+                } catch (NotSupportedException) {
+                    return null;
+                }
+            }
+
             void AppendTable(IElement parent, WordTable table, WordParagraph? captionParagraph = null, int nestingDepth = 0) {
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableNestingDepth, nameof(options.MaxTableNestingDepth));
                 if (nestingDepth >= options.MaxTableNestingDepth) {
@@ -1180,7 +1241,7 @@ namespace OfficeIMO.Word.Html {
                 if (captionParagraph != null) {
                     AppendTableCaption(tableEl, captionParagraph);
                 }
-                if (options.IncludeTableColumnGroups) {
+                if (options.IncludeTableColumnGroups || ColumnsNeedTableGrid(table)) {
                     AppendColumnGroup(htmlDoc, tableEl, table);
                 }
 
@@ -1204,6 +1265,9 @@ namespace OfficeIMO.Word.Html {
                     var tr = CreateOutputElement(htmlDoc, "tr");
                     bool isHeaderRow = headerRowCount > 0 && r < headerRowCount;
                     bool isFooterRow = hasFooterRow && r == table.Rows.Count - 1;
+                    OfficeXmlNode rowNode = row.RowNode;
+                    OfficeXmlNode rowProperties = rowNode.WChild("trPr");
+                    AppendSkippedGridColumns(tr, WordTableXml.GridBefore(rowNode), rowProperties.WChild("wBefore"));
                     for (int c = 0; c < row.Cells.Count; c++) {
                         var cell = row.Cells[c];
                         if (cell.HorizontalMerge == WordCellMerge.Continue || cell.VerticalMerge == WordCellMerge.Continue) {
@@ -1363,6 +1427,7 @@ namespace OfficeIMO.Word.Html {
 
                         tr.AppendChild(cellElement);
                     }
+                    AppendSkippedGridColumns(tr, WordTableXml.GridAfter(rowNode), rowProperties.WChild("wAfter"));
                     if (headerRowCount == 0 && !hasFooterRow) {
                         tableEl.AppendChild(tr);
                     } else if (isHeaderRow) {

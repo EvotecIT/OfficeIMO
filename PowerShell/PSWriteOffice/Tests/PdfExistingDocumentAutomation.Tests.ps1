@@ -440,9 +440,7 @@ Describe 'Composed generated-PDF headers and footers' {
 
         $text = Read-OfficeDocument -As Text -Path $path
         $text | Should -Match 'Rich header\s*1'
-        $text | Should -Match 'Rich footer'
-        $text | Should -Match '1\s+1'
-        $text | Should -Match '/'
+        $text | Should -Match 'Rich footer\s*1\s*/\s*1'
     }
 }
 

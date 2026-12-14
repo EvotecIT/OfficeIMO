@@ -16,8 +16,10 @@ public static partial class WordPdfConverterExtensions {
 
     // Word 2013 and later drop the space before a paragraph that starts a page through
     // page-break-before. Earlier compatibility modes keep it, reduced by the space after
-    // the paragraph that ended the previous page.
-    private static void RenderNativePageBreakBefore(INativePdfFlow pdf, WordParagraph paragraph) {
+    // the paragraph that ended the previous page. Word ignores page-break-before inside
+    // footnotes and endnotes, so a note paragraph stays with the rest of its note.
+    private static void RenderNativePageBreakBefore(INativePdfFlow pdf, WordParagraph paragraph, NativeDocumentDefaults nativeDefaults) {
+        if (nativeDefaults.NoteContentSection != null) return;
         if (!UsesModernNativeWordLayout(paragraph._document) && pdf is NativeSpacingCollapseFlow collapseFlow) {
             collapseFlow.PageBreakPreservingSpacingBefore();
             return;

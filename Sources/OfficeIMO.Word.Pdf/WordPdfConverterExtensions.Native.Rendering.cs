@@ -130,7 +130,7 @@ namespace OfficeIMO.Word.Pdf {
                 options, headingDestinations, nativeDefaults, nativeFontMap, nextParagraph)) return;
 
             if (HasNativePageBreakBefore(paragraph)) {
-                RenderNativePageBreakBefore(pdf, paragraph);
+                RenderNativePageBreakBefore(pdf, paragraph, nativeDefaults);
             }
 
             List<WordParagraph> runs = nativeDefaults.RunningContentContext == null
