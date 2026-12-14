@@ -154,15 +154,58 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
         Assert.Contains(bold ? "| **L1**  <br>**L2**  <br>**L3** |" : "| L1  <br>L2  <br>L3 |", markdown, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void RunsKeepTheirTextBesidePicturesNotesAndPageBreaks() {
+        using WordDocument word = WordDocument.Create();
+        AddPicture(word.AddParagraph());
+        AddPicture(word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]);
+        word.AddParagraph("Noted").AddFootNote("Note text");
+        using WordDocument withPictures = LoadWithContent(word, "<w:drawing>.*?</w:drawing>",
+            "<w:t>before</w:t>$0<w:t>between</w:t>$0<w:t>after</w:t>");
+        using WordDocument saved = LoadWithContent(withPictures, "<w:footnoteReference[^>]*/>",
+            "<w:t>left</w:t>$0<w:t>right</w:t><w:br w:type=\"page\"/><w:t>next page</w:t>");
+
+        string markdown = saved.ToMarkdown(new WordMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Embedded })
+            .ToMarkdown().Replace("\r\n", "\n");
+
+        const string picture = @"!\[[^\]]*\]\(data:image/png;base64,[^)]+\)";
+        Assert.Matches("(?m)^before" + picture + "between" + picture + "after$", markdown);
+        Assert.Matches(@"(?m)^\| before" + picture + "between" + picture + @"after \|$", markdown);
+        Assert.Matches(@"Notedleft\[\^\d+\]right\n", markdown);
+        Assert.Contains("\nnext page\n", markdown, StringComparison.Ordinal);
+
+        static void AddPicture(WordParagraph paragraph) {
+            using var source = new MemoryStream(Png);
+            paragraph.AddImage(source, "chart.png", width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32));
+        }
+    }
+
+    /// <summary>A custom mark is how the reference looks, not text of the paragraph.</summary>
+    [Fact]
+    public void ACustomFootnoteMarkIsNotRepeatedAsText() {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("Noted").AddFootNote("Note text");
+        using WordDocument saved = LoadWithContent(word, "<w:footnoteReference w:id=\"(\\d+)\"[^>]*/>",
+            "<w:footnoteReference w:customMarkFollows=\"1\" w:id=\"$1\"/><w:t>MARK</w:t>");
+
+        string markdown = saved.ToMarkdown().ToMarkdown();
+
+        Assert.Matches(@"Noted\[\^\d+\]\s", markdown);
+        Assert.DoesNotContain("MARK", markdown, StringComparison.Ordinal);
+    }
+
     /// <summary>Loads the document with other content in its runs, which the writer would have split into several runs.</summary>
-    private static WordDocument LoadWithText(WordDocument document, string text, string runContent) {
+    private static WordDocument LoadWithText(WordDocument document, string text, string runContent) =>
+        LoadWithContent(document, "<w:t[^>]*>" + text + "</w:t>", runContent);
+
+    private static WordDocument LoadWithContent(WordDocument document, string pattern, string replacement) {
         var package = new MemoryStream();
         document.Save(package);
         using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
             var part = zip.GetEntry("word/document.xml")!;
             string xml;
             using (var reader = new StreamReader(part.Open())) xml = reader.ReadToEnd();
-            string changed = System.Text.RegularExpressions.Regex.Replace(xml, "<w:t[^>]*>" + text + "</w:t>", runContent);
+            string changed = System.Text.RegularExpressions.Regex.Replace(xml, pattern, replacement);
             Assert.NotEqual(xml, changed);
             part.Delete();
             using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());

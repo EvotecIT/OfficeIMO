@@ -6,5 +6,5 @@
     "OfficeIMO.Word.Markdown",
     "OfficeIMO.Markdown"
   ],
-  "description": "Word to Markdown keeps line breaks between the words of one run where they are. It wrote one break before the text and joined the lines. A line break in a heading is written as `<br/>`, so the rest of the title stays in the heading."
+  "description": "Word to Markdown keeps line breaks between the words of one run where they are. It wrote one break before the text and joined the lines. A line break in a heading is written as `<br/>`, so the rest of the title stays in the heading. A run that holds text and pictures or a footnote reference keeps all of them in their order. It lost the text, and every picture after the first."
 }

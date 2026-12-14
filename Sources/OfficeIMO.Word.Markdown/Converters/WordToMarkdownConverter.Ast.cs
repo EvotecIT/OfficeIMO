@@ -818,41 +818,39 @@ namespace OfficeIMO.Word.Markdown {
             ref bool checkboxPending,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
-            string? text = run.Text;
-            if (string.IsNullOrEmpty(text) || text.IndexOf('\u2028') < 0) {
+            if (run.Text is not { } runText || runText.IndexOf('\u2028') < 0) {
                 return false;
             }
 
-            int start = 0;
-            for (int i = 0; i < text.Length; i++) {
-                if (text[i] != '\u2028') {
+            foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+                if (text == null) {
+                    AppendImageOrFootnote(segment, image, footnoteId, options);
                     continue;
                 }
 
-                if (i > start) {
-                    AppendTextRun(segment, run, text.Substring(start, i - start), options, preferredCodeFont, implicitCodeFont);
+                string[] pages = text.Split('\u2028');
+                for (int page = 0; page < pages.Length; page++) {
+                    if (page > 0) {
+                        AppendParagraphBlocksFromSegment(
+                            blocks,
+                            paragraph,
+                            segment,
+                            checkboxPending,
+                            allowQuoteHeuristic,
+                            trimBoundaryWhitespace);
+                        checkboxPending = false;
+                        segment = CreateInlineSequence();
+
+                        var pageBreakBlock = CreatePageBreakBlock(options);
+                        if (pageBreakBlock != null) {
+                            blocks.Add(pageBreakBlock);
+                        }
+                    }
+
+                    if (pages[page].Length > 0) {
+                        AppendTextRun(segment, run, pages[page], options, preferredCodeFont, implicitCodeFont);
+                    }
                 }
-
-                AppendParagraphBlocksFromSegment(
-                    blocks,
-                    paragraph,
-                    segment,
-                    checkboxPending,
-                    allowQuoteHeuristic,
-                    trimBoundaryWhitespace);
-                checkboxPending = false;
-                segment = CreateInlineSequence();
-
-                var pageBreakBlock = CreatePageBreakBlock(options);
-                if (pageBreakBlock != null) {
-                    blocks.Add(pageBreakBlock);
-                }
-
-                start = i + 1;
-            }
-
-            if (start < text.Length) {
-                AppendTextRun(segment, run, text.Substring(start), options, preferredCodeFont, implicitCodeFont);
             }
 
             return true;
@@ -1071,26 +1069,26 @@ namespace OfficeIMO.Word.Markdown {
                 sequence.HardBreak();
             }
 
-            if (run.IsFootNote && run.FootNote != null && run.FootNote.ReferenceId.HasValue) {
-                sequence.FootnoteRef(run.FootNote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            // The caller that names the text also writes the run's pictures and notes itself.
+            if (textOverride != null) {
+                AppendRunText(textOverride);
                 return;
             }
 
-            if (run.IsImage && run.Image != null) {
-                sequence.AddRaw(CreateImageInline(run.Image, options));
-                return;
+            foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+                if (text != null) AppendRunText(text);
+                else AppendImageOrFootnote(sequence, image, footnoteId, options);
             }
 
-            string? text = textOverride ?? run.Text;
-            if (run.PageBreak != null && !string.IsNullOrEmpty(text)) {
-                text = text!.Replace("\u2028", string.Empty);
+            void AppendRunText(string text) {
+                if (run.PageBreak != null) text = text.Replace("\u2028", string.Empty);
+                if (text.Length > 0) AppendTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
             }
+        }
 
-            if (string.IsNullOrEmpty(text)) {
-                return;
-            }
-
-            AppendTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
+        private void AppendImageOrFootnote(InlineSequence sequence, WordImage? image, long? footnoteId, WordMarkdownExportOptions options) {
+            if (image != null) sequence.AddRaw(CreateImageInline(image, options));
+            else if (footnoteId is long id) sequence.FootnoteRef(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         private void AppendEquationArtifact(

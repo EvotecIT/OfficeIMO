@@ -96,36 +96,20 @@ namespace OfficeIMO.Word.Markdown {
                     // translate this back into a hard break when converting to Word/HTML.
                     if (sb.Length > 0) sb.Append("<br/>");
                 }
-                if (run.IsFootNote && run.FootNote != null && run.FootNote.ReferenceId.HasValue) {
-                    long id = run.FootNote.ReferenceId.Value;
-                    sb.Append($"[^{id}]");
-                    continue;
-                }
-
-                if (run.IsImage && run.Image != null) {
-                    sb.Append(RenderImage(run.Image, options));
-                    continue;
-                }
-
                 if (run.IsCheckBox) {
                     continue;
                 }
 
-                string? text = run.Text;
-                if (string.IsNullOrEmpty(text)) {
-                    continue;
-                }
-
-                if (textBreaks) {
-                    string[] lines = text.Split('\n');
+                foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+                    if (image != null) sb.Append(RenderImage(image, options));
+                    if (footnoteId != null) sb.Append($"[^{footnoteId}]");
+                    if (text == null) continue;
+                    string[] lines = textBreaks ? text.Split('\n') : new[] { text };
                     for (int line = 0; line < lines.Length; line++) {
                         if (line > 0) sb.Append("<br/>");
                         if (lines[line].Length > 0) sb.Append(FormatRunText(run, lines[line], options, preferredCodeFont, implicitCodeFont));
                     }
-                    continue;
                 }
-
-                sb.Append(FormatRunText(run, text, options, preferredCodeFont, implicitCodeFont));
             }
 
             return sb.ToString();
