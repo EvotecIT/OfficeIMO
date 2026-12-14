@@ -92,7 +92,7 @@ internal sealed partial class OfficeImoAgentService {
                     Directory.Delete(staging, recursive: true);
             }
         } catch (Exception error) when (error is InvalidDataException or IOException or InvalidOperationException or ArgumentException) {
-            throw new AgentUsageException(error.Message);
+            throw new AgentUsageException(error.Message, error);
         }
     }
 }

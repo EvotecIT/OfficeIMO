@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Access",
+    "OfficeIMO.Tool"
+  ],
+  "description": "On macOS and Linux, locking an Access file retries when a signal interrupts the call, and a lock failure now says whether the file is in use or which OS error occurred. OfficeIMO.Tool keeps that error as the cause of its Access usage errors."
+}
