@@ -66,5 +66,21 @@ namespace OfficeIMO.Tests {
             Assert.Equal(style, roundTripCell.Borders.TopStyle);
             Assert.Equal(OfficeLength.Points(linePoints), roundTripCell.Borders.TopSize);
         }
-    }
+
+        [Fact]
+        public void Test_HtmlToWord_BevelWidthsBetweenFlankRangesNeverNarrowTheLine() {
+            double[] cssWidths = { 4.25, 4.375, 4.5, 5, 5.125, 5.25, 5.5, 5.875, 6, 6.5 };
+            foreach (string css in new[] { "groove", "ridge" }) {
+                double previous = 0;
+                foreach (double width in cssWidths) {
+                    string value = width.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    using var document = HtmlConversionDocument.Parse($"<p style=\"border-left:{value}pt {css} #000000\">Bevel</p>").ToWord(new HtmlWordExportOptions());
+                    double line = Math.Round(document.Paragraphs.Single(_ => _.Text == "Bevel").Borders.LeftSize!.Value.ToPoints() * 8) / 8;
+                    Assert.True(line >= previous, $"{width}pt {css} gave a {line}pt line, narrower than {previous}pt.");
+                    Assert.True(line == 2.875 || line == 3 || width < 4.5 || width >= 6, $"{width}pt {css} gave {line}pt.");
+                    previous = line;
+                }
+            }
+        }
+}
 }

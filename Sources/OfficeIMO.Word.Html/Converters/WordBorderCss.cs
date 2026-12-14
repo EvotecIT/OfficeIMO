@@ -147,7 +147,14 @@ namespace OfficeIMO.Word.Html {
                 case WordBorderStyle.ThreeDEmboss:
                     linePoints = cssPoints - 2 * HairPoints;
                     if (linePoints >= BevelFlankThreshold) {
-                        linePoints = cssPoints - 2 * TwoPoints;
+                        // Whole widths from 4.5pt to 6pt have no bevel of their own: the thin flanks stop at a
+                        // 2.875pt core (4.375pt) and the two-point flanks start at a 3pt core (6pt). Take the nearer
+                        // one so a wider CSS border never gives a narrower Word line.
+                        double thickCore = cssPoints - 2 * TwoPoints;
+                        double thinTop = BevelFlankThreshold - 0.125 + 2 * HairPoints;
+                        double thickBottom = BevelFlankThreshold + 2 * TwoPoints;
+                        linePoints = thickCore >= BevelFlankThreshold ? thickCore
+                            : cssPoints - thinTop < thickBottom - cssPoints ? BevelFlankThreshold - 0.125 : BevelFlankThreshold;
                     }
                     break;
                 default:
