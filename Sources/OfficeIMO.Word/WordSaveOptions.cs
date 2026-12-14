@@ -4,11 +4,12 @@ namespace OfficeIMO.Word {
     /// </summary>
     /// <remarks>
     /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
-    /// when the file type can't carry all of the document, such as macros in a DOCX file, exact colors in a DOC file or
-    /// legacy-only content of an imported DOC file. <see cref="OfficeLossPolicy.Report"/> writes it anyway and lists the loss in the
-    /// returned <see cref="OfficeConversionReport"/>. The DOC writer can't leave content out yet: content outside what it can
-    /// write, such as table gap shading, refuses a DOC save with <see cref="OfficeConversionException"/> even under
-    /// <see cref="OfficeLossPolicy.Report"/>, and nothing is written.
+    /// when the file type can't carry all of the document, such as macros in a DOCX file, exact colors, floating pictures,
+    /// charts or formatting a DOC file has no place for, or legacy-only content of an imported DOC file. The refusal's report
+    /// lists every such item. <see cref="OfficeLossPolicy.Report"/> writes the file anyway, approximating or leaving out
+    /// that content, and lists each loss once in the returned <see cref="OfficeConversionReport"/>. A DOC save still throws
+    /// <see cref="NotSupportedException"/> when no DOC file can hold the document at all, such as a Word 6/95 source or more
+    /// bookmarks than the format can number.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written document. Word saves report no progress and format no culture-dependent values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.

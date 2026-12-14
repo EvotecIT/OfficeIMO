@@ -1,0 +1,6 @@
+{
+  "pr": 4512,
+  "kind": "changed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Binary .doc saves follow the loss policy for content the format can't hold, such as floating pictures, charts, embedded objects, tracked moves and formatting outside the Word 97-2003 subset. The default policy refuses with OfficeConversionException before writing, and the report lists every such item; with LossPolicy set to Report the file is written without it, a field the format can't hold keeps its result text, formatting the format can't hold is dropped while the text stays, and each loss is listed once. These saves used to throw NotSupportedException at the first item."
+}
