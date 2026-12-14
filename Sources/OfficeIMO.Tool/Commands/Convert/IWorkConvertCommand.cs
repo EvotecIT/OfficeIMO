@@ -99,6 +99,7 @@ internal static class IWorkConvertCommand {
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(OfficeWorkflowResult))]
+[JsonSerializable(typeof(IReadOnlyList<WorkflowFinding>))]
 internal sealed partial class IWorkConvertJsonContext : JsonSerializerContext;
 
 internal static class IWorkConvertReportJson {
@@ -107,27 +108,31 @@ internal static class IWorkConvertReportJson {
 
     private static JsonTypeInfo<OfficeWorkflowResult> Create() {
         var options = new JsonSerializerOptions(IWorkConvertJsonContext.Default.Options) {
-            TypeInfoResolver = IWorkConvertJsonContext.Default.WithAddedModifier(WorkflowDiagnosticListJsonConverter.Apply)
+            TypeInfoResolver = IWorkConvertJsonContext.Default.WithAddedModifier(WorkflowFinding.Apply)
         };
         return (JsonTypeInfo<OfficeWorkflowResult>)options.GetTypeInfo(typeof(OfficeWorkflowResult));
     }
 }
 
-internal sealed class WorkflowDiagnosticListJsonConverter : JsonConverter<IReadOnlyList<OfficeDiagnostic>> {
-    private static readonly WorkflowDiagnosticJsonConverter Item = new();
+/// <summary>A workflow result's own finding in its published shape: the stage has its own field, and an engine's source, location and loss are among the details.</summary>
+internal sealed class WorkflowFinding {
+    public string Code { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+    public OfficeDiagnosticSeverity Severity { get; init; }
+    public string? Stage { get; init; }
+    public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>Uses the published shape for a workflow result's own findings only.</summary>
+    /// <summary>Writes a workflow result's own findings, and describes them in its schema, as <see cref="WorkflowFinding"/>.</summary>
     internal static void Apply(JsonTypeInfo type) {
         if (type.Type != typeof(OfficeWorkflowResult)) return;
-        type.Properties.Single(property => property.Name == "diagnostics").CustomConverter = new WorkflowDiagnosticListJsonConverter();
+        int index = type.Properties.Select((property, position) => (property.Name, position)).Single(item => item.Name == "diagnostics").position;
+        JsonPropertyInfo findings = type.CreateJsonPropertyInfo(typeof(IReadOnlyList<WorkflowFinding>), "diagnostics");
+        findings.Get = result => ((OfficeWorkflowResult)result).Diagnostics.Select(From).ToArray();
+        type.Properties[index] = findings;
     }
 
-    public override IReadOnlyList<OfficeDiagnostic> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        throw new NotSupportedException("Workflow findings are only written.");
-
-    public override void Write(Utf8JsonWriter writer, IReadOnlyList<OfficeDiagnostic> value, JsonSerializerOptions options) {
-        writer.WriteStartArray();
-        foreach (OfficeDiagnostic diagnostic in value) Item.Write(writer, diagnostic, options);
-        writer.WriteEndArray();
-    }
+    private static WorkflowFinding From(OfficeDiagnostic diagnostic) => new() {
+        Code = diagnostic.Code, Message = diagnostic.Message, Severity = diagnostic.Severity,
+        Stage = WorkflowDiagnosticJsonConverter.StageOf(diagnostic), Details = WorkflowDiagnosticJsonConverter.DetailsOf(diagnostic)
+    };
 }

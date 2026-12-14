@@ -8,7 +8,7 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal static class AgentJson {
-    private static readonly IJsonTypeInfoResolver Resolver = AgentJsonContext.Default.WithAddedModifier(WorkflowDiagnosticListJsonConverter.Apply);
+    private static readonly IJsonTypeInfoResolver Resolver = AgentJsonContext.Default.WithAddedModifier(WorkflowFinding.Apply);
     private static readonly JsonSerializerOptions Options = new(AgentJsonContext.Default.Options) { TypeInfoResolver = Resolver };
 
     internal static string Serialize<T>(T value) {
@@ -50,6 +50,7 @@ internal static class AgentJson {
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter = true,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(AgentAccessEdit))]
 [JsonSerializable(typeof(AgentAccessExport))]
@@ -60,7 +61,9 @@ internal static class AgentJson {
 [JsonSerializable(typeof(AgentFetchResult))]
 [JsonSerializable(typeof(AgentCapabilitiesResult))]
 [JsonSerializable(typeof(AgentOperationCapabilitySummary))]
+[JsonSerializable(typeof(System.Text.Json.Nodes.JsonNode))]
 [JsonSerializable(typeof(AgentConvertResult))]
+[JsonSerializable(typeof(IReadOnlyList<WorkflowFinding>))]
 [JsonSerializable(typeof(AgentAccessibilityResult))]
 [JsonSerializable(typeof(OfficeReportInspection))]
 [JsonSerializable(typeof(OfficeReportExportResult))]

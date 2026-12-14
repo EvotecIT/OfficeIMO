@@ -178,3 +178,11 @@ await OfficeConverter.ConvertBatchAsync(
     OfficeBatchOptions.ForFiles(new[] { "Sales.docx", "Sales.xlsx" }, "Pdf", OfficeDocumentFormat.Pdf)
         with { FileConflict = OfficeFileConflictPolicy.Rename });
 ```
+
+## Names in agent and MCP JSON
+
+The MCP tools and `officeimo agent` write enum values as names, as the published output schemas say. Compare with the name instead of the number.
+
+## `officeimo_convert` and `officeimo agent convert` formats
+
+Leave the format out and the output extension selects it; it used to default to Markdown whatever the extension was. A format that does not fit the extension is refused. `json` from a YAML, TOML, XML, CSV, TSV, JSONL or XLSX source now writes the data, as `officeimo convert` does. Ask for `reader-json` to get the Reader document.

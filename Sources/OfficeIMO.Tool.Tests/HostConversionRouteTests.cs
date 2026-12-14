@@ -45,7 +45,7 @@ public sealed class HostConversionRouteTests {
             JsonElement finding = AgentJson.SerializeToElement(result).GetProperty("workflow").GetProperty("diagnostics")[0];
             Assert.Equal("convert", finding.GetProperty("stage").GetString());
             Assert.False(finding.GetProperty("details").TryGetProperty("stage", out _));
-            Assert.Equal(JsonValueKind.Number, finding.GetProperty("severity").ValueKind);
+            Assert.Contains(finding.GetProperty("severity").GetString(), Enum.GetNames<OfficeDiagnosticSeverity>());
             foreach (string output in new[] { cli, agent }) {
                 using var restored = ProjectDocument.Load(output);
                 Assert.Equal(expected, restored.Inspect().DefaultSaveFormat);

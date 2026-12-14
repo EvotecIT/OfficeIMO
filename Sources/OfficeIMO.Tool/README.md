@@ -627,7 +627,7 @@ Removal preserves the input format, keeps malformed carriers by default, and rou
 Tabular conversion writes through an atomic sibling staging file and refuses to replace an
 existing destination unless `--force` is supplied. Workbook output is limited to `.xlsx`,
 `.xlsb`, and `.xls`; CSV and TSV are supported as delimited output. Select a workbook sheet
-with `--sheet <name>` or `--sheet-index <zero-based-index>`. Recognized `.tsv` inputs always
+with `--sheet <name>` or `--sheet-index <number>`, where 1 is the first sheet. Recognized `.tsv` inputs always
 use a tab unless `--delimiter` explicitly overrides it. `--delimiter` controls input parsing;
 `--output-delimiter` independently controls CSV or TSV serialization, whose default comes
 from the output extension. Sheet-list and schema output escape backslashes and control
@@ -725,7 +725,7 @@ Use `OFFICEIMO_MCP_ALLOWED_ROOTS` to set a platform path-separator-delimited lis
 
 `officeimo_convert` accepts authorized `.pages`, `.numbers` and `.key` directory packages as well as ZIP files for the matching Office format or PDF. The shared iWork workflow bounds capture and rejects linked package members, root replacement, changed membership/content, and destinations inside or aliasing the source package. The returned `sourceSha256` describes the workflow's private transport ZIP, while `workflow.conversionEvidence.facts.packageContentSha256` describes normalized package content. Completed conversion evidence and its directory source ID survive a later publication failure; a failure before capture has no source ID.
 
-For PDF-to-EPUB conversion with `officeimo_convert`, set `format` to `epub`.
+For PDF-to-EPUB conversion with `officeimo_convert`, give the output path the `.epub` extension.
 `epubLayout` accepts `Auto`, `Reflowable`, or `FixedLayout`. Auto combines
 reflowable text and fixed-layout images when the source contains both.
 With Tesseract configured at server startup, `ocr`, `ocrLanguage`, and `ocrPages`
@@ -763,7 +763,7 @@ The server exposes:
 - `officeimo_search`
 - `officeimo_search_email`
 - `officeimo_fetch`
-- `officeimo_convert` — Markdown or Reader JSON, iWork packages, and every catalog route the CLI runs, selected by the source extension and `format`
+- `officeimo_convert` — Markdown or Reader JSON, iWork packages, data files, and every catalog route the CLI runs, selected by the source and output extensions. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document.
 - `officeimo_capabilities`
 - `officeimo_pdf` — extract, decrypt, raster flatten, optimize, or sanitize into a separate PDF
 - `officeimo_pdf_convert_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget

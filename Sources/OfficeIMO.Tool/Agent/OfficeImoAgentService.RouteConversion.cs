@@ -6,6 +6,63 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
+    // The output extension and the format always agree. JSON means the data of a data file and the Reader result of
+    // any other document, the same as the convert command; "reader-json" asks for the Reader result of a data file.
+    private static string ResolveConversionFormat(string path, string? outputPath, string? format) {
+        string extension = Path.GetExtension(outputPath ?? string.Empty).ToLowerInvariant();
+        string requested = string.IsNullOrWhiteSpace(format) ? extension.TrimStart('.') : format.Trim().TrimStart('.').ToLowerInvariant();
+        if (requested.Length == 0) {
+            throw new AgentUsageException(string.IsNullOrWhiteSpace(outputPath) ? "An output path is required."
+                : "The output path has no extension. Add one, such as .pdf or .md, or pass a format.");
+        }
+        if (requested == "md") requested = "markdown";
+        if (!string.IsNullOrWhiteSpace(outputPath)) {
+            bool matches = requested switch {
+                "markdown" => extension is ".md" or ".markdown",
+                "reader-json" => extension == ".json",
+                _ => extension == "." + requested
+            };
+            if (!matches) {
+                throw new AgentUsageException("The output path extension '" + extension + "' does not match the format '" + requested
+                    + "'. Change one of them, or leave the format out to use the extension.");
+            }
+        }
+        if (requested != "json") return requested;
+        string source = OfficeConversionCapabilityCatalog.GetSourceExtension(path).ToLowerInvariant();
+        return source.Length > 0 && ConvertRoutes.FindData(source, ".json") != null ? requested : "reader-json";
+    }
+
+    // Structured-data routes run in OfficeConverter, as they do for the convert command.
+    private async Task<AgentConvertResult> ConvertDataAsync(string input, string destination, string format, string routeId,
+        bool overwrite, long maximumInputBytes, long maximumOutputBytes, CancellationToken token) {
+        if (!overwrite && File.Exists(destination))
+            throw new AgentUsageException("Output file already exists. Choose a new path or explicitly enable overwrite.");
+        OfficeConversionReport report;
+        try {
+            report = await OfficeConverter.ConvertAsync(input, destination, new OfficeConversionOptions {
+                RouteId = routeId, MaxInputBytes = maximumInputBytes, MaxOutputBytes = maximumOutputBytes,
+                LossPolicy = OfficeLossPolicy.Report,
+                FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
+                PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
+            }, token).ConfigureAwait(false);
+        } catch (Exception error) when (error is OfficeConversionException or InvalidDataException or IOException) {
+            throw new AgentUsageException("The data could not be converted: " + AgentJson.Limit(error.Message, 480), error);
+        }
+        string sha256;
+        long length;
+        using (FileStream written = File.OpenRead(destination)) {
+            length = written.Length;
+            sha256 = System.Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(written, token).ConfigureAwait(false)).ToLowerInvariant();
+        }
+        return new AgentConvertResult {
+            SourcePath = input, OutputPath = destination, Format = format, LengthBytes = length, Sha256 = sha256,
+            DiagnosticCount = report.Diagnostics.Count,
+            Diagnostics = report.Diagnostics.Count == 0 ? null : report.Diagnostics.Take(8).Select(diagnostic => new AgentDiagnosticSummary {
+                Code = AgentJson.Limit(diagnostic.Code, 96), Severity = diagnostic.Severity.ToString(), Message = AgentJson.Limit(diagnostic.Message, 256)
+            }).ToArray()
+        };
+    }
+
     // Runs one catalog route through the shared Workflows runner, the same registration the CLI and Workflows hosts use.
     private async Task<AgentConvertResult> ConvertRouteAsync(string path, string outputPath, string format, bool overwrite,
         long maximumInputBytes, long maximumOutputBytes, OfficeConversionProfile outputProfile, CancellationToken token,
@@ -20,7 +77,12 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("The output path extension must match the requested conversion format.");
         var runner = new OfficeWorkflowRunner();
         string extension = OfficeConversionCapabilityCatalog.GetSourceExtension(input).ToLowerInvariant();
-        OfficeWorkflowRoute route = (extension.Length == 0 ? null : OfficeWorkflowCatalog.Find(extension, target, runner.ConversionRoutes))
+        OfficeWorkflowRoute? found = extension.Length == 0 ? null : OfficeWorkflowCatalog.Find(extension, target, runner.ConversionRoutes);
+        if (found == null && extension.Length > 0 && ConvertRoutes.FindData(extension, target) is { } data) {
+            RequireDefaultOutputProfile(outputProfile);
+            return await ConvertDataAsync(input, destination, format, data.Id, overwrite, maximumInputBytes, maximumOutputBytes, token).ConfigureAwait(false);
+        }
+        OfficeWorkflowRoute route = found
             ?? throw new AgentUsageException("No conversion route converts '" + extension + "' to '" + target
                 + "'. Use officeimo_capabilities with operation 'convert' to list the supported routes.");
         PdfEpubOptions? epub = epubLayout is { } layout ? new PdfEpubOptions { Layout = layout } : null;

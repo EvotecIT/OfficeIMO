@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "`officeimo_convert` and `officeimo agent convert` take the format from the output extension, refuse a format that does not fit it, and convert between JSON, YAML, TOML, XML, CSV, TSV and XLSX data. `json` from a data file is the data; `reader-json` is the Reader document.",
+  "breaking": [
+    "conversion/agent-convert-format"
+  ]
+}

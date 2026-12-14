@@ -397,6 +397,31 @@
         "before": "await OfficeConverter.ConvertBatchAsync(\n    OfficeBatchOptions.ForFiles(new[] { \"Sales.docx\", \"Sales.xlsx\" }, \"Pdf\", OfficeDocumentFormat.Pdf));",
         "after": "await OfficeConverter.ConvertBatchAsync(\n    OfficeBatchOptions.ForFiles(new[] { \"Sales.docx\", \"Sales.xlsx\" }, \"Pdf\", OfficeDocumentFormat.Pdf)\n        with { FileConflict = OfficeFileConflictPolicy.Rename });"
       }
+    },
+    {
+      "id": "agent-json-enum-names",
+      "title": "Names in agent and MCP JSON",
+      "action": "behavior",
+      "old": [
+        "\"severity\": 1"
+      ],
+      "new": [
+        "\"severity\": \"Warning\""
+      ],
+      "replacement": "The MCP tools and `officeimo agent` write enum values as names, as the published output schemas say. Compare with the name instead of the number."
+    },
+    {
+      "id": "agent-convert-format",
+      "title": "`officeimo_convert` and `officeimo agent convert` formats",
+      "action": "behavior",
+      "old": [
+        "officeimo_convert { \"outputPath\": \"data.json\", \"format\": \"json\" }"
+      ],
+      "new": [
+        "officeimo_convert { \"outputPath\": \"report.pdf\" }",
+        "officeimo_convert { \"outputPath\": \"data.json\", \"format\": \"reader-json\" }"
+      ],
+      "replacement": "Leave the format out and the output extension selects it; it used to default to Markdown whatever the extension was. A format that does not fit the extension is refused. `json` from a YAML, TOML, XML, CSV, TSV, JSONL or XLSX source now writes the data, as `officeimo convert` does. Ask for `reader-json` to get the Reader document."
     }
   ]
 }
