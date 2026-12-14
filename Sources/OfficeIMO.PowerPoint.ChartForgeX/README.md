@@ -15,10 +15,11 @@ dotnet add package OfficeIMO.PowerPoint.ChartForgeX
 Fit a visual to a layout box: it keeps its proportions and is centered in the box. Or place it at a position at its own size.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.ChartForgeX;
 
-slide.AddVisualArtifact(artifact, presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Points(36)));
+slide.AddVisualArtifact(artifact, presentation.SlideSize.GetContentBox(OfficeLength.Points(36)));
 slide.AddVisualArtifact(artifact, OfficeLength.Points(36), OfficeLength.Points(72));
 ```
 

@@ -77987,7 +77987,7 @@ Objects nested deeper than Depth (default 2) are written as their string form wi
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult</maml:name>
+          <maml:name>OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -95572,7 +95572,7 @@ are omitted with a warning.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult</maml:name>
+          <maml:name>OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>

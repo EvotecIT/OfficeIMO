@@ -2667,7 +2667,7 @@
       "status": "existing",
       "synopsis": "Converts an ImagePlayground/ChartForgeX visual artifact into a live, editable Visio document and fidelity report.",
       "outputType": [
-        "OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult"
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult"
       ],
       "parameterSets": [
         {
@@ -2741,7 +2741,7 @@
       "synopsis": "Writes an ImagePlayground/ChartForgeX visual artifact as a native editable .vsdx.",
       "outputType": [
         "System.IO.FileInfo",
-        "OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult"
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult"
       ],
       "shouldProcess": true,
       "parameterSets": [

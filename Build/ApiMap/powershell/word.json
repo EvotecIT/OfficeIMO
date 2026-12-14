@@ -6151,7 +6151,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets hyperlinks, filtered by text, URL or bookmark anchor.",
-      "outputType": "WordHyperLink",
+      "outputType": "WordHyperlink",
       "parameterSets": [
         {
           "name": "Path",
