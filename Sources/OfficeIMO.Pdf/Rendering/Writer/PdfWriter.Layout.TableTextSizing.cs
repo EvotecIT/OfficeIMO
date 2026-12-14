@@ -280,9 +280,12 @@ internal static partial class PdfWriter {
             }
             double effectiveFontSize = fontSize;
             if (run.ExplicitFontSize is double explicitFontSize) {
+                // A shrunk explicit size reaches layout as an OfficeLength, in whole EMUs. Rounding can
+                // carry a size just under a superscript's half-point step onto the step, so measure the
+                // size as stored.
                 effectiveFontSize = asAuthored
                     ? explicitFontSize
-                    : ScaleTableFontSizeForShrink(explicitFontSize, runFontSizeScale, minimumShrinkFontSize).GetValueOrDefault();
+                    : OfficeLength.Points(ScaleTableFontSizeForShrink(explicitFontSize, runFontSizeScale, minimumShrinkFontSize).GetValueOrDefault()).ToPoints();
             }
             double paintedFontSize = EffectiveRichFontSize(effectiveFontSize, run.Baseline);
             double trackingWidth = run.Command is { } command

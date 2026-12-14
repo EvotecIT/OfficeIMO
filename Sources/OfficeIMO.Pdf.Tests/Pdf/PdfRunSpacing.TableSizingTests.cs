@@ -68,15 +68,33 @@ public sealed class PdfRunSpacingTableSizingTests {
     }
 
     // Superscript is set in whole half points, so it is not a fixed fraction of its run's size: at 12pt
-    // these ten Courier glyphs are set at 8pt and take 48pt, more than either cell, and must shrink. In
+    // these ten Courier glyphs are set at 8pt and take 48pt, more than each cell, and must shrink. In
     // the 46pt cell the 7.5pt step fits at any size just under 12pt, and an explicit size must still
-    // shrink by enough to be scaled rather than kept.
+    // shrink by enough to be scaled rather than kept. In the 44pt cell the size that fits lies just
+    // under 11.25pt, where the 7.5pt step starts, and an explicit size stored in whole EMUs must not
+    // round onto that step.
     [Theory]
+    [InlineData(false, 44D)]
     [InlineData(false, 45D)]
     [InlineData(false, 46D)]
+    [InlineData(true, 44D)]
     [InlineData(true, 45D)]
     [InlineData(true, 46D)]
-    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize(bool explicitSize, double cellWidth) {
+    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize(bool explicitSize, double cellWidth) =>
+        AssertSuperscriptFitsShrunkCell(explicitSize, cellWidth);
+
+    // The largest size that fits always lies just under one of superscript's half-point steps, so any
+    // difference between the measured and the laid out size shows at some width.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableShrinkingFitsSuperscriptAtEveryCellWidth(bool explicitSize) {
+        for (int halfPoints = 60; halfPoints <= 120; halfPoints++) {
+            AssertSuperscriptFitsShrunkCell(explicitSize, halfPoints / 2D);
+        }
+    }
+
+    private static void AssertSuperscriptFitsShrunkCell(bool explicitSize, double cellWidth) {
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
         global::OfficeIMO.OfficeLength? runSize = explicitSize ? global::OfficeIMO.OfficeLength.Points(12D) : null;
         byte[] bytes = PdfDocument.Create(options).Table(new[] {
