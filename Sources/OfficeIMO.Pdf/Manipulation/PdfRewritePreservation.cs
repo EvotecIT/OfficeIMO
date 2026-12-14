@@ -227,7 +227,7 @@ internal static partial class PdfRewritePreservation {
             CompareString(issues, prefix + ".MimeType", before.MimeType, after.MimeType);
             CompareString(issues, prefix + ".Relationship", before.Relationship.ToString(), after.Relationship.ToString());
             CompareString(issues, prefix + ".Filter", before.Filter, after.Filter);
-            CompareCounts(issues, prefix + ".SizeBytes", before.SizeBytes, after.SizeBytes, true);
+            CompareCounts(issues, prefix + ".SizeBytes", before.EncodedSizeBytes, after.EncodedSizeBytes, true);
             CompareNullableInt(issues, prefix + ".DeclaredSizeBytes", before.DeclaredSizeBytes, after.DeclaredSizeBytes);
             CompareString(issues, prefix + ".Source", before.Source, after.Source);
         }

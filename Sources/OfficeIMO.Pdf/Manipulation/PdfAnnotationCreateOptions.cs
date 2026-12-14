@@ -38,7 +38,7 @@ public sealed class PdfAnnotationCreateOptions : IPdfOperationCancellation {
     /// <summary>Optional border width.</summary>
     public double? BorderWidth { get; set; }
     /// <summary>Optional standard border style.</summary>
-    public PdfAnnotationBorderStyle? BorderStyle { get; set; }
+    public PdfBorderStyle? BorderStyle { get; set; }
     /// <summary>Optional border dash pattern.</summary>
     public IReadOnlyList<double>? BorderDashPattern { get; set; }
     /// <summary>Optional text-markup quadrilaterals.</summary>

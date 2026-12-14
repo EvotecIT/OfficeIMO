@@ -387,7 +387,7 @@ public class PdfFormCreationTests {
             BackgroundColor = global::OfficeIMO.OfficeColor.White,
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            BorderStyle = PdfFormFieldBorderStyle.Underline,
+            BorderStyle = PdfBorderStyle.Underline,
             TextColor = global::OfficeIMO.OfficeColor.Black
         };
 
@@ -408,7 +408,7 @@ public class PdfFormCreationTests {
             BackgroundColor = global::OfficeIMO.OfficeColor.White,
             BorderColor = global::OfficeIMO.OfficeColor.Black,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            BorderStyle = PdfFormFieldBorderStyle.Beveled,
+            BorderStyle = PdfBorderStyle.Beveled,
             TextColor = global::OfficeIMO.OfficeColor.Black
         };
 
@@ -1021,9 +1021,9 @@ public class PdfFormCreationTests {
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { BorderDashPattern = Array.Empty<double>().Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { BorderDashPattern = new[] { 0D, 0D }.Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderDashPattern = new[] { -1D }.Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
-        Assert.Equal(PdfFormFieldBorderStyle.Beveled, new PdfFormFieldStyle { BorderStyle = PdfFormFieldBorderStyle.Beveled }.BorderStyle);
-        Assert.Equal(PdfFormFieldBorderStyle.Inset, new PdfFormFieldStyle { BorderStyle = PdfFormFieldBorderStyle.Inset }.BorderStyle);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderStyle = (PdfFormFieldBorderStyle)999 });
+        Assert.Equal(PdfBorderStyle.Beveled, new PdfFormFieldStyle { BorderStyle = PdfBorderStyle.Beveled }.BorderStyle);
+        Assert.Equal(PdfBorderStyle.Inset, new PdfFormFieldStyle { BorderStyle = PdfBorderStyle.Inset }.BorderStyle);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderStyle = (PdfBorderStyle)999 });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { AlternateName = " " });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { MappingName = " " });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { TextAlignment = PdfFormFieldTextAlignment.Unknown });

@@ -16,7 +16,7 @@ public partial class PdfFormFillerTests {
             InteriorColor = new[] { 0.9D, 0.95D, 1D },
             Opacity = 0.75D,
             BorderWidth = 2D,
-            BorderStyle = PdfAnnotationBorderStyle.Dashed,
+            BorderStyle = PdfBorderStyle.Dashed,
             BorderDashPattern = new[] { 4D, 2D }
         }).Bytes;
 

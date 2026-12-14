@@ -86,7 +86,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             " >>\n";
     }
 
-    internal static string BuildFreeTextAppearanceContent(double width, double height, string contents, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfFormFieldBorderStyle borderStyle = PdfFormFieldBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D) {
+    internal static string BuildFreeTextAppearanceContent(double width, double height, string contents, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfBorderStyle borderStyle = PdfBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D) {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.NotNull(contents, nameof(contents));
@@ -126,7 +126,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         }
 
         if (borderColor.HasValue && borderWidth > 0D) {
-            IReadOnlyList<double>? effectiveDashPattern = borderStyle == PdfFormFieldBorderStyle.Dashed && (borderDashPattern == null || borderDashPattern.Count == 0)
+            IReadOnlyList<double>? effectiveDashPattern = borderStyle == PdfBorderStyle.Dashed && (borderDashPattern == null || borderDashPattern.Count == 0)
                 ? DefaultBorderDashPattern
                 : borderDashPattern;
             string borderContent = string.Equals(borderEffectStyle, "C", StringComparison.Ordinal) && borderEffectIntensity > 0D
@@ -153,7 +153,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         return content + "Q\n";
     }
 
-    internal static string BuildFreeTextRichAppearanceContent(double width, double height, IReadOnlyList<PdfFreeTextRichTextRun> runs, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfFormFieldBorderStyle borderStyle = PdfFormFieldBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D) {
+    internal static string BuildFreeTextRichAppearanceContent(double width, double height, IReadOnlyList<PdfFreeTextRichTextRun> runs, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfBorderStyle borderStyle = PdfBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D) {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.NotNull(runs, nameof(runs));
@@ -194,7 +194,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         }
 
         if (borderColor.HasValue && borderWidth > 0D) {
-            IReadOnlyList<double>? effectiveDashPattern = borderStyle == PdfFormFieldBorderStyle.Dashed && (borderDashPattern == null || borderDashPattern.Count == 0)
+            IReadOnlyList<double>? effectiveDashPattern = borderStyle == PdfBorderStyle.Dashed && (borderDashPattern == null || borderDashPattern.Count == 0)
                 ? DefaultBorderDashPattern
                 : borderDashPattern;
             string borderContent = string.Equals(borderEffectStyle, "C", StringComparison.Ordinal) && borderEffectIntensity > 0D

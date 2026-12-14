@@ -9,7 +9,7 @@ public sealed partial class PdfReadPage {
         double drawingWidth,
         double drawingHeight,
         VisualGeometryBudget? geometryBudget = null) {
-        if ((placement.ImageOpacity ?? 1D) <= 0D) return true;
+        if ((placement.AuthoredOpacity ?? 1D) <= 0D) return true;
         if (!IsFinite(placement.A) || !IsFinite(placement.B) ||
             !IsFinite(placement.C) || !IsFinite(placement.D) ||
             !IsFinite(placement.E) || !IsFinite(placement.F) ||

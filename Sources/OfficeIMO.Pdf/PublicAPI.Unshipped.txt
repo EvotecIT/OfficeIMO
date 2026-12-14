@@ -1024,3 +1024,38 @@ OfficeIMO.Pdf.PdfTableStyle.CaptionAlignment.set -> void
 OfficeIMO.Pdf.PdfTableOptions.Alignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Pdf.PdfTableOptions.Alignment.set -> void
 OfficeIMO.Pdf.PdfAnnotation.EffectiveTextAlignment.get -> OfficeIMO.OfficeAlignment?
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle.Beveled = 2 -> OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle.Dashed = 1 -> OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle.Inset = 3 -> OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle.Solid = 0 -> OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationBorderStyle.Underline = 4 -> OfficeIMO.Pdf.PdfAnnotationBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationCreateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfAnnotationBorderStyle?
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationUpdateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfAnnotationBorderStyle?
+*REMOVED*OfficeIMO.Pdf.PdfAttachmentInfo.SizeBytes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle.Beveled = 3 -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle.Dashed = 1 -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle.Inset = 4 -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle.Solid = 0 -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldBorderStyle.Underline = 2 -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfFormFieldStyle.BorderStyle.get -> OfficeIMO.Pdf.PdfFormFieldBorderStyle
+*REMOVED*OfficeIMO.Pdf.PdfImagePlacement.BlendMode.get -> OfficeIMO.Drawing.OfficeBlendMode?
+*REMOVED*OfficeIMO.Pdf.PdfImagePlacement.ImageOpacity.get -> double?
+*REMOVED*OfficeIMO.Pdf.PdfImagePlacement.Opacity.get -> double
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationCreateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationCreateOptions! pdfAnnotationCreateOptions, OfficeIMO.Pdf.PdfAnnotationBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationCreateOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationUpdateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationUpdateOptions! pdfAnnotationUpdateOptions, OfficeIMO.Pdf.PdfAnnotationBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationUpdateOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderStyle(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.Pdf.PdfFormFieldBorderStyle value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfBorderStyle.Beveled = 2 -> OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfBorderStyle.Dashed = 1 -> OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfBorderStyle.Inset = 3 -> OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfBorderStyle.Solid = 0 -> OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfBorderStyle.Underline = 4 -> OfficeIMO.Pdf.PdfBorderStyle
+OfficeIMO.Pdf.PdfFormFieldStyle.BorderStyle.get -> OfficeIMO.Pdf.PdfBorderStyle
+static OfficeIMO.Pdf.PdfAnnotationCreateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationCreateOptions! pdfAnnotationCreateOptions, OfficeIMO.Pdf.PdfBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationCreateOptions!
+static OfficeIMO.Pdf.PdfAnnotationUpdateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationUpdateOptions! pdfAnnotationUpdateOptions, OfficeIMO.Pdf.PdfBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationUpdateOptions!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderStyle(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.Pdf.PdfBorderStyle value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+OfficeIMO.Pdf.PdfAnnotationCreateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfBorderStyle?
+OfficeIMO.Pdf.PdfAnnotationUpdateOptions.BorderStyle.get -> OfficeIMO.Pdf.PdfBorderStyle?
+OfficeIMO.Pdf.PdfImagePlacement.EffectiveOpacity.get -> double

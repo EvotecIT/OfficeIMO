@@ -117,7 +117,7 @@ public class PdfIncrementalAnnotationEditorTests {
             InteriorColor = new[] { 0.2D, 0.4D, 0.6D },
             Opacity = 0.65D,
             BorderWidth = 3D,
-            BorderStyle = PdfAnnotationBorderStyle.Dashed,
+            BorderStyle = PdfBorderStyle.Dashed,
             BorderDashPattern = new[] { 5D, 2D }
         });
         PdfAnnotation annotation = Assert.Single(PdfInspector.Inspect(created.Bytes).GetAnnotationsBySubtype("Square"));
@@ -132,7 +132,7 @@ public class PdfIncrementalAnnotationEditorTests {
             InteriorColor = new[] { 0.8D },
             Opacity = 0.4D,
             BorderWidth = 1.5D,
-            BorderStyle = PdfAnnotationBorderStyle.Underline
+            BorderStyle = PdfBorderStyle.Underline
         });
         PdfAnnotation readback = Assert.Single(PdfInspector.Inspect(updated.Bytes).GetAnnotationsBySubtype("Square"));
 
@@ -146,7 +146,7 @@ public class PdfIncrementalAnnotationEditorTests {
         Assert.Throws<ArgumentException>(() => PdfDocument.Load(source).Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Square",
             Rectangle = new[] { 20D, 30D, 140D, 80D },
-            BorderStyle = PdfAnnotationBorderStyle.Dashed,
+            BorderStyle = PdfBorderStyle.Dashed,
             BorderDashPattern = new[] { 0D, 0D }
         }));
     }

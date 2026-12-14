@@ -204,7 +204,7 @@ internal static class PdfProductionPreflightInspector {
                 placements = placements.Where(placement => placement.ContentOrderKey is { } key &&
                     definiteImages.Contains(key)).ToArray();
             }
-            placements = placements.Where(static placement => placement.Opacity > 0D).ToArray();
+            placements = placements.Where(static placement => placement.EffectiveOpacity > 0D).ToArray();
             int uninspectablePlacements = 0;
             foreach (PdfImagePlacement placement in placements) {
                 cancellationToken.ThrowIfCancellationRequested();

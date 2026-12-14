@@ -39,7 +39,7 @@ public sealed class PdfAnnotationUpdateOptions : IPdfOperationCancellation {
     public double? BorderWidth { get; set; }
 
     /// <summary>Replacement /BS border style. Null leaves the value unchanged.</summary>
-    public PdfAnnotationBorderStyle? BorderStyle { get; set; }
+    public PdfBorderStyle? BorderStyle { get; set; }
 
     /// <summary>Replacement /BS dash pattern. Null leaves the value unchanged.</summary>
     public IReadOnlyList<double>? BorderDashPattern { get; set; }

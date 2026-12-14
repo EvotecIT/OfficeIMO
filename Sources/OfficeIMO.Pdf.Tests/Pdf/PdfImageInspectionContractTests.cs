@@ -26,10 +26,10 @@ public sealed class PdfImageInspectionContractTests {
         Assert.True(image.HasExplicitDecode);
         Assert.True(image.HasDecodeParameters);
         Assert.True(image.Interpolate);
-        Assert.Equal(0.5D, placement.ImageOpacity);
         Assert.Equal(0.5D, placement.AuthoredOpacity);
-        Assert.Equal(0.5D, placement.Opacity);
-        Assert.Equal(OfficeBlendMode.Multiply, placement.BlendMode);
+        Assert.Equal(0.5D, placement.AuthoredOpacity);
+        Assert.Equal(0.5D, placement.EffectiveOpacity);
+        Assert.Equal(OfficeBlendMode.Multiply, placement.AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Multiply, placement.AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Multiply, placement.EffectiveBlendMode);
         Assert.False(placement.HasUnsupportedBlendMode);
@@ -101,16 +101,16 @@ public sealed class PdfImageInspectionContractTests {
         PdfImagePlacement[] placements = PdfDocument.Load(pdf).Reader.ImagePlacements().ToArray();
 
         Assert.Equal(4, placements.Length);
-        Assert.Null(placements[0].BlendMode);
+        Assert.Null(placements[0].AuthoredBlendMode);
         Assert.Null(placements[0].AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Normal, placements[0].EffectiveBlendMode);
-        Assert.Equal(OfficeBlendMode.Normal, placements[1].BlendMode);
+        Assert.Equal(OfficeBlendMode.Normal, placements[1].AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Normal, placements[1].AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Normal, placements[1].EffectiveBlendMode);
-        Assert.Null(placements[2].BlendMode);
+        Assert.Null(placements[2].AuthoredBlendMode);
         Assert.Null(placements[2].AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Normal, placements[2].EffectiveBlendMode);
-        Assert.Null(placements[3].BlendMode);
+        Assert.Null(placements[3].AuthoredBlendMode);
         Assert.Null(placements[3].AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Normal, placements[3].EffectiveBlendMode);
         Assert.True(placements[3].HasUnsupportedBlendMode);
@@ -129,7 +129,7 @@ public sealed class PdfImageInspectionContractTests {
 
         PdfImagePlacement placement = Assert.Single(PdfDocument.Load(pdf).Reader.ImagePlacements());
 
-        Assert.Equal(OfficeBlendMode.Screen, placement.BlendMode);
+        Assert.Equal(OfficeBlendMode.Screen, placement.AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Screen, placement.AuthoredBlendMode);
         Assert.Equal(OfficeBlendMode.Screen, placement.EffectiveBlendMode);
     }

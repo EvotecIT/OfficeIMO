@@ -350,7 +350,7 @@ public sealed partial class PdfReadPage {
                 // than its box: it is not cover.
                 // A rotated or sheared image fills only part of its bounding box, so only an upright (or quarter-turned)
                 // placement is cover.
-                bool opaque = image.Opacity >= 1D && (image.ClipPath is not PdfPageClipPath shape || (shape.IsRectangle && shape.IsExact)) &&
+                bool opaque = image.EffectiveOpacity >= 1D && (image.ClipPath is not PdfPageClipPath shape || (shape.IsRectangle && shape.IsExact)) &&
                     AxisAligned(image) && context.Page.PaintsEveryPixel(image);
                 fills.Add(new Fill(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y),
                     image.PaintOrder, FillPhase, null, opaque ? 1D : 0D));

@@ -612,17 +612,17 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         return sb.ToString();
     }
 
-    private static string? ResolveBorderStyleName(PdfFormFieldBorderStyle borderStyle, bool hasDashPattern) {
+    private static string? ResolveBorderStyleName(PdfBorderStyle borderStyle, bool hasDashPattern) {
         switch (borderStyle) {
-            case PdfFormFieldBorderStyle.Dashed:
+            case PdfBorderStyle.Dashed:
                 return "D";
-            case PdfFormFieldBorderStyle.Underline:
+            case PdfBorderStyle.Underline:
                 return "U";
-            case PdfFormFieldBorderStyle.Beveled:
+            case PdfBorderStyle.Beveled:
                 return "B";
-            case PdfFormFieldBorderStyle.Inset:
+            case PdfBorderStyle.Inset:
                 return "I";
-            case PdfFormFieldBorderStyle.Solid:
+            case PdfBorderStyle.Solid:
                 return hasDashPattern ? "D" : null;
             default:
                 return null;

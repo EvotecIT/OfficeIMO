@@ -140,7 +140,6 @@ public class PdfAttachmentExtractorTests {
 
         Assert.Equal(1, info.DeclaredSizeBytes);
         Assert.True(info.EncodedSizeBytes > 1);
-        Assert.Equal(info.EncodedSizeBytes, info.SizeBytes);
         Assert.Null(info.DecodedSizeBytes);
         Assert.Equal(payload.Length, extracted.Bytes.Length);
     }

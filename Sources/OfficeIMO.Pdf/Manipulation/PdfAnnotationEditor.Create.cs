@@ -263,5 +263,5 @@ internal static partial class PdfAnnotationEditor {
     private static bool NumbersEqual(IReadOnlyList<double> left, IReadOnlyList<double> right) => left.Count == right.Count && left.Zip(right, NumberEquals).All(static equal => equal);
     private static bool NumberEquals(double? left, double right) => left.HasValue && Math.Abs(left.Value - right) <= 0.000001D;
     private static bool NumberEquals(double left, double right) => Math.Abs(left - right) <= 0.000001D;
-    private static string GetAnnotationBorderStyleDisplayName(PdfAnnotationBorderStyle style) => style.ToString();
+    private static string GetAnnotationBorderStyleDisplayName(PdfBorderStyle style) => style.ToString();
 }

@@ -843,6 +843,62 @@
           "new": "PdfAnnotation.EffectiveTextAlignment"
         }
       ]
+    },
+    {
+      "id": "pdf-border-style",
+      "title": "PDF border styles",
+      "action": "merge",
+      "old": [
+        "PdfFormFieldBorderStyle",
+        "PdfAnnotationBorderStyle"
+      ],
+      "new": [
+        "PdfBorderStyle"
+      ],
+      "replacement": "`PdfFormFieldStyle.BorderStyle` and the `BorderStyle` of `PdfAnnotationCreateOptions` and `PdfAnnotationUpdateOptions` take one `PdfBorderStyle` with the members `Solid`, `Dashed`, `Beveled`, `Inset` and `Underline`. Replace the type name; the member names are unchanged. Code that stored the form-field values as numbers must map them by name, because `Underline` moved from 2 to 4."
+    },
+    {
+      "id": "pdf-attachment-size-bytes",
+      "title": "`PdfAttachmentInfo.SizeBytes`",
+      "action": "remove",
+      "old": [
+        "PdfAttachmentInfo.SizeBytes"
+      ],
+      "new": [
+        "PdfAttachmentInfo.EncodedSizeBytes"
+      ],
+      "replacement": "Read `EncodedSizeBytes`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredSizeBytes` is the untrusted decoded size the file claims."
+    },
+    {
+      "id": "pdf-image-placement-opacity-blend",
+      "title": "PDF image placement opacity and blend mode",
+      "action": "rename",
+      "old": [
+        "PdfImagePlacement.ImageOpacity",
+        "PdfImagePlacement.Opacity",
+        "PdfImagePlacement.BlendMode"
+      ],
+      "new": [
+        "PdfImagePlacement.AuthoredOpacity",
+        "PdfImagePlacement.EffectiveOpacity",
+        "PdfImagePlacement.AuthoredBlendMode",
+        "PdfImagePlacement.EffectiveBlendMode"
+      ],
+      "replacement": "Each value has one name: `AuthoredOpacity` and `AuthoredBlendMode` are what the file sets (null when it sets nothing), and `EffectiveOpacity` and `EffectiveBlendMode` apply the defaults.",
+      "renames": [
+        {
+          "old": "PdfImagePlacement.ImageOpacity",
+          "new": "PdfImagePlacement.AuthoredOpacity"
+        },
+        {
+          "old": "PdfImagePlacement.Opacity",
+          "new": "PdfImagePlacement.EffectiveOpacity"
+        },
+        {
+          "old": "PdfImagePlacement.BlendMode",
+          "new": "PdfImagePlacement.AuthoredBlendMode"
+        }
+      ]
     }
   ]
 }

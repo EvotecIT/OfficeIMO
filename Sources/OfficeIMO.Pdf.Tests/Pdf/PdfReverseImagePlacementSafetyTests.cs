@@ -22,7 +22,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 effect => effect.Image(Png, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(40D))))
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.Equal(0D, Assert.Single(Assert.Single(logical.Pages).Images).Placements[0].Opacity);
+        Assert.Equal(0D, Assert.Single(Assert.Single(logical.Pages).Images).Placements[0].EffectiveOpacity);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
@@ -522,7 +522,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             secondGraphicsStateEntries: "/BM null"));
         PdfImagePlacement placement = Assert.Single(Assert.Single(Assert.Single(logical.Pages).Images).Placements);
 
-        Assert.Equal(OfficeIMO.Drawing.OfficeBlendMode.Multiply, placement.BlendMode);
+        Assert.Equal(OfficeIMO.Drawing.OfficeBlendMode.Multiply, placement.AuthoredBlendMode);
         Assert.False(placement.HasUnsupportedBlendMode);
     }
 
@@ -1133,7 +1133,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             "q /GS1 gs 80 0 0 40 20 30 cm /Im1 Do Q\n",
             "/ca 0.0000004");
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.Equal(0.0000004D, Assert.Single(Assert.Single(logical.Pages).Images).Placements[0].Opacity, 10);
+        Assert.Equal(0.0000004D, Assert.Single(Assert.Single(logical.Pages).Images).Placements[0].EffectiveOpacity, 10);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
@@ -1177,7 +1177,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             "q /GS1 gs 80 0 0 40 20 30 cm /Im1 Do Q\n",
             "/ca 0.5",
             imageMask: true));
-        Assert.Equal(0.5D, Assert.Single(Assert.Single(Assert.Single(logical.Pages).Images).Placements).Opacity);
+        Assert.Equal(0.5D, Assert.Single(Assert.Single(Assert.Single(logical.Pages).Images).Placements).EffectiveOpacity);
 
         PdfPowerPointConversionResult powerPoint = logical.ConvertToPowerPointWithEvidence(
             PdfPowerPointExportOptions.CreateEditableContent());

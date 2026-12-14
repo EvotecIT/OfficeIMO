@@ -3498,7 +3498,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddImagePlacement(OfficeDrawing drawing, double pageHeight, PdfImagePlacement placement, PdfExtractedImage image, CancellationToken cancellationToken = default) {
-        if (placement.Width <= 0D || placement.Height <= 0D || placement.ImageOpacity <= 0D) {
+        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D) {
             return;
         }
 
@@ -3528,7 +3528,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        drawing.AddImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, opacity: placement.ImageOpacity ?? 1D);
+        drawing.AddImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
     }
 
     // An image projection expresses rotation and flips only. A sheared image matrix is painted as a
@@ -3538,7 +3538,7 @@ public sealed partial class PdfReadPage {
         if (!image.IsImageFile || image.Width <= 0 || image.Height <= 0 ||
             !RequiresFullMatrixImageGroup(placement, pageHeight, drawing.Width, drawing.Height, placement.RequireExactProjection)) return false;
         return TryAddFullMatrixImage(drawing, image, image.GetDrawingBytes(cancellationToken),
-            CreateImageUnitSquareTransform(placement, pageHeight), placement.ImageOpacity ?? 1D, placement.ClipPath);
+            CreateImageUnitSquareTransform(placement, pageHeight), placement.AuthoredOpacity ?? 1D, placement.ClipPath);
     }
 
     // The image unit square in drawing space: row 0 at the top, with the page's y axis flipped.
@@ -3633,7 +3633,7 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.ImageOpacity ?? 1D);
+        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
         return true;
     }
 

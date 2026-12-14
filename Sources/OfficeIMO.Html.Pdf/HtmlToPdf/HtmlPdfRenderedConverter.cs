@@ -606,7 +606,7 @@ internal static partial class HtmlPdfRenderedConverter {
             BackgroundColor = field.BackgroundColor.HasValue ? (field.BackgroundColor.Value.A == 0 ? (global::OfficeIMO.OfficeColor?)null : field.BackgroundColor.Value) : null,
             BorderColor = field.BorderColor.HasValue ? (field.BorderColor.Value.A == 0 ? (global::OfficeIMO.OfficeColor?)null : field.BorderColor.Value) : null,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(field.BorderWidth * PointsPerCssPixel),
-            BorderStyle = field.BorderStyle == "dashed" ? PdfCore.PdfFormFieldBorderStyle.Dashed : PdfCore.PdfFormFieldBorderStyle.Solid,
+            BorderStyle = field.BorderStyle == "dashed" ? PdfCore.PdfBorderStyle.Dashed : PdfCore.PdfBorderStyle.Solid,
             CornerRadius = global::OfficeIMO.OfficeLength.Points(field.CornerRadius * PointsPerCssPixel),
             TextColor = (field.TextColor.A == 0 ? (global::OfficeIMO.OfficeColor?)null : field.TextColor) ?? global::OfficeIMO.OfficeColor.Black,
             MarkColor = (field.TextColor.A == 0 ? (global::OfficeIMO.OfficeColor?)null : field.TextColor) ?? global::OfficeIMO.OfficeColor.Black,

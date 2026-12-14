@@ -11,7 +11,7 @@ public sealed class PdfFormFieldStyle {
     private PdfFormFieldTextAlignment? _textAlignment;
     private int? _maxLength;
     private global::OfficeIMO.OfficeLength[]? _borderDashPattern;
-    private PdfFormFieldBorderStyle _borderStyle = PdfFormFieldBorderStyle.Solid;
+    private PdfBorderStyle _borderStyle = PdfBorderStyle.Solid;
     private global::OfficeIMO.OfficeLength _cornerRadius;
 
     /// <summary>Source sibling order retained independently from widget serialization order.</summary>
@@ -117,15 +117,15 @@ public sealed class PdfFormFieldStyle {
     }
 
     /// <summary>Border rendering style for generated field dictionaries and appearance streams.</summary>
-    public PdfFormFieldBorderStyle BorderStyle {
+    public PdfBorderStyle BorderStyle {
         get => _borderStyle;
         set {
             switch (value) {
-                case PdfFormFieldBorderStyle.Solid:
-                case PdfFormFieldBorderStyle.Dashed:
-                case PdfFormFieldBorderStyle.Underline:
-                case PdfFormFieldBorderStyle.Beveled:
-                case PdfFormFieldBorderStyle.Inset:
+                case PdfBorderStyle.Solid:
+                case PdfBorderStyle.Dashed:
+                case PdfBorderStyle.Underline:
+                case PdfBorderStyle.Beveled:
+                case PdfBorderStyle.Inset:
                     _borderStyle = value;
                     break;
                 default:

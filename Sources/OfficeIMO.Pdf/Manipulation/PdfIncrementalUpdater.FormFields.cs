@@ -702,7 +702,7 @@ internal static partial class PdfIncrementalUpdater {
             style.BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth);
         }
 
-        if (TryReadWidgetBorderStyle(objects, widget, out PdfFormFieldBorderStyle borderStyle)) {
+        if (TryReadWidgetBorderStyle(objects, widget, out PdfBorderStyle borderStyle)) {
             style.BorderStyle = borderStyle;
         }
 
@@ -910,8 +910,8 @@ internal static partial class PdfIncrementalUpdater {
         return false;
     }
 
-    private static bool TryReadWidgetBorderStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, out PdfFormFieldBorderStyle borderStyle) {
-        borderStyle = PdfFormFieldBorderStyle.Solid;
+    private static bool TryReadWidgetBorderStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, out PdfBorderStyle borderStyle) {
+        borderStyle = PdfBorderStyle.Solid;
         if (ResolveDictionary(objects, widget.Items.TryGetValue("BS", out PdfObject? borderStyleObject) ? borderStyleObject : null) is not PdfDictionary borderStyleDictionary ||
             borderStyleDictionary.Get<PdfName>("S") is not PdfName styleName) {
             return false;
@@ -919,19 +919,19 @@ internal static partial class PdfIncrementalUpdater {
 
         switch (styleName.Name) {
             case "D":
-                borderStyle = PdfFormFieldBorderStyle.Dashed;
+                borderStyle = PdfBorderStyle.Dashed;
                 return true;
             case "U":
-                borderStyle = PdfFormFieldBorderStyle.Underline;
+                borderStyle = PdfBorderStyle.Underline;
                 return true;
             case "B":
-                borderStyle = PdfFormFieldBorderStyle.Beveled;
+                borderStyle = PdfBorderStyle.Beveled;
                 return true;
             case "I":
-                borderStyle = PdfFormFieldBorderStyle.Inset;
+                borderStyle = PdfBorderStyle.Inset;
                 return true;
             case "S":
-                borderStyle = PdfFormFieldBorderStyle.Solid;
+                borderStyle = PdfBorderStyle.Solid;
                 return true;
             default:
                 return false;

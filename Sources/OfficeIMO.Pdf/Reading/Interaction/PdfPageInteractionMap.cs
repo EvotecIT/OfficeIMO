@@ -150,7 +150,7 @@ public sealed partial class PdfPageInteractionMap {
         out PdfVisualBounds bounds) {
         quad = null;
         bounds = default;
-        double opacity = placement.Opacity;
+        double opacity = placement.EffectiveOpacity;
         if (opacity <= 0D || double.IsNaN(opacity) || double.IsInfinity(opacity)) return false;
         PdfSelectionQuad candidate = FromImagePlacement(page, placement, originX, originY, pageHeight);
         if (!TryApplyImageClip(page, placement, pageHeight, ref candidate) ||

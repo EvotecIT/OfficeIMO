@@ -44,7 +44,7 @@ internal static partial class PdfStaticFormRecognizer {
         foreach (PdfLogicalImage image in page.Images) {
             foreach (PdfImagePlacement placement in image.Placements) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (placement.IsHiddenOptionalContent || placement.Opacity <= 0D ||
+                if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D ||
                     placement.Width <= 0D || placement.Height <= 0D ||
                     !IsLater(placement.PaintOrder, placement.ContentOrderKey, outline.PaintOrder, outline.ContentOrderKey)) continue;
                 PdfVisualBounds mapped = page.TransformBoundsToVisual(placement.X, placement.Y,

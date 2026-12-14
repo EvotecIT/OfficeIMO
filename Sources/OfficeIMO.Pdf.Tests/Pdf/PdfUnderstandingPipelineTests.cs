@@ -822,7 +822,7 @@ public partial class PdfUnderstandingPipelineTests {
         PdfLogicalPage page = Assert.Single(Read(pdf, options).Pages);
         PdfUnderstandingImageRegion region = Assert.Single(page.Analysis.ImageRegions);
 
-        Assert.Equal(0D, placement.Opacity);
+        Assert.Equal(0D, placement.EffectiveOpacity);
         Assert.Null(region.Caption);
         Assert.False(region.IsFigure);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-caption-proximity");

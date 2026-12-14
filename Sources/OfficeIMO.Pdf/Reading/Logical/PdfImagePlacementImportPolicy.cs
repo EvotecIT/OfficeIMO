@@ -143,7 +143,7 @@ internal static class PdfImagePlacementImportPolicy {
                 OfficeBlendMode.Normal);
         }
 
-        double opacity = NormalizeOpacity(placement.Opacity);
+        double opacity = NormalizeOpacity(placement.EffectiveOpacity);
         OfficeBlendMode blendMode = placement.EffectiveBlendMode;
         if (opacity <= 0D) {
             return new PdfImagePlacementImportAssessment(

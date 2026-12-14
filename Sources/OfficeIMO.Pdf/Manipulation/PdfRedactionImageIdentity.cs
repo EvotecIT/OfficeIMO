@@ -15,7 +15,7 @@ internal static class PdfRedactionImageIdentity {
         PdfStream? imageStream,
         Dictionary<int, PdfIndirectObject> objects, Func<PdfDictionary, string, bool>? includeEntry = null) {
         identity.Append(":render:")
-            .Append(placement.Opacity.ToString("R", CultureInfo.InvariantCulture))
+            .Append(placement.EffectiveOpacity.ToString("R", CultureInfo.InvariantCulture))
             .Append(':').Append((int)placement.EffectiveBlendMode)
             .Append(':').Append(placement.HasUnsupportedBlendMode ? '1' : '0')
             .Append(':').Append(placement.HasUnsupportedPaintState ? '1' : '0')
