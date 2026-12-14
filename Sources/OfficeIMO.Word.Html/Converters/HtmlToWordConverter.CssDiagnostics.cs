@@ -185,7 +185,8 @@ namespace OfficeIMO.Word.Html {
                     return elementName is "img" or "table" or "td" or "th" or "col" ||
                            IsExportedSectionDimension(element, "data-page-width-twips");
                 case "height":
-                    return elementName == "img" ||
+                    // A table row's height is Word's at-least row height.
+                    return elementName is "img" or "tr" ||
                            IsExportedSectionDimension(element, "data-page-height-twips");
                 case "max-width":
                 case "field-sizing":

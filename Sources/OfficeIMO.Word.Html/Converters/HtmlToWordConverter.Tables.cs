@@ -649,6 +649,14 @@ namespace OfficeIMO.Word.Html {
                     case "background-color":
                         backgroundValue = value;
                         break;
+                    case "height": {
+                            // A row's CSS height is a minimum, as Word's at-least row height is.
+                            var decl = ParseInlineDeclaration($"height:{value}");
+                            if (TryConvertToTwip(decl.GetProperty("height")?.RawValue, out int twips) && twips > 0) {
+                                row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(twips / 20D);
+                            }
+                            break;
+                        }
                     case "border":
                         if (TryParseBorder(value, out var bStyle, out var bSize, out var bColor)) {
                             borderStyle = bStyle;

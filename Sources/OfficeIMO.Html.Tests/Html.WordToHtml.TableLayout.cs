@@ -81,6 +81,24 @@ namespace OfficeIMO.Tests {
                 SingleTable(document).QuerySelectorAll("tr").Select(_ => _.GetAttribute("style")).ToArray());
         }
 
+        [Fact]
+        public void Test_WordToHtml_RowHeightRoundTripsUnderStrictCss() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(3, 1);
+            table.Rows[0].MinimumHeight = OfficeLength.Points(20);
+            table.Rows[1].Height = OfficeLength.Points(30);
+
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }))
+                .ConvertToWordWithEvidence(new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
+            using WordDocument roundTrip = conversion.Value;
+
+            // HTML has no exact row height, so both come back as Word's at-least height.
+            Assert.Equal(
+                new OfficeLength?[] { OfficeLength.Points(20), OfficeLength.Points(30), null },
+                Assert.Single(roundTrip.Tables).Rows.Select(_ => _.MinimumHeight).ToArray());
+            Assert.DoesNotContain(conversion.Report.Diagnostics, _ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal));
+        }
+
         // Cells had the browser's default padding instead of Word's cell margins.
         [Fact]
         public void Test_WordToHtml_CellPaddingIsWordsCellMargin() {
@@ -111,6 +129,37 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = Assert.Single(Assert.Single(roundTrip.Tables).Rows[0].Cells);
             Assert.Equal(OfficeLength.Points(15), cell.MarginLeft);
+        }
+
+        // In a right-to-left table the start margin is on the right and the end margin on the left.
+        [Fact]
+        public void Test_WordToHtml_RightToLeftTableCellMarginsUseStartAndEndSides() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            var properties = table.PropertiesNode();
+            properties.Append(properties.CreateElement(WordXml.W, "bidiVisual"));
+            var margins = properties.Append(properties.CreateElement(WordXml.W, "tblCellMar"));
+            foreach (var (side, twips) in new[] { ("start", "300"), ("end", "100") }) {
+                var margin = margins.Append(margins.CreateElement(WordXml.W, side));
+                margin.SetAttribute(WordXml.W, "w", twips);
+                margin.SetAttribute(WordXml.W, "type", "dxa");
+            }
+
+            string style = Assert.Single(SingleTable(document).QuerySelectorAll("td")).GetAttribute("style")!;
+
+            Assert.Contains("padding:0 15pt 0 5pt", style.Split(';'));
+        }
+
+        [Fact]
+        public void Test_WordToHtml_DefaultCellMarginsRoundTripWithoutCellMargins() {
+            using WordDocument document = WordDocument.Create();
+            document.AddTable(1, 2);
+
+            using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml()).ToWord(new HtmlWordExportOptions());
+
+            Assert.All(Assert.Single(roundTrip.Tables).Rows[0].Cells,
+                cell => Assert.Equal(new OfficeLength?[] { null, null, null, null },
+                    new[] { cell.MarginTop, cell.MarginRight, cell.MarginBottom, cell.MarginLeft }));
         }
 
         // A rotated header cell lay flat.

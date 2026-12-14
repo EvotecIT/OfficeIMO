@@ -7,12 +7,18 @@ internal static partial class WordRunFormatting {
     /// <summary>
     /// Resolves one side of a cell's margin in twentieths of a point: the cell's own margin, else the table's
     /// default cell margin, else its table style's, else Word's default of 108 at the sides and none above
-    /// and below. <paramref name="side"/> is top, bottom, left or right; left and right also read start and end.
+    /// and below. <paramref name="side"/> is top, bottom, left or right; left and right also read start and end,
+    /// which are the right and left sides of a right-to-left table.
     /// </summary>
     internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) {
-        string? logical = side switch { "left" => "start", "right" => "end", _ => null };
-        if (Read(cell.Node().WChild("tcPr").WChild("tcMar")) is int own) return own;
         OfficeXmlNode tableProperties = table.Node().WChild("tblPr");
+        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(tableProperties);
+        string? logical = side switch {
+            "left" => rightToLeft ? "end" : "start",
+            "right" => rightToLeft ? "start" : "end",
+            _ => null
+        };
+        if (Read(cell.Node().WChild("tcPr").WChild("tcMar")) is int own) return own;
         if (Read(tableProperties.WChild("tblCellMar")) is int direct) return direct;
         foreach (OfficeXmlNode style in GetStyleChain(GetStylesRoot(table.Document), tableProperties.WChild("tblStyle").WVal(), "table")) {
             if (Read(style.WChild("tblPr").WChild("tblCellMar")) is int inherited) return inherited;
