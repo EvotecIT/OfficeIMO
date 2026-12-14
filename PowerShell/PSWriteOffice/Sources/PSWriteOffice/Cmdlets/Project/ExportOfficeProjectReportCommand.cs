@@ -46,6 +46,7 @@ public sealed class ExportOfficeProjectReportCommand : PSCmdlet {
     protected override void ProcessRecord() {
         string path = OfficeFileCommandUtilities.ResolvePath(this, Path);
         if (!ShouldProcess(path, "Export project report")) return;
+        if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, null);
         OfficeConversionReport report = System.IO.Path.GetExtension(path).ToLowerInvariant() switch {
             ".pdf" => View.SaveAsPdf(path, Configure(new ProjectPdfExportOptions())),
             ".html" or ".htm" => View.SaveAsHtml(path, Configure(new ProjectHtmlExportOptions())),

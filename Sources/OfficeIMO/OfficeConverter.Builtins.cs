@@ -275,7 +275,7 @@ public static partial class OfficeConverter {
             var report = new OfficeConversionReport(settings.SourceName!, settings.TargetName!,
                 elapsed: timer.Elapsed, diagnostics: sourceReport.Diagnostics.Concat(ReferenceEquals(sourceReport, error.Report) ? Array.Empty<OfficeDiagnostic>() :
                     error.Report.Diagnostics));
-            throw new OfficeConversionException(error.Message, report, error);
+            throw new OfficeConversionException(error.Message, report, OfficeConversionFailures.Cause(error));
         }
         return new OfficeConversionReport(settings.SourceName!, result.Target, itemsWritten: result.ItemsWritten,
             elapsed: timer.Elapsed, diagnostics: (sourceReport?.Diagnostics ?? Array.Empty<OfficeDiagnostic>()).Concat(result.Diagnostics));

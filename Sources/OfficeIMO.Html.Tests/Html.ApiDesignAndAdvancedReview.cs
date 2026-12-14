@@ -326,7 +326,7 @@ public partial class Html {
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata,
                 MaxOutputCharacters = 8_000
             }));
-        Assert.Equal("FieldInventory:instruction", fieldException.LimitName);
+        Assert.Equal("FieldInventory:instruction", HtmlWordLimitSource.Of(fieldException));
 
         using WordDocument revisionDocument = WordDocument.Create();
         revisionDocument.AddParagraph().AddInsertedText(new string('R', 6_000), "Reviewer");
@@ -337,7 +337,7 @@ public partial class Html {
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
                 MaxOutputCharacters = 9_000
             }));
-        Assert.Equal("RevisionInventory:text", revisionException.LimitName);
+        Assert.Equal("RevisionInventory:text", HtmlWordLimitSource.Of(revisionException));
         Assert.Equal(sourceXml, ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!));
     }
 

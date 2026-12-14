@@ -67,6 +67,11 @@ public static partial class OfficeConverter {
         OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         ConvertFileAsync(source, destination, options, null, cancellationToken);
 
+    private static void SetTarget(OfficeConversionOptions settings, string outputPath) {
+        settings.TargetName = Path.GetFileName(outputPath);
+        if (settings.WordMarkdown != null) settings.WordMarkdown.ImageFileNamePrefix = Path.GetFileNameWithoutExtension(outputPath) + "-";
+    }
+
     internal static async Task<OfficeConversionReport> ConvertFileAsync(string source, string destination,
         OfficeConversionOptions? options, OfficeConversionExecutionInput? sourceOverride, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -81,7 +86,7 @@ public static partial class OfficeConverter {
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);
         settings.ResourceSourcePath = inputPath;
         settings.SourceName = ConversionSourceName(inputPath, settings);
-        settings.TargetName = Path.GetFileName(outputPath);
+        SetTarget(settings, outputPath);
         if (sourceOverride == null && Directory.Exists(inputPath)) sourceOverride = CaptureDirectoryInput(inputPath, settings);
         if (sourceOverride?.SourcePublicationGuard is { } sourceGuard)
             settings.PublicationGuard = OfficePublicationGuards.Combine(settings.PublicationGuard, sourceGuard);

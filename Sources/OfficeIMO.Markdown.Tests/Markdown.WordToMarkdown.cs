@@ -1048,7 +1048,7 @@ namespace OfficeIMO.Tests {
                     ImageDirectory = tempDir
                 }).ToMarkdown()));
 
-                Assert.Contains("![Logo](Picture 1.png)", markdown);
+                Assert.Contains("![Logo](Picture%201.png)", markdown);
                 Assert.True(File.Exists(Path.Combine(tempDir, "Picture 1.png")));
             } finally {
                 Directory.Delete(tempDir, recursive: true);

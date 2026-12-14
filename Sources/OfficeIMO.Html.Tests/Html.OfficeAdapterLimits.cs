@@ -636,7 +636,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
             () => source.ConvertToWordWithEvidence(permissiveOptions));
 
         Assert.Equal(expectedCode, exception.Code);
-        Assert.Equal(expectedSource, exception.LimitName);
+        Assert.Equal(expectedSource, HtmlWordLimitSource.Of(exception));
     }
 
     [Fact]

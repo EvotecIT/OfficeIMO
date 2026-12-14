@@ -90,7 +90,8 @@ namespace OfficeIMO.Word.Markdown {
             string? implicitCodeFont = ResolveImplicitCodeFont();
             foreach (var run in paragraph.GetRuns()) {
                 // Respect explicit line breaks embedded in runs (non-page breaks)
-                if (run.Break != null && run.PageBreak == null) {
+                bool textBreaks = HasTextLineBreaks(run);
+                if (run.Break != null && run.PageBreak == null && !textBreaks) {
                     // Emit as <br/> marker to stay safe inside tables; the Markdown reader will
                     // translate this back into a hard break when converting to Word/HTML.
                     if (sb.Length > 0) sb.Append("<br/>");
@@ -115,57 +116,70 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                if (run.Bold && run.Italic) {
-                    text = $"***{text}***";
-                } else if (run.Bold) {
-                    text = $"**{text}**";
-                } else if (run.Italic) {
-                    text = $"*{text}*";
-                }
-
-                if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
-                    text = $"<u>{text}</u>";
-                }
-
-                if (run.Strikethrough) {
-                    text = $"~~{text}~~";
-                }
-
-                if (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
-                    text = $"=={text}==";
-                }
-
-                bool code = false;
-                var runFont = run.FontFamily;
-                if (!string.IsNullOrEmpty(runFont)) {
-                    if (!string.IsNullOrEmpty(preferredCodeFont)) {
-                        code = string.Equals(runFont, preferredCodeFont, StringComparison.OrdinalIgnoreCase);
+                if (textBreaks) {
+                    string[] lines = text.Split('\n');
+                    for (int line = 0; line < lines.Length; line++) {
+                        if (line > 0) sb.Append("<br/>");
+                        if (lines[line].Length > 0) sb.Append(FormatRunText(run, lines[line], options, preferredCodeFont, implicitCodeFont));
                     }
-                    if (!code && !string.IsNullOrEmpty(implicitCodeFont)) {
-                        code = string.Equals(runFont, implicitCodeFont, StringComparison.OrdinalIgnoreCase);
-                    }
-                    if (!code) {
-                        code = KnownMonospaceFonts.Contains(runFont!) || runFont!.IndexOf("Mono", StringComparison.OrdinalIgnoreCase) >= 0;
-                    }
-                }
-                if (code) {
-                    // Choose a fence that is one longer than the longest run of backticks in the text
-                    int longest = 0; int current = 0;
-                    foreach (char ch in text) { if (ch == '`') { current++; longest = current > longest ? current : longest; } else { current = 0; } }
-                    int fenceLen = longest + 1; if (fenceLen < 1) fenceLen = 1;
-                    string fence = new string('`', fenceLen);
-                    text = fence + text + fence;
+                    continue;
                 }
 
-                string? hyperlinkTarget = run.IsHyperLink ? GetHyperlinkTarget(run.Hyperlink) : null;
-                if (hyperlinkTarget != null) {
-                    text = $"[{text}]({hyperlinkTarget})";
-                }
-
-                sb.Append(text);
+                sb.Append(FormatRunText(run, text, options, preferredCodeFont, implicitCodeFont));
             }
 
             return sb.ToString();
+        }
+
+        private static string FormatRunText(WordParagraph run, string text, WordMarkdownExportOptions options, string? preferredCodeFont, string? implicitCodeFont) {
+            if (run.Bold && run.Italic) {
+                text = $"***{text}***";
+            } else if (run.Bold) {
+                text = $"**{text}**";
+            } else if (run.Italic) {
+                text = $"*{text}*";
+            }
+
+            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+                text = $"<u>{text}</u>";
+            }
+
+            if (run.Strikethrough) {
+                text = $"~~{text}~~";
+            }
+
+            if (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
+                text = $"=={text}==";
+            }
+
+            bool code = false;
+            var runFont = run.FontFamily;
+            if (!string.IsNullOrEmpty(runFont)) {
+                if (!string.IsNullOrEmpty(preferredCodeFont)) {
+                    code = string.Equals(runFont, preferredCodeFont, StringComparison.OrdinalIgnoreCase);
+                }
+                if (!code && !string.IsNullOrEmpty(implicitCodeFont)) {
+                    code = string.Equals(runFont, implicitCodeFont, StringComparison.OrdinalIgnoreCase);
+                }
+                if (!code) {
+                    code = KnownMonospaceFonts.Contains(runFont!) || runFont!.IndexOf("Mono", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            if (code) {
+                // Choose a fence that is one longer than the longest run of backticks in the text
+                int longest = 0; int current = 0;
+                foreach (char ch in text) { if (ch == '`') { current++; longest = current > longest ? current : longest; } else { current = 0; } }
+                int fenceLen = longest + 1; if (fenceLen < 1) fenceLen = 1;
+                string fence = new string('`', fenceLen);
+                text = fence + text + fence;
+            }
+
+            string? hyperlinkTarget = run.IsHyperLink ? GetHyperlinkTarget(run.Hyperlink) : null;
+            if (hyperlinkTarget != null) {
+                text = $"[{text}]({hyperlinkTarget})";
+            }
+
+            return text;
         }
 
         internal string RenderFootnote(WordFootNote footNote, WordMarkdownExportOptions options) {
@@ -201,7 +215,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (string.IsNullOrEmpty(extension)) {
                     extension = ".png";
                 }
-                string fileName = BuildSafeImageFileName(image.FileName, extension);
+                string fileName = BuildSafeImageFileName(image.FileName, extension, options.ImageFileNamePrefix);
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
@@ -250,7 +264,7 @@ namespace OfficeIMO.Word.Markdown {
                 : (int)computed;
         }
 
-        private string BuildSafeImageFileName(string? suppliedName, string extension) {
+        private string BuildSafeImageFileName(string? suppliedName, string extension, string? prefix) {
             string normalized = (suppliedName ?? string.Empty).Replace('\\', '/');
             int separator = normalized.LastIndexOf('/');
             if (separator >= 0) {
@@ -273,6 +287,7 @@ namespace OfficeIMO.Word.Markdown {
                 fileName += extension;
             }
 
+            fileName = prefix + fileName;
             if (_exportedImageFileNames.Add(fileName)) {
                 return fileName;
             }
@@ -295,7 +310,7 @@ namespace OfficeIMO.Word.Markdown {
 
             using Stream input = image.OpenRead();
             if (input.CanSeek && input.Length > maximumBytes) {
-                throw new InvalidDataException($"The embedded image exceeds the {maximumBytes}-byte Markdown limit.");
+                throw ImageTooLarge(input.Length, maximumBytes);
             }
 
             using var output = new MemoryStream();
@@ -306,7 +321,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (read == 0) break;
                 total += read;
                 if (total > maximumBytes) {
-                    throw new InvalidDataException($"The embedded image exceeds the {maximumBytes}-byte Markdown limit.");
+                    throw ImageTooLarge(total, maximumBytes);
                 }
                 output.Write(buffer, 0, read);
             }
@@ -314,9 +329,26 @@ namespace OfficeIMO.Word.Markdown {
             return output.ToArray();
         }
 
+        private static OfficeLimitExceededException ImageTooLarge(long bytes, long maximumBytes) =>
+            new(OfficeLimitOwners.Word, nameof(WordMarkdownExportOptions.MaxEmbeddedImageBytes), maximumBytes, bytes,
+                $"The embedded image exceeds the {maximumBytes}-byte Markdown limit.");
+
         private static string BuildImageLink(string fileName, WordMarkdownExportOptions options) {
             string prefix = NormalizeMarkdownPath(options.ImagePathPrefix);
-            return string.IsNullOrEmpty(prefix) ? fileName : prefix + "/" + fileName;
+            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
+        }
+
+        /// <summary>Encodes the characters of a file path that would end or change a Markdown link.</summary>
+        internal static string EncodeLinkPath(string path) {
+            var encoded = new StringBuilder(path.Length);
+            foreach (char character in path) {
+                if (character <= ' ' || "%()<>[]#?\"".IndexOf(character) >= 0) {
+                    encoded.Append('%').Append(((int)character).ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+                } else {
+                    encoded.Append(character);
+                }
+            }
+            return encoded.ToString();
         }
 
         private static void WriteImageFile(WordImage image, string targetPath) {

@@ -244,7 +244,8 @@ namespace OfficeIMO.Tests {
             var exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWordAsync(options));
 
             Assert.Equal("css-size-limit-exceeded", exception.Code);
-            Assert.Equal("https://styles.example.test/max.css", exception.LimitName);
+            Assert.Equal("MaxCssBytes", exception.LimitName);
+            Assert.EndsWith("; Source=" + "https://styles.example.test/max.css", exception.Detail, StringComparison.Ordinal);
             Assert.Equal(8, exception.Limit);
             Assert.Equal(1024, exception.Actual);
         }
@@ -266,7 +267,8 @@ namespace OfficeIMO.Tests {
             var exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWordAsync(options));
 
             Assert.Equal("css-total-size-limit-exceeded", exception.Code);
-            Assert.Equal("https://styles.example.test/total.css", exception.LimitName);
+            Assert.Equal("MaxTotalCssBytes", exception.LimitName);
+            Assert.EndsWith("; Source=" + "https://styles.example.test/total.css", exception.Detail, StringComparison.Ordinal);
             Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
             Assert.True(exception.Actual > exception.Limit);
         }
@@ -296,7 +298,8 @@ namespace OfficeIMO.Tests {
                     .ToWordAsync(options));
 
             Assert.Equal("css-total-size-limit-exceeded", exception.Code);
-            Assert.Equal("https://styles.example.test/utf16.css", exception.LimitName);
+            Assert.Equal("MaxTotalCssBytes", exception.LimitName);
+            Assert.EndsWith("; Source=" + "https://styles.example.test/utf16.css", exception.Detail, StringComparison.Ordinal);
             Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
             Assert.Equal(Encoding.UTF8.GetByteCount(seededCss) + stylesheet.LongLength, exception.Actual);
         }
@@ -476,7 +479,8 @@ namespace OfficeIMO.Tests {
                 var exception = Assert.Throws<OfficeLimitExceededException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options));
 
                 Assert.Equal("css-size-limit-exceeded", exception.Code);
-                Assert.Equal(path, exception.LimitName);
+                Assert.Equal("MaxCssBytes", exception.LimitName);
+                Assert.EndsWith("; Source=" + path, exception.Detail, StringComparison.Ordinal);
                 Assert.Equal(8, exception.Limit);
                 Assert.True(exception.Actual > exception.Limit);
             } finally {
@@ -518,7 +522,8 @@ namespace OfficeIMO.Tests {
                 var exception = Assert.Throws<OfficeLimitExceededException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options));
 
                 Assert.Equal("css-total-size-limit-exceeded", exception.Code);
-                Assert.Equal(path, exception.LimitName);
+                Assert.Equal("MaxTotalCssBytes", exception.LimitName);
+                Assert.EndsWith("; Source=" + path, exception.Detail, StringComparison.Ordinal);
                 Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
                 Assert.True(exception.Actual > exception.Limit);
             } finally {
@@ -545,7 +550,8 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options));
 
                 Assert.Equal("css-total-size-limit-exceeded", exception.Code);
-                Assert.Equal(path, exception.LimitName);
+                Assert.Equal("MaxTotalCssBytes", exception.LimitName);
+                Assert.EndsWith("; Source=" + path, exception.Detail, StringComparison.Ordinal);
                 Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
                 Assert.Equal(Encoding.UTF8.GetByteCount(seededCss) + stylesheet.LongLength, exception.Actual);
             } finally {

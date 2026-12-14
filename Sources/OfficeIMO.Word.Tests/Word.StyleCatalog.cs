@@ -31,7 +31,8 @@ public partial class Word {
             var exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = styleElements - 1 }));
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Equal("/word/styles.xml", exception.LimitName);
+            Assert.Equal("MaxDocumentElements", exception.LimitName);
+            Assert.EndsWith("; Source=/word/styles.xml", exception.Detail, StringComparison.Ordinal);
         }
     }
 

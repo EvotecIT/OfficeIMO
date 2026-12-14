@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > imageDataUriCharacters);
         }
 
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > imageDataUriCharacters * 2L);
         }
 
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("budget.svg", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("budget.svg", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("inline SVG", exception.Message, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("document.xml", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("document.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Contains("comments.xml", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("comments.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => loaded.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Contains("custom.xml", exception.LimitName, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("custom.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]

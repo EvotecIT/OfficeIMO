@@ -134,6 +134,6 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
             }));
 
         Assert.Equal("word-equation-depth-limit-exceeded", exception.Code);
-        Assert.Equal("EquationOmml", exception.LimitName);
+        Assert.Equal("MaxEquationNestingDepth", exception.LimitName);
     }
 }

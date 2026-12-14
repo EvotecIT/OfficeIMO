@@ -87,6 +87,25 @@ Describe 'Save-Office commands' {
         Test-Path -LiteralPath $path | Should -BeFalse
     }
 
+    It 'clear the variable when a save fails without a report' {
+        New-OfficeMarkdown | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'ok.md') -ReportVariable report
+        $report | Should -Not -BeNullOrEmpty
+        $large = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'More than one byte' -PassThru
+        $large | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'large.md') -WriteOptions @{ MaxOutputBytes = 1 } -ReportVariable report -ErrorAction SilentlyContinue -ErrorVariable failed
+        $failed | Should -Not -BeNullOrEmpty
+        $report | Should -BeNullOrEmpty
+    }
+
+    It 'not report a failed save when the next command stops the pipeline' {
+        $path = Join-Path $TestDrive 'stopped.md'
+        $document = New-OfficeMarkdown
+        $count = $Error.Count
+        foreach ($attempt in 1) { $document | Save-OfficeMarkdown -Path $path -PassThru -ErrorAction Stop | ForEach-Object { break } }
+        $Error.Count | Should -Be $count
+        { $document | Save-OfficeMarkdown -Path $path -PassThru | ForEach-Object { throw 'next command' } } | Should -Throw 'next command'
+        Test-Path -LiteralPath $path | Should -BeTrue
+    }
+
     It 'refuse loss with the reason and store the report, and warn when the loss is accepted' {
         $path = Join-Path $TestDrive 'journal.emlx'
         $type = (Get-Command Save-OfficeEmail).Parameters['Document'].ParameterType

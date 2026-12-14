@@ -830,7 +830,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
 
                 if (i > start) {
-                    AppendFormattedTextRun(segment, run, text.Substring(start, i - start), options, preferredCodeFont, implicitCodeFont);
+                    AppendTextRun(segment, run, text.Substring(start, i - start), options, preferredCodeFont, implicitCodeFont);
                 }
 
                 AppendParagraphBlocksFromSegment(
@@ -852,7 +852,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (start < text.Length) {
-                AppendFormattedTextRun(segment, run, text.Substring(start), options, preferredCodeFont, implicitCodeFont);
+                AppendTextRun(segment, run, text.Substring(start), options, preferredCodeFont, implicitCodeFont);
             }
 
             return true;
@@ -1067,7 +1067,7 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            if (run.Break != null && run.PageBreak == null) {
+            if (run.Break != null && run.PageBreak == null && !HasTextLineBreaks(run)) {
                 sequence.HardBreak();
             }
 
@@ -1090,7 +1090,7 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            AppendFormattedTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
+            AppendTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
         }
 
         private void AppendEquationArtifact(
@@ -1342,12 +1342,12 @@ namespace OfficeIMO.Word.Markdown {
                 slug = "visual-fallback";
             }
 
-            string fileName = index.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "-" + slug + ".svg";
+            string fileName = options.VisualFallbackFileNamePrefix + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "-" + slug + ".svg";
             string targetPath = Path.Combine(directory, fileName);
             OfficeConversionAssets.WriteFile(targetPath, output => output.Write(svgBytes, 0, svgBytes.Length));
 
             string prefix = NormalizeMarkdownPath(options.VisualFallbackPathPrefix);
-            return string.IsNullOrEmpty(prefix) ? fileName : prefix + "/" + fileName;
+            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
         }
 
         private static string CreateResourceSlug(string value) {
@@ -1447,6 +1447,34 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             sequence.ReplaceItems(nodes);
+        }
+
+        /// <summary>Whether the run's text has its line breaks in place. A newline that is only a character of the text is not a break.</summary>
+        private static bool HasTextLineBreaks(WordParagraph run) {
+            if (run.Text.IndexOf('\n') < 0) return false;
+            if (run.Break != null) return true;
+            OfficeXmlNode node = run.VisibleRunNode;
+            if (node.IsNone) node = run.RunNode();
+            return node.ModelDescendants("cr").Any();
+        }
+
+        private void AppendTextRun(
+            InlineSequence target,
+            WordParagraph run,
+            string text,
+            WordMarkdownExportOptions options,
+            string? preferredCodeFont,
+            string? implicitCodeFont) {
+            if (!HasTextLineBreaks(run)) {
+                AppendFormattedTextRun(target, run, text, options, preferredCodeFont, implicitCodeFont);
+                return;
+            }
+
+            string[] lines = text.Split('\n');
+            for (int line = 0; line < lines.Length; line++) {
+                if (line > 0) target.HardBreak();
+                AppendFormattedTextRun(target, run, lines[line], options, preferredCodeFont, implicitCodeFont);
+            }
         }
 
         private void AppendFormattedTextRun(
@@ -1638,7 +1666,7 @@ namespace OfficeIMO.Word.Markdown {
                     fileExtension = ".png";
                 }
 
-                string fileName = BuildSafeImageFileName(image.FileName, fileExtension);
+                string fileName = BuildSafeImageFileName(image.FileName, fileExtension, options.ImageFileNamePrefix);
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);

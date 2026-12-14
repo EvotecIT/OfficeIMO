@@ -15,8 +15,9 @@ namespace OfficeIMO.Word.Markdown {
             if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Auto)
                 effectiveOptions.ImageExportMode = effectiveOptions.FileConflict == OfficeFileConflictPolicy.Rename ? OfficeImageExportMode.Embedded : OfficeImageExportMode.Files;
             if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Files) {
+                effectiveOptions.ImageFileNamePrefix = Path.GetFileNameWithoutExtension(markdownPath) + "-";
                 if (string.IsNullOrEmpty(effectiveOptions.ImageDirectory)) effectiveOptions.ImageDirectory = markdownFolder;
-                else effectiveOptions.ImagePathPrefix = MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!);
+                else effectiveOptions.ImagePathPrefix = WordToMarkdownConverter.EncodeLinkPath(MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!));
             }
 
             if (effectiveOptions.VisualFallbackMode != WordMarkdownVisualFallbackMode.SvgFile) {
@@ -29,13 +30,14 @@ namespace OfficeIMO.Word.Markdown {
                 string sidecarDirectoryName = string.IsNullOrEmpty(markdownFileName) ? "assets" : markdownFileName + ".assets";
                 effectiveOptions.VisualFallbackDirectory = Path.Combine(markdownDirectory, sidecarDirectoryName);
                 if (string.IsNullOrEmpty(effectiveOptions.VisualFallbackPathPrefix)) {
-                    effectiveOptions.VisualFallbackPathPrefix = sidecarDirectoryName;
+                    effectiveOptions.VisualFallbackPathPrefix = WordToMarkdownConverter.EncodeLinkPath(sidecarDirectoryName);
                 }
                 return effectiveOptions;
             }
 
+            effectiveOptions.VisualFallbackFileNamePrefix = Path.GetFileNameWithoutExtension(markdownPath) + "-";
             if (string.IsNullOrEmpty(effectiveOptions.VisualFallbackPathPrefix)) {
-                effectiveOptions.VisualFallbackPathPrefix = MakeMarkdownRelativePath(markdownDirectory, effectiveOptions.VisualFallbackDirectory!);
+                effectiveOptions.VisualFallbackPathPrefix = WordToMarkdownConverter.EncodeLinkPath(MakeMarkdownRelativePath(markdownDirectory, effectiveOptions.VisualFallbackDirectory!));
             }
 
             return effectiveOptions;

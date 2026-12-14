@@ -15,7 +15,7 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     /// <summary>
     /// Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
     /// holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-    /// content also stores its report. Nothing is stored with -WhatIf.
+    /// content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
     /// </summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? ReportVariable { get; set; }
@@ -31,19 +31,23 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     /// <param name="saved">Runs after a successful save, before the file is returned.</param>
     protected void SaveDocument(string destination, string action, Func<OfficeConversionReport> save, Action? saved = null) {
         if (!ShouldProcess(destination, action)) return;
+        // A save that fails has no report, and the variable must not show the one of an earlier command.
+        if (ReportVariable != null && _reports.Count == 0) SessionState.PSVariable.Set(ReportVariable, null);
         try {
             OfficeConversionReport report = save();
             StoreReport(report);
             if (report.HasLoss) WriteWarning(LossWarning(destination, report) + " Use -ReportVariable to keep the full report.");
             saved?.Invoke();
-            if (PassThru.IsPresent) WriteObject(new FileInfo(destination));
         } catch (PipelineStoppedException) { throw; }
         catch (OfficeConversionException refused) {
             StoreReport(refused.Report);
             SaveFailed(new OfficeConversionException("'" + destination + "' was not saved, because the save would lose content. " + Losses(refused.Report)
                 + (GetType().GetProperty("AllowLoss") == null ? "" : " Use -AllowLoss to save without it, or -ReportVariable to inspect the full report."),
                 refused.Report, refused), destination);
-        } catch (Exception error) { SaveFailed(error, destination); }
+            return;
+        } catch (Exception error) { SaveFailed(error, destination); return; }
+        // Outside the try: an error of the next command in the pipeline is not a failed save.
+        if (PassThru.IsPresent) WriteObject(new FileInfo(destination));
     }
 
     /// <summary>Reports a failed save. By default later documents on the pipeline are still saved.</summary>

@@ -18,7 +18,7 @@ public static partial class OfficeConverter {
             throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         var timer = Stopwatch.StartNew();
         var settings = (options ?? new()).Snapshot();
-        settings.TargetName = Path.GetFileName(outputPath);
+        SetTarget(settings, outputPath);
         SetStreamConversionSourceName(settings, sourceFormat);
         using var output = CreateConversionOutput(settings, UsesDiskStaging(settings));
         var report = await ConvertStreamAsync(source, sourceFormat, output, FormatForExtension(Path.GetExtension(outputPath)),

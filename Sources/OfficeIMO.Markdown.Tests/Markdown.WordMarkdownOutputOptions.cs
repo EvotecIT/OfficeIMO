@@ -101,9 +101,80 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
         Assert.Equal(expected, document.Images.Count);
     }
 
-    private static WordDocument DocumentWithImage() {
+    [Fact]
+    public void DocumentsSavedToOneFolderKeepTheirOwnImages() {
+        using WordDocument first = DocumentWithImage(), second = DocumentWithImage(OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue)));
+        string images = Path.Combine(_directory, "images");
+        foreach (string? directory in new[] { null, images }) {
+            var options = new WordMarkdownExportOptions { ImageDirectory = directory };
+            first.SaveAsMarkdown(Path.Combine(_directory, "first.md"), options);
+            second.SaveAsMarkdown(Path.Combine(_directory, "second.md"), options);
+
+            string folder = directory ?? _directory;
+            Assert.Equal(Png, File.ReadAllBytes(Path.Combine(folder, "first-chart.png")));
+            Assert.NotEqual(Png, File.ReadAllBytes(Path.Combine(folder, "second-chart.png")));
+            Assert.Contains("](" + (directory == null ? "" : "images/") + "second-chart.png)", File.ReadAllText(Path.Combine(_directory, "second.md")), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void ImageLinksWorkWhenNamesHaveSpacesAndParentheses() {
+        using WordDocument word = DocumentWithImage();
+        string output = Path.Combine(_directory, "Q1 report (final) 100%.md");
+        word.SaveAsMarkdown(output, new WordMarkdownExportOptions { ImageDirectory = Path.Combine(_directory, "my images") });
+
+        using var markdown = OfficeIMO.Markdown.MarkdownDocument.Parse(File.ReadAllText(output));
+        using WordDocument loaded = markdown.ToWord(new MarkdownWordExportOptions { BaseUri = _directory, ImageSources = { IncludeLocalFiles = true } });
+        Assert.Single(loaded.Images);
+    }
+
+    [Fact]
+    public void LimitsReachTheCallerWithTheNameOfTheirOption() {
+        using WordDocument word = DocumentWithImage();
+        string output = Path.Combine(_directory, "report.md");
+
+        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(Assert.Throws<OfficeConversionException>(() => word.SaveAsMarkdown(output, new WordMarkdownExportOptions { MaxOutputBytes = 1 })).InnerException).LimitName);
+        Assert.Equal("MaxEmbeddedImageBytes", Assert.Throws<OfficeLimitExceededException>(() => word.ToMarkdown(new WordMarkdownExportOptions { MaxEmbeddedImageBytes = 10 })).LimitName);
+    }
+
+    [Theory]
+    [InlineData(false, "A L1  \nL2  \nL3")]
+    [InlineData(true, "A **L1**  \n**L2**  \n**L3**")]
+    public void LineBreaksInsideARunStayWhereTheyAre(bool bold, string expected) {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("A ").AddText("LINES").Bold = bold;
+        word.AddParagraph("LINES").Style = WordParagraphStyles.Heading1;
+        word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddText("LINES").Bold = bold;
+        using WordDocument saved = LoadWithText(word, "LINES", "<w:t>L1</w:t><w:br/><w:t>L2</w:t><w:br/><w:t>L3</w:t>");
+
+        string markdown = saved.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
+
+        Assert.Contains(expected + "\n", markdown, StringComparison.Ordinal);
+        Assert.Contains("# L1<br/>L2<br/>L3", markdown, StringComparison.Ordinal);
+        Assert.Contains(bold ? "| **L1**  <br>**L2**  <br>**L3** |" : "| L1  <br>L2  <br>L3 |", markdown, StringComparison.Ordinal);
+    }
+
+    /// <summary>Loads the document with other content in its runs, which the writer would have split into several runs.</summary>
+    private static WordDocument LoadWithText(WordDocument document, string text, string runContent) {
+        var package = new MemoryStream();
+        document.Save(package);
+        using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var part = zip.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(part.Open())) xml = reader.ReadToEnd();
+            string changed = System.Text.RegularExpressions.Regex.Replace(xml, "<w:t[^>]*>" + text + "</w:t>", runContent);
+            Assert.NotEqual(xml, changed);
+            part.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
+            writer.Write(changed);
+        }
+        package.Position = 0;
+        return WordDocument.Load(package);
+    }
+
+    private static WordDocument DocumentWithImage(byte[]? image = null) {
         WordDocument word = WordDocument.Create();
-        using var source = new MemoryStream(Png);
+        using var source = new MemoryStream(image ?? Png);
         word.AddParagraph().AddImage(source, "chart.png", width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32));
         return word;
     }

@@ -189129,7 +189129,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -189240,7 +189240,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -189386,7 +189386,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -189506,7 +189506,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -189651,7 +189651,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -189771,7 +189771,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -189896,7 +189896,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -189995,7 +189995,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -190164,7 +190164,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -190306,7 +190306,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -190427,7 +190427,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -190550,7 +190550,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -190748,7 +190748,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -190868,7 +190868,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -191015,7 +191015,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -191183,7 +191183,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -191368,7 +191368,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -191479,7 +191479,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -191606,7 +191606,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -191705,7 +191705,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -191862,7 +191862,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -192009,7 +192009,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -192152,7 +192152,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -192263,7 +192263,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -192422,7 +192422,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -192546,7 +192546,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -192642,7 +192642,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -192717,7 +192717,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -192814,7 +192814,7 @@ byte-order mark, and only edited keys, values and comments are written anew in t
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -192889,7 +192889,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -193004,7 +193004,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -193103,7 +193103,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -193239,7 +193239,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -193350,7 +193350,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -193482,7 +193482,7 @@ document through the writer.</maml:para>
           <maml:description>
             <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -193581,7 +193581,7 @@ content also stores its report. Nothing is stored with -WhatIf.</maml:para>
         <maml:description>
           <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.</maml:para>
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>

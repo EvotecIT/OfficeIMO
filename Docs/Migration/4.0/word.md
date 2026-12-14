@@ -416,7 +416,7 @@ document.AddMarkdown(markdown, new MarkdownWordExportOptions {
 ## Word to Markdown options
 
 - `WordMarkdownExportOptions` derives from `OfficeOutputOptions` and is sealed. `FileConflict` also covers the image files written beside the Markdown.
-- `ImageExportMode` uses `OfficeImageExportMode`. `Auto`, the default, writes image files when Markdown is saved to a path and embeds them otherwise; before, passing any options embedded them. Links to files in another folder now include the relative folder.
+- `ImageExportMode` uses `OfficeImageExportMode`. `Auto`, the default, writes image files when Markdown is saved to a path and embeds them otherwise; before, passing any options embedded them. Links to files in another folder now include the relative folder. Each image name starts with the name of the Markdown file, `report-logo.png` for `report.md`, so documents saved to one folder keep their own images.
 - `UnsupportedContentMode` → `UnsupportedContent`: `Keep` writes a placeholder paragraph and `Omit`, the default, leaves the content out. The HTML comment and warning-only modes are gone.
 - `OnWarning` is gone; every omission is in the report that `OnReport` receives from `ToMarkdown(options)` and that `ToMarkdownAsync` and `SaveAsMarkdown` return.
 - New `Output` takes the `MarkdownSaveOptions` for the written file.

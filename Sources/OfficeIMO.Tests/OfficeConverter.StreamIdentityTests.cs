@@ -85,6 +85,41 @@ public sealed class OfficeConverterStreamIdentityTests {
         Assert.Equal(existingOutput, File.ReadAllBytes(output));
     }
 
+    [Fact]
+    public async Task DocumentsConvertedToOneImageFolderKeepTheirOwnImages() {
+        using var scope = new TestDirectory();
+        byte[] pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        foreach (string name in new[] { "first", "second" }) {
+            string input = Path.Combine(scope.Root, name + ".docx");
+            using (var document = WordDocument.Create()) {
+                using var image = new MemoryStream(pixel);
+                document.AddParagraph().AddImage(image, "pixel.png", OfficeLength.Pixels(10), OfficeLength.Pixels(10));
+                document.Save(input);
+            }
+            await OfficeConverter.ConvertAsync(input, Path.Combine(scope.Root, name + ".md"), new OfficeConversionOptions {
+                WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = scope.Root }
+            });
+        }
+        Assert.True(File.Exists(Path.Combine(scope.Root, "first-pixel.png")));
+        Assert.Contains("](second-pixel.png)", File.ReadAllText(Path.Combine(scope.Root, "second.md")), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(".pdf")]
+    [InlineData(".md")]
+    [InlineData(".html")]
+    public async Task OutputLimitIsOneLevelBelowTheConversionFailure(string extension) {
+        using var scope = new TestDirectory();
+        string input = Path.Combine(scope.Root, "source.docx");
+        using (var document = WordDocument.Create()) { document.AddParagraph("Output limit"); document.Save(input); }
+
+        var error = await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(input, Path.Combine(scope.Root, "output" + extension),
+            new OfficeConversionOptions { MaxOutputBytes = 4 }));
+
+        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Single(error.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ConversionOutputFailed);
+    }
+
     private static void CreateHardLink(string alias, string source) {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
             if (!CreateHardLinkWindows(alias, source, IntPtr.Zero)) throw new IOException("Unable to create a test hard link.");

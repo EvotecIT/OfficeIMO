@@ -34,10 +34,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("&quot;", projectedMathMl, StringComparison.Ordinal);
             Assert.DoesNotContain("&apos;", projectedMathMl, StringComparison.Ordinal);
             Assert.Equal("word-html-output-limit-exceeded", exceeded.Code);
-            Assert.Equal("EquationMathMl", exceeded.LimitName);
+            Assert.Equal("MaxOutputCharacters", exceeded.LimitName);
             Assert.Equal(expected.Length - 1L, exceeded.Limit);
             Assert.True(exceeded.Actual > exceeded.Limit);
-            Assert.Equal($"Actual={exceeded.Actual}; Limit={exceeded.Limit}", exceeded.Detail);
+            Assert.Equal($"Actual={exceeded.Actual}; Limit={exceeded.Limit}; Source=EquationMathMl", exceeded.Detail);
         }
 
         [Fact]
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("document.xml", exception.LimitName, StringComparison.Ordinal);
+            Assert.Contains("document.xml", exception.Detail, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("InlineSvg:serialized", exception.LimitName);
+            Assert.EndsWith("; Source=InlineSvg:serialized", exception.Detail, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
     }

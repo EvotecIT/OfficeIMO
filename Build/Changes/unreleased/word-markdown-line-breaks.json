@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Markdown"
+  ],
+  "description": "Word to Markdown keeps line breaks between the words of one run where they are. It wrote one break before the text and joined the lines. A line break in a heading is written as `<br/>`, so the rest of the title stays in the heading."
+}

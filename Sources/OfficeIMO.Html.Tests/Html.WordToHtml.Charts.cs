@@ -398,7 +398,7 @@ public sealed class HtmlWordChartTests {
         });
         var error = Assert.Throws<OfficeLimitExceededException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
         Assert.Equal("word-element-limit-exceeded", error.Code);
-        Assert.Contains("chart", error.LimitName, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("chart", HtmlWordLimitSource.Of(error), StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
     public void Export_ReportsConfiguredAggregateLimitWhenTheFirstChartExhaustsIt() {

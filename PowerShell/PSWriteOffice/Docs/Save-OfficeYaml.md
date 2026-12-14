@@ -102,7 +102,7 @@ Accept wildcard characters: False
 ### -ReportVariable
 Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
 holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
-content also stores its report. Nothing is stored with -WhatIf.
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
 
 ```yaml
 Type: String

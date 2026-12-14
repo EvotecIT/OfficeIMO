@@ -31,6 +31,8 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Folder for image files. When null, a path save uses the folder of the Markdown file and other calls the current directory.
+    /// A path save starts the name of each image, and of each SVG in a <see cref="VisualFallbackDirectory"/> you set, with the name of
+    /// the Markdown file, so documents saved to one folder keep their own images.
     /// </summary>
     public string? ImageDirectory { get; set; }
 
@@ -108,7 +110,9 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
             Output = _output.Clone(),
             DiagnosticSink = DiagnosticSink,
             WarningSink = WarningSink,
-            ImagePathPrefix = ImagePathPrefix
+            ImagePathPrefix = ImagePathPrefix,
+            ImageFileNamePrefix = ImageFileNamePrefix,
+            VisualFallbackFileNamePrefix = VisualFallbackFileNamePrefix
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -141,6 +145,12 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
 
     /// <summary>Path from the saved Markdown file to <see cref="ImageDirectory"/>, set by path saves.</summary>
     internal string? ImagePathPrefix { get; set; }
+
+    /// <summary>Start of the name of each image file, set by path saves.</summary>
+    internal string? ImageFileNamePrefix { get; set; }
+
+    /// <summary>Start of the name of each visual fallback file, set by path saves to a folder the caller chose.</summary>
+    internal string? VisualFallbackFileNamePrefix { get; set; }
 
     /// <summary>Records a finding in the conversion report unless the same message already has a typed one.</summary>
     internal void Warn(string message) => WarningSink?.Invoke(message);
