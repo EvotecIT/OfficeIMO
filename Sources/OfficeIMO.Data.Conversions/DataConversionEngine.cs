@@ -119,7 +119,7 @@ internal static class DataConversionEngine {
     }
 
     private static bool NeedsDocumentCount(DataFormat source, DataFormat target) =>
-        source == DataFormat.Yaml && target is DataFormat.Json or DataFormat.JsonLines;
+        source == DataFormat.Yaml && target is DataFormat.Json or DataFormat.JsonLines or DataFormat.Xml;
 
     internal static long? DocumentCount(DataFormat source) => source switch {
         DataFormat.JsonLines => null,

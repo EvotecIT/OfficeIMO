@@ -24,6 +24,11 @@ internal sealed class XmlEventWriter : DataEventWriter {
     private int _depth;
     private int _documents;
     private bool _buffering;
+    private int _bufferDepth;
+    private int _bufferProperties;
+    private bool _bufferedArray;
+    // Comments that arrived before the XML declaration, or before the attributes of a start tag.
+    private readonly List<string> _heldComments = new();
 
     private sealed class Frame {
         public Frame(string? element, bool isArray, string itemName) {
@@ -63,6 +68,7 @@ internal sealed class XmlEventWriter : DataEventWriter {
     public override void WriteStartDocument() {
         if (_documents++ == 0) {
             _xml.WriteStartDocument();
+            FlushComments();
             if (_wrapDocuments) {
                 OpenWrapper("Several documents became <item> elements of one root element.");
                 _frames.Peek().IsArrayWrapper = true;
@@ -80,6 +86,9 @@ internal sealed class XmlEventWriter : DataEventWriter {
         if (_frames.Count == 0) {
             if (!_rootIsNamed) {
                 _buffering = true;
+                _bufferDepth = 1;
+                _bufferProperties = 0;
+                _bufferedArray = false;
                 _buffer.Add((DataTokenType.StartObject, default, null));
                 return;
             }
@@ -158,9 +167,14 @@ internal sealed class XmlEventWriter : DataEventWriter {
     }
 
     public override void WriteComment(ReadOnlySpan<char> text) {
-        if (_buffering) return;
-        FlushStartTag();
-        _xml.WriteComment(text.ToString().Replace("--", "- -"));
+        if (Buffered(DataTokenType.Comment, default, text)) return;
+        _heldComments.Add(text.ToString().Replace("--", "- -"));
+        if (_documents > 0 && _pendingElement == null) FlushComments();
+    }
+
+    private void FlushComments() {
+        foreach (string comment in _heldComments) _xml.WriteComment(comment);
+        _heldComments.Clear();
     }
 
     private void Close() {
@@ -220,6 +234,7 @@ internal sealed class XmlEventWriter : DataEventWriter {
         }
 
         _pendingAttributes.Clear();
+        FlushComments();
     }
 
     private void EndElement() {
@@ -316,19 +331,14 @@ internal sealed class XmlEventWriter : DataEventWriter {
     // The root object is held back until it shows whether it has exactly one property whose value is not an array.
     private bool Buffered(DataTokenType type, DataScalarKind kind = default, ReadOnlySpan<char> text = default) {
         if (!_buffering) return false;
-        _buffer.Add((type, kind, type is DataTokenType.PropertyName or DataTokenType.Scalar ? text.ToString() : null));
-        int depth = 0, properties = 0;
-        bool firstValueIsArray = false;
-        for (int i = 0; i < _buffer.Count; i++) {
-            DataTokenType t = _buffer[i].Type;
-            if (t == DataTokenType.PropertyName && depth == 1) properties++;
-            if (t == DataTokenType.StartArray && depth == 1 && properties == 1) firstValueIsArray = true;
-            if (t is DataTokenType.StartObject or DataTokenType.StartArray) depth++;
-            else if (t is DataTokenType.EndObject or DataTokenType.EndArray) depth--;
-        }
+        _buffer.Add((type, kind, type is DataTokenType.PropertyName or DataTokenType.Scalar or DataTokenType.Comment ? text.ToString() : null));
+        if (type == DataTokenType.PropertyName && _bufferDepth == 1) _bufferProperties++;
+        if (type == DataTokenType.StartArray && _bufferDepth == 1) _bufferedArray = true;
+        if (type is DataTokenType.StartObject or DataTokenType.StartArray) _bufferDepth++;
+        else if (type is DataTokenType.EndObject or DataTokenType.EndArray) _bufferDepth--;
 
-        if (properties > 1 || firstValueIsArray) Release(named: false);
-        else if (depth == 0) Release(named: properties == 1);
+        if (_bufferProperties > 1 || _bufferedArray) Release(named: false);
+        else if (_bufferDepth == 0) Release(named: _bufferProperties == 1);
         return true;
     }
 
@@ -354,6 +364,7 @@ internal sealed class XmlEventWriter : DataEventWriter {
                 case DataTokenType.EndArray: WriteEndArray(); break;
                 case DataTokenType.PropertyName: WritePropertyName(text.AsSpan()); break;
                 case DataTokenType.Scalar: WriteScalar(kind, text.AsSpan()); break;
+                case DataTokenType.Comment: WriteComment(text.AsSpan()); break;
             }
         }
     }
@@ -364,6 +375,7 @@ internal sealed class XmlEventWriter : DataEventWriter {
         FlushStartTag();
         if (_documents == 0) {
             _xml.WriteStartDocument();
+            FlushComments();
             _xml.WriteStartElement(XmlConvert.EncodeName(Context.Options.RootName));
             _xml.WriteAttributeString("xsi", "nil", XsiNamespace, "true");
             _xml.WriteEndElement();

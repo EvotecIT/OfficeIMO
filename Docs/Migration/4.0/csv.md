@@ -105,6 +105,10 @@ CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUt
 CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
 ```
 
+## XML from a YAML file with one document
+
+Converting a YAML file or stream that holds one document to XML no longer wraps the data in `<root><item>`. A mapping with one key whose value is not a list becomes the root element, as JSON to XML and a loaded `YamlDocument` already did; a mapping with several keys sits directly in `DataConversionOptions.RootName` (`root` by default), and each entry of a list is `/root/item` instead of `/root/item/item`. Code that reads `/root/item` for the document must read the document's own root instead. Files with several documents still write one `<item>` per document inside the root element.
+
 ## `DataConversionOptions`
 
 `DataConversionOptions` derives from `OfficeOutputOptions`. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `FileConflict` applies to conversions with an output path, and `MaxOutputBytes` (1 GiB by default) stops the output while it is written. `SampleRows`, `MaxColumns`, `RootName`, `ArraySeparator` and `Formats` are checked when a conversion starts, not when they are set. The loss policy, output limit and culture of these options also apply to `CsvSave`. CSV written without `CsvSave` from JSON, YAML, TOML or XML now ends its lines with CRLF, as every other CSV output does; set `CsvSave = new CsvSaveOptions { NewLine = "\n" }` for LF. A conversion to a stream that can seek replaces its content, rewinds it and keeps the old content when the conversion fails; it used to write at the current position.
