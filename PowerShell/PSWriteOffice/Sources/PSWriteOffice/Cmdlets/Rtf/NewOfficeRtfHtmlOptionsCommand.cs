@@ -22,7 +22,7 @@ public sealed class NewOfficeRtfHtmlOptionsCommand : OfficeCmdlet {
     [Parameter] public SwitchParameter IncludeParagraphClasses { get; set; }
     /// <summary>Write character styles as CSS classes.</summary>
     [Parameter] public SwitchParameter IncludeRunClasses { get; set; }
-    /// <summary>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</summary>
+    /// <summary>How the built-in styles reach the page: Inline, the default, or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</summary>
     [Parameter]
     public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
     /// <summary>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</summary>

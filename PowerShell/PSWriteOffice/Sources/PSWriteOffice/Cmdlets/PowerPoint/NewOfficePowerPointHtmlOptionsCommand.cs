@@ -73,11 +73,11 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
     [Parameter]
     public OfficeHtmlShell Shell { get; set; }
 
-    /// <summary>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</summary>
+    /// <summary>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</summary>
     [Parameter]
     public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
 
-    /// <summary>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</summary>
+    /// <summary>Address of your own stylesheet, used with -DefaultStyles Link.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? StylesheetHref { get; set; }
 
