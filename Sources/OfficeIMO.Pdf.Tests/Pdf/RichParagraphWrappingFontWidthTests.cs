@@ -170,15 +170,16 @@ namespace OfficeIMO.Tests.Pdf {
 
         [Fact]
         public void WrapRichRuns_UsesScaledWidthsForSuperscriptAndSubscriptRuns() {
+            // "Wide" at 12pt and "9999" at its 8pt superscript size take about 45.1pt; at 12pt, 54pt.
             var superscriptResult = InvokeWrapRichRuns(new[] {
                 new PdfTextRun("Wide"),
                 PdfTextRun.Superscript("9999")
-            }, 45, 12, PdfStandardFont.Helvetica);
+            }, 46, 12, PdfStandardFont.Helvetica);
 
             var normalResult = InvokeWrapRichRuns(new[] {
                 new PdfTextRun("Wide"),
                 new PdfTextRun("9999")
-            }, 45, 12, PdfStandardFont.Helvetica);
+            }, 46, 12, PdfStandardFont.Helvetica);
 
             var superscriptLine = Assert.Single(ExtractLines(superscriptResult));
             var normalLines = ExtractLines(normalResult);
