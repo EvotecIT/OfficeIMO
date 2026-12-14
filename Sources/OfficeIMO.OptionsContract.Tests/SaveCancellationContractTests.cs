@@ -365,7 +365,7 @@ public sealed class SaveCancellationContractTests {
 
         public bool ForwardOnly { get; init; }
 
-        // MemoryStream reads its own length while it grows.
+        // MemoryStream reads its own length while it grows or is resized; that isn't the save measuring the old content.
         private bool _writing;
 
         public override bool CanSeek => !ForwardOnly;
@@ -376,7 +376,7 @@ public sealed class SaveCancellationContractTests {
         public override long Length {
             get {
                 if (ForwardOnly && !_writing) throw new NotSupportedException();
-                if (CancelWhenMeasured && Changes == 0) _cancellation?.Cancel();
+                if (CancelWhenMeasured && Changes == 0 && !_writing) _cancellation?.Cancel();
                 return base.Length;
             }
         }
@@ -386,7 +386,11 @@ public sealed class SaveCancellationContractTests {
             set { if (ForwardOnly && !_writing) throw new NotSupportedException(); base.Position = value; }
         }
 
-        public override void SetLength(long value) { base.SetLength(value); Changed(); }
+        public override void SetLength(long value) {
+            _writing = true;
+            try { base.SetLength(value); } finally { _writing = false; }
+            Changed();
+        }
         public override void Write(byte[] buffer, int offset, int count) {
             _writing = true;
             try { base.Write(buffer, offset, count); } finally { _writing = false; }
