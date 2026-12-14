@@ -144,6 +144,4 @@ public sealed partial class PdfDocument {
         }
     }
 
-    /// <summary>Completes this in-memory document's lifetime asynchronously.</summary>
-    public Task DisposeAsync() { Dispose(); return Task.CompletedTask; }
 }

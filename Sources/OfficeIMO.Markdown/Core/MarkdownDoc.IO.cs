@@ -194,6 +194,4 @@ public partial class MarkdownDocument : IDisposable {
 
     /// <summary>Completes this in-memory document's lifetime without closing caller-owned streams.</summary>
     public void Dispose() { }
-    /// <summary>Completes this in-memory document's lifetime asynchronously.</summary>
-    public Task DisposeAsync() { Dispose(); return Task.CompletedTask; }
 }

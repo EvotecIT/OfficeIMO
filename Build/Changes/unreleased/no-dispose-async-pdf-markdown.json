@@ -1,0 +1,13 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Markdown"
+  ],
+  "description": "`PdfDocument` and `MarkdownDocument` no longer have a `DisposeAsync` method. It had nothing to wait for and did not implement `IAsyncDisposable`. Call `Dispose` or use `using`.",
+  "breaking": [
+    "general/no-dispose-async-on-pdf-and-markdown"
+  ]
+}

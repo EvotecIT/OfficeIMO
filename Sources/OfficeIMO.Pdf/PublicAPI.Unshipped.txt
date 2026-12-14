@@ -17,6 +17,7 @@
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenTopColumnSegments.get -> System.Collections.Generic.HashSet<int>?
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options, OfficeIMO.Pdf.PdfPageRenderOptions? renderOptions) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.DisposeAsync() -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.ExtractText(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.ExtractTextWithColumns(OfficeIMO.Pdf.PdfTextLayoutOptions? options = null) -> string!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.Save() -> void
