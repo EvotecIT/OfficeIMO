@@ -6,6 +6,9 @@ namespace OfficeIMO.Word.Html {
         private const string FigureBeforePrefix = MarkerNamespace + "FB_";
         private const string FigureAfterPrefix = MarkerNamespace + "FA_";
 
+        // The span holding a numbered heading's number, which Word draws from the heading's numbering.
+        internal const string HeadingNumberClass = "heading-number";
+
         internal const string ListItemTableTag = "OfficeIMO:7D728D6B:Html:ListItemTable:v1";
 
         internal static string CreateFigureCaptionBookmark(bool before, int sequence) =>

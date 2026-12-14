@@ -1102,6 +1102,9 @@ namespace OfficeIMO.Word.Html {
                 if (pStyles.Count > 0) {
                     SetOutputAttribute(element, "style", string.Join(";", pStyles), "Paragraph:style");
                 }
+                if (level > 0 && !isBlockQuote) {
+                    AppendHeadingNumber(element, para);
+                }
                 AppendRuns(element, para);
                 parent.AppendChild(element);
             }
@@ -1369,7 +1372,7 @@ namespace OfficeIMO.Word.Html {
                                 continue;
                             }
                             var cellListInfo = GetCachedListInfo(p);
-                            if (cellListInfo != null) {
+                            if (cellListInfo != null && !IsNumberedHeading(p)) {
                                 cellDefinitionList = null;
                                 AppendListParagraph(cellElement, p, cellListInfo.Value, cellListStack, cellItemStack, cellListNumberStack);
                             } else if (IsCodeParagraphInCell(p)) {
@@ -1461,6 +1464,28 @@ namespace OfficeIMO.Word.Html {
             using var listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, listMarkers);
             WordDocumentTraversal.ListInfo? GetCachedListInfo(WordParagraph paragraph) =>
                 listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null;
+
+            // A heading numbered from its style ("1. Introduction") stays a heading, with Word's number
+            // written before its text.
+            bool IsNumberedHeading(WordParagraph para) {
+                int headingLevel = para.Style.HasValue ? WordHeadingStyleMapper.GetLevelForHeadingStyle(para.Style.Value) : 0;
+                return headingLevel > 0 && !IsBlockQuoteParagraph(para, headingLevel);
+            }
+
+            void AppendHeadingNumber(IElement heading, WordParagraph para) {
+                if (!listMarkers.TryGetValue(para, out var resolved) ||
+                    !resolved.Info.MarkerVisible ||
+                    string.IsNullOrEmpty(resolved.Marker)) {
+                    return;
+                }
+
+                var number = CreateOutputElement(htmlDoc, "span");
+                SetOutputAttribute(number, "class", HtmlWordRoundTripMarkers.HeadingNumberClass, "Heading:number");
+                // Word follows the number with a tab or a space unless its level says nothing.
+                string suffix = resolved.Info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : " ";
+                SetOutputText(htmlDoc, number, resolved.Marker + suffix, "Heading:number");
+                heading.AppendChild(number);
+            }
 
             string? GetListStyle(WordDocumentTraversal.ListInfo info, string marker) {
                 if (!info.MarkerVisible) return "none";
@@ -1592,7 +1617,7 @@ namespace OfficeIMO.Word.Html {
 
             void AppendHeaderFooterParagraph(IElement parent, WordParagraph paragraph) {
                 WordDocumentTraversal.ListInfo? listInfo = GetCachedListInfo(paragraph);
-                if (listInfo != null) {
+                if (listInfo != null && !IsNumberedHeading(paragraph)) {
                     AppendListParagraph(parent, paragraph, listInfo.Value, listStack, itemStack, listNumberStack);
                     return;
                 }
@@ -1689,7 +1714,7 @@ namespace OfficeIMO.Word.Html {
                             continue;
                         }
                         var listInfo = GetCachedListInfo(paragraph);
-                        if (listInfo != null) {
+                        if (listInfo != null && !IsNumberedHeading(paragraph)) {
                             activeDefinitionList = null;
                             AppendListParagraph(sectionParent, paragraph, listInfo.Value, listStack, itemStack, listNumberStack);
                         } else {
