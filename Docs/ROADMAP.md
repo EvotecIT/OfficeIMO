@@ -11,7 +11,7 @@ Deliberately bounded compatibility contracts are not backlog by themselves. A pr
 The [API design](officeimo.api-design.md) defines the shared lengths, colors, themes, reports, lifecycle and conversion grammar. The [upgrade guide](../MIGRATION.md) lists the upgrade actions for each version; the 3.6 and 4.0 pages are generated from the [API map](../Build/ApiMap).
 
 - [ ] M4 Google Workspace desktop OAuth: qualify an optional authentication provider and secure credential storage before adding interactive desktop sessions. Service-account sessions use the existing native credential source.
-- [ ] M6 Visual quality: built-in themes, PowerPoint layouts with automatic selection and overflow handling, `Export-OfficePowerPoint` from data, Markdown outlines to decks, Word, Excel and PDF defaults, chart styling and visual acceptance.
+- [ ] M6 Visual quality: built-in themes, PowerPoint layouts with automatic selection and overflow handling, Markdown outlines to decks, Word, Excel and PDF defaults, chart styling and visual acceptance.
   - Fonts and themes: the theme model carries every value in `Build/Visual/themes.json`; fonts resolve through the theme fallback lists (Carlito for Calibri, Aptos to Carlito) and are embedded by default in every PDF route.
   - Charts: one renderer with readable axis scales, per-point colours, rotated axis titles, label collision handling and trendlines; valid chart parts in Word and PowerPoint.
   - Word: page numbers in content controls, tracked changes, symbol-font bullets, narrow tables, equations, floating shapes and TOC page numbers in PDF export; theme-based heading, table and column-width defaults.
