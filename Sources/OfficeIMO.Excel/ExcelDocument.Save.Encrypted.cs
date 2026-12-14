@@ -96,6 +96,7 @@ public partial class ExcelDocument {
     private sealed record PreparedEncryptedBinaryWorkbook(byte[] Bytes, LegacyXlsWorkbook? Legacy, XlsbWorkbook? Binary);
 
     private void AdoptEncryptedBinaryState(PreparedEncryptedBinaryWorkbook prepared) {
+        if (_binaryWriteLeftContentOut) return;
         if (prepared.Legacy != null) AdoptNativeLegacyXlsAfterWrite(prepared.Legacy, CancellationToken.None);
         if (prepared.Binary != null) RefreshXlsbStateAfterNativeWrite(prepared.Binary.OriginalPackageBytes, prepared.Binary);
     }

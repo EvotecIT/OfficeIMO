@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel {
             _options = options;
             _format = format;
             _extension = extension;
+            if (!probe) document._binaryWriteLeftContentOut = false;
             _outer = _current;
             _current = this;
         }
@@ -103,11 +104,18 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelDocument {
         /// <summary>
+        /// Whether the last native binary save left content out. That save's bytes then don't match the workbook, so the
+        /// document keeps its earlier baseline and the omitted edits stay pending for the next save.
+        /// </summary>
+        internal bool _binaryWriteLeftContentOut;
+
+        /// <summary>
         /// Refuses a native binary save that left content out, listing all of it, unless the options accept the loss; then the
         /// save reports it. Nothing has reached the destination when this runs.
         /// </summary>
         internal void AcceptBinaryWriteLoss(IReadOnlyList<OfficeDiagnostic> loss, ExcelSaveOptions? options, string extension) {
             if (loss.Count == 0) return;
+            _binaryWriteLeftContentOut = true;
             using SaveReportScope saving = BeginSaveReport(CancellationToken.None);
             saving.Report.Add(loss);
             if (options?.LossPolicy == OfficeLossPolicy.Report) return;

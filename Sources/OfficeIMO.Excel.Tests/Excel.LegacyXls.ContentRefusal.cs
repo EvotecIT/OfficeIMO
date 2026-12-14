@@ -44,6 +44,30 @@ public partial class Excel {
         Assert.Equal(2D, reloaded.Sheets[0].Cell(1, 2).GetValue<double>());
     }
 
+    [Fact]
+    public void LegacyXls_OmittedEditToALoadedFileStaysPendingAfterAReportSave() {
+        byte[] source;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Trend");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(2);
+            source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        }
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        loaded["Trend"].AddSparklines("A1:B1", "C1:C1");
+        var report = new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report };
+
+        using (var first = new MemoryStream()) {
+            Assert.Contains(loaded.Save(first, report).Diagnostics, diagnostic => diagnostic.Code == "xls-write-sparkline");
+        }
+
+        using var second = new MemoryStream();
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
+            loaded.Save(second, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        Assert.Contains(refusal.Report.Diagnostics, diagnostic => diagnostic.Code == "xls-write-sparkline");
+        Assert.Contains(loaded.Save(second, report).Diagnostics, diagnostic => diagnostic.Code == "xls-write-sparkline");
+    }
+
     private static ExcelDocument CreateSparklineWorkbook() {
         ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Trend");

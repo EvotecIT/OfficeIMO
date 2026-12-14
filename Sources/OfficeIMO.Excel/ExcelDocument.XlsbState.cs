@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -154,7 +154,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
@@ -277,7 +277,7 @@ namespace OfficeIMO.Excel {
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
