@@ -1121,6 +1121,40 @@ namespace OfficeIMO.Word.Html {
                 tableElement.AppendChild(caption);
             }
 
+            // gridBefore and gridAfter leave grid columns at the start or end of a row with no cell,
+            // and Word draws them blank. HTML places a row's cells from the first column, so without
+            // a cell for them the row's cells line up with the wrong columns of the rows around it.
+            void AppendSkippedGridColumns(IElement tr, int columns, OfficeXmlNode width) {
+                if (columns <= 0) {
+                    return;
+                }
+
+                var cellElement = CreateOutputElement(htmlDoc, "td");
+                if (columns > 1) {
+                    SetOutputAttribute(cellElement, "colspan", columns.ToString(CultureInfo.InvariantCulture), "TableCell:colspan");
+                }
+
+                var cellStyles = new List<string>();
+                if (GetWidthCss(ReadSkippedGridWidth(width)) is { } widthCss) {
+                    cellStyles.Add($"width:{widthCss}");
+                }
+                // Padding would hold the cell, and its columns, wider than the grid gives them.
+                cellStyles.Add("border:none");
+                cellStyles.Add("padding:0");
+                SetOutputAttribute(cellElement, "style", string.Join(";", cellStyles), "TableCell:style");
+                tr.AppendChild(cellElement);
+            }
+
+            // The width only sizes a blank cell, so one that can't be read leaves the cell unsized
+            // rather than failing the conversion.
+            static WordTableWidth? ReadSkippedGridWidth(OfficeXmlNode width) {
+                try {
+                    return WordConverterNodes.ReadTableWidth(width);
+                } catch (NotSupportedException) {
+                    return null;
+                }
+            }
+
             void AppendTable(IElement parent, WordTable table, WordParagraph? captionParagraph = null, int nestingDepth = 0) {
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableNestingDepth, nameof(options.MaxTableNestingDepth));
                 if (nestingDepth >= options.MaxTableNestingDepth) {
@@ -1165,7 +1199,7 @@ namespace OfficeIMO.Word.Html {
                 if (captionParagraph != null) {
                     AppendTableCaption(tableEl, captionParagraph);
                 }
-                if (options.IncludeTableColumnGroups) {
+                if (options.IncludeTableColumnGroups || ColumnsNeedTableGrid(table)) {
                     AppendColumnGroup(htmlDoc, tableEl, table);
                 }
 
@@ -1189,6 +1223,9 @@ namespace OfficeIMO.Word.Html {
                     var tr = CreateOutputElement(htmlDoc, "tr");
                     bool isHeaderRow = headerRowCount > 0 && r < headerRowCount;
                     bool isFooterRow = hasFooterRow && r == table.Rows.Count - 1;
+                    OfficeXmlNode rowNode = row.RowNode;
+                    OfficeXmlNode rowProperties = rowNode.WChild("trPr");
+                    AppendSkippedGridColumns(tr, WordTableXml.GridBefore(rowNode), rowProperties.WChild("wBefore"));
                     for (int c = 0; c < row.Cells.Count; c++) {
                         var cell = row.Cells[c];
                         if (cell.HorizontalMerge == WordCellMerge.Continue || cell.VerticalMerge == WordCellMerge.Continue) {
@@ -1348,6 +1385,7 @@ namespace OfficeIMO.Word.Html {
 
                         tr.AppendChild(cellElement);
                     }
+                    AppendSkippedGridColumns(tr, WordTableXml.GridAfter(rowNode), rowProperties.WChild("wAfter"));
                     if (headerRowCount == 0 && !hasFooterRow) {
                         tableEl.AppendChild(tr);
                     } else if (isHeaderRow) {
