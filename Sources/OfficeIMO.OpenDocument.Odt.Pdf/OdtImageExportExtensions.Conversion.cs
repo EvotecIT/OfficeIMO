@@ -7,9 +7,12 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.OpenDocument;
 
-namespace OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.Pdf;
 
-public static partial class WordOpenDocumentImageExportExtensions {
+namespace OfficeIMO.OpenDocument.Odt.Pdf;
+
+public static partial class OdtImageExportExtensions {
     /// <summary>
     /// Renders the first page, or the one page <see cref="OfficeImageExportOptions.PageSelector"/> selects, using the
     /// encoding in the image options.

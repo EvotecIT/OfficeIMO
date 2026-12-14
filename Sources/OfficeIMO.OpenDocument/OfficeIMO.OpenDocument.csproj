@@ -54,6 +54,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Word.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odt.Pdf" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <Reference Include="System.IO.Compression" />

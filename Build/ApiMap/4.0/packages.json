@@ -251,6 +251,50 @@
         "PowerPointDocument.OpenXmlDocument"
       ],
       "replacement": "`OfficeIMO.PowerPoint` no longer depends on `DocumentFormat.OpenXml`, and `PowerPointDocument.OpenXmlDocument` is removed. Edit presentations through `PowerPointDocument.Slides` and the rest of the object model. For other low-level edits, save with `presentation.ToBytes()`, open those bytes with the package library of your choice, and load the edited result as a new `PowerPointDocument`. Projects that used SDK types through the OfficeIMO.PowerPoint package reference `DocumentFormat.OpenXml` directly."
+    },
+    {
+      "id": "odt-page-images-move",
+      "title": "ODT page images move to `OfficeIMO.OpenDocument.Odt.Pdf`",
+      "action": "move",
+      "group": "Package references",
+      "old": [
+        "WordOpenDocumentImageExportExtensions.ToImage",
+        "WordOpenDocumentImageExportExtensions.ToImages",
+        "WordOpenDocumentImageExportExtensions.ToImagesAsync",
+        "WordOpenDocumentImageExportExtensions.SaveAsImages",
+        "WordOpenDocumentImageExportExtensions.SaveAsImagesAsync"
+      ],
+      "new": [
+        "OdtImageExportExtensions.ToImage",
+        "OdtImageExportExtensions.ToImages",
+        "OdtImageExportExtensions.ToImagesAsync",
+        "OdtImageExportExtensions.SaveAsImages",
+        "OdtImageExportExtensions.SaveAsImagesAsync"
+      ],
+      "replacement": "`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "using OfficeIMO.Word.OpenDocument;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });",
+        "after": "using OfficeIMO.OpenDocument.Odt.Pdf;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });"
+      }
+    },
+    {
+      "id": "google-docs-page-renderer",
+      "title": "Google Docs export takes a page renderer",
+      "action": "change",
+      "group": "Package references",
+      "old": [
+        "GoogleDocsSaveOptions.RasterFallbackImageOptions"
+      ],
+      "new": [
+        "GoogleDocsSaveOptions.PageRenderer"
+      ],
+      "replacement": "`OfficeIMO.Word.GoogleDocs` no longer references the PDF engine. Content set to `UnsupportedFeatureMode.Rasterize` needs `PageRenderer`, which returns PNG images of every page. With `OfficeIMO.Word.Pdf` that is one call to `document.ToImages`, and the image options you used for `RasterFallbackImageOptions` go into that call. Without a renderer, the plan reports an error and export stops before anything is sent to Google.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new GoogleDocsSaveOptions {\n    RasterFallbackImageOptions = new WordImageExportOptions { MaxOutputs = 20 },\n};",
+        "after": "using OfficeIMO.Word.Pdf;\n\nvar options = new GoogleDocsSaveOptions {\n    PageRenderer = (document, token) => document.ToImages(\n        new WordImageExportOptions { Format = OfficeImageExportFormat.Png, MaxOutputs = 20 }, token),\n};"
+      }
     }
   ]
 }

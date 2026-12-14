@@ -46,28 +46,28 @@ namespace OfficeIMO.Word.GoogleDocs {
                     plan.ShapeCount + plan.TextBoxCount,
                     options.UnsupportedFeatures.FloatingContent,
                     "floating shapes and text boxes",
-                    options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                    RasterizeUnavailable(options));
             }
 
             if (plan.ChartCount > 0) {
-                AddUnsupported(report, "Charts", "DOCS.CHART", plan.ChartCount, options.UnsupportedFeatures.Charts, "Word charts", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "Charts", "DOCS.CHART", plan.ChartCount, options.UnsupportedFeatures.Charts, "Word charts", RasterizeUnavailable(options));
             }
 
             if (plan.SmartArtCount > 0) {
-                AddUnsupported(report, "SmartArt", "DOCS.SMART_ART", plan.SmartArtCount, options.UnsupportedFeatures.SmartArt, "SmartArt objects", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "SmartArt", "DOCS.SMART_ART", plan.SmartArtCount, options.UnsupportedFeatures.SmartArt, "SmartArt objects", RasterizeUnavailable(options));
             }
 
             if (plan.StructuredDocumentTagCount > 0 || plan.CheckBoxCount > 0 || plan.DatePickerCount > 0 || plan.DropDownListCount > 0 || plan.ComboBoxCount > 0) {
                 int contentControlCount = plan.StructuredDocumentTagCount + plan.CheckBoxCount + plan.DatePickerCount + plan.DropDownListCount + plan.ComboBoxCount;
-                AddUnsupported(report, "ContentControls", "DOCS.CONTENT_CONTROL", contentControlCount, options.UnsupportedFeatures.ContentControls, "Word content controls", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "ContentControls", "DOCS.CONTENT_CONTROL", contentControlCount, options.UnsupportedFeatures.ContentControls, "Word content controls", RasterizeUnavailable(options));
             }
 
             if (plan.EmbeddedObjectCount > 0) {
-                AddUnsupported(report, "EmbeddedObjects", "DOCS.EMBEDDED_OBJECT", plan.EmbeddedObjectCount, options.UnsupportedFeatures.EmbeddedObjects, "embedded OLE objects", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "EmbeddedObjects", "DOCS.EMBEDDED_OBJECT", plan.EmbeddedObjectCount, options.UnsupportedFeatures.EmbeddedObjects, "embedded OLE objects", RasterizeUnavailable(options));
             }
 
             if (plan.WatermarkCount > 0) {
-                AddUnsupported(report, "Watermarks", "DOCS.WATERMARK", plan.WatermarkCount, options.UnsupportedFeatures.Watermarks, "watermarks", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "Watermarks", "DOCS.WATERMARK", plan.WatermarkCount, options.UnsupportedFeatures.Watermarks, "watermarks", RasterizeUnavailable(options));
             }
 
             if (plan.CommentCount > 0) {
@@ -85,7 +85,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.EquationCount > 0) {
-                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.UnsupportedFeatures.Equations, "equations", options.InlineImageMode == GoogleDocsInlineImageMode.TemporaryPublicDriveLease);
+                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.UnsupportedFeatures.Equations, "equations", RasterizeUnavailable(options));
             }
 
             if (plan.ImageCount > 0) {
@@ -111,6 +111,16 @@ namespace OfficeIMO.Word.GoogleDocs {
             return plan;
         }
 
+        private const string LeaseRequired =
+            "Rasterizing {0} requires InlineImageMode=TemporaryPublicDriveLease so Google Docs can fetch the rendered image safely.";
+
+        // Null when the content can be rasterized; otherwise why not, with {0} for the content.
+        private static string? RasterizeUnavailable(GoogleDocsSaveOptions options) =>
+            options.InlineImageMode != GoogleDocsInlineImageMode.TemporaryPublicDriveLease ? LeaseRequired
+            : options.PageRenderer == null
+                ? "Rasterizing {0} needs a page renderer. Set GoogleDocsSaveOptions.PageRenderer, for example to document.ToImages from the OfficeIMO.Word.Pdf package."
+                : null;
+
         private static void AddUnsupported(
             TranslationReport report,
             string feature,
@@ -118,7 +128,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             int count,
             UnsupportedFeatureMode mode,
             string description,
-            bool canRasterize = false) {
+            string? rasterizeUnavailable = LeaseRequired) {
             switch (mode) {
                 case UnsupportedFeatureMode.Error:
                     report.Add(
@@ -147,11 +157,11 @@ namespace OfficeIMO.Word.GoogleDocs {
                         action: TranslationAction.Flatten,
                         count: count);
                     break;
-                case UnsupportedFeatureMode.Rasterize when canRasterize:
+                case UnsupportedFeatureMode.Rasterize when rasterizeUnavailable == null:
                     report.Add(
                         TranslationSeverity.Warning,
                         feature,
-                        $"The document contains {count} {description}; the OfficeIMO renderer will add a first-page PNG fallback through a temporary Drive lease.",
+                        $"The document contains {count} {description}; PNG images of the document's pages will be added through a temporary Drive lease.",
                         code: codePrefix + ".RASTERIZED",
                         action: TranslationAction.Rasterize,
                         count: count);
@@ -160,7 +170,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     report.Add(
                         TranslationSeverity.Error,
                         feature,
-                        $"Rasterizing {description} requires InlineImageMode=TemporaryPublicDriveLease so Google Docs can fetch the rendered image safely.",
+                        string.Format(System.Globalization.CultureInfo.InvariantCulture, rasterizeUnavailable, description),
                         code: codePrefix + ".FALLBACK_UNAVAILABLE",
                         action: TranslationAction.Fail,
                         count: count);

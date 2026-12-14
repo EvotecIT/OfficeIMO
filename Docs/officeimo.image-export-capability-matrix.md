@@ -198,7 +198,7 @@ Still lossy VP8 WebP with optional raw or lossless-compressed alpha and ordinary
 
 | Surface | Status | Evidence | Key gaps |
 | --- | --- | --- | --- |
-| ODT | Single and selected estimated-page batch supported | `WordOpenDocumentImageExportExtensions`; ODF report mapped into image diagnostics | Inherits ODT-to-Word and Word estimated-pagination limits |
+| ODT | Single and selected estimated-page batch supported | `OdtImageExportExtensions` in OfficeIMO.OpenDocument.Odt.Pdf; ODF report mapped into image diagnostics | Inherits ODT-to-Word and Word estimated-pagination limits |
 | ODS | Selected worksheet batch supported | `ExcelOpenDocumentImageExportExtensions`; ODF report mapped into image diagnostics | Inherits ODS-to-Excel and Excel page/range limits |
 | ODP | Selected slide batch supported | `PowerPointOpenDocumentImageExportExtensions`; ODF report mapped into image diagnostics | Inherits ODP-to-PowerPoint projection limits |
 

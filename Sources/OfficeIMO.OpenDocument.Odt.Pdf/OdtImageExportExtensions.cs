@@ -2,10 +2,13 @@ using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 
-namespace OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.Pdf;
 
-/// <summary>Thin ODT image-export bridge over the Word visual renderer.</summary>
-public static partial class WordOpenDocumentImageExportExtensions {
+namespace OfficeIMO.OpenDocument.Odt.Pdf;
+
+/// <summary>Renders ODT pages as images through the Word page renderer.</summary>
+public static partial class OdtImageExportExtensions {
     // Converts the ODT document to Word semantics and renders the selected pages with the conversion findings attached.
     private static OfficeImageExportResult Export(OdtDocument source, OfficeImageExportFormat format, WordImageExportOptions effective,
         WordOpenDocumentConversionOptions? conversionOptions, CancellationToken cancellationToken) {

@@ -36,22 +36,7 @@ dotnet add package OfficeIMO.Word.OpenDocument
 
 ## Page images
 
-The adapter renders ODT through its existing visual owner, retaining source conversion diagnostics. `ToImages`/`ToImagesAsync` return rich encoded results; `SaveAsImages`/`SaveAsImagesAsync` save them with shared limits, cancellation and file-conflict policy.
-
-```csharp
-using OfficeIMO;
-using OfficeIMO.Drawing;
-using OfficeIMO.OpenDocument;
-using OfficeIMO.Word;
-using OfficeIMO.Word.OpenDocument;
-
-using var source = OdtDocument.Load("input.odt");
-var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
-IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
-OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
-```
-
-See the [shared image options, selection and diagnostics](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.image-export.md).
+Page images of ODT documents come from `OfficeIMO.OpenDocument.Odt.Pdf`, which renders through the Word PDF engine. This package has no rendering dependency.
 
 ## Dependency footprint
 

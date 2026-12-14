@@ -243,7 +243,7 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Visio.VisioImageExportExtensions.ToImages(visio, new OfficeIMO.Visio.VisioImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Email.EmailImageExportExtensions.ToImages(email, new OfficeIMO.Email.EmailImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImages(epub, new OfficeIMO.Epub.Image.EpubImageExportOptions { Format = imageFormat });
-        _ = OfficeIMO.Word.OpenDocument.WordOpenDocumentImageExportExtensions.ToImages(odt, new WordImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.OpenDocument.Odt.Pdf.OdtImageExportExtensions.ToImages(odt, new WordImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentImageExportExtensions.ToImages(ods, new ExcelImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentImageExportExtensions.ToImages(odp, new PowerPointImageExportOptions { Format = imageFormat });
         _ = pdf.ToImages(new PdfImageExportOptions { Format = imageFormat });
