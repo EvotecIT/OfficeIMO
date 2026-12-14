@@ -32,7 +32,7 @@ internal static partial class OcrQualityCorpus {
             bytes = preview.GetPreparedPng();
         }
         if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = 25 * 1024 * 1024, MaximumDecodedPixels = 20_000_000,
+            MaxEncodedBytes = 25 * 1024 * 1024, MaxDecodedPixels = 20_000_000,
             CancellationToken = token
         }, out image, out _) || image == null) throw new NotSupportedException("The qualification raster did not decode.");
         if (!label.File.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) {
