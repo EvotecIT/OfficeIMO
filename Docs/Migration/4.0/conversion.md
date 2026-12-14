@@ -186,3 +186,7 @@ The MCP tools and `officeimo agent` write enum values as names, as the published
 ## `officeimo_convert` and `officeimo agent convert` formats
 
 Leave the format out and the output extension selects it; it used to default to Markdown whatever the extension was. A format that does not fit the extension is refused. `json` from a YAML, TOML, XML, CSV, TSV, JSONL or XLSX source now writes the data, as `officeimo convert` does. Ask for `reader-json` to get the Reader document.
+
+## Batch checkpoint schema
+
+Batch checkpoints name their own schema, so they no longer look like a batch report (`officeimo.conversion.batch.v2`). A checkpoint written by an earlier version is refused; finish the job with that version or start again with a new `ResumeFrom` path.

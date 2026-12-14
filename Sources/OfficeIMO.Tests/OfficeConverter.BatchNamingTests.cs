@@ -181,6 +181,19 @@ public sealed class OfficeConverterBatchNamingTests {
     }
 
     [Fact]
+    public async Task CheckpointNamesItsOwnSchema() {
+        using var files = new NamingFiles(); string source = files.Write("Sales.txt", "Text");
+        OfficeBatchOptions settings = files.Settings(source) with { ResumeFrom = Path.Combine(files.Output, "batch.json") };
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(settings);
+        Assert.Equal("officeimo.conversion.batch.v2", report.Schema);
+        foreach (string state in Directory.GetFiles(settings.ResumeFrom + ".state", "*.json", SearchOption.AllDirectories).Append(settings.ResumeFrom!)) {
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(state));
+            Assert.Contains(json.RootElement.EnumerateObject(), value => value.Name.Equals("schema", StringComparison.OrdinalIgnoreCase)
+                && value.Value.GetString() == "officeimo.conversion.checkpoint.v1");
+        }
+    }
+
+    [Fact]
     public async Task AppendStyleCheckpointPlanIsRejectedWithoutMovingOrReplacingArtifacts() {
         using var files = new NamingFiles(); string source = files.Write("Sales.txt", "Legacy source");
         Directory.CreateDirectory(files.Output);
