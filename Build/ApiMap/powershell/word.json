@@ -2334,7 +2334,7 @@
             },
             {
               "name": "VerticalAlignment",
-              "type": "WordTableVerticalAlignment",
+              "type": "OfficeTextVerticalAlignment",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2419,7 +2419,7 @@
             },
             {
               "name": "VerticalAlignment",
-              "type": "WordTableVerticalAlignment",
+              "type": "OfficeTextVerticalAlignment",
               "mandatory": false,
               "pipeline": "none"
             }
