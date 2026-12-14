@@ -810,8 +810,19 @@ namespace OfficeIMO.Word.Pdf {
             // spells another control's qualified name, so a name this conversion already gave out is
             // numbered. A control keeps its name however often it is drawn.
             string unique = name;
-            for (int number = 2; !names.Taken.Add(unique); number++) {
-                unique = name + "." + number.ToString(CultureInfo.InvariantCulture);
+            if (!names.Taken.Add(unique)) {
+                // Numbering carries on from the last number the name was given, so naming many
+                // controls that land on one name stays linear.
+                if (!names.LastNumber.TryGetValue(name, out int number)) {
+                    number = 1;
+                }
+
+                do {
+                    number++;
+                    unique = name + "." + number.ToString(CultureInfo.InvariantCulture);
+                } while (!names.Taken.Add(unique));
+
+                names.LastNumber[name] = number;
             }
 
             names.ByControl.Add(sdtRun, unique);
@@ -851,6 +862,19 @@ namespace OfficeIMO.Word.Pdf {
             return null;
         }
 
+        // The name a control's field would take, for a control of a kind that becomes a form field.
+        // Other controls, such as plain text, take no field name, so a field keeps a name it only
+        // shares with one of those.
+        private static string? GetNativeFormFieldContentControlName(OfficeXmlNode properties) {
+            OfficeXmlNode control = properties.Parent;
+            if (control.IsRunContentControl() &&
+                (IsNativeCheckBoxControl(control) || IsNativeSupportedFormFieldContentControl(control))) {
+                return GetNativeContentControlName(properties);
+            }
+
+            return null;
+        }
+
         // Names are compared as the field takes them, so a title is shared with another control's tag.
         private static bool IsNativeSharedContentControlName(OfficeXmlNode sdtRun, string name, NativeContentControlNames? names) {
             OfficeXmlNode root = sdtRun;
@@ -860,7 +884,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (!names.CountsByPart.TryGetValue(root, out Dictionary<string, int>? counts)) {
                     counts = new Dictionary<string, int>(StringComparer.Ordinal);
                     foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
-                        if (GetNativeContentControlName(other) is string otherName) {
+                        if (GetNativeFormFieldContentControlName(other) is string otherName) {
                             counts.TryGetValue(otherName, out int seen);
                             counts[otherName] = seen + 1;
                         }
@@ -871,7 +895,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             int found = 0;
             foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
-                if (GetNativeContentControlName(other) == name && ++found > 1) return true;
+                if (GetNativeFormFieldContentControlName(other) == name && ++found > 1) return true;
             }
             return false;
         }
@@ -883,6 +907,7 @@ namespace OfficeIMO.Word.Pdf {
             internal Dictionary<OfficeXmlNode, Dictionary<string, int>> CountsByPart { get; } = new();
             internal Dictionary<OfficeXmlNode, string> ByControl { get; } = new();
             internal HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
+            internal Dictionary<string, int> LastNumber { get; } = new(StringComparer.Ordinal);
         }
 
         private sealed class NativeContentControlNameScope : IDisposable {
