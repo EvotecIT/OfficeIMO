@@ -33,7 +33,7 @@ public sealed class ArchiveCommandTests : IDisposable {
         Assert.Contains(nameof(ArchiveIntegrityChecks.Checksum), member.GetProperty("integrityChecks").GetString());
 
         string output = Path.Combine(_directory, "split-output");
-        using JsonDocument extraction = await Run(["archive", "extract", first, .. volumes, "--output", output, "--entry", "late.bin"]);
+        using JsonDocument extraction = await Run(["archive", "extract", first, .. volumes, "--output-directory", output, "--entry", "late.bin"]);
         Assert.Equal("late.bin", Assert.Single(extraction.RootElement.GetProperty("files").EnumerateArray()).GetString());
         Assert.Equal(6642, extraction.RootElement.GetProperty("totalBytes").GetInt64());
         byte[] content = File.ReadAllBytes(Path.Combine(output, "late.bin"));
@@ -57,7 +57,7 @@ public sealed class ArchiveCommandTests : IDisposable {
 
         string output = Path.Combine(_directory, "prefix-output");
         using JsonDocument extracted = await Run(
-            "archive", "extract", archive, "--max-zip-prefix-bytes", "193", "--output", output);
+            "archive", "extract", archive, "--max-zip-prefix-bytes", "193", "--output-directory", output);
         Assert.Equal("late.bin", Assert.Single(extracted.RootElement.GetProperty("files").EnumerateArray()).GetString());
         Assert.Equal(6642, new FileInfo(Path.Combine(output, "late.bin")).Length);
     }
@@ -85,7 +85,7 @@ public sealed class ArchiveCommandTests : IDisposable {
         Assert.Equal("Structure", member.GetProperty("integrityChecks").GetString());
 
         string output = Path.Combine(_directory, "output");
-        using JsonDocument extraction = await Run("archive", "extract", archive, "--output", output, "--entry", "nested/first.bin");
+        using JsonDocument extraction = await Run("archive", "extract", archive, "--output-directory", output, "--entry", "nested/first.bin");
         Assert.Equal(3, extraction.RootElement.GetProperty("totalBytes").GetInt64());
         Assert.Equal(content, File.ReadAllBytes(Path.Combine(output, "nested", "first.bin")));
         Assert.False(File.Exists(Path.Combine(output, "nested", "second.bin")));

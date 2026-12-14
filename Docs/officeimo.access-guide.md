@@ -297,7 +297,7 @@ Use the Access command group in OfficeIMO.Tool to inspect an application, extrac
 ```sh
 officeimo access inspect application.accdb
 officeimo access export-table application.accdb --table Contacts --output contacts.xlsx
-officeimo access export-attachments application.accdb --table Documents --column Files --output attachment-copy
+officeimo access export-attachments application.accdb --table Documents --column Files --output-directory attachment-copy
 officeimo access compare application.accdb application-edited.accdb --table Contacts
 ```
 

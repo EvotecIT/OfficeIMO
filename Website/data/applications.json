@@ -141,7 +141,7 @@
     "terminalTitle": "pwsh · OfficeIMO.Tool",
     "terminal": [
       { "comment": "Install once with the .NET 10 SDK", "command": "dotnet tool install --global OfficeIMO.Tool" },
-      { "comment": "Convert a folder to PDF, resuming where it stopped", "command": "officeimo workflow batch --input-directory ./Documents --output ./PDF --checkpoint ./PDF-State" },
+      { "comment": "Convert a folder to PDF, resuming where it stopped", "command": "officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --checkpoint ./PDF-State" },
       { "comment": "Extract the content as Markdown for search or AI", "command": "officeimo convert report.pdf report.md" },
       { "comment": "Validate an e-invoice before it is sent", "command": "officeimo invoice validate invoice.xml" }
     ],

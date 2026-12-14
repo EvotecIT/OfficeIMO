@@ -11,7 +11,7 @@ internal static class ArchiveCommand {
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>]
           officeimo archive verify <path> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
-          officeimo archive extract <path> --output <directory> [--volume <path>]...
+          officeimo archive extract <path> --output-directory <directory> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
 
           --volume <path>                 Add a later volume in archive order. The format is detected from the first volume.
@@ -150,12 +150,12 @@ internal static class ArchiveCommand {
                 case "--ordinal" when action == "verify" && int.TryParse(value, NumberStyles.None,
                     CultureInfo.InvariantCulture, out int ordinal): ordinals.Add(ordinal); break;
                 case "--entry" when action == "extract": entries.Add(value); break;
-                case "--output" when action == "extract" && destination == null: destination = value; break;
+                case "--output-directory" when action == "extract" && destination == null: destination = value; break;
                 default: throw new ArgumentException("Invalid archive option or value: " + key + ".");
             }
         }
         if (action == "extract" && string.IsNullOrWhiteSpace(destination))
-            throw new ArgumentException("Archive extraction requires --output.");
+            throw new ArgumentException("Archive extraction requires --output-directory.");
         return new Request(action, paths, ordinals, entries, destination, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable);
     }
 

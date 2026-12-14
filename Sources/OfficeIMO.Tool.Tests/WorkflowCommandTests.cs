@@ -18,7 +18,7 @@ public sealed class WorkflowCommandTests {
             .Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 5, 2), "ToolCaption");
         drawing.AddPage("Blank", OfficeIMO.OpenDocument.OdfLength.Points(180), OfficeIMO.OpenDocument.OdfLength.Points(120));
         if (extension == ".fodg") drawing.SaveFlatXml(input); else drawing.Save(input);
-        ToolResult result = await RunAsync(["workflow", "batch", input, "--output", output, "--target", "pdf"]);
+        ToolResult result = await RunAsync(["workflow", "batch", input, "--output-directory", output, "--target", "pdf"]);
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
         string pdfPath = Assert.Single(Directory.GetFiles(output, "*.pdf"));
         var pdf = PdfReadDocument.Open(File.ReadAllBytes(pdfPath));
@@ -77,7 +77,7 @@ public sealed class WorkflowCommandTests {
         CreatePdf(input, 3);
 
         ToolResult result = await RunAsync([
-            "workflow", "export-pages", input, "--output", output, "--pages", "3,1", "--image-format", "png"
+            "workflow", "export-pages", input, "--output-directory", output, "--pages", "3,1", "--image-format", "png"
         ]);
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
@@ -180,7 +180,7 @@ public sealed class WorkflowCommandTests {
         string missing = Path.Combine(scope.Path, "missing.pdf");
         string output = Path.Combine(scope.Path, "pages");
 
-        ToolResult result = await RunAsync(["workflow", "export-pages", missing, "--output", output]);
+        ToolResult result = await RunAsync(["workflow", "export-pages", missing, "--output-directory", output]);
 
         Assert.Equal((int)OfficeImoToolExitCode.InputNotFound, result.ExitCode);
         Assert.Contains("does not exist", result.Error, StringComparison.OrdinalIgnoreCase);
@@ -214,7 +214,7 @@ public sealed class WorkflowCommandTests {
     }
 
     [Theory]
-    [InlineData("--output", "--force")]
+    [InlineData("--output-directory", "--force")]
     [InlineData("--pages", "--paper")]
     [InlineData("--format", "--force")]
     public async Task OptionTokenCannotBeConsumedAsAWorkflowOptionValue(string option, string nextOption) {

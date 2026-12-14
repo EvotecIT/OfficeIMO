@@ -20,7 +20,7 @@ public sealed class ConversionBatchCommandTests {
             for (int run = 0; run < 2; run++) {
                 using var output = new MemoryStream();
                 using var error = new StringWriter();
-                int code = await OfficeImoToolApp.RunAsync(["workflow", "batch", "--input-directory", request.InputDirectory!, "--output", request.OutputDirectory, "--checkpoint", Path.GetDirectoryName(request.ResumeFrom!)!], Stream.Null, output, error);
+                int code = await OfficeImoToolApp.RunAsync(["workflow", "batch", "--input-directory", request.InputDirectory!, "--output-directory", request.OutputDirectory, "--checkpoint", Path.GetDirectoryName(request.ResumeFrom!)!], Stream.Null, output, error);
                 Assert.Equal((int)OfficeImoToolExitCode.Success, code);
                 string json = Encoding.UTF8.GetString(output.ToArray());
                 Assert.Contains("\"completed\":1", json);
@@ -41,7 +41,7 @@ public sealed class ConversionBatchCommandTests {
             CreateDraw(Path.Combine(input, "drawing.fodg"));
             File.WriteAllText(Path.Combine(input, "text.txt"), "Literal mixed batch marker");
             string[] acceptance = strictLoss ? ["--require-no-loss"] : ["--maximum-xml-characters-in-part", "256"];
-            var run = await RunBatch(["--input-directory", input, "--output", destination, .. acceptance]);
+            var run = await RunBatch(["--input-directory", input, "--output-directory", destination, .. acceptance]);
 
             Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, run.Code);
             using JsonDocument result = JsonDocument.Parse(run.Output);
@@ -67,7 +67,7 @@ public sealed class ConversionBatchCommandTests {
             page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 3, 8, 1), "BatchPrintOnly").Layer = "Print";
             drawing.SaveFlatXml(Path.Combine(input, "layers.fodg"));
 
-            var run = await RunBatch(["--input-directory", input, "--output", destination, "--diagram-layers", "screen", "--diagram-max-pages", "1"]);
+            var run = await RunBatch(["--input-directory", input, "--output-directory", destination, "--diagram-layers", "screen", "--diagram-max-pages", "1"]);
 
             Assert.Equal((int)OfficeImoToolExitCode.Success, run.Code);
             string text = PdfReadDocument.Open(File.ReadAllBytes(Path.Combine(destination, "layers.pdf"))).ExtractText();
@@ -82,7 +82,7 @@ public sealed class ConversionBatchCommandTests {
         try {
             string input = Path.Combine(root, "input"), destination = Path.Combine(root, "output");
             CreateDraw(Path.Combine(input, "drawing.fodg"));
-            string[] args = ["--input-directory", input, "--output", destination, "--checkpoint", Path.Combine(root, "state")];
+            string[] args = ["--input-directory", input, "--output-directory", destination, "--checkpoint", Path.Combine(root, "state")];
             var first = await RunBatch(args);
             Assert.Equal((int)OfficeImoToolExitCode.Success, first.Code);
             string finding = first.Error.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)

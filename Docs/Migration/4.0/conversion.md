@@ -194,3 +194,12 @@ Sheets count from 1. Add one to the number you pass; 0 is refused.
 ## Batch checkpoint schema
 
 Batch checkpoints name their own schema, so they no longer look like a batch report (`officeimo.conversion.batch.v2`). A checkpoint written by an earlier version is refused; finish the job with that version or start again with a new `ResumeFrom` path.
+
+## CLI and MCP options for an output folder
+
+Commands that write a folder take `--output-directory`; `--output` is for one file. In MCP, `officeimo_export_access` writes attachments to `outputDirectory` and a table to `outputPath`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--output` | `--output-directory` | onenote extract-files, archive extract, access export-attachments, reader folder, workflow export-pages, workflow batch, pdf extract-assets and pdf split |
+| `outputPath` | `outputDirectory` | officeimo_export_access with attachmentColumn |

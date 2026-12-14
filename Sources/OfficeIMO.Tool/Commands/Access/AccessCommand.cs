@@ -16,12 +16,13 @@ Usage:
   officeimo access convert <input> --output <path.mdb|path.accdb> [--dry-run] [--allow-loss] [--max-rows <count>] [--max-input-bytes <bytes>]
   officeimo access inspect <input> [--max-input-bytes <bytes>]
   officeimo access export-table <input> --table <name> --output <path.csv|path.xlsx> [--max-rows <count>] [--max-input-bytes <bytes>]
-  officeimo access export-attachments <input> --table <name> --column <name> --output <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]
+  officeimo access export-attachments <input> --table <name> --column <name> --output-directory <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]
   officeimo access compare <baseline> <candidate> [--table <name>] [--max-rows <count>] [--max-input-bytes <bytes>]
 
   --table <name>                  Select one local table for export or a primary-key row comparison.
   --column <name>                 Select one attachment column for export.
-  --output <path>                 Create a new database, CSV, XLSX or attachment directory.
+  --output <path>                 Create a new database, CSV or XLSX file.
+  --output-directory <directory>  Create the attachment directory.
   --dry-run                       Validate edits or conversion without creating output.
   --allow-loss                    Accept reported caption and description omissions.
   --max-rows <count>              Limit each selected table scan. The default is 1,000,000 rows.

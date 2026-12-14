@@ -37,7 +37,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output", outputRoot, "--format", "json",
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--format", "json",
             "--continue-on-error", "--max-total-bytes", "64"
         ], Stream.Null, standardOutput, standardError);
 
@@ -76,7 +76,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output", outputRoot, "--continue-on-error"
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--continue-on-error"
         ], Stream.Null, standardOutput, standardError);
 
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);
@@ -113,7 +113,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output", outputRoot, "--continue-on-error"
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--continue-on-error"
         ], Stream.Null, standardOutput, standardError);
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
@@ -136,7 +136,7 @@ public sealed class ReaderOutcomeCommandTests {
         await File.WriteAllBytesAsync(Path.Combine(inputRoot, "02-empty.txt"), []);
 
         var arguments = new List<string> {
-            "reader", "folder", inputRoot, "--output", outputRoot, "--max-total-bytes", "1"
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--max-total-bytes", "1"
         };
         if (resilient) arguments.Add("--continue-on-error");
         await using var standardOutput = new MemoryStream();
@@ -163,7 +163,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output", outputRoot, "--continue-on-error"
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--continue-on-error"
         ], Stream.Null, standardOutput, standardError);
 
         Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, exitCode);
@@ -190,7 +190,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output", outputRoot, "--continue-on-error", "--concurrency", "2"
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--continue-on-error", "--concurrency", "2"
         ], Stream.Null, standardOutput, standardError);
 
         Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, exitCode);

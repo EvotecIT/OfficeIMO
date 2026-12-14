@@ -36,7 +36,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exitCode = await ReaderCommand.RunAsync(new[] {
-            "folder", bundle, "--output", outputDirectory, "--format", "json"
+            "folder", bundle, "--output-directory", outputDirectory, "--format", "json"
         }, Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         string saved = Assert.Single(Directory.EnumerateFiles(outputDirectory));
@@ -45,7 +45,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
 
         string boundedOutput = Path.Combine(temporary.Path, "bounded");
         exitCode = await ReaderCommand.RunAsync(new[] {
-            "folder", bundle, "--output", boundedOutput, "--format", "json", "--max-total-bytes", "1"
+            "folder", bundle, "--output-directory", boundedOutput, "--format", "json", "--max-total-bytes", "1"
         }, Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         Assert.Empty(Directory.EnumerateFiles(boundedOutput));

@@ -71,7 +71,7 @@ internal static class WorkflowBatchCommand {
             string value = args[index];
             switch (option) {
                 case "--input-directory": settings.InputDirectory = value; break;
-                case "--output": settings.OutputDirectory = value; break;
+                case "--output-directory": settings.OutputDirectory = value; break;
                 case "--checkpoint": settings.ResumeFrom = Path.Combine(value, "plan.json"); break;
                 case "--target": settings.TargetExtension = value; targetSet = true; break;
                 case "--route": settings.ConversionRouteId = value; break;
@@ -101,7 +101,7 @@ internal static class WorkflowBatchCommand {
                 default: throw new WorkflowUsageException("Unknown batch option: " + option);
             }
         }
-        if (string.IsNullOrWhiteSpace(settings.OutputDirectory)) throw new WorkflowUsageException("Batch conversion requires --output.");
+        if (string.IsNullOrWhiteSpace(settings.OutputDirectory)) throw new WorkflowUsageException("Batch conversion requires --output-directory.");
         settings.InputPaths = paths.Count == 0 ? null : paths.ToArray();
         settings.Extensions = extensions.Count == 0 ? null : extensions.ToArray();
         settings.ConversionOptions.PlainText = text;

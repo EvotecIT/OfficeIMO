@@ -81,8 +81,12 @@ internal sealed class WorkflowArguments {
             string token = args[index];
             if (IsHelp(token)) return new WorkflowArguments { Command = WorkflowCommandKind.Help };
             switch (token) {
+                case "--output-directory":
+                    EnsureCommand(parsed.Command, token, WorkflowCommandKind.ExportPages);
+                    parsed.OutputPath = ReadValue(args, ref index, token);
+                    break;
                 case "--output":
-                    EnsureCommand(parsed.Command, token, WorkflowCommandKind.ExportPages, WorkflowCommandKind.Assemble);
+                    EnsureCommand(parsed.Command, token, WorkflowCommandKind.Assemble);
                     parsed.OutputPath = ReadValue(args, ref index, token);
                     break;
                 case "--pages":
@@ -191,11 +195,11 @@ internal sealed class WorkflowArguments {
         switch (Command) {
             case WorkflowCommandKind.ExportPages:
                 RequireInputs(exactCount: 1);
-                RequireOutput("export-pages");
+                RequireOutput("export-pages", "--output-directory <folder>");
                 break;
             case WorkflowCommandKind.Assemble:
                 if (Inputs.Count == 0) throw new WorkflowUsageException("assemble requires at least one source path.");
-                RequireOutput("assemble");
+                RequireOutput("assemble", "--output <path>");
                 break;
             case WorkflowCommandKind.PrintPlan:
                 RequireInputs(exactCount: 1);
@@ -209,8 +213,8 @@ internal sealed class WorkflowArguments {
         }
     }
 
-    private void RequireOutput(string command) {
-        if (string.IsNullOrWhiteSpace(OutputPath)) throw new WorkflowUsageException(command + " requires --output <path>.");
+    private void RequireOutput(string command, string option) {
+        if (string.IsNullOrWhiteSpace(OutputPath)) throw new WorkflowUsageException(command + " requires " + option + ".");
     }
 
     private static string CommandName(WorkflowCommandKind command) => command switch {

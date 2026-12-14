@@ -446,6 +446,39 @@
         "officeimo.conversion.checkpoint.v1"
       ],
       "replacement": "Batch checkpoints name their own schema, so they no longer look like a batch report (`officeimo.conversion.batch.v2`). A checkpoint written by an earlier version is refused; finish the job with that version or start again with a new `ResumeFrom` path."
+    },
+    {
+      "id": "cli-output-directory",
+      "title": "CLI and MCP options for an output folder",
+      "action": "rename",
+      "old": [
+        "officeimo onenote extract-files --output",
+        "officeimo archive extract --output",
+        "officeimo access export-attachments --output",
+        "officeimo reader folder --output",
+        "officeimo workflow export-pages --output",
+        "officeimo workflow batch --output",
+        "officeimo pdf extract-assets --output",
+        "officeimo pdf split --output",
+        "officeimo_export_access { \"outputPath\": \"attachments\", \"attachmentColumn\": \"Files\" }"
+      ],
+      "new": [
+        "--output-directory",
+        "officeimo_export_access { \"outputDirectory\": \"attachments\", \"attachmentColumn\": \"Files\" }"
+      ],
+      "replacement": "Commands that write a folder take `--output-directory`; `--output` is for one file. In MCP, `officeimo_export_access` writes attachments to `outputDirectory` and a table to `outputPath`.",
+      "renames": [
+        {
+          "old": "--output",
+          "new": "--output-directory",
+          "note": "onenote extract-files, archive extract, access export-attachments, reader folder, workflow export-pages, workflow batch, pdf extract-assets and pdf split"
+        },
+        {
+          "old": "outputPath",
+          "new": "outputDirectory",
+          "note": "officeimo_export_access with attachmentColumn"
+        }
+      ]
     }
   ]
 }

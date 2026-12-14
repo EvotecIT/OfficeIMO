@@ -12,7 +12,7 @@ public sealed class SavedConversionJobCommandTests {
         using var files = new Files();
         File.WriteAllText(Path.Combine(files.Input, "source.txt"), "Saved job flow marker\nfirst\tsecond");
 
-        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output,
+        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output,
             "--checkpoint", files.State, "--tab-size", "4", "--save-job", files.Job);
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, saved.Code);
@@ -54,7 +54,7 @@ public sealed class SavedConversionJobCommandTests {
         File.WriteAllText(Path.Combine(files.Input, "source.txt"), "Saved reference marker");
         string variable = "OFFICEIMO_MISSING_JOB_PASSWORD_" + Guid.NewGuid().ToString("N");
 
-        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output,
+        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output,
             "--source-password-env", variable, "--save-job", files.Job);
         Assert.Equal((int)OfficeImoToolExitCode.Success, saved.Code);
         Assert.Equal(variable, OfficeBatchOptions.Load(files.Job).SourcePasswordEnvironmentVariable);
@@ -65,7 +65,7 @@ public sealed class SavedConversionJobCommandTests {
         Assert.False(Directory.Exists(files.Output));
 
         string otherJob = Path.Combine(Path.GetDirectoryName(files.Job)!, "literal.json");
-        var literal = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output,
+        var literal = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output,
             "--source-password", "not-a-persistable-secret", "--save-job", otherJob);
         Assert.NotEqual((int)OfficeImoToolExitCode.Success, literal.Code);
         Assert.False(File.Exists(otherJob));
@@ -91,7 +91,7 @@ public sealed class SavedConversionJobCommandTests {
         const string original = "retained original job";
         File.WriteAllText(files.Job, original);
 
-        var rejected = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output, "--save-job", files.Job);
+        var rejected = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output, "--save-job", files.Job);
 
         Assert.NotEqual((int)OfficeImoToolExitCode.Success, rejected.Code);
         Assert.Equal(original, File.ReadAllText(files.Job));
@@ -104,7 +104,7 @@ public sealed class SavedConversionJobCommandTests {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "synthetic", "numbers-unpadded-scalar.numbers");
         string source = Path.Combine(files.Input, "source.numbers");
         ZipFile.ExtractToDirectory(fixture, source);
-        var saved = await Run("workflow", "batch", source, "--output", files.Output, "--target", "xlsx", "--save-job", files.Job);
+        var saved = await Run("workflow", "batch", source, "--output-directory", files.Output, "--target", "xlsx", "--save-job", files.Job);
         Assert.Equal((int)OfficeImoToolExitCode.Success, saved.Code);
 
         var planned = await Run("workflow", "job", "plan", files.Job);
@@ -134,7 +134,7 @@ public sealed class SavedConversionJobCommandTests {
         File.WriteAllText(Path.Combine(files.Input, "good.txt"), "Retained completed document");
         string failedSource = Path.Combine(files.Input, "repair.docx");
         File.WriteAllText(failedSource, "Invalid package for the first attempt");
-        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output,
+        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output,
             "--checkpoint", files.State, "--concurrency", "1", "--save-job", files.Job);
         Assert.Equal((int)OfficeImoToolExitCode.Success, saved.Code);
         string firstPath = Path.Combine(Path.GetDirectoryName(files.Job)!, "first-run.json");
@@ -171,7 +171,7 @@ public sealed class SavedConversionJobCommandTests {
     public async Task Recording_preserves_an_occupied_destination_and_plan_remains_read_only() {
         using var files = new Files();
         File.WriteAllText(Path.Combine(files.Input, "one.txt"), "No execution before recording admission");
-        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output", files.Output, "--save-job", files.Job);
+        var saved = await Run("workflow", "batch", "--input-directory", files.Input, "--output-directory", files.Output, "--save-job", files.Job);
         Assert.Equal((int)OfficeImoToolExitCode.Success, saved.Code);
         string report = Path.Combine(Path.GetDirectoryName(files.Job)!, "occupied.json");
         File.WriteAllText(report, "Unrelated user file");

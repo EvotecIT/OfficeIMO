@@ -61,7 +61,7 @@ public sealed class McpOutputSchemaTests {
                 ("officeimo_convert", await tools.ConvertAsync(File("data.yaml"), File("data.json"))),
                 ("officeimo_edit_access", await tools.EditAccessAsync(accdb, File("copy.accdb"),
                     """[{"table":"Items","operation":"update","key":1,"values":{"City":"Gdynia"}}]""")),
-                ("officeimo_export_access", await tools.ExportAccessAsync(accdb, File("items.csv"), "Items")),
+                ("officeimo_export_access", await tools.ExportAccessAsync(accdb, "Items", File("items.csv"))),
                 ("officeimo_check_accessibility", await tools.CheckAccessibilityAsync(docx, includeSarif: true)),
                 ("officeimo_inspect_hidden_data", await tools.InspectHiddenDataAsync(docx)),
                 ("officeimo_remove_hidden_data", await tools.RemoveHiddenDataAsync(docx, File("clean.docx"))),

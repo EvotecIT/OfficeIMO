@@ -168,5 +168,5 @@ foreach (ReaderChunk chunk in reader.Enumerate("Planning.one")) {
 ### CLI
 
 ```sh
-officeimo reader folder ./Notebooks --output ./Notebooks-md --format markdown
+officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --format markdown
 ```

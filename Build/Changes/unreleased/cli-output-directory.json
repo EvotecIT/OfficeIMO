@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "CLI commands that write a folder take `--output-directory`, and `officeimo_export_access` writes attachments to `outputDirectory`.",
+  "breaking": [
+    "conversion/cli-output-directory"
+  ]
+}

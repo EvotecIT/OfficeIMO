@@ -90,7 +90,7 @@ Two files with the same name from different folders would produce the same part 
 ### CLI
 
 ```sh
-officeimo pdf split scans.pdf --pages-per-document 2 --output records
+officeimo pdf split scans.pdf --pages-per-document 2 --output-directory records
 ```
 
 ## Extract, delete, reorder, and rotate pages

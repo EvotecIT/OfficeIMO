@@ -100,7 +100,7 @@ public sealed class AccessCommandTests {
     [InlineData("1000001", 1_000_001L, 1_000_001L)]
     public void AttachmentExportKeepsNativeScanAllowanceForExplicitParentRowLimit(string limit, long parentLimit, long nativeLimit) {
         AccessArguments arguments = AccessArguments.Parse(["export-attachments", "inventory.accdb", "--table", "Structured",
-            "--column", "Files", "--output", "attachments", "--max-rows", limit]);
+            "--column", "Files", "--output-directory", "attachments", "--max-rows", limit]);
 
         Assert.Equal(parentLimit, arguments.MaximumRows);
         Assert.Equal(nativeLimit, AccessCommand.CreateLoadOptions(arguments).MaxRows);
@@ -112,7 +112,7 @@ public sealed class AccessCommandTests {
         string output = files.PathFor("attachments");
 
         var exported = await RunAsync("export-attachments", Fixture("values-ace.accdb"), "--table", "Structured",
-            "--column", "Files", "--output", output, "--max-rows", "1", "--max-attachment-bytes", "256");
+            "--column", "Files", "--output-directory", output, "--max-rows", "1", "--max-attachment-bytes", "256");
         Assert.Equal((int)OfficeImoToolExitCode.Success, exported.ExitCode);
         Assert.Empty(exported.Error);
         using JsonDocument result = JsonDocument.Parse(exported.Output);
