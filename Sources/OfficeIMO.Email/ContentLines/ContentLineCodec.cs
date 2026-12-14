@@ -82,8 +82,7 @@ internal static class ContentLineCodec {
             WriteComponent(output, component, options, encoding, 1, active, ref outputBytes);
         }
         byte[] bytes = OfficeOutputBytes.Encode(output.ToString(), options.Encoding, options, format, saved);
-        if (bytes.LongLength > options.MaxOutputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
+        EnsureOutputLimit(bytes.LongLength, options);
         return bytes;
     }
 
@@ -370,7 +369,7 @@ internal static class ContentLineCodec {
 
     private static void EnsureOutputLimit(long projectedBytes, ContentLineSaveOptions options) {
         if (projectedBytes > options.MaxOutputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
+            throw EmailLimit.Exceeded(nameof(ContentLineSaveOptions.MaxOutputBytes), projectedBytes, options.MaxOutputBytes);
     }
 
     private static int FindDelimiter(string value, char delimiter) {

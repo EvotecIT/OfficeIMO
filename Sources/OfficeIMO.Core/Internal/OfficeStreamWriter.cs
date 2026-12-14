@@ -117,17 +117,15 @@ namespace OfficeIMO.Core.Internal {
         }
 
         /// <summary>
-        /// Writes a complete artifact directly without closing the destination. Seekable streams are positioned
-        /// at the beginning before production, then truncated to the completed artifact and rewound only after the
-        /// producer succeeds. This preserves existing contents when validation fails before output begins.
-        /// A producer that can be canceled writes a seekable stream's content aside first.
+        /// Writes a complete artifact without closing the destination. A seekable stream holds only the new artifact and is
+        /// rewound afterwards. When the producer fails or is canceled, such a stream keeps its old content, or is empty again.
         /// </summary>
         public static void Write(Stream destination, Action<Stream> writer, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            using (Stream? staged = Stage(destination, cancellationToken)) {
+            using (Stream? staged = Stage(destination)) {
                 if (staged != null) {
                     writer(staged);
                     cancellationToken.ThrowIfCancellationRequested();
@@ -136,14 +134,14 @@ namespace OfficeIMO.Core.Internal {
                     return;
                 }
             }
-            long originalPosition = PositionForDirectWrite(destination);
+            if (destination.CanSeek) destination.Position = 0;
             try {
                 writer(destination);
                 CompleteDirectWrite(destination);
                 destination.Flush();
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
         }
@@ -188,9 +186,8 @@ namespace OfficeIMO.Core.Internal {
         }
 
         /// <summary>
-        /// Writes a complete artifact directly and asynchronously flushes it without closing the destination.
-        /// The producer runs synchronously so format writers can preserve ordered offset accounting. Seekable
-        /// streams are truncated only after the producer succeeds.
+        /// Writes a complete artifact and asynchronously flushes it without closing the destination, by the rule of
+        /// <see cref="Write"/>. The producer runs synchronously so format writers can preserve ordered offset accounting.
         /// </summary>
         public static async Task WriteAsync(
             Stream destination,
@@ -201,7 +198,7 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            using (Stream? staged = Stage(destination, cancellationToken)) {
+            using (Stream? staged = Stage(destination)) {
                 if (staged != null) {
                     writer(staged);
                     if (!commitIsNonCancellable) cancellationToken.ThrowIfCancellationRequested();
@@ -210,7 +207,7 @@ namespace OfficeIMO.Core.Internal {
                     return;
                 }
             }
-            long originalPosition = PositionForDirectWrite(destination);
+            if (destination.CanSeek) destination.Position = 0;
             try {
                 writer(destination);
                 if (commitIsNonCancellable) {
@@ -224,14 +221,13 @@ namespace OfficeIMO.Core.Internal {
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
         }
 
         /// <summary>
-        /// Produces a complete artifact with asynchronous I/O without closing the destination. Seekable streams are
-        /// truncated to the completed artifact and rewound after the producer succeeds.
+        /// Produces a complete artifact with asynchronous I/O without closing the destination, by the rule of <see cref="Write"/>.
         /// </summary>
         public static async Task WriteAsync(
             Stream destination,
@@ -241,7 +237,7 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            using (Stream? staged = Stage(destination, cancellationToken)) {
+            using (Stream? staged = Stage(destination)) {
                 if (staged != null) {
                     await writer(staged, cancellationToken).ConfigureAwait(false);
                     cancellationToken.ThrowIfCancellationRequested();
@@ -250,7 +246,7 @@ namespace OfficeIMO.Core.Internal {
                     return;
                 }
             }
-            long originalPosition = PositionForDirectWrite(destination);
+            if (destination.CanSeek) destination.Position = 0;
             try {
                 await writer(destination, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -258,14 +254,17 @@ namespace OfficeIMO.Core.Internal {
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
         }
 
-        /// <summary>Opens the place where cancelable output for a seekable stream is built; null when the stream can be written directly.</summary>
-        private static Stream? Stage(Stream destination, CancellationToken cancellationToken) {
-            if (!destination.CanSeek || !cancellationToken.CanBeCanceled) return null;
+        /// <summary>
+        /// Opens the place where output for a seekable stream with old content is built, so a canceled or failed producer leaves that
+        /// content alone; null when the stream can be written directly.
+        /// </summary>
+        private static Stream? Stage(Stream destination) {
+            if (!destination.CanSeek || destination.Length == 0) return null;
             // Content for a memory stream fits in memory anyway, so it never needs a disk.
             return destination is MemoryStream ? new MemoryStream() : OfficeTemporaryFile.Create("officeimo-save-", ".tmp", FileOptions.SequentialScan, out _);
         }
@@ -287,22 +286,13 @@ namespace OfficeIMO.Core.Internal {
             destination.SetLength(0);
         }
 
-        private static long PositionForDirectWrite(Stream destination) {
-            if (!destination.CanSeek) return 0L;
-            long originalPosition = destination.Position;
-            destination.Position = 0;
-            return originalPosition;
-        }
-
         private static void CompleteDirectWrite(Stream destination) {
             if (!destination.CanSeek) return;
             destination.SetLength(destination.Position);
         }
 
-        private static void RestorePositionAfterFailedDirectWrite(Stream destination, long originalPosition) {
-            if (!destination.CanSeek) return;
-            destination.Position = Math.Min(originalPosition, destination.Length);
-        }
+        // A seekable stream is written directly only when it was empty, so emptying it undoes the write.
+        private static void EmptyAfterFailedDirectWrite(Stream destination) => PrepareDestination(destination);
 
         private static void RewindDestination(Stream destination) {
             if (destination.CanSeek) destination.Position = 0;

@@ -43,6 +43,8 @@ public static class OfficeLimitOwners {
     public const string OfflineAddressBook = "offline-address-book";
     /// <summary>OpenDocument reading.</summary>
     public const string OpenDocument = "opendocument";
+    /// <summary>The shared output limit, <see cref="OfficeOutputOptions.MaxOutputBytes"/>, of a save or conversion.</summary>
+    public const string Output = "output";
     /// <summary>PDF reading.</summary>
     public const string Pdf = "pdf";
     /// <summary>PowerPoint presentation reading.</summary>

@@ -225,7 +225,7 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "A contact name");
 
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(
             new ContentLineSaveOptions { MaxOutputBytes = 16 }));
     }
 

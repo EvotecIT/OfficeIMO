@@ -144,12 +144,12 @@ internal sealed class OneNoteNotebookSerializationPlan {
     private void RegisterEntry(byte[] data) {
         if (_entries.Count >= _options.MaxPackageEntries) throw new OneNoteFormatException("ONENOTE_WRITE_ENTRY_LIMIT", "The notebook exceeds MaxPackageEntries.");
         _expandedBytes = checked(_expandedBytes + data.LongLength);
-        if (_expandedBytes > _options.MaxOutputBytes) throw new IOException("OneNote notebook output exceeds MaxOutputBytes.");
+        if (_expandedBytes > _options.MaxOutputBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", _options.MaxOutputBytes, _expandedBytes, "OneNote notebook output exceeds MaxOutputBytes.");
     }
 
     private long RemainingOutputBytes() {
         long remaining = _options.MaxOutputBytes - _expandedBytes;
-        if (remaining < 1) throw new IOException("OneNote notebook output exceeds MaxOutputBytes.");
+        if (remaining < 1) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", _options.MaxOutputBytes, null, "OneNote notebook output exceeds MaxOutputBytes.");
         return remaining;
     }
 

@@ -75,7 +75,7 @@ internal static class OneNoteOpaquePreservationWriter {
         }
 
         byte[] data = source.GetRawData();
-        if (data.LongLength > maxPayloadBytes) throw new IOException("An opaque OneNote property exceeds MaxOutputBytes.");
+        if (data.LongLength > maxPayloadBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxPayloadBytes, data.LongLength, "An opaque OneNote property exceeds MaxOutputBytes.");
         OneNoteWriteReferenceKind referenceKind;
         switch (source.ValueType) {
             case OneNotePropertyValueType.ObjectSpaceId:

@@ -45,7 +45,7 @@ internal static class OneNoteCabinetArchiveWriter {
                 int count = Math.Min(BlockSize, data.Length - offset);
                 ArraySegment<byte> block = msZip ? new ArraySegment<byte>(CompressMsZipBlock(data, offset, count)) : new ArraySegment<byte>(data, offset, count);
                 blockBytes = checked(blockBytes + block.Count);
-                if (blockBytes > maxOutputBytes) throw new IOException("OneNote package output exceeds MaxOutputBytes.");
+                if (blockBytes > maxOutputBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, blockBytes, "OneNote package output exceeds MaxOutputBytes.");
                 blocks.Add(block);
             }
             const uint fileTableOffset = 44;
@@ -110,7 +110,7 @@ internal static class OneNoteCabinetArchiveWriter {
     /// <summary>Validates the CAB size fields against both the caller limit and managed buffer capacity.</summary>
     internal static int GetOutputCapacity(long cabinetSize, long maxOutputBytes) {
         if (cabinetSize > uint.MaxValue || cabinetSize > maxOutputBytes) {
-            throw new IOException("OneNote package output exceeds MaxOutputBytes.");
+            throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, cabinetSize, "OneNote package output exceeds MaxOutputBytes.");
         }
         if (cabinetSize > int.MaxValue) {
             throw new IOException("OneNote package output exceeds the supported in-memory size.");

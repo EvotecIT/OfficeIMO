@@ -32,7 +32,7 @@ internal static class OneNoteGraphSerializer {
                     "StorageFormat must be Unknown, RevisionStore, or FileSynchronizationPackage for .one and .onetoc2 output.");
         }
 
-        if (data.LongLength > outputLimit) throw new IOException("OneNote output exceeds MaxOutputBytes.");
+        if (data.LongLength > outputLimit) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", outputLimit, data.LongLength, "OneNote output exceeds MaxOutputBytes.");
         return data;
     }
 }

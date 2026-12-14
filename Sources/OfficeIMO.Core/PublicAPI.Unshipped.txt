@@ -526,6 +526,7 @@ const OfficeIMO.OfficeLimitOwners.ImageExport = "image-export" -> string!
 const OfficeIMO.OfficeLimitOwners.ImageExportBatch = "image-export-batch" -> string!
 const OfficeIMO.OfficeLimitOwners.OfflineAddressBook = "offline-address-book" -> string!
 const OfficeIMO.OfficeLimitOwners.OpenDocument = "opendocument" -> string!
+const OfficeIMO.OfficeLimitOwners.Output = "output" -> string!
 const OfficeIMO.OfficeLimitOwners.Pdf = "pdf" -> string!
 const OfficeIMO.OfficeLimitOwners.PowerPoint = "powerpoint" -> string!
 const OfficeIMO.OfficeLimitOwners.Reader = "reader" -> string!

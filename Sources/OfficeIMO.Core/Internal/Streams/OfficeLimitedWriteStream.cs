@@ -68,8 +68,8 @@ internal sealed class OfficeLimitedWriteStream : Stream {
         _writtenBytes += count;
     }
 
-    private IOException CreateLimitException() =>
-        new("The output is larger than MaxOutputBytes (" +
+    private OfficeLimitExceededException CreateLimitException() =>
+        new(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), _maximumBytes, null, "The output is larger than MaxOutputBytes (" +
             _maximumBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
 
     protected override void Dispose(bool disposing) {

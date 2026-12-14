@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel {
                         destination,
                         outputLimit,
                         leaveOpen: true,
-                        limitExceededExceptionFactory: static limit => new IOException($"The Excel workbook exceeds MaxOutputBytes ({limit})."),
+                        limitExceededExceptionFactory: static limit => new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(ExcelSaveOptions.MaxOutputBytes), limit, null, $"The Excel workbook exceeds MaxOutputBytes ({limit})."),
                         restoreEmptyStreamOnFailure: empty);
                 }
 

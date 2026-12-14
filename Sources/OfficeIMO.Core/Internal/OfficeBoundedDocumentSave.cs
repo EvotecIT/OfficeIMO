@@ -75,7 +75,7 @@ internal static class OfficeBoundedDocumentSave {
 
     internal static void EnsureWithinLimit(long length, OfficeOutputOptions options) {
         if (length > options.MaxOutputBytes) {
-            throw new IOException("The output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), options.MaxOutputBytes, length, "The output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
         }
     }

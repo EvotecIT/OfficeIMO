@@ -25,7 +25,7 @@ internal static class OneNoteRevisionStoreWriter {
         uint transactionLength = checked((uint)OneNoteDesktopBinary.Align8(transactionEntriesLength + 12L));
         ulong expectedLength = checked(transactionOffset + transactionLength);
         if (expectedLength > int.MaxValue) throw new IOException("Desktop OneNote output exceeds the supported in-memory size.");
-        if (expectedLength > (ulong)maxOutputBytes) throw new IOException("Desktop OneNote output exceeds MaxOutputBytes.");
+        if (expectedLength > (ulong)maxOutputBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, (long)expectedLength, "Desktop OneNote output exceeds MaxOutputBytes.");
 
         var output = new byte[(int)expectedLength];
         WriteHeader(output, plan, transactionOffset, transactionLength, expectedLength);
