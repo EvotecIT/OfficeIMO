@@ -24,8 +24,6 @@ public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {
     /// <summary>Gets whether every projected object remains independently editable in Visio.</summary>
     public bool AllProjectedObjectsEditable { get; internal set; }
 
-    /// <summary>Gets whether at least one source semantic was not represented exactly.</summary>
-    public bool HasSemanticLoss => HasLoss;
 
     /// <summary>Gets the OfficeIMO.Visio native builder used for the projection.</summary>
     public OfficeVisioVisualProjectionKind Projection { get; internal set; }

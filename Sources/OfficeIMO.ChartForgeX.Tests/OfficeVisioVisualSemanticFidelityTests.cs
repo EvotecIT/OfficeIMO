@@ -202,6 +202,6 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("EU", result.Page.Shapes.Single(shape => shape.Id == "client").GetShapeDataValue("Detail.1.Region"));
         Assert.Equal("caller", result.Page.Connectors.Single(connector => connector.Id == "request").GetShapeDataValue("CFX.SourceLabel"));
         Assert.Equal("callee", result.Page.Connectors.Single(connector => connector.Id == "request").GetShapeDataValue("CFX.TargetLabel"));
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
     }
 }

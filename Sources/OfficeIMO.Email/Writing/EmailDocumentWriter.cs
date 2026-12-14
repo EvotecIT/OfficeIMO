@@ -158,12 +158,12 @@ public sealed class EmailDocumentWriter {
         diagnostics.AddRange(conversion.NativeDiagnostics);
         if (!conversion.CanWrite) {
             return new WritePreparation(document, format, diagnostics, preservedSource: null,
-                hasPotentialDataLoss: conversion.HasPotentialDataLoss, canWrite: false);
+                hasPotentialDataLoss: conversion.HasLoss, canWrite: false);
         }
 
         EmailOutputPreflight.EnsurePayloadsFit(document, format, _options.MaxOutputBytes);
         return new WritePreparation(document, format, diagnostics, preservedSource: null,
-            hasPotentialDataLoss: conversion.HasPotentialDataLoss);
+            hasPotentialDataLoss: conversion.HasLoss);
     }
 
     private EmailWriteResult WritePrepared(WritePreparation preparation, Stream output) {

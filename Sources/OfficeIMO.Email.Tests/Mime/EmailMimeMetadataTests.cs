@@ -82,7 +82,7 @@ public sealed class EmailMimeMetadataTests {
         }).AnalyzeConversion(source, EmailFileFormat.Eml);
 
         Assert.True(report.CanWrite);
-        Assert.True(report.HasPotentialDataLoss);
+        Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_SOURCE_METADATA_NOT_REPRESENTED_IN_EML");
     }

@@ -34,8 +34,6 @@ public sealed class EmailStorePstCompactionReport : OfficeConversionReport {
     /// <summary>Whether every selected item was written, reopened, and semantically matched.</summary>
     public bool IsVerified => Conversion.Verification?.IsSuccessful == true &&
         Conversion.ConvertedItems == Plan.SelectedItems && Conversion.SkippedItems == 0;
-    /// <summary>Whether the rewrite reported preservation loss.</summary>
-    public bool HasDataLoss => HasLoss;
     /// <summary>Category-preserving Store compaction diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;

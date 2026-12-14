@@ -231,7 +231,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         var result = envelope.ToOfficeVisio(options);
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
         var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         Assert.Equal("api", diagnostic.EntityId);
         Assert.Equal("nodeShape", diagnostic.Feature);

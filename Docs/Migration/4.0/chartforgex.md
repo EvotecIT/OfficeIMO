@@ -17,3 +17,7 @@ Visio Shape Data for ChartForgeX flow diagrams uses the 5.x tone names in the `C
 ## `AddVisualArtifact` overloads with an `out` conversion are removed
 
 Set `OnReport` on `OfficeVisualConversionOptions` to receive the report when inserting an artifact. To keep the conversion itself, call `artifact.ToOfficeVisual(options)` and pass the result to `AddVisualArtifact`, which places it without rendering again. Word narrows a visual to the paragraph's width only when you insert the artifact; for a prepared conversion, call `WithSize(width)` first.
+
+## `OfficeVisioVisualConversionReport.HasSemanticLoss`
+
+Read `HasLoss`; it returns the same value.

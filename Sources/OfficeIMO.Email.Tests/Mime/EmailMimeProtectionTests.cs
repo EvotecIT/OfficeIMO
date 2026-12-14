@@ -34,7 +34,7 @@ public sealed class EmailMimeProtectionTests {
         using var destination = new MemoryStream();
         EmailWriteResult result = writer.Write(document, destination, EmailFileFormat.Eml);
 
-        Assert.True(report.HasPotentialDataLoss);
+        Assert.True(report.HasLoss);
         Assert.False(report.CanWrite);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_PROTECTED_CONTENT_REWRITE");
         Assert.True(result.HasErrors);

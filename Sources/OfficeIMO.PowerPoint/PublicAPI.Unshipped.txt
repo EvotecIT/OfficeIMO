@@ -792,3 +792,4 @@ static OfficeIMO.PowerPoint.PowerPointTableFluent.CellAlignment(this OfficeIMO.P
 static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.TextVerticalAlignment(this OfficeIMO.PowerPoint.PowerPointTextBox! powerPointTextBox, OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 OfficeIMO.PowerPoint.PowerPointTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
 OfficeIMO.PowerPoint.PowerPointTextBox.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImage.MimeType.get -> string?

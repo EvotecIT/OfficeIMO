@@ -21,8 +21,6 @@ public sealed class EmailConversionReport : OfficeConversionReport {
     /// <summary>Known fidelity and safety diagnostics for the requested conversion.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
-    /// <summary>True when conversion fidelity includes normalization, omission, failure, or unassessed semantics.</summary>
-    public bool HasPotentialDataLoss => HasLoss;
 
     /// <summary>Category-preserving diagnostics for the requested format conversion.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

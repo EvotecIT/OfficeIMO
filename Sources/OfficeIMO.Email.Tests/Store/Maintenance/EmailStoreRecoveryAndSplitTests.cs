@@ -201,7 +201,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             EmailStorePstCompactionReport report = session.CompactToPst(destination);
 
             Assert.True(report.IsVerified);
-            Assert.False(report.HasDataLoss);
+            Assert.False(report.HasLoss);
             Assert.Equal(3, report.Conversion.Verification!.MatchedItems);
             Assert.Equal(before, File.ReadAllBytes(source));
             using EmailStoreSession compacted = EmailStoreSession.Open(destination);

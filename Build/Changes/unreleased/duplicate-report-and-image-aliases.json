@@ -1,0 +1,16 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.ChartForgeX",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Email and Visio visual reports drop `HasDataLoss`, `HasPotentialDataLoss` and `HasSemanticLoss` in favour of `HasLoss`, and `PowerPointImage` drops `MimeType` in favour of `ContentType`.",
+  "breaking": [
+    "email/email-loss-aliases",
+    "chartforgex/visio-visual-report-has-semantic-loss",
+    "powerpoint/powerpoint-image-mime-type"
+  ]
+}

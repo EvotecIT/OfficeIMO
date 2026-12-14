@@ -53,7 +53,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(report.FolderIdMap.ContainsKey(archiveId));
                 Assert.True(report.ItemIdMap.ContainsKey(addedId));
                 Assert.False(report.ItemIdMap.ContainsKey(deleteId));
-                Assert.False(report.HasDataLoss);
+                Assert.False(report.HasLoss);
             }
 
             using (EmailStoreSession mutated = EmailStoreSession.Open(path)) {

@@ -114,7 +114,7 @@ public sealed class PstAllocationMapRegistrationTests {
                 EmailStorePstWriteReport report = resumed.Complete();
                 Assert.Equal(41, report.ItemCount);
                 Assert.False(report.HasErrors);
-                Assert.False(report.HasDataLoss);
+                Assert.False(report.HasLoss);
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path,

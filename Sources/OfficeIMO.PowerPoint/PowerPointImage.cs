@@ -21,11 +21,6 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public string? ContentType => GetImagePartRef().ContentType;
 
-        /// <summary>
-        ///     Gets the MIME content type of the underlying image.
-        /// </summary>
-        public string? MimeType => ContentType;
-
         internal Uri? ClickHyperlink {
             get {
                 const int presentation = OfficeXmlNamespaces.PresentationML;

@@ -165,14 +165,14 @@ OfficeVisioVisualConversionResult visio = artifact.ToOfficeVisio(
 
 visio.Document.Save("service-topology.vsdx");
 
-if (visio.Report.HasSemanticLoss) {
+if (visio.Report.HasLoss) {
     foreach (OfficeIMO.OfficeDiagnostic diagnostic in visio.Report.Diagnostics) {
         Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
     }
 }
 ```
 
-`AllProjectedObjectsEditable` reports whether the native objects can be edited independently. `HasSemanticLoss` is a separate fidelity decision: it becomes true only for warning diagnostics, when Visio cannot represent a source feature exactly, even though every projected shape remains editable. Disabling Shape Data or native hyperlinks is therefore reported when source semantics would otherwise be omitted. Information diagnostics describe lossless normalizations such as collision-safe Shape Data aliases. `ArtifactKind` preserves how the visual was authored, while `SemanticFamily` identifies the reusable topology, flow, or sequence projection. Use stable diagnostic codes and severity for automation and `Message` for logs or user interfaces.
+`AllProjectedObjectsEditable` reports whether the native objects can be edited independently. `HasLoss` is a separate fidelity decision: it becomes true only for warning diagnostics, when Visio cannot represent a source feature exactly, even though every projected shape remains editable. Disabling Shape Data or native hyperlinks is therefore reported when source semantics would otherwise be omitted. Information diagnostics describe lossless normalizations such as collision-safe Shape Data aliases. `ArtifactKind` preserves how the visual was authored, while `SemanticFamily` identifies the reusable topology, flow, or sequence projection. Use stable diagnostic codes and severity for automation and `Message` for logs or user interfaces.
 
 Pass a typed `VisualArtifactInterchangeEnvelope` directly when the caller shares the same ChartForgeX assembly identity. The adapter validates that object without serializing it first. Use `artifact.ToInterchangeUtf8Json()` and `jsonBytes.ToOfficeVisio()` across process or PowerShell assembly-load-context boundaries. Static SVG remains a separate fallback; the adapter does not infer editable semantics by scraping rendered markup. Unsupported artifact families fail closed for native Visio conversion. Complete topology envelopes preserve node and group bounds by default. Coordinates use `PixelsPerInch` to convert CFX pixels to Visio inches. Unpositioned topology, flow, and sequence inputs use native layout; `UseNaturalPageSize` keeps the CFX viewport as their minimum page size.
 

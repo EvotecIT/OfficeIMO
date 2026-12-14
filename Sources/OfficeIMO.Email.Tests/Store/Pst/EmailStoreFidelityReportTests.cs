@@ -137,7 +137,7 @@ public sealed class EmailStoreFidelityReportTests {
 
         OfficeConversionReport common = report;
 
-        Assert.True(report.HasDataLoss);
+        Assert.True(report.HasLoss);
         Assert.True(common.HasLoss);
         Assert.Equal(OfficeConversionLossKind.Omission,
             Assert.Single(common.Diagnostics,
@@ -258,7 +258,7 @@ public sealed class EmailStoreFidelityReportTests {
         OfficeDiagnostic diagnostic = Assert.Single(common.Diagnostics);
 
         Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
-        Assert.True(report.HasDataLoss);
+        Assert.True(report.HasLoss);
         Assert.Equal("EMAIL_STORE_ITEMS_SKIPPED", diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         Assert.ThrowsAny<OfficeConversionException>(common.ThrowIfLoss);

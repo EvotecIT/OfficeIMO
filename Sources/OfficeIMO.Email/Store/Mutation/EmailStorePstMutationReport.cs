@@ -104,8 +104,6 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     /// <summary>Combined transaction, writer, and verification diagnostics.</summary>
     public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
 
-    /// <summary>True when a warning, error, or semantic mismatch was reported.</summary>
-    public bool HasDataLoss => HasLoss;
     /// <summary>Category-preserving Store mutation diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;

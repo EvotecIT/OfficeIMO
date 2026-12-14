@@ -66,7 +66,7 @@ public sealed class MsgLocaleTests {
                 EmailStorePstWriteReport report = writer.Complete();
                 Assert.Equal(1, report.ItemCount);
                 Assert.False(report.HasErrors);
-                Assert.False(report.HasDataLoss);
+                Assert.False(report.HasLoss);
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path,

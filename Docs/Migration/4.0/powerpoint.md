@@ -187,3 +187,7 @@ Add `using OfficeIMO.PowerPoint.Legacy;`. Types for the binary PowerPoint format
 | `LegacyPptImportDiagnostic` | `PptImportDiagnostic` |
 | `LegacyPptWriteFinding` | `PptWriteFinding` |
 | `LegacyPptWritePreflightReport` | `PptWritePreflightReport` |
+
+## `PowerPointImage.MimeType`
+
+Read `ContentType`, like `WordImage.ContentType` and `ExcelImage.ContentType`; it returns the same value.
