@@ -253,6 +253,13 @@ namespace OfficeIMO.Word.Html {
 
             var lower = value.ToLowerInvariant();
             switch (propertyName.ToLowerInvariant()) {
+                case "writing-mode":
+                    // sideways-rl has no Word direction of its own and is read as vertical-rl.
+                    if (lower is "horizontal-tb" or "vertical-rl" or "vertical-lr" or "sideways-lr") {
+                        return false;
+                    }
+                    reason = $"Unsupported writing-mode value '{value}'.";
+                    return true;
                 case "max-width":
                     if (lower is "100%" or "none") {
                         return false;

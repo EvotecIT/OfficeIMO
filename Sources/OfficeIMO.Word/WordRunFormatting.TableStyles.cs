@@ -5,10 +5,12 @@ namespace OfficeIMO.Word;
 
 internal static partial class WordRunFormatting {
     /// <summary>
-    /// Resolves one side of a cell's margin in twentieths of a point: the cell's own margin, else the table's
-    /// default cell margin, else its table style's, else Word's default of 108 at the sides and none above
-    /// and below. <paramref name="side"/> is top, bottom, left or right; left and right also read start and end,
-    /// which are the right and left sides of a right-to-left table.
+    /// Resolves one side of a cell's margin in twentieths of a point, in Word's order: the cell's own margin, its
+    /// row's exception (<c>tblPrEx</c>), the table style's conditional cell margin for the regions the cell is in,
+    /// the table's default cell margin, its table style's, else Word's default of 108 at the sides and none above
+    /// and below. A margin that is not in twips (such as <c>nil</c>) is skipped. <paramref name="side"/> is top,
+    /// bottom, left or right; left and right also read start and end, which are the right and left sides of a
+    /// right-to-left table.
     /// </summary>
     internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) {
         OfficeXmlNode tableProperties = table.Node().WChild("tblPr");
@@ -18,9 +20,21 @@ internal static partial class WordRunFormatting {
             "right" => rightToLeft ? "start" : "end",
             _ => null
         };
-        if (Read(cell.Node().WChild("tcPr").WChild("tcMar")) is int own) return own;
+        OfficeXmlNode cellNode = cell.Node();
+        if (Read(cellNode.WChild("tcPr").WChild("tcMar")) is int own) return own;
+        if (Read(cellNode.Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblCellMar")) is int rowException) return rowException;
+        OfficeXmlNode styles = GetStylesRoot(table.Document);
+        OfficeXmlNode[] chain = GetStyleChain(styles, tableProperties.WChild("tblStyle").WVal(), "table").ToArray();
+        if (chain.Any(style => style.WElements("tblStylePr").Any(region => region.WChild("tcPr").WChild("tcMar").Exists))) {
+            TableRunPaintState state = GetTableRunPaintState(table.Node(), styles);
+            foreach (string condition in EnumerateTableRunConditions(state, cellNode)) {
+                foreach (OfficeXmlNode region in ConditionalRegions(state.Chain, condition)) {
+                    if (Read(region.WChild("tcPr").WChild("tcMar")) is int conditional) return conditional;
+                }
+            }
+        }
         if (Read(tableProperties.WChild("tblCellMar")) is int direct) return direct;
-        foreach (OfficeXmlNode style in GetStyleChain(GetStylesRoot(table.Document), tableProperties.WChild("tblStyle").WVal(), "table")) {
+        foreach (OfficeXmlNode style in chain) {
             if (Read(style.WChild("tblPr").WChild("tblCellMar")) is int inherited) return inherited;
         }
         return side is "left" or "right" ? 108 : 0;
@@ -29,14 +43,11 @@ internal static partial class WordRunFormatting {
             OfficeXmlNode margin = margins.WChild(side);
             if (margin.IsNone && logical != null) margin = margins.WChild(logical);
             if (margin.IsNone) return null;
-            string? type = margin.WAttr("type");
-            if (type == "nil") return 0;
-            if (type is not (null or "dxa")) return null;
+            if (margin.WAttr("type") is not (null or "dxa")) return null;
             return Math.Max(0, margin.WInt32("w") ?? 0);
         }
     }
 
-    /// <summary>Resolves direct and inherited table shading, including explicit no-fill.</summary>
     internal static OfficeXmlNode ResolveTableShading(WordTable table) {
         OfficeXmlNode properties = table.Node().WChild("tblPr");
         OfficeXmlNode direct = properties.WChild("shd");

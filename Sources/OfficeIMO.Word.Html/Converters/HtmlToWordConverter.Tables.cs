@@ -632,6 +632,15 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
+            // A row's CSS height is a minimum, as Word's at-least row height is; the winning declaration
+            // decides, so a later auto or 0 leaves the row without one.
+            if (TryGetInlineProperty(style, "height", out string heightValue)) {
+                var decl = ParseInlineDeclaration($"height:{heightValue}");
+                row.MinimumHeight = TryConvertToTwip(decl.GetProperty("height")?.RawValue, out int twips) && twips > 0
+                    ? global::OfficeIMO.OfficeLength.Points(twips / 20D)
+                    : null;
+            }
+
             string? backgroundValue = null;
             WordBorderStyle? borderStyle = null;
             uint? borderSize = null;
@@ -649,14 +658,6 @@ namespace OfficeIMO.Word.Html {
                     case "background-color":
                         backgroundValue = value;
                         break;
-                    case "height": {
-                            // A row's CSS height is a minimum, as Word's at-least row height is.
-                            var decl = ParseInlineDeclaration($"height:{value}");
-                            if (TryConvertToTwip(decl.GetProperty("height")?.RawValue, out int twips) && twips > 0) {
-                                row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(twips / 20D);
-                            }
-                            break;
-                        }
                     case "border":
                         if (TryParseBorder(value, out var bStyle, out var bSize, out var bColor)) {
                             borderStyle = bStyle;
@@ -700,14 +701,26 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        // Text set on its side in a cell is Word's vertical cell text direction.
-        private static WordTextDirection? TryMapCellTextDirection(string value) =>
-            value.Trim().ToLowerInvariant() switch {
-                "vertical-rl" or "sideways-rl" => WordTextDirection.TopToBottomRightToLeft,
-                "vertical-lr" => WordTextDirection.TopToBottomLeftToRightRotated,
-                "sideways-lr" => WordTextDirection.BottomToTopLeftToRight,
-                _ => null,
-            };
+        // Text set on its side in a cell is Word's vertical cell text direction; horizontal-tb is Word's default.
+        private static bool TryMapCellTextDirection(string value, out WordTextDirection? direction) {
+            direction = null;
+            switch (value.Trim().ToLowerInvariant()) {
+                case "horizontal-tb":
+                    return true;
+                case "vertical-rl":
+                case "sideways-rl":
+                    direction = WordTextDirection.TopToBottomRightToLeft;
+                    return true;
+                case "vertical-lr":
+                    direction = WordTextDirection.TopToBottomLeftToRightRotated;
+                    return true;
+                case "sideways-lr":
+                    direction = WordTextDirection.BottomToTopLeftToRight;
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private WordParagraphAlignment? ApplyCellStyles(WordTableCell cell, IHtmlTableCellElement htmlCell) {
             if (htmlCell == null) {
@@ -725,6 +738,11 @@ namespace OfficeIMO.Word.Html {
             bool borderSet = false;
             string? backgroundValue = null;
             ApplyTableCellPadding(cell, htmlCell);
+            // The winning declaration decides, with its priority marker removed.
+            if (TryGetInlineProperty(style, "writing-mode", out string writingMode) &&
+                TryMapCellTextDirection(writingMode, out WordTextDirection? textDirection)) {
+                cell.TextDirection = textDirection;
+            }
             if (TryMapTableCellVerticalAlignment(verticalAlignAttr, out var attrVerticalAlignment)) {
                 cell.VerticalAlignment = attrVerticalAlignment;
             }
@@ -780,11 +798,6 @@ namespace OfficeIMO.Word.Html {
                         case "vertical-align":
                             if (TryMapTableCellVerticalAlignment(value, out var verticalAlignment)) {
                                 cell.VerticalAlignment = verticalAlignment;
-                            }
-                            break;
-                        case "writing-mode":
-                            if (TryMapCellTextDirection(value) is { } textDirection) {
-                                cell.TextDirection = textDirection;
                             }
                             break;
                     }

@@ -243,7 +243,7 @@ namespace OfficeIMO.Word.Html {
             static string? GetCellWritingMode(WordTextDirection? direction) => direction switch {
                 WordTextDirection.TopToBottomRightToLeft or WordTextDirection.TopToBottomRightToLeft2010 or
                     WordTextDirection.TopToBottomRightToLeftRotated or WordTextDirection.TopToBottomRightToLeftRotated2010 => "vertical-rl",
-                WordTextDirection.TopToBottomLeftToRightRotated => "vertical-lr",
+                WordTextDirection.TopToBottomLeftToRightRotated or WordTextDirection.TopToBottomLeftToRightRotated2010 => "vertical-lr",
                 WordTextDirection.BottomToTopLeftToRight or WordTextDirection.BottomToTopLeftToRight2010 => "sideways-lr",
                 _ => null,
             };

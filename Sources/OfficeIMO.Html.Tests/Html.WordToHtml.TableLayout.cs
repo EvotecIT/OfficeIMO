@@ -168,6 +168,7 @@ namespace OfficeIMO.Tests {
         [InlineData(WordTextDirection.TopToBottomRightToLeft, "vertical-rl")]
         [InlineData(WordTextDirection.TopToBottomRightToLeftRotated, "vertical-rl")]
         [InlineData(WordTextDirection.TopToBottomLeftToRightRotated, "vertical-lr")]
+        [InlineData(WordTextDirection.TopToBottomLeftToRightRotated2010, "vertical-lr")]
         public void Test_WordToHtml_CellTextDirectionIsAWritingMode(WordTextDirection direction, string writingMode) {
             using WordDocument document = WordDocument.Create();
             document.AddTable(1, 2).Rows[0].Cells[0].TextDirection = direction;
@@ -191,6 +192,100 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(direction, Assert.Single(Assert.Single(roundTrip.Tables).Rows[0].Cells).TextDirection);
         }
+
+        // A row's exception to the table's cell margins applies to that row's cells.
+        [Fact]
+        public void Test_WordToHtml_RowCellMarginExceptionPadsThatRow() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(2, 1);
+            var row = table.Rows[0].RowNode;
+            var exception = row.InsertBefore(row.CreateElement(WordXml.W, "tblPrEx"), row.FirstChild);
+            var margins = exception.Append(exception.CreateElement(WordXml.W, "tblCellMar"));
+            var margin = margins.Append(margins.CreateElement(WordXml.W, "top"));
+            margin.SetAttribute(WordXml.W, "w", "240");
+            margin.SetAttribute(WordXml.W, "type", "dxa");
+
+            Assert.Equal(new[] { "padding:12pt 5.4pt 0 5.4pt", "padding:0 5.4pt 0 5.4pt" }, CellPaddings(document));
+        }
+
+        // A table style's first-row cell margin pads the first row.
+        [Fact]
+        public void Test_WordToHtml_TableStyleConditionalCellMarginPadsItsRegion() {
+            using WordDocument document = WordDocument.Create();
+            var styles = WordRunFormatting.GetStylesRoot(document);
+            var style = styles.Append(styles.CreateElement(WordXml.W, "style"));
+            style.SetAttribute(WordXml.W, "type", "table");
+            style.SetAttribute(WordXml.W, "styleId", "PaddedHeader");
+            style.Append(style.CreateElement(WordXml.W, "name")).SetAttribute(WordXml.W, "val", "Padded Header");
+            var region = style.Append(style.CreateElement(WordXml.W, "tblStylePr"));
+            region.SetAttribute(WordXml.W, "type", "firstRow");
+            var cellProperties = region.Append(region.CreateElement(WordXml.W, "tcPr"));
+            var margins = cellProperties.Append(cellProperties.CreateElement(WordXml.W, "tcMar"));
+            var margin = margins.Append(margins.CreateElement(WordXml.W, "top"));
+            margin.SetAttribute(WordXml.W, "w", "240");
+            margin.SetAttribute(WordXml.W, "type", "dxa");
+            WordTable table = document.AddTable(2, 1);
+            var properties = table.PropertiesNode();
+            var styleReference = properties.WChild("tblStyle");
+            if (styleReference.IsNone) styleReference = properties.InsertBefore(properties.CreateElement(WordXml.W, "tblStyle"), properties.FirstChild);
+            styleReference.SetAttribute(WordXml.W, "val", "PaddedHeader");
+            table.ConditionalFormattingFirstRow = true;
+
+            Assert.Equal(new[] { "padding:12pt 5.4pt 0 5.4pt", "padding:0 5.4pt 0 5.4pt" }, CellPaddings(document));
+        }
+
+        // A nil cell margin is not a margin, so the table's applies.
+        [Fact]
+        public void Test_WordToHtml_NilCellMarginTakesTheTablesMargin() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            var properties = table.PropertiesNode();
+            var margins = properties.Append(properties.CreateElement(WordXml.W, "tblCellMar"));
+            var margin = margins.Append(margins.CreateElement(WordXml.W, "left"));
+            margin.SetAttribute(WordXml.W, "w", "240");
+            margin.SetAttribute(WordXml.W, "type", "dxa");
+            WordTableCell cell = table.Rows[0].Cells[0];
+            cell.MarginLeft = OfficeLength.Points(0);
+            cell.Node().WChild("tcPr").WChild("tcMar").WChild("left").SetAttribute(WordXml.W, "type", "nil");
+
+            Assert.Equal(new[] { "padding:0 5.4pt 0 12pt" }, CellPaddings(document));
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_CellWritingModeUsesTheWinningDeclaration() {
+            using WordDocument document = HtmlConversionDocument.Parse(
+                "<table><tr><td style=\"writing-mode:vertical-rl !important\">a</td>" +
+                "<td style=\"writing-mode:vertical-rl;writing-mode:horizontal-tb\">b</td></tr></table>").ToWord(new HtmlWordExportOptions());
+
+            Assert.Equal(new WordTextDirection?[] { WordTextDirection.TopToBottomRightToLeft, null },
+                Assert.Single(document.Tables).Rows[0].Cells.Select(_ => _.TextDirection).ToArray());
+        }
+
+        // Word has no right-to-left sideways direction; the cell is read as vertical-rl and the loss reported.
+        [Fact]
+        public void Test_HtmlToWord_SidewaysRightToLeftCellIsReported() {
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse("<table><tr><td style=\"writing-mode:sideways-rl\">a</td></tr></table>")
+                .ConvertToWordWithEvidence(new HtmlWordExportOptions());
+            using WordDocument document = conversion.Value;
+
+            Assert.Equal(WordTextDirection.TopToBottomRightToLeft, Assert.Single(document.Tables).Rows[0].Cells[0].TextDirection);
+            Assert.Contains(conversion.Report.Diagnostics, _ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_RowHeightUsesTheWinningDeclaration() {
+            using WordDocument document = HtmlConversionDocument.Parse(
+                "<table><tr style=\"height:20pt;height:auto\"><td>a</td></tr><tr style=\"height:auto;height:20pt\"><td>b</td></tr></table>")
+                .ToWord(new HtmlWordExportOptions());
+
+            Assert.Equal(new OfficeLength?[] { null, OfficeLength.Points(20) },
+                Assert.Single(document.Tables).Rows.Select(_ => _.MinimumHeight).ToArray());
+        }
+
+        private static string[] CellPaddings(WordDocument document) =>
+            SingleTable(document).QuerySelectorAll("td, th")
+                .Select(cell => Assert.Single(cell.GetAttribute("style")!.Split(';'), _ => _.StartsWith("padding:", StringComparison.Ordinal)))
+                .ToArray();
 
         private static IElement SingleTable(WordDocument document) =>
             Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("table"));
