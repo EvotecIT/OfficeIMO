@@ -57,13 +57,13 @@ public enum PowerPointPdfContent {
 [PowerForge.Fluent.Fluent]
 public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxEmbeddedImageBytes"/>: 64 MiB.</summary>
-    public const int DefaultMaxEmbeddedImageBytes = 64 * 1024 * 1024;
+    public static int DefaultMaxEmbeddedImageBytes => 64 * 1024 * 1024;
 
     /// <summary>Default for <see cref="MaxTotalEmbeddedImageBytes"/>: 256 MiB.</summary>
-    public const long DefaultMaxTotalEmbeddedImageBytes = 256L * 1024 * 1024;
+    public static long DefaultMaxTotalEmbeddedImageBytes => 256L * 1024 * 1024;
 
     /// <summary>Default for <see cref="MaxGroupShapeDepth"/>: 32.</summary>
-    public const int DefaultMaxGroupShapeDepth = 32;
+    public static int DefaultMaxGroupShapeDepth => 32;
 
     private global::OfficeIMO.OfficeChartRenderOptions _chartRendering = new global::OfficeIMO.OfficeChartRenderOptions();
 

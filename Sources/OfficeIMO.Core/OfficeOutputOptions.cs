@@ -19,7 +19,7 @@ namespace OfficeIMO;
 /// </remarks>
 public abstract class OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxOutputBytes"/>: 1 GiB.</summary>
-    public const long DefaultMaxOutputBytes = 1024L * 1024L * 1024L;
+    public static long DefaultMaxOutputBytes => 1024L * 1024L * 1024L;
 
     /// <summary>Initializes the shared settings with their defaults.</summary>
     protected OfficeOutputOptions() {
@@ -51,8 +51,13 @@ public abstract class OfficeOutputOptions {
     /// </summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
 
+    private long? _maxOutputBytes;
+
     /// <summary>Maximum total encoded bytes one call may produce. Defaults to <see cref="DefaultMaxOutputBytes"/>.</summary>
-    public long MaxOutputBytes { get; set; } = DefaultMaxOutputBytes;
+    public long MaxOutputBytes { get => _maxOutputBytes ?? DefaultMaxOutputBytes; set => _maxOutputBytes = value; }
+
+    /// <summary>Whether <see cref="MaxOutputBytes"/> was assigned, whatever the value.</summary>
+    internal bool HasMaxOutputBytes => _maxOutputBytes.HasValue;
 
     /// <summary>
     /// Checks every setting, including nested options, and throws <see cref="ArgumentException"/> or
@@ -84,7 +89,7 @@ public abstract class OfficeOutputOptions {
         target.Culture = Culture;
         target.Progress = Progress;
         target.OnReport = target.GetType() == GetType() ? OnReport : null;
-        target.MaxOutputBytes = MaxOutputBytes;
+        target._maxOutputBytes = _maxOutputBytes;
     }
 
     /// <summary>Rejects a culture on a format that writes no culture-dependent values.</summary>
@@ -99,8 +104,8 @@ public abstract class OfficeOutputOptions {
     protected void RejectLocalOutputSettings(string target) {
         if (FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException(target + " writes no local file, so FileConflict must stay Replace.", nameof(FileConflict));
-        if (MaxOutputBytes != DefaultMaxOutputBytes)
-            throw new ArgumentException(target + " writes no local output, so MaxOutputBytes must keep its default.", nameof(MaxOutputBytes));
+        if (HasMaxOutputBytes)
+            throw new ArgumentException(target + " writes no local output, so MaxOutputBytes must stay unset.", nameof(MaxOutputBytes));
         if (LossPolicy != OfficeLossPolicy.Report)
             throw new ArgumentException(target + " reports unsupported content through its fidelity policy, so LossPolicy must stay Report.", nameof(LossPolicy));
         if (Progress != null)

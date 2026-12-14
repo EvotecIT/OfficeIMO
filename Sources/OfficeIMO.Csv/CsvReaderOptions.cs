@@ -45,10 +45,10 @@ public sealed class CsvReaderOptions
     internal CsvParsingSettings Parsing { get; set; } = new() { StreamsInput = true };
 
         /// <summary>Default maximum complete stream input size (256 MiB).</summary>
-    public const long DefaultMaxInputBytes = CsvParsingSettings.DefaultMaxInputBytes;
+    public static long DefaultMaxInputBytes => CsvParsingSettings.DefaultMaxInputBytes;
 
     /// <summary>Default maximum physical lines inspected while deciding whether a quoted comment continues.</summary>
-    public const int DefaultMaxCommentContinuationLines = CsvParsingSettings.DefaultMaxCommentContinuationLines;
+    public static int DefaultMaxCommentContinuationLines => CsvParsingSettings.DefaultMaxCommentContinuationLines;
 
     /// <summary>
     /// Gets or sets whether the first record in the file represents the header row. Default is <c>true</c>.

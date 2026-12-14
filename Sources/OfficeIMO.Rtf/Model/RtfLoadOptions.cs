@@ -53,10 +53,10 @@ public sealed class RtfLoadOptions {
 [PowerForge.Fluent.Fluent]
 public sealed class RtfReadLimits {
     /// <summary>Default maximum nested group depth accepted by the parser.</summary>
-    public const int DefaultMaxDepth = 128;
+    public static int DefaultMaxDepth => 128;
 
     /// <summary>Maximum depth used by the explicit legacy compatibility profile.</summary>
-    public const int CompatibilityMaxDepth = 512;
+    public static int CompatibilityMaxDepth => 512;
 
     internal static RtfReadLimits CreateUnbounded() => new RtfReadLimits {
         MaxDepth = CompatibilityMaxDepth,

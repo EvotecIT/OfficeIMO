@@ -124,7 +124,7 @@ internal sealed class OfficeBatchPortableSettings {
         PdfDocumentMetadata metadata = layout.PdfOptions.Metadata;
         layout.PdfOptions.Metadata = new PdfDocumentMetadata { Subject = metadata.Subject, Keywords = metadata.Keywords };
         if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null || options.OnReport != null ||
-            options.FileConflict != OfficeFileConflictPolicy.Replace || options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes ||
+            options.FileConflict != OfficeFileConflictPolicy.Replace || options.HasMaxOutputBytes ||
             !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
             throw new NotSupportedException("Saved notebook PDF jobs retain content and title settings. Advanced PDF layout settings remain execution-only.");
         }
@@ -135,7 +135,7 @@ internal sealed class OfficeBatchPortableSettings {
     /// <summary>Output limits, conflict handling, culture and progress belong to the run, so a saved notebook job can't carry them.</summary>
     internal static void RequireDefaultOutput(OfficeOutputOptions options) {
         if (options.Culture != null || options.Progress != null || options.OnReport != null || options.FileConflict != OfficeFileConflictPolicy.Replace ||
-            options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes)
+            options.HasMaxOutputBytes)
             throw new NotSupportedException("Saved notebook jobs retain content and title settings. File conflict, output limit, culture and progress settings remain execution-only.");
     }
 

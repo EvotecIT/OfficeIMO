@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
     /// <summary>Maximum stored project size, including its bounded EPUB and review record.</summary>
-    public const long MaximumProjectBytes = 260L * 1024 * 1024;
+    public static long MaximumProjectBytes => 260L * 1024 * 1024;
     private const long MaximumPublicationBytes = 128L * 1024 * 1024;
     private const long MaximumReviewBytes = 1024L * 1024;
     private const string PublicationEntry = "publication.epub";

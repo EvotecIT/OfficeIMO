@@ -9,7 +9,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeMathMarkup {
     private static readonly XNamespace MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
     /// <summary>Default maximum nested structure depth accepted by portable math parsers.</summary>
-    public const int DefaultMaximumParseDepth = 128;
+    public static int DefaultMaximumParseDepth => 128;
 
     /// <summary>Serializes an expression as presentation MathML.</summary>
     public static string ToMathMl(OfficeMathExpression expression, bool display = false) =>

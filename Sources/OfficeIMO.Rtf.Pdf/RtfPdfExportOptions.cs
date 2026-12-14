@@ -15,7 +15,7 @@ namespace OfficeIMO.Rtf.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default number of distinct document font families allowed to probe installed system fonts.</summary>
-    public const int DefaultMaxSystemFontFamilies = 32;
+    public static int DefaultMaxSystemFontFamilies => 32;
 
     private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
 

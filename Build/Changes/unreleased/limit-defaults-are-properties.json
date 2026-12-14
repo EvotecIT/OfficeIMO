@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "*"
+  ],
+  "description": "Default and maximum policy limits are static read-only properties rather than constants, so a new default takes effect without recompiling. Format limits and limits used as default parameter values stay constants. Options that refuse a byte or output limit they cannot apply now notice any assignment, including one that repeats the default.",
+  "breaking": [
+    "general/limit-defaults-are-properties"
+  ]
+}

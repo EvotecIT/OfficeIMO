@@ -11,9 +11,9 @@ public sealed partial class BookProject {
     /// <summary>Local KDP handoff ZIP ceiling, including the publication and separate cover.</summary>
     public const long MaximumKdpDeliveryBytes = 184L * 1024 * 1024;
     /// <summary>Conservative local cover byte cap: strictly below 50 decimal MB.</summary>
-    public const int MaximumKdpCoverBytes = 49_999_999;
+    public static int MaximumKdpCoverBytes => 49_999_999;
     /// <summary>Local cover decoding limit, independent of the retailer's dimension rules.</summary>
-    public const long MaximumKdpCoverPixels = 16_000_000;
+    public static long MaximumKdpCoverPixels => 16_000_000;
 
     /// <summary>
     /// Prepares an offline KDP handoff containing publication.epub, package.opf, a separate

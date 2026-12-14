@@ -6,7 +6,7 @@ namespace OfficeIMO.Invoicing;
 /// <summary>The namespace-aware invoice declaration. Identification does not establish schema or business-rule validation.</summary>
 public sealed class InvoiceProfileDeclaration {
     /// <summary>Maximum input size accepted by the invoice XML reader.</summary>
-    public const int MaximumXmlBytes = Shared.InvoiceProfileDeclaration.MaximumXmlBytes;
+    public static int MaximumXmlBytes => Shared.InvoiceProfileDeclaration.MaximumXmlBytes;
 
     private InvoiceProfileDeclaration(Shared.InvoiceProfileDeclaration declaration) {
         Syntax = (InvoiceSyntax)declaration.Syntax;

@@ -188,16 +188,11 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTemplateCreationOptionsFluent
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumEmbeddedImageBytes = 67108864 -> int
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumTotalEmbeddedImageBytes = 268435456 -> long
+*REMOVED*const OfficeIMO.PowerPoint.PowerPointLoadOptions.DefaultMaxInputBytes = 536870912 -> long
 *REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.ToString() -> string!
 *REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.ToString() -> string!
 *REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.HasLoss.get -> bool
 *REMOVED*override OfficeIMO.PowerPoint.PowerPointImageExportOptions.LogicalUnitsPerInch.get -> double
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
-*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! path, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.Capabilities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability!>!
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.Get(OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature feature) -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability!
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.HasRemainingParityWork.get -> bool
@@ -205,6 +200,12 @@
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.SchemaVersion.get -> int
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToJson(bool indented = true) -> string!
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToMarkdown() -> string!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! path, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FailOnLoss(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
@@ -658,9 +659,6 @@ OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextColumnSpacing(OfficeIMO.OfficeLe
 OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.get -> OfficeIMO.PowerPoint.PowerPointShape?
 OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.set -> void
 abstract OfficeIMO.PowerPoint.PowerPointFill.Kind.get -> OfficeIMO.PowerPoint.PowerPointFillKind
-const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxEmbeddedImageBytes = 67108864 -> int
-const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxGroupShapeDepth = 32 -> int
-const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxTotalEmbeddedImageBytes = 268435456 -> long
 override OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.ToString() -> string!
 override OfficeIMO.PowerPoint.Legacy.PptWriteFinding.ToString() -> string!
 override OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.HasLoss.get -> bool
@@ -724,6 +722,9 @@ static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowDate(this OfficeIMO
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowFooter(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowHeader(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowSlideNumber(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxEmbeddedImageBytes.get -> int
+static OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxGroupShapeDepth.get -> int
+static OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxTotalEmbeddedImageBytes.get -> long
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Configure(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Action<OfficeIMO.PowerPoint.PowerPointImageExportOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Content(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.PowerPoint.PowerPointSlideImageContent value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
@@ -741,6 +742,7 @@ static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxRasterPixels(t
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.Configure(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.PowerPoint.PowerPointLoadOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!

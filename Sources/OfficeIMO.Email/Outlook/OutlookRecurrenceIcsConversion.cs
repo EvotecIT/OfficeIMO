@@ -104,7 +104,7 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override void ValidateCore() {
         RejectCulture("Recurrence");
-        if (FileConflict != OfficeFileConflictPolicy.Replace || MaxOutputBytes != DefaultMaxOutputBytes || Progress != null)
+        if (FileConflict != OfficeFileConflictPolicy.Replace || HasMaxOutputBytes || Progress != null)
             throw new ArgumentException("A recurrence export returns a model and writes no output, so FileConflict, MaxOutputBytes and Progress must keep their defaults.");
         if (!Enum.IsDefined(typeof(OutlookAmbiguousTimePolicy), AmbiguousTimePolicy)) throw new ArgumentOutOfRangeException(nameof(AmbiguousTimePolicy));
     }

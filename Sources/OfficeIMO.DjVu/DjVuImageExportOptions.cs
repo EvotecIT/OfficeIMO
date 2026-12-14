@@ -14,10 +14,10 @@ public sealed class DjVuImageExportOptions : OfficeImageExportOptions {
     public const double DefaultGamma = 2.2D;
 
     /// <summary>Default for <see cref="MaxWorkingBytes"/>: 256 MiB.</summary>
-    public const long DefaultMaxWorkingBytes = 256L * 1024L * 1024L;
+    public static long DefaultMaxWorkingBytes => 256L * 1024L * 1024L;
 
     /// <summary>Default for <see cref="MaxMaskPaintSamples"/>: 128 Mi samples.</summary>
-    public const long DefaultMaxMaskPaintSamples = 128L * 1024L * 1024L;
+    public static long DefaultMaxMaskPaintSamples => 128L * 1024L * 1024L;
 
     /// <summary>Largest raster the DjVu renderer allocates for one page.</summary>
     internal const long RendererMaxPixels = 50_000_000L;

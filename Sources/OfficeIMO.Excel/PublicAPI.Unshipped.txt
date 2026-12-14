@@ -482,6 +482,10 @@
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumPageBreakImages = 1000 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumRenderedCells = 100000 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes = 268435456 -> long
+*REMOVED*const OfficeIMO.Excel.ExcelLoadOptions.DefaultMaxInputBytes = 536870912 -> long
+*REMOVED*const OfficeIMO.Excel.ExcelReportBuilder.DefaultDataTableMaxCells = 5000000 -> long
+*REMOVED*const OfficeIMO.Excel.ExcelSaveOptions.DefaultMaxInMemoryPackageBytes = 268435456 -> long
+*REMOVED*const OfficeIMO.Excel.ExcelSaveOptions.DefaultMaxTemporaryPackageBytes = 268435456 -> long
 *REMOVED*override OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.ToString() -> string!
 *REMOVED*static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
 *REMOVED*static OfficeIMO.Excel.ExcelChartData.CreateDefault() -> OfficeIMO.Excel.ExcelChartData!
@@ -1282,9 +1286,6 @@ OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Exc
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.get -> string!
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.set -> void
 abstract OfficeIMO.Excel.ExcelDrawingObject.Remove() -> void
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxPageBreakImages = 1000 -> int
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxRenderedCells = 100000 -> int
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes = 268435456 -> long
 override OfficeIMO.Excel.ExcelBorderLine.Equals(object? obj) -> bool
 override OfficeIMO.Excel.ExcelBorderLine.GetHashCode() -> int
 override OfficeIMO.Excel.ExcelConnector.Name.get -> string!
@@ -1342,6 +1343,9 @@ static OfficeIMO.Excel.ExcelGroupShapeFluent.ParentGroup(this OfficeIMO.Excel.Ex
 static OfficeIMO.Excel.ExcelHistogramChartOptionsFluent.BinCount(this OfficeIMO.Excel.ExcelHistogramChartOptions! excelHistogramChartOptions, int? value) -> OfficeIMO.Excel.ExcelHistogramChartOptions!
 static OfficeIMO.Excel.ExcelHistogramChartOptionsFluent.BinWidth(this OfficeIMO.Excel.ExcelHistogramChartOptions! excelHistogramChartOptions, double? value) -> OfficeIMO.Excel.ExcelHistogramChartOptions!
 static OfficeIMO.Excel.ExcelImageExportOptions.DefaultGridlineColor.get -> OfficeIMO.OfficeColor
+static OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxPageBreakImages.get -> int
+static OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxRenderedCells.get -> int
+static OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes.get -> long
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Configure(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<OfficeIMO.Excel.ExcelImageExportOptions!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Content(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Excel.ExcelImageExportContent value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Culture(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
@@ -1366,6 +1370,7 @@ static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Scope(this OfficeIMO.Excel.
 static OfficeIMO.Excel.ExcelImageFluent.Hyperlink(this OfficeIMO.Excel.ExcelImage! excelImage, System.Uri! target, string? toolTip = null) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.ParentGroup(this OfficeIMO.Excel.ExcelImage! excelImage, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.TwoCellEndingMarker(this OfficeIMO.Excel.ExcelImage! excelImage, int toRow, int toColumn, OfficeIMO.OfficeLength toOffsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength toOffsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelImage!
+static OfficeIMO.Excel.ExcelLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.Configure(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.Excel.ExcelLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
@@ -1375,6 +1380,9 @@ static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRang
 static OfficeIMO.Excel.ExcelRangeFluent.FormulaHidden(this OfficeIMO.Excel.ExcelRange! excelRange, bool hidden = true) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.Indent(this OfficeIMO.Excel.ExcelRange! excelRange, int indent) -> OfficeIMO.Excel.ExcelRange!
 static OfficeIMO.Excel.ExcelRangeFluent.Locked(this OfficeIMO.Excel.ExcelRange! excelRange, bool locked = true) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelReportBuilder.DefaultDataTableMaxCells.get -> long
+static OfficeIMO.Excel.ExcelSaveOptions.DefaultMaxInMemoryPackageBytes.get -> long
+static OfficeIMO.Excel.ExcelSaveOptions.DefaultMaxTemporaryPackageBytes.get -> long
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Configure(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<OfficeIMO.Excel.ExcelSaveOptions!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Excel.ExcelSaveOptions!

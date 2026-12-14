@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfIncrementalUpdater {
     // Prepared files include a new revision, a reserved signature, and possibly a visible appearance.
     // Keep persisted completion bounded while allowing growth beyond the source's 512 MiB default.
-    internal const long DefaultMaxPreparedSignatureBytes = PdfExternalSignatureOptions.DefaultMaxInputBytes + 256L * 1024L * 1024L;
+    internal static long DefaultMaxPreparedSignatureBytes => PdfExternalSignatureOptions.DefaultMaxInputBytes + 256L * 1024L * 1024L;
 
     private const string SignatureByteRangePlaceholder =
         "00000000000000000000 00000000000000000000 00000000000000000000 00000000000000000000";

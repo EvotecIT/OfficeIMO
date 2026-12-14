@@ -112,8 +112,8 @@ public partial class Word {
         Assert.Contains("Paragraph 4", ConvertImportedFramesText(document, maxParagraphs: 5));
     }
 
-    private static string ConvertImportedFramesText(WordDocument document, int maxParagraphs = WordPdfExportOptions.DefaultMaxParagraphs) {
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, MaxParagraphs = maxParagraphs })
+    private static string ConvertImportedFramesText(WordDocument document, int? maxParagraphs = null) {
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, MaxParagraphs = maxParagraphs ?? WordPdfExportOptions.DefaultMaxParagraphs })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return string.Concat(pdf.GetPages().Select(page => page.Text));
     }

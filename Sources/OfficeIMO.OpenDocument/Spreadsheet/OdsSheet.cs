@@ -4,9 +4,9 @@ namespace OfficeIMO.OpenDocument;
 [PowerForge.Fluent.Fluent]
 public sealed partial class OdsSheet {
     /// <summary>Default maximum number of cells that one merge operation may materialize.</summary>
-    public const long DefaultMaximumMergeCells = 100_000;
+    public static long DefaultMaximumMergeCells => 100_000;
     /// <summary>Maximum number of embedded chart frames projected from one sheet.</summary>
-    public const int DefaultMaximumChartFrames = 256;
+    public static int DefaultMaximumChartFrames => 256;
 
     private readonly OdsDocument _document;
     private int _editExternalVersion = -1;

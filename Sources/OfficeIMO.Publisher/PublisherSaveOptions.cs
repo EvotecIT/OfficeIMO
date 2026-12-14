@@ -11,7 +11,7 @@ namespace OfficeIMO.Publisher;
 [PowerForge.Fluent.Fluent]
 public sealed class PublisherSaveOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="OfficeOutputOptions.MaxOutputBytes"/> on Publisher saves: 64 MiB.</summary>
-    public const long DefaultMaxPublisherOutputBytes = 64L * 1024 * 1024;
+    public static long DefaultMaxPublisherOutputBytes => 64L * 1024 * 1024;
 
     /// <summary>Creates save options that refuse loss and limit the output to 64 MiB.</summary>
     public PublisherSaveOptions() {

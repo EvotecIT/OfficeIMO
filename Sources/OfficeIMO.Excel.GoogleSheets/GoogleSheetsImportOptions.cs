@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// </summary>
     public sealed class GoogleSheetsImportOptions {
         /// <summary>Default upper bound for Drive-exported XLSX or a native Sheets API response, in bytes.</summary>
-        public const long DefaultMaxResponseBytes = 128L * 1024L * 1024L;
+        public static long DefaultMaxResponseBytes => 128L * 1024L * 1024L;
         /// <summary>Gets or sets Drive-export or native API import; defaults to Drive export.</summary>
         public GoogleWorkspaceImportMode Mode { get; set; } = GoogleWorkspaceImportMode.DriveExport;
         /// <summary>Gets or sets optional A1 ranges for native import.</summary>

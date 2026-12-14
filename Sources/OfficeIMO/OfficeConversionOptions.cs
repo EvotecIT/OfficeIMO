@@ -36,7 +36,7 @@ namespace OfficeIMO;
 /// </remarks>
 public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Default output limit of a routed conversion, 256 MiB.</summary>
-    public const long DefaultConversionMaxOutputBytes = 256L * 1024 * 1024;
+    public static long DefaultConversionMaxOutputBytes => 256L * 1024 * 1024;
 
     /// <summary>Creates options that refuse to overwrite an existing file and bound the output to <see cref="DefaultConversionMaxOutputBytes"/>.</summary>
     public OfficeConversionOptions() {

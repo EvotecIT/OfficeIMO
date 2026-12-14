@@ -45,7 +45,7 @@ public sealed class MarkupWordExportOptions : OfficeOutputOptions {
         RejectCulture("Markup to Word");
         if (Progress != null) throw new ArgumentException("Markup to Word reports no progress, so Progress must stay null.", nameof(Progress));
         if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("Set FileConflict on the Word save options.", nameof(FileConflict));
-        if (MaxOutputBytes != DefaultMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Word save options.", nameof(MaxOutputBytes));
+        if (HasMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Word save options.", nameof(MaxOutputBytes));
     }
 
     /// <summary>The validated copy one conversion works on.</summary>

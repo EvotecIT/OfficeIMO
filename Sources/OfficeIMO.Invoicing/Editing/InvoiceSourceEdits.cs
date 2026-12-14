@@ -8,7 +8,7 @@ public sealed class InvoiceSourceEdits {
         BuyerReference = Capture(buyerReference, nameof(buyerReference)); PaymentReference = Capture(paymentReference, nameof(paymentReference));
     }
     /// <summary>Maximum characters in one replacement text value.</summary>
-    public const int MaximumTextCharacters = 4096;
+    public static int MaximumTextCharacters => 4096;
     /// <summary>Replacement invoice number. Payment/reference fields are changed only when separately supplied.</summary>
     public string? Number { get; }
     /// <summary>Replacement issue date.</summary>

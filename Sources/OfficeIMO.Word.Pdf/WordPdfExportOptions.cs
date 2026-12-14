@@ -29,13 +29,13 @@ namespace OfficeIMO.Word.Pdf {
         internal bool IncludeLayoutPageLabels { get; set; }
 
         /// <summary>Default maximum images collected from one paragraph (1,000).</summary>
-        public const int DefaultMaxImagesPerParagraph = 1_000;
+        public static int DefaultMaxImagesPerParagraph => 1_000;
 
         /// <summary>Maximum images collected from one Word paragraph during PDF export. Must be positive.</summary>
         public int MaxImagesPerParagraph { get; set; } = DefaultMaxImagesPerParagraph;
 
         /// <summary>Default maximum paragraphs in the main document story (1,000,000).</summary>
-        public const int DefaultMaxParagraphs = 1_000_000;
+        public static int DefaultMaxParagraphs => 1_000_000;
 
         /// <summary>Maximum paragraphs in the main document story, table cells included. A larger document is refused before conversion starts. Must be positive.</summary>
         public int MaxParagraphs { get; set; } = DefaultMaxParagraphs;

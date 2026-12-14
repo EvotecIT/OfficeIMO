@@ -62,7 +62,7 @@ public static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec,
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
-        int? maximumCharacters, long maximumRasterPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
+        int? maximumCharacters, long? maximumRasterPixels = null,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentNullException.ThrowIfNull(drawing);
         cancellationToken.ThrowIfCancellationRequested();
@@ -101,7 +101,7 @@ public static partial class OfficeDrawingSvgExporter {
         int clipPathId = 0;
         var tilingExpansionBudget = new SvgTilingExpansionBudget();
         var rasterOptions = new OfficeDrawingRasterRenderOptions {
-            Scale = scale, MaximumRasterPixels = maximumRasterPixels,
+            Scale = scale, MaximumRasterPixels = maximumRasterPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
             DiagnosticSink = diagnosticSink, DiagnosticSource = diagnosticSource
         };
         OfficeRasterCanvas textMetrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken);
@@ -168,7 +168,7 @@ public static partial class OfficeDrawingSvgExporter {
         string? resourceIdPrefix,
         long maximumUtf8Bytes,
         CancellationToken cancellationToken,
-        long maximumRasterPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
+        long? maximumRasterPixels = null,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumUtf8Bytes, 1L);
         ArgumentNullException.ThrowIfNull(drawing);

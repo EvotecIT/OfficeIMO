@@ -175,10 +175,25 @@
 *REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.get -> int
 *REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.set -> void
 *REMOVED*OfficeIMO.OfficeVbaWriteOptions.OfficeVbaWriteOptions() -> void
+*REMOVED*const OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells = 1000000 -> long
+*REMOVED*const OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns = 16384 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeChartLayout.MaximumDataLabelSeparatorCharacters = 64 -> int
 *REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumOutputCount = 10000 -> int
 *REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumRasterPixels = 50000000 -> long
 *REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalEncodedBytes = 1073741824 -> long
 *REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalRasterPixels = 500000000 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth = 128 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes = 10485760 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons = 32 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels = 33554432 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumElements = 10000 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension = 8192 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels = 16777216 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons = 128 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels = 134217728 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedElements = 100000 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension = 1000000 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels = 268435456 -> double
 *REMOVED*override OfficeIMO.OfficeLegacyImportReport.HasLoss.get -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptions.ValidateScale(double scale, string! paramName = "scale") -> void
@@ -376,6 +391,7 @@ OfficeIMO.Legacy.LegacyInertContentKind.Macros = 1 -> OfficeIMO.Legacy.LegacyIne
 OfficeIMO.Legacy.LegacyInertContentKind.None = 0 -> OfficeIMO.Legacy.LegacyInertContentKind
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
+OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
 OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy
@@ -524,6 +540,7 @@ const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels = 500000
 const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels = 500000000 -> long
 const OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes = 33554432 -> long
 const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 const OfficeIMO.OfficeLimitOwners.Archives = "archives" -> string!
 const OfficeIMO.OfficeLimitOwners.Chm = "chm" -> string!
 const OfficeIMO.OfficeLimitOwners.Comic = "comic" -> string!
@@ -572,16 +589,24 @@ const OfficeIMO.OfficeLimitOwners.Visio = "visio" -> string!
 const OfficeIMO.OfficeLimitOwners.Word = "word" -> string!
 const OfficeIMO.OfficeLimitOwners.Xps = "xps" -> string!
 const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
-const OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes = 1073741824 -> long
 override OfficeIMO.Drawing.OfficeImageExportOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 override OfficeIMO.Drawing.OfficeImageExportOptions.ValidateCore() -> void
-static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
-static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
 override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
 override OfficeIMO.OfficeLimitExceededException.Message.get -> string!
+static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells.get -> long
+static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns.get -> int
+static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartLayout.MaximumDataLabelSeparatorCharacters.get -> int
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling.get -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs.get -> int
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels.get -> long
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels.get -> long
 static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.RenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.Quality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
+static OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth.get -> int
+static OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes.get -> long
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
@@ -589,6 +614,16 @@ static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePrese
 static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels.get -> double
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.BodyClass(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.DefaultStyles(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlStyleDelivery value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Language(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
@@ -605,3 +640,5 @@ OfficeIMO.OfficeQuarantinedAttachment.ContentType.get -> string?
 OfficeIMO.OfficeQuarantinedAttachment.Length.get -> long
 OfficeIMO.OfficeQuarantinedAttachment.Name.get -> string!
 OfficeIMO.OfficeQuarantinedAttachment.ToArray() -> byte[]!
+static OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes.get -> long
+static OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes.get -> long

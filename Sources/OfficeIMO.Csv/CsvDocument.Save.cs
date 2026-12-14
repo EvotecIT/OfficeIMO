@@ -127,7 +127,7 @@ public sealed partial class CsvDocument
     {
         if (options.Append || options.RefusesExistingFile)
             throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
-        if (options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes)
+        if (options.HasMaxOutputBytes)
             throw new ArgumentException("MaxOutputBytes applies to path and stream writes; a text writer does not count bytes.", nameof(options));
     }
 

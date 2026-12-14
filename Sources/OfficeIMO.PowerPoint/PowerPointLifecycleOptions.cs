@@ -43,7 +43,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Default maximum complete source size (512 MiB).</summary>
-        public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
+        public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
 
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static PowerPointLoadOptions UntrustedDefaults => new PowerPointLoadOptions {

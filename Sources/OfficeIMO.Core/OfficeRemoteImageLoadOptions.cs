@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 public sealed class OfficeRemoteImageLoadOptions {
     /// <summary>Default maximum response size: 10 MiB.</summary>
-    public const long DefaultMaximumBytes = 10L * 1024L * 1024L;
+    public static long DefaultMaximumBytes => 10L * 1024L * 1024L;
 
     /// <summary>Maximum response size in bytes.</summary>
     public long MaximumBytes { get; set; } = DefaultMaximumBytes;

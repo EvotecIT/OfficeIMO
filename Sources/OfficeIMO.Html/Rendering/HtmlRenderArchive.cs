@@ -7,9 +7,9 @@ namespace OfficeIMO.Html;
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderArchiveOptions {
     /// <summary>Default maximum final ZIP size.</summary>
-    public const long DefaultMaximumArchiveBytes = 1024L * 1024L * 1024L;
+    public static long DefaultMaximumArchiveBytes => 1024L * 1024L * 1024L;
     /// <summary>Default maximum UTF-8 manifest size.</summary>
-    public const int DefaultMaximumManifestBytes = 4 * 1024 * 1024;
+    public static int DefaultMaximumManifestBytes => 4 * 1024 * 1024;
 
     /// <summary>Maximum final ZIP size, including entries, manifest, and ZIP metadata.</summary>
     public long MaximumArchiveBytes { get; set; } = DefaultMaximumArchiveBytes;

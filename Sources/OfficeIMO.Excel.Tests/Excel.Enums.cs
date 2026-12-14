@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ObjectFlattenerIndexesMaximumWidthExplicitColumnSelection() {
-            const int columnCount = ObjectFlattenerOptions.DefaultMaxColumns;
+            int columnCount = ObjectFlattenerOptions.DefaultMaxColumns;
             string[] columns = Enumerable.Range(0, columnCount)
                 .Select(index => "Column" + index)
                 .ToArray();

@@ -8,7 +8,7 @@ namespace OfficeIMO.Drawing;
 public sealed partial class OfficeChartLayout {
     internal const int MaxNumberFormatLength = 1024;
     /// <summary>Maximum length of a separator copied into each rendered data label.</summary>
-    public const int MaximumDataLabelSeparatorCharacters = 64;
+    public static int MaximumDataLabelSeparatorCharacters => 64;
     private readonly HashSet<int>? _dataLabelSeriesIndexSet;
     private readonly Dictionary<int, HashSet<int>>? _dataLabelPointIndexSets;
     private readonly Dictionary<int, HashSet<int>>? _hiddenDataLabelPointIndexSets;

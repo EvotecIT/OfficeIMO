@@ -10,7 +10,7 @@ namespace OfficeIMO;
 /// </remarks>
 public sealed class OfficeImageSourcePolicy {
     /// <summary>Default for <see cref="MaxDataUriBytes"/>: 32 MiB.</summary>
-    public const long DefaultMaxDataUriBytes = 32L * 1024L * 1024L;
+    public static long DefaultMaxDataUriBytes => 32L * 1024L * 1024L;
 
     private OfficeRemoteImageLoadOptions _remoteLoadOptions = new();
 

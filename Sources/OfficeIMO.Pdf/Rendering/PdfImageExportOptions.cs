@@ -11,10 +11,10 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfImageExportOptions : OfficeImageExportOptions {
     /// <summary>Default per-page encoded-output limit: 64 MiB.</summary>
-    public const long DefaultMaxOutputBytesPerPage = 64L * 1024L * 1024L;
+    public static long DefaultMaxOutputBytesPerPage => 64L * 1024L * 1024L;
 
     /// <summary>Raster pixel limit used by <see cref="ForDisplay"/> and <see cref="ForPrint"/>: 16 million pixels.</summary>
-    public const long ViewerMaxRasterPixels = 16_000_000L;
+    public static long ViewerMaxRasterPixels => 16_000_000L;
 
     /// <inheritdoc />
     protected override double LogicalUnitsPerInch => 72D;

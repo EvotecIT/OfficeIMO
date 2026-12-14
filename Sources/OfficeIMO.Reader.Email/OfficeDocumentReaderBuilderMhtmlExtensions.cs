@@ -7,7 +7,7 @@ public static class OfficeDocumentReaderBuilderMhtmlExtensions {
     /// <summary>Stable MHTML handler identifier.</summary>
     public const string HandlerId = "officeimo.reader.mhtml";
     /// <summary>Default maximum MHTML input size accepted by the aggregate reader.</summary>
-    public const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 64L * 1024L * 1024L;
 
     /// <summary>Adds MHT and MHTML ingestion backed by OfficeIMO.Mhtml and the HTML projection.</summary>
     public static OfficeDocumentReaderBuilder AddMhtmlHandler(

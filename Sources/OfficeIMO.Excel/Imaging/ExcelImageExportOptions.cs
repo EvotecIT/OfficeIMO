@@ -12,13 +12,13 @@ namespace OfficeIMO.Excel {
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default for <see cref="MaxRenderedCells"/>.</summary>
-        public const int DefaultMaxRenderedCells = 100_000;
+        public static int DefaultMaxRenderedCells => 100_000;
 
         /// <summary>Default for <see cref="MaxTotalSourceImageBytes"/>.</summary>
-        public const long DefaultMaxTotalSourceImageBytes = 256L * 1024L * 1024L;
+        public static long DefaultMaxTotalSourceImageBytes => 256L * 1024L * 1024L;
 
         /// <summary>Default for <see cref="MaxPageBreakImages"/>.</summary>
-        public const int DefaultMaxPageBreakImages = 1_000;
+        public static int DefaultMaxPageBreakImages => 1_000;
 
         /// <summary>Default for <see cref="Gridlines"/>: light gray (#D9D9D9).</summary>
         public static OfficeColor DefaultGridlineColor => OfficeColor.FromRgb(217, 217, 217);

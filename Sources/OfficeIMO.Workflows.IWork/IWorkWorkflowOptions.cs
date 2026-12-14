@@ -54,7 +54,7 @@ public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
 
     internal static IWorkConversionOptions SnapshotConversion(IWorkConversionOptions? options) {
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        if (effective.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes || effective.FileConflict != OfficeFileConflictPolicy.Replace)
+        if (effective.HasMaxOutputBytes || effective.FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("Set the output limit and file conflict handling on the workflow request, not on the iWork conversion options.", nameof(options));
         return effective;
     }

@@ -51,10 +51,10 @@ namespace OfficeIMO.Excel {
         internal string? ResolvePassword(string? loadedPassword) => _passwordSpecified ? _password : loadedPassword;
 
         /// <summary>Default maximum package size materialized by save operations: 256 MiB.</summary>
-        public const long DefaultMaxInMemoryPackageBytes = 256L * 1024L * 1024L;
+        public static long DefaultMaxInMemoryPackageBytes => 256L * 1024L * 1024L;
 
         /// <summary>Default maximum temporary package size staged for a non-seekable destination: 256 MiB.</summary>
-        public const long DefaultMaxTemporaryPackageBytes = 256L * 1024L * 1024L;
+        public static long DefaultMaxTemporaryPackageBytes => 256L * 1024L * 1024L;
 
         /// <summary>
         /// Maximum package size that may be materialized in memory while saving. The default is

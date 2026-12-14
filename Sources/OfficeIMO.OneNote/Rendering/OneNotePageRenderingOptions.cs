@@ -14,10 +14,10 @@ internal delegate bool OneNoteImageSubstitution(byte[] bytes, string? contentTyp
 [PowerForge.Fluent.Fluent]
 public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Default maximum logical width or height contributed by one embedded image.</summary>
-    public const double DefaultMaxImageDimensionPoints = 14_400D;
+    public static double DefaultMaxImageDimensionPoints => 14_400D;
 
     /// <summary>Default maximum bytes materialized from one embedded image payload.</summary>
-    public const long DefaultMaxImageBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxImageBytes => 64L * 1024L * 1024L;
 
     private OfficeInkRenderOptions _ink = new OfficeInkRenderOptions();
     private OfficeMathRenderOptions _math = new OfficeMathRenderOptions();

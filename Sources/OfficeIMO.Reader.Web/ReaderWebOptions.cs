@@ -3,10 +3,10 @@ namespace OfficeIMO.Reader.Web;
 /// <summary>Controls bounded HTTP retrieval before content enters an existing Reader pipeline.</summary>
 public sealed class ReaderWebOptions {
     /// <summary>Default maximum downloaded response size: 64 MiB.</summary>
-    public const long DefaultMaxResponseBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxResponseBytes => 64L * 1024L * 1024L;
 
     /// <summary>Maximum supported response bound: 1 GiB.</summary>
-    public const long MaximumResponseBytes = 1024L * 1024L * 1024L;
+    public static long MaximumResponseBytes => 1024L * 1024L * 1024L;
 
     /// <summary>Gets or sets the maximum downloaded response bytes. Default: 64 MiB.</summary>
     public long MaxResponseBytes { get; set; } = DefaultMaxResponseBytes;

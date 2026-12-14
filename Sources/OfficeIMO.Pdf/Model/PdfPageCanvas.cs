@@ -8,7 +8,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfPageCanvas {
     /// <summary>Maximum supported outline hierarchy depth.</summary>
-    public const int MaximumOutlineLevel = 64;
+    public static int MaximumOutlineLevel => 64;
 
     private readonly List<PdfCanvasItem> _items = new();
     private readonly bool _allowOutOfPageCoordinates;

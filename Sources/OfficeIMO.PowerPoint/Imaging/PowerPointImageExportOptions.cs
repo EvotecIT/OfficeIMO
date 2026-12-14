@@ -8,13 +8,13 @@ namespace OfficeIMO.PowerPoint {
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum bytes read from one embedded image during export.</summary>
-        public const int DefaultMaxEmbeddedImageBytes = 64 * 1024 * 1024;
+        public static int DefaultMaxEmbeddedImageBytes => 64 * 1024 * 1024;
 
         /// <summary>Default aggregate embedded-image bytes retained by one slide export.</summary>
-        public const long DefaultMaxTotalEmbeddedImageBytes = 256L * 1024 * 1024;
+        public static long DefaultMaxTotalEmbeddedImageBytes => 256L * 1024 * 1024;
 
         /// <summary>Default maximum nested group-shape depth.</summary>
-        public const int DefaultMaxGroupShapeDepth = 32;
+        public static int DefaultMaxGroupShapeDepth => 32;
 
         /// <inheritdoc />
         protected override double LogicalUnitsPerInch => 72D;

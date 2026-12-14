@@ -72,9 +72,9 @@ OfficeIMO.OfficeEntityFinding.Start.get -> int
 OfficeIMO.OfficeEntityReport
 OfficeIMO.OfficeEntityReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEntityFinding!>!
 OfficeIMO.OfficeEntityReport.Truncated.get -> bool
-const OfficeIMO.OfficeConversionOptions.DefaultConversionMaxOutputBytes = 268435456 -> long
 static OfficeIMO.OfficeBatchOptions.ForDirectory(string! sourceDirectory, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
 static OfficeIMO.OfficeBatchOptions.ForFiles(System.Collections.Generic.IEnumerable<string!>! sources, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
+static OfficeIMO.OfficeConversionOptions.DefaultConversionMaxOutputBytes.get -> long
 static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeConverter.Convert(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!

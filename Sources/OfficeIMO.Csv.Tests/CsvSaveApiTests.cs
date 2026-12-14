@@ -229,6 +229,9 @@ public class CsvSaveApiTests
         Assert.False(CsvDocument.WriteDataTable(new MemoryStream(), table).HasLoss);
         // A TextWriter has no file or byte count these settings could act on.
         Assert.Throws<ArgumentException>(() => CsvDocument.WriteDataTable(new StringWriter(), table, new CsvSaveOptions { MaxOutputBytes = 10 }));
+        // Assigning the default value is still an assignment the text writer cannot honour.
+        Assert.Throws<ArgumentException>(() => CsvDocument.WriteDataTable(new StringWriter(), table,
+            new CsvSaveOptions { MaxOutputBytes = OfficeOutputOptions.DefaultMaxOutputBytes }));
     }
 
     [Fact]

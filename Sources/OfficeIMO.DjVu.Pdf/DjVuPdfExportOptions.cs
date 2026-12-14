@@ -12,13 +12,13 @@ namespace OfficeIMO.DjVu.Pdf;
 /// </remarks>
 public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxImageBytesPerPage"/>: 32 MiB.</summary>
-    public const long DefaultMaxImageBytesPerPage = 32L * 1024 * 1024;
+    public static long DefaultMaxImageBytesPerPage => 32L * 1024 * 1024;
     /// <summary>Default for <see cref="MaxTotalImageBytes"/>: 128 MiB.</summary>
-    public const long DefaultMaxTotalImageBytes = 128L * 1024 * 1024;
+    public static long DefaultMaxTotalImageBytes => 128L * 1024 * 1024;
     /// <summary>Default for <see cref="MaxTextSpans"/>: 200,000.</summary>
-    public const int DefaultMaxTextSpans = 200_000;
+    public static int DefaultMaxTextSpans => 200_000;
     /// <summary>Default for <see cref="MaxTextCharacters"/>: 8 Mi characters.</summary>
-    public const long DefaultMaxTextCharacters = 8L * 1024 * 1024;
+    public static long DefaultMaxTextCharacters => 8L * 1024 * 1024;
 
     private const long ImageBytesPerPageCeiling = 128L * 1024 * 1024;
 

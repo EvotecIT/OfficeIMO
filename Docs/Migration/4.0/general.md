@@ -340,3 +340,15 @@ The last Boolean `FailOnLoss` settings take an `OfficeLossPolicy`, and each keep
 | `new EmailStorePstCompactionOptions(failOnLoss: false)` | `new EmailStorePstCompactionOptions(lossPolicy: OfficeLossPolicy.Report)` | `EmailStorePstSplitOptions` and `EmailStorePstMutationOptions` change the same way. |
 | `failOnLoss (JSON key)` | `lossPolicy` | In saved conversion jobs, also inside the notebook settings. |
 | `wordFailOnLoss (JSON key)` | `wordLossPolicy` | In saved conversion jobs. |
+
+## Default limits are static properties
+
+The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaximumTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.
+
+```csharp
+// Before
+const long limit = OfficeOutputOptions.DefaultMaxOutputBytes;
+
+// After
+long limit = OfficeOutputOptions.DefaultMaxOutputBytes;
+```

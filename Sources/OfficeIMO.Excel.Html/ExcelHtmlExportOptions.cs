@@ -17,16 +17,16 @@ public sealed class ExcelHtmlExportOptions : OfficeOutputOptions {
     };
 
     /// <summary>Default maximum worksheet rows projected to semantic HTML.</summary>
-    public const int DefaultMaxRowsPerSheet = 10000;
+    public static int DefaultMaxRowsPerSheet => 10000;
 
     /// <summary>Default maximum worksheet columns projected to semantic HTML.</summary>
-    public const int DefaultMaxColumnsPerSheet = 1024;
+    public static int DefaultMaxColumnsPerSheet => 1024;
 
     /// <summary>Default maximum worksheet cells visited while projecting semantic HTML.</summary>
-    public const int DefaultMaxCellsPerSheet = 1000000;
+    public static int DefaultMaxCellsPerSheet => 1000000;
 
     /// <summary>Default maximum merged-range records inspected per worksheet.</summary>
-    public const int DefaultMaxMergedRangesPerSheet = 10000;
+    public static int DefaultMaxMergedRangesPerSheet => 10000;
 
     /// <summary>What to write: worksheet tables, the default, or a positioned visual review of the sheets.</summary>
     public ExcelHtmlExportProfile ExportProfile { get; set; }

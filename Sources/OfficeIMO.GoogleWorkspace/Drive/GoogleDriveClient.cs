@@ -4,7 +4,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     /// <summary>OAuth scopes, shared-drive behavior, and download limits for <see cref="GoogleDriveClient"/>.</summary>
     public sealed class GoogleDriveClientOptions {
         /// <summary>Default maximum buffered or file download size: 256 MiB.</summary>
-        public const long DefaultMaxDownloadBytes = 256L * 1024L * 1024L;
+        public static long DefaultMaxDownloadBytes => 256L * 1024L * 1024L;
         /// <summary>Gets or sets OAuth scopes used by read operations.</summary>
         public IReadOnlyList<string> ReadScopes { get; set; } = new[] { GoogleWorkspaceScopeCatalog.DriveReadonly };
         /// <summary>Gets or sets OAuth scopes used by mutation operations.</summary>

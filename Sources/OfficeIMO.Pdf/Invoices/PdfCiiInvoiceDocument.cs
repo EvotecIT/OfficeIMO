@@ -13,11 +13,11 @@ public sealed partial class PdfCiiInvoiceDocument {
         _source = source;
     }
     /// <summary>Maximum accepted XML byte length, including any byte order mark.</summary>
-    public const int MaximumXmlBytes = InvoiceProfileDeclaration.MaximumXmlBytes;
+    public static int MaximumXmlBytes => InvoiceProfileDeclaration.MaximumXmlBytes;
     /// <summary>Maximum XML nodes retained by the invoice tree.</summary>
-    public const int MaximumXmlNodes = InvoiceXml.MaximumNodes;
+    public static int MaximumXmlNodes => InvoiceXml.MaximumNodes;
     /// <summary>Maximum XML attributes retained by the invoice tree.</summary>
-    public const int MaximumXmlAttributes = InvoiceXml.MaximumAttributes;
+    public static int MaximumXmlAttributes => InvoiceXml.MaximumAttributes;
     /// <summary>Invoice identifier from the direct exchanged-document header, if present.</summary>
     public string? DocumentId => _source.Read(InvoiceSourceField.DocumentId);
     /// <summary>Declared document type code, without interpreting its profile validity.</summary>

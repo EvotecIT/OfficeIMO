@@ -18,20 +18,20 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     private OneNoteMaterializedObjectSpace? _activeSourceSpace;
 
     internal OneNoteWriteGraphBuilder(
-        long maxPayloadBytes = OneNoteLoadOptions.DefaultMaxInputBytes,
+        long? maxPayloadBytes = null,
         bool preserveUnknownData = true,
-        int maxPageRelationshipDepth = OneNoteLoadOptions.DefaultMaxPageRelationshipDepth,
-        int maxContentDepth = OneNoteSaveOptions.DefaultMaxContentDepth,
-        int maxInkPathValues = OneNoteLoadOptions.DefaultMaxInkPathValues,
+        int? maxPageRelationshipDepth = null,
+        int? maxContentDepth = null,
+        int? maxInkPathValues = null,
         Guid? identitySeed = null, DateTime? generatedTimestampUtc = null) {
         _identitySeed = identitySeed;
         _generatedTimestampUtc = generatedTimestampUtc;
         _ids = new OneNoteWriteIdFactory(identitySeed);
-        _maxPayloadBytes = maxPayloadBytes;
+        _maxPayloadBytes = maxPayloadBytes ?? OneNoteLoadOptions.DefaultMaxInputBytes;
         _preserveUnknownData = preserveUnknownData;
-        _maxPageRelationshipDepth = maxPageRelationshipDepth;
-        _maxContentDepth = maxContentDepth;
-        _maxInkPathValues = maxInkPathValues;
+        _maxPageRelationshipDepth = maxPageRelationshipDepth ?? OneNoteLoadOptions.DefaultMaxPageRelationshipDepth;
+        _maxContentDepth = maxContentDepth ?? OneNoteSaveOptions.DefaultMaxContentDepth;
+        _maxInkPathValues = maxInkPathValues ?? OneNoteLoadOptions.DefaultMaxInkPathValues;
     }
 
     internal OneNoteWriteGraph BuildSection(OneNoteSection section, Guid? ancestorId = null, string? fileName = null, Guid? fileIdOverride = null) {

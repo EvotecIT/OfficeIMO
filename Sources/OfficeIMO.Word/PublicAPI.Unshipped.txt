@@ -261,6 +261,7 @@
 *REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.set -> void
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
+*REMOVED*const OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes = 536870912 -> long
 *REMOVED*override OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.ToString() -> string!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.FormatHint(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.Word.Legacy.LegacyWordFormat? value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.OfficeLegacyImportLimits! value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
@@ -837,6 +838,7 @@ static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordL
 static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.Word.WordLineNumberRestart value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Word.WordLoadOptionsFluent.Configure(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.LossPolicy(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Word.WordLoadOptions!

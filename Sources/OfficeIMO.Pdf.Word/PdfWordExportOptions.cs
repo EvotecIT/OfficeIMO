@@ -63,10 +63,10 @@ namespace OfficeIMO.Pdf.Word {
     [PowerForge.Fluent.Fluent]
     public sealed class PdfWordExportOptions : OfficeOutputOptions {
         /// <summary>Default for <see cref="MaxPages"/>: 100 pages.</summary>
-        public const int DefaultMaxPages = 100;
+        public static int DefaultMaxPages => 100;
 
         /// <summary>Default for <see cref="MaxImageTextOverlapComparisons"/>: one million comparisons.</summary>
-        public const long DefaultMaxImageTextOverlapComparisons = 1_000_000L;
+        public static long DefaultMaxImageTextOverlapComparisons => 1_000_000L;
 
         /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
         public const double DefaultPageImageScale = 1.5D;
@@ -319,7 +319,7 @@ namespace OfficeIMO.Pdf.Word {
             if (pageImages.PageSelector != null) {
                 throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", name);
             }
-            if (pageImages.MaxOutputs != OfficeImageExportOptions.DefaultMaxOutputs) {
+            if (pageImages.HasMaxOutputs) {
                 throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", name);
             }
         }

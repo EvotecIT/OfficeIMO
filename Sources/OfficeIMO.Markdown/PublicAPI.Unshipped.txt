@@ -59,6 +59,7 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.set -> void
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.List<string!>!
+*REMOVED*const OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes = 4194304 -> int
 *REMOVED*static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Markdown.MarkdownDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownDocument.Load(string! path, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
@@ -135,3 +136,4 @@ static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.LossPolicy(this OfficeIMO.Ma
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, long value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes.get -> int

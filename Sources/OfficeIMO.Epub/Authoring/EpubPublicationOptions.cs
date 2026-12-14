@@ -35,7 +35,7 @@ public sealed class EpubPublicationLoadOptions {
 [PowerForge.Fluent.Fluent]
 public sealed class EpubSaveOptions : OfficeOutputOptions {
     /// <summary>Default compressed output limit for EPUB packages.</summary>
-    public const long DefaultEpubMaxOutputBytes = 128L * 1024 * 1024;
+    public static long DefaultEpubMaxOutputBytes => 128L * 1024 * 1024;
 
     /// <summary>Creates options with the EPUB output bounds.</summary>
     public EpubSaveOptions() {

@@ -57,7 +57,7 @@ public sealed class MarkupExcelExportOptions : OfficeOutputOptions {
         RejectCulture("Markup to Excel");
         if (Progress != null) throw new ArgumentException("Markup to Excel reports no progress, so Progress must stay null.", nameof(Progress));
         if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("Set FileConflict on the Excel save options.", nameof(FileConflict));
-        if (MaxOutputBytes != DefaultMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Excel save options.", nameof(MaxOutputBytes));
+        if (HasMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Excel save options.", nameof(MaxOutputBytes));
     }
 
     /// <summary>The validated copy one conversion works on.</summary>

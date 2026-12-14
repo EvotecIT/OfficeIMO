@@ -3,7 +3,7 @@ namespace OfficeIMO.OneNote;
 internal static partial class OneNoteSemanticMapper {
     internal static void CollapseInlineMathRuns(
         OneNoteParagraph paragraph,
-        int maximumNativeMathDepth = OneNoteLoadOptions.DefaultMaxPropertySetDepth) {
+        int? maximumNativeMathDepth = null) {
         if (!paragraph.Runs.Any(IsNativeMathRun)) return;
         var semanticRuns = new List<OneNoteTextRun>();
         int index = 0;

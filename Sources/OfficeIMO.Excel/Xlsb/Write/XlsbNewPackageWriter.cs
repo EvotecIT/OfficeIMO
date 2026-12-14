@@ -82,7 +82,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Stream destination,
             CancellationToken cancellationToken,
             bool useSharedStrings = false,
-            long maximumSharedStringBytes = ExcelSaveOptions.DefaultMaxInMemoryPackageBytes) {
+            long? sharedStringLimit = null) {
+            long maximumSharedStringBytes = sharedStringLimit ?? ExcelSaveOptions.DefaultMaxInMemoryPackageBytes;
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(destination);
