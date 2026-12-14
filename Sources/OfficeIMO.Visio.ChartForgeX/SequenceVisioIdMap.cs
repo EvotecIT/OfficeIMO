@@ -1,6 +1,8 @@
 using global::ChartForgeX.VisualArtifacts;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 internal sealed class SequenceVisioIdMap {
     private readonly Dictionary<string, string> _participants = new(StringComparer.Ordinal);

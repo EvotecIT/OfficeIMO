@@ -8,6 +8,7 @@ using global::ChartForgeX.VisualBlocks;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 

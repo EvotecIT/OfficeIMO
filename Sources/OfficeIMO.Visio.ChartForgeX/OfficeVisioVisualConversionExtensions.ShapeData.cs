@@ -1,7 +1,9 @@
 using System.Globalization;
 using global::ChartForgeX.VisualArtifacts;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     private static void AddCommonShapeData(

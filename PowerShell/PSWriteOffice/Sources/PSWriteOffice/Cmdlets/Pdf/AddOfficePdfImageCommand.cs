@@ -6,6 +6,7 @@ using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
 using PSWriteOffice.Services.Visuals;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 

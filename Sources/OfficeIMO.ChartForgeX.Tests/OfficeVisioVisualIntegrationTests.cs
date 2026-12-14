@@ -4,6 +4,7 @@ using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.ChartForgeX.Tests;

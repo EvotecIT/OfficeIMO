@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using global::ChartForgeX.Drawio;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Markdown.Tests;
 

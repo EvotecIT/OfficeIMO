@@ -5,6 +5,7 @@ using ChartForgeX.Themes;
 using ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 

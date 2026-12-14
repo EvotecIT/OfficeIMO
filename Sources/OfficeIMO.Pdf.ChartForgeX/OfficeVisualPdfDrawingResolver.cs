@@ -1,6 +1,8 @@
 using OfficeIMO.Drawing;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Pdf.ChartForgeX;
 
 internal static class OfficeVisualPdfDrawingResolver {
     public static OfficeDrawing Resolve(OfficeVisualConversionResult conversion) {

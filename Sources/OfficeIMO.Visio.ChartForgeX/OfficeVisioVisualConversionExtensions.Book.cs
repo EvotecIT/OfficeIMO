@@ -3,7 +3,9 @@ using System.Globalization;
 using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     /// <summary>

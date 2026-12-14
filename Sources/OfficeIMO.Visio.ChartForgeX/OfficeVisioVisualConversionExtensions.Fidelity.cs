@@ -3,7 +3,9 @@ using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.Drawing;
 using Color = OfficeIMO.OfficeColor;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 static partial class OfficeVisioVisualConversionExtensions {
     private static OfficeStrokeDashStyle? MapGraphLineStyle(TopologyEdgeLineStyle? lineStyle) {

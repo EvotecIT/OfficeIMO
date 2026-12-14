@@ -2,7 +2,9 @@ using System.Globalization;
 using global::ChartForgeX.Topology;
 using global::ChartForgeX.VisualArtifacts;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     private static void ReportStaticDecorationFidelity(

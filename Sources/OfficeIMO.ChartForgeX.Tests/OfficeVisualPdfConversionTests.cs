@@ -6,6 +6,9 @@ using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 

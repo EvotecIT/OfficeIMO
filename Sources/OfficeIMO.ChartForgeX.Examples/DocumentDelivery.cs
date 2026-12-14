@@ -4,6 +4,11 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
+using OfficeIMO.Excel.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
+using OfficeIMO.Visio.ChartForgeX;
+using OfficeIMO.Word.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Examples;
 

@@ -8,6 +8,9 @@ using OfficeIMO.Excel;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.Excel.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 

@@ -4,7 +4,9 @@ using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     private static VisioGraphLayout MapLayout(VisualArtifactInterchangeEnvelope envelope, bool flow, OfficeVisioVisualConversionReport report) {

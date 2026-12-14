@@ -1,6 +1,8 @@
 using OfficeIMO.Visio;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>
 /// Describes navigation between two native entities on different pages in a Visio book.

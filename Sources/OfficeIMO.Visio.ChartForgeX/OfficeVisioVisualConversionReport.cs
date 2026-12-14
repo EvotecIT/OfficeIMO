@@ -1,6 +1,8 @@
 using global::ChartForgeX.VisualArtifacts;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>Describes semantic fidelity decisions made during native Visio projection.</summary>
 public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {

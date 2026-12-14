@@ -5,6 +5,7 @@ using OfficeIMO.PowerPoint;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.PowerPoint;
 using PSWriteOffice.Services.Visuals;
+using OfficeIMO.PowerPoint.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 

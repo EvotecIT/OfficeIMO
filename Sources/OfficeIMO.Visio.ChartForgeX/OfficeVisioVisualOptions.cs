@@ -1,4 +1,6 @@
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>Configures native editable Visio projection of a ChartForgeX visual artifact.</summary>
 public sealed class OfficeVisioVisualOptions {

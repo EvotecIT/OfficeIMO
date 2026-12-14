@@ -4,6 +4,7 @@ using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
 using PSWriteOffice.Services.Visio;
 using PSWriteOffice.Services.Visuals;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.Visio;
 

@@ -1,6 +1,7 @@
 using ChartForgeX.Topology;
 using ChartForgeX.VisualArtifacts;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests
 {

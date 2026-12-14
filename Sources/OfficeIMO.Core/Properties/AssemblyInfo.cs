@@ -66,6 +66,8 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("OfficeIMO.Bibliography.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.ChartForgeX")]
+[assembly: InternalsVisibleTo("OfficeIMO.Pdf.ChartForgeX")]
+[assembly: InternalsVisibleTo("OfficeIMO.Visio.ChartForgeX")]
 [assembly: InternalsVisibleTo("OfficeIMO.Epub.Image")]
 [assembly: InternalsVisibleTo("OfficeIMO.Excel.IWork")]
 [assembly: InternalsVisibleTo("OfficeIMO.OneNote.Pdf")]

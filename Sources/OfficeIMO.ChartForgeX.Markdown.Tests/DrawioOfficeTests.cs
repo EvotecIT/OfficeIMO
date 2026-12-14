@@ -16,6 +16,9 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Markdown;
 using StaticMarkdownRenderer = OfficeIMO.MarkdownRenderer.MarkdownRenderer;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Markdown.Tests;
 

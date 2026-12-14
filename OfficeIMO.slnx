@@ -137,6 +137,11 @@
   <Project Path="Sources/OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj" />
   <Project Path="Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj" />
+  <Project Path="Sources/OfficeIMO.Word.ChartForgeX/OfficeIMO.Word.ChartForgeX.csproj" />
+  <Project Path="Sources/OfficeIMO.Excel.ChartForgeX/OfficeIMO.Excel.ChartForgeX.csproj" />
+  <Project Path="Sources/OfficeIMO.PowerPoint.ChartForgeX/OfficeIMO.PowerPoint.ChartForgeX.csproj" />
+  <Project Path="Sources/OfficeIMO.Pdf.ChartForgeX/OfficeIMO.Pdf.ChartForgeX.csproj" />
+  <Project Path="Sources/OfficeIMO.Visio.ChartForgeX/OfficeIMO.Visio.ChartForgeX.csproj" />
   <Project Path="Sources/OfficeIMO.Chm.Epub/OfficeIMO.Chm.Epub.csproj" />
   <Project Path="Sources/OfficeIMO.Chm.Markdown/OfficeIMO.Chm.Markdown.csproj" />
   <Project Path="Sources/OfficeIMO.Chm.Pdf/OfficeIMO.Chm.Pdf.csproj" />

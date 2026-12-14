@@ -1,7 +1,9 @@
 using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>Contains one native editable Visio projection and its semantic fidelity report.</summary>
 public sealed class OfficeVisioVisualConversionResult {

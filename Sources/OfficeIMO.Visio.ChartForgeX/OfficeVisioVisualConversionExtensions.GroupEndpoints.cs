@@ -2,7 +2,9 @@ using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     // The graph builder accepts only nodes as terminals. A temporary node with

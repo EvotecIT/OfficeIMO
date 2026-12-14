@@ -25,7 +25,11 @@
     <ProjectReference Include="../OfficeIMO.AsciiDoc/OfficeIMO.AsciiDoc.csproj" />
     <ProjectReference Include="../OfficeIMO.Bibliography/OfficeIMO.Bibliography.csproj" />
     <ProjectReference Include="../OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj" />
-    <ProjectReference Include="../OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Word.ChartForgeX/OfficeIMO.Word.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Excel.ChartForgeX/OfficeIMO.Excel.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.PowerPoint.ChartForgeX/OfficeIMO.PowerPoint.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Pdf.ChartForgeX/OfficeIMO.Pdf.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Visio.ChartForgeX/OfficeIMO.Visio.ChartForgeX.csproj" />
     <ProjectReference Include="../OfficeIMO.Chm.Epub/OfficeIMO.Chm.Epub.csproj" />
     <ProjectReference Include="../OfficeIMO.Chm.Markdown/OfficeIMO.Chm.Markdown.csproj" />
     <ProjectReference Include="../OfficeIMO.Chm.Pdf/OfficeIMO.Chm.Pdf.csproj" />

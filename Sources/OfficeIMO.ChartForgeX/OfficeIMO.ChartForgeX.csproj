@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Optional typed bridge from ChartForgeX visual artifacts to OfficeIMO Word, Excel, PowerPoint, PDF, drawing, and editable Visio surfaces.</Description>
+    <Description>Converts ChartForgeX visual artifacts to OfficeIMO drawings and SVG or PNG payloads. The Word, Excel, PowerPoint, PDF and Visio packages place them in documents.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>officeimo;chartforgex;charts;diagrams;topology;svg;word;excel;powerpoint;pdf;visio;vsdx</PackageTags>
+    <PackageTags>officeimo;chartforgex;charts;diagrams;svg;drawing</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
@@ -31,11 +31,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Excel\OfficeIMO.Excel.csproj" />
-    <ProjectReference Include="..\OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Word.ChartForgeX" />
+    <InternalsVisibleTo Include="OfficeIMO.Excel.ChartForgeX" />
+    <InternalsVisibleTo Include="OfficeIMO.PowerPoint.ChartForgeX" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.ChartForgeX" />
+    <InternalsVisibleTo Include="OfficeIMO.Visio.ChartForgeX" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(ChartForgeXProjectPath)' != '' And Exists('$(ChartForgeXProjectPath)')">

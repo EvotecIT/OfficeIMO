@@ -193,7 +193,7 @@ Describe 'ChartForgeX visual artifacts' {
         $portable.PSObject.TypeNames.Insert(0, 'ImagePlayground.VisualArtifact')
 
         $converted = $portable | ConvertTo-OfficeVisioVisual -PageName 'Portable topology'
-        $converted.GetType().FullName | Should -Be 'OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult'
+        $converted.GetType().FullName | Should -Be 'OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult'
         $converted.Report.AllProjectedObjectsEditable | Should -BeTrue
         $converted.Report.NodeCount | Should -Be 2
         $converted.Page.Shapes.Id | Should -Contain 'api'

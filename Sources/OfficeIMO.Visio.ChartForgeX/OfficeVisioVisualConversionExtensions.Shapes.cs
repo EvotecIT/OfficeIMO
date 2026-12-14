@@ -4,7 +4,9 @@ using OfficeIMO.Visio;
 using OfficeIMO.Drawing;
 using global::ChartForgeX.Typography;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
     private static void ApplyAuthoredTopologyStyles(

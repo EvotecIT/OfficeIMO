@@ -1,4 +1,6 @@
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>Identifies the native Visio projection strategy selected for a CFX artifact.</summary>
 public enum OfficeVisioVisualProjectionKind {

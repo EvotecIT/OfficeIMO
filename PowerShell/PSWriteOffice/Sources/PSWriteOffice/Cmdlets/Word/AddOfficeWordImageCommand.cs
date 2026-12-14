@@ -6,6 +6,7 @@ using OfficeIMO.Word;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Visuals;
 using PSWriteOffice.Services.Word;
+using OfficeIMO.Word.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.Word;
 

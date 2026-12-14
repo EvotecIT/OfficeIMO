@@ -5,6 +5,7 @@ using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Topology;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 

@@ -2,6 +2,7 @@ using System.Management.Automation;
 using ChartForgeX.VisualArtifacts;
 using PSWriteOffice.Services.Visuals;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace PSWriteOffice.Tests;
 

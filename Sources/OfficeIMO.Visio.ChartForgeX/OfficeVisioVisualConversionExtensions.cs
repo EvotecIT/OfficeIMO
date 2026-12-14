@@ -7,7 +7,9 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
-namespace OfficeIMO.ChartForgeX;
+using OfficeIMO.ChartForgeX;
+
+namespace OfficeIMO.Visio.ChartForgeX;
 
 /// <summary>Projects CFX semantic artifacts into native editable OfficeIMO.Visio diagrams.</summary>
 public static partial class OfficeVisioVisualConversionExtensions {
