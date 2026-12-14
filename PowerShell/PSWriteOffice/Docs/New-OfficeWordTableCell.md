@@ -11,12 +11,12 @@ Creates a plain or recorded rich Word cell for explicit table rows.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-New-OfficeWordTableCell [[-Text] <string>] [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <WordTableVerticalAlignment>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [<CommonParameters>]
+New-OfficeWordTableCell [[-Text] <string>] [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-New-OfficeWordTableCell [-Content] <scriptblock> [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <WordTableVerticalAlignment>] [<CommonParameters>]
+New-OfficeWordTableCell [-Content] <scriptblock> [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -250,7 +250,7 @@ Accept wildcard characters: False
 VerticalAlignment for the cell.
 
 ```yaml
-Type: WordTableVerticalAlignment
+Type: OfficeTextVerticalAlignment
 Parameter Sets: Text, Content
 Aliases: None
 Possible values: Top, Center, Bottom

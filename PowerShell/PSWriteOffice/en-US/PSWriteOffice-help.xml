@@ -167013,14 +167013,14 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>VerticalAlignment for the cell.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordTableVerticalAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeTextVerticalAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordTableVerticalAlignment</maml:name>
+            <maml:name>OfficeTextVerticalAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -167101,14 +167101,14 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>VerticalAlignment for the cell.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordTableVerticalAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeTextVerticalAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordTableVerticalAlignment</maml:name>
+            <maml:name>OfficeTextVerticalAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -167305,14 +167305,14 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <maml:description>
           <maml:para>VerticalAlignment for the cell.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordTableVerticalAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeTextVerticalAlignment</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordTableVerticalAlignment</maml:name>
+          <maml:name>OfficeTextVerticalAlignment</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
