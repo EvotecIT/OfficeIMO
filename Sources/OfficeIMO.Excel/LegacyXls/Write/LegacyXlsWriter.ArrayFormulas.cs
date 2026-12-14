@@ -10,7 +10,8 @@ internal static partial class LegacyXlsWriter {
                 _definitions = definitions;
             }
 
-            internal static LegacyXlsArrayFormulaTable Create(OfficeXmlNode sheetData, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            /// <summary>Collects the sheet's array formulas. One BIFF8 can't hold is left out, so its cells keep their cached results.</summary>
+            internal static LegacyXlsArrayFormulaTable Create(OfficeXmlNode sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 var definitions = new List<LegacyXlsArrayFormulaDefinition>();
                 if (!HasArrayFormula(sheetData)) {
                     return new LegacyXlsArrayFormulaTable(definitions);
@@ -30,16 +31,20 @@ internal static partial class LegacyXlsWriter {
                         || anchorRow > lastRow
                         || anchorColumn < firstColumn
                         || anchorColumn > lastColumn) {
-                        throw new NotSupportedException($"Native XLS saving does not support array formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not support array formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                        continue;
                     }
 
                     string formulaText = ReadCellScalarText(formula);
                     if (!LegacyXlsFormulaEncoder.TryEncode(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
-                        throw new NotSupportedException($"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                        continue;
                     }
 
-                    if (!ExcelNativeFormulaOperandTypes.TryApply(formulaTokens, binary12: false, ExcelNativeFormulaOperandTypes.Array, out reason))
-                        throw new NotSupportedException("The native array formula cannot be typed: " + reason);
+                    if (!ExcelNativeFormulaOperandTypes.TryApply(formulaTokens, binary12: false, ExcelNativeFormulaOperandTypes.Array, out reason)) {
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason}");
+                        continue;
+                    }
                     EnsureSupportedArrayFormulaPayloadLength(formulaTokens, ToA1Address(anchorRow, anchorColumn));
                     var definition = new LegacyXlsArrayFormulaDefinition(
                         anchorRow,
@@ -49,7 +54,10 @@ internal static partial class LegacyXlsWriter {
                         lastRow,
                         lastColumn,
                         BuildArrayFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, formulaTokens));
-                    EnsureArrayFormulaCells(cellsByAddress, definition);
+                    if (UnsupportedArrayFormulaCells(cellsByAddress, definition) is string unsupported) {
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, unsupported);
+                        continue;
+                    }
                     definitions.Add(definition);
                 }
 
@@ -102,20 +110,21 @@ internal static partial class LegacyXlsWriter {
                 return cells;
             }
 
-            private static void EnsureArrayFormulaCells(IReadOnlyDictionary<ulong, OfficeXmlNode> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
+            private static string? UnsupportedArrayFormulaCells(IReadOnlyDictionary<ulong, OfficeXmlNode> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
                 for (int row = definition.FirstRow; row <= definition.LastRow; row++) {
                     for (int column = definition.FirstColumn; column <= definition.LastColumn; column++) {
                         ushort currentRow = checked((ushort)row);
                         ushort currentColumn = checked((ushort)column);
                         if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out OfficeXmlNode cell)) {
-                            throw new NotSupportedException($"Native XLS saving requires every member of array formula range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.");
+                            return $"Native XLS saving requires every member of array formula range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.";
                         }
 
                         if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.Child(ViewNamespace, "f").Exists) {
-                            throw new NotSupportedException($"Native XLS saving does not support non-anchor formulas inside array formula range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.");
+                            return $"Native XLS saving does not support non-anchor formulas inside array formula range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.";
                         }
                     }
                 }
+                return null;
             }
 
             private static ulong EncodeCellKey(ushort row, ushort column) {

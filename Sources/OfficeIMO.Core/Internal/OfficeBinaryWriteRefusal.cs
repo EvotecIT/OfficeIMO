@@ -26,15 +26,17 @@ internal static class OfficeBinaryWriteRefusal {
     /// <param name="target">The binary file type, such as DOC.</param>
     /// <param name="code">The diagnostic code of the refusal.</param>
     /// <param name="write">The writer call.</param>
-    internal static T Run<T>(string format, string target, string code, Func<T> write) {
+    /// <param name="refusalSuffix">Replaces the sentence added to the refusal's message, for a writer that leaves other
+    /// content out under <see cref="OfficeLossPolicy.Report"/>.</param>
+    internal static T Run<T>(string format, string target, string code, Func<T> write, string? refusalSuffix = null) {
         try {
             return write();
         } catch (NotSupportedException refusal) when (!IsUnwritable(refusal)) {
             var report = new OfficeSaveReport(format);
             report.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Error, refusal.Message, format: target,
                 lossKind: OfficeConversionLossKind.Failure));
-            throw report.Refused(refusal.Message + $" Nothing was written: {target} saves can't leave content out, even with LossPolicy set to Report.",
-                refusal);
+            throw report.Refused(refusal.Message + (refusalSuffix
+                ?? $" Nothing was written: {target} saves can't leave content out, even with LossPolicy set to Report."), refusal);
         }
     }
 }

@@ -72,7 +72,12 @@ public partial class ExcelDocument {
                 PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                 EnsureLegacyXlsSaveDoesNotDropImportedContent(options, preserveLinkedVbaProject: true);
             }
-            byte[] legacy = RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options));
+            byte[] legacy = RefuseUnsupportedXlsContent(() => {
+                using ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.BeginXls(this, options);
+                byte[] written = LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options);
+                loss.Complete();
+                return written;
+            });
             ThrowIfPackageMaterializationExceedsLimit(legacy.LongLength, options);
             return new PreparedEncryptedBinaryWorkbook(legacy, PrepareNativeLegacyXlsAdoption(legacy, cancellationToken, password), null);
         }
@@ -99,8 +104,10 @@ public partial class ExcelDocument {
         PrepareNativeCalculationForSave(options);
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
         using var output = new ExcelMemoryLimitStream(maximumBytes);
-        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true,
-            cancellationToken, maximumBytes);
+        using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+            XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true,
+                cancellationToken, maximumBytes);
+        }
         return output.ToArray();
     }
 

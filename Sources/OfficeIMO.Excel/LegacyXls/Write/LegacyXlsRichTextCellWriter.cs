@@ -116,7 +116,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static string ReadTextElement(OfficeXmlNode text) {
             if (text.Exists && ExcelBinaryMarkup.HasUnsupportedScalarContent(text)) {
-                throw new NotSupportedException("Native XLS saving does not support markup inside an inline or rich-text cell's text element.");
+                // The cell keeps the element's text without the markup.
+                LegacyXlsWriter.OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellMarkup, null,
+                    "Native XLS saving does not support markup inside an inline or rich-text cell's text element.");
             }
             return Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(text));
         }

@@ -124,8 +124,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
+        /// <summary>Whether the save writes an AutoFilter for the worksheet: it has one, and the save didn't leave it out.</summary>
+        internal static bool WritesWorksheetAutoFilter(ExcelSheet sheet) => TryGetWorksheetAutoFilter(sheet, out _);
+
         private static bool TryGetWorksheetAutoFilter(ExcelSheet sheet, out OfficeXmlNode autoFilter) {
             autoFilter = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "autoFilter");
+            if (autoFilter.Exists && LegacyXlsWriter.Omits(sheet, LegacyXlsWritePreflight.Codes.AutoFilter)) autoFilter = default;
             return autoFilter.Exists;
         }
 

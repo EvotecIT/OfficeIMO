@@ -16,7 +16,7 @@ internal static partial class LegacyXlsWriter {
         byte[] tokens = payload.Skip(22).Take(count).ToArray(), extra = payload.Skip(22 + count).ToArray();
         if (names?.Any(item => item.Key != item.Value) == true) BiffFormulaTokenScanner.RewriteNames(tokens, 0, tokens.Length, names);
         ushort row = BiffRecordReader.ReadUInt16(payload, 0), column = BiffRecordReader.ReadUInt16(payload, 2), style = BiffRecordReader.ReadUInt16(payload, 4);
-        var converted = ConvertCachedFormulaCell(cell, sharedStrings, row, column, style, dateSystem, tokens, extra, null, null,
+        var converted = ConvertCachedFormulaCell(null, cell, sharedStrings, row, column, style, dateSystem, tokens, extra, null, null,
             ReadCellReference(cell) ?? string.Empty);
         using var output = new MemoryStream();
         WriteCellRecords(output, 0, new[] { converted }, new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0));
@@ -31,7 +31,12 @@ internal static partial class LegacyXlsWriter {
         return result;
     }
 
+        /// <summary>
+        /// The formula cell with its cached result. A result BIFF8 can't hold is left out: the cell then has an empty result
+        /// that Excel calculates when it opens the file.
+        /// </summary>
         private static LegacyXlsCell ConvertCachedFormulaCell(
+            ExcelSheet? sheet,
             OfficeXmlNode cell,
             SharedStringLookup sharedStrings,
             ushort row,
@@ -50,7 +55,7 @@ internal static partial class LegacyXlsWriter {
             string rawValue = ReadCellScalarText(valueNode);
             if (dataType == "b") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
-                    throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
+                    return OmitResult($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
 
                 bool value = rawValue == "1" || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase);
@@ -73,26 +78,26 @@ internal static partial class LegacyXlsWriter {
 
             if (dataType == "e") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
-                    throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
+                    return OmitResult($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
 
                 if (ExcelErrorCode.TryGetCode(rawValue, out byte errorCode)) {
                     return LegacyXlsCell.FormulaError(row, column, styleIndex, errorCode, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
                 }
 
-                throw new NotSupportedException($"Native XLS saving does not support cached error result '{rawValue}' for formula cell {address}.");
+                return OmitResult($"Native XLS saving does not support cached error result '{rawValue}' for formula cell {address}.");
             }
 
             if (dataType == "d") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
-                    throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
+                    return OmitResult($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
 
                 if (TryParseOpenXmlDateSerial(rawValue, dateSystem, out double serial)) {
                     return LegacyXlsCell.FormulaNumber(row, column, styleIndex, serial, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
                 }
 
-                throw new NotSupportedException($"Native XLS saving does not support cached date result '{rawValue}' for formula cell {address}.");
+                return OmitResult($"Native XLS saving does not support cached date result '{rawValue}' for formula cell {address}.");
             }
 
             if ((dataType is "n" or null)
@@ -101,7 +106,12 @@ internal static partial class LegacyXlsWriter {
                 return LegacyXlsCell.FormulaNumber(row, column, styleIndex, number, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             }
 
-            throw new NotSupportedException($"Native XLS saving requires a numeric, Boolean, text, error, or date cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
+            return OmitResult($"Native XLS saving requires a numeric, Boolean, text, error, or date cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
+
+            LegacyXlsCell OmitResult(string message) {
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet, message);
+                return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
+            }
         }
 
 }

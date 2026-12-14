@@ -51,6 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryCreateWorksheetPhoneticInfoPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
+            if (Omits(sheet, LegacyXlsWritePreflight.Codes.Phonetic)) return false;
             OfficeXmlNode worksheet = ExcelPartRef.Worksheet(sheet).Root;
             OfficeXmlNode properties = default;
             foreach (OfficeXmlNode candidate in worksheet.Children(ViewNamespace, "phoneticPr")) {
@@ -64,7 +65,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (!SupportsWorksheetPhoneticProperties(properties, out string? reason)) {
-                throw new NotSupportedException($"Native XLS saving does not yet support {reason ?? "worksheet phonetic settings"}. Save as .xlsx or remove this feature before saving as .xls.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Phonetic, sheet, $"Native XLS saving does not yet support {reason ?? "worksheet phonetic settings"}. Save as .xlsx or remove this feature before saving as .xls.");
+                return false;
             }
 
             if (properties.UInt32Attribute("fontId") is not uint font) {

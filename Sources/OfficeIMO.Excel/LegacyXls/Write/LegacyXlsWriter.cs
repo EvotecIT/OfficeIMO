@@ -173,7 +173,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
-            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
+            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.Inspect(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
+            if (HasOmissions) {
+                // Leaving out an AutoFilter removes its built-in name, so the names formulas refer to move.
+                formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
+            }
             LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];
@@ -199,8 +203,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(stream, 0x013d, BuildSheetTabIdsPayload(document, sheets));
             WriteRecord(stream, 0x009c, BuildUInt16Payload(14));
             string? workbookCodeName = workbookProperties.Attribute("codeName");
-            if (!string.IsNullOrWhiteSpace(workbookCodeName)) {
-                WriteRecord(stream, 0x01ba, BuildCodeNamePayload(workbookCodeName!));
+            if (!string.IsNullOrWhiteSpace(workbookCodeName) && BuildCodeNamePayload(null, workbookCodeName!) is byte[] workbookCodeNamePayload) {
+                WriteRecord(stream, 0x01ba, workbookCodeNamePayload);
             }
 
             if (document.LegacyXlsSourceCompoundFile != null
@@ -236,8 +240,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(stream, 0x0160, BuildUInt16Payload(0));
 
-            foreach (TableStyleRecord tableStyleRecord in CreateTableStyleRecords(stylesheet)) {
-                WriteRecord(stream, tableStyleRecord.RecordType, tableStyleRecord.Payload);
+            if (!Omits(null, LegacyXlsWritePreflight.Codes.TableStyle)) {
+                foreach (TableStyleRecord tableStyleRecord in CreateTableStyleRecords(stylesheet)) {
+                    WriteRecord(stream, tableStyleRecord.RecordType, tableStyleRecord.Payload);
+                }
             }
 
             byte[]? palettePayload = fontTable.PaletteRecord;
@@ -268,6 +274,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (ExcelSheet sheet in sheets) {
+                if (Omits(sheet, LegacyXlsWritePreflight.Codes.DataConsolidation)) continue;
                 foreach (byte[] dataConsolidationReferencePayload in LegacyXlsDataConsolidationWriter.CreateReferencePayloads(sheet)) {
                     WriteRecord(stream, 0x0051, dataConsolidationReferencePayload);
                 }
@@ -327,14 +334,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             long defaultColumnWidthPosition = stream.Position;
             WriteRecord(stream, 0x0055, BuildDefaultColumnWidthPayload(layout.DefaultColumnWidth ?? 8d));
 
-            if (LegacyXlsScenarioWriter.TryCreateScenarioManagerPayload(sheet, out byte[]? scenarioManagerPayload)) {
+            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.Scenario)
+                && LegacyXlsScenarioWriter.TryCreateScenarioManagerPayload(sheet, out byte[]? scenarioManagerPayload)) {
                 WriteRecord(stream, 0x00ae, scenarioManagerPayload!);
                 foreach (byte[] scenarioPayload in LegacyXlsScenarioWriter.CreateScenarioPayloads(sheet)) {
                     WriteRecord(stream, 0x00af, scenarioPayload);
                 }
             }
 
-            byte[]? sortPayload = LegacyXlsSortWriter.CreateSortPayload(sheet);
+            byte[]? sortPayload = Omits(sheet, LegacyXlsWritePreflight.Codes.Sort) ? null : LegacyXlsSortWriter.CreateSortPayload(sheet);
             if (sortPayload != null) {
                 WriteRecord(stream, 0x0090, sortPayload);
             }
@@ -373,7 +381,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, 0x001c, commentRecordSet.NotePayload);
             }
 
-            if (LegacyXlsDataConsolidationWriter.TryCreatePayload(sheet, out byte[]? dataConsolidationPayload) && dataConsolidationPayload != null) {
+            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.DataConsolidation)
+                && LegacyXlsDataConsolidationWriter.TryCreatePayload(sheet, out byte[]? dataConsolidationPayload) && dataConsolidationPayload != null) {
                 WriteRecord(stream, 0x0050, dataConsolidationPayload);
             }
 
@@ -409,7 +418,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             WriteWorksheetPhoneticInfoRecords(stream, sheet);
 
-            foreach (LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock conditionalFormattingBlock in LegacyXlsConditionalFormattingWriter.CreateBlocks(sheet, sheetIndex, formulaNameIndex)) {
+            IReadOnlyList<LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock> conditionalFormattingBlocks =
+                Omits(sheet, LegacyXlsWritePreflight.Codes.ConditionalFormatting)
+                    ? Array.Empty<LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock>()
+                    : LegacyXlsConditionalFormattingWriter.CreateBlocks(sheet, sheetIndex, formulaNameIndex);
+            foreach (LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock conditionalFormattingBlock in conditionalFormattingBlocks) {
                 WriteRecord(stream, 0x01b0, conditionalFormattingBlock.HeaderPayload);
                 foreach (byte[] rulePayload in conditionalFormattingBlock.RulePayloads) {
                     WriteRecord(stream, 0x01b1, rulePayload);
@@ -420,11 +433,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            foreach (LegacyXlsHyperlinkWriter.LegacyXlsHyperlinkRecord hyperlinkRecord in LegacyXlsHyperlinkWriter.CreateHyperlinkRecords(sheet)) {
+            IReadOnlyList<LegacyXlsHyperlinkWriter.LegacyXlsHyperlinkRecord> hyperlinkRecords = Omits(sheet, LegacyXlsWritePreflight.Codes.Hyperlink)
+                ? Array.Empty<LegacyXlsHyperlinkWriter.LegacyXlsHyperlinkRecord>()
+                : LegacyXlsHyperlinkWriter.CreateHyperlinkRecords(sheet);
+            foreach (LegacyXlsHyperlinkWriter.LegacyXlsHyperlinkRecord hyperlinkRecord in hyperlinkRecords) {
                 WriteRecord(stream, hyperlinkRecord.RecordType, hyperlinkRecord.Payload);
             }
 
-            if (LegacyXlsDataValidationWriter.TryCreateCollectionPayload(sheet, out byte[]? dataValidationCollectionPayload)) {
+            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.DataValidation)
+                && LegacyXlsDataValidationWriter.TryCreateCollectionPayload(sheet, out byte[]? dataValidationCollectionPayload)) {
                 WriteRecord(stream, 0x01b2, dataValidationCollectionPayload!);
                 foreach (byte[] dataValidationPayload in LegacyXlsDataValidationWriter.CreateValidationPayloads(sheet, sheetIndex, formulaNameIndex)) {
                     WriteRecord(stream, 0x01be, dataValidationPayload);
@@ -432,11 +449,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             string? worksheetCodeName = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetPr").Attribute("codeName");
-            if (!string.IsNullOrWhiteSpace(worksheetCodeName)) {
-                WriteRecord(stream, 0x01ba, BuildCodeNamePayload(worksheetCodeName!));
+            if (!string.IsNullOrWhiteSpace(worksheetCodeName) && BuildCodeNamePayload(sheet, worksheetCodeName!) is byte[] worksheetCodeNamePayload) {
+                WriteRecord(stream, 0x01ba, worksheetCodeNamePayload);
             }
 
-            foreach (byte[] cellWatchPayload in LegacyXlsCellWatchWriter.CreateCellWatchPayloads(sheet)) {
+            IReadOnlyList<byte[]> cellWatchPayloads = Omits(sheet, LegacyXlsWritePreflight.Codes.CellWatch)
+                ? Array.Empty<byte[]>()
+                : LegacyXlsCellWatchWriter.CreateCellWatchPayloads(sheet);
+            foreach (byte[] cellWatchPayload in cellWatchPayloads) {
                 WriteRecord(stream, 0x086c, cellWatchPayload);
             }
 
@@ -444,8 +464,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, 0x0862, sheetExtensionPayload!);
             }
 
-            IReadOnlyList<byte[]> protectedRangePayloads = LegacyXlsProtectedRangeWriter.CreateProtectedRangePayloads(sheet);
-            if (LegacyXlsWorksheetProtectionFeatureWriter.TryCreatePayload(ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetProtection"), forceDefault: protectedRangePayloads.Count > 0, out byte[]? protectionFeaturePayload)) {
+            IReadOnlyList<byte[]> protectedRangePayloads = Omits(sheet, LegacyXlsWritePreflight.Codes.ProtectedRange)
+                ? Array.Empty<byte[]>()
+                : LegacyXlsProtectedRangeWriter.CreateProtectedRangePayloads(sheet);
+            OfficeXmlNode sheetProtection = Omits(sheet, LegacyXlsWritePreflight.Codes.SheetProtection)
+                ? default
+                : ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetProtection");
+            if (LegacyXlsWorksheetProtectionFeatureWriter.TryCreatePayload(sheetProtection, forceDefault: protectedRangePayloads.Count > 0, out byte[]? protectionFeaturePayload)) {
                 WriteRecord(stream, 0x0867, protectionFeaturePayload!);
             }
 
@@ -453,7 +478,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, 0x0868, protectedRangePayload);
             }
 
-            if (LegacyXlsIgnoredErrorWriter.TryCreateHeaderPayload(sheet, out byte[]? ignoredErrorHeaderPayload)) {
+            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.IgnoredError)
+                && LegacyXlsIgnoredErrorWriter.TryCreateHeaderPayload(sheet, out byte[]? ignoredErrorHeaderPayload)) {
                 WriteRecord(stream, 0x0867, ignoredErrorHeaderPayload!);
                 foreach (byte[] ignoredErrorPayload in LegacyXlsIgnoredErrorWriter.CreateIgnoredErrorPayloads(sheet)) {
                     WriteRecord(stream, 0x0868, ignoredErrorPayload);
@@ -628,8 +654,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             var cellsByCoordinate = new Dictionary<(ushort Row, ushort Column), LegacyXlsCell>();
-            LegacyXlsSharedFormulaTable sharedFormulaTable = LegacyXlsSharedFormulaTable.Create(data, sheet.Name, sheetIndex, formulaNameIndex);
-            LegacyXlsArrayFormulaTable arrayFormulaTable = LegacyXlsArrayFormulaTable.Create(data, sheetIndex, formulaNameIndex);
+            LegacyXlsSharedFormulaTable sharedFormulaTable = LegacyXlsSharedFormulaTable.Create(data, sheet, sheetIndex, formulaNameIndex);
+            LegacyXlsArrayFormulaTable arrayFormulaTable = LegacyXlsArrayFormulaTable.Create(data, sheet, sheetIndex, formulaNameIndex);
             foreach (OfficeXmlNode row in data.Children(ViewNamespace, "row")) {
                 uint rowIndex = row.UInt32Attribute("r") ?? 0U;
                 int sequentialColumn = 1;
@@ -774,13 +800,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             uint? authoredStyle = ReadCellStyleIndex(cell);
             ushort styleIndex = preservedStyleIndex ?? styleTable.GetBiffStyleIndex(authoredStyle);
 
-            if (formula.Exists) {
-                return ConvertFormulaCell(sheet, sharedStrings, sheetIndex, cell, formula, row, column, styleIndex, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable);
+            // A formula BIFF8 can't hold is left out and the cell keeps its cached result as a value.
+            if (formula.Exists && ConvertFormulaCell(sheet, sharedStrings, sheetIndex, cell, formula, row, column, styleIndex, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable) is LegacyXlsCell formulaCell) {
+                return formulaCell;
             }
 
             if (arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
                 && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column)) {
-                return ConvertCachedFormulaCell(cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column));
+                return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column));
             }
 
             if (dataType == "b") {
@@ -792,7 +819,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return LegacyXlsCell.Error(row, column, styleIndex, errorCode);
                 }
 
-                throw new NotSupportedException($"Native XLS saving does not support error value '{rawValue}' at {ToA1Address(row, column)}.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support error value '{rawValue}' at {ToA1Address(row, column)}.");
+                return LegacyXlsCell.Blank(row, column, styleIndex);
             }
 
             if (dataType == "d") {
@@ -800,7 +828,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return LegacyXlsCell.Number(row, column, styleIndex, serial);
                 }
 
-                throw new NotSupportedException($"Native XLS saving does not support date value '{rawValue}' at {ToA1Address(row, column)}.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support date value '{rawValue}' at {ToA1Address(row, column)}.");
+                return LegacyXlsCell.Blank(row, column, styleIndex);
             }
 
             if (dataType is "n" or null) {
@@ -826,7 +855,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return LegacyXlsCell.Text(row, column, styleIndex, richText!, richTextRuns);
                 }
             } else {
-                throw new NotSupportedException($"Native XLS saving does not yet support {richTextReason}. Save as .xlsx or remove this feature before saving as .xls.");
+                // The cell keeps its text without the formatting BIFF8 can't hold.
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.RichText, sheet, $"Native XLS saving does not yet support {richTextReason} on worksheet '{sheet.Name}'. Save as .xlsx or remove this feature before saving as .xls.");
             }
 
             string text = LegacyXlsRichTextCellWriter.GetCellText(cell, sharedStrings, dataType, rawValue);
@@ -844,7 +874,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return LegacyXlsCell.Text(row, column, styleIndex, text);
         }
 
-        private static LegacyXlsCell ConvertFormulaCell(
+        /// <summary>The formula cell, or null when BIFF8 can't hold the formula and the save leaves it out.</summary>
+        private static LegacyXlsCell? ConvertFormulaCell(
             ExcelSheet sheet,
             SharedStringLookup sharedStrings,
             int sheetIndex,
@@ -865,7 +896,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsSharedFormulaDefinition sharedDefinition = default;
             if (isSharedFormula) {
                 if (!sharedFormulaTable.TryGetDefinition(formula.UInt32Attribute("si"), out sharedDefinition)) {
-                    throw new NotSupportedException($"Native XLS saving could not find a shared formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
+                    return OmitFormula($"Native XLS saving could not find a shared formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
                 }
 
                 formulaText = sharedDefinition.FormulaText;
@@ -882,11 +913,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool isArrayFormula = formulaType == "array";
             LegacyXlsArrayFormulaDefinition arrayDefinition = default;
             if (isArrayFormula && !arrayFormulaTable.TryGetDefinition(row, column, out arrayDefinition)) {
-                throw new NotSupportedException($"Native XLS saving could not find an array formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
+                return OmitFormula($"Native XLS saving could not find an array formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
             }
 
             if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out byte[] tokens, out byte[] formulaExtraData, out string? reason)) {
-                throw new NotSupportedException($"Native XLS saving does not yet support formula '{formulaText}' at {address}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                return OmitFormula($"Native XLS saving does not yet support formula '{formulaText}' at {address}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
             }
 
             byte[]? arrayFormulaPayload = null;
@@ -902,7 +933,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             EnsureSupportedFormulaRecordPayloadLength(tokens, formulaExtraData, address);
-            return ConvertCachedFormulaCell(cell, sharedStrings, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address);
+            return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address);
+
+            LegacyXlsCell? OmitFormula(string message) {
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, message);
+                return null;
+            }
         }
 
         internal static string? ReadCellType(OfficeXmlNode cell) {
@@ -1432,6 +1468,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode headerFooterElement = worksheet.Child(ViewNamespace, "headerFooter");
             OfficeXmlNode printOptionsElement = worksheet.Child(ViewNamespace, "printOptions");
             bool fitToPage = sheetProperties.Child(ViewNamespace, "pageSetUpPr").BooleanAttribute("fitToPage") == true;
+            if (Omits(sheet, LegacyXlsWritePreflight.Codes.HeaderFooter) || Omits(sheet, LegacyXlsWritePreflight.Codes.HeaderFooterImage)) {
+                headerFooter = new ExcelSheet.ExcelHeaderFooterInfo();
+                headerFooterElement = default;
+            }
+            bool pageBreaks = !Omits(sheet, LegacyXlsWritePreflight.Codes.PageBreak);
 
             return new LegacyXlsWorksheetPageSetup(
                 pageSetup.Orientation,
@@ -1466,9 +1507,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 headerFooter.DifferentOddEven,
                 headerFooterElement.BooleanAttribute("scaleWithDoc") ?? true,
                 headerFooterElement.BooleanAttribute("alignWithMargins") ?? true,
-                sheet.GetManualRowPageBreaks(),
-                sheet.GetManualColumnPageBreaks(),
-                ExtractPrinterSettingsPayload(part));
+                pageBreaks ? sheet.GetManualRowPageBreaks() : Array.Empty<int>(),
+                pageBreaks ? sheet.GetManualColumnPageBreaks() : Array.Empty<int>(),
+                Omits(sheet, LegacyXlsWritePreflight.Codes.PrinterSettings) ? null : ExtractPrinterSettingsPayload(part));
         }
 
         private static void WritePageSetupRecords(
@@ -1580,7 +1621,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static void WriteWorkbookProtectionRecords(Stream stream, ExcelDocument document) {
-            OfficeXmlNode protection = ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "workbookProtection");
+            // BIFF8 workbook globals always carry the protection records; a save that leaves the protection out writes them unset.
+            OfficeXmlNode protection = Omits(null, LegacyXlsWritePreflight.Codes.WorkbookProtection)
+                ? default
+                : ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "workbookProtection");
             WriteRecord(stream, 0x0019, BuildUInt16Payload(
                 protection.BooleanAttribute("lockWindows") == true ? (ushort)1 : (ushort)0));
             WriteRecord(stream, 0x0012, BuildUInt16Payload(
@@ -1594,7 +1638,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static void WriteWorkbookFileSharingRecords(Stream stream, ExcelDocument document) {
-            OfficeXmlNode fileSharing = ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "fileSharing");
+            OfficeXmlNode fileSharing = Omits(null, LegacyXlsWritePreflight.Codes.WriteReservation)
+                ? default
+                : ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "fileSharing");
             if (fileSharing.IsNone) {
                 WriteRecord(stream, 0x005c, BuildWriteAccessPayload("OfficeIMO"));
                 return;
@@ -1651,7 +1697,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static LegacyXlsWorksheetProtection ExtractWorksheetProtection(ExcelSheet sheet) {
             OfficeXmlNode protection = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetProtection");
-            if (protection.IsNone) {
+            if (protection.IsNone || Omits(sheet, LegacyXlsWritePreflight.Codes.SheetProtection)) {
                 return LegacyXlsWorksheetProtection.None;
             }
 
@@ -1809,14 +1855,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.Write(textBytes, 0, textBytes.Length);
         }
 
-        private static byte[] BuildCodeNamePayload(string codeName) {
+        /// <summary>The code name record, or null when the name is too long for BIFF8 and the save leaves it out.</summary>
+        private static byte[]? BuildCodeNamePayload(ExcelSheet? sheet, string codeName) {
             string trimmed = codeName.Trim();
             if (trimmed.Length == 0) {
                 return Array.Empty<byte>();
             }
 
             if (trimmed.Length > 31) {
-                throw new NotSupportedException($"Native XLS saving supports VBA object code names up to 31 characters; this workbook uses '{trimmed}'.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CodeName, sheet, $"Native XLS saving supports VBA object code names up to 31 characters; this workbook uses '{trimmed}'.");
+                return null;
             }
 
             return BuildUnicodeStringPayload(trimmed);
