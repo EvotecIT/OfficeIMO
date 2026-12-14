@@ -792,6 +792,117 @@
         "before": "$options = New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -Options $options",
         "after": "$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -LoadOptions $options"
       }
+    },
+    {
+      "id": "archive-output-path",
+      "title": "Archive and compression output paths",
+      "action": "rename",
+      "old": [
+        "Compress-OfficeArchive -DestinationPath",
+        "ConvertTo-OfficeCompressedData -DestinationPath",
+        "ConvertFrom-OfficeCompressedData -DestinationPath",
+        "Repair-OfficeArchive -DestinationPath",
+        "New-OfficeZstandardDictionary -DestinationPath"
+      ],
+      "new": [
+        "-OutputPath"
+      ],
+      "replacement": "The archive and compression commands name the file they write `-OutputPath`, like every other command that writes a file.",
+      "renames": [
+        {
+          "old": "-DestinationPath",
+          "new": "-OutputPath",
+          "note": "Compress-OfficeArchive, ConvertTo-OfficeCompressedData, ConvertFrom-OfficeCompressedData, Repair-OfficeArchive and New-OfficeZstandardDictionary"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.zip",
+        "after": "Compress-OfficeArchive -Path ./reports -OutputPath ./reports.zip"
+      }
+    },
+    {
+      "id": "powerpoint-shape-lengths",
+      "title": "PowerPoint shape position and size",
+      "action": "rename",
+      "old": [
+        "LeftPoints",
+        "TopPoints",
+        "WidthPoints",
+        "HeightPoints"
+      ],
+      "new": [
+        "Left",
+        "Top",
+        "Width",
+        "Height"
+      ],
+      "replacement": "`Get-OfficePowerPointShape` returns `Left`, `Top`, `Width` and `Height` as `OfficeLength` values, as the PowerPoint shape does. Call `.ToPoints()` for a number in points.",
+      "renames": [
+        {
+          "old": "LeftPoints",
+          "new": "Left"
+        },
+        {
+          "old": "TopPoints",
+          "new": "Top"
+        },
+        {
+          "old": "WidthPoints",
+          "new": "Width"
+        },
+        {
+          "old": "HeightPoints",
+          "new": "Height"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.LeftPoints -gt 100 }",
+        "after": "Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.Left.ToPoints() -gt 100 }"
+      }
+    },
+    {
+      "id": "excel-output-duplicate-properties",
+      "title": "Duplicate properties on Excel page break and sheet view results",
+      "action": "remove",
+      "old": [
+        "ExcelPageBreakInfo.Kind",
+        "ExcelPageBreakInfo.Index",
+        "ExcelPageBreakInfo.SheetName",
+        "ExcelPageBreakInfo.InputPath",
+        "ExcelSheetViewInfo.SheetName"
+      ],
+      "new": [
+        "Type",
+        "Position",
+        "Sheet",
+        "Path"
+      ],
+      "replacement": "Page break results from `Get-`, `Add-` and `Remove-OfficeExcelPageBreak` keep one name for each value: `Type`, `Position`, `Sheet` and `Path`. `Get-OfficeExcelSheetView` results name the worksheet `Sheet`.",
+      "renames": [
+        {
+          "old": "Kind",
+          "new": "Type"
+        },
+        {
+          "old": "Index",
+          "new": "Position"
+        },
+        {
+          "old": "SheetName",
+          "new": "Sheet"
+        },
+        {
+          "old": "InputPath",
+          "new": "Path"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object SheetName, Kind, Index",
+        "after": "Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object Sheet, Type, Position"
+      }
     }
   ]
 }

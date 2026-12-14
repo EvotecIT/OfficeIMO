@@ -75,7 +75,7 @@ Describe 'Ordered archive volumes' {
         $root = Join-Path $TestDrive ([IO.Path]::GetFileNameWithoutExtension($Name))
         New-Item -ItemType Directory -Path $root | Out-Null
 
-        $volumes = @(Compress-OfficeArchive -Path $payload -DestinationPath (Join-Path $root $Name) -VolumeSize 64KB -ErrorAction Stop)
+        $volumes = @(Compress-OfficeArchive -Path $payload -OutputPath (Join-Path $root $Name) -VolumeSize 64KB -ErrorAction Stop)
         $volumes.Count | Should -BeGreaterThan 2
         $volumes[0].Name | Should -Be $First
         $volumes | ForEach-Object { $_.Length | Should -BeLessOrEqual 64KB }
@@ -111,7 +111,7 @@ Describe 'Archive authoring and editing' {
         @{ Name = 'tree.zip' }, @{ Name = 'tree.tar.gz' }, @{ Name = 'tree.7z' }, @{ Name = 'tree.cab' }
     ) {
         $archive = Join-Path $TestDrive $Name
-        $created = Compress-OfficeArchive -Path $source, $extra -DestinationPath $archive -ErrorAction Stop
+        $created = Compress-OfficeArchive -Path $source, $extra -OutputPath $archive -ErrorAction Stop
         $created.FullName | Should -Be $archive
 
         $files = Get-OfficeArchiveEntry -LiteralPath $archive -Kind File -ErrorAction Stop
@@ -119,25 +119,25 @@ Describe 'Archive authoring and editing' {
         (Get-OfficeArchiveEntry -LiteralPath $archive -Path 'source/*.txt').Path | Should -Be 'source/notes.txt'
         Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'source/docs/readme.md' | Should -Be '# Readme'
 
-        { Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop } | Should -Throw
+        { Compress-OfficeArchive -Path $extra -OutputPath $archive -ErrorAction Stop } | Should -Throw
     }
 
     It 'creates an LZX cabinet and expands its nested files' {
         $archive = Join-Path $TestDrive 'lz.cab'
-        Compress-OfficeArchive -Path $source -DestinationPath $archive -CabCompression Lzx -ErrorAction Stop
+        Compress-OfficeArchive -Path $source -OutputPath $archive -CabCompression Lzx -ErrorAction Stop
         [BitConverter]::ToUInt16([IO.File]::ReadAllBytes($archive), 42) | Should -Be 0x0f03
         $output = Join-Path $TestDrive 'expanded-cab'
         Expand-OfficeArchive -LiteralPath $archive -Destination $output -ErrorAction Stop
         [IO.File]::ReadAllText((Join-Path $output 'source/docs/readme.md')) | Should -Be '# Readme'
 
         $zip = Join-Path $TestDrive 'invalid.zip'
-        { Compress-OfficeArchive -Path $extra -DestinationPath $zip -CabCompression Lzx -ErrorAction Stop } | Should -Throw
+        { Compress-OfficeArchive -Path $extra -OutputPath $zip -CabCompression Lzx -ErrorAction Stop } | Should -Throw
         Test-Path -LiteralPath $zip | Should -BeFalse
     }
 
     It 'sets, renames and removes members in place' {
         $archive = Join-Path $TestDrive 'edit.tar'
-        Compress-OfficeArchive -Path $source -DestinationPath $archive -ErrorAction Stop | Out-Null
+        Compress-OfficeArchive -Path $source -OutputPath $archive -ErrorAction Stop | Out-Null
 
         Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/notes.txt' -Value 'changed' -ErrorAction Stop
         Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'added.bin' -Value ([byte[]](1, 2, 3)) -ErrorAction Stop
@@ -155,7 +155,7 @@ Describe 'Archive authoring and editing' {
 
     It 'merges into an existing folder only when asked' {
         $archive = Join-Path $TestDrive 'merge.zip'
-        Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop | Out-Null
+        Compress-OfficeArchive -Path $extra -OutputPath $archive -ErrorAction Stop | Out-Null
         $destination = Join-Path $TestDrive 'merge'
         New-Item -ItemType Directory -Path $destination | Out-Null
         Set-Content -LiteralPath (Join-Path $destination 'extra.txt') -Value 'local' -NoNewline
@@ -174,18 +174,18 @@ Describe 'Archive recovery' {
         $file = Join-Path $TestDrive 'kept.txt'
         Set-Content -LiteralPath $file -Value 'kept member' -NoNewline
         $archive = Join-Path $TestDrive 'whole.zip'
-        Compress-OfficeArchive -Path $file -DestinationPath $archive -ErrorAction Stop | Out-Null
+        Compress-OfficeArchive -Path $file -OutputPath $archive -ErrorAction Stop | Out-Null
         $bytes = [IO.File]::ReadAllBytes($archive)
         $directory = [BitConverter]::ToInt32($bytes, $bytes.Length - 22 + 16)
         $damaged = Join-Path $TestDrive 'damaged.zip'
         [IO.File]::WriteAllBytes($damaged, $bytes[0..($directory - 1)])
 
         $recovered = Join-Path $TestDrive 'recovered.zip'
-        $report = Repair-OfficeArchive -LiteralPath $damaged -DestinationPath $recovered -ErrorAction Stop
+        $report = Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -ErrorAction Stop
         $report.Members.Path | Should -Be 'kept.txt'
         $report.OutputFormat.ToString() | Should -Be 'Zip'
         Get-OfficeArchiveEntryContent -LiteralPath $recovered -Entry 'kept.txt' | Should -Be 'kept member'
-        { Repair-OfficeArchive -LiteralPath $damaged -DestinationPath $recovered -ErrorAction Stop } | Should -Throw
+        { Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -ErrorAction Stop } | Should -Throw
     }
 }
 
@@ -227,11 +227,11 @@ Describe 'Compressed data' {
     It 'compresses and decompresses files' {
         $plain = Join-Path $TestDrive 'data.json'
         Set-Content -LiteralPath $plain -Value '{"a":1}' -NoNewline
-        $packed = ConvertTo-OfficeCompressedData -LiteralPath $plain -DestinationPath "$plain.gz" -ErrorAction Stop
+        $packed = ConvertTo-OfficeCompressedData -LiteralPath $plain -OutputPath "$plain.gz" -ErrorAction Stop
         $restored = Join-Path $TestDrive 'restored.json'
-        ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop | Out-Null
+        ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -ErrorAction Stop | Out-Null
         Get-Content -LiteralPath $restored -Raw | Should -Be '{"a":1}'
-        { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop } | Should -Throw
+        { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -ErrorAction Stop } | Should -Throw
         { ConvertFrom-OfficeCompressedData -InputObject ([byte[]](1, 2, 3, 4)) -ErrorAction Stop } | Should -Throw
     }
 
@@ -243,7 +243,7 @@ Describe 'Compressed data' {
             Set-Content -LiteralPath (Join-Path $samples "$index.json") -Value $record -NoNewline
         }
         $saved = Join-Path $TestDrive 'records.dict'
-        $dictionary = New-OfficeZstandardDictionary -Path (Join-Path $samples '*.json') -MaxSize 4KB -Id 4242 -DestinationPath $saved -ErrorAction Stop
+        $dictionary = New-OfficeZstandardDictionary -Path (Join-Path $samples '*.json') -MaxSize 4KB -Id 4242 -OutputPath $saved -ErrorAction Stop
         $dictionary.Id | Should -Be 4242
         # The saved file is an RFC 8878 dictionary: its magic number, then the ID.
         $file = [IO.File]::ReadAllBytes($saved)

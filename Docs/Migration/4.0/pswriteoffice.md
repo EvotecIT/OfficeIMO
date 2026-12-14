@@ -332,3 +332,57 @@ $document = Open-OfficeMarkdown -Path .\Report.md -Options $options
 $options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000
 $document = Open-OfficeMarkdown -Path .\Report.md -LoadOptions $options
 ```
+
+## Archive and compression output paths
+
+The archive and compression commands name the file they write `-OutputPath`, like every other command that writes a file.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `-DestinationPath` | `-OutputPath` | Compress-OfficeArchive, ConvertTo-OfficeCompressedData, ConvertFrom-OfficeCompressedData, Repair-OfficeArchive and New-OfficeZstandardDictionary |
+
+```powershell
+# Before
+Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.zip
+
+# After
+Compress-OfficeArchive -Path ./reports -OutputPath ./reports.zip
+```
+
+## PowerPoint shape position and size
+
+`Get-OfficePowerPointShape` returns `Left`, `Top`, `Width` and `Height` as `OfficeLength` values, as the PowerPoint shape does. Call `.ToPoints()` for a number in points.
+
+| Before | After |
+| --- | --- |
+| `LeftPoints` | `Left` |
+| `TopPoints` | `Top` |
+| `WidthPoints` | `Width` |
+| `HeightPoints` | `Height` |
+
+```powershell
+# Before
+Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.LeftPoints -gt 100 }
+
+# After
+Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.Left.ToPoints() -gt 100 }
+```
+
+## Duplicate properties on Excel page break and sheet view results
+
+Page break results from `Get-`, `Add-` and `Remove-OfficeExcelPageBreak` keep one name for each value: `Type`, `Position`, `Sheet` and `Path`. `Get-OfficeExcelSheetView` results name the worksheet `Sheet`.
+
+| Before | After |
+| --- | --- |
+| `Kind` | `Type` |
+| `Index` | `Position` |
+| `SheetName` | `Sheet` |
+| `InputPath` | `Path` |
+
+```powershell
+# Before
+Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object SheetName, Kind, Index
+
+# After
+Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object Sheet, Type, Position
+```

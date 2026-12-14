@@ -11,18 +11,18 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete,
 /// and an existing destination is never replaced.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
-/// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</code></example>
+/// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar.gz</code></example>
 /// <example><summary>Create an LZX cabinet and extract its files.</summary>
-/// <code>Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+/// <code>Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
 /// Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored</code></example>
 /// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
-/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</code></example>
+/// <code>Compress-OfficeArchive -Path ./publish -OutputPath ./publish.zip -VolumeSize 100MB</code></example>
 /// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
-/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
+/// <code>Compress-OfficeArchive -Path ./publish -OutputPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
 /// <example><summary>Archive the files Get-ChildItem returns, at the smallest size.</summary>
-/// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</code></example>
+/// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -OutputPath ./logs.7z -CompressionLevel Smallest</code></example>
 /// <example><summary>Archive a folder as .tar.zst on eight threads, in 16 MB parts.</summary>
-/// <code>Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</code></example>
+/// <code>Compress-OfficeArchive -Path ./data -OutputPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</code></example>
 [Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
 public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
@@ -36,7 +36,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
 
     /// <summary>The archive to create. It must not exist.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
-    public string DestinationPath { get; set; } = string.Empty;
+    public string OutputPath { get; set; } = string.Empty;
 
     /// <summary>The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.</summary>
     [Parameter]
@@ -89,10 +89,10 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void EndProcessing() {
-        string destination = ResolveOutputPath(DestinationPath);
+        string destination = ResolveOutputPath(OutputPath);
         ArchiveFormat? format = Format ?? ArchiveFormat.FromFileName(destination);
         if (format == null) {
-            InvalidArgument(new ArgumentException("The destination's extension does not name an archive format. Use -Format."), DestinationPath);
+            InvalidArgument(new ArgumentException("The destination's extension does not name an archive format. Use -Format."), OutputPath);
             return;
         }
         if (!ShouldProcess(destination, "Create " + format + " archive")) return;
@@ -123,7 +123,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             foreach (string published in writer.PublishedPaths) WriteObject(new FileInfo(published));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
-            ItemError(error, "archive-creation-failed", DestinationPath);
+            ItemError(error, "archive-creation-failed", OutputPath);
         } finally {
             progress.Complete();
         }

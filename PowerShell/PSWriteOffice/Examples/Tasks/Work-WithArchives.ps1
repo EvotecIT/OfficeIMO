@@ -1,7 +1,7 @@
 New-Item -ItemType Directory -Path .\Site -Force | Out-Null
 Set-Content -Path .\Site\index.html -Value '<h1>Status</h1>'
 Remove-Item -LiteralPath .\Site.zip -Force -ErrorAction SilentlyContinue
-Compress-OfficeArchive -Path .\Site -DestinationPath .\Site.zip
+Compress-OfficeArchive -Path .\Site -OutputPath .\Site.zip
 
 Get-OfficeArchiveEntry -LiteralPath .\Site.zip | Select-Object Path, Length
 Get-OfficeArchive -LiteralPath .\Site.zip -Verify |

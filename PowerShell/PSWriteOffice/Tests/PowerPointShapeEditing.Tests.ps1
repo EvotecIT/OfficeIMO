@@ -175,10 +175,10 @@ Describe 'PowerPointShapeEditing workflows' {
             Get-OfficePowerPointShape -Slide $slide -Name 'Kpi.*' |
                 Set-OfficePowerPointShapeLayout -Grid -Columns 3 -Rows 1 -ToSlide -GutterX 12 -NoResize | Out-Null
 
-            $arranged = @(Get-OfficePowerPointShape -Slide $slide -Kind AutoShape | Sort-Object LeftPoints)
+            $arranged = @(Get-OfficePowerPointShape -Slide $slide -Kind AutoShape | Sort-Object Left)
             $arranged | Should -HaveCount 3
-            $arranged[0].LeftPoints | Should -BeLessThan $arranged[1].LeftPoints
-            $arranged[1].LeftPoints | Should -BeLessThan $arranged[2].LeftPoints
+            $arranged[0].Left | Should -BeLessThan $arranged[1].Left
+            $arranged[1].Left | Should -BeLessThan $arranged[2].Left
         } finally {
             Close-OfficePowerPoint -Document $presentation
         }
