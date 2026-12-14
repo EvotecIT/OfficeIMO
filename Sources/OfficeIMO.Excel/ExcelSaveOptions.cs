@@ -10,8 +10,11 @@ namespace OfficeIMO.Excel {
     /// and lists the loss in the returned <see cref="OfficeConversionReport"/>. The same policy covers a save to XLS or XLSB that
     /// meets content the format can't hold: <see cref="OfficeLossPolicy.Fail"/> throws <see cref="OfficeConversionException"/>
     /// listing all of it before writing, and <see cref="OfficeLossPolicy.Report"/> leaves it out (a formula keeps its cached
-    /// value) and lists each kind of loss once per worksheet. Content the XLS writer can't leave out still refuses the save under
-    /// every policy, and nothing is written. A save to XLSX or XLTX always refuses macros.
+    /// value, and an edit to a loaded XLSB file that the native rewrite can't carry keeps the original content) and lists each
+    /// kind of loss once per worksheet, naming every cell it affects. Content the XLS writer can't leave out still refuses the
+    /// save with <see cref="OfficeConversionException"/> under either policy. Only content no valid XLS or XLSB file can hold,
+    /// such as more rows or longer text than BIFF8 allows, throws <see cref="NotSupportedException"/> under either policy. A save
+    /// to XLSX or XLTX always refuses macros.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written workbook. Excel saves report no progress and write culture-invariant values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
