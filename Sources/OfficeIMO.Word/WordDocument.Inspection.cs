@@ -18,6 +18,13 @@ namespace OfficeIMO.Word {
         public WordDocumentInfo Inspect(bool includeImageBytes, CancellationToken cancellationToken = default) =>
             Inspect(includeImageBytes, textStructureOnly: false, forReader: false, cancellationToken);
 
+        /// <summary>
+        /// Creates the snapshot a format converter reads: plain and rich text controls are listed as the runs they hold,
+        /// so their formatting survives, while other controls stay one run.
+        /// </summary>
+        internal WordDocumentInfo InspectForConversion() =>
+            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, WordContentControlExpansion.TextControls);
+
         /// <summary>Inspects text and metadata without resolving formatting, tab stops, images or statistics.</summary>
         internal WordDocumentInfo InspectTextStructure(CancellationToken cancellationToken = default) =>
             Inspect(includeImageBytes: false, textStructureOnly: true, forReader: false, cancellationToken);
@@ -29,7 +36,8 @@ namespace OfficeIMO.Word {
         internal WordDocumentInfo InspectForReader(bool textStructureOnly, CancellationToken cancellationToken) =>
             Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
 
-        private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken) {
+        private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken,
+            WordContentControlExpansion contentControls = WordContentControlExpansion.None) {
             cancellationToken.ThrowIfCancellationRequested();
             using var bodySections = UseBodySectionSnapshot();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
@@ -49,6 +57,7 @@ namespace OfficeIMO.Word {
                 WordDocumentTraversal.BuildResolvedListMarkers(this, cancellationToken)) {
                 IncludeImageBytes = includeImageBytes,
                 TextStructureOnly = textStructureOnly,
+                ContentControls = contentControls,
                 ReaderStyles = forReader ? GetStyleDefinitionsRoot() : null,
                 CancellationToken = cancellationToken
             };
@@ -260,7 +269,7 @@ namespace OfficeIMO.Word {
             int runIndex = 0;
             var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
             OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
-            foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode)) {
+            foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode, expansionContext.ContentControls)) {
                 OfficeXmlNode containingLink = item.Ancestor(W, "hyperlink");
                 if (item.Is(W, "fldSimple")) {
                     bool nestedInUnsupportedContainer = containingLink.Exists;
@@ -370,7 +379,7 @@ namespace OfficeIMO.Word {
             return snapshot;
         }
 
-        private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container) {
+        private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container, WordContentControlExpansion contentControls) {
             foreach (OfficeXmlNode item in container.Children()) {
                 if (item.NamespaceId != W || !item.IsModelElement()) continue;
                 switch (item.LocalName) {
@@ -378,14 +387,15 @@ namespace OfficeIMO.Word {
                         yield return item;
                         break;
                     case "sdt":
-                        if (item.DescendantElements(excludeUnknownContent: true).Any(node => node.NamespaceId == W && node.LocalName is "fldSimple" or "fldChar")) {
-                            foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item.WChild("sdtContent"))) yield return nested;
+                        if (WordContentControlExpansions.Expands(contentControls, item) ||
+                            item.DescendantElements(excludeUnknownContent: true).Any(node => node.NamespaceId == W && node.LocalName is "fldSimple" or "fldChar")) {
+                            foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item.WChild("sdtContent"), contentControls)) yield return nested;
                         } else {
                             yield return item;
                         }
                         break;
                     case "hyperlink": case "customXml": case "smartTag": case "sdtContent":
-                        foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item)) yield return nested;
+                        foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item, contentControls)) yield return nested;
                         break;
                 }
             }

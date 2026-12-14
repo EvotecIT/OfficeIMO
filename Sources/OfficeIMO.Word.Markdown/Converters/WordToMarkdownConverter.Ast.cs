@@ -376,7 +376,7 @@ namespace OfficeIMO.Word.Markdown {
 
                     bool hasRuns = false;
                     try {
-                        hasRuns = paragraph.GetRuns().Any();
+                        hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
                     } catch (InvalidOperationException ex) {
                         Debug.WriteLine($"GetRuns() failed for paragraph during Markdown AST conversion: {ex.Message}");
                         hasRuns = false;
@@ -476,7 +476,7 @@ namespace OfficeIMO.Word.Markdown {
 
             string? styleId = paragraph.StyleId;
             if (styleId is { Length: > 0 } sid && sid.StartsWith(codeLangPrefix, StringComparison.Ordinal)) {
-                var runs = paragraph.GetRuns()
+                var runs = paragraph.GetRuns(WordContentControlExpansion.TextControls)
                     .Where(run => !run.IsCheckBox)
                     .Where(run => !string.IsNullOrEmpty(run.Text))
                     .ToList();
@@ -631,7 +631,7 @@ namespace OfficeIMO.Word.Markdown {
                 AddPageBreakBlock(blocks, options);
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (run.IsCheckBox) {
                     continue;
                 }
@@ -721,7 +721,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (run.IsCheckBox) {
                     continue;
                 }
@@ -865,7 +865,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (RunContainsPageBreak(run)) {
                     return true;
                 }
@@ -943,7 +943,7 @@ namespace OfficeIMO.Word.Markdown {
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 OfficeXmlNode runContentContainer = RunContentContainer(run);
                 OfficeXmlNode runContainer = WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
                 int runIndex = runContainer.IsNone ? -1 : paragraphChildren.IndexOf(runContainer);
@@ -1407,7 +1407,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             try {
-                foreach (var run in paragraph.GetRuns()) {
+                foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                     if (!run.IsCheckBox) {
                         continue;
                     }
@@ -1857,7 +1857,7 @@ namespace OfficeIMO.Word.Markdown {
                 foreach (var paragraph in paragraphs ?? Enumerable.Empty<WordParagraph>()) {
                     bool hasRuns = false;
                     try {
-                        hasRuns = paragraph.GetRuns().Any();
+                        hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
                     } catch (InvalidOperationException ex) {
                         Debug.WriteLine($"GetRuns() failed for footnote paragraph during Markdown AST conversion: {ex.Message}");
                         hasRuns = false;

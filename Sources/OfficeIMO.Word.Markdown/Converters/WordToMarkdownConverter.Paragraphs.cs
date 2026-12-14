@@ -6,7 +6,7 @@ namespace OfficeIMO.Word.Markdown {
             const string codeLangPrefix = "CodeLang_";
             string? styleId = paragraph.StyleId;
             if (styleId is { Length: > 0 } sid && sid.StartsWith(codeLangPrefix, StringComparison.Ordinal)) {
-                var runs = paragraph.GetRuns()
+                var runs = paragraph.GetRuns(WordContentControlExpansion.TextControls)
                     .Where(r => !string.IsNullOrEmpty(r.Text))
                     .ToList();
                 if (runs.Count > 0) {
@@ -40,7 +40,7 @@ namespace OfficeIMO.Word.Markdown {
                 bool done = hasCheckboxOverride.HasValue ? checkboxCheckedOverride : (paragraph.CheckBox?.IsChecked == true);
                 if (!hasCheckbox && !hasCheckboxOverride.HasValue) {
                     try {
-                        foreach (var r in paragraph.GetRuns()) { if (r.IsCheckBox) { hasCheckbox = true; done = r.CheckBox?.IsChecked == true; break; } }
+                        foreach (var r in paragraph.GetRuns(WordContentControlExpansion.TextControls)) { if (r.IsCheckBox) { hasCheckbox = true; done = r.CheckBox?.IsChecked == true; break; } }
                     } catch { /* best-effort */ }
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.Markdown {
             // 3) Else, fallback to a conservative known-monospace allowlist or names containing "Mono"
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 // Respect explicit line breaks embedded in runs (non-page breaks)
                 bool textBreaks = HasTextLineBreaks(run);
                 if (run.Break != null && run.PageBreak == null && !textBreaks) {

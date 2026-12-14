@@ -222,7 +222,7 @@ namespace OfficeIMO.Word.Html {
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
-                var runs = para.GetRuns(expandContentControls: controlsAsContent).ToList();
+                var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
                 IReadOnlyList<WordEquationOccurrence> equations = para._document.EquationOccurrences(para.Node());
                 List<INode> nodes = new();

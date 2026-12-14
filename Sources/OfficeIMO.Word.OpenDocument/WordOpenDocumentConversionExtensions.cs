@@ -11,7 +11,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         WordOpenDocumentConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
         WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
-        WordDocumentInfo snapshot = source.Inspect();
+        WordDocumentInfo snapshot = source.InspectForConversion();
         OdtDocument target = OdtDocument.Create();
         var report = new OdfConversionReport("DOCX", "ODT");
 

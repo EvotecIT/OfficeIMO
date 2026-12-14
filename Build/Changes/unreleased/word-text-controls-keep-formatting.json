@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "Word to Markdown and Word to OpenDocument keep bold, italic and other run formatting, and line breaks, inside plain and rich text content controls, in paragraphs and table cells. Check boxes, lists, dates and picture controls convert as before.",
+  "pr": 4512
+}
