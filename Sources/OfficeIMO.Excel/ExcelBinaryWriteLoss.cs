@@ -16,11 +16,13 @@ namespace OfficeIMO.Excel {
         private readonly ExcelBinaryWriteLoss? _outer;
         private readonly string _format;
         private readonly string _extension;
-        private readonly List<OfficeDiagnostic> _findings = new();
-        private readonly HashSet<(string Code, string? Sheet)> _omitted = new();
+        private readonly bool _probe;
+        private readonly List<Finding> _findings = new();
+        private readonly Dictionary<(string Code, string? Sheet), Finding> _omitted = new();
 
-        private ExcelBinaryWriteLoss(ExcelDocument document, ExcelSaveOptions? options, string format, string extension) {
+        private ExcelBinaryWriteLoss(ExcelDocument document, ExcelSaveOptions? options, string format, string extension, bool probe = false) {
             _document = document;
+            _probe = probe;
             _options = options;
             _format = format;
             _extension = extension;
@@ -37,20 +39,64 @@ namespace OfficeIMO.Excel {
         internal static ExcelBinaryWriteLoss BeginXlsb(ExcelDocument document, ExcelSaveOptions? options) =>
             new ExcelBinaryWriteLoss(document ?? throw new ArgumentNullException(nameof(document)), options, XlsbFormat, ".xlsb");
 
+        /// <summary>
+        /// Collects what a native write of <paramref name="document"/> would leave out without saving anything: a conversion
+        /// uses it to decide whether the editable binary output is possible before it writes.
+        /// </summary>
+        internal static ExcelBinaryWriteLoss BeginProbe(ExcelDocument document, bool xlsb) =>
+            new ExcelBinaryWriteLoss(document ?? throw new ArgumentNullException(nameof(document)), null,
+                xlsb ? XlsbFormat : XlsFormat, xlsb ? ".xlsb" : ".xls", probe: true);
+
         internal bool HasFindings => _findings.Count != 0;
 
-        internal IReadOnlyList<OfficeDiagnostic> Findings => _findings;
+        /// <summary>One diagnostic per kind of loss and worksheet; cell-level loss lists every cell it affects.</summary>
+        internal IReadOnlyList<OfficeDiagnostic> Findings => _findings.Select(finding => finding.ToDiagnostic(_format)).ToArray();
 
-        internal bool Omits(string code, ExcelSheet? sheet) => _omitted.Contains((code, sheet?.Name));
+        internal bool Omits(string code, ExcelSheet? sheet) => _omitted.ContainsKey((code, sheet?.Name));
 
-        internal void Omit(string code, ExcelSheet? sheet, string message) {
-            if (!_omitted.Add((code, sheet?.Name))) return;
-            _findings.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Warning, message,
-                sheet == null ? null : "sheet:" + sheet.Name, _format, OfficeConversionLossKind.Omission));
+        /// <param name="code">Stable code of the kind of content left out.</param>
+        /// <param name="sheet">The worksheet it belongs to, or null for workbook content.</param>
+        /// <param name="message">What can't be written, in a sentence, for the first place it occurs.</param>
+        /// <param name="cell">The cell or range left out, such as B2, for cell-level loss.</param>
+        internal void Omit(string code, ExcelSheet? sheet, string message, string? cell = null) {
+            if (!_omitted.TryGetValue((code, sheet?.Name), out Finding? finding)) {
+                finding = new Finding(code, sheet?.Name, message);
+                _omitted.Add((code, sheet?.Name), finding);
+                _findings.Add(finding);
+            }
+            if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);
+        }
+
+        private sealed class Finding {
+            internal Finding(string code, string? sheet, string message) {
+                Code = code;
+                Sheet = sheet;
+                Message = message;
+            }
+
+            internal string Code { get; }
+            internal string? Sheet { get; }
+            internal string Message { get; }
+            internal List<string> Cells { get; } = new();
+            internal HashSet<string> Seen { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+            internal OfficeDiagnostic ToDiagnostic(string format) {
+                string message = Message;
+                Dictionary<string, string>? details = null;
+                if (Cells.Count != 0) {
+                    string cells = string.Join(", ", Cells);
+                    message += Cells.Count == 1 ? $" Cell left out: {cells}." : $" {Cells.Count} cells left out: {cells}.";
+                    details = new Dictionary<string, string>(StringComparer.Ordinal) { ["cells"] = cells };
+                }
+                return new OfficeDiagnostic(Code, OfficeDiagnosticSeverity.Warning, message,
+                    Sheet == null ? null : "sheet:" + Sheet, format, OfficeConversionLossKind.Omission, details);
+            }
         }
 
         /// <summary>Refuses the save under the default policy when anything was left out; otherwise reports what was.</summary>
-        internal void Complete() => _document.AcceptBinaryWriteLoss(_findings, _options, _extension);
+        internal void Complete() {
+            if (!_probe) _document.AcceptBinaryWriteLoss(Findings, _options, _extension);
+        }
 
         public void Dispose() => _current = _outer;
     }

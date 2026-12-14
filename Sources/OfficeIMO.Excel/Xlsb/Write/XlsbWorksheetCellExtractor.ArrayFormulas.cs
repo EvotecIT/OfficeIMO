@@ -23,7 +23,7 @@ internal static partial class XlsbWorksheetCellExtractor {
             }));
         foreach (var anchor in arrays) {
             // An array the save leaves out keeps its anchor's ordinary formula and the members' cached values.
-            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.ArrayFormula, sheet, () => ApplyArrayFormulaGroup(anchor));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.ArrayFormula, sheet, () => ApplyArrayFormulaGroup(anchor), anchor.Reference);
         }
         return result.Values.OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).ToList();
 

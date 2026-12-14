@@ -164,7 +164,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Contains("urn:xlsb:test", new DataValidations(Encoding.UTF8.GetString(validations.OuterXml())).OuterXml, StringComparison.Ordinal);
         sheet.Cell(1, 1).Value(6);
 
-        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
+        var exception = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("unsupported data-validation entry", exception.Message, StringComparison.Ordinal);
     }
 
@@ -212,7 +212,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Contains("urn:xlsb:test", changed.OuterXml, StringComparison.Ordinal);
         data.Cell(1, 1).Value(2);
 
-        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        var exception = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("headers and footers", exception.Message, StringComparison.Ordinal);
     }
 

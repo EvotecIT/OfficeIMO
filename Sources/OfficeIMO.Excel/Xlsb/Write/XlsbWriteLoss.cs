@@ -8,9 +8,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static bool Collecting => ExcelBinaryWriteLoss.Current != null;
 
         /// <summary>Records the loss when a save collects it, and throws otherwise.</summary>
-        internal static void OmitOrRefuse(string code, ExcelSheet? sheet, string message) {
+        /// <param name="code">Stable code of the kind of content left out.</param>
+        /// <param name="sheet">The worksheet it belongs to, or null for workbook content.</param>
+        /// <param name="message">What can't be written, in a sentence.</param>
+        /// <param name="cell">The cell or range left out, such as B2, for cell-level loss.</param>
+        internal static void OmitOrRefuse(string code, ExcelSheet? sheet, string message, string? cell = null) {
             ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.Current ?? throw new NotSupportedException(message);
-            loss.Omit(code, sheet, message);
+            loss.Omit(code, sheet, message, cell);
         }
 
         /// <summary>Whether the save in progress left this kind of content out of the worksheet, or out of the workbook when <paramref name="sheet"/> is null.</summary>
@@ -20,7 +24,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Runs one self-contained part of the write. When it meets content it can't encode during a collecting save, the
         /// loss is recorded under <paramref name="code"/> and false tells the caller to leave that part out.
         /// </summary>
-        internal static bool TryWrite(string code, ExcelSheet? sheet, Action write) {
+        internal static bool TryWrite(string code, ExcelSheet? sheet, Action write, string? cell = null) {
             ExcelBinaryWriteLoss? loss = ExcelBinaryWriteLoss.Current;
             if (loss == null) {
                 write();
@@ -30,7 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 write();
                 return true;
             } catch (NotSupportedException exception) {
-                loss.Omit(code, sheet, exception.Message);
+                loss.Omit(code, sheet, exception.Message, cell);
                 return false;
             }
         }

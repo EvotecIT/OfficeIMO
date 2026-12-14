@@ -70,7 +70,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (remainingBytes < 0) throw ExcelDocument.CreatePackageMaterializationLimitException("Native XLSB intermediate parts exceed the in-memory save limit.");
             }
 
-            if (richText.AddedFonts.Count != 0 && !XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
+            // The font table was built on the stylesheet actually written, the default one when formatting was left out, so
+            // the fonts that note and cell runs added belong in it either way.
+            if (richText.AddedFonts.Count != 0) {
                 // Rich runs reference fonts appended after the workbook's own collection.
                 remainingBytes += stylesPart.Length;
                 stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);

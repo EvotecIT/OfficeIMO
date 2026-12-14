@@ -819,7 +819,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return LegacyXlsCell.Error(row, column, styleIndex, errorCode);
                 }
 
-                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support error value '{rawValue}' at {ToA1Address(row, column)}.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support error value '{rawValue}' at {ToA1Address(row, column)}.", ToA1Address(row, column));
                 return LegacyXlsCell.Blank(row, column, styleIndex);
             }
 
@@ -828,7 +828,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return LegacyXlsCell.Number(row, column, styleIndex, serial);
                 }
 
-                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support date value '{rawValue}' at {ToA1Address(row, column)}.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.CellValue, sheet, $"Native XLS saving does not support date value '{rawValue}' at {ToA1Address(row, column)}.", ToA1Address(row, column));
                 return LegacyXlsCell.Blank(row, column, styleIndex);
             }
 
@@ -856,7 +856,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             } else {
                 // The cell keeps its text without the formatting BIFF8 can't hold.
-                OmitOrRefuse(LegacyXlsWritePreflight.Codes.RichText, sheet, $"Native XLS saving does not yet support {richTextReason} on worksheet '{sheet.Name}'. Save as .xlsx or remove this feature before saving as .xls.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.RichText, sheet, $"Native XLS saving does not yet support {richTextReason} on worksheet '{sheet.Name}'. Save as .xlsx or remove this feature before saving as .xls.", ToA1Address(row, column));
             }
 
             string text = LegacyXlsRichTextCellWriter.GetCellText(cell, sharedStrings, dataType, rawValue);
@@ -936,7 +936,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address);
 
             LegacyXlsCell? OmitFormula(string message) {
-                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, message);
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, message, address);
                 return null;
             }
         }

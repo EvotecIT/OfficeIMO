@@ -7,7 +7,8 @@ namespace OfficeIMO.Excel.Xlsb.Write;
 internal static partial class XlsbNativePackageWriter {
     private static byte[] RewriteCalculationProperties(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
         var properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbCalculationPropertiesProjector.ElementName);
-        if (XlsbCalculationPropertiesProjector.Matches(properties, source.CalculationProperties)) return original;
+        if (XlsbCalculationPropertiesProjector.Matches(properties, source.CalculationProperties)
+            || XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Calculation)) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         using var output = new ExcelMemoryLimitStream(maximumBytes); bool written = false;
         foreach (var record in records) {

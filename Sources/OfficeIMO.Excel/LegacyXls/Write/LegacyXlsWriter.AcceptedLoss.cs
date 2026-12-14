@@ -7,9 +7,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <param name="code">Stable code of the kind of content left out.</param>
         /// <param name="sheet">The worksheet the content belongs to, or null for workbook content.</param>
         /// <param name="message">What can't be written, in a sentence.</param>
-        internal static void OmitOrRefuse(string code, ExcelSheet? sheet, string message) {
+        /// <param name="cell">The cell or range left out, such as B2, for cell-level loss.</param>
+        internal static void OmitOrRefuse(string code, ExcelSheet? sheet, string message, string? cell = null) {
             ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.Current ?? throw new NotSupportedException(message);
-            loss.Omit(code, sheet, message);
+            loss.Omit(code, sheet, message, cell);
         }
 
         /// <summary>Whether the save in progress left this kind of content out of the worksheet, or out of the workbook when <paramref name="sheet"/> is null.</summary>

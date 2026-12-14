@@ -127,14 +127,43 @@ public sealed class ExcelXlsbCommentTests {
     }
 
     [Fact]
-    public void Adding_comments_to_a_loaded_xlsb_sheet_without_comments_is_refused() {
+    public void Adding_comments_to_a_loaded_xlsb_sheet_without_comments_follows_the_loss_policy() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         loaded["Data"].SetComment("A1", "New", "Alice");
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("had no comments", error.Message);
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains("had no comments", Assert.Single(error.Report.Diagnostics, finding => finding.Code == "xlsb-write-comment").Message);
+
+        using var written = new MemoryStream();
+        OfficeConversionReport report = loaded.Save(written, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+        Assert.Single(report.Diagnostics, finding => finding.Code == "xlsb-write-comment" && finding.Location == "sheet:Data");
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written.ToArray()));
+        Assert.Empty(reloaded["Data"].GetComments());
+        Assert.Equal(1d, reloaded["Data"].Cell(1, 1).GetValue<double>());
+    }
+
+    [Fact]
+    public void A_rich_note_keeps_its_fonts_when_the_stylesheet_is_left_out() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Gradient").GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        sheet.SetCommentRichText(1, 1, new[] {
+            new ExcelRichTextRun("Bold") { Bold = true, FontFamily = "Courier New" },
+            new ExcelRichTextRun(" plain")
+        });
+
+        using var written = new MemoryStream();
+        OfficeConversionReport report = document.Save(written, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "xlsb-write-style");
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written.ToArray()));
+        ExcelCommentInfo note = Assert.Single(reloaded["Data"].GetComments());
+        Assert.Equal("Bold plain", note.Text);
+        ExcelRichTextRun bold = Assert.Single(note.RichTextRuns, run => run.Text == "Bold");
+        Assert.True(bold.Bold);
+        Assert.Equal("Courier New", bold.FontFamily);
     }
 
     [Fact]

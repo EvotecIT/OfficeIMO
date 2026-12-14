@@ -123,24 +123,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void ThrowIfUnsupportedWorksheetMutation(ExcelSheet sheet, XlsbSheet sourceSheet) {
             // Comments and their VML drawing are compared with the source by XlsbWorksheetCommentRewrite.
+            // The rewrite copies everything outside the cell table from the source, so a change it can't carry is left out
+            // and the source keeps that content.
             string? unsupportedPart = XlsbWorksheetContent.FindUnsupportedPart(sheet, "relationship-backed worksheet content");
             if (unsupportedPart != null) {
-                throw new NotSupportedException($"Native XLSB rewriting currently cannot modify {unsupportedPart} on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetPart, sheet,
+                    $"Native XLSB rewriting currently cannot modify {unsupportedPart} on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
             }
-            // Edited tables are rewritten in place; adding or removing a table needs new package parts.
-            if (!XlsbWorksheetTableProjector.TryPair(sheet, sourceSheet, out _)) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
-            }
-
-            XlsbWorksheetGeometryProjector.ValidateUnchanged(sheet, sourceSheet);
-            XlsbWorksheetPropertiesProjector.ValidateUnchanged(sheet, sourceSheet.Properties);
-            XlsbWorksheetProtectionProjector.ValidateUnchanged(sheet, sourceSheet.Protection);
-            XlsbWorksheetPrintSettingsProjector.ValidateUnchanged(
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Layout, sheet, () => XlsbWorksheetGeometryProjector.ValidateUnchanged(sheet, sourceSheet));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.SheetProperties, sheet,
+                () => XlsbWorksheetPropertiesProjector.ValidateUnchanged(sheet, sourceSheet.Properties));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.SheetProtection, sheet,
+                () => XlsbWorksheetProtectionProjector.ValidateUnchanged(sheet, sourceSheet.Protection));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PrintSettings, sheet, () => XlsbWorksheetPrintSettingsProjector.ValidateUnchanged(
                 sheet,
                 sourceSheet.PrintOptions,
                 sourceSheet.PageMargins,
                 sourceSheet.PageSetup,
-                sourceSheet.HeaderFooter);
+                sourceSheet.HeaderFooter));
         }
 
         private static XlsbWriteCell? ConvertCell(
@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (dataType == "d") {
                 if (!ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, DateTimeStyles.RoundtripKind, out double serial)) {
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, sheet,
-                        $"Native XLSB rewriting cannot encode date value '{rawValue}' at {sheet.Name}!{ToAddress(row, column)}.");
+                        $"Native XLSB rewriting cannot encode date value '{rawValue}' at {sheet.Name}!{ToAddress(row, column)}.", ToAddress(row, column));
                     return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Blank, null);
                 }
 
@@ -231,7 +231,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     : formulas.TryEncode(formulaText, sheet.Name, out formulaPayload, out reason);
                 if (!encoded) {
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.Formula, sheet,
-                        $"Native XLSB generation cannot encode formula '{formulaText}' at {sheet.Name}!{ToAddress(row, column)}. {reason}");
+                        $"Native XLSB generation cannot encode formula '{formulaText}' at {sheet.Name}!{ToAddress(row, column)}. {reason}", ToAddress(row, column));
                     return null;
                 }
             }
@@ -372,7 +372,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static bool TryGetErrorCode(ExcelSheet sheet, string value, int row, int column, out byte code) {
             if (ExcelErrorCode.TryGetCode(value, out code)) return true;
             XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, sheet,
-                $"Native XLSB rewriting cannot encode error value '{value}' at {sheet.Name}!{ToAddress(row, column)}.");
+                $"Native XLSB rewriting cannot encode error value '{value}' at {sheet.Name}!{ToAddress(row, column)}.", ToAddress(row, column));
             return false;
         }
 

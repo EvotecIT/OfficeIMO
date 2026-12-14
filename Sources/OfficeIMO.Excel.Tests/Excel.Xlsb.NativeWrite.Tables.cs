@@ -152,7 +152,7 @@ public sealed class ExcelXlsbTableTests {
         columns[0].SetAttribute("id", secondId);
         columns[1].SetAttribute("id", firstId);
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("reorder columns", error.Message, StringComparison.Ordinal);
     }
 
@@ -324,7 +324,7 @@ public sealed class ExcelXlsbTableTests {
         sheet.Cell(11, 1).Value("A");
         sheet.AddTable("A10:A11", hasHeader: true, name: "Codes");
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("add or remove tables", error.Message, StringComparison.Ordinal);
     }
 

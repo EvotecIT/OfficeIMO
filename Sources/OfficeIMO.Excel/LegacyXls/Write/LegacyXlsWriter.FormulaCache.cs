@@ -109,7 +109,7 @@ internal static partial class LegacyXlsWriter {
             return OmitResult($"Native XLS saving requires a numeric, Boolean, text, error, or date cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
 
             LegacyXlsCell OmitResult(string message) {
-                OmitOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet, message);
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet, message, address);
                 return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             }
         }

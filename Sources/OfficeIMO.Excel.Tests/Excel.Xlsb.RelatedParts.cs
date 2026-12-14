@@ -67,7 +67,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
     public void Direct_workbook_DOM_changes_are_validated_before_source_copy() {
         using var document = ExcelDocument.Load(Fixture);
         ChildNamed(document.WorkbookPartRoot.Root, "workbookPr").SetAttribute("codeName", "ChangedWorkbookHost");
-        Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
     [Fact]
