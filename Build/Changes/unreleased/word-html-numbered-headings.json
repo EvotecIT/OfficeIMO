@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "A numbered Word heading (\"1 Introduction\") is exported to HTML as a heading instead of a list item, with Word's number first in a <span class=\"heading-number\">. It keeps its heading tag and size, and a regenerated table of contents now links to it. HTML import with SupportsHeadingNumbering leaves that span out, as the heading numbering draws the number again."
+  "description": "A numbered Word heading (\"1 Introduction\") is exported to HTML as a heading instead of a list item, with Word's number first in a <span class=\"heading-number\">. It keeps its heading tag and size, and a regenerated table of contents now links to it. HTML import with SupportsHeadingNumbering leaves that span out, as the heading numbering draws the number again.",
+  "pr": 4522
 }
