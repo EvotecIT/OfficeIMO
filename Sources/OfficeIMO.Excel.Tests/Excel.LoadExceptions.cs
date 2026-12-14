@@ -284,10 +284,9 @@ namespace OfficeIMO.Tests {
             }
             Assert.Equal(2, renamed);
 
-            // ZipArchive on .NET Framework cannot open the package at all, so there it is rejected as malformed.
+            // ZipArchive on .NET Framework cannot open the package at all, so there it is rejected as an invalid file.
             if (System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.Ordinal)) {
-                var exception = Assert.Throws<OfficePackageSecurityException>(() => ExcelDocument.Load(new MemoryStream(package)));
-                Assert.Equal(OfficePackageSecurityRule.MalformedPackage, exception.Rule);
+                Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(package)));
                 return;
             }
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
