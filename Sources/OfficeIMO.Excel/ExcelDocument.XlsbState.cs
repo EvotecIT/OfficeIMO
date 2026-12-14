@@ -21,7 +21,8 @@ namespace OfficeIMO.Excel {
 
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
-        internal void ValidateNativeXlsbProjection() => _xlsbPreservationGuard?.Validate(this);
+        internal void ValidateNativeXlsbProjection(IReadOnlyCollection<string>? leftOutWorksheets = null) =>
+            _xlsbPreservationGuard?.Validate(this, leftOutWorksheets);
 
         private bool ProjectionMatchesSource() {
             try {

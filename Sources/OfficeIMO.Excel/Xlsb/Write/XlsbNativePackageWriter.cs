@@ -139,10 +139,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                 }
                 // A change to retained chart, VBA or related-part graphs is left out: the rewrite copies those parts from the
-                // source. A worksheet drawing change is already reported for its sheet.
-                if (!XlsbWriteLoss.OmitsOnAnySheet(XlsbWriteLoss.Codes.Drawing)) {
-                    XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, document.ValidateNativeXlsbProjection);
-                }
+                // source. Parts only reached from a worksheet whose drawing change is already reported aren't reported again.
+                string[] leftOutDrawings = sheets.Where(sheet => XlsbWriteLoss.Omits(sheet, XlsbWriteLoss.Codes.Drawing))
+                    .Select(sheet => ExcelPartRef.Worksheet(sheet).Name).ToArray();
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection(leftOutDrawings));
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteDateSystem(document, sourceWorkbook,
                     RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes);
