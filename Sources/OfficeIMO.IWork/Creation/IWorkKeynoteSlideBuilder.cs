@@ -28,47 +28,47 @@ public sealed class IWorkKeynoteSlideBuilder {
     internal IReadOnlyList<IWorkKeynoteCreationDrawable> Drawables => _drawables;
 
     /// <summary>Adds a snapshot of scalar table data with equally sized rows and columns.</summary>
-    /// <remarks>Dimensions are in points and must lie within the canvas. The visible table title is disabled.
-    /// All cells share white fill, four-point padding and the selected font and text color. Content is not measured to fit.</remarks>
-    public IWorkKeynoteTable AddTable(IWorkTableData data, float leftPoints, float topPoints, float widthPoints,
-        float heightPoints, string name = "Table", string fontName = "Arial", float fontSizePoints = 20, string color = "000000") {
-        ValidateBounds(leftPoints, topPoints, widthPoints, heightPoints);
-        var table = new IWorkKeynoteTable(data, leftPoints, topPoints, widthPoints, heightPoints,
-            name, fontName, fontSizePoints, IWorkCreationValidation.ParseColor(color));
+    /// <remarks>Dimensions must lie within the canvas. The visible table title is disabled.
+    /// All cells share white fill, four-point padding and the selected font and text color. Content is not measured to fit. An unset font size is 20 points.</remarks>
+    public IWorkKeynoteTable AddTable(IWorkTableData data, OfficeLength left, OfficeLength top, OfficeLength width,
+        OfficeLength height, string name = "Table", string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
+        ValidateBounds(IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
+        var table = new IWorkKeynoteTable(data, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
+            name, fontName, IWorkUnits.ToPoints(fontSize, 20f), IWorkCreationValidation.ParseColor(color));
         _tables.Add(table); _drawables.Add(table);
         return table;
     }
 
     /// <summary>Adds a complete PNG or JPEG and copies its payload into an immutable image.</summary>
-    /// <remarks>Dimensions are in points and must lie within the canvas. The full image fills the frame,
+    /// <remarks>Dimensions must lie within the canvas. The full image fills the frame,
     /// including stretching when its aspect ratio differs. No crop, mask, rotation or image adjustment is applied.
     /// Core image limits apply during validation; aggregate write limits apply when saving.</remarks>
-    public IWorkKeynoteImage AddImage(byte[] data, float leftPoints, float topPoints, float widthPoints,
-        float heightPoints, string? accessibilityDescription = null, System.Threading.CancellationToken cancellationToken = default) {
-        ValidateBounds(leftPoints, topPoints, widthPoints, heightPoints);
-        var image = new IWorkKeynoteImage(data, leftPoints, topPoints, widthPoints, heightPoints,
+    public IWorkKeynoteImage AddImage(byte[] data, OfficeLength left, OfficeLength top, OfficeLength width,
+        OfficeLength height, string? accessibilityDescription = null, System.Threading.CancellationToken cancellationToken = default) {
+        ValidateBounds(IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
+        var image = new IWorkKeynoteImage(data, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
             accessibilityDescription, cancellationToken);
         _images.Add(image); _drawables.Add(image);
         return image;
     }
 
     /// <summary>Adds a left-aligned text box with zero internal padding and one font and color throughout.</summary>
-    /// <remarks>Dimensions are in points and must lie within the canvas. CR and CRLF normalize to LF.
-    /// Font availability and text wrapping depend on the native application's fonts; this method does not measure or fit text.</remarks>
-    public IWorkKeynoteTextBox AddText(string text, float leftPoints, float topPoints, float widthPoints,
-        float heightPoints, string fontName = "Arial", float fontSizePoints = 32, string color = "000000") {
-        var box = new IWorkKeynoteTextBox(text, leftPoints, topPoints, widthPoints, heightPoints,
-            fontName, fontSizePoints, IWorkCreationValidation.ParseColor(color));
-        return AddBox(box, leftPoints, topPoints, widthPoints, heightPoints);
+    /// <remarks>Dimensions must lie within the canvas. CR and CRLF normalize to LF.
+    /// Font availability and text wrapping depend on the native application's fonts; this method does not measure or fit text. An unset font size is 32 points.</remarks>
+    public IWorkKeynoteTextBox AddText(string text, OfficeLength left, OfficeLength top, OfficeLength width,
+        OfficeLength height, string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
+        var box = new IWorkKeynoteTextBox(text, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
+            fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ParseColor(color));
+        return AddBox(box, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
     }
 
     /// <summary>Adds a left-aligned rich-text box with zero padding and immutable character runs.</summary>
     /// <remarks>Runs are copied when added. Empty runs have no visible range and are discarded unless the entire box is blank.
-    /// Dimensions are in points and must lie within the canvas. This method does not measure or fit text.</remarks>
-    public IWorkKeynoteTextBox AddRichText(IEnumerable<IWorkTextRunData> runs, float leftPoints, float topPoints,
-        float widthPoints, float heightPoints) {
-        var box = new IWorkKeynoteTextBox(runs, leftPoints, topPoints, widthPoints, heightPoints);
-        return AddBox(box, leftPoints, topPoints, widthPoints, heightPoints);
+    /// Dimensions must lie within the canvas. This method does not measure or fit text.</remarks>
+    public IWorkKeynoteTextBox AddRichText(IEnumerable<IWorkTextRunData> runs, OfficeLength left, OfficeLength top,
+        OfficeLength width, OfficeLength height) {
+        var box = new IWorkKeynoteTextBox(runs, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
+        return AddBox(box, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
     }
 
     private IWorkKeynoteTextBox AddBox(IWorkKeynoteTextBox box, float leftPoints, float topPoints,

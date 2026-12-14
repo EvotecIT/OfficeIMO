@@ -68,6 +68,76 @@ The `Set...` methods drop the prefix and return the receiver; typed cell values 
 
 `pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address.
 
+## iWork lengths
+
+iWork lengths are `OfficeLength` values without a unit in their names. Read models (`IWorkPageLayout`, `IWorkGeometry`, `IWorkCanvasSize`, `IWorkTextBoxAutoHeightAnchor`, `IWorkTextStyle`, `IWorkParagraphStyle`, `IWorkTabStop`, `IWorkListLayout`, `IWorkTextBoxLayout`, `IWorkCellPadding`) drop the `Points` suffix, and `IWorkTable.DefaultRowHeight`, `DefaultColumnWidth`, `RowHeights`, `ColumnWidths`, `GetRowHeight` and `GetColumnWidth` return `OfficeLength`. Creation and editing methods take `OfficeLength` positions, sizes, font sizes and distances: `left`, `top`, `width`, `height`, `fontSize`, `columnWidth`, `rowHeight`, `spaceBefore`, `spaceAfter`, `position` and `distance` replace the `...Points` parameters, and optional ones default to `null` with the previous default. iWork stores float points; the model keeps the stored values, so documents round-trip unchanged. A length passed in converts to the nearest float point, which is exact below about 1,000 points. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
+
+| Before | After |
+| --- | --- |
+| `IWorkCanvasSize.HeightPoints` | `IWorkCanvasSize.Height` |
+| `IWorkCanvasSize.WidthPoints` | `IWorkCanvasSize.Width` |
+| `IWorkCellPadding.BottomPoints` | `IWorkCellPadding.Bottom` |
+| `IWorkCellPadding.LeftPoints` | `IWorkCellPadding.Left` |
+| `IWorkCellPadding.RightPoints` | `IWorkCellPadding.Right` |
+| `IWorkCellPadding.TopPoints` | `IWorkCellPadding.Top` |
+| `IWorkGeometry.HeightPoints` | `IWorkGeometry.Height` |
+| `IWorkGeometry.LeftPoints` | `IWorkGeometry.Left` |
+| `IWorkGeometry.TopPoints` | `IWorkGeometry.Top` |
+| `IWorkGeometry.WidthPoints` | `IWorkGeometry.Width` |
+| `IWorkKeynoteTable.FontSizePoints` | `IWorkKeynoteTable.FontSize` |
+| `IWorkKeynoteTextBox.FontSizePoints` | `IWorkKeynoteTextBox.FontSize` |
+| `IWorkListLayout.MarkerIndentPoints` | `IWorkListLayout.MarkerIndent` |
+| `IWorkNumbersTable.FontSizePoints` | `IWorkNumbersTable.FontSize` |
+| `IWorkPageLayout.BottomMarginPoints` | `IWorkPageLayout.BottomMargin` |
+| `IWorkPageLayout.FooterMarginPoints` | `IWorkPageLayout.FooterMargin` |
+| `IWorkPageLayout.HeaderMarginPoints` | `IWorkPageLayout.HeaderMargin` |
+| `IWorkPageLayout.HeightPoints` | `IWorkPageLayout.Height` |
+| `IWorkPageLayout.LeftMarginPoints` | `IWorkPageLayout.LeftMargin` |
+| `IWorkPageLayout.RightMarginPoints` | `IWorkPageLayout.RightMargin` |
+| `IWorkPageLayout.TopMarginPoints` | `IWorkPageLayout.TopMargin` |
+| `IWorkPageLayout.WidthPoints` | `IWorkPageLayout.Width` |
+| `IWorkPagesDocument.BottomMarginPoints` | `IWorkPagesDocument.BottomMargin` |
+| `IWorkPagesDocument.FooterDistancePoints` | `IWorkPagesDocument.FooterDistance` |
+| `IWorkPagesDocument.HeaderDistancePoints` | `IWorkPagesDocument.HeaderDistance` |
+| `IWorkPagesDocument.LeftMarginPoints` | `IWorkPagesDocument.LeftMargin` |
+| `IWorkPagesDocument.RightMarginPoints` | `IWorkPagesDocument.RightMargin` |
+| `IWorkPagesDocument.TopMarginPoints` | `IWorkPagesDocument.TopMargin` |
+| `IWorkPagesNumberedList.FontSizePoints` | `IWorkPagesNumberedList.FontSize` |
+| `IWorkPagesParagraphLayout.SpaceAfterPoints` | `IWorkPagesParagraphLayout.SpaceAfter` |
+| `IWorkPagesParagraphLayout.SpaceBeforePoints` | `IWorkPagesParagraphLayout.SpaceBefore` |
+| `IWorkPagesTable.FontSizePoints` | `IWorkPagesTable.FontSize` |
+| `IWorkParagraphStyle.FirstLineIndentPoints` | `IWorkParagraphStyle.FirstLineIndent` |
+| `IWorkParagraphStyle.LeftIndentPoints` | `IWorkParagraphStyle.LeftIndent` |
+| `IWorkParagraphStyle.RightIndentPoints` | `IWorkParagraphStyle.RightIndent` |
+| `IWorkParagraphStyle.SpaceAfterPoints` | `IWorkParagraphStyle.SpaceAfter` |
+| `IWorkParagraphStyle.SpaceBeforePoints` | `IWorkParagraphStyle.SpaceBefore` |
+| `IWorkTabStop.PositionPoints` | `IWorkTabStop.Position` |
+| `IWorkTable.DefaultColumnWidthPoints` | `IWorkTable.DefaultColumnWidth` |
+| `IWorkTable.DefaultRowHeightPoints` | `IWorkTable.DefaultRowHeight` |
+| `IWorkTextBoxAutoHeightAnchor.CenterYPoints` | `IWorkTextBoxAutoHeightAnchor.CenterY` |
+| `IWorkTextBoxAutoHeightAnchor.LeftPoints` | `IWorkTextBoxAutoHeightAnchor.Left` |
+| `IWorkTextBoxAutoHeightAnchor.WidthPoints` | `IWorkTextBoxAutoHeightAnchor.Width` |
+| `IWorkTextBoxLayout.BottomInsetPoints` | `IWorkTextBoxLayout.BottomInset` |
+| `IWorkTextBoxLayout.LeftInsetPoints` | `IWorkTextBoxLayout.LeftInset` |
+| `IWorkTextBoxLayout.RightInsetPoints` | `IWorkTextBoxLayout.RightInset` |
+| `IWorkTextBoxLayout.TopInsetPoints` | `IWorkTextBoxLayout.TopInset` |
+| `IWorkTextRunData.FontSizePoints` | `IWorkTextRunData.FontSize` |
+| `IWorkTextStyle.CharacterSpacingPoints` | `IWorkTextStyle.CharacterSpacing` |
+| `IWorkTextStyle.FontSizePoints` | `IWorkTextStyle.FontSize` |
+
+```csharp
+// Before
+var deck = IWorkKeynoteDocument.Create(1024, 768);
+deck.AddSlide().AddText("Title", 60, 80, 840, 120, fontSizePoints: 40);
+double width = geometry.WidthPoints;
+
+// After
+var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));
+deck.AddSlide().AddText("Title", OfficeLength.Points(60), OfficeLength.Points(80),
+    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));
+OfficeLength width = geometry.Width;
+```
+
 ## iWork conversion
 
 `IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.

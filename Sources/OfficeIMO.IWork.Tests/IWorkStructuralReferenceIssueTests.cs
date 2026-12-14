@@ -132,7 +132,7 @@ public sealed partial class IWorkBoundaryTests {
         var projection = source.ReadNumbers();
         var table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         Assert.Empty(table.RowHeights);
-        Assert.Equal(44d, table.ColumnWidths[1]);
+        Assert.Equal(44d, table.ColumnWidthPoints[1]);
         var issue = Assert.Single(projection.SourceReferenceIssues);
         Assert.Equal(2, issue.ReferenceIndex);
         Assert.Equal(14ul, issue.TargetIdentifier);

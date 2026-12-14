@@ -237,10 +237,10 @@ public static partial class WordIWorkConverter {
     private static IEnumerable<double?> WordTableDimensions(IWorkTable table) {
         // DOCX writes effective sizes, so a fully overridden axis never uses its default.
         // The projection contains unique, in-range indices; counting keeps this sparse.
-        if (table.RowHeights.Count < table.RowCount) yield return table.DefaultRowHeight;
-        foreach (double height in table.RowHeights.Values) yield return height;
-        if (table.ColumnWidths.Count < table.ColumnCount) yield return table.DefaultColumnWidth;
-        foreach (double width in table.ColumnWidths.Values) yield return width;
+        if (table.RowHeightPoints.Count < table.RowCount) yield return table.DefaultRowHeightPoints;
+        foreach (double height in table.RowHeightPoints.Values) yield return height;
+        if (table.ColumnWidthPoints.Count < table.ColumnCount) yield return table.DefaultColumnWidthPoints;
+        foreach (double width in table.ColumnWidthPoints.Values) yield return width;
     }
 
     private static IEnumerable<IWorkParagraphStyle> TableParagraphStyles(IWorkTable table) =>

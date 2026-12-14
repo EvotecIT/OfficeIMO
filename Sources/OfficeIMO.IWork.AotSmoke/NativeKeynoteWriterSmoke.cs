@@ -18,7 +18,7 @@ internal static partial class NativeKeynoteWriterSmoke {
 
         IWorkKeynoteProjection projection = IWorkSourceDocument.Load(bytes).ReadKeynote();
         Require(projection.HasEditableContent && projection.Slides.Count == 3
-            && projection.SlideSize is { WidthPoints: 960, HeightPoints: 540 }, "NativeAOT writer/readback is incomplete.");
+            && projection.SlideSize is { } slideSize && slideSize.Width == OfficeLength.Points(960) && slideSize.Height == OfficeLength.Points(540), "NativeAOT writer/readback is incomplete.");
         Require(projection.Slides[0].BackgroundColor?.RgbHex == "E6F2FF"
             && projection.Slides[1].BackgroundColor?.RgbHex == "FFE6D9"
             && projection.Slides[2].BackgroundColor?.RgbHex == "FFFFFF", "Written backgrounds differ.");
@@ -58,9 +58,9 @@ internal static partial class NativeKeynoteWriterSmoke {
     private static IWorkKeynoteDocument CreateAcceptedModel() {
         var document = IWorkKeynoteDocument.Create();
         var first = document.AddSlide("E6F2FF");
-        first.AddText("OfficeIMO native Keynote\nCreated without a template", 60, 100, 840, 150, fontSizePoints: 40);
-        first.AddText("Times New Roman — 24 pt", 60, 300, 800, 80, "Times New Roman", 24, "003366");
-        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", 60, 100, 840, 260, fontSizePoints: 40, color: "003366");
+        first.AddText("OfficeIMO native Keynote\nCreated without a template", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150), fontSize: OfficeLength.Points(40));
+        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), "003366");
+        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260), fontSize: OfficeLength.Points(40), color: "003366");
         document.AddSlide();
         return document;
     }

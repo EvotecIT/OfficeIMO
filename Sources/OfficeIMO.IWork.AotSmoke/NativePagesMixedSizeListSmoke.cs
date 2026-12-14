@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 internal static class NativePagesMixedSizeListSmoke {
@@ -19,9 +20,9 @@ internal static class NativePagesMixedSizeListSmoke {
         var identities = new List<string>();
         foreach (float defaultSize in new[] { 12f, 14f }) {
             var model = IWorkPagesDocument.Create();
-            model.CreateNumberedList(fontSizePoints: defaultSize).AddRichItem(Runs("Same body", 18, 8, 14));
+            model.CreateNumberedList(fontSize: OfficeLength.Points(defaultSize)).AddRichItem(Runs("Same body", 18, 8, 14));
             byte[] encoded = model.ToBytes();
-            Require(IWorkSourceDocument.Load(encoded).ReadPages().Body.Paragraphs[0].Style.TextStyle.FontSizePoints == defaultSize,
+            Require(IWorkSourceDocument.Load(encoded).ReadPages().Body.Paragraphs[0].Style.TextStyle.FontSize?.ToPoints() == defaultSize,
                 "Mixed-size paragraph default changed.");
             using var package = new ZipArchive(new MemoryStream(encoded));
             using var identifier = new StreamReader(package.GetEntry("Metadata/DocumentIdentifier")!.Open());
@@ -30,7 +31,7 @@ internal static class NativePagesMixedSizeListSmoke {
         Require(identities.Distinct(StringComparer.Ordinal).Count() == 2, "Independent paragraph defaults collided in document identity.");
         var list = document.NumberedLists[0];
         try {
-            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point", "Arial", 14.25f) }, restartAt: 100);
+            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point", "Arial", OfficeLength.Points(14.25f)) }, restartAt: 100);
             throw new InvalidOperationException("Quarter-point numbered run bypassed the qualification boundary.");
         } catch (ArgumentException) { }
         Require(bytes.SequenceEqual(document.ToBytes()) && list.AddItem("Next child", level: 1).ListNumber == 3,
@@ -50,17 +51,17 @@ internal static class NativePagesMixedSizeListSmoke {
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
         document.AddParagraph("Mixed size decimal items");
-        var primary = document.CreateNumberedList("Arial", 12);
+        var primary = document.CreateNumberedList("Arial", OfficeLength.Points(12));
         primary.AddRichItem(Runs("Root seven", 18, 8, 14), restartAt: 7);
         for (int level = 1; level <= 8; level++) primary.AddRichItem(Runs("Depth " + level), level: level);
         primary.AddRichItem(Runs("Deep two"), level: 8);
         document.AddParagraph("Plain gap retains counters");
         primary.AddRichItem(Runs("Root eight", 8, 18, 14));
         primary.AddRichItem(Runs("Child one", 8, 10, 14), level: 1);
-        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", 12);
+        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", OfficeLength.Points(12));
         serif.AddRichItem(Runs("Serif marker"), restartAt: 3);
         serif.AddRichItem(Runs("Serif child"), level: 1);
-        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", 12);
+        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", OfficeLength.Points(12));
         mono.AddRichItem(Runs("Mono marker"), restartAt: 5);
         mono.AddRichItem(Runs("Mono child"), level: 1);
         primary.AddRichItem(Runs("Resumed child", 12, 24, 8), level: 1);
@@ -68,9 +69,9 @@ internal static class NativePagesMixedSizeListSmoke {
     }
 
     private static IWorkTextRunData[] Runs(string text, float first = 12, float middle = 12, float last = 12) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", first, "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", middle, "008000", italic: true),
-        new IWorkTextRunData(" plain", "Arial", last)
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), "003366", bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), "008000", italic: true),
+        new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(last))
     };
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

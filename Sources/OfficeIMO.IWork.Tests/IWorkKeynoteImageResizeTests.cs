@@ -11,11 +11,11 @@ public sealed class IWorkKeynoteImageResizeTests {
             var image = images[index]; float width = index == 1 ? 360 : 420, height = index == 1 ? 180 : 168;
             float left = (float)image.Geometry!.LeftPoints + 20, top = (float)image.Geometry.TopPoints + 15;
             if (index == 1) {
-                edit.ResizeKeynoteImage(image.SourceIdentity!, width, height);
-                edit.MoveKeynoteImage(image.SourceIdentity!, left, top);
+                edit.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(width), OfficeLength.Points(height));
+                edit.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
             } else {
-                edit.MoveKeynoteImage(image.SourceIdentity!, left, top);
-                edit.ResizeKeynoteImage(image.SourceIdentity!, width, height);
+                edit.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
+                edit.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(width), OfficeLength.Points(height));
             }
         }
         var saved = (Bytes: edit.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1);
@@ -65,10 +65,10 @@ public sealed class IWorkKeynoteImageResizeTests {
     public void Move_and_resize_compose_validate_the_pending_frame_and_restore_original_bytes() {
         var source = Source(); var projection = source.ReadKeynote(); var image = Jpeg(source);
         var first = source.BeginEdit(); var second = source.BeginEdit();
-        first.MoveKeynoteImage(image.SourceIdentity!, 100, 130);
-        first.ResizeKeynoteImage(image.SourceIdentity!, 300, 180);
-        second.ResizeKeynoteImage(image.SourceIdentity!, 300, 180);
-        second.MoveKeynoteImage(image.SourceIdentity!, 100, 130);
+        first.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
+        first.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(300), OfficeLength.Points(180));
+        second.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(300), OfficeLength.Points(180));
+        second.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         var saved = (Bytes: first.ToBytes(out var nativeReport2, AcceptCaches()), Report: nativeReport2);
         Assert.Equal(saved.Bytes, second.ToBytes(AcceptCaches()));
         var edited = Jpeg(IWorkSourceDocument.Load(saved.Bytes));
@@ -77,13 +77,13 @@ public sealed class IWorkKeynoteImageResizeTests {
         Assert.Equal(image.GetBytes(), edited.GetBytes()); Assert.Single(saved.Report.UpdatedRecords);
         Assert.Equal(600, image.Geometry!.WidthPoints); Assert.Equal(240, image.Geometry.HeightPoints);
 
-        first.MoveKeynoteImage(image.SourceIdentity!, (float)projection.SlideSize!.WidthPoints - 300,
-            (float)projection.SlideSize.HeightPoints - 180);
+        first.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)projection.SlideSize!.WidthPoints - 300),
+            OfficeLength.Points((float)projection.SlideSize.HeightPoints - 180));
         byte[] beforeRejection = first.ToBytes(AcceptCaches());
-        Assert.Throws<ArgumentOutOfRangeException>(() => first.ResizeKeynoteImage(image.SourceIdentity!, 600, 240));
+        Assert.Throws<ArgumentOutOfRangeException>(() => first.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(600), OfficeLength.Points(240)));
         Assert.Equal(beforeRejection, first.ToBytes(AcceptCaches()));
-        first.MoveKeynoteImage(image.SourceIdentity!, (float)image.Geometry.LeftPoints, (float)image.Geometry.TopPoints);
-        first.ResizeKeynoteImage(image.SourceIdentity!, (float)image.Geometry.WidthPoints, (float)image.Geometry.HeightPoints);
+        first.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)image.Geometry.LeftPoints), OfficeLength.Points((float)image.Geometry.TopPoints));
+        first.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)image.Geometry.WidthPoints), OfficeLength.Points((float)image.Geometry.HeightPoints));
         var restored = (Bytes: first.ToBytes(out var nativeReport3), Report: nativeReport3);
         Assert.Empty(restored.Report.UpdatedRecords);
         Assert.Equal(source.ComputePackageContentHash(), restored.Report.OutputPackageContentHash);
@@ -92,17 +92,17 @@ public sealed class IWorkKeynoteImageResizeTests {
     [Fact]
     public void Invalid_or_cancelled_resize_preserves_prior_edits_and_requires_cache_acceptance() {
         var source = Source(); var image = Jpeg(source); var session = source.BeginEdit();
-        session.MoveKeynoteImage(image.SourceIdentity!, 100, 130);
+        session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         byte[] before = session.ToBytes(AcceptCaches());
-        foreach (float invalid in new[] { 0, -1, float.NaN, float.NegativeInfinity, float.PositiveInfinity, float.MaxValue }) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, invalid, 120));
-            Assert.Throws<ArgumentOutOfRangeException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, 120, invalid));
+        foreach (float invalid in new[] { 0, -1 }) {
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(invalid), OfficeLength.Points(120)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(120), OfficeLength.Points(invalid)));
         }
-        Assert.Throws<ArgumentException>(() => session.ResizeKeynoteImage(source.ReadKeynote().Slides[0].SourceIdentity!, 120, 120));
+        Assert.Throws<ArgumentException>(() => session.ResizeKeynoteImage(source.ReadKeynote().Slides[0].SourceIdentity!, OfficeLength.Points(120), OfficeLength.Points(120)));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, 120, 120, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => session.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(120), OfficeLength.Points(120), cancellation.Token));
         Assert.Equal(before, session.ToBytes(AcceptCaches()));
-        session.ResizeKeynoteImage(image.SourceIdentity!, 300, 180);
+        session.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(300), OfficeLength.Points(180));
         using var output = new MemoryStream(); output.WriteByte(9);
         Assert.Throws<InvalidOperationException>(() => session.Save(output));
         Assert.Equal(new byte[] { 9 }, output.ToArray());

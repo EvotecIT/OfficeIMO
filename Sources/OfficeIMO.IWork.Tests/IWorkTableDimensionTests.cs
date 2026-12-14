@@ -34,8 +34,8 @@ public sealed partial class IWorkBoundaryTests {
             "numbers-parser", "individual-dimensions.numbers");
         IWorkSourceDocument source = IWorkSourceDocument.Load(path);
         IWorkTable table = Assert.Single(Assert.Single(source.ReadNumbers().Sheets).Tables);
-        Assert.Equal(new double?[] { 20.0, 10, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeight));
-        Assert.Equal(new double?[] { 40.0, 20 }, Enumerable.Range(1, 2).Select(table.GetColumnWidth));
+        Assert.Equal(new double?[] { 20.0, 10, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeightPoints));
+        Assert.Equal(new double?[] { 40.0, 20 }, Enumerable.Range(1, 2).Select(table.GetColumnWidthPoints));
         using var result = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback, string.Join("; ", result.Report.Diagnostics.Select(d => d.Code + ": " + d.Message)));
         using var saved = new MemoryStream();
@@ -62,13 +62,13 @@ public sealed partial class IWorkBoundaryTests {
             IWorkDocumentKind.Pages => source.ReadPages().Tables[0],
             _ => source.ReadKeynote().Slides[0].Tables[0]
         };
-        Assert.Equal(20.25d, table.GetRowHeight(1));
-        Assert.Equal(10d, table.GetRowHeight(2));
-        Assert.Equal(30d, table.GetRowHeight(3));
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
-        Assert.Equal(20d, table.GetColumnWidth(2));
+        Assert.Equal(OfficeLength.Points(20.25), table.GetRowHeight(1));
+        Assert.Equal(OfficeLength.Points(10), table.GetRowHeight(2));
+        Assert.Equal(OfficeLength.Points(30), table.GetRowHeight(3));
+        Assert.Equal(OfficeLength.Points(40.5), table.GetColumnWidth(1));
+        Assert.Equal(OfficeLength.Points(20), table.GetColumnWidth(2));
         Assert.False(table.RowHeights.ContainsKey(2));
-        Assert.Throws<NotSupportedException>(() => ((IDictionary<int, double>)table.RowHeights).Add(2, 99));
+        Assert.Throws<NotSupportedException>(() => ((IDictionary<int, OfficeLength>)table.RowHeights).Add(2, OfficeLength.Points(99)));
         Assert.Throws<ArgumentOutOfRangeException>(() => table.GetRowHeight(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => table.GetColumnWidth(3));
         using var saved = new MemoryStream();

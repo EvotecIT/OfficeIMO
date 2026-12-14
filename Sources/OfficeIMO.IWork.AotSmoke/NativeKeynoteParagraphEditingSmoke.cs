@@ -39,9 +39,9 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             && deck.Slides[2].TextBoxes[0].Content.Paragraphs[0].Text == finalTitle
             && deck.Slides[1].TextBoxes[1].Content.Paragraphs[0].Runs.Count == 2, "Edited Keynote content or untouched rich runs differ.");
         Require(deck.Slides.All(slide => slide.Images.Count == 1)
-            && deck.Slides[0].Images[0].Geometry!.WidthPoints == 480
-            && deck.Slides[1].Images[0].Geometry!.WidthPoints == 480
-            && deck.Slides[2].Images[0].Geometry!.WidthPoints == 600, "Keynote text edit changed image frames.");
+            && deck.Slides[0].Images[0].Geometry!.Width.ToPoints() == 480
+            && deck.Slides[1].Images[0].Geometry!.Width.ToPoints() == 480
+            && deck.Slides[2].Images[0].Geometry!.Width.ToPoints() == 600, "Keynote text edit changed image frames.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction(); using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         bytes.Position = 0;

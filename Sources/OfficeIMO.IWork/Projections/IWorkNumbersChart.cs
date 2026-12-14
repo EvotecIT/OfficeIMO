@@ -39,6 +39,6 @@ public sealed class IWorkNumbersChart {
     public bool ShowCategoryLabels { get; }
     /// <summary>Gets whether the chart shows value axis labels.</summary>
     public bool ShowValueLabels { get; }
-    /// <summary>Gets the frame of the chart on the source sheet in points.</summary>
+    /// <summary>Gets the frame of the chart on the source sheet.</summary>
     public IWorkGeometry Geometry { get; }
 }

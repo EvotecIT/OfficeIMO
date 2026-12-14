@@ -49,7 +49,7 @@ public sealed class IWorkPagesThirdLevelWritingTests {
         Assert.Throws<InvalidOperationException>(() => list.AddItem("Grandchild overflow", 2));
         Assert.Equal(before, document.ToBytes());
         Assert.Equal(2, list.AddItem("Next child", 1).ListNumber);
-        Assert.Equal(1, list.AddRichItem(new[] { new IWorkTextRunData("Reset grandchild", "Arial", 12) }, 2).ListNumber);
+        Assert.Equal(1, list.AddRichItem(new[] { new IWorkTextRunData("Reset grandchild", "Arial", OfficeLength.Points(12)) }, 2).ListNumber);
         Assert.Equal(8, list.AddItem("Next parent").ListNumber);
         before = document.ToBytes();
         Assert.Throws<InvalidOperationException>(() => list.AddItem("Missing new child", 2));

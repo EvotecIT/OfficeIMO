@@ -11,13 +11,13 @@ internal static class NativeImageResizeSmoke {
         var edit = source.BeginEdit();
         for (int index = 0; index < 3; index++) {
             var image = images[index]; float width = index == 1 ? 360 : 420, height = index == 1 ? 180 : 168;
-            float left = (float)image.Geometry!.LeftPoints + 20, top = (float)image.Geometry.TopPoints + 15;
+            float left = (float)image.Geometry!.Left.ToPoints() + 20, top = (float)image.Geometry.Top.ToPoints() + 15;
             if (index == 1) {
-                edit.ResizeKeynoteImage(image.SourceIdentity!, width, height);
-                edit.MoveKeynoteImage(image.SourceIdentity!, left, top);
+                edit.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(width), OfficeLength.Points(height));
+                edit.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
             } else {
-                edit.MoveKeynoteImage(image.SourceIdentity!, left, top);
-                edit.ResizeKeynoteImage(image.SourceIdentity!, width, height);
+                edit.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
+                edit.ResizeKeynoteImage(image.SourceIdentity!, OfficeLength.Points(width), OfficeLength.Points(height));
             }
         }
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
@@ -30,14 +30,14 @@ internal static class NativeImageResizeSmoke {
             "Apple-edited resized source changed.");
         Verify(source, native, edited: true);
         try {
-            edit.ResizeKeynoteImage(images[2].SourceIdentity!, 960, 168);
+            edit.ResizeKeynoteImage(images[2].SourceIdentity!, OfficeLength.Points(960), OfficeLength.Points(168));
             throw new InvalidOperationException("Out-of-canvas resize was accepted.");
         } catch (ArgumentOutOfRangeException) { }
         Require(bytes.SequenceEqual(edit.ToBytes(options)), "Rejected resize changed prior edits.");
         for (int index = 0; index < 3; index++) {
             var image = images[index];
-            edit.MoveKeynoteImage(image.SourceIdentity!, (float)image.Geometry!.LeftPoints, (float)image.Geometry.TopPoints);
-            edit.ResizeKeynoteImage(image.SourceIdentity!, (float)image.Geometry.WidthPoints, (float)image.Geometry.HeightPoints);
+            edit.MoveKeynoteImage(image.SourceIdentity!, image.Geometry!.Left, image.Geometry.Top);
+            edit.ResizeKeynoteImage(image.SourceIdentity!, image.Geometry.Width, image.Geometry.Height);
         }
         _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0
@@ -59,12 +59,12 @@ internal static class NativeImageResizeSmoke {
             Require(image.GetBytes().SequenceEqual(expected.GetBytes()) && image.AccessibilityDescription == expected.AccessibilityDescription
                 && image.PixelWidth == 96 && image.PixelHeight == 64
                 && before.Slides[index].Drawables.Select(item => item.Kind).SequenceEqual(projection.Slides[index].Drawables.Select(item => item.Kind))
-                && frame.LeftPoints == (index == 2 ? 100 : 80) && frame.TopPoints == (index == 0 ? 125 : 135)
-                && frame.WidthPoints == (index == 1 ? 360 : index == 2 && edited ? 421 : 420) && frame.HeightPoints == (index == 1 ? 180 : 168),
+                && frame.Left.ToPoints() == (index == 2 ? 100 : 80) && frame.Top.ToPoints() == (index == 0 ? 125 : 135)
+                && frame.Width.ToPoints() == (index == 1 ? 360 : index == 2 && edited ? 421 : 420) && frame.Height.ToPoints() == (index == 1 ? 180 : 168),
                 "Resized source lost image pixels, description, stacking or final geometry.");
             Require(picture.GetImageBytes().SequenceEqual(image.GetBytes()) && picture.AltText == image.AccessibilityDescription
-                && picture.Left.ToEmus() == frame.LeftPoints * 12700 && picture.Top.ToEmus() == frame.TopPoints * 12700
-                && picture.Width.ToEmus() == frame.WidthPoints * 12700 && picture.Height.ToEmus() == frame.HeightPoints * 12700,
+                && picture.Left == frame.Left && picture.Top == frame.Top
+                && picture.Width == frame.Width && picture.Height == frame.Height,
                 "Saved PowerPoint lost resized image content or geometry.");
         }
     }

@@ -67,8 +67,8 @@ public sealed class IWorkPagesWritingTests {
 
     [Fact]
     public void Landscape_creation_matches_the_package_opened_and_exported_by_Pages() {
-        var document = IWorkPagesDocument.Create(792, 612, 36, 54, 45, 63);
-        document.AddParagraph("Landscape page settings", fontSizePoints: 24);
+        var document = IWorkPagesDocument.Create(OfficeLength.Points(792), OfficeLength.Points(612), OfficeLength.Points(36), OfficeLength.Points(54), OfficeLength.Points(45), OfficeLength.Points(63));
+        document.AddParagraph("Landscape page settings", fontSize: OfficeLength.Points(24));
         Assert.Equal(File.ReadAllBytes(Fixture("pages-created-landscape-v15.4.pages")), document.ToBytes());
     }
 
@@ -76,7 +76,7 @@ public sealed class IWorkPagesWritingTests {
     [InlineData(612f, 792f, false)]
     [InlineData(792f, 612f, true)]
     public void Custom_page_dimensions_and_margins_survive_native_readback_and_saved_Word(float width, float height, bool landscape) {
-        var document = IWorkPagesDocument.Create(width, height, 36, 54, 45, 63);
+        var document = IWorkPagesDocument.Create(OfficeLength.Points(width), OfficeLength.Points(height), OfficeLength.Points(36), OfficeLength.Points(54), OfficeLength.Points(45), OfficeLength.Points(63));
         document.AddParagraph("Page settings");
         byte[] bytes = document.ToBytes();
         IWorkPageLayout layout = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages().PageLayout!;
@@ -98,11 +98,11 @@ public sealed class IWorkPagesWritingTests {
     [Fact]
     public void Paragraphs_snapshot_runs_and_keep_editable_blank_paragraph_metrics() {
         var document = IWorkPagesDocument.Create();
-        var input = new List<IWorkTextRunData> { new("", fontSizePoints: 80), new("visible", fontSizePoints: 14), new("") };
+        var input = new List<IWorkTextRunData> { new("", fontSize: OfficeLength.Points(80)), new("visible", fontSize: OfficeLength.Points(14)), new("") };
         IWorkPagesParagraphData paragraph = document.AddRichParagraph(input); input.Clear();
         Assert.Single(paragraph.Runs); Assert.Equal("visible", paragraph.Text);
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTextRunData>)paragraph.Runs).Clear());
-        document.AddParagraph("", "Times New Roman", 20);
+        document.AddParagraph("", "Times New Roman", OfficeLength.Points(20));
         IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes())).ReadPages();
         Assert.Equal(new[] { "visible", "", "" }, projection.Paragraphs);
         Assert.Equal(14, projection.Body!.Paragraphs[0].Runs[0].Style!.FontSizePoints);
@@ -117,7 +117,7 @@ public sealed class IWorkPagesWritingTests {
     [InlineData("bytes")]
     public void Encoding_budgets_reject_before_mutating_a_file_or_caller_stream(string budget) {
         var document = IWorkPagesDocument.Create();
-        document.AddRichParagraph(new[] { new IWorkTextRunData("A😀", fontSizePoints: 12), new IWorkTextRunData("B", fontSizePoints: 12) });
+        document.AddRichParagraph(new[] { new IWorkTextRunData("A😀", fontSize: OfficeLength.Points(12)), new IWorkTextRunData("B", fontSize: OfficeLength.Points(12)) });
         document.AddParagraph("");
         var limits = new IWorkPagesSaveOptions();
         switch (budget) {
@@ -174,9 +174,9 @@ public sealed class IWorkPagesWritingTests {
         Assert.Throws<ArgumentException>(() => document.AddParagraph("tab\there"));
         Assert.Throws<EncoderFallbackException>(() => document.AddParagraph("invalid\ud800"));
         Assert.Empty(document.Paragraphs);
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkPagesDocument.Create(float.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkPagesDocument.Create(leftMarginPoints: -1));
-        Assert.Throws<ArgumentException>(() => IWorkPagesDocument.Create(leftMarginPoints: 400, rightMarginPoints: 300));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkPagesDocument.Create(OfficeLength.Points(float.NaN)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkPagesDocument.Create(leftMargin: OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentException>(() => IWorkPagesDocument.Create(leftMargin: OfficeLength.Points(400), rightMargin: OfficeLength.Points(300)));
         document.AddParagraph("valid");
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxParagraphs = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTextRuns = 0 }));
@@ -200,10 +200,10 @@ public sealed class IWorkPagesWritingTests {
 
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
-        document.AddParagraph("OfficeIMO native body document", fontSizePoints: 24);
+        document.AddParagraph("OfficeIMO native body document", fontSize: OfficeLength.Points(24));
         document.AddRichParagraph(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", 16, "003366", bold: true, italic: true, underline: true, strikethrough: true),
-            new IWorkTextRunData(" plain reset", "Arial", 12), new IWorkTextRunData(" — Zażółć café", "Times New Roman", 14, "008000", italic: true)
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), "003366", bold: true, italic: true, underline: true, strikethrough: true),
+            new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)), new IWorkTextRunData(" — Zażółć café", "Times New Roman", OfficeLength.Points(14), "008000", italic: true)
         });
         document.AddParagraph("");
         for (int index = 1; index <= 80; index++)

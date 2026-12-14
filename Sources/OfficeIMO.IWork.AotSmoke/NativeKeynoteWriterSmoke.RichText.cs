@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
@@ -16,14 +17,14 @@ internal static partial class NativeKeynoteWriterSmoke {
             new IWorkTextRunData(" ", "Helvetica Neue"),
             new IWorkTextRunData("underlined", "Helvetica Neue", underline: true),
             new IWorkTextRunData(".", "Helvetica Neue")
-        }, 60, 100, 840, 150);
+        }, OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150));
         document.AddSlide("E6F2FF").AddRichText(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", 32, "003366", bold: true, italic: true,
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(32), "003366", bold: true, italic: true,
                 underline: true, strikethrough: true),
-            new IWorkTextRunData(" plain", "Arial", 24),
-            new IWorkTextRunData("\r\nItalic", "Times New Roman", 30, "008000", italic: true),
-            new IWorkTextRunData("\nZażółć — café", "Arial", 24, "660066")
-        }, 60, 80, 840, 250);
+            new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(24)),
+            new IWorkTextRunData("\r\nItalic", "Times New Roman", OfficeLength.Points(30), "008000", italic: true),
+            new IWorkTextRunData("\nZażółć — café", "Arial", OfficeLength.Points(24), "660066")
+        }, OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(840), OfficeLength.Points(250));
         document.AddSlide();
         byte[] bytes = document.ToBytes();
         Require(Convert.ToHexString(SHA256.HashData(bytes)) == RichAcceptedSha256,
@@ -37,7 +38,7 @@ internal static partial class NativeKeynoteWriterSmoke {
         Require(first.Bold == true && first.Italic == true && first.Underline == true && first.Strikethrough == true,
             "NativeAOT rich run lost decoration.");
         Require(reset.Bold == false && reset.Italic == false && reset.Underline == false && reset.Strikethrough == false
-            && reset.FontSizePoints == 24 && reset.Color?.RgbHex == "000000", "NativeAOT plain run failed to reset formatting.");
+            && reset.FontSize?.ToPoints() == 24 && reset.Color?.RgbHex == "000000", "NativeAOT plain run failed to reset formatting.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;

@@ -6,28 +6,28 @@ public sealed partial class IWorkNativeEditSession {
     /// <summary>Moves a direct, unlocked, unrotated and unmasked Keynote image within its slide canvas.</summary>
     /// <remarks>Only its existing position floats change. IDs, references, dimensions, payload length and all other bytes remain intact.
     /// The identity must resolve to an image on this source's slides. Nested Index.zip editing is unsupported.</remarks>
-    public void MoveKeynoteImage(IWorkObjectIdentity identity, float leftPoints, float topPoints,
+    public void MoveKeynoteImage(IWorkObjectIdentity identity, OfficeLength left, OfficeLength top,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(identity);
-        IWorkCreationValidation.ValidateFinite(leftPoints, nameof(leftPoints));
-        IWorkCreationValidation.ValidateFinite(topPoints, nameof(topPoints));
-        if (leftPoints < 0) throw new ArgumentOutOfRangeException(nameof(leftPoints));
-        if (topPoints < 0) throw new ArgumentOutOfRangeException(nameof(topPoints));
-        UpdateKeynoteImage(identity, leftPoints, topPoints, null, null, cancellationToken);
+        IWorkCreationValidation.ValidateFinite(IWorkUnits.ToPoints(left), nameof(left));
+        IWorkCreationValidation.ValidateFinite(IWorkUnits.ToPoints(top), nameof(top));
+        if (IWorkUnits.ToPoints(left) < 0) throw new ArgumentOutOfRangeException(nameof(left));
+        if (IWorkUnits.ToPoints(top) < 0) throw new ArgumentOutOfRangeException(nameof(top));
+        UpdateKeynoteImage(identity, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), null, null, cancellationToken);
     }
 
     /// <summary>Resizes a direct, unlocked, unrotated and unmasked Keynote image within its slide canvas.</summary>
     /// <remarks>Dimensions are positive finite point sizes and may change the aspect ratio. Only the existing size floats change;
     /// position, intrinsic image pixels, IDs, references and all other bytes remain intact. Moves and resizes compose within
     /// this session. Nested Index.zip editing is unsupported, and edited saves require explicit visual-cache acceptance.</remarks>
-    public void ResizeKeynoteImage(IWorkObjectIdentity identity, float widthPoints, float heightPoints,
+    public void ResizeKeynoteImage(IWorkObjectIdentity identity, OfficeLength width, OfficeLength height,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(identity);
-        IWorkCreationValidation.ValidatePositive(widthPoints, nameof(widthPoints));
-        IWorkCreationValidation.ValidatePositive(heightPoints, nameof(heightPoints));
-        UpdateKeynoteImage(identity, null, null, widthPoints, heightPoints, cancellationToken);
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(width), nameof(width));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(height), nameof(height));
+        UpdateKeynoteImage(identity, null, null, IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height), cancellationToken);
     }
 
     private void UpdateKeynoteImage(IWorkObjectIdentity identity, float? leftPoints, float? topPoints,

@@ -8,8 +8,9 @@ public sealed class IWorkListLayout {
         MarkerScale = markerScale;
     }
 
-    /// <summary>Gets the marker's additional indentation in points.</summary>
-    public double MarkerIndentPoints { get; }
+    internal double MarkerIndentPoints { get; }
+    /// <summary>Gets the marker's additional indentation.</summary>
+    public OfficeLength MarkerIndent => IWorkUnits.FromPoints(MarkerIndentPoints);
     /// <summary>Gets the text offset from the marker in multiples of the paragraph font size.</summary>
     public double TextIndentEm { get; }
     /// <summary>Gets the marker size relative to paragraph text; 1 means the same size.</summary>

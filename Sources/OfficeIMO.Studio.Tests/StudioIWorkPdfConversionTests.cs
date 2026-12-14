@@ -26,8 +26,8 @@ public sealed partial class StudioIWorkConversionTests {
             string source = Path.Combine(services.Paths.Root, fixture);
             if (fixture == "complete.key") {
                 IWorkKeynoteDocument keynote = IWorkKeynoteDocument.Create();
-                keynote.AddSlide().AddText("hello keynote", 40, 40, 600, 180, fontSizePoints: 24);
-                keynote.AddSlide().AddText("Second slide", 40, 40, 600, 180, fontSizePoints: 24);
+                keynote.AddSlide().AddText("hello keynote", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
+                keynote.AddSlide().AddText("Second slide", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
                 keynote.Save(source);
             } else {
                 File.Copy(Fixture(fixture), source);

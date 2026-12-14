@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -11,12 +12,12 @@ internal static class NativePagesNumberedListWriterSmoke {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Owned decimal lists 😀");
         var list = document.CreateNumberedList(); list.AddItem("Parent seven", restartAt: 7); list.AddItem("Parent eight");
         document.AddParagraph("Plain gap"); list.AddItem("Continued nine"); list.AddItem("Child one", 1); list.AddItem("Child two", 1);
-        document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Between list items"), "Values", 180, 28);
+        document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Between list items"), "Values", OfficeLength.Points(180), OfficeLength.Points(28));
         list.AddItem("Parent ten"); list.AddItem("Reset child one", 1); list.AddItem("Child restart five", 1, 5);
         document.CreateNumberedList().AddItem("Separate parent three", restartAt: 3);
-        document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "created-alpha.png")), 72, 48, "Between lists");
+        document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "created-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), "Between lists");
         list.AddItem("Resumed child six", 1); list.AddItem("Resumed parent eleven"); list.AddItem("Reset child one again", 1);
-        list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, 3, 6));
+        list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, OfficeLength.Points(3), OfficeLength.Points(6)));
         byte[] bytes = document.ToBytes();
         Require(bytes.Length == 17_340 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedHash,
             "NativeAOT Pages lists differ from the independently decoded Apple-accepted package.");

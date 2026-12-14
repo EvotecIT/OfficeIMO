@@ -21,10 +21,10 @@ public sealed class IWorkPagesImageWritingTests {
         }
         byte[] Payload(string name) => File.ReadAllBytes(Path.Combine(corpus, "keynote-created-images-" + name));
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Before 😀");
-        document.AddImage(Payload("opaque.png"), 180, 120, "Opaque four-color PNG 😀"); document.AddParagraph("Between");
-        document.AddImage(Payload("alpha.png"), 120, 80, "Transparent, half-alpha, opaque purple");
-        document.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Grid").SetNumber(2, 2, 42), "Values", 100, 28);
-        document.AddImage(Payload("jpeg.jpg"), 160, 80, "Four-color JPEG, stretched frame"); document.AddParagraph("After");
+        document.AddImage(Payload("opaque.png"), OfficeLength.Points(180), OfficeLength.Points(120), "Opaque four-color PNG 😀"); document.AddParagraph("Between");
+        document.AddImage(Payload("alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Transparent, half-alpha, opaque purple");
+        document.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Grid").SetNumber(2, 2, 42), "Values", OfficeLength.Points(100), OfficeLength.Points(28));
+        document.AddImage(Payload("jpeg.jpg"), OfficeLength.Points(160), OfficeLength.Points(80), "Four-color JPEG, stretched frame"); document.AddParagraph("After");
         Assert.Equal(File.ReadAllBytes(Path.Combine(corpus, artifacts.GetProperty("created").GetProperty("path").GetString()!)), document.ToBytes());
     }
 
@@ -61,9 +61,9 @@ public sealed class IWorkPagesImageWritingTests {
     public void Inline_images_keep_payload_frame_description_and_order_around_a_table_in_saved_Word(bool jpeg) {
         byte[] payload = IWorkKeynoteImageWritingTests.ImageBytes(jpeg);
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Before 😀");
-        IWorkPagesImage image = document.AddImage(payload, 120, 80, "Alt 😀");
+        IWorkPagesImage image = document.AddImage(payload, OfficeLength.Points(120), OfficeLength.Points(80), "Alt 😀");
         document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Grid"));
-        document.AddImage(payload, 80, 120); document.AddParagraph("After");
+        document.AddImage(payload, OfficeLength.Points(80), OfficeLength.Points(120)); document.AddParagraph("After");
         Assert.Equal(new[] { typeof(IWorkPagesParagraphData), typeof(IWorkPagesImage), typeof(IWorkPagesTable),
             typeof(IWorkPagesImage), typeof(IWorkPagesParagraphData) }, document.BodyBlocks.Select(block => block.GetType()));
         Assert.Equal(24, image.PixelWidth); Assert.Equal(16, image.PixelHeight);
@@ -103,15 +103,15 @@ public sealed class IWorkPagesImageWritingTests {
     [Fact]
     public void An_image_only_body_snapshots_bytes_and_rejected_additions_leave_collections_unchanged() {
         var document = IWorkPagesDocument.Create(); byte[] input = IWorkKeynoteImageWritingTests.ImageBytes(false);
-        byte[] expected = (byte[])input.Clone(); IWorkPagesImage image = document.AddImage(input, 120, 80);
+        byte[] expected = (byte[])input.Clone(); IWorkPagesImage image = document.AddImage(input, OfficeLength.Points(120), OfficeLength.Points(80));
         byte[] before = document.ToBytes(); Array.Clear(input); Array.Clear(image.GetBytes());
         Assert.Equal(expected, image.GetBytes()); Assert.Equal(before, document.ToBytes());
-        Assert.Throws<ArgumentException>(() => document.AddImage(expected.Take(expected.Length - 5).ToArray(), 120, 80));
-        Assert.Throws<ArgumentException>(() => document.AddImage([71, 73, 70, 56, 57, 97], 120, 80));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.AddImage(expected, float.NaN, 80));
-        Assert.Throws<ArgumentException>(() => document.AddImage(expected, 469, 80));
-        Assert.Throws<ArgumentException>(() => document.AddImage(expected, 120, 649));
-        Assert.Throws<ArgumentException>(() => document.AddImage(expected, 120, 80, new string('x', 4097)));
+        Assert.Throws<ArgumentException>(() => document.AddImage(expected.Take(expected.Length - 5).ToArray(), OfficeLength.Points(120), OfficeLength.Points(80)));
+        Assert.Throws<ArgumentException>(() => document.AddImage([71, 73, 70, 56, 57, 97], OfficeLength.Points(120), OfficeLength.Points(80)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.AddImage(expected, OfficeLength.Points(float.NaN), OfficeLength.Points(80)));
+        Assert.Throws<ArgumentException>(() => document.AddImage(expected, OfficeLength.Points(469), OfficeLength.Points(80)));
+        Assert.Throws<ArgumentException>(() => document.AddImage(expected, OfficeLength.Points(120), OfficeLength.Points(649)));
+        Assert.Throws<ArgumentException>(() => document.AddImage(expected, OfficeLength.Points(120), OfficeLength.Points(80), new string('x', 4097)));
         Assert.Equal(before, document.ToBytes()); Assert.Same(image, Assert.Single(document.BodyBlocks));
         Assert.Empty(document.Paragraphs); Assert.Empty(document.Tables);
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkPagesImage>)document.Images).Clear());
@@ -130,7 +130,7 @@ public sealed class IWorkPagesImageWritingTests {
     [InlineData("package")]
     public void Aggregate_image_limits_preserve_the_caller_stream_and_existing_file(string boundary) {
         byte[] payload = IWorkKeynoteImageWritingTests.ImageBytes(false);
-        var document = IWorkPagesDocument.Create(); document.AddImage(payload, 120, 80, "Alt 😀"); document.AddImage(payload, 80, 120);
+        var document = IWorkPagesDocument.Create(); document.AddImage(payload, OfficeLength.Points(120), OfficeLength.Points(80), "Alt 😀"); document.AddImage(payload, OfficeLength.Points(80), OfficeLength.Points(120));
         var limits = new IWorkPagesSaveOptions();
         switch (boundary) {
             case "count": limits.MaxImages = 1; break;
@@ -159,7 +159,7 @@ public sealed class IWorkPagesImageWritingTests {
     [Fact]
     public void Exact_image_budgets_count_each_instance_description_and_attachment_marker() {
         byte[] payload = IWorkKeynoteImageWritingTests.ImageBytes(false);
-        var document = IWorkPagesDocument.Create(); document.AddImage(payload, 120, 80, "Alt 😀"); document.AddImage(payload, 80, 120);
+        var document = IWorkPagesDocument.Create(); document.AddImage(payload, OfficeLength.Points(120), OfficeLength.Points(80), "Alt 😀"); document.AddImage(payload, OfficeLength.Points(80), OfficeLength.Points(120));
         byte[] bytes = document.ToBytes(new() { MaxImages = 2, MaxEncodedImageBytes = payload.Length * 2L,
             MaxDecodedImageBytes = 24 * 16 * 4 * 2, MaxTextCharacters = 10, MaxParagraphs = 2, MaxTextRuns = 2 });
         Assert.Equal(2, IWorkSourceDocument.Load(bytes).ReadPages().Images.Count);
@@ -169,8 +169,8 @@ public sealed class IWorkPagesImageWritingTests {
     public void Cancellation_before_add_or_save_preserves_the_model_and_destination_stream() {
         using var cancel = new CancellationTokenSource(); cancel.Cancel(); var document = IWorkPagesDocument.Create();
         byte[] payload = IWorkKeynoteImageWritingTests.ImageBytes(false);
-        Assert.Throws<OperationCanceledException>(() => document.AddImage(payload, 120, 80, cancellationToken: cancel.Token));
-        Assert.Empty(document.BodyBlocks); Assert.Empty(document.Images); document.AddImage(payload, 120, 80);
+        Assert.Throws<OperationCanceledException>(() => document.AddImage(payload, OfficeLength.Points(120), OfficeLength.Points(80), cancellationToken: cancel.Token));
+        Assert.Empty(document.BodyBlocks); Assert.Empty(document.Images); document.AddImage(payload, OfficeLength.Points(120), OfficeLength.Points(80));
         using var stream = new MemoryStream();
         Assert.Throws<OperationCanceledException>(() => document.Save(stream, cancellationToken: cancel.Token)); Assert.Empty(stream.ToArray());
     }
@@ -179,7 +179,7 @@ public sealed class IWorkPagesImageWritingTests {
     public void Native_identity_includes_image_pixels_frame_description_and_body_order() {
         string Identity(bool changed = false, int width = 120, string description = "Alt", bool before = true) {
             var document = IWorkPagesDocument.Create(); if (before) document.AddParagraph("Label");
-            document.AddImage(IWorkKeynoteImageWritingTests.ImageBytes(false, changed), width, 80, description);
+            document.AddImage(IWorkKeynoteImageWritingTests.ImageBytes(false, changed), OfficeLength.Points(width), OfficeLength.Points(80), description);
             if (!before) document.AddParagraph("Label");
             using var zip = new ZipArchive(new MemoryStream(document.ToBytes()));
             using var text = new StreamReader(zip.GetEntry("Metadata/DocumentIdentifier")!.Open()); return text.ReadToEnd();

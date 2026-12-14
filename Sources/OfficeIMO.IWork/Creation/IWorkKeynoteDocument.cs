@@ -15,14 +15,14 @@ public sealed partial class IWorkKeynoteDocument {
         Slides = _slides.AsReadOnly();
     }
 
-    /// <summary>Gets the presentation canvas size in points.</summary>
+    /// <summary>Gets the presentation canvas size.</summary>
     public IWorkCanvasSize SlideSize { get; }
     /// <summary>Gets the slides in presentation order.</summary>
     public IReadOnlyList<IWorkKeynoteSlideBuilder> Slides { get; }
 
     /// <summary>Creates an empty presentation with a 960 by 540 point canvas by default.</summary>
-    public static IWorkKeynoteDocument Create(float widthPoints = 960, float heightPoints = 540) =>
-        new(widthPoints, heightPoints);
+    public static IWorkKeynoteDocument Create(OfficeLength? width = null, OfficeLength? height = null) =>
+        new(IWorkUnits.ToPoints(width, 960f), IWorkUnits.ToPoints(height, 540f));
 
     /// <summary>Adds a blank slide with an opaque six-digit sRGB background color.</summary>
     public IWorkKeynoteSlideBuilder AddSlide(string backgroundColor = "FFFFFF") {

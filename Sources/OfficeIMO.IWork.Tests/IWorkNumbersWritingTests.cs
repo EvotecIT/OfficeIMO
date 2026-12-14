@@ -18,7 +18,7 @@ public sealed class IWorkNumbersWritingTests {
         IWorkTable table = projection.Sheets[0].Tables[0];
         Assert.Equal(40, table.Geometry!.LeftPoints); Assert.Equal(80, table.Geometry.TopPoints);
         Assert.Equal(520, table.Geometry.WidthPoints); Assert.Equal(144, table.Geometry.HeightPoints);
-        Assert.Equal(36, table.RowHeights[4]); Assert.Equal(130, table.ColumnWidths[4]);
+        Assert.Equal(36, table.RowHeightPoints[4]); Assert.Equal(130, table.ColumnWidthPoints[4]);
         Assert.Equal("Arial", table.GetParagraphStyle(4, 4)!.TextStyle.FontName);
         Assert.Equal(14, table.GetParagraphStyle(4, 4)!.TextStyle.FontSizePoints);
         Assert.Equal("003366", table.GetParagraphStyle(4, 4)!.TextStyle.Color!.RgbHex);
@@ -72,9 +72,9 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkNumbersSheetBuilder>)document.Sheets).Clear());
         Assert.Throws<ArgumentException>(() => document.AddSheet("FIRST"));
         Assert.Throws<ArgumentException>(() => sheet.AddTable(data, "VALUES"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", columnWidthPoints: float.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", rowHeightPoints: float.MaxValue));
-        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", leftPoints: float.PositiveInfinity));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", columnWidth: OfficeLength.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", rowHeight: OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddTable(data, "other", fontSize: OfficeLength.Zero));
         Assert.Throws<ArgumentException>(() => sheet.AddTable(data, "bad\nname"));
         Assert.Equal(before, document.ToBytes());
         document.AddSheet("Second").AddTable(data, "Values"); // Names are unique within their own sheet.
@@ -170,10 +170,10 @@ public sealed class IWorkNumbersWritingTests {
             .SetText(3, 1, "Negative").SetNumber(3, 2, -0.125).SetBoolean(3, 3, false).SetText(3, 4, "=literal")
             .SetText(4, 1, "Line1\nLine2").SetNumber(4, 2, 12345.6789).SetBoolean(4, 3, true);
         var first = document.AddSheet("Budget");
-        first.AddTable(data, "Data", 40, 80, 130, 36, "Arial", 14, "003366");
+        first.AddTable(data, "Data", OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(130), OfficeLength.Points(36), "Arial", OfficeLength.Points(14), "003366");
         first.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Totals").SetNumber(1, 2, 99).SetBoolean(2, 1, false),
-            "Totals", 40, 300, 130, 36);
-        document.AddSheet("Empty grid").AddTable(IWorkTableData.Create(2, 3), "Empty", 30, 40, 80, 28);
+            "Totals", OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(130), OfficeLength.Points(36));
+        document.AddSheet("Empty grid").AddTable(IWorkTableData.Create(2, 3), "Empty", OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(28));
         return document;
     }
 

@@ -1,6 +1,6 @@
 namespace OfficeIMO.IWork;
 
-/// <summary>Native table-cell padding in points. A declared empty padding message sets every side to zero.</summary>
+/// <summary>Native table-cell padding. A declared empty padding message sets every side to zero.</summary>
 public sealed class IWorkCellPadding {
     internal IWorkCellPadding(double left, double top, double right, double bottom) {
         LeftPoints = left;
@@ -9,14 +9,18 @@ public sealed class IWorkCellPadding {
         BottomPoints = bottom;
     }
 
-    /// <summary>Gets the nonnegative left inset in points.</summary>
-    public double LeftPoints { get; }
-    /// <summary>Gets the nonnegative top inset in points.</summary>
-    public double TopPoints { get; }
-    /// <summary>Gets the nonnegative right inset in points.</summary>
-    public double RightPoints { get; }
-    /// <summary>Gets the nonnegative bottom inset in points.</summary>
-    public double BottomPoints { get; }
+    internal double LeftPoints { get; }
+    /// <summary>Gets the nonnegative left inset.</summary>
+    public OfficeLength Left => IWorkUnits.FromPoints(LeftPoints);
+    internal double TopPoints { get; }
+    /// <summary>Gets the nonnegative top inset.</summary>
+    public OfficeLength Top => IWorkUnits.FromPoints(TopPoints);
+    internal double RightPoints { get; }
+    /// <summary>Gets the nonnegative right inset.</summary>
+    public OfficeLength Right => IWorkUnits.FromPoints(RightPoints);
+    internal double BottomPoints { get; }
+    /// <summary>Gets the nonnegative bottom inset.</summary>
+    public OfficeLength Bottom => IWorkUnits.FromPoints(BottomPoints);
 }
 
 /// <summary>The native vertical position of content within a table cell.</summary>

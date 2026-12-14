@@ -6,7 +6,7 @@ public sealed class IWorkKeynoteTableWritingTests {
     [Fact]
     public void Created_tables_link_to_Keynotes_table_theme_presets() {
         var document = IWorkKeynoteDocument.Create();
-        document.AddSlide().AddTable(IWorkTableData.Create(1, 1), 0, 0, 400, 200);
+        document.AddSlide().AddTable(IWorkTableData.Create(1, 1), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
         IWorkSourceDocument source = IWorkSourceDocument.Load(document.ToBytes());
         var theme = source.Index.Message(source.Records.Single(record => record.MessageType == 10));
         var properties = OfficeIMO.IWork.Internal.IWorkObjectIndex.TryGetMessage(theme, 1, out _)!;
@@ -30,7 +30,7 @@ public sealed class IWorkKeynoteTableWritingTests {
     [InlineData(double.MinValue)]
     public void Numeric_creation_uses_Apple_decimal_storage_without_changing_the_double(double value) {
         var document = IWorkKeynoteDocument.Create();
-        document.AddSlide().AddTable(IWorkTableData.Create(1, 1).SetNumber(1, 1, value), 0, 0, 400, 200);
+        document.AddSlide().AddTable(IWorkTableData.Create(1, 1).SetNumber(1, 1, value), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
         IWorkSourceDocument source = IWorkSourceDocument.Load(document.ToBytes());
         var table = Assert.Single(source.ReadKeynote().Slides[0].Tables);
         Assert.Equal(value, Assert.Single(table.Cells).Value);
@@ -44,12 +44,12 @@ public sealed class IWorkKeynoteTableWritingTests {
     [Fact]
     public void Scalar_tables_preserve_types_dimensions_styles_and_order_in_saved_PowerPoint() {
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
-        slide.AddText("BEHIND", 0, 0, 100, 100);
+        slide.AddText("BEHIND", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        slide.AddTable(data, 60, 100, 840, 300, "Values", "Arial", 24, "003366");
-        slide.AddText("FRONT", 0, 0, 100, 100);
+        slide.AddTable(data, OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), "003366");
+        slide.AddText("FRONT", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
         byte[] package = document.ToBytes(); Assert.Equal(package, document.ToBytes());
         IWorkKeynoteProjection deck = IWorkSourceDocument.Load(package).ReadKeynote();
         Assert.Empty(deck.SourceDeclarationIssues); Assert.Empty(deck.SourceReferenceIssues);
@@ -58,7 +58,7 @@ public sealed class IWorkKeynoteTableWritingTests {
         Assert.Equal("Values", table.Name); Assert.False(table.AutoResizeRows);
         Assert.Equal(60, table.Geometry!.LeftPoints); Assert.Equal(100, table.Geometry.TopPoints);
         Assert.Equal(840, table.Geometry.WidthPoints); Assert.Equal(300, table.Geometry.HeightPoints);
-        Assert.Equal(100, table.RowHeights[1]); Assert.Equal(280, table.ColumnWidths[1]);
+        Assert.Equal(100, table.RowHeightPoints[1]); Assert.Equal(280, table.ColumnWidthPoints[1]);
         Assert.Equal("A😀B\nZażółć", Cell(1, 1).Value); Assert.Equal("=SUM(A1:A2)", Cell(1, 2).Value);
         Assert.Equal(IWorkCellKind.Text, Cell(1, 2).Kind); Assert.Equal("", Cell(1, 3).Value);
         Assert.Equal(-1234.5, Cell(2, 1).Value); Assert.Equal(true, Cell(2, 2).Value); Assert.Equal(false, Cell(2, 3).Value);
@@ -86,7 +86,7 @@ public sealed class IWorkKeynoteTableWritingTests {
     public void Added_tables_are_immutable_snapshots_and_invalid_values_preserve_the_builder() {
         var data = IWorkTableData.Create(2, 2).SetText(1, 1, "ORIGINAL");
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
-        var table = slide.AddTable(data, 0, 0, 400, 200);
+        var table = slide.AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
         Assert.Equal("Table", table.Name); Assert.Equal("Arial", table.FontName);
         byte[] before = document.ToBytes();
         data.SetText(1, 1, "CHANGED").SetBoolean(2, 2, true).ClearCell(1, 1);
@@ -97,9 +97,9 @@ public sealed class IWorkKeynoteTableWritingTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => data.SetText(3, 1, "outside"));
         Assert.Throws<System.Text.EncoderFallbackException>(() => data.SetText(1, 1, "invalid\uD800"));
         Assert.Equal(IWorkCellKind.Empty, data.GetCell(1, 1).Kind);
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddTable(data, 900, 0, 400, 200));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddTable(data, 0, 0, float.NaN, 200));
-        Assert.Throws<ArgumentException>(() => slide.AddTable(data, 0, 0, 400, 200, name: "bad\nname"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddTable(data, OfficeLength.Points(900), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(float.NaN), OfficeLength.Points(200)));
+        Assert.Throws<ArgumentException>(() => slide.AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200), name: "bad\nname"));
         Assert.Single(slide.Tables);
     }
 
@@ -110,8 +110,8 @@ public sealed class IWorkKeynoteTableWritingTests {
     [InlineData("package")]
     public void Table_limits_reject_before_mutating_a_stream_or_existing_file(string boundary) {
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
-        slide.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "WORDS"), 0, 0, 400, 200);
-        slide.AddTable(IWorkTableData.Create(2, 2), 400, 0, 400, 200);
+        slide.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "WORDS"), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
+        slide.AddTable(IWorkTableData.Create(2, 2), OfficeLength.Points(400), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
         var limits = new IWorkKeynoteSaveOptions();
         switch (boundary) {
             case "count": limits.MaxTables = 1; break;
@@ -137,8 +137,8 @@ public sealed class IWorkKeynoteTableWritingTests {
 
     [Fact]
     public void Maximum_scalar_tile_retains_last_coordinates_and_empty_positions() {
-        var document = IWorkKeynoteDocument.Create(4000, 4000);
-        document.AddSlide().AddTable(IWorkTableData.Create(256, 256).SetNumber(256, 256, 123.5), 0, 0, 4000, 4000);
+        var document = IWorkKeynoteDocument.Create(OfficeLength.Points(4000), OfficeLength.Points(4000));
+        document.AddSlide().AddTable(IWorkTableData.Create(256, 256).SetNumber(256, 256, 123.5), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(4000), OfficeLength.Points(4000));
         var table = Assert.Single(IWorkSourceDocument.Load(document.ToBytes()).ReadKeynote().Slides[0].Tables);
         Assert.Equal(256, table.RowCount); Assert.Equal(256, table.ColumnCount);
         IWorkTableCell last = Assert.Single(table.Cells);

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -15,7 +16,7 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
         Verify(edited, "Resumed parent ten native edit");
         var list = document.NumberedLists[0];
         try {
-            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point size", "Arial", 14.25f) }, restartAt: 100);
+            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point size", "Arial", OfficeLength.Points(14.25f)) }, restartAt: 100);
             throw new InvalidOperationException("Quarter-point rich-list size was accepted.");
         } catch (ArgumentException) { }
         Require(bytes.SequenceEqual(document.ToBytes()) && list.AddItem("Next").ListNumber == 11,
@@ -62,22 +63,22 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
     private static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Rich numbered items 😀");
         var list = document.CreateNumberedList();
-        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", 12, "003366", bold: true),
-            new IWorkTextRunData(" plain reset", "Arial", 12) }, restartAt: 7);
-        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", 12, "008000", italic: true),
-            new IWorkTextRunData(", underline", "Arial", 12, "003366", underline: true),
-            new IWorkTextRunData(", strike", "Arial", 12, strikethrough: true) }, level: 1);
-        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", 12, "660066", bold: true,
-            italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", 12) }, level: 1, restartAt: 5);
+        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), "003366", bold: true),
+            new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)) }, restartAt: 7);
+        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), "008000", italic: true),
+            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), "003366", underline: true),
+            new IWorkTextRunData(", strike", "Arial", OfficeLength.Points(12), strikethrough: true) }, level: 1);
+        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), "660066", bold: true,
+            italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1, restartAt: 5);
         document.AddParagraph("Plain gap");
-        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", 12, "CC0000"),
-            new IWorkTextRunData(" parent eight", "Arial", 12) });
-        list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", 12, underline: true),
-            new IWorkTextRunData(" reset", "Arial", 12) }, level: 1);
+        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), "CC0000"),
+            new IWorkTextRunData(" parent eight", "Arial", OfficeLength.Points(12)) });
+        list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", OfficeLength.Points(12), underline: true),
+            new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1);
         list.AddItem("Plain parent nine");
-        document.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Separate Zażółć café", "Arial", 12, italic: true) }, restartAt: 3);
-        list.AddRichItem(new[] { new IWorkTextRunData("Resumed", "Arial", 12, underline: true),
-            new IWorkTextRunData(" parent ten", "Arial", 12) });
+        document.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Separate Zażółć café", "Arial", OfficeLength.Points(12), italic: true) }, restartAt: 3);
+        list.AddRichItem(new[] { new IWorkTextRunData("Resumed", "Arial", OfficeLength.Points(12), underline: true),
+            new IWorkTextRunData(" parent ten", "Arial", OfficeLength.Points(12)) });
         return document;
     }
 

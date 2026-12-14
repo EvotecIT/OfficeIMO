@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -7,20 +8,20 @@ internal static class NativePagesParagraphWriterSmoke {
     internal const string AcceptedSha256 = "689B9A9A31704D48E8092E189F46928F11B30F783CF87F92D7220EDF33FBEBFD";
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
-        document.AddParagraph("Native paragraph layout", fontSizePoints: 18);
+        document.AddParagraph("Native paragraph layout", fontSize: OfficeLength.Points(18));
         document.AddParagraph("Relative spacing 1.5: this paragraph has six points before and nine points after. Its text wraps across lines so the native line spacing can be inspected alongside the exported paragraph settings.",
-            new IWorkPagesParagraphLayout(1.5f, 6, 9));
+            new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         document.AddParagraph("Start\tLeft\tCenter\tRight\t123.45", new IWorkPagesParagraphLayout(tabStops: new[] {
-            IWorkTabStop.Create(90), IWorkTabStop.Create(180, IWorkTabAlignment.Center),
-            IWorkTabStop.Create(270, IWorkTabAlignment.Right), IWorkTabStop.Create(360, IWorkTabAlignment.Decimal)
+            IWorkTabStop.Create(OfficeLength.Points(90)), IWorkTabStop.Create(OfficeLength.Points(180), IWorkTabAlignment.Center),
+            IWorkTabStop.Create(OfficeLength.Points(270), IWorkTabAlignment.Right), IWorkTabStop.Create(OfficeLength.Points(360), IWorkTabAlignment.Decimal)
         }));
         document.AddParagraph("Double spacing: this paragraph has twelve points before and eighteen points after. Wrapped lines make the relative spacing visible without changing the font or body width.",
-            new IWorkPagesParagraphLayout(2, 12, 18));
-        document.AddParagraph("", new IWorkPagesParagraphLayout(1.5f, 6, 6), fontSizePoints: 18);
+            new IWorkPagesParagraphLayout(2, OfficeLength.Points(12), OfficeLength.Points(18)));
+        document.AddParagraph("", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(6)), fontSize: OfficeLength.Points(18));
         document.AddRichParagraph(new[] {
-            new IWorkTextRunData("Rich layout", fontSizePoints: 14, bold: true),
-            new IWorkTextRunData(" plain Zażółć 😀", fontSizePoints: 12)
-        }, new IWorkPagesParagraphLayout(1.25f, spaceAfterPoints: 6));
+            new IWorkTextRunData("Rich layout", fontSize: OfficeLength.Points(14), bold: true),
+            new IWorkTextRunData(" plain Zażółć 😀", fontSize: OfficeLength.Points(12))
+        }, new IWorkPagesParagraphLayout(1.25f, spaceAfter: OfficeLength.Points(6)));
         document.AddParagraph("Default reset paragraph.");
         return document;
     }
@@ -35,11 +36,11 @@ internal static class NativePagesParagraphWriterSmoke {
             && projection.Diagnostics.Count == 0 && projection.Paragraphs.Count == 8,
             "Native Pages paragraph layout has incomplete source evidence.");
         var paragraphs = projection.Body.Paragraphs;
-        Require(paragraphs[1].Style.LineSpacingMultiplier == 1.5 && paragraphs[1].Style.SpaceBeforePoints == 6
-            && paragraphs[1].Style.SpaceAfterPoints == 9 && paragraphs[2].Style.TabStops!.Count == 4
+        Require(paragraphs[1].Style.LineSpacingMultiplier == 1.5 && paragraphs[1].Style.SpaceBefore?.ToPoints() == 6
+            && paragraphs[1].Style.SpaceAfter?.ToPoints() == 9 && paragraphs[2].Style.TabStops!.Count == 4
             && paragraphs[2].Style.DecimalTabSymbol == "."
             && paragraphs[2].Text == "Start\tLeft\tCenter\tRight\t123.45" && paragraphs[3].Style.LineSpacingMultiplier == 2
-            && paragraphs[4].Style.TextStyle.FontSizePoints == 18 && paragraphs[5].Style.LineSpacingMultiplier == 1.25
+            && paragraphs[4].Style.TextStyle.FontSize?.ToPoints() == 18 && paragraphs[5].Style.LineSpacingMultiplier == 1.25
             && paragraphs[6].Style.LineSpacingMultiplier == 1 && paragraphs[6].Style.TabStops!.Count == 0,
             "Native Pages spacing, tabs or paragraph resets differ.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });

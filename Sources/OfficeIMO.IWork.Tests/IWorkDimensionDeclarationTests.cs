@@ -21,11 +21,11 @@ public sealed partial class IWorkBoundaryTests {
         IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1;
         if (columns) {
             Assert.Empty(table.ColumnWidths);
-            Assert.Equal(20.25d, table.GetRowHeight(1));
-            Assert.Equal(30d, table.GetRowHeight(3));
+            Assert.Equal(20.25d, table.GetRowHeightPoints(1));
+            Assert.Equal(30d, table.GetRowHeightPoints(3));
         } else {
             Assert.Empty(table.RowHeights);
-            Assert.Equal(40.5d, table.GetColumnWidth(1));
+            Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         }
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind);
@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = DimensionPackage(kind, firstBucketPayload: first);
         IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1;
         Assert.Empty(table.RowHeights);
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
+        Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind,
             readOptions: new IWorkLoadOptions { PreserveSourceRecords = false });
@@ -71,8 +71,8 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = DimensionPackage(kind, firstRowHeader: DimensionHeader(0, -1));
         IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1;
         Assert.False(table.RowHeights.ContainsKey(1));
-        Assert.Equal(30d, table.GetRowHeight(3));
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
+        Assert.Equal(30d, table.GetRowHeightPoints(3));
+        Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         package.Position = 0;
         IWorkSourceDeclarationIssue issue = Assert.Single(ConvertUnitReport(package, kind).SourceDeclarationIssues);
         Assert.Equal(12ul, issue.Owner.RecordIdentifier);
@@ -96,7 +96,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkNumbersProjection projection = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ReadNumbers();
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         Assert.Empty(table.RowHeights);
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
+        Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         IWorkSourceDeclarationIssue issue = Assert.Single(projection.SourceDeclarationIssues);
         Assert.Equal("2[1]/1", issue.FieldPath);
         Assert.Equal(count, issue.DeclaredValueCount);
@@ -121,7 +121,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = DimensionPackage(kind, missingBucket: true);
         IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1;
         Assert.Empty(table.RowHeights);
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
+        Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind);
         Assert.Empty(report.SourceDeclarationIssues);
@@ -183,9 +183,9 @@ public sealed partial class IWorkBoundaryTests {
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         if (duplicate) {
             Assert.False(table.RowHeights.ContainsKey(1));
-            Assert.Equal(30d, table.GetRowHeight(3));
+            Assert.Equal(30d, table.GetRowHeightPoints(3));
         } else Assert.Empty(table.RowHeights);
-        Assert.Equal(40.5d, table.GetColumnWidth(1));
+        Assert.Equal(40.5d, table.GetColumnWidthPoints(1));
         IWorkSourceDeclarationIssue issue = Assert.Single(projection.SourceDeclarationIssues);
         Assert.Equal(duplicate ? 11ul : 12ul, issue.Owner.RecordIdentifier);
         Assert.Equal(duplicate ? "4/1/2" : "$", issue.FieldPath);

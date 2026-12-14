@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -48,8 +49,8 @@ internal static class NativePagesMarkerIdentitySmoke {
                 Require(after[index].Text == before[index].Text.Replace("Root seven", "Root native", StringComparison.Ordinal)
                     && after[index].ListNumber == before[index].ListNumber && after[index].ListLevel == before[index].ListLevel
                     && after[index].ListLabel == before[index].ListLabel, "Native identity edit changed text or list semantics.");
-                Require(after[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSizePoints))
-                    .SequenceEqual(before[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSizePoints))),
+                Require(after[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSize?.ToPoints()))
+                    .SequenceEqual(before[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSize?.ToPoints()))),
                     "Native identity save lost run families or sizes.");
             }
             using var result = source.ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
@@ -67,11 +68,11 @@ internal static class NativePagesMarkerIdentitySmoke {
     }
 
     private static IWorkPagesDocument Example(string mode, IWorkDecimalListMarkerStyle style) {
-        var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList(style, "Arial", 12);
+        var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList(style, "Arial", OfficeLength.Points(12));
         if (mode == "plain") list.AddItem("Same marker body");
         else list.AddRichItem(new[] {
-            new IWorkTextRunData("Same marker", "Times New Roman", mode == "mixed-size" ? 18 : 12, bold: true),
-            new IWorkTextRunData(" body", "Courier New", mode == "mixed-size" ? 8 : 12, italic: true)
+            new IWorkTextRunData("Same marker", "Times New Roman", OfficeLength.Points(mode == "mixed-size" ? 18 : 12), bold: true),
+            new IWorkTextRunData(" body", "Courier New", OfficeLength.Points(mode == "mixed-size" ? 8 : 12), italic: true)
         });
         return document;
     }

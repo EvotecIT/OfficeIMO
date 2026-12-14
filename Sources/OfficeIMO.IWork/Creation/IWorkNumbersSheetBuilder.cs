@@ -13,19 +13,19 @@ public sealed class IWorkNumbersSheetBuilder {
     public IReadOnlyList<IWorkNumbersTable> Tables { get; }
 
     /// <summary>Adds a snapshot of scalar data with equally sized rows and columns.</summary>
-    /// <remarks>Positions and dimensions are in points. Tables on one sheet require distinct names compared without case.
-    /// Cells share the specified font/color, white fill, black solid grid, wrapping and four-point padding.</remarks>
-    public IWorkNumbersTable AddTable(IWorkTableData data, string name = "Table 1", float leftPoints = 0,
-        float topPoints = 0, float columnWidthPoints = 100, float rowHeightPoints = 24,
-        string fontName = "Arial", float fontSizePoints = 12, string color = "000000") {
+    /// <remarks>Tables on one sheet require distinct names compared without case.
+    /// Cells share the specified font/color, white fill, black solid grid, wrapping and four-point padding. Unset lengths place the table at the sheet origin with 100 by 24 point cells and a 12-point font.</remarks>
+    public IWorkNumbersTable AddTable(IWorkTableData data, string name = "Table 1", OfficeLength? left = null,
+        OfficeLength? top = null, OfficeLength? columnWidth = null, OfficeLength? rowHeight = null,
+        string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
         ArgumentNullException.ThrowIfNull(data);
-        IWorkCreationValidation.ValidatePositive(columnWidthPoints, nameof(columnWidthPoints));
-        IWorkCreationValidation.ValidatePositive(rowHeightPoints, nameof(rowHeightPoints));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(columnWidth, 100f), nameof(columnWidth));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(rowHeight, 24f), nameof(rowHeight));
         if (_tables.Any(table => string.Equals(table.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Table names on a sheet must be unique without regard to case.", nameof(name));
-        var snapshot = new IWorkNativeTableData(data, leftPoints, topPoints,
-            columnWidthPoints * data.ColumnCount, rowHeightPoints * data.RowCount,
-            name, fontName, fontSizePoints, IWorkCreationValidation.ParseColor(color));
+        var snapshot = new IWorkNativeTableData(data, IWorkUnits.ToPoints(left, 0f), IWorkUnits.ToPoints(top, 0f),
+            IWorkUnits.ToPoints(columnWidth, 100f) * data.ColumnCount, IWorkUnits.ToPoints(rowHeight, 24f) * data.RowCount,
+            name, fontName, IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ParseColor(color));
         var table = new IWorkNumbersTable(snapshot); _tables.Add(table); return table;
     }
 }

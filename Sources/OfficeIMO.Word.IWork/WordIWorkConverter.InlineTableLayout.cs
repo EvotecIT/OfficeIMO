@@ -61,13 +61,13 @@ public static partial class WordIWorkConverter {
         long serializedWidth = 0;
         for (int column = 1; column <= table.ColumnCount; column++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (table.GetColumnWidth(column) is not double size || size <= 0 || !FitsSignedTwips(size, true)) return false;
+            if (table.GetColumnWidthPoints(column) is not double size || size <= 0 || !FitsSignedTwips(size, true)) return false;
             width += size;
             serializedWidth += ToSignedTwips(size);
         }
         for (int row = 1; row <= table.RowCount; row++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (table.GetRowHeight(row) is not double size || size <= 0 || !FitsSignedTwips(size, true)) return false;
+            if (table.GetRowHeightPoints(row) is not double size || size <= 0 || !FitsSignedTwips(size, true)) return false;
             height += size;
         }
         return serializedWidth is > 0 and <= int.MaxValue
@@ -81,7 +81,7 @@ public static partial class WordIWorkConverter {
         var widths = new List<int>(source.ColumnCount);
         for (int column = 1; column <= source.ColumnCount; column++) {
             cancellationToken.ThrowIfCancellationRequested();
-            widths.Add(ToSignedTwips(source.GetColumnWidth(column)!.Value));
+            widths.Add(ToSignedTwips(source.GetColumnWidthPoints(column)!.Value));
         }
         target.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)widths.Sum() * 635));
         target.LayoutMode = WordTableLayoutMode.Fixed;

@@ -28,6 +28,7 @@ dotnet add package OfficeIMO.Excel.IWork
 ```csharp
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
+using OfficeIMO;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
 IWorkNumbersProjection workbook = source.ReadNumbers();
@@ -43,7 +44,8 @@ foreach (var diagnostic in result.Report.Diagnostics)
 result.Value.Save("budget.xlsx");
 
 using var deck = IWorkKeynoteDocument.Create();
-deck.AddSlide().AddText("Quarterly review", 60, 100, 840, 120, fontSizePoints: 48);
+deck.AddSlide().AddText("Quarterly review", OfficeLength.Points(60), OfficeLength.Points(100),
+    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(48));
 deck.Save("review.key");
 ```
 

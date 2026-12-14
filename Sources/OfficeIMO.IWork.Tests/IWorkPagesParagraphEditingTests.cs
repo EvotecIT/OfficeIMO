@@ -141,7 +141,7 @@ public sealed class IWorkPagesParagraphEditingTests {
         model.AddRichParagraph(new[] { new IWorkTextRunData("Alpha", bold: true), new IWorkTextRunData(" beta") });
         Reject(model, "Other text");
         model = IWorkPagesDocument.Create();
-        model.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Alpha", "Arial", 12, bold: true), new IWorkTextRunData(" beta", "Arial", 12) });
+        model.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Alpha", "Arial", OfficeLength.Points(12), bold: true), new IWorkTextRunData(" beta", "Arial", OfficeLength.Points(12)) });
         Reject(model, "Other text");
         model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha beta"); model.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Cell"));
         Reject(model, "Other text");
@@ -177,7 +177,7 @@ public sealed class IWorkPagesParagraphEditingTests {
     }
 
     private static IWorkSourceDocument Source() {
-        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSizePoints: 14, color: "123456");
+        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSize: OfficeLength.Points(14), color: "123456");
         model.AddParagraph("Second body"); model.AddParagraph(""); return IWorkSourceDocument.Load(model.ToBytes());
     }
 

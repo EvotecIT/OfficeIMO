@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
@@ -69,25 +70,25 @@ internal static partial class NativeKeynoteWriterSmoke {
     private static IWorkKeynoteDocument CreateTableExample() {
         var document = IWorkKeynoteDocument.Create();
         var first = document.AddSlide("F3F7FC");
-        first.AddText("Native editable table", 60, 30, 840, 60, "Arial", 32, "003366");
+        first.AddText("Native editable table", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Arial", OfficeLength.Points(32), "003366");
         var data = IWorkTableData.Create(4, 4)
             .SetText(1, 1, "Product").SetText(1, 2, "Units").SetText(1, 3, "Revenue").SetText(1, 4, "Active")
             .SetText(2, 1, "Widget").SetNumber(2, 2, 12).SetNumber(2, 3, 1200.5).SetBoolean(2, 4, true)
             .SetText(3, 1, "Gadget").SetNumber(3, 2, 0).SetNumber(3, 3, -25.75).SetBoolean(3, 4, false)
             .SetText(4, 1, "Zażółć 😀").SetText(4, 2, "=SUM(A1:A2)").SetText(4, 3, "");
-        first.AddTable(data, 60, 110, 840, 300, "Values", "Arial", 24, "003366");
-        first.AddText("Text, numeric and boolean cells; literal equals-sign text", 60, 440, 840, 60, "Arial", 22);
+        first.AddTable(data, OfficeLength.Points(60), OfficeLength.Points(110), OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), "003366");
+        first.AddText("Text, numeric and boolean cells; literal equals-sign text", OfficeLength.Points(60), OfficeLength.Points(440), OfficeLength.Points(840), OfficeLength.Points(60), "Arial", OfficeLength.Points(22));
         var second = document.AddSlide();
-        second.AddText("Multilingual text and mixed stacking order", 60, 30, 840, 60, "Arial", 28, "003366");
+        second.AddText("Multilingual text and mixed stacking order", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Arial", OfficeLength.Points(28), "003366");
         second.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "created-opaque.png")),
-            100, 200, 160, 160, "Behind table");
+            OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(160), OfficeLength.Points(160), "Behind table");
         second.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "A😀B\r\nZażółć — café")
             .SetText(1, 2, "REPEATED").SetText(2, 1, "REPEATED").SetNumber(2, 2, 0.125),
-            160, 130, 640, 300, "Unicode", "Times New Roman", 24);
-        second.AddText("AFTER TABLE", 200, 460, 600, 60, "Arial", 28, "003366");
+            OfficeLength.Points(160), OfficeLength.Points(130), OfficeLength.Points(640), OfficeLength.Points(300), "Unicode", "Times New Roman", OfficeLength.Points(24));
+        second.AddText("AFTER TABLE", OfficeLength.Points(200), OfficeLength.Points(460), OfficeLength.Points(600), OfficeLength.Points(60), "Arial", OfficeLength.Points(28), "003366");
         var third = document.AddSlide();
-        third.AddText("Empty editable table", 60, 30, 840, 60, "Arial", 32, "003366");
-        third.AddTable(IWorkTableData.Create(1, 1), 60, 110, 600, 300, "Empty", fontSizePoints: 32);
+        third.AddText("Empty editable table", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Arial", OfficeLength.Points(32), "003366");
+        third.AddTable(IWorkTableData.Create(1, 1), OfficeLength.Points(60), OfficeLength.Points(110), OfficeLength.Points(600), OfficeLength.Points(300), "Empty", fontSize: OfficeLength.Points(32));
         return document;
     }
 }

@@ -171,8 +171,8 @@ public sealed class IWorkCorpusTests {
         Assert.Equal(IWorkCellUnsupportedFeatures.None, table.GetCell(3, 3)!.UnsupportedFeatures);
         Assert.Equal("dd/MM/y HH:mm", table.GetCell(3, 3)!.NumberFormat!.DateTimeFormat!.SourcePattern);
         Assert.Equal(IWorkCellUnsupportedFeatures.None, table.GetCell(5, 3)!.UnsupportedFeatures);
-        Assert.InRange(table.DefaultRowHeight!.Value, 19.92d, 19.94d);
-        Assert.Equal(98d, table.DefaultColumnWidth);
+        Assert.InRange(table.DefaultRowHeightPoints!.Value, 19.92d, 19.94d);
+        Assert.Equal(98d, table.DefaultColumnWidthPoints);
         IWorkTableCell arithmetic = table.GetCell(2, 2)!;
         Assert.Equal(IWorkCellKind.Formula, arithmetic.Kind);
         Assert.Equal("=A1+A2", arithmetic.Formula);

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -17,7 +18,7 @@ internal static class NativePagesMixedFontListSmoke {
         Verify(edited, edited: true);
         var list = document.NumberedLists[0];
         try {
-            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point size", "Courier New", 14.25f) }, restartAt: 100);
+            list.AddRichItem(new[] { new IWorkTextRunData("Quarter-point size", "Courier New", OfficeLength.Points(14.25f)) }, restartAt: 100);
             throw new InvalidOperationException("Mixed-family input bypassed the half-point size restriction.");
         } catch (ArgumentException) { }
         Require(bytes.SequenceEqual(document.ToBytes()) && list.AddItem("Next child", level: 1).ListNumber == 3,
@@ -49,17 +50,17 @@ internal static class NativePagesMixedFontListSmoke {
             string marker = item.Text.StartsWith("Serif ", StringComparison.Ordinal) ? "Times New Roman"
                 : item.Text.StartsWith("Mono ", StringComparison.Ordinal) ? "Courier New" : "Arial";
             Require(item.ListFontName == marker && item.Style.TextStyle.FontName == marker
-                && item.Style.TextStyle.FontSizePoints == 12 && item.Style.TextStyle.Bold == false
+                && item.Style.TextStyle.FontSize?.ToPoints() == 12 && item.Style.TextStyle.Bold == false
                 && item.Style.TextStyle.Italic == false && item.Style.TextStyle.Color?.RgbHex == "000000",
                 "Character font or emphasis leaked into the marker.");
             if (item.Text == "Native child plain") {
                 Require(item.Runs.Count == 1 && item.Runs[0].Style.FontName == "Arial"
-                    && item.Runs[0].Style.FontSizePoints == (runSizes?.Invoke(item.Text)[0] ?? 12),
+                    && item.Runs[0].Style.FontSize?.ToPoints() == (runSizes?.Invoke(item.Text)[0] ?? 12),
                     "Native insertion lost its font or size.");
                 continue;
             }
             Require(item.Runs.Select(run => run.Style.FontName).SequenceEqual(new[] { "Times New Roman", "Courier New", "Arial" })
-                && item.Runs.Select(run => run.Style.FontSizePoints!.Value)
+                && item.Runs.Select(run => run.Style.FontSize!.Value.ToPoints())
                     .SequenceEqual(runSizes?.Invoke(item.Text) ?? new double[] { 12, 12, 12 })
                 && item.Runs[0].Style.Bold == true && item.Runs[0].Style.Color?.RgbHex == "003366"
                 && item.Runs[1].Style.Italic == true && item.Runs[1].Style.Color?.RgbHex == "008000"
@@ -84,7 +85,7 @@ internal static class NativePagesMixedFontListSmoke {
             int numberId = (int)properties.Element(w + "numPr")!.Element(w + "numId")!.Attribute(w + "val")!;
             var level = package.NumberingLevel(numberId, items[index].ListLevel);
             var markerSize = (string?)level.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val");
-            Require(markerSize == (items[index].Runs[0].Style.FontSizePoints!.Value * 2)
+            Require(markerSize == (items[index].Runs[0].Style.FontSize!.Value.ToPoints() * 2)
                 .ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "Saved DOCX marker size differs from the first character run.");
             Require((string?)properties.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val") == markerSize,
@@ -94,21 +95,21 @@ internal static class NativePagesMixedFontListSmoke {
 
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Mixed family decimal items");
-        var primary = document.CreateNumberedList("Arial", 12);
+        var primary = document.CreateNumberedList("Arial", OfficeLength.Points(12));
         primary.AddRichItem(Runs("Root seven"), restartAt: 7);
         for (int level = 1; level <= 8; level++) primary.AddRichItem(Runs("Depth " + level), level: level);
         primary.AddRichItem(Runs("Deep two"), level: 8); document.AddParagraph("Plain gap retains counters");
         primary.AddRichItem(Runs("Root eight")); primary.AddRichItem(Runs("Child one"), level: 1);
-        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", 12);
+        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", OfficeLength.Points(12));
         serif.AddRichItem(Runs("Serif marker"), restartAt: 3); serif.AddRichItem(Runs("Serif child"), level: 1);
-        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", 12);
+        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", OfficeLength.Points(12));
         mono.AddRichItem(Runs("Mono marker"), restartAt: 5); mono.AddRichItem(Runs("Mono child"), level: 1);
         primary.AddRichItem(Runs("Resumed child"), level: 1); return document;
     }
 
     private static IWorkTextRunData[] Runs(string text) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", 12, "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", 12, "008000", italic: true), new IWorkTextRunData(" plain", "Arial", 12)
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(12), "003366", bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(12), "008000", italic: true), new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(12))
     };
     private static byte[] Read(string suffix) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "pages-mixed-font-" + suffix + ".pages"));
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));

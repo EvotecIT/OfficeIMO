@@ -15,7 +15,7 @@ public sealed class IWorkKeynoteImage : IWorkKeynoteCreationDrawable {
         Geometry = new IWorkGeometry(left, top, width, height, 0);
     }
 
-    /// <summary>Gets the frame geometry in points. The full image fills this frame without a crop or mask.</summary>
+    /// <summary>Gets the frame geometry. The full image fills this frame without a crop or mask.</summary>
     public IWorkGeometry Geometry { get; }
     /// <summary>Gets the validated pixel width.</summary>
     public int PixelWidth => Data.PixelWidth;

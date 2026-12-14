@@ -78,7 +78,7 @@ public static partial class ExcelIWorkConverter {
         if (editable) destinationDiagnostics = destinationDiagnostics.Concat(DurationFormatDiagnostics(projection)).ToArray();
         if (editable) destinationDiagnostics = destinationDiagnostics.Concat(DateTimeFormatDiagnostics(projection)).ToArray();
         if (editable && source.LegacyXml != null && projection.Sheets.SelectMany(sheet => sheet.Tables)
-            .Any(table => table.RowHeights.Count > 0 || table.ColumnWidths.Count > 0)) {
+            .Any(table => table.RowHeightPoints.Count > 0 || table.ColumnWidthPoints.Count > 0)) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                 new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_GRID_DISPLAY_APPROXIMATED",
                     "Recovered row heights and column widths are retained on the source projection. XLSX width units depend on font and display metrics, and native Excel quantizes dimensions; physical sizes can differ from source points.",
@@ -262,15 +262,15 @@ public static partial class ExcelIWorkConverter {
                             sheet.Range(CellReference(merge.FirstRow, merge.FirstColumn)
                                 + ":" + CellReference(merge.LastRow, merge.LastColumn)).Merge();
                         }
-                        if (table.DefaultRowHeight is > 0) {
-                            sheet.SetDefaultRowHeightExact(table.DefaultRowHeight.Value);
+                        if (table.DefaultRowHeightPoints is > 0) {
+                            sheet.SetDefaultRowHeightExact(table.DefaultRowHeightPoints.Value);
                         }
-                        if (table.DefaultColumnWidth is > 0) {
-                            double width = PointsToExcelColumnWidth(table.DefaultColumnWidth.Value);
+                        if (table.DefaultColumnWidthPoints is > 0) {
+                            double width = PointsToExcelColumnWidth(table.DefaultColumnWidthPoints.Value);
                             sheet.SetDefaultColumnWidthExact(width);
                         }
-                        sheet.SetImportedRowLayout(table.RowHeights, table.HiddenRows, cancellationToken);
-                        foreach (var column in table.ColumnWidths) {
+                        sheet.SetImportedRowLayout(table.RowHeightPoints, table.HiddenRows, cancellationToken);
+                        foreach (var column in table.ColumnWidthPoints) {
                             cancellationToken.ThrowIfCancellationRequested();
                             sheet.ColumnWidth(column.Key, OfficeIMO.Excel.ExcelColumnWidth.Characters(PointsToExcelColumnWidth(column.Value)));
                         }
@@ -371,12 +371,12 @@ public static partial class ExcelIWorkConverter {
                 }
                 if (!allowPartialEditableReconstruction && table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))
                     return $"Numbers table '{table.Name}' has varying borders along a merged perimeter that requires explicit partial reconstruction.";
-                if (table.DefaultRowHeight is double rowHeight
+                if (table.DefaultRowHeightPoints is double rowHeight
                     && (!IsFinite(rowHeight) || rowHeight > 409d
                         || rowHeight <= 0d)) {
                     return $"Numbers table '{table.Name}' has a default row height outside the XLSX-supported range.";
                 }
-                if (table.DefaultColumnWidth is double columnWidth) {
+                if (table.DefaultColumnWidthPoints is double columnWidth) {
                     double destinationWidth = PointsToExcelColumnWidth(columnWidth);
                     if (!IsFinite(columnWidth) || !IsFinite(destinationWidth)
                         || destinationWidth > 255d
@@ -384,8 +384,8 @@ public static partial class ExcelIWorkConverter {
                         return $"Numbers table '{table.Name}' has a default column width outside the XLSX-supported range.";
                     }
                 }
-                if (table.RowHeights.Values.Any(height => !IsFinite(height) || height <= 0d || height > 409d)
-                    || table.ColumnWidths.Values.Any(width => !IsFinite(width)
+                if (table.RowHeightPoints.Values.Any(height => !IsFinite(height) || height <= 0d || height > 409d)
+                    || table.ColumnWidthPoints.Values.Any(width => !IsFinite(width)
                         || !IsFinite(PointsToExcelColumnWidth(width))
                         || PointsToExcelColumnWidth(width) > 255d
                         || PointsToExcelColumnWidth(width) <= 0d)) {

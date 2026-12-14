@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -9,11 +10,11 @@ internal static class NativePagesWriterSmoke {
 
     internal static void Run() {
         var document = IWorkPagesDocument.Create();
-        document.AddParagraph("OfficeIMO native body document", fontSizePoints: 24);
+        document.AddParagraph("OfficeIMO native body document", fontSize: OfficeLength.Points(24));
         document.AddRichParagraph(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", 16, "003366", bold: true, italic: true, underline: true, strikethrough: true),
-            new IWorkTextRunData(" plain reset", "Arial", 12),
-            new IWorkTextRunData(" — Zażółć café", "Times New Roman", 14, "008000", italic: true)
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), "003366", bold: true, italic: true, underline: true, strikethrough: true),
+            new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)),
+            new IWorkTextRunData(" — Zażółć café", "Times New Roman", OfficeLength.Points(14), "008000", italic: true)
         });
         document.AddParagraph("");
         for (int index = 1; index <= 80; index++)
@@ -32,7 +33,7 @@ internal static class NativePagesWriterSmoke {
         var runs = projection.Body!.Paragraphs[1].Runs;
         Require(runs[0].Text == "Bold 😀" && runs[0].Style is { Bold: true, Italic: true, Underline: true, Strikethrough: true }
             && runs[1].Style is { Bold: false, Italic: false, Underline: false, Strikethrough: false }
-            && runs[1].Style!.FontSizePoints == 12 && runs[2].Style!.FontName == "Times New Roman",
+            && runs[1].Style!.FontSize?.ToPoints() == 12 && runs[2].Style!.FontName == "Times New Roman",
             "Pages Unicode ranges or formatting resets differ.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();

@@ -15,12 +15,13 @@ public sealed class IWorkPagesTable : IWorkPagesBodyBlock {
     public int ColumnCount => Data.ColumnCount;
     /// <summary>Gets set cells in row-major order; unset positions remain empty.</summary>
     public IReadOnlyList<IWorkTableCell> Cells => Data.Cells;
-    /// <summary>Gets the zero-offset frame in points. Its position in the body follows insertion order.</summary>
+    /// <summary>Gets the zero-offset frame. Its position in the body follows insertion order.</summary>
     public IWorkGeometry Geometry => Data.Geometry;
     /// <summary>Gets the font shared by all cells.</summary>
     public string FontName => Data.FontName;
+    internal float FontSizePoints => Data.FontSizePoints;
     /// <summary>Gets the font size shared by all cells.</summary>
-    public float FontSizePoints => Data.FontSizePoints;
+    public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the opaque sRGB text color shared by all cells.</summary>
     public IWorkColor Color => Data.Color;
 }

@@ -11,8 +11,8 @@ public sealed class IWorkLegacyNumbersTests {
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
         IWorkNumbersProjection projection = source.ReadNumbers();
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
-        Assert.Equal(new double?[] { 24, 18, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeight));
-        Assert.Equal(new double?[] { 60, 90, 120, 72 }, Enumerable.Range(1, 4).Select(table.GetColumnWidth));
+        Assert.Equal(new double?[] { 24, 18, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeightPoints));
+        Assert.Equal(new double?[] { 60, 90, 120, 72 }, Enumerable.Range(1, 4).Select(table.GetColumnWidthPoints));
         Assert.Equal((12d, 20d, 342d, 72d), (table.Geometry!.LeftPoints, table.Geometry.TopPoints,
             table.Geometry.WidthPoints, table.Geometry.HeightPoints));
         Assert.Equal("Selected", table.GetCell(3, 2)!.Value);

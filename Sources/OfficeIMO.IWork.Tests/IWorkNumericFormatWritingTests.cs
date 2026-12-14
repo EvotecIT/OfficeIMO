@@ -123,6 +123,6 @@ public sealed class IWorkNumericFormatWritingTests {
         if (kind == IWorkDocumentKind.Pages) {
             var document = IWorkPagesDocument.Create(); document.AddTable(data); return document.ToBytes();
         }
-        var deck = IWorkKeynoteDocument.Create(); deck.AddSlide().AddTable(data, 0, 0, 800, 400); return deck.ToBytes();
+        var deck = IWorkKeynoteDocument.Create(); deck.AddSlide().AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(800), OfficeLength.Points(400)); return deck.ToBytes();
     }
 }

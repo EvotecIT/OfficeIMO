@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Owned_native_table_borders_do_not_materialize_empty_source_cells() {
         var document = IWorkKeynoteDocument.Create();
-        document.AddSlide().AddTable(IWorkTableData.Create(3, 3), 0, 0, 300, 150);
+        document.AddSlide().AddTable(IWorkTableData.Create(3, 3), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(300), OfficeLength.Points(150));
         var table = Assert.Single(Assert.Single(IWorkSourceDocument.Load(document.ToBytes()).ReadKeynote().Slides).Tables);
         Assert.Empty(table.Cells);
         AssertBorder(table.GetBorders(2, 2).Bottom, "000000", 1);

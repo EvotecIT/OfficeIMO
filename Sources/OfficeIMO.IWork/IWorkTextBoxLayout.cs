@@ -30,12 +30,16 @@ public sealed class IWorkTextBoxLayout {
     public bool? ShrinkToFit { get; }
     /// <summary>Gets the selected vertical alignment.</summary>
     public IWorkTextVerticalAlignment? VerticalAlignment { get; }
-    /// <summary>Gets left text padding in points.</summary>
-    public double? LeftInsetPoints { get; }
-    /// <summary>Gets top text padding in points.</summary>
-    public double? TopInsetPoints { get; }
-    /// <summary>Gets right text padding in points.</summary>
-    public double? RightInsetPoints { get; }
-    /// <summary>Gets bottom text padding in points.</summary>
-    public double? BottomInsetPoints { get; }
+    internal double? LeftInsetPoints { get; }
+    /// <summary>Gets left text padding.</summary>
+    public OfficeLength? LeftInset => IWorkUnits.FromPoints(LeftInsetPoints);
+    internal double? TopInsetPoints { get; }
+    /// <summary>Gets top text padding.</summary>
+    public OfficeLength? TopInset => IWorkUnits.FromPoints(TopInsetPoints);
+    internal double? RightInsetPoints { get; }
+    /// <summary>Gets right text padding.</summary>
+    public OfficeLength? RightInset => IWorkUnits.FromPoints(RightInsetPoints);
+    internal double? BottomInsetPoints { get; }
+    /// <summary>Gets bottom text padding.</summary>
+    public OfficeLength? BottomInset => IWorkUnits.FromPoints(BottomInsetPoints);
 }

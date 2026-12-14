@@ -20,14 +20,15 @@ public sealed class IWorkTabStop {
     }
 
     /// <summary>Creates a finite nonnegative native tab stop without a leader, using native float precision.</summary>
-    public static IWorkTabStop Create(float positionPoints, IWorkTabAlignment alignment = IWorkTabAlignment.Left) {
-        IWorkCreationValidation.ValidateFinite(positionPoints, nameof(positionPoints));
-        if (positionPoints < 0) throw new ArgumentOutOfRangeException(nameof(positionPoints));
+    public static IWorkTabStop Create(OfficeLength position, IWorkTabAlignment alignment = IWorkTabAlignment.Left) {
+        IWorkCreationValidation.ValidateFinite(IWorkUnits.ToPoints(position), nameof(position));
+        if (IWorkUnits.ToPoints(position) < 0) throw new ArgumentOutOfRangeException(nameof(position));
         if ((uint)alignment > (uint)IWorkTabAlignment.Decimal) throw new ArgumentOutOfRangeException(nameof(alignment));
-        return new IWorkTabStop(positionPoints == 0 ? 0 : positionPoints, alignment);
+        return new IWorkTabStop(IWorkUnits.ToPoints(position) == 0 ? 0 : IWorkUnits.ToPoints(position), alignment);
     }
-    /// <summary>Gets the source position in points.</summary>
-    public double PositionPoints { get; }
+    internal double PositionPoints { get; }
+    /// <summary>Gets the source position.</summary>
+    public OfficeLength Position => IWorkUnits.FromPoints(PositionPoints);
     /// <summary>Gets the text alignment.</summary>
     public IWorkTabAlignment Alignment { get; }
 }

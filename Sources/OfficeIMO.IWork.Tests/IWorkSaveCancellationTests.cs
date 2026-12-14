@@ -36,7 +36,7 @@ public sealed class IWorkSaveCancellationTests {
 
     private static IWorkKeynoteDocument CreateLargeDocument() {
         IWorkKeynoteDocument document = IWorkKeynoteDocument.Create();
-        document.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
+        document.AddSlide().AddText(new string('a', 150_000), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(540));
         return document;
     }
 

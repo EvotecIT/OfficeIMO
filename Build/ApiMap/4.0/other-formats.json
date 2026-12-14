@@ -188,6 +188,233 @@
       "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address."
     },
     {
+      "id": "iwork-lengths",
+      "title": "iWork lengths",
+      "action": "change",
+      "old": [
+        "WidthPoints",
+        "HeightPoints",
+        "LeftPoints",
+        "TopPoints",
+        "FontSizePoints",
+        "IWorkTable.GetRowHeight",
+        "IWorkTable.GetColumnWidth",
+        "IWorkKeynoteSlideBuilder.AddText",
+        "IWorkPagesDocument.Create"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "iWork lengths are `OfficeLength` values without a unit in their names. Read models (`IWorkPageLayout`, `IWorkGeometry`, `IWorkCanvasSize`, `IWorkTextBoxAutoHeightAnchor`, `IWorkTextStyle`, `IWorkParagraphStyle`, `IWorkTabStop`, `IWorkListLayout`, `IWorkTextBoxLayout`, `IWorkCellPadding`) drop the `Points` suffix, and `IWorkTable.DefaultRowHeight`, `DefaultColumnWidth`, `RowHeights`, `ColumnWidths`, `GetRowHeight` and `GetColumnWidth` return `OfficeLength`. Creation and editing methods take `OfficeLength` positions, sizes, font sizes and distances: `left`, `top`, `width`, `height`, `fontSize`, `columnWidth`, `rowHeight`, `spaceBefore`, `spaceAfter`, `position` and `distance` replace the `...Points` parameters, and optional ones default to `null` with the previous default. iWork stores float points; the model keeps the stored values, so documents round-trip unchanged. A length passed in converts to the nearest float point, which is exact below about 1,000 points. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.",
+      "renames": [
+        {
+          "old": "IWorkCanvasSize.HeightPoints",
+          "new": "IWorkCanvasSize.Height"
+        },
+        {
+          "old": "IWorkCanvasSize.WidthPoints",
+          "new": "IWorkCanvasSize.Width"
+        },
+        {
+          "old": "IWorkCellPadding.BottomPoints",
+          "new": "IWorkCellPadding.Bottom"
+        },
+        {
+          "old": "IWorkCellPadding.LeftPoints",
+          "new": "IWorkCellPadding.Left"
+        },
+        {
+          "old": "IWorkCellPadding.RightPoints",
+          "new": "IWorkCellPadding.Right"
+        },
+        {
+          "old": "IWorkCellPadding.TopPoints",
+          "new": "IWorkCellPadding.Top"
+        },
+        {
+          "old": "IWorkGeometry.HeightPoints",
+          "new": "IWorkGeometry.Height"
+        },
+        {
+          "old": "IWorkGeometry.LeftPoints",
+          "new": "IWorkGeometry.Left"
+        },
+        {
+          "old": "IWorkGeometry.TopPoints",
+          "new": "IWorkGeometry.Top"
+        },
+        {
+          "old": "IWorkGeometry.WidthPoints",
+          "new": "IWorkGeometry.Width"
+        },
+        {
+          "old": "IWorkKeynoteTable.FontSizePoints",
+          "new": "IWorkKeynoteTable.FontSize"
+        },
+        {
+          "old": "IWorkKeynoteTextBox.FontSizePoints",
+          "new": "IWorkKeynoteTextBox.FontSize"
+        },
+        {
+          "old": "IWorkListLayout.MarkerIndentPoints",
+          "new": "IWorkListLayout.MarkerIndent"
+        },
+        {
+          "old": "IWorkNumbersTable.FontSizePoints",
+          "new": "IWorkNumbersTable.FontSize"
+        },
+        {
+          "old": "IWorkPageLayout.BottomMarginPoints",
+          "new": "IWorkPageLayout.BottomMargin"
+        },
+        {
+          "old": "IWorkPageLayout.FooterMarginPoints",
+          "new": "IWorkPageLayout.FooterMargin"
+        },
+        {
+          "old": "IWorkPageLayout.HeaderMarginPoints",
+          "new": "IWorkPageLayout.HeaderMargin"
+        },
+        {
+          "old": "IWorkPageLayout.HeightPoints",
+          "new": "IWorkPageLayout.Height"
+        },
+        {
+          "old": "IWorkPageLayout.LeftMarginPoints",
+          "new": "IWorkPageLayout.LeftMargin"
+        },
+        {
+          "old": "IWorkPageLayout.RightMarginPoints",
+          "new": "IWorkPageLayout.RightMargin"
+        },
+        {
+          "old": "IWorkPageLayout.TopMarginPoints",
+          "new": "IWorkPageLayout.TopMargin"
+        },
+        {
+          "old": "IWorkPageLayout.WidthPoints",
+          "new": "IWorkPageLayout.Width"
+        },
+        {
+          "old": "IWorkPagesDocument.BottomMarginPoints",
+          "new": "IWorkPagesDocument.BottomMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.FooterDistancePoints",
+          "new": "IWorkPagesDocument.FooterDistance"
+        },
+        {
+          "old": "IWorkPagesDocument.HeaderDistancePoints",
+          "new": "IWorkPagesDocument.HeaderDistance"
+        },
+        {
+          "old": "IWorkPagesDocument.LeftMarginPoints",
+          "new": "IWorkPagesDocument.LeftMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.RightMarginPoints",
+          "new": "IWorkPagesDocument.RightMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.TopMarginPoints",
+          "new": "IWorkPagesDocument.TopMargin"
+        },
+        {
+          "old": "IWorkPagesNumberedList.FontSizePoints",
+          "new": "IWorkPagesNumberedList.FontSize"
+        },
+        {
+          "old": "IWorkPagesParagraphLayout.SpaceAfterPoints",
+          "new": "IWorkPagesParagraphLayout.SpaceAfter"
+        },
+        {
+          "old": "IWorkPagesParagraphLayout.SpaceBeforePoints",
+          "new": "IWorkPagesParagraphLayout.SpaceBefore"
+        },
+        {
+          "old": "IWorkPagesTable.FontSizePoints",
+          "new": "IWorkPagesTable.FontSize"
+        },
+        {
+          "old": "IWorkParagraphStyle.FirstLineIndentPoints",
+          "new": "IWorkParagraphStyle.FirstLineIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.LeftIndentPoints",
+          "new": "IWorkParagraphStyle.LeftIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.RightIndentPoints",
+          "new": "IWorkParagraphStyle.RightIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.SpaceAfterPoints",
+          "new": "IWorkParagraphStyle.SpaceAfter"
+        },
+        {
+          "old": "IWorkParagraphStyle.SpaceBeforePoints",
+          "new": "IWorkParagraphStyle.SpaceBefore"
+        },
+        {
+          "old": "IWorkTabStop.PositionPoints",
+          "new": "IWorkTabStop.Position"
+        },
+        {
+          "old": "IWorkTable.DefaultColumnWidthPoints",
+          "new": "IWorkTable.DefaultColumnWidth"
+        },
+        {
+          "old": "IWorkTable.DefaultRowHeightPoints",
+          "new": "IWorkTable.DefaultRowHeight"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.CenterYPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.CenterY"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.LeftPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.Left"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.WidthPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.Width"
+        },
+        {
+          "old": "IWorkTextBoxLayout.BottomInsetPoints",
+          "new": "IWorkTextBoxLayout.BottomInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.LeftInsetPoints",
+          "new": "IWorkTextBoxLayout.LeftInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.RightInsetPoints",
+          "new": "IWorkTextBoxLayout.RightInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.TopInsetPoints",
+          "new": "IWorkTextBoxLayout.TopInset"
+        },
+        {
+          "old": "IWorkTextRunData.FontSizePoints",
+          "new": "IWorkTextRunData.FontSize"
+        },
+        {
+          "old": "IWorkTextStyle.CharacterSpacingPoints",
+          "new": "IWorkTextStyle.CharacterSpacing"
+        },
+        {
+          "old": "IWorkTextStyle.FontSizePoints",
+          "new": "IWorkTextStyle.FontSize"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var deck = IWorkKeynoteDocument.Create(1024, 768);\ndeck.AddSlide().AddText(\"Title\", 60, 80, 840, 120, fontSizePoints: 40);\ndouble width = geometry.WidthPoints;",
+        "after": "var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
+      }
+    },
+    {
       "id": "iwork-conversion",
       "title": "iWork conversion",
       "action": "change",

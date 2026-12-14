@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.Word.IWork;
@@ -47,14 +48,14 @@ internal static class NativeNumericFormatWriterSmoke {
             data.SetText(index, 1, row.GetProperty("label").GetString()!).SetNumber(index, 2, row.GetProperty("value").GetDouble(), number);
         }
         if (kind == "Numbers") {
-            var document = IWorkNumbersDocument.Create(); document.AddSheet("Formats").AddTable(data, "Formats", 20, 20, 280, 24);
+            var document = IWorkNumbersDocument.Create(); document.AddSheet("Formats").AddTable(data, "Formats", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(24));
             return document.ToBytes();
         }
         if (kind == "Pages") {
-            var document = IWorkPagesDocument.Create(); document.AddTable(data, "Formats", 234, 24, fontSizePoints: 10);
+            var document = IWorkPagesDocument.Create(); document.AddTable(data, "Formats", OfficeLength.Points(234), OfficeLength.Points(24), fontSize: OfficeLength.Points(10));
             return document.ToBytes();
         }
-        var deck = IWorkKeynoteDocument.Create(); deck.AddSlide().AddTable(data, 120, 40, 720, 480, "Formats", fontSizePoints: 12);
+        var deck = IWorkKeynoteDocument.Create(); deck.AddSlide().AddTable(data, OfficeLength.Points(120), OfficeLength.Points(40), OfficeLength.Points(720), OfficeLength.Points(480), "Formats", fontSize: OfficeLength.Points(12));
         return deck.ToBytes();
     }
 

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -11,9 +12,9 @@ internal static class NativePagesTableWriterSmoke {
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        document.AddTable(data, "Values", 108, 48, "Arial", 12, "003366");
-        document.AddTable(IWorkTableData.Create(2, 2), "Empty", 100, 28);
-        document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, 6, 9));
+        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), "003366");
+        document.AddTable(IWorkTableData.Create(2, 2), "Empty", OfficeLength.Points(100), OfficeLength.Points(28));
+        document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         byte[] bytes = document.ToBytes();
         Require(bytes.Length == 17_157 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedSha256,
             "NativeAOT Pages tables differ from the independently decoded Apple-accepted package.");
@@ -23,7 +24,7 @@ internal static class NativePagesTableWriterSmoke {
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
             "Pages table creation lost its supported graph.");
         var table = projection.Tables[0];
-        Require(table.GetPadding(3, 3)?.BottomPoints == 4
+        Require(table.GetPadding(3, 3)?.Bottom == OfficeLength.Points(4)
             && table.GetVerticalAlignment(3, 3) == IWorkCellVerticalAlignment.Top
             && table.GetCell(1, 2)?.Kind == IWorkCellKind.Text
             && Equals(table.GetCell(2, 1)?.Value, -1234.5), "Pages effective layout or scalar types were lost.");
@@ -57,7 +58,7 @@ internal static class NativePagesTableWriterSmoke {
         Require(nativeProjection.Tables.Count == 2 && nativeProjection.Diagnostics.Count == 0
             && nativeProjection.SourceDeclarationIssues.Count == 0 && nativeProjection.SourceReferenceIssues.Count == 0
             && Equals(nativeProjection.Tables[0].GetCell(2, 1)?.Value, 20.75)
-            && nativeProjection.Tables[1].GetPadding(2, 2)?.BottomPoints == 4,
+            && nativeProjection.Tables[1].GetPadding(2, 2)?.Bottom == OfficeLength.Points(4),
             "Native Pages edit or empty-grid region padding was lost.");
         using var nativeConverted = native.ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         nativeConverted.RequireCompleteEditableReconstruction();

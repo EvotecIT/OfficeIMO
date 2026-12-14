@@ -32,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
             foreach (JsonElement row in native.GetProperty("rowHeights").EnumerateArray()) {
                 int number = row.GetProperty("row").GetInt32();
                 double height = row.GetProperty("heightPoints").GetDouble();
-                Assert.Equal(height, table.GetRowHeight(number));
+                Assert.Equal(height, table.GetRowHeightPoints(number));
                 Assert.Equal((int)Math.Round(height * 20), checked((int?)(reopened.Tables[position].Rows[number - 1].MinimumHeight?.ToTwips())));
             }
         }

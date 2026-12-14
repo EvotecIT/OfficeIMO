@@ -73,7 +73,7 @@ public sealed class IWorkPagesTableWritingTests {
         Assert.Equal(3, table.RowCount); Assert.Equal(3, table.ColumnCount);
         Assert.Equal(0, table.Geometry!.LeftPoints); Assert.Equal(0, table.Geometry.TopPoints);
         Assert.Equal(324, table.Geometry.WidthPoints); Assert.Equal(144, table.Geometry.HeightPoints);
-        Assert.Equal(48, table.GetRowHeight(3)); Assert.Equal(108, table.GetColumnWidth(3));
+        Assert.Equal(48, table.GetRowHeightPoints(3)); Assert.Equal(108, table.GetColumnWidthPoints(3));
         Assert.Equal("A😀B\nZażółć", Cell(1, 1).Value);
         Assert.Equal("=SUM(A1:A2)", Cell(1, 2).Value); Assert.Equal(IWorkCellKind.Text, Cell(1, 2).Kind);
         Assert.Equal(-1234.5, Cell(2, 1).Value); Assert.Equal(true, Cell(2, 2).Value); Assert.Equal(false, Cell(2, 3).Value);
@@ -158,9 +158,9 @@ public sealed class IWorkPagesTableWritingTests {
         document.AddTable(data, "Values"); byte[] bytes = document.ToBytes();
         Assert.Throws<ArgumentException>(() => document.AddTable(data, "VALUES"));
         Assert.Throws<ArgumentException>(() => document.AddTable(data, "bad\nname"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.AddTable(data, "Other", columnWidthPoints: float.NaN));
-        Assert.Throws<ArgumentException>(() => document.AddTable(data, "Other", columnWidthPoints: 250));
-        Assert.Throws<ArgumentException>(() => document.AddTable(data, "Other", rowHeightPoints: 350));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.AddTable(data, "Other", columnWidth: OfficeLength.Points(float.NaN)));
+        Assert.Throws<ArgumentException>(() => document.AddTable(data, "Other", columnWidth: OfficeLength.Points(250)));
+        Assert.Throws<ArgumentException>(() => document.AddTable(data, "Other", rowHeight: OfficeLength.Points(350)));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTables = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTableCells = 0 }));
         Assert.Equal(bytes, document.ToBytes()); Assert.Single(document.Tables); Assert.Single(document.BodyBlocks);
@@ -172,9 +172,9 @@ public sealed class IWorkPagesTableWritingTests {
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        document.AddTable(data, "Values", 108, 48, "Arial", 12, "003366");
-        document.AddTable(IWorkTableData.Create(2, 2), "Empty", 100, 28);
-        document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, 6, 9));
+        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), "003366");
+        document.AddTable(IWorkTableData.Create(2, 2), "Empty", OfficeLength.Points(100), OfficeLength.Points(28));
+        document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         return document;
     }
 }

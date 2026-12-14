@@ -76,8 +76,9 @@ public sealed class IWorkTextStyle {
     public bool? Underline { get; }
     /// <summary>Gets the explicit strikethrough setting.</summary>
     public bool? Strikethrough { get; }
-    /// <summary>Gets the font size in points.</summary>
-    public double? FontSizePoints { get; }
+    internal double? FontSizePoints { get; }
+    /// <summary>Gets the font size.</summary>
+    public OfficeLength? FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the font family name.</summary>
     public string? FontName { get; }
     /// <summary>Gets the foreground color.</summary>
@@ -86,9 +87,10 @@ public sealed class IWorkTextStyle {
     public IWorkColor? BackgroundColor { get; }
     /// <summary>Gets additional character spacing as a fraction of the effective font size. Zero explicitly clears inherited tracking.</summary>
     public double? CharacterTrackingEm { get; }
-    /// <summary>Gets character spacing in points when tracking and its effective font size are known.</summary>
-    public double? CharacterSpacingPoints => CharacterTrackingEm is double tracking
+    internal double? CharacterSpacingPoints => CharacterTrackingEm is double tracking
         ? tracking == 0 ? 0 : FontSizePoints is double size ? tracking * size : null : null;
+    /// <summary>Gets character spacing when tracking and its effective font size are known.</summary>
+    public OfficeLength? CharacterSpacing => IWorkUnits.FromPoints(CharacterSpacingPoints);
 }
 
 /// <summary>Paragraph formatting recovered from an iWork paragraph style.</summary>
@@ -119,16 +121,21 @@ public sealed class IWorkParagraphStyle {
     public string? Name { get; }
     /// <summary>Gets paragraph alignment.</summary>
     public IWorkTextAlignment? Alignment { get; }
-    /// <summary>Gets first-line indentation in points.</summary>
-    public double? FirstLineIndentPoints { get; }
-    /// <summary>Gets left indentation in points.</summary>
-    public double? LeftIndentPoints { get; }
-    /// <summary>Gets right indentation in points.</summary>
-    public double? RightIndentPoints { get; }
-    /// <summary>Gets spacing before the paragraph in points.</summary>
-    public double? SpaceBeforePoints { get; }
-    /// <summary>Gets spacing after the paragraph in points.</summary>
-    public double? SpaceAfterPoints { get; }
+    internal double? FirstLineIndentPoints { get; }
+    /// <summary>Gets first-line indentation.</summary>
+    public OfficeLength? FirstLineIndent => IWorkUnits.FromPoints(FirstLineIndentPoints);
+    internal double? LeftIndentPoints { get; }
+    /// <summary>Gets left indentation.</summary>
+    public OfficeLength? LeftIndent => IWorkUnits.FromPoints(LeftIndentPoints);
+    internal double? RightIndentPoints { get; }
+    /// <summary>Gets right indentation.</summary>
+    public OfficeLength? RightIndent => IWorkUnits.FromPoints(RightIndentPoints);
+    internal double? SpaceBeforePoints { get; }
+    /// <summary>Gets spacing before the paragraph.</summary>
+    public OfficeLength? SpaceBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
+    internal double? SpaceAfterPoints { get; }
+    /// <summary>Gets spacing after the paragraph.</summary>
+    public OfficeLength? SpaceAfter => IWorkUnits.FromPoints(SpaceAfterPoints);
     /// <summary>Gets positive relative line spacing, including the qualified single-line default of an empty source declaration; null when absent, cleared or unqualified.</summary>
     public double? LineSpacingMultiplier { get; }
     /// <summary>Gets qualified custom tabs; null means unspecified and an empty list clears inherited source tabs.</summary>

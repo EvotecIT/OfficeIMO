@@ -63,11 +63,11 @@ public sealed class IWorkKeynoteRichTextWritingTests {
     public void Character_ranges_preserve_Unicode_format_resets_and_paragraphs_in_saved_PowerPoint() {
         var document = IWorkKeynoteDocument.Create();
         document.AddSlide().AddRichText(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", 32, "003366", bold: true, italic: true,
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(32), "003366", bold: true, italic: true,
                 underline: true, strikethrough: true),
-            new IWorkTextRunData(" plain", "Arial", 24),
-            new IWorkTextRunData("\r\nItalic", "Times New Roman", 30, "008000", italic: true)
-        }, 60, 80, 840, 200);
+            new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(24)),
+            new IWorkTextRunData("\r\nItalic", "Times New Roman", OfficeLength.Points(30), "008000", italic: true)
+        }, OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(840), OfficeLength.Points(200));
         byte[] bytes = document.ToBytes();
         var source = IWorkSourceDocument.Load(new MemoryStream(bytes));
         IWorkTextContent content = Assert.Single(source.ReadKeynote().Slides[0].TextBoxes).Content;
@@ -113,9 +113,9 @@ public sealed class IWorkKeynoteRichTextWritingTests {
     public void Added_runs_are_immutable_snapshots_and_empty_ranges_do_not_create_native_offsets() {
         var document = IWorkKeynoteDocument.Create();
         var input = new List<IWorkTextRunData> {
-            new("", "Times New Roman", 80, "FF0000", bold: true), new("visible"), new("")
+            new("", "Times New Roman", OfficeLength.Points(80), "FF0000", bold: true), new("visible"), new("")
         };
-        IWorkKeynoteTextBox box = document.AddSlide().AddRichText(input, 0, 0, 400, 100);
+        IWorkKeynoteTextBox box = document.AddSlide().AddRichText(input, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         input.Clear();
         Assert.Single(box.Runs);
         Assert.Equal("visible", box.Text);
@@ -128,8 +128,8 @@ public sealed class IWorkKeynoteRichTextWritingTests {
 
         var blank = IWorkKeynoteDocument.Create();
         IWorkKeynoteTextBox blankBox = blank.AddSlide().AddRichText(new[] {
-            new IWorkTextRunData("", "Times New Roman", 20), new IWorkTextRunData("")
-        }, 0, 0, 400, 100);
+            new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(20)), new IWorkTextRunData("")
+        }, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         Assert.Single(blankBox.Runs);
         Assert.Equal("Times New Roman", blankBox.FontName);
         byte[] blankBytes = blank.ToBytes();
@@ -144,11 +144,11 @@ public sealed class IWorkKeynoteRichTextWritingTests {
     [InlineData("strike")]
     public void Native_identity_changes_when_only_a_character_decoration_changes(string decoration) {
         var plain = IWorkKeynoteDocument.Create();
-        plain.AddSlide().AddText("text", 0, 0, 400, 100);
+        plain.AddSlide().AddText("text", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         var styled = IWorkKeynoteDocument.Create();
         styled.AddSlide().AddRichText(new[] { new IWorkTextRunData("text", bold: decoration == "bold",
             italic: decoration == "italic", underline: decoration == "underline", strikethrough: decoration == "strike") },
-            0, 0, 400, 100);
+            OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         byte[] plainBytes = plain.ToBytes(), styledBytes = styled.ToBytes();
         Assert.NotEqual(DocumentId(plainBytes), DocumentId(styledBytes));
         Assert.Equal(styledBytes, styled.ToBytes());
@@ -158,8 +158,8 @@ public sealed class IWorkKeynoteRichTextWritingTests {
     public void Character_run_budget_preserves_existing_destinations_before_native_encoding() {
         var document = IWorkKeynoteDocument.Create();
         document.AddSlide().AddRichText(new[] { new IWorkTextRunData("one"), new IWorkTextRunData("two", bold: true) },
-            0, 0, 400, 100);
-        document.AddSlide().AddText("three", 0, 0, 400, 100);
+            OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
+        document.AddSlide().AddText("three", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         var limits = new IWorkKeynoteSaveOptions { MaxTextRuns = 2 };
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
         Assert.Throws<InvalidDataException>(() => document.Save(stream, limits));
@@ -180,10 +180,10 @@ public sealed class IWorkKeynoteRichTextWritingTests {
     [Fact]
     public void Invalid_run_collections_fail_without_adding_a_text_box() {
         var slide = IWorkKeynoteDocument.Create().AddSlide();
-        Assert.Throws<ArgumentNullException>(() => slide.AddRichText(null!, 0, 0, 400, 100));
-        Assert.Throws<ArgumentException>(() => slide.AddRichText(Array.Empty<IWorkTextRunData>(), 0, 0, 400, 100));
-        Assert.Throws<ArgumentException>(() => slide.AddRichText(new IWorkTextRunData[] { null! }, 0, 0, 400, 100));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddRichText(new[] { new IWorkTextRunData("text") }, 900, 0, 400, 100));
+        Assert.Throws<ArgumentNullException>(() => slide.AddRichText(null!, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentException>(() => slide.AddRichText(Array.Empty<IWorkTextRunData>(), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentException>(() => slide.AddRichText(new IWorkTextRunData[] { null! }, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddRichText(new[] { new IWorkTextRunData("text") }, OfficeLength.Points(900), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100)));
         Assert.Empty(slide.TextBoxes);
     }
 
@@ -206,14 +206,14 @@ public sealed class IWorkKeynoteRichTextWritingTests {
             new IWorkTextRunData(" ", "Helvetica Neue"),
             new IWorkTextRunData("underlined", "Helvetica Neue", underline: true),
             new IWorkTextRunData(".", "Helvetica Neue")
-        }, 60, 100, 840, 150);
+        }, OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150));
         document.AddSlide("E6F2FF").AddRichText(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", 32, "003366", bold: true, italic: true,
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(32), "003366", bold: true, italic: true,
                 underline: true, strikethrough: true),
-            new IWorkTextRunData(" plain", "Arial", 24),
-            new IWorkTextRunData("\r\nItalic", "Times New Roman", 30, "008000", italic: true),
-            new IWorkTextRunData("\nZażółć — café", "Arial", 24, "660066")
-        }, 60, 80, 840, 250);
+            new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(24)),
+            new IWorkTextRunData("\r\nItalic", "Times New Roman", OfficeLength.Points(30), "008000", italic: true),
+            new IWorkTextRunData("\nZażółć — café", "Arial", OfficeLength.Points(24), "660066")
+        }, OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(840), OfficeLength.Points(250));
         document.AddSlide();
         return document;
     }

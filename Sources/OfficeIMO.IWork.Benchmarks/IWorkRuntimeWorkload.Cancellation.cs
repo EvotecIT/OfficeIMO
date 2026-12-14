@@ -17,7 +17,7 @@ public sealed partial class IWorkRuntimeWorkload {
         if (IsPhaseCancellation(operation)) PreparePhaseCancellation(operation);
         if (operation == "CancelDuringNativeCopy" && _kind == IWorkDocumentKind.Keynote && _nativeCopyDocument is null) {
             _nativeCopyDocument = IWorkKeynoteDocument.Create();
-            _nativeCopyDocument.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
+            _nativeCopyDocument.AddSlide().AddText(new string('a', 150_000), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(540));
             byte[] bytes = _nativeCopyDocument.ToBytes();
             NativeCopyInputBytes = bytes.LongLength;
             NativeCopyInputSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));

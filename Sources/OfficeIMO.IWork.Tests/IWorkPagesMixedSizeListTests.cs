@@ -49,7 +49,7 @@ public sealed class IWorkPagesMixedSizeListTests {
         var identities = new List<string>();
         foreach (float defaultSize in new[] { 12f, 14f }) {
             var document = IWorkPagesDocument.Create();
-            document.CreateNumberedList(fontSizePoints: defaultSize).AddRichItem(Runs("Same body", 18, 8, 14));
+            document.CreateNumberedList(fontSize: OfficeLength.Points(defaultSize)).AddRichItem(Runs("Same body", 18, 8, 14));
             byte[] bytes = document.ToBytes();
             Assert.Equal(bytes, document.ToBytes());
             var source = IWorkSourceDocument.Load(bytes);
@@ -106,17 +106,17 @@ public sealed class IWorkPagesMixedSizeListTests {
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
         document.AddParagraph("Mixed size decimal items");
-        var primary = document.CreateNumberedList("Arial", 12);
+        var primary = document.CreateNumberedList("Arial", OfficeLength.Points(12));
         primary.AddRichItem(Runs("Root seven", 18, 8, 14), restartAt: 7);
         for (int level = 1; level <= 8; level++) primary.AddRichItem(Runs("Depth " + level), level: level);
         primary.AddRichItem(Runs("Deep two"), level: 8);
         document.AddParagraph("Plain gap retains counters");
         primary.AddRichItem(Runs("Root eight", 8, 18, 14));
         primary.AddRichItem(Runs("Child one", 8, 10, 14), level: 1);
-        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", 12);
+        var serif = document.CreateNumberedList(IWorkDecimalListMarkerStyle.Parentheses, "Times New Roman", OfficeLength.Points(12));
         serif.AddRichItem(Runs("Serif marker"), restartAt: 3);
         serif.AddRichItem(Runs("Serif child"), level: 1);
-        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", 12);
+        var mono = document.CreateNumberedList(IWorkDecimalListMarkerStyle.ClosingParenthesis, "Courier New", OfficeLength.Points(12));
         mono.AddRichItem(Runs("Mono marker"), restartAt: 5);
         mono.AddRichItem(Runs("Mono child"), level: 1);
         primary.AddRichItem(Runs("Resumed child", 12, 24, 8), level: 1);
@@ -124,8 +124,8 @@ public sealed class IWorkPagesMixedSizeListTests {
     }
 
     private static IWorkTextRunData[] Runs(string text, float first = 12, float middle = 12, float last = 12) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", first, "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", middle, "008000", italic: true),
-        new IWorkTextRunData(" plain", "Arial", last)
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), "003366", bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), "008000", italic: true),
+        new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(last))
     };
 }

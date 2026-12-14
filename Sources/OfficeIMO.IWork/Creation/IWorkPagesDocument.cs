@@ -29,16 +29,20 @@ public sealed partial class IWorkPagesDocument {
         NumberedLists = _numberedLists.AsReadOnly();
     }
 
-    /// <summary>Gets page dimensions in points.</summary>
+    /// <summary>Gets page dimensions.</summary>
     public IWorkCanvasSize PageSize { get; }
-    /// <summary>Gets the left body margin in points.</summary>
-    public float LeftMarginPoints { get; }
-    /// <summary>Gets the right body margin in points.</summary>
-    public float RightMarginPoints { get; }
-    /// <summary>Gets the top body margin in points.</summary>
-    public float TopMarginPoints { get; }
-    /// <summary>Gets the bottom body margin in points.</summary>
-    public float BottomMarginPoints { get; }
+    internal float LeftMarginPoints { get; }
+    /// <summary>Gets the left body margin.</summary>
+    public OfficeLength LeftMargin => IWorkUnits.FromPoints(LeftMarginPoints);
+    internal float RightMarginPoints { get; }
+    /// <summary>Gets the right body margin.</summary>
+    public OfficeLength RightMargin => IWorkUnits.FromPoints(RightMarginPoints);
+    internal float TopMarginPoints { get; }
+    /// <summary>Gets the top body margin.</summary>
+    public OfficeLength TopMargin => IWorkUnits.FromPoints(TopMarginPoints);
+    internal float BottomMarginPoints { get; }
+    /// <summary>Gets the bottom body margin.</summary>
+    public OfficeLength BottomMargin => IWorkUnits.FromPoints(BottomMarginPoints);
     /// <summary>Gets the body paragraphs in insertion order.</summary>
     public IReadOnlyList<IWorkPagesParagraphData> Paragraphs { get; }
     /// <summary>Gets authored inline tables in insertion order.</summary>
@@ -51,21 +55,22 @@ public sealed partial class IWorkPagesDocument {
     public IReadOnlyList<IWorkPagesBodyBlock> BodyBlocks { get; }
 
     /// <summary>Creates an empty document, using US Letter and one-inch margins by default.</summary>
-    public static IWorkPagesDocument Create(float widthPoints = 612, float heightPoints = 792,
-        float leftMarginPoints = 72, float rightMarginPoints = 72, float topMarginPoints = 72, float bottomMarginPoints = 72) =>
-        new(widthPoints, heightPoints, leftMarginPoints, rightMarginPoints, topMarginPoints, bottomMarginPoints);
+    /// <remarks>Unset lengths use a 612 by 792 point page with 72-point margins.</remarks>
+    public static IWorkPagesDocument Create(OfficeLength? width = null, OfficeLength? height = null,
+        OfficeLength? leftMargin = null, OfficeLength? rightMargin = null, OfficeLength? topMargin = null, OfficeLength? bottomMargin = null) =>
+        new(IWorkUnits.ToPoints(width, 612f), IWorkUnits.ToPoints(height, 792f), IWorkUnits.ToPoints(leftMargin, 72f), IWorkUnits.ToPoints(rightMargin, 72f), IWorkUnits.ToPoints(topMargin, 72f), IWorkUnits.ToPoints(bottomMargin, 72f));
 
     /// <summary>Adds a left-aligned body paragraph with one font and opaque sRGB color.</summary>
-    /// <remarks>Use a separate call for each paragraph. Empty text creates an editable blank paragraph.</remarks>
-    public IWorkPagesParagraphData AddParagraph(string text, string fontName = "Arial", float fontSizePoints = 12,
-        string color = "000000") => AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSizePoints, color) });
+    /// <remarks>Use a separate call for each paragraph. Empty text creates an editable blank paragraph. An unset font size is 12 points.</remarks>
+    public IWorkPagesParagraphData AddParagraph(string text, string fontName = "Arial", OfficeLength? fontSize = null,
+        string color = "000000") => AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color) });
 
     /// <summary>Adds a body paragraph with immutable layout and one font. TAB characters use its native tab stops.</summary>
-    /// <remarks>The default tab interval is 36 points. Line breaks still require separate paragraphs.</remarks>
+    /// <remarks>The default tab interval is 36 points. Line breaks still require separate paragraphs. An unset font size is 12 points.</remarks>
     public IWorkPagesParagraphData AddParagraph(string text, IWorkPagesParagraphLayout layout, string fontName = "Arial",
-        float fontSizePoints = 12, string color = "000000") {
+        OfficeLength? fontSize = null, string color = "000000") {
         ArgumentNullException.ThrowIfNull(layout);
-        return AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSizePoints,
+        return AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, IWorkUnits.ToPoints(fontSize, 12f),
             IWorkCreationValidation.ParseColor(color), allowTabs: true) }, layout);
     }
 
@@ -88,15 +93,15 @@ public sealed partial class IWorkPagesDocument {
     }
 
     /// <summary>Creates a decimal list; call AddItem or AddRichItem to insert body paragraphs.</summary>
-    /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels.</remarks>
-    public IWorkPagesNumberedList CreateNumberedList(string fontName = "Arial", float fontSizePoints = 12) =>
-        CreateNumberedList(IWorkDecimalListMarkerStyle.Period, fontName, fontSizePoints);
+    /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels. An unset font size is 12 points.</remarks>
+    public IWorkPagesNumberedList CreateNumberedList(string fontName = "Arial", OfficeLength? fontSize = null) =>
+        CreateNumberedList(IWorkDecimalListMarkerStyle.Period, fontName, fontSize);
 
     /// <summary>Creates a decimal list with the selected marker punctuation at every level.</summary>
-    /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels.</remarks>
+    /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels. An unset font size is 12 points.</remarks>
     public IWorkPagesNumberedList CreateNumberedList(IWorkDecimalListMarkerStyle markerStyle,
-        string fontName = "Arial", float fontSizePoints = 12) {
-        var list = new IWorkPagesNumberedList(this, fontName, fontSizePoints, markerStyle);
+        string fontName = "Arial", OfficeLength? fontSize = null) {
+        var list = new IWorkPagesNumberedList(this, fontName, IWorkUnits.ToPoints(fontSize, 12f), markerStyle);
         _numberedLists.Add(list); return list;
     }
 
@@ -107,35 +112,35 @@ public sealed partial class IWorkPagesDocument {
     /// <summary>Adds a snapshot of scalar data as an inline body table with equally sized rows and columns.</summary>
     /// <remarks>The table occupies its own body paragraph and must fit the page's body area.
     /// Names must be distinct without regard to case. Cells share the font/color, white fill,
-    /// black solid grid, wrapping and four-point padding. Formulas, merges and per-cell styling are not authored.</remarks>
-    public IWorkPagesTable AddTable(IWorkTableData data, string name = "Table 1", float columnWidthPoints = 100,
-        float rowHeightPoints = 24, string fontName = "Arial", float fontSizePoints = 12, string color = "000000") {
+    /// black solid grid, wrapping and four-point padding. Formulas, merges and per-cell styling are not authored. Unset lengths use 100 by 24 point cells and a 12-point font.</remarks>
+    public IWorkPagesTable AddTable(IWorkTableData data, string name = "Table 1", OfficeLength? columnWidth = null,
+        OfficeLength? rowHeight = null, string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
         ArgumentNullException.ThrowIfNull(data);
-        IWorkCreationValidation.ValidatePositive(columnWidthPoints, nameof(columnWidthPoints));
-        IWorkCreationValidation.ValidatePositive(rowHeightPoints, nameof(rowHeightPoints));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(columnWidth, 100f), nameof(columnWidth));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(rowHeight, 24f), nameof(rowHeight));
         if (_tables.Any(table => string.Equals(table.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Table names in a document must be unique without regard to case.", nameof(name));
-        float width = columnWidthPoints * data.ColumnCount, height = rowHeightPoints * data.RowCount;
+        float width = IWorkUnits.ToPoints(columnWidth, 100f) * data.ColumnCount, height = IWorkUnits.ToPoints(rowHeight, 24f) * data.RowCount;
         if (width > PageSize.WidthPoints - LeftMarginPoints - RightMarginPoints
             || height > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
             throw new ArgumentException("An inline table must fit the page's body width and height.", nameof(data));
         var table = new IWorkPagesTable(new IWorkNativeTableData(data, 0, 0, width, height, name, fontName,
-            fontSizePoints, IWorkCreationValidation.ParseColor(color)));
+            IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ParseColor(color)));
         _tables.Add(table); _bodyBlocks.Add(table); return table;
     }
 
     /// <summary>Adds a validated PNG or JPEG snapshot as its own inline body paragraph.</summary>
     /// <remarks>The full image fills the frame without a crop or mask. Its dimensions must fit the page's body area.
     /// The optional accessibility description supports at most 4096 normalized UTF-16 code units.</remarks>
-    public IWorkPagesImage AddImage(byte[] data, float widthPoints, float heightPoints,
+    public IWorkPagesImage AddImage(byte[] data, OfficeLength width, OfficeLength height,
         string? accessibilityDescription = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
-        IWorkCreationValidation.ValidatePositive(widthPoints, nameof(widthPoints));
-        IWorkCreationValidation.ValidatePositive(heightPoints, nameof(heightPoints));
-        if (widthPoints > PageSize.WidthPoints - LeftMarginPoints - RightMarginPoints
-            || heightPoints > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(width), nameof(width));
+        IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(height), nameof(height));
+        if (IWorkUnits.ToPoints(width) > PageSize.WidthPoints - LeftMarginPoints - RightMarginPoints
+            || IWorkUnits.ToPoints(height) > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
             throw new ArgumentException("An inline image must fit the page's body width and height.", nameof(data));
-        var image = new IWorkPagesImage(data, widthPoints, heightPoints, accessibilityDescription, cancellationToken);
+        var image = new IWorkPagesImage(data, IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height), accessibilityDescription, cancellationToken);
         _images.Add(image); _bodyBlocks.Add(image); return image;
     }
 
