@@ -11,6 +11,12 @@ namespace OfficeIMO.Word.Html {
 
         internal const string ListItemTableTag = "OfficeIMO:7D728D6B:Html:ListItemTable:v1";
 
+        /// <summary>
+        /// Class of the box that holds consecutive Word paragraphs sharing one border, which Word
+        /// draws as a single box. Every paragraph in it carries the whole border.
+        /// </summary>
+        internal const string ParagraphBorderGroupClass = "word-border-group";
+
         internal static string CreateFigureCaptionBookmark(bool before, int sequence) =>
             (before ? FigureBeforePrefix : FigureAfterPrefix) +
             sequence.ToString("D8", CultureInfo.InvariantCulture);

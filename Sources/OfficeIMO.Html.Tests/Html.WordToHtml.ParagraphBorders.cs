@@ -50,6 +50,59 @@ namespace OfficeIMO.Tests {
             Assert.Contains("margin-right:-5pt", style);
         }
 
+        // Word draws consecutive paragraphs with the same border as one box, with the between
+        // border, if any, between them.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_ConsecutiveParagraphsShareOneBox() {
+            using var document = WordDocument.Create();
+            AddSpacedBoxParagraph(document, "First");
+            AddSpacedBoxParagraph(document, "Second");
+            AddSpacedBoxParagraph(document, "Third");
+            document.AddParagraph("After");
+
+            var html = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(document.ToHtml());
+
+            var group = Assert.Single(html.QuerySelectorAll("div.word-border-group"));
+            Assert.Equal(new[] { "First", "Second", "Third" }, group.Children.Select(_ => _.TextContent).ToArray());
+            string groupStyle = group.GetAttribute("style")!;
+            Assert.Contains("border:1pt solid black", groupStyle);
+            Assert.Contains("padding-left:4pt", groupStyle);
+            Assert.Contains("margin-left:31pt", groupStyle);
+            Assert.All(group.Children, _ => Assert.DoesNotContain("border", _.GetAttribute("style") ?? string.Empty));
+            Assert.DoesNotContain("border", html.QuerySelectorAll("p").Single(_ => _.TextContent == "After").GetAttribute("style") ?? string.Empty);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_GroupRoundTripKeepsEveryParagraphsBorder() {
+            using var document = WordDocument.Create();
+            AddSpacedBoxParagraph(document, "First");
+            AddSpacedBoxParagraph(document, "Second");
+
+            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false });
+            using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            foreach (string text in new[] { "First", "Second" }) {
+                var paragraph = Assert.Single(roundTrip.Paragraphs, _ => _.Text == text);
+                Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
+                Assert.Equal(WordBorderStyle.Single, paragraph.Borders.BottomStyle);
+                Assert.Equal(WordBorderStyle.Single, paragraph.Borders.LeftStyle);
+                Assert.Equal(WordBorderStyle.Single, paragraph.Borders.RightStyle);
+                Assert.Equal(OfficeLength.Points(2), paragraph.Borders.TopSpace);
+                Assert.Equal(OfficeLength.Points(4), paragraph.Borders.LeftSpace);
+                Assert.Equal(OfficeLength.Points(36), paragraph.IndentationBefore);
+            }
+        }
+
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
+            using var document = WordDocument.Create();
+            AddSpacedBoxParagraph(document, string.Empty);
+
+            var html = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(document.ToHtml());
+
+            Assert.Null(html.QuerySelector("hr"));
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_SpaceAndIndentRoundTrip() {
             using var document = WordDocument.Create();

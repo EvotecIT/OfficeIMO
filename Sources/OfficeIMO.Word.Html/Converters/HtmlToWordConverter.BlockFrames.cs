@@ -404,14 +404,20 @@ namespace OfficeIMO.Word.Html {
             BlockBorder? top = GetBlockBorder(sideBorders, BlockBorderSide.Top);
             BlockBorder? bottom = GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
             string fallbackColor = ResolveElementTextColor(element);
+            // A Word border group: every paragraph in it carries the whole border, and a top border
+            // on a later paragraph is the group's between border.
+            bool borderGroup = element.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass);
             for (int index = 0; index < paragraphs.Count; index++) {
                 WordParagraph paragraph = paragraphs[index];
+                if (borderGroup && index > 0) {
+                    paragraph.Borders.MoveTopToBetween();
+                }
                 ApplyParagraphBorder(paragraph, BlockBorderSide.Left, left, fallbackColor);
                 ApplyParagraphBorder(paragraph, BlockBorderSide.Right, right, fallbackColor);
-                if (index == 0 && applyTopBorder) {
+                if ((index == 0 || borderGroup) && applyTopBorder) {
                     ApplyParagraphBorder(paragraph, BlockBorderSide.Top, top, fallbackColor);
                 }
-                if (index == paragraphs.Count - 1 && applyBottomBorder) {
+                if ((index == paragraphs.Count - 1 || borderGroup) && applyBottomBorder) {
                     ApplyParagraphBorder(paragraph, BlockBorderSide.Bottom, bottom, fallbackColor);
                 }
             }
@@ -498,11 +504,15 @@ namespace OfficeIMO.Word.Html {
                     paragraph.Borders.RightSpace = OfficeLength.Points(paddingRight / 20D);
                 }
             }
-            if (top.HasValue && paddingTop > 0) {
-                paragraphs[0].Borders.TopSpace = OfficeLength.Points(paddingTop / 20D);
-            }
-            if (bottom.HasValue && paddingBottom > 0) {
-                paragraphs[paragraphs.Count - 1].Borders.BottomSpace = OfficeLength.Points(paddingBottom / 20D);
+            // Every paragraph of a Word border group carries the group's whole border.
+            bool borderGroup = element.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass);
+            for (int index = 0; index < paragraphs.Count; index++) {
+                if (top.HasValue && paddingTop > 0 && (index == 0 || borderGroup)) {
+                    paragraphs[index].Borders.TopSpace = OfficeLength.Points(paddingTop / 20D);
+                }
+                if (bottom.HasValue && paddingBottom > 0 && (index == paragraphs.Count - 1 || borderGroup)) {
+                    paragraphs[index].Borders.BottomSpace = OfficeLength.Points(paddingBottom / 20D);
+                }
             }
 
             return new BorderSpacing(top.HasValue, bottom.HasValue, CssWidthTwips(left), CssWidthTwips(right));

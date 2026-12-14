@@ -380,6 +380,21 @@ namespace OfficeIMO.Word.Html {
                 return styles;
             }
 
+            // The w:between border Word draws above each later paragraph of a border group, with its space.
+            List<string> GetParagraphBetweenBorderCss(WordParagraph paragraph) {
+                List<string> styles = new();
+                var edge = paragraph.Borders.Edge("between");
+                string? between = BuildBorderCss(edge.WVal(), edge.WAttr("color"), edge.WUInt32("sz"));
+                if (between == null || between == "none" || between == "hidden") {
+                    return styles;
+                }
+                styles.Add($"border-top:{between}");
+                if (edge.WUInt32("space") is uint space && space > 0) {
+                    styles.Add($"padding-top:{WordBorderCss.FormatPoints(space)}");
+                }
+                return styles;
+            }
+
             // The padding a paragraph's w:space puts between each border and the text, and how far
             // each side border sits outside the text: its space plus its whole CSS width.
             (List<string> Padding, int LeftOutsetTwips, int RightOutsetTwips) GetParagraphBorderBox(WordParagraph paragraph) {

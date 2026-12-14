@@ -42,6 +42,27 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode ReadEdge(string side) => ReadBorders().Child(W, side);
 
+        /// <summary>Reads one direct border edge: top, left, bottom, right, between or bar.</summary>
+        internal OfficeXmlNode Edge(string side) => ReadEdge(side);
+
+        private static readonly string[] EdgeAttributes = ["val", "sz", "space", "color", "themeColor", "themeTint", "themeShade", "shadow", "frame"];
+
+        /// <summary>
+        /// Moves the direct top edge to the between edge, which Word draws between the paragraphs
+        /// of a border group instead of above each one.
+        /// </summary>
+        internal void MoveTopToBetween() {
+            OfficeXmlNode top = ReadEdge("top");
+            if (top.IsNone) {
+                return;
+            }
+            var values = EdgeAttributes.Select(_ => (Name: _, Value: top.Attribute(W, _))).ToList();
+            foreach (var (name, value) in values) {
+                SetEdgeAttribute("between", name, value);
+            }
+            _editProperties(false).Child(W, "pBdr").Child(W, "top").Remove();
+        }
+
         private OfficeXmlNode EditEdge(string side) {
             OfficeXmlNode borders = _editProperties(ReadBorders().IsNone).GetOrAddChild(W, "pBdr", WPPrView.Order);
             return borders.GetOrAddChild(W, side, EdgeOrder);
