@@ -226,7 +226,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             styles.DifferentialFormats.ReplaceChild(changed, old);
         });
 
-        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
 
         Assert.Contains("differential format", error.Message, StringComparison.Ordinal);
     }
@@ -302,7 +302,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             });
         });
 
-        Assert.Throws<NotSupportedException>(() => SaveAsXlsb(xlsx));
+        Assert.Throws<OfficeConversionException>(() => SaveAsXlsb(xlsx));
     }
 
     [Theory]
@@ -327,7 +327,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             xlsx = document.ToBytes();
         }
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => SaveAsXlsb(xlsx));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => SaveAsXlsb(xlsx));
         Assert.Contains("array constants", error.Message, StringComparison.Ordinal);
     }
 

@@ -54,6 +54,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal byte[]? SourceRecordData { get; }
 
+        /// <summary>This cell in the default format, without formatted text runs.</summary>
+        internal XlsbWriteCell WithDefaultFormat() =>
+            new XlsbWriteCell(Row, Column, 0, Kind, Value, FormulaPayload) { FormulaGroup = FormulaGroup };
+
         internal static XlsbWriteCell PreserveSource(XlsbCell source, uint? styleIndex = null) {
             ArgumentNullException.ThrowIfNull(source);
             byte[] data = source.SourceRecordData ?? throw new InvalidDataException("The XLSB source cell has no preserved record payload.");

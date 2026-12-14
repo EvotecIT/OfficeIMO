@@ -201,7 +201,7 @@ public sealed class ExcelXlsbDrawingTests {
             new[] { new OfficeSeries("Count", new[] { 100D, 10D }) }),
             new ExcelChartOptions { Row = 2, Column = 2 });
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("chartEx", exception.Message, StringComparison.Ordinal);
     }
 

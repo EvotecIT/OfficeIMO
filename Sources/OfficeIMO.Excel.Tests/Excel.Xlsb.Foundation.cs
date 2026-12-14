@@ -1307,7 +1307,7 @@ namespace OfficeIMO.Tests {
             using var destination = new MemoryStream();
             destination.Write(sentinel, 0, sentinel.Length);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, ExcelFileFormat.Xlsb));
 
             Assert.Contains("cannot encode", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -1387,7 +1387,7 @@ namespace OfficeIMO.Tests {
                 }
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
 
             Assert.Contains("style", exception.Message, StringComparison.OrdinalIgnoreCase);

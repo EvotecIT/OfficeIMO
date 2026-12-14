@@ -145,7 +145,7 @@ public sealed class ExcelXlsbCommentTests {
             SingleCommentList(package).Append(
                 new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>")));
 
-        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("legacy comment content", error.Message);
     }
 
@@ -154,7 +154,7 @@ public sealed class ExcelXlsbCommentTests {
         byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").AddThreadedComment("A1", "Discuss", "Alice"));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("threaded comments", error.Message);
     }
 

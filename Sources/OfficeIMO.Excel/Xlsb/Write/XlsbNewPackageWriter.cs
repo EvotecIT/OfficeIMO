@@ -21,9 +21,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             ExcelSheet[] sheets = document.Sheets.ToArray();
             ValidateWorkbook(document, sheets);
+            var markup = new WorkbookMarkup(document);
             OfficeXmlNode stylesheet = ReadStylesheet(document, cancellationToken);
-            if (stylesheet.IsNone) stylesheet = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root;
-            byte[] stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out int cellFormatCount, maximumBytes);
+            if (stylesheet.IsNone) stylesheet = DefaultStylesheet();
+            byte[] stylesPart = null!;
+            int cellFormatCount = 0;
+            if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Style, null,
+                () => stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out cellFormatCount, maximumBytes))) {
+                // Formatting the stylesheet can't encode is left out as a whole; cells and rows fall back to the default format.
+                stylesheet = DefaultStylesheet();
+                stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out cellFormatCount, maximumBytes);
+            }
             var richText = new XlsbRichTextFontTable(stylesheet, XlsbCellTextRuns.ForWorkbook(document));
             long remainingBytes = maximumBytes - stylesPart.Length;
             var worksheetParts = new byte[sheets.Length][];
@@ -33,15 +41,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var partNames = new XlsbPartNameAllocator(Enumerable.Range(0, sheets.Length).Select(WorksheetPartName)
                 .Concat(new[] { "xl/workbook.bin", "xl/styles.bin", "xl/sharedStrings.bin", "xl/theme/theme1.xml" }));
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
-            var formulas = new XlsbNewWorkbookFormulaContext(document, sheets, XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName));
+            var formulas = new XlsbNewWorkbookFormulaContext(document, sheets, markup.DefinedNames);
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);
-                hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Create(sheets[index]);
+                ExcelSheet sheet = sheets[index];
+                if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Hyperlink, sheet, () => hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Create(sheet))) {
+                    hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Empty;
+                }
                 packageParts[index] = new XlsbWorksheetPackageParts(WorksheetPartName(index), partNames,
                     hyperlinkPlans[index].Relationships.Select(relationship => relationship.Id));
                 XlsbWorksheetFeatureRecords features = XlsbWorksheetFeatureRecords.Create(
                     new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText));
+                if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
+                    cells = cells.Select(static cell => cell.WithDefaultFormat()).ToArray();
+                }
                 XlsbWriteCell? invalidStyle = cells.FirstOrDefault(cell => cell.StyleIndex >= cellFormatCount);
                 if (invalidStyle != null) {
                     throw new NotSupportedException($"Native XLSB generation found cell {sheets[index].Name}!R{invalidStyle.Row}C{invalidStyle.Column} with missing style index {invalidStyle.StyleIndex}.");
@@ -56,14 +70,38 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (remainingBytes < 0) throw ExcelDocument.CreatePackageMaterializationLimitException("Native XLSB intermediate parts exceed the in-memory save limit.");
             }
 
-            if (richText.AddedFonts.Count != 0) {
+            if (richText.AddedFonts.Count != 0 && !XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
                 // Rich runs reference fonts appended after the workbook's own collection.
                 remainingBytes += stylesPart.Length;
                 stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, sharedStringsPart, formulas);
+            // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
+            ExcelBinaryWriteLoss.Current?.Complete();
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, sharedStringsPart, formulas, markup);
+        }
+
+        private static OfficeXmlNode DefaultStylesheet() =>
+            ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root;
+
+        /// <summary>The workbook settings the package carries, without those the save leaves out.</summary>
+        private readonly struct WorkbookMarkup {
+            internal WorkbookMarkup(ExcelDocument document) {
+                OfficeXmlNode root = XlsbWorkbookMarkup.Root(document);
+                Views = Kept(root, XlsbWorkbookViewWriter.ElementName, XlsbWriteLoss.Codes.WorkbookView);
+                Protection = Kept(root, XlsbWorkbookProtectionProjector.ElementName, XlsbWriteLoss.Codes.WorkbookProtection);
+                DefinedNames = Kept(root, XlsbDefinedNameProjector.CollectionName, XlsbWriteLoss.Codes.DefinedName);
+                Calculation = Kept(root, XlsbCalculationPropertiesProjector.ElementName, XlsbWriteLoss.Codes.Calculation);
+            }
+
+            internal OfficeXmlNode Views { get; }
+            internal OfficeXmlNode Protection { get; }
+            internal OfficeXmlNode DefinedNames { get; }
+            internal OfficeXmlNode Calculation { get; }
+
+            private static OfficeXmlNode Kept(OfficeXmlNode root, string name, string code) =>
+                XlsbWriteLoss.Omits(null, code) ? OfficeXmlNode.None : XlsbWorkbookMarkup.Child(root, name);
         }
 
         private static string WorksheetPartName(int index) =>
@@ -241,7 +279,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyList<XlsbWorksheetHyperlinkPlan> hyperlinkPlans,
             IReadOnlyList<XlsbWorksheetPackageParts> packageParts,
             ArraySegment<byte>? sharedStringsPart,
-            XlsbNewWorkbookFormulaContext formulas) {
+            XlsbNewWorkbookFormulaContext formulas,
+            WorkbookMarkup markup) {
             ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
@@ -256,10 +295,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 WriteEntry(archive, "xl/workbook.bin", XlsbWorkbookPartWriter.Create(
                     sheets,
                     document.DateSystem == ExcelDateSystem.NineteenFour,
-                    XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookViewWriter.ElementName),
-                    XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProtectionProjector.ElementName),
-                    XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName),
-                    XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbCalculationPropertiesProjector.ElementName),
+                    markup.Views,
+                    markup.Protection,
+                    markup.DefinedNames,
+                    markup.Calculation,
                     formulas));
                 WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists));
                 WriteTheme(archive, theme, CompressionLevel.Optimal);
@@ -309,36 +348,42 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             ExcelPartRef part = ExcelPartRef.Workbook(document);
             OfficeXmlNode workbook = part.Root;
+            // The package carries only the workbook settings below, so anything else is left out (or refused) as a whole.
             foreach (var element in WorkbookElements) {
                 if (workbook.Children(Spreadsheet, element.Name).Count > 1)
-                    throw new NotSupportedException($"Native XLSB generation does not support multiple {element.Label} elements.");
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, $"Native XLSB generation does not support multiple {element.Label} elements.");
             }
             if (ExcelDocument.HasMiscellaneousPartChildren(workbook))
-                throw new NotSupportedException("Native XLSB generation does not support miscellaneous workbook markup.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, "Native XLSB generation does not support miscellaneous workbook markup.");
             foreach (OfficeXmlNode child in workbook.Children()) {
                 if (child.NamespaceId != Spreadsheet || !WorkbookElements.Any(element => element.Name == child.LocalName))
-                    throw new NotSupportedException($"Native XLSB generation does not yet support workbook metadata '{child.LocalName}'.");
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, $"Native XLSB generation does not yet support workbook metadata '{child.LocalName}'.");
             }
 
-            XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), sheets.Count);
-            XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName));
-            XlsbDefinedNameWriter.Validate(document, workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName), sheets);
-            XlsbCalculationPropertiesWriter.Validate(workbook.Child(Spreadsheet, XlsbCalculationPropertiesProjector.ElementName));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookView, null,
+                () => XlsbWorkbookViewWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookViewWriter.ElementName), sheets.Count));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
+                () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
+                () => XlsbDefinedNameWriter.Validate(document, workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName), sheets));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Calculation, null,
+                () => XlsbCalculationPropertiesWriter.Validate(workbook.Child(Spreadsheet, XlsbCalculationPropertiesProjector.ElementName)));
 
             OfficeXmlNode properties = workbook.Child(Spreadsheet, "workbookPr");
             foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (attribute.NamespaceUri.Length == 0 && attribute.LocalName == "date1904" || IsDefaultWorkbookProperty(attribute)) continue;
-                throw new NotSupportedException($"Native XLSB generation does not yet support workbook property '{attribute.LocalName}' with value '{attribute.Value}'.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null,
+                    $"Native XLSB generation does not yet support workbook property '{attribute.LocalName}' with value '{attribute.Value}'.");
             }
             if (properties.FirstChild.Exists)
-                throw new NotSupportedException("Native XLSB generation does not yet support workbook property extensions.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB generation does not yet support workbook property extensions.");
 
             ValidateWorkbookParts(part, describeThreadedComments: true);
         }
 
         private static void ValidateWorkbookParts(ExcelPartRef workbook, bool describeThreadedComments) {
             if (workbook.HasExternalRelationships) {
-                throw new NotSupportedException("Native XLSB generation does not yet support external workbook relationships.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ExternalLink, null, "Native XLSB generation does not yet support external workbook relationships.");
             }
 
             ExcelPartRef[] themes = workbook.PartsOfKind(ExcelPartKind.Theme).ToArray();
@@ -353,9 +398,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
                     || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles") continue;
                 if (describeThreadedComments && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
-                    throw new NotSupportedException("Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ThreadedComment, null, "Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
+                    continue;
                 }
-                throw new NotSupportedException($"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PackagePart, null, $"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }
 

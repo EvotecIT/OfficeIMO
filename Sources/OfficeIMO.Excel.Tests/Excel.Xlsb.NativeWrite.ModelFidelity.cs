@@ -414,7 +414,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         });
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        NotSupportedException refused = Assert.Throws<NotSupportedException>(() =>
+        OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() =>
             loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("extensions on cell style", refused.Message);
     }

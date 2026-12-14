@@ -200,7 +200,9 @@ namespace OfficeIMO.Excel {
                     PrepareNativeCalculationForSave(options);
                     PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                     if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    }
                     if (output.CanSeek) output.SetLength(output.Position);
                     if (staged != null) CopyStagedOutput(staged, destination, cancellationToken);
                     try { destination.Flush(); } catch (NotSupportedException) { }
@@ -258,7 +260,9 @@ namespace OfficeIMO.Excel {
                     PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    }
                     if (output.CanSeek) output.SetLength(output.Position);
                     if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
                     try { await destination.FlushAsync(OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken)).ConfigureAwait(false); } catch (NotSupportedException) { }
@@ -302,10 +306,13 @@ namespace OfficeIMO.Excel {
         private byte[] RewriteNativeXlsb(ExcelSaveOptions? options, long maximumBytes = int.MaxValue) {
             var calculation = PrepareNativeCalculationForSave(options);
             maximumBytes = Math.Min(maximumBytes, GetXlsbMaterializationLimit(options));
-            return XlsbNativePackageWriter.Rewrite(
+            using ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.BeginXlsb(this, options);
+            byte[] rewritten = XlsbNativePackageWriter.Rewrite(
                 this,
                 _xlsbOriginalPackageBytes ?? throw new InvalidOperationException("The XLSB source package is unavailable."),
                 _xlsbAdvancedWorkbook ?? throw new InvalidOperationException("The XLSB source model is unavailable."), maximumBytes, calculation);
+            loss.Complete();
+            return rewritten;
         }
 
         private byte[] GenerateNativeXlsb(
@@ -332,7 +339,9 @@ namespace OfficeIMO.Excel {
             PrepareNativeCalculationForSave(options);
             PrepareWorkbookForSave(options, applyCalculationPolicy: false);
             using var output = new MemoryStream();
-            XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+            using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+            }
             byte[] bytes = output.ToArray();
             generatedWorkbook = XlsbWorkbookReader.Load(
                 bytes,

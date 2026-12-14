@@ -155,7 +155,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
         using ExcelDocument refused = ExcelDocument.Load(new MemoryStream(source));
         refused["Data"].Cell(3, 2).Formula("CONCAT(A1,A2)");
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
             () => refused.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("_xlfn.CONCAT", exception.Message, StringComparison.Ordinal);
     }
@@ -253,7 +253,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         byte[] xlsx = CreateFilteredXlsx("color");
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
             () => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("differential formats", exception.Message, StringComparison.Ordinal);
     }

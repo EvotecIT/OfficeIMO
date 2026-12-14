@@ -110,12 +110,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void ThrowIfUnsupportedNewWorksheetContent(ExcelSheet sheet) {
             string? unsupportedPart = XlsbWorksheetContent.FindUnsupportedPart(sheet, "relationship-backed content");
             if (unsupportedPart != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support {unsupportedPart} on worksheet '{sheet.Name}'.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetPart, sheet,
+                    $"Native XLSB generation does not yet support {unsupportedPart} on worksheet '{sheet.Name}'.");
             }
 
             string? unsupported = XlsbWorksheetContent.FindUnsupported(sheet);
             if (unsupported != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support worksheet metadata '{unsupported}' on worksheet '{sheet.Name}'.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetElement, sheet,
+                    $"Native XLSB generation does not yet support worksheet metadata '{unsupported}' on worksheet '{sheet.Name}'.");
             }
         }
 
@@ -152,7 +154,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyDictionary<string, string> resolvedFormulaTexts, IXlsbFormulaEncodingContext? formulas,
             XlsbRichTextFontTable? richText, XlsbCellTextRuns textRuns) {
             if (cell.Formula.Exists) {
-                return ConvertFormulaCell(document, sheet, cell, sourceCell, row, column, styleIndex, resolvedFormulaTexts, formulas, textRuns);
+                // A formula the save leaves out keeps its cached result as a plain value.
+                XlsbWriteCell? formulaCell = ConvertFormulaCell(document, sheet, cell, sourceCell, row, column, styleIndex, resolvedFormulaTexts, formulas, textRuns);
+                if (formulaCell != null) return formulaCell;
             }
 
             string? dataType = cell.DataType;
@@ -162,12 +166,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (dataType == "e") {
-                return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Error, GetErrorCode(rawValue, row, column));
+                return TryGetErrorCode(sheet, rawValue, row, column, out byte errorCode)
+                    ? new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Error, errorCode)
+                    : new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Blank, null);
             }
 
             if (dataType == "d") {
                 if (!ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, DateTimeStyles.RoundtripKind, out double serial)) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot encode date value '{rawValue}' at {ToAddress(row, column)}.");
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, sheet,
+                        $"Native XLSB rewriting cannot encode date value '{rawValue}' at {sheet.Name}!{ToAddress(row, column)}.");
+                    return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Blank, null);
                 }
 
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Number, serial);
@@ -199,7 +207,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 : null;
         }
 
-        private static XlsbWriteCell ConvertFormulaCell(
+        private static XlsbWriteCell? ConvertFormulaCell(
             ExcelDocument document,
             ExcelSheet sheet,
             CellMarkup cell,
@@ -221,8 +229,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 string? reason;
                 bool encoded = formulas == null ? XlsbFormulaEncoder.TryEncode(formulaText, out formulaPayload, out reason)
                     : formulas.TryEncode(formulaText, sheet.Name, out formulaPayload, out reason);
-                if (!encoded)
-                throw new NotSupportedException($"Native XLSB generation cannot encode formula '{formulaText}' at {ToAddress(row, column)}. {reason}");
+                if (!encoded) {
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.Formula, sheet,
+                        $"Native XLSB generation cannot encode formula '{formulaText}' at {sheet.Name}!{ToAddress(row, column)}. {reason}");
+                    return null;
+                }
             }
 
             if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && (sourceCell?.FormulaBytes == null || sourceCell.FormulaText != formulaText)) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
@@ -238,7 +249,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (dataType == "e") {
-                return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaError, GetErrorCode(rawValue, row, column), formulaPayload);
+                if (TryGetErrorCode(sheet, rawValue, row, column, out byte errorCode)) {
+                    return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaError, errorCode, formulaPayload);
+                }
+                // Without its cached error, the formula recalculates when the workbook opens.
+                formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
+                return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
             }
 
             if (dataType == "s" || dataType == "inlineStr" || dataType == "str") {
@@ -353,9 +369,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal OfficeXmlNode InlineString => XlsbWorksheetMarkup.Child(Node, "is");
         }
 
-        private static byte GetErrorCode(string value, int row, int column) {
-            if (ExcelErrorCode.TryGetCode(value, out byte code)) return code;
-            throw new NotSupportedException($"Native XLSB rewriting cannot encode error value '{value}' at {ToAddress(row, column)}.");
+        private static bool TryGetErrorCode(ExcelSheet sheet, string value, int row, int column, out byte code) {
+            if (ExcelErrorCode.TryGetCode(value, out code)) return true;
+            XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, sheet,
+                $"Native XLSB rewriting cannot encode error value '{value}' at {sheet.Name}!{ToAddress(row, column)}.");
+            return false;
         }
 
         private static void EnsureCellTextLength(string text, int row, int column) {

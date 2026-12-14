@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
                 values.SetAttribute(new OpenXmlAttribute("ext", "blank", "urn:officeimo:test", "1"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'blank'", exception.Message, StringComparison.Ordinal);
         }
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
                 hyperlink.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
                 pageSetup.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }

@@ -149,7 +149,7 @@ public sealed class ExcelXlsbDataValidationTests {
         });
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
     [Fact]

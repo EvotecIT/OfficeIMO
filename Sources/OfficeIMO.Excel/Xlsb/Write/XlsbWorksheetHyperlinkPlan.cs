@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Relationships = relationships;
         }
 
+        /// <summary>No hyperlinks, for a worksheet whose hyperlinks the save leaves out.</summary>
+        internal static XlsbWorksheetHyperlinkPlan Empty { get; } =
+            new XlsbWorksheetHyperlinkPlan(Array.Empty<XlsbGeneratedRecord>(), Array.Empty<XlsbHyperlinkRelationship>());
+
         internal IReadOnlyList<XlsbGeneratedRecord> Records { get; }
 
         internal IReadOnlyList<XlsbHyperlinkRelationship> Relationships { get; }

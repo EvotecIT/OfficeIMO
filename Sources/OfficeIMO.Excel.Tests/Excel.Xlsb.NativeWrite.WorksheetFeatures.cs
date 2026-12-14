@@ -106,7 +106,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         using var reader = new StreamReader(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         Assert.Contains("<!-- keep feature note -->", reader.ReadToEnd(), StringComparison.Ordinal);
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        var exception = Assert.Throws<NotSupportedException>(() => reloaded.ToBytes(ExcelFileFormat.Xlsb));
+        var exception = Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
@@ -129,8 +129,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(ReplaceInWorksheet(xlsx, anchor, replacement)));
 
-        Exception refusal = Assert.ThrowsAny<Exception>(() => reloaded.ToBytes(format));
-        Assert.IsType(format == ExcelFileFormat.Xls ? typeof(OfficeConversionException) : typeof(NotSupportedException), refusal);
+        Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(format));
     }
 
     private static byte[] ReplaceInWorksheet(byte[] xlsx, string anchor, string replacement) {

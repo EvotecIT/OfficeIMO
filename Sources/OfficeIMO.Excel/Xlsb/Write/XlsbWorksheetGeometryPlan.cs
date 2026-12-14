@@ -66,6 +66,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
 
+        /// <summary>Only the used range, for a worksheet whose layout (views, columns, rows, merged cells) the save leaves out.</summary>
+        internal static XlsbWorksheetGeometryPlan CellsOnly(ExcelSheet sheet, IReadOnlyList<XlsbWriteCell> cells) =>
+            new XlsbWorksheetGeometryPlan(
+                CreateDimensionPayload(OfficeXmlNode.None, cells, Array.Empty<XlsbCellRange>(), sheet.Name),
+                new List<XlsbGeneratedRecord>(), new Dictionary<int, byte[]>(), new List<XlsbGeneratedRecord>());
+
         private static void ValidateWorksheetChildren(OfficeXmlNode worksheet, string sheetName) {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode child in worksheet.Children()) {

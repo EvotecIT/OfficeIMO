@@ -69,6 +69,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal bool IsEmpty => _relationships.Count == 0 && _parts.Count == 0;
 
+        /// <summary>How many parts and relationships the worksheet has, to undo a feature the save leaves out.</summary>
+        internal readonly struct Snapshot {
+            internal Snapshot(int parts, int relationships) {
+                Parts = parts;
+                Relationships = relationships;
+            }
+
+            internal int Parts { get; }
+            internal int Relationships { get; }
+        }
+
+        internal Snapshot Mark() => new Snapshot(_parts.Count, _relationships.Count);
+
+        internal void Restore(Snapshot snapshot) {
+            _parts.RemoveRange(snapshot.Parts, _parts.Count - snapshot.Parts);
+            _relationships.RemoveRange(snapshot.Relationships, _relationships.Count - snapshot.Relationships);
+        }
+
         internal void AddPart(XlsbGeneratedPart part) => _parts.Add(part ?? throw new ArgumentNullException(nameof(part)));
 
         /// <summary>
