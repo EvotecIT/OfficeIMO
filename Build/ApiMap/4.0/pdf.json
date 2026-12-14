@@ -899,6 +899,24 @@
           "new": "PdfImagePlacement.AuthoredBlendMode"
         }
       ]
+    },
+    {
+      "id": "pdf-word-editable-page-margin",
+      "title": "`PdfWordExportOptions.EditablePageMarginPoints`",
+      "action": "change",
+      "old": [
+        "PdfWordExportOptions.EditablePageMarginPoints"
+      ],
+      "new": [
+        "PdfWordExportOptions.EditablePageMargin"
+      ],
+      "replacement": "Set `EditablePageMargin` to an `OfficeLength`, for example `OfficeLength.Points(36)` or `OfficeLength.Millimeters(12.7)`. The default is still half an inch.",
+      "renames": [
+        {
+          "old": "EditablePageMarginPoints",
+          "new": "EditablePageMargin"
+        }
+      ]
     }
   ]
 }

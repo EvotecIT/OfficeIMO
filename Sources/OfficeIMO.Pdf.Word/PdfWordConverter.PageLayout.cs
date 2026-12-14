@@ -23,7 +23,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             double maximumMargin = Math.Max(0D, (Math.Min(pageWidth, pageHeight) - 1D) / 2D);
-            double margin = Math.Min(options.EditablePageMarginPoints, maximumMargin);
+            double margin = Math.Min(options.EditablePageMargin.ToPoints(), maximumMargin);
             section.PageSetup.Size.Orientation = pageWidth > pageHeight
                 ? OfficePageOrientation.Landscape
                 : OfficePageOrientation.Portrait;

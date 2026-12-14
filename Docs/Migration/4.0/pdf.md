@@ -398,3 +398,11 @@ Each value has one name: `AuthoredOpacity` and `AuthoredBlendMode` are what the 
 | `PdfImagePlacement.ImageOpacity` | `PdfImagePlacement.AuthoredOpacity` |
 | `PdfImagePlacement.Opacity` | `PdfImagePlacement.EffectiveOpacity` |
 | `PdfImagePlacement.BlendMode` | `PdfImagePlacement.AuthoredBlendMode` |
+
+## `PdfWordExportOptions.EditablePageMarginPoints`
+
+Set `EditablePageMargin` to an `OfficeLength`, for example `OfficeLength.Points(36)` or `OfficeLength.Millimeters(12.7)`. The default is still half an inch.
+
+| Before | After |
+| --- | --- |
+| `EditablePageMarginPoints` | `EditablePageMargin` |
