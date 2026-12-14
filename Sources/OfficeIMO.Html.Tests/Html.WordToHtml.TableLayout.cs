@@ -250,6 +250,62 @@ namespace OfficeIMO.Tests {
             styleReference.SetAttribute(WordXml.W, "val", "PaddedRegion");
         }
 
+        // When a margin element has start or end, it wins over the transitional left or right, at every level.
+        [Theory]
+        [InlineData("cell")]
+        [InlineData("rowException")]
+        [InlineData("tableStyleRegion")]
+        [InlineData("table")]
+        public void Test_WordToHtml_StartCellMarginWinsOverLeft(string level) {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            AddCellMargins(document, table, level, ("left", 120), ("start", 240), ("right", 60), ("end", 180));
+
+            Assert.Equal(new[] { "padding:0 9pt 0 12pt" }, CellPaddings(document));
+        }
+
+        // ECMA-376 defines the transitional left and right as the leading and trailing edges, so in a
+        // right-to-left table left is the cell's right side.
+        [Theory]
+        [InlineData("cell")]
+        [InlineData("rowException")]
+        [InlineData("tableStyleRegion")]
+        [InlineData("table")]
+        public void Test_WordToHtml_RightToLeftTableLeftCellMarginIsTheLeadingEdge(string level) {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            var properties = table.PropertiesNode();
+            properties.Append(properties.CreateElement(WordXml.W, "bidiVisual"));
+            AddCellMargins(document, table, level, ("left", 240), ("right", 60));
+
+            Assert.Equal(new[] { "padding:0 12pt 0 3pt" }, CellPaddings(document));
+        }
+
+        private static void AddCellMargins(WordDocument document, WordTable table, string level, params (string Side, int Twips)[] sides) {
+            if (level == "tableStyleRegion") {
+                UseTableStyleWithRegionTopMargin(document, table, "firstRow");
+                table.ConditionalFormattingFirstRow = true;
+            }
+            var row = table.Rows[0].RowNode;
+            var properties = table.PropertiesNode();
+            var margins = level switch {
+                "cell" => table.Rows[0].Cells[0].Node().GetOrPrependChild(WordXml.W, "tcPr")
+                    .Append(table.Rows[0].Cells[0].Node().CreateElement(WordXml.W, "tcMar")),
+                "rowException" => row.InsertBefore(row.CreateElement(WordXml.W, "tblPrEx"), row.FirstChild)
+                    .Append(row.CreateElement(WordXml.W, "tblCellMar")),
+                "tableStyleRegion" => WordRunFormatting.GetStylesRoot(document).WElements("style")
+                    .Single(style => style.WAttr("styleId") == "PaddedRegion")
+                    .WChild("tblStylePr").WChild("tcPr").WChild("tcMar"),
+                _ => properties.Append(properties.CreateElement(WordXml.W, "tblCellMar"))
+            };
+            margins.WChild("top").Remove();
+            foreach (var (side, twips) in sides) {
+                var margin = margins.Append(margins.CreateElement(WordXml.W, side));
+                margin.SetAttribute(WordXml.W, "w", twips.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                margin.SetAttribute(WordXml.W, "type", "dxa");
+            }
+        }
+
         // A nil cell margin is not a margin, so the table's applies.
         [Fact]
         public void Test_WordToHtml_NilCellMarginTakesTheTablesMargin() {
