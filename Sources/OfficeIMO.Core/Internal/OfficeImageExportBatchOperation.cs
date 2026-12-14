@@ -194,6 +194,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
 
     /// <summary>
     /// Saves all selected images and returns only paths, metadata, and diagnostics so encoded payloads can be released.
+    /// Images are written one at a time, so a failure keeps the ones before it and names them.
     /// </summary>
     internal OfficeImageExportBatchSaveResult SaveFiles(string folderPath, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -201,12 +202,18 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         var files = new List<OfficeImageExportSavedFile>();
         var usedFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int index = 0;
-        ExportEach(result => {
-            string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
-            string savedPath = result.WriteToFile(path, _conflictPolicy);
-            files.Add(new OfficeImageExportSavedFile(result, savedPath));
-        }, cancellationToken);
+        try {
+            ExportEach(result => {
+                string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
+                _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+                string savedPath = result.WriteToFile(path, _conflictPolicy);
+                files.Add(new OfficeImageExportSavedFile(result, savedPath));
+            }, cancellationToken);
+        } catch (Exception error) when (files.Count > 0) {
+            Exception described = OfficeImageExportPartialSave.Describe(error, files);
+            if (ReferenceEquals(described, error)) throw;
+            throw described;
+        }
         FinalizeSequence(files);
         return new OfficeImageExportBatchSaveResult(files);
     }
@@ -238,12 +245,18 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         var files = new List<OfficeImageExportSavedFile>();
         var usedFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int index = 0;
-        await ExportEachAsync(async (result, token) => {
-            string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
-            string savedPath = await result.WriteToFileAsync(path, _conflictPolicy, token).ConfigureAwait(false);
-            files.Add(new OfficeImageExportSavedFile(result, savedPath));
-        }, cancellationToken).ConfigureAwait(false);
+        try {
+            await ExportEachAsync(async (result, token) => {
+                string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
+                _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+                string savedPath = await result.WriteToFileAsync(path, _conflictPolicy, token).ConfigureAwait(false);
+                files.Add(new OfficeImageExportSavedFile(result, savedPath));
+            }, cancellationToken).ConfigureAwait(false);
+        } catch (Exception error) when (files.Count > 0) {
+            Exception described = OfficeImageExportPartialSave.Describe(error, files);
+            if (ReferenceEquals(described, error)) throw;
+            throw described;
+        }
         FinalizeSequence(files);
         return new OfficeImageExportBatchSaveResult(files);
     }

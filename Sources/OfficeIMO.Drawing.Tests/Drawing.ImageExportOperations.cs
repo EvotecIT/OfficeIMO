@@ -265,6 +265,42 @@ public partial class DrawingTests {
         }
     }
 
+    [Theory]
+    [InlineData("conflict", false)]
+    [InlineData("conflict", true)]
+    [InlineData("limit", false)]
+    [InlineData("cancel", true)]
+    public async Task StoppedBatchSaveNamesTheImagesItWrote(string cause, bool asynchronous) {
+        string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+        using var cancellation = new CancellationTokenSource();
+        var options = new TestImageExportOptions {
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            Progress = new InlineProgress<OfficeProgress>(progress => {
+                if (cause == "cancel" && progress.Stage == OfficeProgressStage.Saving && progress.CompletedCount == 2) cancellation.Cancel();
+            })
+        };
+        if (cause == "limit") options.MaxOutputs = 2;
+        try {
+            Directory.CreateDirectory(folder);
+            string existing = Path.Combine(folder, "three.png");
+            if (cause == "conflict") File.WriteAllText(existing, "old");
+            var operation = CreateTestImageBatchOperation(options, "one", "two", "three");
+
+            Exception error = asynchronous
+                ? (await Record.ExceptionAsync(() => operation.SaveFilesAsync(folder, cancellation.Token)))!
+                : Record.Exception(() => operation.SaveFiles(folder, cancellation.Token))!;
+
+            if (cause == "conflict") Assert.IsType<IOException>(error);
+            else if (cause == "limit") Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), Assert.IsType<OfficeLimitExceededException>(error).LimitName);
+            else Assert.Equal(cancellation.Token, Assert.IsAssignableFrom<OperationCanceledException>(error).CancellationToken);
+            Assert.EndsWith("2 images were already written: one.png, two.png.", error.Message);
+            Assert.Equal(new[] { Path.Combine(folder, "one.png"), Path.Combine(folder, "two.png") }, Assert.IsType<string[]>(error.Data["OfficeIMO.OutputFiles"]));
+            Assert.Equal(cause == "conflict" ? 3 : 2, Directory.GetFiles(folder).Length);
+        } finally {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task BatchSaveFilesAsyncBackpressuresSynchronousStreamingRenderers() {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));

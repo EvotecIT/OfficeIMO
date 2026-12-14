@@ -184,6 +184,7 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptions.ValidateScale(double scale, string! paramName = "scale") -> void
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.UseRenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.UseQuality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
+OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 OfficeIMO.Drawing.OfficeChartErrorBarDirection

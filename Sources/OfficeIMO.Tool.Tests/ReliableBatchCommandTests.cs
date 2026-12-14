@@ -78,7 +78,7 @@ public sealed class ReliableBatchCommandTests {
     [InlineData("ndjson", false)]
     [InlineData("json", true)]
     [InlineData("ndjson", true)]
-    public async Task Discovery_limit_preserves_completed_artifact_and_final_report(string format, bool savedJob) {
+    public async Task File_limit_stops_before_writing_and_still_prints_the_final_report(string format, bool savedJob) {
         using var files = new Files();
         File.WriteAllText(Path.Combine(files.Input, "first.txt"), "Partial discovery result first");
         File.WriteAllText(Path.Combine(files.Input, "second.txt"), "Partial discovery result second");
@@ -104,22 +104,17 @@ public sealed class ReliableBatchCommandTests {
                 using var record = JsonDocument.Parse(line);
                 return record.RootElement.Clone();
             }).ToArray();
-            Assert.Equal(2, records.Length);
+            Assert.Single(records);
             Assert.Equal("summary", records[^1].GetProperty("type").GetString());
             Assert.False(records[^1].GetProperty("succeeded").GetBoolean());
             summary = records[^1].GetProperty("summary");
             items = records[..^1].Select(record => record.GetProperty("item")).ToArray();
         }
-        JsonElement completed = Assert.Single(items);
-        Assert.Equal("Completed", completed.GetProperty("status").GetString());
-        Assert.Equal(1, summary.GetProperty("selected").GetInt64());
-        Assert.Equal(1, summary.GetProperty("completed").GetInt64());
-        Assert.Equal(0, summary.GetProperty("failed").GetInt64());
+        Assert.Empty(items);
+        Assert.Equal(0, summary.GetProperty("completed").GetInt64());
         Assert.False(string.IsNullOrWhiteSpace(summary.GetProperty("failureSummary").GetString()));
         Assert.Contains("Batch stopped:", result.Error);
-        string artifact = Assert.Single(Directory.GetFiles(files.Output, "*.pdf"));
-        Assert.Equal(artifact, completed.GetProperty("outputPath").GetString());
-        Assert.Contains("Partial discovery result", PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(artifact))).ExtractText());
+        Assert.False(Directory.Exists(files.Output));
     }
 
     [Fact]

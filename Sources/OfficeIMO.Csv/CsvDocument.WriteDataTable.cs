@@ -20,7 +20,7 @@ public sealed partial class CsvDocument
         return WriteDataReader(writer, reader, options);
     }
 
-    /// <summary>Writes a <see cref="DataTable"/> as CSV to a stream, as <see cref="WriteDataTable(TextWriter, DataTable, CsvSaveOptions?)"/> does.</summary>
+    /// <summary>Writes a <see cref="DataTable"/> as CSV to a stream, as <see cref="WriteDataTable(TextWriter, DataTable, CsvSaveOptions?)"/> does. A stream that can seek holds only this CSV afterwards and is rewound.</summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="table">Source table with at least one column.</param>
     /// <param name="options">CSV serialization options.</param>

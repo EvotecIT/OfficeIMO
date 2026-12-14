@@ -148,3 +148,7 @@ source.ExportToPst("mail.pst", new EmailStorePstConversionOptions {
     IncludeOrphanedItems = true
 });
 ```
+
+## `WriteEntries` and `EmailHtmlContent.WriteTo` replace a stream's content
+
+Both methods now follow the rule of every other save: a stream that can seek holds only the new content afterwards and is rewound to the start. They used to write at the current position and leave anything behind it. Pass all entries in one `WriteEntries` call; a second call replaces the first mailbox. When `WriteEntries` stops early, such a stream keeps its old content, and a stream that cannot seek keeps the entries already written.

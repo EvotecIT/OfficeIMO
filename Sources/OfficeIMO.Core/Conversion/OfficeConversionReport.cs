@@ -7,6 +7,7 @@ namespace OfficeIMO;
 public class OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic>? _diagnostics;
     private IReadOnlyList<OfficeDiagnostic> _writerDiagnostics = Array.Empty<OfficeDiagnostic>();
+    private IReadOnlyList<string>? _outputFiles;
 
     /// <summary>Creates a report, taking a defensive snapshot of all diagnostics.</summary>
     /// <param name="source">Source path, format, or in-memory source description.</param>
@@ -63,8 +64,14 @@ public class OfficeConversionReport {
     public string Source { get; }
     /// <summary>Gets the target path, format or description.</summary>
     public string Target { get; }
-    /// <summary>Gets the written path, or null for a stream or in-memory result.</summary>
+    /// <summary>Gets the written path, or null for a stream or in-memory result. A save of several images reports their folder.</summary>
     public string? OutputPath { get; private set; }
+    /// <summary>
+    /// Gets the full paths of the main files written, in order: every image of <c>SaveAsImages</c> under the name it really got, so
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> shows its numbered names, and otherwise <see cref="OutputPath"/> alone. Empty
+    /// for a stream or in-memory result.
+    /// </summary>
+    public IReadOnlyList<string> OutputFiles => _outputFiles ?? (OutputPath == null ? Array.Empty<string>() : new[] { OutputPath });
     /// <summary>Gets pages or logical items written, as defined by the converter.</summary>
     public long ItemsWritten { get; }
     /// <summary>Gets elapsed conversion time.</summary>
@@ -85,6 +92,14 @@ public class OfficeConversionReport {
     internal OfficeConversionReport WithOutputPath(string path) {
         var copy = (OfficeConversionReport)MemberwiseClone();
         copy.OutputPath = path;
+        copy._outputFiles = null;
+        return copy;
+    }
+
+    /// <summary>Attaches the files of a folder save to a separate report, preserving its runtime type and native evidence.</summary>
+    internal OfficeConversionReport WithOutputFiles(IEnumerable<string> paths) {
+        var copy = (OfficeConversionReport)MemberwiseClone();
+        copy._outputFiles = new List<string>(paths).AsReadOnly();
         return copy;
     }
 

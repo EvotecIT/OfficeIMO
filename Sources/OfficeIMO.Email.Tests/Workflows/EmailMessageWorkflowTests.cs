@@ -206,6 +206,10 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
 
         Assert.Contains("data:image/png;base64,", content.Html);
         Assert.DoesNotContain("cid:", content.Html, StringComparison.OrdinalIgnoreCase);
+        using var reused = new MemoryStream();
+        reused.Write(new byte[100_000], 0, 100_000);
+        content.WriteTo(reused);
+        Assert.Equal(content.Html, Encoding.UTF8.GetString(reused.ToArray()));
         Assert.Equal(1, inline.OpenCount);
         Assert.Equal(1, inline.DisposeCount);
         Assert.Equal(0, regular.OpenCount);

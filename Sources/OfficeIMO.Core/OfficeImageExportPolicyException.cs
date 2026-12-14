@@ -9,6 +9,9 @@ public sealed class OfficeImageExportPolicyException : InvalidOperationException
         Diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
     }
 
+    internal OfficeImageExportPolicyException(OfficeImageExportPolicyException policy, string message) : base(message, policy) =>
+        Diagnostics = policy.Diagnostics;
+
     /// <summary>Diagnostics rejected by the policy.</summary>
     public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
 

@@ -110,17 +110,18 @@ public static partial class WordImageExportExtensions {
     }
 
     /// <summary>Saves the selected pages without retaining their encoded payloads, and returns an aggregate report.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this WordDocument document, string folderPath, WordImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
         OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(document, resolved).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves the selected pages without retaining payloads, and returns an aggregate report.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this WordDocument document, string folderPath,
         WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -128,7 +129,6 @@ public static partial class WordImageExportExtensions {
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
         OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(document, resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 }

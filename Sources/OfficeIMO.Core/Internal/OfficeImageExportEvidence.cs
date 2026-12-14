@@ -11,6 +11,12 @@ internal static class OfficeImageExportEvidence {
         new OfficeConversionReport(source, format.ToString(), outputPath, itemsWritten, elapsed,
             diagnostics.Select(diagnostic => ProjectDiagnostic(source, diagnostic)));
 
+    /// <summary>Reports a saved batch: the folder, and the files as they were really named.</summary>
+    internal static OfficeConversionReport CreateReport(string source, OfficeImageExportFormat format,
+        OfficeImageExportBatchSaveResult saved, TimeSpan elapsed, string folderPath) =>
+        CreateReport(source, format, saved.Report.NativeDiagnostics, saved.Report.ResultCount, elapsed, Path.GetFullPath(folderPath))
+            .WithOutputFiles(saved.Files.Select(file => file.Path));
+
     /// <summary>Preserves severity and fidelity independently when adapting a renderer finding.</summary>
     internal static OfficeDiagnostic ProjectDiagnostic(string source, OfficeImageExportDiagnostic diagnostic) =>
         new OfficeDiagnostic(diagnostic.Code, diagnostic.Severity switch {

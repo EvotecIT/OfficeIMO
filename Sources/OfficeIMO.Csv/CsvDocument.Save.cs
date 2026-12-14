@@ -227,6 +227,25 @@ public sealed partial class CsvDocument
         }
     }
 
+    // Replaces what a seekable stream held, like every other save to a stream.
+    private static long WriteStream(Stream destination, CsvSaveOptions options, bool leaveOpen, Func<TextWriter, long> write, CancellationToken cancellationToken)
+    {
+        long rows = 0;
+        try
+        {
+            OfficeStreamWriter.Write(destination, output =>
+            {
+                using var writer = CsvFile.CreateTextWriter(output, options, leaveOpen: true, FileBufferSize);
+                rows = write(writer);
+            }, cancellationToken);
+            return rows;
+        }
+        finally
+        {
+            if (!leaveOpen) destination.Dispose();
+        }
+    }
+
     // Stage the complete artifact so serialization failures cannot overwrite a caller's existing document.
     private MemoryStream SerializeToMemoryStream(CsvSaveOptions options, out long rows)
     {

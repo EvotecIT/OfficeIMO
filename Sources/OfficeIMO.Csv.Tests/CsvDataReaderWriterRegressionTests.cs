@@ -410,7 +410,7 @@ public class CsvDataReaderWriterRegressionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WriteDataReader_StreamKeepsOnlyCompletedRowsAfterFailure(bool cancel)
+    public void WriteDataReader_StreamKeepsItsOldContentAfterFailure(bool cancel)
     {
         using var cancellation = new CancellationTokenSource();
         string largeValue = new string('x', 40_000);
@@ -423,13 +423,36 @@ public class CsvDataReaderWriterRegressionTests
             },
             supportGetValues: true);
         using var stream = new MemoryStream();
+        byte[] old = Encoding.UTF8.GetBytes(new string('o', 100_000));
+        stream.Write(old, 0, old.Length);
 
         Action write = () => CsvDocument.WriteDataReader(stream, reader, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true, cancellation.Token);
         if (cancel) Assert.Throws<OperationCanceledException>(write);
         else Assert.Throws<InvalidOperationException>(write);
 
-        Assert.Equal(cancel ? "Name,Value\nAlpha,One\nBeta," + largeValue + "\n" : "Name,Value\nAlpha,One\n",
-            Encoding.UTF8.GetString(stream.ToArray()));
+        Assert.Equal(old, stream.ToArray());
+    }
+
+    [Theory]
+    [InlineData("reader")]
+    [InlineData("parallel")]
+    [InlineData("table")]
+    public void DataWriters_ReplaceTheOldContentOfASeekableStream(string kind)
+    {
+        using var table = new DataTable();
+        table.Columns.Add("Name", typeof(string));
+        table.Rows.Add("Alpha");
+        using var reader = table.CreateDataReader();
+        var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(true) };
+        using var stream = new MemoryStream();
+        stream.Write(new byte[5000], 0, 5000);
+
+        if (kind == "reader") CsvDocument.WriteDataReader(stream, reader, options);
+        else if (kind == "parallel") CsvDocument.WriteDataReaderParallel(stream, reader, options);
+        else CsvDocument.WriteDataTable(stream, table, options);
+
+        Assert.Equal(0, stream.Position);
+        Assert.Equal(new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes("Name\nAlpha\n")), stream.ToArray());
     }
 
     [Fact]

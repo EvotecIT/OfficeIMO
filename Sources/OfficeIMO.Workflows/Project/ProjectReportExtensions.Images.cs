@@ -30,6 +30,7 @@ public static partial class ProjectReportExtensions {
             CreateProjectViewImageBatchOperation(view, options).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves selected report pages to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this ProjectView view, string folderPath,
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,11 +39,11 @@ public static partial class ProjectReportExtensions {
         // The report names the format the export used, even if the caller changes its options afterwards.
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         OfficeImageExportBatchSaveResult saved = operation.SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Project", format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Project", format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves selected report pages to a folder, retaining paths and evidence rather than encoded payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this ProjectView view, string folderPath,
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -51,8 +52,7 @@ public static partial class ProjectReportExtensions {
         // The report names the format the export used, even if the caller changes its options afterwards.
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         OfficeImageExportBatchSaveResult saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Project", format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Project", format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<ProjectImageExportOptions> CreateProjectViewImageBatchOperation(

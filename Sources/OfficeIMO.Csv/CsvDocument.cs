@@ -238,7 +238,8 @@ public sealed partial class CsvDocument : IDisposable
     }
 
     /// <summary>
-    /// Writes an open data reader to a CSV stream.
+    /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
+    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
@@ -254,7 +255,8 @@ public sealed partial class CsvDocument : IDisposable
     }
 
     /// <summary>
-    /// Writes an open data reader to a CSV stream.
+    /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
+    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
@@ -281,11 +283,8 @@ public sealed partial class CsvDocument : IDisposable
         {
             throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
-        return ReportWrite(options, null, tracked: true, () =>
-        {
-            using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
-            return WriteDataReaderCore(writer, reader, options, cancellationToken);
-        });
+        return ReportWrite(options, null, tracked: true, () => WriteStream(destination, options, leaveOpen,
+            writer => WriteDataReaderCore(writer, reader, options, cancellationToken), cancellationToken));
     }
 
     /// <summary>

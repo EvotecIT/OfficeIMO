@@ -5,6 +5,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
+using OfficeIMO.Internal;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
 
@@ -31,6 +32,8 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
     protected virtual string? ImageOutputDirectory => null;
     /// <summary>Gets whether an existing image must remain unchanged.</summary>
     protected virtual bool PreventOverwrite => false;
+    /// <summary>Gets whether a taken image name is replaced by a numbered one.</summary>
+    protected virtual bool RenameOutputs => false;
 
     /// <summary>Output image encoding. File destinations infer it when omitted.</summary>
     [Parameter]
@@ -146,16 +149,32 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
             options.WordLoad.Password = password; options.ExcelLoad.Password = password;
             options.PowerPointLoad.Password = password; options.PdfLoad = options.PdfLoad.Clone(maximumInputBytes: null, passwordOverride: password);
         }
-        var request = new RenderRequest(encoding, Page, Sheet?.ToArray(), Range, Chart, outputPath, outputDirectory, WritesFiles, PreventOverwrite);
+        var request = new RenderRequest(encoding, Page, Sheet?.ToArray(), Range, Chart, outputPath, outputDirectory, WritesFiles,
+            PreventOverwrite ? OfficeFileConflictPolicy.Fail : RenameOutputs ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace);
+        if (request.Save && PreventOverwrite && RenameOutputs) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
+        IReadOnlyList<Source> sources = _sources;
+        if (request.Save && outputDirectory != null) {
+            // The same file selected twice is one input, as in a conversion batch.
+            sources = _sources.GroupBy(source => source.Path == null ? (object)source : OfficePathIdentity.GetPathIdentityKey(source.Path))
+                .Select(same => same.First()).ToArray();
+            request.Stems = new OfficeOutputStems(outputDirectory, RenameOutputs);
+            for (int index = 0; index < sources.Count; index++) {
+                Source source = sources[index];
+                source.Preferred = OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(
+                    source.Path ?? (source.Document == null ? "source.html" : OfficeLiveDocumentSource.Create(source.Document).Path ?? "source")));
+                source.Name = source.Path ?? source + " (input " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+                source.Stem = request.Stems.Claim(source.Name, source.Preferred);
+            }
+        }
         if (request.Save && !ShouldProcess(outputPath ?? outputDirectory, "Export document images")) return;
-        if (_sources.All(source => source.Path != null)) {
-            await OfficeBatch.RunAsync(_sources, async (source, token) => {
+        if (sources.All(source => source.Path != null)) {
+            await OfficeBatch.RunAsync(sources, async (source, token) => {
                 await RenderAsync(source, options.Clone(), request, token).ConfigureAwait(false);
                 return null;
             }, single ? 1 : ThrottleLimit, CancelToken, this, "Render document images", "image-export-failed");
         } else {
             // Caller-owned native objects are never disposed or rendered concurrently.
-            foreach (Source source in _sources) {
+            foreach (Source source in sources) {
                 CancelToken.ThrowIfCancellationRequested();
                 await RenderAsync(source, options.Clone(), request, CancelToken);
             }
@@ -183,33 +202,31 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
             IReadOnlyList<OfficeImageExportResult> images = OfficeDocumentImageRenderer.Render(document, request.Encoding,
                 options, request.Pages, request.Sheets, request.Range, request.Chart, token);
             if (request.OutputPath != null && images.Count != 1) throw new PSArgumentException("OutputPath requires exactly one image; use Page or OutputDirectory.");
-            string baseName = OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(
-                source.Path ?? (source.Document == null ? "source.html" : OfficeLiveDocumentSource.Create(source.Document).Path ?? "source")));
+            string[]? paths = !request.Save ? null : request.OutputPath != null ? new[] { request.OutputPath }
+                : request.Stems!.Files(source.Name, source.Preferred, source.Stem, stem => images.Select((image, index) =>
+                    stem + "-" + Suffix(source, request, images, index) + request.Encoding.GetFileExtension()));
             for (int index = 0; index < images.Count; index++) {
                 token.ThrowIfCancellationRequested();
-                OfficeImageExportResult image = images[index];
-                if (request.Save) {
-                    string number = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    string suffix = source.Format == OfficeDocumentFormat.Excel && (request.Range != null || request.Chart != null)
-                        ? OfficePortableFileName.SanitizeBaseName((image.Source ?? image.Name ?? number).Replace('!', '-'))
-                        : request.Chart != null
-                            ? images.Count == 1
-                                ? OfficePortableFileName.SanitizeBaseName(image.Name ?? number)
-                                : OfficePortableFileName.SanitizeBaseName(image.Name ?? "Chart", 119 - number.Length) + "-" + number
-                            : number;
-                    string path = request.OutputPath ?? System.IO.Path.Combine(request.OutputDirectory!, baseName + "-" + suffix + request.Encoding.GetFileExtension());
-                    image = image.Save(path, request.NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
-                }
-                WriteObject(image);
+                WriteObject(paths == null ? images[index] : images[index].Save(paths[index], request.Conflict));
             }
         } finally { (owned as IDisposable)?.Dispose(); }
     }
 
+    private static string Suffix(Source source, RenderRequest request, IReadOnlyList<OfficeImageExportResult> images, int index) {
+        OfficeImageExportResult image = images[index];
+        string number = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (source.Format == OfficeDocumentFormat.Excel && (request.Range != null || request.Chart != null))
+            return OfficePortableFileName.SanitizeBaseName((image.Source ?? image.Name ?? number).Replace('!', '-'));
+        if (request.Chart == null) return number;
+        return images.Count == 1 ? OfficePortableFileName.SanitizeBaseName(image.Name ?? number)
+            : OfficePortableFileName.SanitizeBaseName(image.Name ?? "Chart", 119 - number.Length) + "-" + number;
+    }
+
     private sealed class RenderRequest {
         internal RenderRequest(OfficeImageExportFormat encoding, OfficePageRange? pages, OfficeSheetSelector[]? sheets,
-            string? range, string? chart, string? outputPath, string? outputDirectory, bool save, bool noClobber) {
+            string? range, string? chart, string? outputPath, string? outputDirectory, bool save, OfficeFileConflictPolicy conflict) {
             Encoding = encoding; Pages = pages; Sheets = sheets; Range = range; Chart = chart;
-            OutputPath = outputPath; OutputDirectory = outputDirectory; Save = save; NoClobber = noClobber;
+            OutputPath = outputPath; OutputDirectory = outputDirectory; Save = save; Conflict = conflict;
         }
         internal OfficeImageExportFormat Encoding { get; }
         internal OfficePageRange? Pages { get; }
@@ -219,7 +236,8 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         internal string? OutputPath { get; }
         internal string? OutputDirectory { get; }
         internal bool Save { get; }
-        internal bool NoClobber { get; }
+        internal OfficeFileConflictPolicy Conflict { get; }
+        internal OfficeOutputStems? Stems { get; set; }
     }
 
     private sealed class Source {
@@ -228,6 +246,9 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         internal object? Document { get; }
         internal string? Text { get; }
         internal OfficeDocumentFormat Format { get; }
+        internal string Name { get; set; } = string.Empty;
+        internal string Preferred { get; set; } = string.Empty;
+        internal string Stem { get; set; } = string.Empty;
         public override string ToString() => Path ?? Format + (Document == null ? " text" : " document");
     }
 }

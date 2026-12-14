@@ -286,7 +286,7 @@ public sealed partial class EmailStoreSession {
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
-            EmailWriteResult result = writer.WriteEntries(
+            EmailWriteResult result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));

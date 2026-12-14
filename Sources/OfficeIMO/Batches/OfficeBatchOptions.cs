@@ -44,7 +44,9 @@ public sealed partial record OfficeBatchOptions {
     public OfficeConversionOptions ConversionOptions { get; set; } = new();
     /// <summary>Cross-format output intent. Explicit adapter settings take precedence.</summary>
     public OfficeConversionProfile OutputProfile { get; set; } = OfficeConversionProfile.Faithful;
-    /// <summary>File publication behavior. Durable checkpoint execution requires Fail.</summary>
+    /// <summary>What happens to a file that existed before the run. Durable checkpoint execution requires Fail. Two inputs with one output
+    /// name, such as report.docx and report.xlsx, are a conflict under every policy: Rename numbers them, and the other policies refuse
+    /// the run before anything is written.</summary>
     public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Skip eligible inputs whose regular-file destination already exists, without claiming checkpoint reuse.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

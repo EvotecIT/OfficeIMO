@@ -341,6 +341,11 @@ public sealed class PdfImageExportContractTests {
             PdfImageExportOptions failOnConflict = options.Clone();
             failOnConflict.FileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail;
             Assert.Throws<IOException>(() => document.SaveAsImages(directory, failOnConflict));
+            Assert.Equal(new[] { path }, report.OutputFiles);
+            failOnConflict.FileConflict = OfficeIMO.OfficeFileConflictPolicy.Rename;
+            string renamed = Assert.Single(document.SaveAsImages(directory, failOnConflict).OutputFiles);
+            Assert.NotEqual(path, renamed);
+            Assert.True(File.Exists(renamed));
             using var input = new MemoryStream(BuildSinglePagePdf("1 2 FuturePaint"));
             using PdfDocument lossy = PdfDocument.Load(input);
             var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, LossPolicy = OfficeLossPolicy.Fail };

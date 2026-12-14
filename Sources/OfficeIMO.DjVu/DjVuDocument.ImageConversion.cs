@@ -23,6 +23,7 @@ public static class DjVuDocumentImageConversionExtensions {
         OfficeImageReportDelivery.ImagesAsync(options, "DjVu", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this DjVuDocument document, string folderPath,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
@@ -30,10 +31,11 @@ public static class DjVuDocumentImageConversionExtensions {
         var operation = CreateOperation(document, options);
         var saved = operation.SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("DjVu", format,
-            saved.Report.NativeDiagnostics, saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+            saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected pages asynchronously without retaining completed image payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this DjVuDocument document, string folderPath,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
@@ -41,7 +43,7 @@ public static class DjVuDocumentImageConversionExtensions {
         var operation = CreateOperation(document, options);
         var saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("DjVu", format,
-            saved.Report.NativeDiagnostics, saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+            saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<DjVuImageExportOptions> CreateOperation(DjVuDocument document,

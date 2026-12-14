@@ -127,3 +127,7 @@ DataConversion.Convert("orders.json", "orders.csv", new DataConversionOptions {
     FileConflict = OfficeFileConflictPolicy.Fail
 });
 ```
+
+## CSV data writers replace a stream's content
+
+The stream overloads of `WriteDataReader`, `WriteDataReaderParallel` and `WriteDataTable` now follow the rule of every other save: a stream that can seek holds only the new CSV afterwards and is rewound to the start, and it keeps its old content when the write fails or is canceled. They used to write at the current position and leave anything behind it. To add rows to a stream, use `CsvRowWriter.CreateStream`, which still writes at the current position.

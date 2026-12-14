@@ -32,7 +32,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();
         if (paths.Length > maximum) throw new PSArgumentException("The input selection exceeds MaximumFiles.");
         var items = new List<(string Input, string Output)>();
-        var claims = new HashSet<string>(StringComparer.Ordinal);
+        var claims = new OfficeOutputClaims(AutoRename);
         foreach (string input in paths) {
             CancelToken.ThrowIfCancellationRequested();
             if (Directory.Exists(input)) throw new PSArgumentException("OCR requires original image or PDF files, not directory packages.");
@@ -42,8 +42,11 @@ public sealed partial class ConvertOfficeDocumentCommand {
             OfficeBatchExecutor.EnsureNoLinks(output);
             if (paths.Any(source => OfficePath.AreEquivalent(source, output)))
                 throw new PSArgumentException("An OCR destination must not replace any selected source.");
-            if (!claims.Add(OfficePathIdentity.GetPathIdentityKey(output)))
-                throw new PSArgumentException("Multiple OCR inputs select the same destination.");
+            string claimed = claims.Claim(input, output, out string? owner,
+                path => OfficeBatchExecutor.BlocksName(input, path, NoClobber.IsPresent, SkipUpToDate.IsPresent));
+            if (owner != null && !AutoRename) throw new PSArgumentException(OfficeOutputClaims.Conflict(owner, input, output,
+                "Nothing was converted. Use AutoRename to number them, or convert them to separate folders."));
+            output = claimed;
             items.Add((input, output));
         }
         if (items.Count == 0 && !AllowEmpty) throw new PSArgumentException("No files were selected for OCR conversion.");

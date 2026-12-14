@@ -354,8 +354,8 @@ new EmailMailboxWriter().WriteEntries(entries, destination);
 ```
 
 `ReadEntries` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
-`WriteEntries` writes completed entries directly, so a later enumeration or size failure can leave earlier entries in
-the destination; use the aggregate `EmailMailbox.Save` API when atomic file replacement is required.
+`WriteEntries` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
+the write stops early, it keeps its old content. A stream that cannot seek keeps the entries already written.
 
 ## Outlook item projections
 

@@ -24,17 +24,18 @@ public static partial class HtmlImageExportExtensions {
         });
 
     /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this HtmlConversionDocument document, string folderPath,
         HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
         OfficeImageExportBatchSaveResult saved = CreateHtmlConversionDocumentImageBatchOperation(document, resolved).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("HTML", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("HTML", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves selected images, retaining paths and evidence rather than encoded payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this HtmlConversionDocument document, string folderPath,
         HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -42,8 +43,7 @@ public static partial class HtmlImageExportExtensions {
         HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
         OfficeImageExportBatchSaveResult saved = await CreateHtmlConversionDocumentImageBatchOperation(document, resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("HTML", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("HTML", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<HtmlRenderOptions> CreateHtmlConversionDocumentImageBatchOperation(

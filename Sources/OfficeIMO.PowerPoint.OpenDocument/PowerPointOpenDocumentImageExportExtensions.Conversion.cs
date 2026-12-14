@@ -27,6 +27,7 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
         });
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this OdpPresentation document, string folderPath,
         PowerPointImageExportOptions? imageOptions = null, PowerPointOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
@@ -34,11 +35,11 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
         var timer = Stopwatch.StartNew();
         var resolved = imageOptions?.Clone() ?? new PowerPointImageExportOptions();
         var saved = CreateImageOperation(document, resolved, conversionOptions).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("ODP", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("ODP", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected source surfaces asynchronously without retaining earlier encoded payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this OdpPresentation document, string folderPath,
         PowerPointImageExportOptions? imageOptions = null, PowerPointOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
@@ -47,8 +48,7 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
         var resolved = imageOptions?.Clone() ?? new PowerPointImageExportOptions();
         var saved = await CreateImageOperation(document, resolved, conversionOptions)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("ODP", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("ODP", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<PowerPointImageExportOptions> CreateImageOperation(

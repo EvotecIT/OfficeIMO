@@ -48,14 +48,32 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>
-    /// Writes an entry sequence directly to a caller-owned stream while retaining at most one serialized message.
-    /// A limit or enumeration failure can leave already completed entries in the destination.
+    /// Writes an entry sequence as a complete mailbox to a caller-owned stream while retaining at most one serialized message.
+    /// A stream that can seek holds only these entries afterwards and is rewound. When a limit, an error or the enumeration stops
+    /// the write, it keeps its old content; a stream that cannot seek keeps the entries already written.
     /// </summary>
     public EmailWriteResult WriteEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
+        EmailWriteResult? result = null;
+        try {
+            OfficeStreamWriter.Write(stream, output => {
+                result = AppendEntries(entries, output, cancellationToken);
+                if (result.LossDisposition == EmailConversionLossDisposition.Blocked) throw new BlockedWriteException();
+            }, cancellationToken);
+        } catch (BlockedWriteException) {
+            return stream.CanSeek ? CreateMailboxResult(0, result!.NativeDiagnostics.ToList(), blocked: true, hasAcceptedLoss: false) : result!;
+        }
+        return result!;
+    }
+
+    // Makes the stream writer drop a mailbox that stopped at a blocked message.
+    private sealed class BlockedWriteException : Exception { }
+
+    /// <summary>Adds entries at the current position of a stream that already holds earlier entries.</summary>
+    internal EmailWriteResult AppendEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
         bool hasAcceptedLoss = false;
         long bytesWritten = 0;

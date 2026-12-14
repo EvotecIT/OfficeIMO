@@ -32,23 +32,23 @@ public static partial class AccessReportExtensions {
             Images(pages, options, cancellationToken).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves selected pages to individual files and returns aggregate conversion evidence.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this IEnumerable<AccessReportPage> pages, string folderPath,
         AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         var operation = Images(pages, options, cancellationToken);
         var saved = operation.SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Access", options?.Format ?? OfficeImageExportFormat.Png, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Access", options?.Format ?? OfficeImageExportFormat.Png, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves images in order without retaining earlier payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this IEnumerable<AccessReportPage> pages, string folderPath,
         AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         var operation = Images(pages, options, cancellationToken);
         var saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Access", options?.Format ?? OfficeImageExportFormat.Png, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Access", options?.Format ?? OfficeImageExportFormat.Png, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<AccessImageExportOptions> Images(IEnumerable<AccessReportPage> pages,

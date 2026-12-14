@@ -184,9 +184,9 @@ public sealed class OfficeBatchRunReportTests {
         var progress = new BatchProgress(item => { if (callerCancelled && item.Status == OfficeBatchItemStatus.Completed) cancellation.Cancel(); });
         OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress, cancellation.Token);
         Assert.Equal(callerCancelled ? OfficeBatchRunState.Cancelled : OfficeBatchRunState.Failed, report.State);
-        Assert.Equal(callerCancelled, report.Summary.Cancelled); Assert.Equal(1, report.Summary.Completed); Assert.Equal(0, report.Summary.Failed);
+        Assert.Equal(callerCancelled, report.Summary.Cancelled); Assert.Equal(callerCancelled ? 1 : 0, report.Summary.Completed); Assert.Equal(0, report.Summary.Failed);
         if (!callerCancelled) Assert.Contains("file limit", report.Summary.FailureSummary);
-        Assert.Equal(report.State, OfficeBatchReport.Load(scope.ReportPath).State); Assert.Single(Directory.GetFiles(scope.Output, "*.pdf"));
+        Assert.Equal(report.State, OfficeBatchReport.Load(scope.ReportPath).State); Assert.Equal(callerCancelled, File.Exists(Path.Combine(scope.Output, "first.pdf")));
     }
 
     [Theory]

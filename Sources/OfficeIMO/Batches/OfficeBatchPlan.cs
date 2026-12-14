@@ -1,6 +1,6 @@
 namespace OfficeIMO;
 
-/// <summary>One preflight observation. Execution revalidates current input and output policy.</summary>
+/// <summary>One preflight observation. OutputPath is the name the run gives this input. Execution revalidates current input and output policy.</summary>
 public sealed record OfficeBatchPlanItem(string InputPath, string? OutputPath, string? RouteId, string Disposition, string Message);
 
 /// <summary>Bounded preflight without rendering, destination reservations or checkpoint reuse.</summary>
@@ -15,7 +15,7 @@ public sealed class OfficeBatchPlan {
     public long Skipped { get; internal set; }
     /// <summary>Blocking input, configuration or discovery findings.</summary>
     public long Failed { get; internal set; }
-    /// <summary>Proposed destinations already occupied or shared by selected input.</summary>
+    /// <summary>Inputs whose plain output name is taken by a file or by another selected input. A shared name blocks the run unless it renames.</summary>
     public long Collisions { get; internal set; }
     /// <summary>At most 250 representative observations. Progress receives every input.</summary>
     public IReadOnlyList<OfficeBatchPlanItem> Items { get; internal set; } = [];

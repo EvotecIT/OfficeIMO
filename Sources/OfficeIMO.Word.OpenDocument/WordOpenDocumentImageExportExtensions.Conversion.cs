@@ -43,6 +43,7 @@ public static partial class WordOpenDocumentImageExportExtensions {
         });
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this OdtDocument document, string folderPath,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
@@ -50,11 +51,11 @@ public static partial class WordOpenDocumentImageExportExtensions {
         var timer = Stopwatch.StartNew();
         var resolved = imageOptions?.Clone() ?? new WordImageExportOptions();
         var saved = CreateImageOperation(document, resolved, conversionOptions).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("ODT", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("ODT", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected source surfaces asynchronously without retaining earlier encoded payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this OdtDocument document, string folderPath,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
@@ -63,8 +64,7 @@ public static partial class WordOpenDocumentImageExportExtensions {
         var resolved = imageOptions?.Clone() ?? new WordImageExportOptions();
         var saved = await CreateImageOperation(document, resolved, conversionOptions)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("ODT", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("ODT", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<WordImageExportOptions> CreateImageOperation(

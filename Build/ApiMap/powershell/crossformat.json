@@ -3151,6 +3151,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3228,6 +3234,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3322,6 +3334,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3411,6 +3429,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3491,6 +3515,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3563,6 +3593,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3648,6 +3684,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3730,6 +3772,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3805,6 +3853,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3890,6 +3944,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3987,6 +4047,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -4079,6 +4145,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -4162,6 +4234,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4237,6 +4315,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4325,6 +4409,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4410,6 +4500,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4485,6 +4581,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4557,6 +4659,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4642,6 +4750,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4724,6 +4838,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4798,6 +4918,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4869,6 +4995,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4953,6 +5085,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5031,6 +5169,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -5115,6 +5259,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5193,6 +5343,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7657,6 +7813,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -7726,6 +7888,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7811,6 +7979,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -7888,6 +8062,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -7960,6 +8140,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -8043,6 +8229,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"

@@ -8,6 +8,9 @@ public sealed class OfficeImageExportTimeoutException : TimeoutException {
         Timeout = timeout;
     }
 
+    internal OfficeImageExportTimeoutException(OfficeImageExportTimeoutException timeout, string message) : base(message, timeout) =>
+        Timeout = timeout.Timeout;
+
     /// <summary>Configured render deadline that was exceeded.</summary>
     public TimeSpan Timeout { get; }
 }

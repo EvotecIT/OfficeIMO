@@ -19,6 +19,28 @@ internal static partial class OfficeBatchExecutor {
         if (settings.ResumeFrom != null && publicationGuard != null &&
             !await publicationGuard.CanPublishAsync(settings.ResumeFrom, false, cancellationToken).ConfigureAwait(false))
             throw new UnauthorizedAccessException("Checkpoint manifest is protected by the host publication policy.");
+        // Every output name is settled before the first write, so two inputs can't end up in one file.
+        var selection = new List<SelectedInput>();
+        string? conflict = null;
+        try {
+            foreach (SelectedInput item in SelectOutputs(settings, routes, cancellationToken)) {
+                if (selection.Count == settings.MaximumFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
+                selection.Add(item);
+                conflict ??= item.Conflict;
+            }
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            return new OfficeBatchSummary(selection.Count(item => item.Route != null), 0, 0, 0, true);
+        } catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException) {
+            return new OfficeBatchSummary(selection.Count(item => item.Route != null), 0, 0, 0, false) { FailureSummary = BoundMessage(error.Message) };
+        }
+        if (conflict != null) {
+            foreach (SelectedInput item in selection) {
+                if (item.Route == null) progress?.Report(NotSelected(item.Input));
+                else if (item.Conflict != null) progress?.Report(new(item.Input, null, OfficeBatchItemStatus.Failed, false, item.Conflict, []));
+            }
+            return new OfficeBatchSummary(selection.Count(item => item.Route != null), 0, 0, selection.Count(item => item.Conflict != null), false,
+                selection.Count(item => item.Route == null)) { FailureSummary = BoundMessage(conflict + " Nothing was converted.") };
+        }
         Directory.CreateDirectory(settings.OutputDirectory);
         EnsureNoLinks(settings.OutputDirectory);
         string outputPhysicalRoot = OfficePathIdentity.ResolvePhysicalPath(settings.OutputDirectory);
@@ -36,23 +58,21 @@ internal static partial class OfficeBatchExecutor {
             }
             fingerprints = new RenderingFingerprints(settings, plan.FingerprintSalt!);
         }
-        long discovered = 0, selected = 0, completed = 0, reused = 0, failed = 0, skipped = 0;
+        long selected = 0, completed = 0, reused = 0, failed = 0, skipped = 0;
         bool cancelled = false;
         string? failureSummary = null;
-        var destinations = new HashSet<string>(StringComparer.Ordinal);
         try {
-            await OfficeRuntimeCompatibility.ForEachAsync(SelectInputs(settings, cancellationToken),
-                new ParallelOptions { MaxDegreeOfParallelism = settings.MaxParallelism, CancellationToken = cancellationToken }, async (input, token) => {
-                    if (Interlocked.Increment(ref discovered) > settings.MaximumFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
-                    OfficeConversionExecutionRoute? route = SelectRoute(settings, input, routes);
+            await OfficeRuntimeCompatibility.ForEachAsync(selection,
+                new ParallelOptions { MaxDegreeOfParallelism = settings.MaxParallelism, CancellationToken = cancellationToken }, async (chosen, token) => {
+                    string input = chosen.Input;
+                    OfficeConversionExecutionRoute? route = chosen.Route;
                     if (route == null) {
                         Interlocked.Increment(ref skipped);
-                        progress?.Report(new(input, null, null, false, "No selected executable conversion route.",
-                            [new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionInputSkipped, OfficeDiagnosticSeverity.Information, "The file does not match the selected formats and executable target routes.", format: "selection")], true));
+                        progress?.Report(NotSelected(input));
                         return;
                     }
                     Interlocked.Increment(ref selected);
-                    string output = GetOutputPath(settings, input);
+                    string output = chosen.Output;
                     OfficeBatchItemReport item;
                     if (settings.CheckpointDirectory == null) {
                         try {
@@ -75,16 +95,9 @@ internal static partial class OfficeBatchExecutor {
                             item = new(input, null, OfficeBatchItemStatus.Failed, false, error.Message, []);
                         }
                     } else {
-                        // Distinct sources must never reuse the same durable destination, even when their bytes match.
-                        bool duplicate;
-                        lock (destinations) duplicate = !destinations.Add(OfficePathIdentity.NormalizeDirectoryEntry(output));
-                        if (duplicate) item = new(input, output, OfficeBatchItemStatus.Failed, false,
-                            "The proposed output is shared by selected inputs.", []);
-                        else {
-                            string key = Hash(OfficePathIdentity.GetPathIdentityKey(input));
-                            string receiptPath = Path.Combine(settings.CheckpointDirectory, "items", key.Substring(0, 2), key + ".json");
-                            item = await RunItemAsync(runner, settings, configuration, fingerprints!, route, input, output, receiptPath, token, publicationGuard).ConfigureAwait(false);
-                        }
+                        string key = Hash(OfficePathIdentity.GetPathIdentityKey(input));
+                        string receiptPath = Path.Combine(settings.CheckpointDirectory, "items", key.Substring(0, 2), key + ".json");
+                        item = await RunItemAsync(runner, settings, configuration, fingerprints!, route, input, output, receiptPath, token, publicationGuard).ConfigureAwait(false);
                     }
                     if (item.Skipped) Interlocked.Increment(ref skipped);
                     else if (item.Status == OfficeBatchItemStatus.Completed) {
@@ -103,6 +116,10 @@ internal static partial class OfficeBatchExecutor {
         cancelled &= failureSummary == null || cancellationToken.IsCancellationRequested;
         return new OfficeBatchSummary(selected, completed, reused, failed, cancelled, skipped) { FailureSummary = failureSummary };
     }
+
+    private static OfficeBatchItemReport NotSelected(string input) => new(input, null, null, false, "No selected executable conversion route.",
+        [new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionInputSkipped, OfficeDiagnosticSeverity.Information,
+            "The file does not match the selected formats and executable target routes.", format: "selection")], true);
 
     private sealed class DirectBatchPublicationGuard(string outputPhysicalRoot, IOfficePublicationGuard? hostGuard)
         : IOfficePublicationGuard, IOfficeStagingGuard {

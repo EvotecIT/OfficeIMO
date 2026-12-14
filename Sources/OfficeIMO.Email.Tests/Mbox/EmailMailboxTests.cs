@@ -205,6 +205,31 @@ public sealed class EmailMailboxTests {
         Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WriteEntriesReplacesASeekableStreamOnlyWhenEveryEntryIsWritten(bool blocked) {
+        var message = new EmailDocument { Subject = "New" };
+        var contact = new EmailDocument { OutlookItemKind = OutlookItemKind.Contact, MessageClass = "IPM.Contact", Subject = "Contact" };
+        var entries = new List<EmailMailboxEntry> { new EmailMailboxEntry(message) };
+        if (blocked) entries.Add(new EmailMailboxEntry(contact));
+        byte[] old = new byte[20_000];
+        using var output = new MemoryStream();
+        output.Write(old, 0, old.Length);
+
+        EmailWriteResult result = new EmailMailboxWriter(new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Fail })
+            .WriteEntries(entries, output);
+
+        Assert.Equal(blocked, result.HasErrors);
+        if (blocked) {
+            Assert.Equal(0, result.BytesWritten);
+            Assert.Equal(old, output.ToArray());
+        } else {
+            Assert.Equal(result.BytesWritten, output.Length);
+            Assert.Equal("New", Assert.Single(new EmailMailboxReader().ReadEntries(output)).Entry.Document.Subject);
+        }
+    }
+
     [Fact]
     public void EnumeratesAndWritesMailboxEntriesWithoutAggregateMaterialization() {
         byte[] source = Encoding.ASCII.GetBytes(

@@ -185,30 +185,18 @@ public sealed class OfficeBatchOptionsTests {
         Assert.Equal(firstBytes, File.ReadAllBytes(output)); Assert.Equal(2, Directory.GetFiles(scope.Output, "*.pdf").Length);
     }
 
-    [Fact]
-    public async Task DiscoveryLimitKeepsVerifiedOutputsAndTerminalFailureEvidence() {
-        using var scope = new JobDirectory(); scope.Source("first.txt", "First source"); scope.Source("second.txt", "Second source");
-        var job = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json"), MaxParallelism = 1, MaximumFiles = 1 };
-        OfficeBatchReport aborted = await OfficeConverter.ConvertBatchAsync(job);
-        Assert.Contains("file limit", aborted.Summary.FailureSummary); Assert.Equal(1, aborted.Summary.Completed); Assert.Equal(0, aborted.Summary.Failed); Assert.False(aborted.Summary.Cancelled);
-        string output = Assert.Single(Directory.GetFiles(scope.Output, "*.pdf")); byte[] original = File.ReadAllBytes(output);
-        Assert.Contains("file limit", OfficeBatchReport.Parse(aborted.ToJson()).Summary.FailureSummary);
-        job.MaximumFiles = 2; OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(job);
-        Assert.Null(resumed.Summary.FailureSummary); Assert.Equal(2, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused);
-        Assert.Equal(original, File.ReadAllBytes(output)); Assert.Null(OfficeBatchReport.Parse(resumed.ToJson()).Summary.FailureSummary);
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DiscoveryFailureDoesNotRelabelSiblingCancellationAsCallerCancellation(bool checkpointed) {
+    public async Task FileLimitIsCheckedBeforeAnythingIsWritten(bool checkpointed) {
         using var scope = new JobDirectory(); scope.Source("first.txt", "First source"); scope.Source("second.txt", "Second source");
-        var job = scope.Job() with { ResumeFrom = checkpointed ? Path.Combine(scope.State, "plan.json") : null, MaxParallelism = 2, MaximumFiles = 1 };
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30)); var observed = new CapturedItems();
-        OfficeBatchSummary result = await OfficeBatchExecutor.RunAsync(new WaitForCancellation(), job, observed, timeout.Token);
-        Assert.False(timeout.IsCancellationRequested); Assert.Contains("file limit", result.FailureSummary); Assert.False(result.Cancelled);
-        Assert.Equal(1, result.Selected); Assert.Equal(0, result.Completed); Assert.Equal(0, result.Failed);
-        Assert.Equal(OfficeBatchItemStatus.Cancelled, Assert.Single(observed.Items).Status); Assert.Empty(Directory.GetFiles(scope.Output, "*.pdf"));
+        var job = scope.Job() with { ResumeFrom = checkpointed ? Path.Combine(scope.State, "plan.json") : null, MaximumFiles = 1 };
+        OfficeBatchReport refused = await OfficeConverter.ConvertBatchAsync(job);
+        Assert.Contains("file limit", OfficeBatchReport.Parse(refused.ToJson()).Summary.FailureSummary);
+        Assert.Equal(0, refused.Summary.Completed); Assert.False(refused.Summary.Cancelled);
+        Assert.False(Directory.Exists(scope.Output)); Assert.False(Directory.Exists(scope.State));
+        job.MaximumFiles = 2; OfficeBatchReport converted = await OfficeConverter.ConvertBatchAsync(job);
+        Assert.Null(converted.Summary.FailureSummary); Assert.Equal(2, converted.Summary.Completed);
     }
 
     [Fact]
@@ -245,19 +233,5 @@ public sealed class OfficeBatchOptionsTests {
     private sealed class CancelAfterFirstCompletion(CancellationTokenSource cancellation) : IProgress<OfficeBatchItemReport> {
         internal string? OutputPath { get; private set; }
         public void Report(OfficeBatchItemReport item) { if (item.Status == OfficeBatchItemStatus.Completed) { OutputPath = item.OutputPath; cancellation.Cancel(); } }
-    }
-    private sealed class CapturedItems : IProgress<OfficeBatchItemReport> {
-        internal System.Collections.Concurrent.ConcurrentQueue<OfficeBatchItemReport> Items { get; } = new();
-        public void Report(OfficeBatchItemReport item) => Items.Enqueue(item);
-    }
-    private sealed class WaitForCancellation : IOfficeConversionExecutor {
-        private readonly OfficeConversionExecutor _inner = new();
-        public IReadOnlyList<OfficeConversionExecutionRoute> ConversionRoutes => _inner.ConversionRoutes;
-        public bool SupportsDirectoryPackageInput(string routeId) => _inner.SupportsDirectoryPackageInput(routeId);
-        public async Task<OfficeConversionExecutionResult> RunAsync(OfficeConversionExecutionRequest request, CancellationToken cancellationToken = default) {
-            try { await Task.Delay(Timeout.Infinite, cancellationToken); }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return await _inner.RunAsync(request, cancellationToken); }
-            throw new InvalidOperationException("Discovery failure must cancel the waiting sibling.");
-        }
     }
 }

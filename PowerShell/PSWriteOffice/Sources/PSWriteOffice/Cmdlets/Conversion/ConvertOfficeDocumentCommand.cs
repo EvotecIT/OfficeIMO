@@ -183,7 +183,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter SkipUpToDate { get; set; }
 
-    /// <summary>Choose a unique destination name when the requested output exists.</summary>
+    /// <summary>Choose a unique destination name when the requested output exists or another input of the batch has it. Without it, two inputs with one output name refuse the batch before anything is written.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "PathFile")]

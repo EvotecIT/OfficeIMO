@@ -51,7 +51,8 @@ public sealed partial class CsvDocument
     }
 
     /// <summary>
-    /// Writes an open data reader to a CSV stream with bounded, ordered parallel row formatting.
+    /// Writes an open data reader to a CSV stream with bounded, ordered parallel row formatting. A stream that can seek holds only
+    /// this CSV afterwards and is rewound; when the write fails or is canceled it keeps its old content.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Source data reader positioned before the first row.</param>
@@ -76,11 +77,8 @@ public sealed partial class CsvDocument
             throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
-        return ReportWrite(options, null, tracked: true, () =>
-        {
-            using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
-            return WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken);
-        });
+        return ReportWrite(options, null, tracked: true, () => WriteStream(destination, options, leaveOpen,
+            writer => WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken), cancellationToken));
     }
 
     private static long WriteDataReaderParallelCore(

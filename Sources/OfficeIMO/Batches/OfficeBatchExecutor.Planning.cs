@@ -30,6 +30,45 @@ internal static partial class OfficeBatchExecutor {
         return Path.Combine(settings.OutputDirectory, Path.ChangeExtension(relative, extension));
     }
 
+    /// <summary>One discovered input with its route and the output this run gives it.</summary>
+    /// <param name="Input">Full input path.</param>
+    /// <param name="Route">Conversion route, or null when the input does not match.</param>
+    /// <param name="Output">Path the run writes.</param>
+    /// <param name="Occupied">Whether the plain name was taken by a file or by another input.</param>
+    /// <param name="Conflict">Why the whole run is refused, or null.</param>
+    private sealed record SelectedInput(string Input, OfficeConversionExecutionRoute? Route, string Output, bool Occupied, string? Conflict);
+
+    /// <summary>Names every output in one order, so a plan and its run agree. The caller counts the inputs.</summary>
+    private static IEnumerable<SelectedInput> SelectOutputs(OfficeBatchOptions settings, IReadOnlyList<OfficeConversionExecutionRoute> routes, CancellationToken token) {
+        bool rename = settings.FileConflict == OfficeFileConflictPolicy.Rename;
+        var claims = new OfficeOutputClaims(rename);
+        foreach (string input in SelectInputs(settings, token)) {
+            token.ThrowIfCancellationRequested();
+            if (SelectRoute(settings, input, routes) is not { } route) {
+                yield return new SelectedInput(input, null, string.Empty, false, null);
+                continue;
+            }
+            string preferred = GetOutputPath(settings, input);
+            string output = claims.Claim(input, preferred, out string? owner, path => BlocksName(input, path, settings.SkipExistingOutputs, settings.SkipUpToDate));
+            yield return new SelectedInput(input, route, output, owner != null || Exists(preferred), owner == null || rename ? null
+                : OfficeOutputClaims.Conflict(owner, input, preferred, settings.CheckpointDirectory == null
+                    ? "Choose the Rename file conflict policy to number them, or convert them to separate folders."
+                    : "Convert them to separate folders."));
+        }
+    }
+
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+
+    // An output the run would skip keeps its name, so running the same batch again finds it. A linked path keeps its name too:
+    // the conversion refuses it.
+    internal static bool BlocksName(string input, string path, bool skipExisting, bool skipUpToDate) {
+        if (!Exists(path)) return false;
+        try {
+            EnsureNoLinks(path);
+            return OfficeBatchOutputSelection.ObserveSkip(input, path, skipExisting, skipUpToDate) == null;
+        } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
+    }
+
     /// <summary>Shares validation and discovery with execution, while never creating output or checkpoint state.</summary>
     internal static Task<OfficeBatchPlan> PlanAsync(IOfficeConversionExecutor runner, OfficeBatchOptions request,
         IProgress<OfficeBatchPlanItem>? progress, CancellationToken token) =>
@@ -44,36 +83,34 @@ internal static partial class OfficeBatchExecutor {
             token.ThrowIfCancellationRequested();
             OfficeConversionExecutionRoute[] routes = runner.ConversionRoutes.Where(route => route.CanExecute && (request?.RouteFilter?.Invoke(route.Id) ?? true)).ToArray();
             OfficeBatchOptions settings = Snapshot(request, routes);
-            var destinations = new HashSet<string>(StringComparer.Ordinal);
             if (settings.CheckpointDirectory != null) notes.Add("Checkpoint receipts and output hashes are verified during execution; this plan does not reserve or resume artifacts.");
-            foreach (string input in SelectInputs(settings, token)) {
-                token.ThrowIfCancellationRequested();
+            foreach (SelectedInput selection in SelectOutputs(settings, routes, token)) {
                 if (++result.Discovered > settings.MaximumFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
-                OfficeConversionExecutionRoute? route = SelectRoute(settings, input, routes);
+                string input = selection.Input;
+                OfficeConversionExecutionRoute? route = selection.Route;
                 string? output = null;
                 string disposition = "Skipped", message = "No selected executable conversion route.";
                 if (route == null) result.Skipped++;
                 else {
                     result.Selected++;
-                    output = GetOutputPath(settings, input);
+                    output = selection.Output;
+                    if (selection.Occupied) result.Collisions++;
                     try {
+                        if (selection.Conflict != null) throw new IOException(selection.Conflict);
                         EnsureNoLinks(input); EnsureNoLinks(output);
                         bool directoryPackage = ValidateSelectedInput(runner, settings, route, input);
                         OfficeBatchItemReport? skip = OfficeBatchOutputSelection.ObserveSkip(input, output, settings.SkipExistingOutputs, settings.SkipUpToDate);
-                        bool duplicate = !destinations.Add(OfficePathIdentity.NormalizeDirectoryEntry(output));
-                        bool collision = duplicate || File.Exists(output) || Directory.Exists(output);
-                        if (collision) {
-                            result.Collisions++;
-                            if (skip == null && settings.FileConflict == OfficeFileConflictPolicy.Fail && (duplicate || settings.CheckpointDirectory == null))
-                                throw new IOException("The proposed output is occupied or shared by selected inputs.");
-                        }
+                        if (skip == null && selection.Occupied && settings.FileConflict == OfficeFileConflictPolicy.Fail && settings.CheckpointDirectory == null)
+                            throw new IOException("The proposed output already exists.");
                         if (skip != null) {
                             result.Skipped++;
                             disposition = "Skipped";
                             message = skip.SkippedReason + ": " + skip.Summary;
                         } else {
                             disposition = "Selected";
-                            message = collision ? "Output collision requires the configured conflict policy or checkpoint verification during execution."
+                            message = selection.Occupied ? settings.FileConflict == OfficeFileConflictPolicy.Rename
+                                ? "The plain output name is taken, so this input gets a numbered name."
+                                : "Output collision requires the configured conflict policy or checkpoint verification during execution."
                             : directoryPackage ? "Directory package admitted by its registered owner; member, byte-budget and conversion validation occur during execution."
                             : "Eligible for conversion; document decoding and rendering occur during execution.";
                         }
