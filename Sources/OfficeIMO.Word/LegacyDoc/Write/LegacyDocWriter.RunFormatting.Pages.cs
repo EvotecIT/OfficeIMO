@@ -18,14 +18,14 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
                 currentPage.RemoveAt(currentPage.Count - 1);
                 if (currentPage.Count == 0) {
-                    throw new NotSupportedException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
+                    throw new LegacyDocUnwritableException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
                 }
 
                 pages.Add(currentPage.ToArray());
                 currentPage.Clear();
                 currentPage.Add(segment);
                 if (!CanFitChpxPage(currentPage, fontFamilyIndexes, revisionAuthorIndexes)) {
-                    throw new NotSupportedException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
+                    throw new LegacyDocUnwritableException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
                 }
             }
 

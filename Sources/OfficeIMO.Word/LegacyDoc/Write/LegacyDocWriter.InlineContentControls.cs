@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = GetInlineContentControlChildren(sdtRun, context);
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationField(text, runs, child, inheritedFormatting);
                     continue;
@@ -84,6 +85,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = GetInlineContentControlChildren(sdtRun, $"{kind} inline content control");
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendFormattedHeaderFooterMathEquation(storyText, formattedRuns, paragraphText, child);
                     continue;
@@ -141,6 +143,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = GetInlineContentControlChildren(sdtRun, $"footnote id '{id}' inline content control");
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationNoteField(builder, runs, bookmarks, child, storyStart);
                     continue;
@@ -198,6 +201,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = GetInlineContentControlChildren(sdtRun, $"endnote id '{id}' inline content control");
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationNoteField(builder, runs, bookmarks, child, storyStart);
                     continue;

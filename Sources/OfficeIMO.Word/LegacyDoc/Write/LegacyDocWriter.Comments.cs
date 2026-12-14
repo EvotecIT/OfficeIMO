@@ -76,7 +76,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     paragraphFormatting = ReadSupportedParagraphFormatting(
                         paragraph.Child("pPr"),
                         styleIndexes);
-                } catch (NotSupportedException exception) {
+                } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
                     throw new NotSupportedException(
                         $"Native DOC saving supports comment id '{id}' only with supported paragraph formatting. "
                         + exception.Message,
@@ -255,7 +255,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 const int maximumCommentReferences = 100_000;
                 LegacyDocElement[] references = body.Descendants("commentReference").ToList().ToArray();
                 if (references.Length > maximumCommentReferences) {
-                    throw new NotSupportedException(
+                    throw new LegacyDocUnwritableException(
                         $"Native DOC saving supports at most {maximumCommentReferences} comment references.");
                 }
 

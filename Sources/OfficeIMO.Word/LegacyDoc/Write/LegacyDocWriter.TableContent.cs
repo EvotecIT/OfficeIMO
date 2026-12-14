@@ -50,10 +50,13 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocWritableParagraphFormatting tableStyleParagraphFormatting = ReadSupportedTableStyleParagraphFormatting(tableStyleId, tableStyleDefinitions);
             LegacyDocWritableFormatting tableStyleRunFormatting = ReadSupportedTableStyleRunFormatting(tableStyleId, tableStyleDefinitions);
             LegacyDocTableConditionalStyleSet conditionalStyles = ReadSupportedTableConditionalStyles(tableStyleId, tableStyleDefinitions);
-            LegacyDocTableLook tableLook = ReadSupportedTableLook(tableProperties.Child("tblLook"));
-            IReadOnlyList<int> gridColumnWidthsTwips = ReadSupportedTableGridWidths(table.Child("tblGrid"));
+            LegacyDocTableLook tableLook;
+            using (LegacyDocWriteTrace.Enter(tableProperties.Child("tblLook"))) tableLook = ReadSupportedTableLook(tableProperties.Child("tblLook"));
+            IReadOnlyList<int> gridColumnWidthsTwips;
+            using (LegacyDocWriteTrace.Enter(table.Child("tblGrid"))) gridColumnWidthsTwips = ReadSupportedTableGridWidths(table.Child("tblGrid"));
             for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
                 LegacyDocElement row = rows[rowIndex];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(row);
                 LegacyDocWritableTableRowFormatting rowFormatting = ReadSupportedTableRowFormatting(row, out LegacyDocElement[] cells);
                 rowFormatting = ApplySupportedTableConditionalRowFormatting(rowFormatting, conditionalStyles, tableLook, rowIndex, rows.Length);
                 if (cells.Length == 0) {
@@ -280,6 +283,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = paragraph.Elements().ToArray();
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationField(text, runs, child, tableStyleRunFormatting);
                     continue;

@@ -217,11 +217,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 _localName = localName;
             }
 
-            internal bool Any() => GetEnumerator().MoveNext();
+            internal bool Any() => Untracked().MoveNext();
 
             internal LegacyDocElement FirstOrNone {
                 get {
-                    Enumerator enumerator = GetEnumerator();
+                    Enumerator enumerator = Untracked();
                     return enumerator.MoveNext() ? enumerator.Current : None;
                 }
             }
@@ -246,7 +246,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return list;
             }
 
-            public Enumerator GetEnumerator() => new(_tree, _parent, _namespaceId, _localName);
+            public Enumerator GetEnumerator() => new(_tree, _parent, _namespaceId, _localName, LegacyDocWriteTrace.Push());
+
+            private Enumerator Untracked() => new(_tree, _parent, _namespaceId, _localName, -1);
 
             IEnumerator<LegacyDocElement> IEnumerable<LegacyDocElement>.GetEnumerator() => GetEnumerator();
 
@@ -257,14 +259,17 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 private readonly int _parent;
                 private readonly int _namespaceId;
                 private readonly string? _localName;
+                private readonly int _slot;
                 private int _current;
                 private bool _started;
 
-                internal Enumerator(OfficeXmlTree? tree, int parent, int namespaceId, string? localName) {
+                // A slot of -1 leaves the enumerator out of the write trace.
+                internal Enumerator(OfficeXmlTree? tree, int parent, int namespaceId, string? localName, int slot) {
                     _tree = tree;
                     _parent = parent;
                     _namespaceId = namespaceId;
                     _localName = localName;
+                    _slot = slot;
                     _current = OfficeXmlTree.NoNode;
                     _started = false;
                 }
@@ -280,10 +285,12 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     for (; node != OfficeXmlTree.NoNode; node = _tree.NextSiblingOf(node)) {
                         if (_localName == null ? _tree.KindOf(node) == OfficeXmlTreeNodeKind.Element : _tree.IsElement(node, _namespaceId, _localName)) {
                             _current = node;
+                            if (_slot >= 0) LegacyDocWriteTrace.Set(_slot, new LegacyDocElement(_tree, node));
                             return true;
                         }
                     }
                     _current = OfficeXmlTree.NoNode;
+                    if (_slot >= 0) LegacyDocWriteTrace.Set(_slot, None);
                     return false;
                 }
 
@@ -292,8 +299,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     _started = false;
                 }
 
-                public void Dispose() {
-                }
+                public void Dispose() => LegacyDocWriteTrace.Pop(_slot);
             }
         }
 
@@ -311,11 +317,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 _localName = localName;
             }
 
-            internal bool Any() => GetEnumerator().MoveNext();
+            internal bool Any() => Untracked().MoveNext();
 
             internal LegacyDocElement FirstOrNone {
                 get {
-                    Enumerator enumerator = GetEnumerator();
+                    Enumerator enumerator = Untracked();
                     return enumerator.MoveNext() ? enumerator.Current : None;
                 }
             }
@@ -326,7 +332,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return list;
             }
 
-            public Enumerator GetEnumerator() => new(_tree, _root, _namespaceId, _localName);
+            public Enumerator GetEnumerator() => new(_tree, _root, _namespaceId, _localName, LegacyDocWriteTrace.Push());
+
+            private Enumerator Untracked() => new(_tree, _root, _namespaceId, _localName, -1);
 
             IEnumerator<LegacyDocElement> IEnumerable<LegacyDocElement>.GetEnumerator() => GetEnumerator();
 
@@ -337,13 +345,15 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 private readonly int _root;
                 private readonly int _namespaceId;
                 private readonly string? _localName;
+                private readonly int _slot;
                 private int _current;
 
-                internal Enumerator(OfficeXmlTree? tree, int root, int namespaceId, string? localName) {
+                internal Enumerator(OfficeXmlTree? tree, int root, int namespaceId, string? localName, int slot) {
                     _tree = tree;
                     _root = root;
                     _namespaceId = namespaceId;
                     _localName = localName;
+                    _slot = slot;
                     _current = root;
                 }
 
@@ -356,8 +366,14 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     while (true) {
                         int next = Advance(_current);
                         _current = next;
-                        if (next == OfficeXmlTree.NoNode) return false;
-                        if (_localName == null || _tree.IsElement(next, _namespaceId, _localName)) return true;
+                        if (next == OfficeXmlTree.NoNode) {
+                            if (_slot >= 0) LegacyDocWriteTrace.Set(_slot, None);
+                            return false;
+                        }
+                        if (_localName == null || _tree.IsElement(next, _namespaceId, _localName)) {
+                            if (_slot >= 0) LegacyDocWriteTrace.Set(_slot, new LegacyDocElement(_tree, next));
+                            return true;
+                        }
                     }
                 }
 
@@ -384,8 +400,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
                 public void Reset() => _current = _root;
 
-                public void Dispose() {
-                }
+                public void Dispose() => LegacyDocWriteTrace.Pop(_slot);
             }
         }
 

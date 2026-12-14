@@ -541,6 +541,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             out int? spacingAfterTwips,
             out int? lineSpacingTwips,
             out bool lineSpacingIsMultiple) {
+            using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(spacing);
             if ((LegacyDocValues.OnOff(spacing.Attr("beforeAutospacing")) ?? false) || (LegacyDocValues.OnOff(spacing.Attr("afterAutospacing")) ?? false)) {
                 throw new NotSupportedException("Native DOC saving currently supports paragraph spacing only as explicit twip values, not automatic spacing.");
             }

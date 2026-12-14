@@ -65,14 +65,14 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         internal static void WritePapxFkp(byte[] stream, int pageOffset, int textOffset, int oleSectorSize, IReadOnlyList<LegacyDocWritableParagraphSegment> segments, int bytesPerCharacter) {
             if (segments.Count == 0 || segments.Count > byte.MaxValue) {
-                throw new NotSupportedException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
+                throw new LegacyDocUnwritableException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
             }
 
             int rgbxOffset = pageOffset + ((segments.Count + 1) * 4);
             int papxOffset = oleSectorSize - 1;
 
             if (rgbxOffset + (segments.Count * PapxFkpBxLength) > pageOffset + papxOffset) {
-                throw new NotSupportedException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
+                throw new LegacyDocUnwritableException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
             }
 
             for (int index = 0; index < segments.Count; index++) {
@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     papxOffset -= papx.Length;
                     papxOffset = papxOffset % 2 == 0 ? papxOffset : papxOffset - 1;
                     if (pageOffset + papxOffset <= (rgbxOffset + (segments.Count * PapxFkpBxLength)) || papxOffset / 2 > byte.MaxValue) {
-                        throw new NotSupportedException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
+                        throw new LegacyDocUnwritableException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
                     }
 
                     Buffer.BlockCopy(papx, 0, stream, pageOffset + papxOffset, papx.Length);

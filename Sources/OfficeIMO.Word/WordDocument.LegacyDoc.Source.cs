@@ -15,6 +15,19 @@ namespace OfficeIMO.Word {
             return LegacyDocSourcePackage.FromModel(model);
         }
 
+        /// <summary>
+        /// A private copy of the package the DOC writer reads, for a save that leaves out content the format can't
+        /// hold without changing this document.
+        /// </summary>
+        internal LegacyDocSourcePackage OpenLegacyDocSourceCopy() {
+            WordPackageModel model = Model;
+            PrepareOwnedDocumentForSave(model);
+            model.EnsureWithinCharacterLimit(atSave: true);
+            using var copy = new MemoryStream();
+            model.Package.Save(copy);
+            return LegacyDocSourcePackage.Open(copy.ToArray(), model.MaximumCharactersInPart);
+        }
+
         private static bool IsLegacyDocTemplatePath(string filePath) =>
             string.Equals(Path.GetExtension(filePath), ".dot", StringComparison.OrdinalIgnoreCase);
     }

@@ -102,7 +102,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (authors.Count > ushort.MaxValue) {
-                throw new NotSupportedException("Native DOC saving supports only revision-author tables with at most 65,535 names.");
+                throw new LegacyDocUnwritableException("Native DOC saving supports only revision-author tables with at most 65,535 names.");
             }
 
             using var stream = new MemoryStream();

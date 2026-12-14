@@ -324,7 +324,8 @@ namespace OfficeIMO.Word {
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
             SettleFormattingRevisions();
             if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
-            byte[] bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate);
+            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
+            byte[] bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate, omitUnsupported: true);
             ReportLegacyDocLoss();
             _saveReport.Add(written.Diagnostics);
             return bytes;

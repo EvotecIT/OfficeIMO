@@ -317,6 +317,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = paragraph.Elements().ToArray();
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendFormattedHeaderFooterMathEquation(storyText, formattedRuns, text, child);
                     continue;
@@ -371,7 +372,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedHyperlinkText(storyText, formattedRuns, bookmarks, hyperlink, relationshipOwner, LegacyDocWritableFootnotes.Empty, LegacyDocWritableEndnotes.Empty);
-            } catch (NotSupportedException exception) {
+            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {kind} hyperlinks only when they are external plain-text hyperlinks. {exception.Message}", exception);
             }
 
@@ -384,7 +385,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedPageNumberFieldFromSimpleField(storyText, formattedRuns, bookmarks, simpleField, LegacyDocWritableFormatting.Plain);
-            } catch (NotSupportedException exception) {
+            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {kind} {SupportedFieldNames} fields only. {exception.Message}", exception);
             }
 
@@ -403,7 +404,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedComplexPageNumberField(paragraphChildren, ref childIndex, storyText, formattedRuns, bookmarks, LegacyDocWritableFormatting.Plain);
-            } catch (NotSupportedException exception) {
+            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports complex {kind} {SupportedFieldNames} fields only. {exception.Message}", exception);
             }
 

@@ -6,34 +6,59 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal static byte[] WriteDocument(WordDocument document, WordSaveOptions? options = null,
             bool isTemplate = false) => WriteDocument(document, out _, options, isTemplate);
 
+        /// <summary>
+        /// Encodes the document as binary DOC. Without <paramref name="omitUnsupported"/>, content the writer can't
+        /// encode throws <see cref="NotSupportedException"/>. With it, the save follows the loss contract: every such
+        /// element is found and listed, the default policy refuses with <see cref="OfficeConversionException"/>, and
+        /// <see cref="OfficeLossPolicy.Report"/> writes the document without them. Format limits refuse either way.
+        /// </summary>
         internal static byte[] WriteDocument(WordDocument document, out OfficeConversionReport report,
-            WordSaveOptions? options = null, bool isTemplate = false) {
+            WordSaveOptions? options = null, bool isTemplate = false, bool omitUnsupported = false) {
             ArgumentNullException.ThrowIfNull(document);
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            using var palette = new LegacyDocPaletteProjection();
-            int sectionCount = 0;
-            // The writer can't leave content out, so content it can't hold refuses the save under every loss policy.
-            byte[] bytes = OfficeBinaryWriteRefusal.Run("Word", "DOC", "doc-write-unsupported-content",
-                () => WriteDocumentCore(document, options, isTemplate, out sectionCount));
-            report = palette.CreateReport(document, sectionCount, timer.Elapsed);
-            if (options?.AcceptsLoss != true) report.ThrowIfLoss();
+            byte[] bytes;
+            int sectionCount;
+            IReadOnlyCollection<OfficeDiagnostic> approximations;
+            IReadOnlyList<OfficeDiagnostic> omitted = Array.Empty<OfficeDiagnostic>();
+            try {
+                using var palette = new LegacyDocPaletteProjection();
+                bytes = WriteDocumentCore(document, options, isTemplate, copy: null, out sectionCount);
+                approximations = palette.Diagnostics;
+            } catch (NotSupportedException exception) when (omitUnsupported && exception is not LegacyDocUnwritableException) {
+                var omissions = new LegacyDocWriteOmissions();
+                bytes = omissions.Write(document, options, isTemplate, out sectionCount, out approximations);
+                omitted = omissions.Findings;
+            }
+
+            report = new OfficeConversionReport(document.FilePath ?? "Word", "Doc", itemsWritten: sectionCount,
+                elapsed: timer.Elapsed, diagnostics: omitted.Concat(approximations));
+            if (options?.AcceptsLoss == true) return bytes;
+            if (omitted.Count > 0) throw new OfficeConversionException(DescribeRefusal(omitted), report);
+            report.ThrowIfLoss();
             return bytes;
         }
+
+        private static string DescribeRefusal(IReadOnlyList<OfficeDiagnostic> omitted) =>
+            $"The binary DOC format can't hold {omitted.Count} kind(s) of content in this document, so nothing was saved. "
+            + "Set LossPolicy to Report to save without it. "
+            + string.Join(" ", omitted.Select(finding => finding.Message));
 
         private static byte[] WriteDocumentCore(
             WordDocument document,
             WordSaveOptions? options,
             bool isTemplate,
+            LegacyDocSourcePackage? copy,
             out int sectionCount) {
             ArgumentNullException.ThrowIfNull(document);
 
             if (document.IsWord69Source) {
-                throw OfficeBinaryWriteRefusal.Unwritable("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
+                throw new LegacyDocUnwritableException("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
             }
 
             ThrowIfUnsupportedLegacyDocImportState(document, options);
 
-            using LegacyDocSourcePackage source = document.OpenLegacyDocSource();
+            using LegacyDocSourcePackage? opened = copy == null ? document.OpenLegacyDocSource() : null;
+            LegacyDocSourcePackage source = copy ?? opened!;
             LegacyDocSourcePackage? previousSource = t_writingSource;
             t_writingSource = source;
             try {

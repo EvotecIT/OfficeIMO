@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             private void EnsureCapacity() {
                 if (_ids.Count >= MaximumStandardBookmarks)
-                    throw new NotSupportedException("Native DOC saving supports at most 0x3FFB standard bookmarks.");
+                    throw new LegacyDocUnwritableException("Native DOC saving supports at most 0x3FFB standard bookmarks.");
             }
 
             internal LegacyDocWritableBookmarks Create() {
@@ -130,7 +130,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 }
 
                 if (_bookmarks.Count > MaximumStandardBookmarks) {
-                    throw new NotSupportedException("Native DOC saving supports at most 0x3FFB standard bookmarks.");
+                    throw new LegacyDocUnwritableException("Native DOC saving supports at most 0x3FFB standard bookmarks.");
                 }
 
                 LegacyDocWritableBookmark[] startOrdered = _bookmarks

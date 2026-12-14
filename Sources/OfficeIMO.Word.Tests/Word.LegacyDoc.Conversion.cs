@@ -67,7 +67,8 @@ namespace OfficeIMO.Tests {
             OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
 
-            Assert.Equal("Native DOC saving does not support section page border display 'everyOtherPage'.", Assert.Single(failure.Report.Diagnostics).Message);
+            Assert.Equal("Native DOC saving does not support section page border display 'everyOtherPage'.",
+                Assert.Single(failure.Report.Diagnostics).Message);
         }
 
         [Fact]

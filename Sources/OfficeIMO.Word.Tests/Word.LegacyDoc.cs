@@ -2546,7 +2546,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Contains(document.LegacyDocUnsupportedFeatures, item => item.Kind == DocUnsupportedFeatureKind.Section);
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
-                Assert.Contains("doc-multiple-sections-present", exception.Message);
+                Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "doc-multiple-sections-present");
                 Assert.False(File.Exists(docPath));
             } finally {
                 DeleteIfExists(docPath);
@@ -2579,7 +2579,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => result.Document.Save(docPath));
-                Assert.Contains("doc-multiple-sections-present", exception.Message);
+                Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "doc-multiple-sections-present");
                 Assert.False(File.Exists(docPath));
             } finally {
                 DeleteIfExists(docPath);
@@ -2935,7 +2935,7 @@ namespace OfficeIMO.Tests {
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
-                Assert.Contains("native doc saving is blocked", exception.Message.ToLowerInvariant());
+                Assert.Contains("saving is blocked", exception.Message.ToLowerInvariant());
                 Assert.Contains("LegacyDocCompoundFeatures", exception.Message);
                 Assert.False(File.Exists(docPath));
             } finally {
@@ -12296,8 +12296,8 @@ namespace OfficeIMO.Tests {
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
-                Assert.Contains("imported from a legacy DOC", exception.Message);
-                Assert.Contains("doc-binary-data-stream-present", exception.Message);
+                Assert.Contains("loaded from a legacy binary DOC source", exception.Message);
+                Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "doc-binary-data-stream-present");
                 Assert.False(File.Exists(docPath));
             } finally {
                 DeleteIfExists(docPath);
@@ -12338,8 +12338,8 @@ namespace OfficeIMO.Tests {
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
-                Assert.Contains("imported from a legacy DOC", exception.Message);
-                Assert.Contains("doc-merged-table-cells-present", exception.Message);
+                Assert.Contains("loaded from a legacy binary DOC source", exception.Message);
+                Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "doc-merged-table-cells-present");
                 Assert.False(File.Exists(docPath));
             } finally {
                 DeleteIfExists(docPath);
@@ -12354,8 +12354,8 @@ namespace OfficeIMO.Tests {
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(output,new OfficeIMO.Word.WordSaveOptions{Format=WordFileFormat.Doc}));
 
-            Assert.Contains("imported from a legacy DOC", exception.Message);
-            Assert.Contains("doc-binary-data-stream-present", exception.Message);
+            Assert.Contains("loaded from a legacy binary DOC source", exception.Message);
+            Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "doc-binary-data-stream-present");
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.ToArray());
         }
 
@@ -12410,7 +12410,7 @@ namespace OfficeIMO.Tests {
                 feature => feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             using var blockedOutput = new MemoryStream(new byte[] { 9, 8, 7 }, writable: true);
 
-            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
+            NotSupportedException exception = Assert.ThrowsAny<NotSupportedException>(() =>
                 document.Save(blockedOutput,new OfficeIMO.Word.WordSaveOptions{                    LossPolicy = OfficeLossPolicy.Report
 ,Format=WordFileFormat.Doc}));
 
