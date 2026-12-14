@@ -99,12 +99,10 @@ public partial class ExcelDocument {
     private byte[] GenerateBoundedEncryptedXlsbPackage(ExcelSaveOptions? options, long maximumBytes) {
         PrepareNativeCalculationForSave(options);
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
-        using var output = new OfficeBoundedMemoryStream(maximumBytes);
-        return WithinMemoryLimit(() => {
-            XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true,
-                CancellationToken.None, maximumBytes);
-            return output.ToArray();
-        });
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
+        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true,
+            CancellationToken.None, maximumBytes);
+        return output.ToArray();
     }
 
     /// <summary>Plaintext copyback always stops; SaveOnDispose stays only when a retained password can re-encrypt the destination.</summary>

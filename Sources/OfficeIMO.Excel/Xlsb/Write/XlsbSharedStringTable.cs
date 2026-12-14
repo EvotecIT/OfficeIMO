@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal ArraySegment<byte> CreatePart(CancellationToken cancellationToken, long maximumBytes) {
             cancellationToken.ThrowIfCancellationRequested();
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             using var writer = new XlsbDirectRecordWriter(output);
             writer.WriteHeader(159, payloadLength: 8); // BrtBeginSst
             writer.WriteUInt32(checked((uint)_referenceCount));

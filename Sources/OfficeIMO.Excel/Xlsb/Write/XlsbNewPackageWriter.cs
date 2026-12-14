@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     hyperlinkPlans[index].Records,
                     sharedStrings, Math.Max(1, remainingBytes), features: features);
                 remainingBytes -= worksheetParts[index].LongLength;
-                if (remainingBytes < 0) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Native XLSB intermediate parts exceed the in-memory save limit.");
+                if (remainingBytes < 0) throw ExcelDocument.CreatePackageMaterializationLimitException("Native XLSB intermediate parts exceed the in-memory save limit.");
             }
 
             if (richText.AddedFonts.Count != 0) {

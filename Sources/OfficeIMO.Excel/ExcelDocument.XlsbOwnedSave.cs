@@ -30,9 +30,8 @@ namespace OfficeIMO.Excel {
                         }
                         sheetEdits.Add(sheet.Name, edits);
                     }
-                    byte[] nativeBytes = Array.Empty<byte>();
-                    if (!WithinMemoryLimit(() => XlsbNativePackageWriter.TryRewriteOwnedCells(_xlsbOriginalPackageBytes, _xlsbAdvancedWorkbook,
-                            sheetEdits, maximumBytes, out nativeBytes))) return false;
+                    if (!XlsbNativePackageWriter.TryRewriteOwnedCells(_xlsbOriginalPackageBytes, _xlsbAdvancedWorkbook,
+                            sheetEdits, maximumBytes, out byte[] nativeBytes)) return false;
                     XlsbWorkbook native = ReferenceEquals(nativeBytes, _xlsbOriginalPackageBytes)
                         ? _xlsbAdvancedWorkbook
                         : XlsbWorkbookReader.Load(nativeBytes, new XlsbImportOptions {

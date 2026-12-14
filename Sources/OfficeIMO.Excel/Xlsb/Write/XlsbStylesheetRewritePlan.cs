@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     throw new InvalidDataException("The XLSB formatting collection has invalid framing.");
                 ValidateDeclaredCount(begins[0].record, collection.OriginalCount, "formatting");
             }
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             // Fmts is optional and precedes fonts. Other core collections are mandatory in a projected source.
             foreach (var record in records) {
                 if (record.Type == BrtBeginFonts && missing.Contains(615)) {

@@ -101,7 +101,7 @@ internal sealed class XlsbSheetStructure {
 
     private byte[] RewriteWorkbook(byte[] original, IReadOnlyList<byte[]> bundles, long maximumBytes) {
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
-        using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
         bool written = false;
         int bookViews = 0;
         foreach (var record in records) {

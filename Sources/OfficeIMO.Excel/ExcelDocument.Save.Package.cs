@@ -587,13 +587,8 @@ namespace OfficeIMO.Excel {
             // Encrypted XLSX saves already materialize the package for Office encryption. Keep
             // the intermediate ZIPs in bounded memory until the final package is encrypted.
             return prepareForEncryption
-                ? new PackageSaveMemoryStream(Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue))
+                ? new ExcelMemoryLimitStream(Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue))
                 : OfficeTemporaryFile.Create("OfficeIMO.Excel-" + purpose + "-", ".tmp", fileOptions, out _);
-        }
-
-        private sealed class PackageSaveMemoryStream(long maximumBytes) : OfficeBoundedMemoryStream(maximumBytes) {
-            protected override Exception CreateLimitException(long limit) =>
-                CreatePackageMaterializationLimitException($"The Excel package exceeds the {limit}-byte in-memory save limit.");
         }
 
         /// <summary>Checks a completed package against the memory limit and MaxOutputBytes.</summary>
@@ -641,15 +636,6 @@ namespace OfficeIMO.Excel {
 
         private static bool IsPackageMaterializationLimitException(OfficeLimitExceededException exception) =>
             exception.Owner == OfficeLimitOwners.Excel && exception.LimitName == nameof(ExcelSaveOptions.MaxInMemoryPackageBytes);
-
-        /// <summary>Runs a native writer whose buffers are bounded by the memory limit, so that its failure names that option.</summary>
-        private static T WithinMemoryLimit<T>(Func<T> write) {
-            try {
-                return write();
-            } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
-                throw CreatePackageMaterializationLimitException(exception.Message, exception);
-            }
-        }
 
         private static void ThrowIfOpenXmlValidationFails(byte[] finalizedBytes, ExcelSaveOptions? options) {
             if (options?.ValidatePackage != true) {

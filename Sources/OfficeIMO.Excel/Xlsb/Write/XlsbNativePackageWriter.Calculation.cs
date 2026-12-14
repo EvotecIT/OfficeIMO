@@ -9,7 +9,7 @@ internal static partial class XlsbNativePackageWriter {
         var properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbCalculationPropertiesProjector.ElementName);
         if (XlsbCalculationPropertiesProjector.Matches(properties, source.CalculationProperties)) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
-        using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes); bool written = false;
+        using var output = new ExcelMemoryLimitStream(maximumBytes); bool written = false;
         foreach (var record in records) {
             if (record.Type == 157 || record.Type == 132 && !written) {
                 if (!written) XlsbCalculationPropertiesWriter.Write(output, properties);
@@ -24,7 +24,7 @@ internal static partial class XlsbNativePackageWriter {
     private static byte[] ApplyFormulaCachePolicy(byte[] original, ExcelNativeCalculationPolicy policy, long maximumBytes) {
         if (!policy.ClearCachedResults && !policy.RecalculateOnOpen) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
-        using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
         bool inData = false; int futureDepth = 0;
         foreach (var record in records) {
             byte[] payload = record.Data; int type = record.Type;

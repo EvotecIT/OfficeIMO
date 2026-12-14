@@ -217,6 +217,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task TabularXlsbSave_ReportsTheOutputLimitAndNotTheMemoryLimit(bool asynchronous) {
+            var table = new System.Data.DataTable("Data");
+            table.Columns.Add("Value", typeof(string));
+            for (int row = 0; row < 50; row++) table.Rows.Add("Row " + row);
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").InsertDataTable(table);
+            var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, MaxOutputBytes = 64 };
+            using var destination = new MemoryStream(new byte[] { 1, 2, 3 });
+
+            var error = asynchronous
+                ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsync(destination, options))
+                : Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, options));
+            Assert.Equal("MaxOutputBytes", error.LimitName);
+            Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
+        }
+
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void SeekableStreamSave_NeverHoldsMoreThanMaxOutputBytes(bool inMemory) {
