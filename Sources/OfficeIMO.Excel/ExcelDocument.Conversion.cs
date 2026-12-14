@@ -445,6 +445,7 @@ namespace OfficeIMO.Excel {
                 destinationFormat,
                 compatibilityMode,
                 options,
+                allowsLoss,
                 diagnostics);
             bool hasBlockedFeature = diagnostics.Any(
                 diagnostic => diagnostic.CompatibilityState == OfficeCompatibilityState.Blocked);

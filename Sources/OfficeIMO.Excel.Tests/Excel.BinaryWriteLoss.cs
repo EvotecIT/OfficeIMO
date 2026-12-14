@@ -21,7 +21,41 @@ public class ExcelBinaryWriteLossTests {
         Assert.Equal(untouched, destination.ToArray());
         AssertListsEachLossOnce(refusal.Report);
         Assert.Contains(refusal.Report.Diagnostics, finding => finding.Location == null);
-        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Location == "sheet:Data");
+        OfficeDiagnostic formulas = Assert.Single(refusal.Report.Diagnostics,
+            finding => finding.Location == "sheet:Data" && finding.Details.ContainsKey("cells"));
+        Assert.Equal("B1, B2", formulas.Details["cells"]);
+        Assert.Contains("B2", formulas.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(".xls")]
+    [InlineData(".xlsb")]
+    public void PreferEditable_conversion_writes_the_editable_workbook_and_StrictNative_lists_every_omission(string extension) {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string source = Path.Combine(directory, "source.xlsx");
+            string destination = Path.Combine(directory, "converted" + extension);
+            using (ExcelDocument document = CreateWorkbookWithLoss()) document.Save(source);
+
+            // StrictNative refuses and lists every omission, not only the first.
+            ExcelDocumentConversionException blocked = Assert.Throws<ExcelDocumentConversionException>(() =>
+                ExcelDocument.Convert(source, destination, new ExcelDocumentConversionOptions()));
+            Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
+            Assert.Contains(blocked.Result.Report.NativeDiagnostics, finding => finding.Code.EndsWith("-write-package-part", StringComparison.Ordinal));
+            Assert.Contains(blocked.Result.Report.NativeDiagnostics, finding => finding.Code.EndsWith("-write-formula", StringComparison.Ordinal));
+            Assert.False(File.Exists(destination));
+
+            ExcelDocumentConversionResult converted = ExcelDocument.Convert(source, destination,
+                new ExcelDocumentConversionOptions { CompatibilityMode = OfficeCompatibilityMode.PreferEditable });
+            Assert.Contains(converted.Report.NativeDiagnostics, finding => finding.Code.EndsWith("-write-package-part", StringComparison.Ordinal)
+                && finding.LossKind == OfficeConversionLossKind.Omission);
+            Assert.DoesNotContain(converted.Report.NativeDiagnostics, finding => finding.Code == "excel-binary-writer-cell-raster-fallback");
+            using ExcelDocument reopened = ExcelDocument.Load(destination);
+            Assert.Equal(7d, reopened["Data"].Cell(1, 1).GetValue<double>());
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Theory]
