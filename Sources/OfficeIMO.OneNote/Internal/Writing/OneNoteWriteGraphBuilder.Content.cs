@@ -20,13 +20,13 @@ internal sealed partial class OneNoteWriteGraphBuilder {
 
         var outline = new OneNoteOutline {
             Layout = new OneNoteLayout {
-                X = DefaultBodyOutlineHorizontalOffset,
-                Y = DefaultBodyOutlineVerticalOffset
+                XHalfInches = DefaultBodyOutlineHorizontalOffset,
+                YHalfInches = DefaultBodyOutlineVerticalOffset
             }
         };
         foreach (OneNoteElement child in movable) {
-            if (child.Layout?.X.HasValue == true) child.Layout.X -= DefaultBodyOutlineHorizontalOffset;
-            if (child.Layout?.Y.HasValue == true) child.Layout.Y -= DefaultBodyOutlineVerticalOffset;
+            if (child.Layout?.XHalfInches.HasValue == true) child.Layout.XHalfInches -= DefaultBodyOutlineHorizontalOffset;
+            if (child.Layout?.YHalfInches.HasValue == true) child.Layout.YHalfInches -= DefaultBodyOutlineVerticalOffset;
             outline.Children.Add(child);
             page.DirectContent.Remove(child);
         }
@@ -45,8 +45,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         var properties = LayoutProperties(outline.Layout);
         properties.Insert(0, Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime));
         if (childIds.Count > 0) properties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, childIds));
-        if (outline.IndentDistances.Count > 0) properties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(outline.IndentDistances)));
-        if (outline.ListSpacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, outline.ListSpacing.Value));
+        if (outline.IndentDistancesHalfInches.Count > 0) properties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(outline.IndentDistancesHalfInches)));
+        if (outline.ListSpacingHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, outline.ListSpacingHalfInches.Value));
         space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidOutlineNode, properties));
         return id;
     }
@@ -74,7 +74,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
             properties.Add(Scalar(
                 OneNoteSchema.OutlineElementChildLevel,
                 (ulong)Math.Min(byte.MaxValue, Math.Max(1, wrapper.WrapperList.Level + 1))));
-            if (wrapper.WrapperList.Spacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, wrapper.WrapperList.Spacing.Value));
+            if (wrapper.WrapperList.SpacingHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, wrapper.WrapperList.SpacingHalfInches.Value));
         }
         if (!string.IsNullOrWhiteSpace(wrapper.Author?.Name)) {
             properties.Add(ObjectReferences(OneNoteSchema.AuthorMostRecent, BuildAuthor(space, wrapper.Author!)));
@@ -153,7 +153,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         if (paragraph.List != null) {
             properties.Add(ObjectReferences(OneNoteSchema.ListNodes, BuildList(space, paragraph.List, lastModifiedTime)));
             properties.Add(Scalar(OneNoteSchema.OutlineElementChildLevel, (ulong)Math.Min(byte.MaxValue, Math.Max(1, paragraph.List.Level + 1))));
-            if (paragraph.List.Spacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, paragraph.List.Spacing.Value));
+            if (paragraph.List.SpacingHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, paragraph.List.SpacingHalfInches.Value));
         }
         if (!string.IsNullOrWhiteSpace(paragraph.Author?.Name)) {
             properties.Add(ObjectReferences(OneNoteSchema.AuthorMostRecent, BuildAuthor(space, paragraph.Author!)));
@@ -171,7 +171,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 foreach (OneNoteElement content in cell.Content) contentIds.Add(BuildOutlineChild(space, content, lastModifiedTime));
                 var cellProperties = new List<OneNoteWriteProperty> { Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime) };
                 if (contentIds.Count > 0) cellProperties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, contentIds));
-                if (cell.IndentDistances.Count > 0) cellProperties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(cell.IndentDistances)));
+                if (cell.IndentDistancesHalfInches.Count > 0) cellProperties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(cell.IndentDistancesHalfInches)));
                 if (cell.ShadingColorArgb.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, OneNoteColorRef.FromArgb(cell.ShadingColorArgb.Value)));
                 OneNoteExtendedGuid cellId = IdOrNew(cell.ObjectId);
                 cell.ObjectId = cellId;
@@ -188,7 +188,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         var properties = LayoutProperties(table.Layout);
         properties.Insert(0, Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime));
         properties.Add(Boolean(OneNoteSchema.TableBordersVisible, table.BordersVisible));
-        properties.Add(Data(OneNoteSchema.TableColumnWidths, TableWidths(table.ColumnWidths)));
+        properties.Add(Data(OneNoteSchema.TableColumnWidths, TableWidths(table.ColumnWidthsHalfInches)));
         if (table.LockedColumns.Any(locked => locked)) properties.Add(Data(OneNoteSchema.TableColumnsLocked, LockedColumns(table)));
         if (rowIds.Count > 0) properties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, rowIds));
         AddTags(space, properties, table.Tags);
@@ -450,9 +450,9 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         var properties = new List<OneNoteWriteProperty>();
         AddString(properties, OneNoteSchema.ParagraphStyleId, style.StyleId);
         if (style.Alignment.HasValue) properties.Add(Scalar(OneNoteSchema.ParagraphAlignment, (uint)style.Alignment.Value));
-        if (style.SpaceBefore.HasValue) properties.Add(Float(OneNoteSchema.ParagraphSpaceBefore, style.SpaceBefore.Value));
-        if (style.SpaceAfter.HasValue) properties.Add(Float(OneNoteSchema.ParagraphSpaceAfter, style.SpaceAfter.Value));
-        if (style.ExactLineSpacing.HasValue) properties.Add(Float(OneNoteSchema.ParagraphLineSpacingExact, style.ExactLineSpacing.Value));
+        if (style.SpaceBeforeHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ParagraphSpaceBefore, style.SpaceBeforeHalfInches.Value));
+        if (style.SpaceAfterHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ParagraphSpaceAfter, style.SpaceAfterHalfInches.Value));
+        if (style.ExactLineSpacingHalfInches.HasValue) properties.Add(Float(OneNoteSchema.ParagraphLineSpacingExact, style.ExactLineSpacingHalfInches.Value));
         if (properties.Count == 0) return null;
         OneNoteExtendedGuid id = IdOrNew(style.ObjectId);
         OneNoteExtendedGuid? replacementId = _identitySeed.HasValue ? _ids.New() : null;
@@ -497,7 +497,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         properties.Add(Boolean(OneNoteSchema.Hidden, run.Style.Hidden ?? false));
         properties.Add(Boolean(OneNoteSchema.MathFormatting, run.Style.IsMath ?? false));
         if (!string.IsNullOrWhiteSpace(run.Style.FontFamily)) properties.Add(Data(OneNoteSchema.Font, Unicode(run.Style.FontFamily!)));
-        if (run.Style.FontSize.HasValue) properties.Add(Scalar(OneNoteSchema.FontSize, FontSizeHalfPoints(run.Style.FontSize.Value)));
+        if (run.Style.FontSizePoints.HasValue) properties.Add(Scalar(OneNoteSchema.FontSize, FontSizeHalfPoints(run.Style.FontSizePoints.Value)));
         if (run.Style.ColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.FontColor, OneNoteColorRef.FromArgb(run.Style.ColorArgb.Value)));
         if (run.Style.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.Highlight, OneNoteColorRef.FromArgb(run.Style.HighlightColorArgb.Value)));
         properties.Add(Scalar(OneNoteSchema.Charset, 0));
@@ -651,13 +651,13 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     private static List<OneNoteWriteProperty> LayoutProperties(OneNoteLayout? layout) {
         var properties = new List<OneNoteWriteProperty>();
         if (layout == null) return properties;
-        if (layout.X.HasValue) properties.Add(Float(OneNoteSchema.OffsetFromParentHorizontal, layout.X.Value));
-        if (layout.Y.HasValue) properties.Add(Float(OneNoteSchema.OffsetFromParentVertical, layout.Y.Value));
-        if (layout.Width.HasValue) properties.Add(Float(OneNoteSchema.LayoutMaxWidth, layout.Width.Value));
-        if (layout.Height.HasValue) properties.Add(Float(OneNoteSchema.LayoutMaxHeight, layout.Height.Value));
+        if (layout.XHalfInches.HasValue) properties.Add(Float(OneNoteSchema.OffsetFromParentHorizontal, layout.XHalfInches.Value));
+        if (layout.YHalfInches.HasValue) properties.Add(Float(OneNoteSchema.OffsetFromParentVertical, layout.YHalfInches.Value));
+        if (layout.WidthHalfInches.HasValue) properties.Add(Float(OneNoteSchema.LayoutMaxWidth, layout.WidthHalfInches.Value));
+        if (layout.HeightHalfInches.HasValue) properties.Add(Float(OneNoteSchema.LayoutMaxHeight, layout.HeightHalfInches.Value));
         AddBoolean(properties, OneNoteSchema.LayoutTightLayout, layout.Tight);
         AddBoolean(properties, OneNoteSchema.OutlineElementRtl, layout.RightToLeft);
-        if (layout.MinimumWidth.HasValue) properties.Add(Float(OneNoteSchema.LayoutMinimumOutlineWidth, layout.MinimumWidth.Value));
+        if (layout.MinimumWidthHalfInches.HasValue) properties.Add(Float(OneNoteSchema.LayoutMinimumOutlineWidth, layout.MinimumWidthHalfInches.Value));
         if (layout.AlignmentInParent.HasValue) properties.Add(Scalar(OneNoteSchema.LayoutAlignmentInParent, layout.AlignmentInParent.Value));
         if (layout.AlignmentSelf.HasValue) properties.Add(Scalar(OneNoteSchema.LayoutAlignmentSelf, layout.AlignmentSelf.Value));
         if (layout.CollisionPriority.HasValue) properties.Add(Scalar(OneNoteSchema.LayoutCollisionPriority, layout.CollisionPriority.Value));
@@ -700,7 +700,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
 
     private static byte[] LockedColumns(OneNoteTable table) {
         IList<bool> locked = table.LockedColumns;
-        int columns = Math.Max(table.ColumnWidths.Count, table.Rows.Select(row => row.Cells.Count).DefaultIfEmpty(0).Max());
+        int columns = Math.Max(table.ColumnWidthsHalfInches.Count, table.Rows.Select(row => row.Cells.Count).DefaultIfEmpty(0).Max());
         int count = Math.Min(byte.MaxValue, Math.Max(columns, locked.Count));
         var data = new byte[1 + (count + 7) / 8];
         data[0] = (byte)count;

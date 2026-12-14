@@ -13,7 +13,7 @@ internal static partial class OneNoteSemanticMapper {
         if (listNode == null) return null;
         int level = Math.Max(0, (ReadByte(outlineElement, OutlineElementChildLevel) ?? 1) - 1);
         OneNoteListInfo list = MapListInfo(listNode, level);
-        list.Spacing = ReadFloat(outlineElement, OneNoteSchema.ListSpacingMu);
+        list.SpacingHalfInches = ReadFloat(outlineElement, OneNoteSchema.ListSpacingMu);
         return list;
     }
 

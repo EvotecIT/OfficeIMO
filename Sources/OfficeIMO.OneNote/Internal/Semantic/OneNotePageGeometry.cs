@@ -49,6 +49,6 @@ internal static class OneNotePageGeometry {
             }
             return;
         }
-        (page.Width, page.Height) = GetNamedSizeHalfInches(page.PageSize.Value, page.Orientation);
+        (page.WidthHalfInches, page.HeightHalfInches) = GetNamedSizeHalfInches(page.PageSize.Value, page.Orientation);
     }
 }

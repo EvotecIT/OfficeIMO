@@ -8,9 +8,9 @@ public sealed partial class OneNoteRenderingTests {
         var page = new OneNotePage { PageSize = OneNotePageSize.Letter };
         var table = new OneNoteTable {
             BordersVisible = true,
-            Layout = new OneNoteLayout { X = 0.5D, Y = 0.5D, Width = 0.9D }
+            Layout = new OneNoteLayout { XHalfInches = 0.5D, YHalfInches = 0.5D, WidthHalfInches = 0.9D }
         };
-        table.ColumnWidths.Add(0.9D);
+        table.ColumnWidthsHalfInches.Add(0.9D);
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell();
         var first = new OneNoteParagraph {
@@ -48,7 +48,7 @@ public sealed partial class OneNoteRenderingTests {
     public void FullyCulledOrderedParagraphAdvancesFollowingListNumbering(double x, double y) {
         var page = new OneNotePage { PageSize = OneNotePageSize.IndexCard };
         var culled = new OneNoteParagraph {
-            Layout = new OneNoteLayout { X = x, Y = y },
+            Layout = new OneNoteLayout { XHalfInches = x, YHalfInches = y },
             List = new OneNoteListInfo { Ordered = true, Level = 1, Restart = true, DisplayIndex = 1 }
         };
         culled.Runs.Add(new OneNoteTextRun { Text = "Culled" });

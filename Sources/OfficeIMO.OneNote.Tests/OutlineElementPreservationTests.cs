@@ -81,8 +81,8 @@ public sealed class OutlineElementPreservationTests {
         }
         Assert.True(wrapper.IsOutlineElementWrapper);
         OneNoteLayout? rootLayout = canonicalRoot ? Assert.Single(page.Outlines).Layout : null;
-        Assert.Equal(12.5, (rootLayout?.X ?? 0D) + wrapper.Layout!.X);
-        Assert.Equal(7.25, (rootLayout?.Y ?? 0D) + wrapper.Layout.Y);
+        Assert.Equal(12.5, (rootLayout?.XHalfInches ?? 0D) + wrapper.Layout!.XHalfInches);
+        Assert.Equal(7.25, (rootLayout?.YHalfInches ?? 0D) + wrapper.Layout.YHalfInches);
         Assert.Equal("Wrapper author", wrapper.Author!.Name);
         Assert.Equal(expectedAuthorId, wrapper.Author.ObjectId);
         Assert.True(wrapper.WrapperList!.Ordered);

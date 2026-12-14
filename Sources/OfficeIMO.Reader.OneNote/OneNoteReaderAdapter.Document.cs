@@ -239,8 +239,8 @@ internal static partial class OneNoteReaderAdapter {
             OneNotePage nativePage = section.Pages[index];
             OfficeDocumentPage page = result.Pages[index];
             page.Name = NormalizeOptional(nativePage.Title);
-            page.Width = nativePage.Width;
-            page.Height = nativePage.Height;
+            page.Width = nativePage.WidthHalfInches;
+            page.Height = nativePage.HeightHalfInches;
             int pageNumber = index + 1;
             page.Links = links.Where(link => link.Location.Page == pageNumber).ToArray();
         }
@@ -270,8 +270,8 @@ internal static partial class OneNoteReaderAdapter {
     }
 
     private static OfficeDocumentRegion? BuildRegion(OneNoteLayout? layout) {
-        if (layout == null || !layout.X.HasValue || !layout.Y.HasValue || !layout.Width.HasValue || !layout.Height.HasValue) return null;
-        return new OfficeDocumentRegion { X = layout.X.Value, Y = layout.Y.Value, Width = layout.Width.Value, Height = layout.Height.Value };
+        if (layout == null || !layout.XHalfInches.HasValue || !layout.YHalfInches.HasValue || !layout.WidthHalfInches.HasValue || !layout.HeightHalfInches.HasValue) return null;
+        return new OfficeDocumentRegion { X = layout.XHalfInches.Value, Y = layout.YHalfInches.Value, Width = layout.WidthHalfInches.Value, Height = layout.HeightHalfInches.Value };
     }
 
     private static int? ToNullableInt(double? value) {

@@ -237,7 +237,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                     ? distributable * weights[column] / weightSum
                     : distributable / inferredColumns);
             }
-            table.ColumnWidths.Add(widths[column]);
+            table.ColumnWidthsHalfInches.Add(widths[column]);
         }
     }
 

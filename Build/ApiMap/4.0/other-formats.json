@@ -272,6 +272,63 @@
       "replacement": "`math.Expression(expression)` and `run.MathExpression(expression)` replace `OneNoteMath.SetExpression(...)` and `OneNoteTextRun.SetMathExpression(...)`, and still refresh the text projections. Assigning `OneNoteMath.Expression` directly does not. `SetRawData(...)` on opaque properties and objects keeps its name."
     },
     {
+      "id": "onenote-lengths",
+      "title": "OneNote lengths",
+      "action": "change",
+      "old": [
+        "OneNotePage.Width",
+        "OneNotePageMargins",
+        "OneNoteLayout",
+        "OneNoteTextStyle.FontSize",
+        "WidthHalfInches",
+        "HeightHalfInches",
+        "MaxImageDimensionPoints",
+        "AutomaticPageWidthPoints",
+        "OneNoteParagraphStyle.SpaceBefore",
+        "OneNoteTable.ColumnWidths",
+        "OneNoteOutline.IndentDistances"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.",
+      "renames": [
+        {
+          "old": "OneNoteImage.WidthHalfInches",
+          "new": "OneNoteImage.Width"
+        },
+        {
+          "old": "OneNoteImage.HeightHalfInches",
+          "new": "OneNoteImage.Height"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.MaxImageDimensionPoints",
+          "new": "OneNotePageRenderingOptions.MaxImageDimension"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints",
+          "new": "OneNotePageRenderingOptions.DefaultMaxImageDimension"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPageWidthPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPageWidth"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPageHeightPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPageHeight"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPagePaddingPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPagePadding"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.Width = 17;\npage.Margins.Left = 1.5;\nrun.Style.FontSize = 12;\noptions.AutomaticPagePaddingPoints = 24;",
+        "after": "page.Width = OfficeLength.Inches(8.5);\npage.Margins.Left = OfficeLength.Inches(0.75);\nrun.Style.FontSize = OfficeLength.Points(12);\noptions.AutomaticPagePadding = OfficeLength.Points(24);"
+      }
+    },
+    {
       "id": "onenote-raster-options",
       "title": "OneNote raster options",
       "action": "remove",

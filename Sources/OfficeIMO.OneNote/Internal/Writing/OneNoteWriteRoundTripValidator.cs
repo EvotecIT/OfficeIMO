@@ -37,19 +37,19 @@ internal static class OneNoteWriteRoundTripValidator {
             expectedVersion != actual.IsVersionHistoryPage ||
             !NormalizedStringEquals(expected.OriginalAuthor, actual.OriginalAuthor) ||
             !NormalizedStringEquals(expected.MostRecentAuthor, actual.MostRecentAuthor) ||
-            !FloatEquals(expected.Width, actual.Width) ||
-            !FloatEquals(expected.Height, actual.Height) ||
+            !FloatEquals(expected.WidthHalfInches, actual.WidthHalfInches) ||
+            !FloatEquals(expected.HeightHalfInches, actual.HeightHalfInches) ||
             !ExpectedNullableEquals(expected.PageSize, actual.PageSize) ||
             !ExpectedNullableEquals(expected.Orientation, actual.Orientation) ||
             !ExpectedNullableEquals(expected.RightToLeft, actual.RightToLeft) ||
             !ExpectedNullableEquals(expected.IsReadOnly, actual.IsReadOnly) ||
             !ExpectedNullableEquals(expected.ResolveChildCollisions, actual.ResolveChildCollisions) ||
-            !FloatEquals(expected.Margins.Left, actual.Margins.Left) ||
-            !FloatEquals(expected.Margins.Right, actual.Margins.Right) ||
-            !FloatEquals(expected.Margins.Top, actual.Margins.Top) ||
-            !FloatEquals(expected.Margins.Bottom, actual.Margins.Bottom) ||
-            !FloatEquals(expected.Margins.OriginX, actual.Margins.OriginX) ||
-            !FloatEquals(expected.Margins.OriginY, actual.Margins.OriginY)) {
+            !FloatEquals(expected.Margins.LeftHalfInches, actual.Margins.LeftHalfInches) ||
+            !FloatEquals(expected.Margins.RightHalfInches, actual.Margins.RightHalfInches) ||
+            !FloatEquals(expected.Margins.TopHalfInches, actual.Margins.TopHalfInches) ||
+            !FloatEquals(expected.Margins.BottomHalfInches, actual.Margins.BottomHalfInches) ||
+            !FloatEquals(expected.Margins.OriginXHalfInches, actual.Margins.OriginXHalfInches) ||
+            !FloatEquals(expected.Margins.OriginYHalfInches, actual.Margins.OriginYHalfInches)) {
             Fail(path + " metadata");
         }
 
@@ -194,11 +194,11 @@ internal static class OneNoteWriteRoundTripValidator {
     }
 
     private static void ValidateTable(OneNoteTable expected, OneNoteTable actual, string path) {
-        if (expected.BordersVisible != actual.BordersVisible || expected.ColumnWidths.Count != actual.ColumnWidths.Count) {
+        if (expected.BordersVisible != actual.BordersVisible || expected.ColumnWidthsHalfInches.Count != actual.ColumnWidthsHalfInches.Count) {
             Fail(path + " table metadata");
         }
-        for (int index = 0; index < expected.ColumnWidths.Count; index++) {
-            if (!FloatEquals(expected.ColumnWidths[index], actual.ColumnWidths[index])) Fail(path + "/column[" + index + "]");
+        for (int index = 0; index < expected.ColumnWidthsHalfInches.Count; index++) {
+            if (!FloatEquals(expected.ColumnWidthsHalfInches[index], actual.ColumnWidthsHalfInches[index])) Fail(path + "/column[" + index + "]");
         }
         if (expected.Rows.Count != actual.Rows.Count) Fail(path + " row count");
         for (int rowIndex = 0; rowIndex < expected.Rows.Count; rowIndex++) {
@@ -299,13 +299,13 @@ internal static class OneNoteWriteRoundTripValidator {
     }
 
     private static void ValidateLayout(OneNoteLayout? expected, OneNoteLayout? actual, string path) {
-        if (!FloatEquals(expected?.X, actual?.X) ||
-            !FloatEquals(expected?.Y, actual?.Y) ||
-            !FloatEquals(expected?.Width, actual?.Width) ||
-            !FloatEquals(expected?.Height, actual?.Height) ||
+        if (!FloatEquals(expected?.XHalfInches, actual?.XHalfInches) ||
+            !FloatEquals(expected?.YHalfInches, actual?.YHalfInches) ||
+            !FloatEquals(expected?.WidthHalfInches, actual?.WidthHalfInches) ||
+            !FloatEquals(expected?.HeightHalfInches, actual?.HeightHalfInches) ||
             !ExpectedNullableEquals(expected?.Tight, actual?.Tight) ||
             !ExpectedNullableEquals(expected?.RightToLeft, actual?.RightToLeft) ||
-            !FloatEquals(expected?.MinimumWidth, actual?.MinimumWidth) ||
+            !FloatEquals(expected?.MinimumWidthHalfInches, actual?.MinimumWidthHalfInches) ||
             !ExpectedNullableEquals(expected?.AlignmentInParent, actual?.AlignmentInParent) ||
             !ExpectedNullableEquals(expected?.AlignmentSelf, actual?.AlignmentSelf) ||
             !ExpectedNullableEquals(expected?.CollisionPriority, actual?.CollisionPriority) ||
@@ -315,11 +315,11 @@ internal static class OneNoteWriteRoundTripValidator {
     }
 
     private static void ValidateTextStyle(OneNoteTextStyle expected, OneNoteTextStyle actual, string path) {
-        double? expectedFontSize = expected.FontSize.HasValue
-            ? Math.Round(expected.FontSize.Value * 2, MidpointRounding.AwayFromZero) / 2.0
+        double? expectedFontSize = expected.FontSizePoints.HasValue
+            ? Math.Round(expected.FontSizePoints.Value * 2, MidpointRounding.AwayFromZero) / 2.0
             : (double?)null;
         if (!NormalizedStringEquals(expected.FontFamily, actual.FontFamily) ||
-            !ExpectedNullableEquals(expectedFontSize, actual.FontSize) ||
+            !ExpectedNullableEquals(expectedFontSize, actual.FontSizePoints) ||
             !ExpectedNullableEquals(Opaque(expected.ColorArgb), actual.ColorArgb) ||
             !ExpectedNullableEquals(Opaque(expected.HighlightColorArgb), actual.HighlightColorArgb) ||
             !ExpectedNullableEquals(expected.Bold, actual.Bold) ||
@@ -337,9 +337,9 @@ internal static class OneNoteWriteRoundTripValidator {
     private static void ValidateParagraphStyle(OneNoteParagraphStyle expected, OneNoteParagraphStyle actual, string path) {
         if (!NormalizedStringEquals(expected.StyleId, actual.StyleId) ||
             !ExpectedNullableEquals(expected.Alignment, actual.Alignment) ||
-            !FloatEquals(expected.SpaceBefore, actual.SpaceBefore) ||
-            !FloatEquals(expected.SpaceAfter, actual.SpaceAfter) ||
-            !FloatEquals(expected.ExactLineSpacing, actual.ExactLineSpacing)) {
+            !FloatEquals(expected.SpaceBeforeHalfInches, actual.SpaceBeforeHalfInches) ||
+            !FloatEquals(expected.SpaceAfterHalfInches, actual.SpaceAfterHalfInches) ||
+            !FloatEquals(expected.ExactLineSpacingHalfInches, actual.ExactLineSpacingHalfInches)) {
             Fail(path);
         }
     }

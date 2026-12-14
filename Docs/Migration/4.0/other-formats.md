@@ -97,6 +97,34 @@ On `EpubPublication`, the `Set...` forms drop the prefix and return the publicat
 
 `math.Expression(expression)` and `run.MathExpression(expression)` replace `OneNoteMath.SetExpression(...)` and `OneNoteTextRun.SetMathExpression(...)`, and still refresh the text projections. Assigning `OneNoteMath.Expression` directly does not. `SetRawData(...)` on opaque properties and objects keeps its name.
 
+## OneNote lengths
+
+OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
+
+| Before | After |
+| --- | --- |
+| `OneNoteImage.WidthHalfInches` | `OneNoteImage.Width` |
+| `OneNoteImage.HeightHalfInches` | `OneNoteImage.Height` |
+| `OneNotePageRenderingOptions.MaxImageDimensionPoints` | `OneNotePageRenderingOptions.MaxImageDimension` |
+| `OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints` | `OneNotePageRenderingOptions.DefaultMaxImageDimension` |
+| `OneNotePageRenderingOptions.AutomaticPageWidthPoints` | `OneNotePageRenderingOptions.AutomaticPageWidth` |
+| `OneNotePageRenderingOptions.AutomaticPageHeightPoints` | `OneNotePageRenderingOptions.AutomaticPageHeight` |
+| `OneNotePageRenderingOptions.AutomaticPagePaddingPoints` | `OneNotePageRenderingOptions.AutomaticPagePadding` |
+
+```csharp
+// Before
+page.Width = 17;
+page.Margins.Left = 1.5;
+run.Style.FontSize = 12;
+options.AutomaticPagePaddingPoints = 24;
+
+// After
+page.Width = OfficeLength.Inches(8.5);
+page.Margins.Left = OfficeLength.Inches(0.75);
+run.Style.FontSize = OfficeLength.Points(12);
+options.AutomaticPagePadding = OfficeLength.Points(24);
+```
+
 ## OneNote raster options
 
 `OneNoteVisualPdfExportOptions.RasterScale` and `MaximumRasterPixels` are removed. Pages are written as vector content, so the options had no effect; delete the assignments.

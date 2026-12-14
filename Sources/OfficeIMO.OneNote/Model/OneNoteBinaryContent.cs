@@ -164,17 +164,15 @@ public sealed class OneNoteImage : OneNoteBinaryElement {
     /// <summary>Native upload-state value for source compatibility.</summary>
     public uint? UploadState { get; set; }
 
-    /// <summary>
-    /// Original image width in the half-inch increments used by the MS-ONE
-    /// <c>PictureWidth</c> property.
-    /// </summary>
-    public double? WidthHalfInches { get; set; }
+    internal double? WidthHalfInches { get; set; }
 
-    /// <summary>
-    /// Original image height in the half-inch increments used by the MS-ONE
-    /// <c>PictureHeight</c> property.
-    /// </summary>
-    public double? HeightHalfInches { get; set; }
+    /// <summary>Original image width, stored by the MS-ONE <c>PictureWidth</c> property in half-inches.</summary>
+    public OfficeLength? Width { get => OneNoteUnits.FromHalfInches(WidthHalfInches); set => WidthHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? HeightHalfInches { get; set; }
+
+    /// <summary>Original image height, stored by the MS-ONE <c>PictureHeight</c> property in half-inches.</summary>
+    public OfficeLength? Height { get => OneNoteUnits.FromHalfInches(HeightHalfInches); set => HeightHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     internal OneNoteExtendedGuid? PictureContainerObjectId { get; set; }
     internal OneNoteExtendedGuid? WebPictureContainerObjectId { get; set; }

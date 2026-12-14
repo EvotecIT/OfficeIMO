@@ -807,7 +807,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(run.Style.Superscript);
         Assert.NotEqual(true, run.Style.Subscript);
         Assert.Equal("Aptos", run.Style.FontFamily);
-        Assert.Equal(14D, run.Style.FontSize);
+        Assert.Equal(OfficeLength.Points(14), run.Style.FontSize);
         Assert.Equal(0xFF336699U, run.Style.ColorArgb);
         Assert.Equal(0xFFFFF2CCU, run.Style.HighlightColorArgb);
     }
@@ -823,7 +823,7 @@ public class HtmlTextFormattingConversionTests {
             .Children.OfType<OneNoteParagraph>());
 
         void AssertFontSize(string text, double expected) {
-            double? actual = Assert.Single(paragraph.Runs, run => run.Text == text).Style.FontSize;
+            double? actual = Assert.Single(paragraph.Runs, run => run.Text == text).Style.FontSize?.ToPoints();
             Assert.True(actual.HasValue);
             Assert.Equal(expected, actual.Value, 6);
         }
@@ -853,7 +853,7 @@ public class HtmlTextFormattingConversionTests {
         var paragraph = new OneNoteParagraph();
         var authored = new OneNoteTextRun { Text = "Styled" };
         authored.Style.FontFamily = "Aptos";
-        authored.Style.FontSize = 14D;
+        authored.Style.FontSize = OfficeLength.Points(14);
         authored.Style.ColorArgb = 0xFF336699U;
         authored.Style.HighlightColorArgb = 0xFFFFF2CCU;
         authored.Style.Bold = true;
@@ -878,7 +878,7 @@ public class HtmlTextFormattingConversionTests {
             .SelectMany(outline => outline.Children).OfType<OneNoteParagraph>()
             .SelectMany(item => item.Runs), item => item.Text == "Styled" && item.Style.ColorArgb == 0xFF336699U);
         Assert.Equal("Aptos", actual.Style.FontFamily);
-        Assert.Equal(14D, actual.Style.FontSize);
+        Assert.Equal(OfficeLength.Points(14), actual.Style.FontSize);
         Assert.Equal(0xFF336699U, actual.Style.ColorArgb);
         Assert.Equal(0xFFFFF2CCU, actual.Style.HighlightColorArgb);
         Assert.True(actual.Style.Bold);

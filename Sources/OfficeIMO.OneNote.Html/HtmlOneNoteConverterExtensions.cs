@@ -238,9 +238,9 @@ public static partial class HtmlOneNoteConverterExtensions {
             run.Style.FontFamily = HtmlRenderCssValues.FirstFontFamily(sourceRun.Style?.GetValue("font-family"));
             double? resolvedFontSize = sourceRun.Style?.ResolvedFontSizePoints ?? containerStyle?.ResolvedFontSizePoints;
             if (resolvedFontSize.HasValue && resolvedFontSize.Value > 0D && !double.IsInfinity(resolvedFontSize.Value)) {
-                run.Style.FontSize = ClampOneNoteFontSize(resolvedFontSize.Value);
+                run.Style.FontSizePoints = ClampOneNoteFontSize(resolvedFontSize.Value);
             } else if (TryParseCssPoints(sourceRun.Style?.GetValue("font-size"), out double fontSize)) {
-                run.Style.FontSize = ClampOneNoteFontSize(fontSize);
+                run.Style.FontSizePoints = ClampOneNoteFontSize(fontSize);
             }
             if (TryParseArgb(sourceRun.Style?.GetValue("color"), out uint foreground)) {
                 run.Style.ColorArgb = foreground;

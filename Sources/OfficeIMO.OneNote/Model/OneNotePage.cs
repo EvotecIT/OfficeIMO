@@ -40,11 +40,15 @@ public sealed class OneNotePage {
     /// <summary>Whether the page is marked as deleted content.</summary>
     public bool IsDeleted { get; set; }
 
-    /// <summary>Optional width in OneNote half-inch layout units.</summary>
-    public double? Width { get; set; }
+    internal double? WidthHalfInches { get; set; }
 
-    /// <summary>Optional height in OneNote half-inch layout units.</summary>
-    public double? Height { get; set; }
+    /// <summary>Optional width.</summary>
+    public OfficeLength? Width { get => OneNoteUnits.FromHalfInches(WidthHalfInches); set => WidthHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? HeightHalfInches { get; set; }
+
+    /// <summary>Optional height.</summary>
+    public OfficeLength? Height { get => OneNoteUnits.FromHalfInches(HeightHalfInches); set => HeightHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     /// <summary>Named native page size, or automatic sizing when absent.</summary>
     public OneNotePageSize? PageSize { get; set; }
@@ -134,18 +138,30 @@ public enum OneNotePageOrientation {
 /// <summary>Page margins and margin origins in OneNote half-inch units.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OneNotePageMargins {
+    internal double? LeftHalfInches { get; set; }
+
     /// <summary>Left margin width.</summary>
-    public double? Left { get; set; }
+    public OfficeLength? Left { get => OneNoteUnits.FromHalfInches(LeftHalfInches); set => LeftHalfInches = OneNoteUnits.ToHalfInches(value); }
+    internal double? RightHalfInches { get; set; }
+
     /// <summary>Right margin width.</summary>
-    public double? Right { get; set; }
+    public OfficeLength? Right { get => OneNoteUnits.FromHalfInches(RightHalfInches); set => RightHalfInches = OneNoteUnits.ToHalfInches(value); }
+    internal double? TopHalfInches { get; set; }
+
     /// <summary>Top margin width.</summary>
-    public double? Top { get; set; }
+    public OfficeLength? Top { get => OneNoteUnits.FromHalfInches(TopHalfInches); set => TopHalfInches = OneNoteUnits.ToHalfInches(value); }
+    internal double? BottomHalfInches { get; set; }
+
     /// <summary>Bottom margin width.</summary>
-    public double? Bottom { get; set; }
+    public OfficeLength? Bottom { get => OneNoteUnits.FromHalfInches(BottomHalfInches); set => BottomHalfInches = OneNoteUnits.ToHalfInches(value); }
+    internal double? OriginXHalfInches { get; set; }
+
     /// <summary>Horizontal margin origin.</summary>
-    public double? OriginX { get; set; }
+    public OfficeLength? OriginX { get => OneNoteUnits.FromHalfInches(OriginXHalfInches); set => OriginXHalfInches = OneNoteUnits.ToHalfInches(value); }
+    internal double? OriginYHalfInches { get; set; }
+
     /// <summary>Vertical margin origin.</summary>
-    public double? OriginY { get; set; }
+    public OfficeLength? OriginY { get => OneNoteUnits.FromHalfInches(OriginYHalfInches); set => OriginYHalfInches = OneNoteUnits.ToHalfInches(value); }
 }
 
 internal sealed class OneNotePagePreservationIds {

@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.OneNote"
+  ],
+  "description": "OneNote page, margin, layout, spacing, indent, column, picture and font sizes, and the page-rendering size options, are `OfficeLength` values.",
+  "breaking": [
+    "other-formats/onenote-lengths"
+  ]
+}

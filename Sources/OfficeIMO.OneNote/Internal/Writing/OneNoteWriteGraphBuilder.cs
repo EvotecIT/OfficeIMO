@@ -228,16 +228,16 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         }
         if (recognitionRootId != null) pageProperties.Add(ObjectReferences(OneNoteSchema.PageRecognizedTextContainer, recognitionRootId));
         if (!string.IsNullOrWhiteSpace(page.OriginalAuthor)) pageProperties.Add(Data(OneNoteSchema.Author, Unicode(page.OriginalAuthor!)));
-        if (page.Width.HasValue) pageProperties.Add(Float(OneNoteSchema.PageWidth, page.Width.Value));
-        if (page.Height.HasValue) pageProperties.Add(Float(OneNoteSchema.PageHeight, page.Height.Value));
+        if (page.WidthHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageWidth, page.WidthHalfInches.Value));
+        if (page.HeightHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageHeight, page.HeightHalfInches.Value));
         if (page.PageSize.HasValue) pageProperties.Add(Scalar(OneNoteSchema.PageSize, (uint)page.PageSize.Value));
         if (page.Orientation.HasValue) pageProperties.Add(Boolean(OneNoteSchema.PortraitPage, page.Orientation.Value == OneNotePageOrientation.Portrait));
-        if (page.Margins.Left.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginLeft, page.Margins.Left.Value));
-        if (page.Margins.Right.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginRight, page.Margins.Right.Value));
-        if (page.Margins.Top.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginTop, page.Margins.Top.Value));
-        if (page.Margins.Bottom.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginBottom, page.Margins.Bottom.Value));
-        if (page.Margins.OriginX.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginOriginX, page.Margins.OriginX.Value));
-        if (page.Margins.OriginY.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginOriginY, page.Margins.OriginY.Value));
+        if (page.Margins.LeftHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginLeft, page.Margins.LeftHalfInches.Value));
+        if (page.Margins.RightHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginRight, page.Margins.RightHalfInches.Value));
+        if (page.Margins.TopHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginTop, page.Margins.TopHalfInches.Value));
+        if (page.Margins.BottomHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginBottom, page.Margins.BottomHalfInches.Value));
+        if (page.Margins.OriginXHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginOriginX, page.Margins.OriginXHalfInches.Value));
+        if (page.Margins.OriginYHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginOriginY, page.Margins.OriginYHalfInches.Value));
         AddBoolean(pageProperties, OneNoteSchema.EditRootRtl, page.RightToLeft);
         AddBoolean(pageProperties, OneNoteSchema.IsReadOnly, page.IsReadOnly);
         AddBoolean(pageProperties, OneNoteSchema.LayoutResolveChildCollisions, page.ResolveChildCollisions);

@@ -39,16 +39,16 @@ internal static class OneNoteInkGroups {
         lock (CacheLock) {
             if (Cache.TryGetValue(inks[0], out Entry? cached) && cached.Matches(inks, strokes)) return cached.Merged;
 
-            double left = inks.Min(ink => ink.Layout!.X!.Value);
-            double top = inks.Min(ink => ink.Layout!.Y!.Value);
+            double left = inks.Min(ink => ink.Layout!.XHalfInches!.Value);
+            double top = inks.Min(ink => ink.Layout!.YHalfInches!.Value);
             var merged = new OneNoteInk {
-                Layout = new OneNoteLayout { X = left, Y = top },
+                Layout = new OneNoteLayout { XHalfInches = left, YHalfInches = top },
                 Author = inks.Select(ink => ink.Author).FirstOrDefault(author => author != null)
             };
             foreach (OneNoteInk ink in inks) {
                 foreach (OneNoteTag tag in ink.Tags) merged.Tags.Add(tag);
                 foreach (OneNoteOpaqueProperty property in ink.UnknownProperties) merged.UnknownProperties.Add(property);
-                OfficeTransform offset = OfficeTransform.Translate(ink.Layout!.X!.Value - left, ink.Layout.Y!.Value - top);
+                OfficeTransform offset = OfficeTransform.Translate(ink.Layout!.XHalfInches!.Value - left, ink.Layout.YHalfInches!.Value - top);
                 foreach (OfficeInkStroke stroke in ink.Strokes) {
                     OfficeInkStroke clone = stroke.Clone();
                     clone.Transform = (clone.Transform ?? OfficeTransform.Identity).Then(offset);
@@ -78,7 +78,7 @@ internal static class OneNoteInkGroups {
         }
 
         private static (double X, double Y)[] Offsets(OneNoteInk[] inks) =>
-            inks.Select(ink => (ink.Layout!.X!.Value, ink.Layout.Y!.Value)).ToArray();
+            inks.Select(ink => (ink.Layout!.XHalfInches!.Value, ink.Layout.YHalfInches!.Value)).ToArray();
 
         private static int[] MetadataCounts(OneNoteInk[] inks) =>
             inks.SelectMany(ink => new[] { ink.Tags.Count, ink.UnknownProperties.Count }).ToArray();

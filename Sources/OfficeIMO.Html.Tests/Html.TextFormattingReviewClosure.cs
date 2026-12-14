@@ -453,7 +453,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.DoesNotContain(styled.Report.Diagnostics,
             diagnostic => diagnostic.Code is "ONENOTE_MARKDOWN_FORMATTING_SIMPLIFIED" or "ONENOTE_HTML_FORMATTING_SIMPLIFIED");
 
-        paragraph.Style.SpaceBefore = 12D;
+        paragraph.Style.SpaceBefore = OfficeLength.Inches(6);
         HtmlTextConversionResult spaced = section.ConvertToHtmlWithEvidence();
         Assert.Contains(spaced.Report.Diagnostics,
             diagnostic => diagnostic.Code == "ONENOTE_HTML_FORMATTING_SIMPLIFIED"

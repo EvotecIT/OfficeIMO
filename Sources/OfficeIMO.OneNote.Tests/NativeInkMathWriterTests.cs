@@ -8,7 +8,7 @@ public sealed class NativeInkMathWriterTests {
     public void RoundTripsTypedInkAndNativeRecognitionTree() {
         var section = new OneNoteSection { Name = "Ink" };
         var page = new OneNotePage { Title = "Ink" };
-        var ink = new OneNoteInk { Layout = new OneNoteLayout { X = 1.25, Y = 2.5 } };
+        var ink = new OneNoteInk { Layout = new OneNoteLayout { XHalfInches = 1.25, YHalfInches = 2.5 } };
         var stroke = new OfficeInkStroke {
             Color = OfficeColor.SteelBlue,
             Width = 0.04,
@@ -34,8 +34,8 @@ public sealed class NativeInkMathWriterTests {
 
         Assert.NotNull(result.PreservedInkBoundingBox);
         OneNoteOutline resultOutline = Assert.Single(resultPage.Outlines);
-        Assert.Equal(1.25, resultOutline.Layout!.X!.Value + result.Layout!.X!.Value, 5);
-        Assert.Equal(2.5, resultOutline.Layout.Y!.Value + result.Layout.Y!.Value, 5);
+        Assert.Equal(1.25, resultOutline.Layout!.XHalfInches!.Value + result.Layout!.XHalfInches!.Value, 5);
+        Assert.Equal(2.5, resultOutline.Layout.YHalfInches!.Value + result.Layout.YHalfInches!.Value, 5);
         Assert.Equal(3, resultStroke.Points.Count);
         Assert.Equal(0.1, resultStroke.Points[0].X, 3);
         Assert.Equal(0.8, resultStroke.Points[1].Y, 3);

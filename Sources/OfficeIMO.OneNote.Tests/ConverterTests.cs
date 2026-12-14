@@ -165,7 +165,7 @@ public sealed class ConverterTests {
     [Fact]
     public void PdfConversionReportsSemanticProjectionLossInsteadOfSilentlyFlatteningIt() {
         OneNoteSection section = CreateNotebook().SectionGroups[0].Sections[0];
-        section.Pages[0].DirectContent[0].Layout = new OneNoteLayout { X = 120, Y = 80, Width = 240 };
+        section.Pages[0].DirectContent[0].Layout = new OneNoteLayout { XHalfInches = 120, YHalfInches = 80, WidthHalfInches = 240 };
 
         var result = section.ConvertToPdfWithEvidence(null, default);
         OneNoteMarkdownConversionReport projection = Assert.IsType<OneNoteMarkdownConversionReport>(
@@ -302,7 +302,7 @@ public sealed class ConverterTests {
         var section = new OneNoteSection { Name = "Inline SVG" };
         for (int index = 0; index < 2; index++) {
             var page = new OneNotePage { Title = "Page " + index, PageSize = OneNotePageSize.IndexCard };
-            var paragraph = new OneNoteParagraph { Layout = new OneNoteLayout { X = -0.1D, Y = 0D, Width = 1D } };
+            var paragraph = new OneNoteParagraph { Layout = new OneNoteLayout { XHalfInches = -0.1D, YHalfInches = 0D, WidthHalfInches = 1D } };
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Clipped" });
             page.DirectContent.Add(paragraph);
             section.Pages.Add(page);

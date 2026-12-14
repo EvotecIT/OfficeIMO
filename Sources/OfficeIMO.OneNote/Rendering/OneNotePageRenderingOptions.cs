@@ -14,7 +14,7 @@ internal delegate bool OneNoteImageSubstitution(byte[] bytes, string? contentTyp
 [PowerForge.Fluent.Fluent]
 public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Default maximum logical width or height contributed by one embedded image.</summary>
-    public static double DefaultMaxImageDimensionPoints => 14_400D;
+    public static OfficeLength DefaultMaxImageDimension => OfficeLength.Points(14_400D);
 
     /// <summary>Default maximum bytes materialized from one embedded image payload.</summary>
     public static long DefaultMaxImageBytes => 64L * 1024L * 1024L;
@@ -31,17 +31,17 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Maximum bytes materialized from any single lazy image payload.</summary>
     public long MaxImageBytes { get; set; } = DefaultMaxImageBytes;
 
-    /// <summary>Maximum logical width or height inferred from an embedded image header, in points.</summary>
-    public double MaxImageDimensionPoints { get; set; } = DefaultMaxImageDimensionPoints;
+    /// <summary>Maximum logical width or height inferred from an embedded image header.</summary>
+    public OfficeLength MaxImageDimension { get; set; } = DefaultMaxImageDimension;
 
-    /// <summary>Minimum width used for automatically sized pages, in points.</summary>
-    public double AutomaticPageWidthPoints { get; set; } = 612D;
+    /// <summary>Minimum width used for automatically sized pages.</summary>
+    public OfficeLength AutomaticPageWidth { get; set; } = OfficeLength.Points(612D);
 
-    /// <summary>Minimum height used for automatically sized pages, in points.</summary>
-    public double AutomaticPageHeightPoints { get; set; } = 792D;
+    /// <summary>Minimum height used for automatically sized pages.</summary>
+    public OfficeLength AutomaticPageHeight { get; set; } = OfficeLength.Points(792D);
 
-    /// <summary>Extra space retained beyond inferred content bounds, in points.</summary>
-    public double AutomaticPagePaddingPoints { get; set; } = 36D;
+    /// <summary>Extra space retained beyond inferred content bounds.</summary>
+    public OfficeLength AutomaticPagePadding { get; set; } = OfficeLength.Points(36D);
 
     /// <summary>Default body font used when a OneNote run does not name one.</summary>
     public OfficeFontInfo DefaultFont { get; set; } = new OfficeFontInfo("Calibri", 11D);
@@ -79,10 +79,10 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
         OneNotePageRenderingOptions clone = CopyImageExportOptionsTo(new OneNotePageRenderingOptions());
         clone.Content = Content;
         clone.MaxImageBytes = MaxImageBytes;
-        clone.MaxImageDimensionPoints = MaxImageDimensionPoints;
-        clone.AutomaticPageWidthPoints = AutomaticPageWidthPoints;
-        clone.AutomaticPageHeightPoints = AutomaticPageHeightPoints;
-        clone.AutomaticPagePaddingPoints = AutomaticPagePaddingPoints;
+        clone.MaxImageDimension = MaxImageDimension;
+        clone.AutomaticPageWidth = AutomaticPageWidth;
+        clone.AutomaticPageHeight = AutomaticPageHeight;
+        clone.AutomaticPagePadding = AutomaticPagePadding;
         clone.DefaultFont = DefaultFont;
         clone.Ink = Ink.Clone();
         clone.Math = Math.Clone();
@@ -96,12 +96,10 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
         RejectSvgTextAsPaths("OneNote");
         if ((Content & ~OneNotePageContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(Content));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxImageBytes, 1);
-        ValidatePositive(MaxImageDimensionPoints, nameof(MaxImageDimensionPoints));
-        ValidatePositive(AutomaticPageWidthPoints, nameof(AutomaticPageWidthPoints));
-        ValidatePositive(AutomaticPageHeightPoints, nameof(AutomaticPageHeightPoints));
-        if (double.IsNaN(AutomaticPagePaddingPoints) || double.IsInfinity(AutomaticPagePaddingPoints) || AutomaticPagePaddingPoints < 0D) {
-            throw new ArgumentOutOfRangeException(nameof(AutomaticPagePaddingPoints));
-        }
+        if (MaxImageDimension <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(MaxImageDimension));
+        if (AutomaticPageWidth <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(AutomaticPageWidth));
+        if (AutomaticPageHeight <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(AutomaticPageHeight));
+        if (AutomaticPagePadding < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(AutomaticPagePadding));
         ValidatePositive(DefaultFont.Size, nameof(DefaultFont));
         Ink.Validate();
         Math.Validate();

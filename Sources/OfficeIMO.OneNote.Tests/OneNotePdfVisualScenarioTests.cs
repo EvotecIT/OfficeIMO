@@ -8,9 +8,9 @@ public sealed class OneNotePdfVisualScenarioTests {
     [Fact]
     public void OneNoteSemanticDocumentScenarioProducesArtifactAndExplicitLossWarnings() {
         var section = new OneNoteSection { Name = "OneNote semantic PDF proof" };
-        var page = new OneNotePage { Title = "Positioned planning page", Width = 640, Height = 480 };
+        var page = new OneNotePage { Title = "Positioned planning page", WidthHalfInches = 640, HeightHalfInches = 480 };
         var outline = new OneNoteOutline {
-            Layout = new OneNoteLayout { X = 96, Y = 72, Width = 360, Height = 160 }
+            Layout = new OneNoteLayout { XHalfInches = 96, YHalfInches = 72, WidthHalfInches = 360, HeightHalfInches = 160 }
         };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Positioned note body" });

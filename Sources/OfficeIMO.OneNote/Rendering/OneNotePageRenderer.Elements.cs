@@ -87,8 +87,8 @@ internal static partial class OneNotePageRenderer {
                 return 0D;
             }
             double explicitHeight = element is not OneNoteImage
-                && element.Layout?.Height.HasValue == true
-                ? Math.Max(0D, element.Layout.Height.Value * PointsPerHalfInch)
+                && element.Layout?.HeightHalfInches.HasValue == true
+                ? Math.Max(0D, element.Layout.HeightHalfInches.Value * PointsPerHalfInch)
                 : 0D;
             if (explicitHeight > 0D) availableHeight = explicitHeight;
             bool rightToLeft = element.Layout?.RightToLeft ?? inheritedRightToLeft ?? _pageRightToLeft;
@@ -116,7 +116,7 @@ internal static partial class OneNotePageRenderer {
                 IReadOnlyList<OfficeRichTextRun> runs = CreateParagraphRichTextRuns(paragraph, prefix);
                 double fontSize = paragraph.Runs.Count == 0
                     ? _options.DefaultFont.Size
-                    : paragraph.Runs.Max(run => run.Style.FontSize ?? _options.DefaultFont.Size);
+                    : paragraph.Runs.Max(run => run.Style.FontSizePoints ?? _options.DefaultFont.Size);
                 double lineHeight = ResolveParagraphLineHeight(paragraph, fontSize);
                 textHeight = Math.Min(
                     MeasureRichTextHeight(runs, width, lineHeight, CreateParagraphIndent(paragraph)),
@@ -155,13 +155,13 @@ internal static partial class OneNotePageRenderer {
             double bottom = cursor;
             double pendingSpace = 0D;
             foreach (OneNoteElement child in children) {
-                bool participatesInFlow = child.Layout?.Y.HasValue != true;
-                double childX = child.Layout?.X.HasValue == true ? x + child.Layout.X.Value * PointsPerHalfInch : x;
-                double childY = child.Layout?.Y.HasValue == true
-                    ? y + child.Layout.Y.Value * PointsPerHalfInch
+                bool participatesInFlow = child.Layout?.YHalfInches.HasValue != true;
+                double childX = child.Layout?.XHalfInches.HasValue == true ? x + child.Layout.XHalfInches.Value * PointsPerHalfInch : x;
+                double childY = child.Layout?.YHalfInches.HasValue == true
+                    ? y + child.Layout.YHalfInches.Value * PointsPerHalfInch
                     : cursor + Math.Max(pendingSpace, ParagraphSpaceBefore(child));
-                double available = child.Layout?.Width.HasValue == true
-                    ? child.Layout.Width.Value * PointsPerHalfInch
+                double available = child.Layout?.WidthHalfInches.HasValue == true
+                    ? child.Layout.WidthHalfInches.Value * PointsPerHalfInch
                     : width - Math.Max(0D, childX - x);
                 double childAvailableHeight = availableHeight > 0D
                     ? Math.Max(1D, availableHeight - Math.Max(0D, childY - y))
@@ -178,7 +178,7 @@ internal static partial class OneNotePageRenderer {
 
         private double RenderInlineMathParagraph(OneNoteParagraph paragraph, string prefix, double x, double y, double width, bool rightToLeft) {
             IReadOnlyList<InlineMathLine> lines = CreateInlineMathLines(paragraph, prefix, width);
-            double exactLineHeight = ParagraphDistance(paragraph.Style.ExactLineSpacing);
+            double exactLineHeight = ParagraphDistance(paragraph.Style.ExactLineSpacingHalfInches);
             double cursorY = y;
             foreach (InlineMathLine visualLine in lines) {
                 double available = Math.Max(1D, width - visualLine.Indent);
@@ -262,10 +262,10 @@ internal static partial class OneNotePageRenderer {
         }
 
         internal static double ParagraphSpaceBefore(OneNoteElement element) =>
-            element is OneNoteParagraph paragraph ? ParagraphDistance(paragraph.Style.SpaceBefore) : 0D;
+            element is OneNoteParagraph paragraph ? ParagraphDistance(paragraph.Style.SpaceBeforeHalfInches) : 0D;
 
         internal static double ParagraphSpaceAfter(OneNoteElement element) =>
-            element is OneNoteParagraph paragraph ? ParagraphDistance(paragraph.Style.SpaceAfter) : 0D;
+            element is OneNoteParagraph paragraph ? ParagraphDistance(paragraph.Style.SpaceAfterHalfInches) : 0D;
 
         internal static double ParagraphDistance(double? value) {
             if (!value.HasValue || double.IsNaN(value.Value) || double.IsInfinity(value.Value) || value.Value <= 0D) return 0D;
@@ -273,7 +273,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private static double ResolveParagraphLineHeight(OneNoteParagraph paragraph, double fontSize) =>
-            Math.Max(fontSize * 1.25D, ParagraphDistance(paragraph.Style.ExactLineSpacing));
+            Math.Max(fontSize * 1.25D, ParagraphDistance(paragraph.Style.ExactLineSpacingHalfInches));
 
         private IReadOnlyList<OfficeRichTextRun> CreateParagraphRichTextRuns(OneNoteParagraph paragraph, string prefix) {
             if (paragraph.Runs.Count == 0) {
@@ -405,7 +405,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double RenderTable(OneNoteTable table, double x, double y, double width, bool rightToLeft) {
-            int columnCount = Math.Max(table.ColumnWidths.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Cells.Count));
+            int columnCount = Math.Max(table.ColumnWidthsHalfInches.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Cells.Count));
             if (columnCount == 0) return DefaultParagraphHeight;
             double[] columns = ResolveTableColumns(table, columnCount, width);
             double cursorY = y;
@@ -639,11 +639,11 @@ internal static partial class OneNotePageRenderer {
 
         private static double[] ResolveTableColumns(OneNoteTable table, int count, double width) {
             var result = new double[count];
-            if (table.ColumnWidths.Count == count && table.ColumnWidths.All(value => value > 0D)) {
-                double sourceSum = table.ColumnWidths.Sum();
+            if (table.ColumnWidthsHalfInches.Count == count && table.ColumnWidthsHalfInches.All(value => value > 0D)) {
+                double sourceSum = table.ColumnWidthsHalfInches.Sum();
                 double scaledSum = sourceSum * PointsPerHalfInch;
                 double fit = scaledSum > width ? width / scaledSum : 1D;
-                for (int index = 0; index < count; index++) result[index] = table.ColumnWidths[index] * PointsPerHalfInch * fit;
+                for (int index = 0; index < count; index++) result[index] = table.ColumnWidthsHalfInches[index] * PointsPerHalfInch * fit;
                 return result;
             }
             for (int index = 0; index < count; index++) result[index] = width / count;
@@ -652,7 +652,7 @@ internal static partial class OneNotePageRenderer {
 
         private double ResolveImageWidth(OneNoteImage image, OfficeImageInfo? info, double fallback) {
             double resolved;
-            if (image.Layout?.Width.HasValue == true) resolved = image.Layout.Width.Value * PointsPerHalfInch;
+            if (image.Layout?.WidthHalfInches.HasValue == true) resolved = image.Layout.WidthHalfInches.Value * PointsPerHalfInch;
             else if (image.WidthHalfInches.HasValue) resolved = image.WidthHalfInches.Value * PointsPerHalfInch;
             else if (info != null && info.Width > 0 && IsFinitePositive(info.DpiX)) resolved = info.Width / info.DpiX * 72D;
             else resolved = Math.Min(240D, fallback);
@@ -660,9 +660,9 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double ResolveImageHeight(OneNoteImage image, OfficeImageInfo? info, double width) {
-            double fallback = Math.Max(80D, Math.Min(width, _options.MaxImageDimensionPoints) * 0.6D);
+            double fallback = Math.Max(80D, Math.Min(width, _options.MaxImageDimension.ToPoints()) * 0.6D);
             double resolved;
-            if (image.Layout?.Height.HasValue == true) resolved = image.Layout.Height.Value * PointsPerHalfInch;
+            if (image.Layout?.HeightHalfInches.HasValue == true) resolved = image.Layout.HeightHalfInches.Value * PointsPerHalfInch;
             else if (image.HeightHalfInches.HasValue) resolved = image.HeightHalfInches.Value * PointsPerHalfInch;
             else if (info?.AspectRatio.HasValue == true && IsFinitePositive(info.AspectRatio.Value)) {
                 resolved = width / info.AspectRatio.Value;
@@ -674,7 +674,7 @@ internal static partial class OneNotePageRenderer {
 
         private double ClampImageDimension(double value, double fallback) {
             double resolved = IsFinitePositive(value) ? value : Math.Max(1D, fallback);
-            return Math.Max(1D, Math.Min(resolved, _options.MaxImageDimensionPoints));
+            return Math.Max(1D, Math.Min(resolved, _options.MaxImageDimension.ToPoints()));
         }
 
         private static bool IsFinitePositive(double value) =>
@@ -690,7 +690,7 @@ internal static partial class OneNotePageRenderer {
 
         private OfficeRichTextRun CreateRichTextRun(OneNoteTextRun run, string text) => new OfficeRichTextRun(
             OneNoteTextNormalizer.Normalize(text),
-            run.Style.FontSize ?? _options.DefaultFont.Size,
+            run.Style.FontSizePoints ?? _options.DefaultFont.Size,
             ResolveColor(run.Style.ColorArgb),
             run.Style.Bold == true,
             run.Style.Italic == true,
@@ -716,7 +716,7 @@ internal static partial class OneNotePageRenderer {
             if (run.Style.Italic == true) style |= OfficeFontStyle.Italic;
             if (run.Style.Underline == true || !string.IsNullOrWhiteSpace(run.Hyperlink)) style |= OfficeFontStyle.Underline;
             if (run.Style.Strikethrough == true) style |= OfficeFontStyle.Strikethrough;
-            return new OfficeFontInfo(run.Style.FontFamily ?? _options.DefaultFont.FamilyName, run.Style.FontSize ?? _options.DefaultFont.Size, style);
+            return new OfficeFontInfo(run.Style.FontFamily ?? _options.DefaultFont.FamilyName, run.Style.FontSizePoints ?? _options.DefaultFont.Size, style);
         }
 
         private double MeasureTextPoints(string text, OfficeFontInfo font) =>
