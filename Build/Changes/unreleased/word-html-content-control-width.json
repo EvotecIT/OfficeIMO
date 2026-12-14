@@ -4,6 +4,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML conversion sizes the text box or text area that stands for a plain text content control, and the text box of a combo box, to fit its text, where a browser drew it 20 characters wide and cut a longer value off. HTML to Word accepts max-width:100% on a text box or text area without an unsupported CSS diagnostic, since Word keeps a content control within its line.",
+  "description": "Word to HTML conversion sizes the text box or text area that stands for a plain text content control, and the text box of a combo box, to fit its text, where a browser drew it 20 characters wide and cut a longer value off. HTML to Word accepts `field-sizing:content` and `max-width:100%` on a text box or text area without an unsupported CSS diagnostic, since Word draws a content control as wide as its text and within its line.",
   "pr": 4517
 }

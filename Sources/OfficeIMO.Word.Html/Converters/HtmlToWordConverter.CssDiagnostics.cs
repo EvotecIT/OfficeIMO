@@ -188,8 +188,10 @@ namespace OfficeIMO.Word.Html {
                     return elementName == "img" ||
                            IsExportedSectionDimension(element, "data-page-height-twips");
                 case "max-width":
-                    // Word keeps a content control within its line, as max-width:100% keeps the text
-                    // box or text area that stands for one. Other values are checked as values.
+                case "field-sizing":
+                    // Word draws a content control as wide as its text and keeps it within its line,
+                    // as field-sizing:content and max-width:100% do for the text box or text area
+                    // that stands for one. Other values are checked as values.
                     return elementName is "input" or "textarea";
                 case "list-style":
                 case "list-style-type":
@@ -252,6 +254,12 @@ namespace OfficeIMO.Word.Html {
                         return false;
                     }
                     reason = $"Unsupported max-width value '{value}'.";
+                    return true;
+                case "field-sizing":
+                    if (lower == "content") {
+                        return false;
+                    }
+                    reason = $"Unsupported field-sizing value '{value}'.";
                     return true;
                 case "color":
                     return TryUnsupportedColorValue(value, "color", out reason);

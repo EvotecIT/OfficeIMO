@@ -80,15 +80,19 @@ namespace OfficeIMO.Tests {
         }
 
         // Word draws a content control as wide as its text, so the HTML carries nothing Word lacks.
-        [Fact]
-        public void Test_WordToHtml_FittedContentControlsRoundTripWithoutCssDiagnostics() {
+        // Without a stylesheet, HTML to Word reads inline declarations as written rather than through
+        // its CSS parser, which drops properties it doesn't know, so both paths are covered.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Test_WordToHtml_FittedContentControlsRoundTripWithoutCssDiagnostics(bool includeDefaultCss) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
             paragraph.AddStructuredDocumentTag("Question reference number: ", "Question Reference Number", "question");
             document.AddParagraph().AddStructuredDocumentTag("Line one\nLine two", "Review notes", "notes");
             document.AddParagraph().AddComboBox(new[] { "Email", "Phone" }, "Contact method", "contact-method", defaultValue: "Phone");
 
-            string html = document.ToHtml();
+            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeDefaultCss });
             HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions());
             using WordDocument roundTrip = conversion.Value;
 
@@ -107,7 +111,11 @@ namespace OfficeIMO.Tests {
         [InlineData("<input type=\"text\" value=\"Phone\" style=\"max-width:none\">", null)]
         [InlineData("<input type=\"text\" value=\"Phone\" style=\"max-width:50px\">", "unsupported-css-value input:max-width")]
         [InlineData("<p style=\"max-width:100%\">Text</p>", "unsupported-css-declaration p:max-width")]
-        public void HtmlToWord_FormControlMaxWidthOfTheLineIsWhatWordDoes(string body, string? expected) {
+        [InlineData("<input type=\"text\" value=\"Phone\" style=\"field-sizing:content\">", null)]
+        [InlineData("<textarea style=\"field-sizing:content\">Line one\nLine two</textarea>", null)]
+        [InlineData("<input type=\"text\" value=\"Phone\" style=\"field-sizing:fixed\">", "unsupported-css-value input:field-sizing")]
+        [InlineData("<p style=\"field-sizing:content\">Text</p>", "unsupported-css-declaration p:field-sizing")]
+        public void HtmlToWord_FormControlFittedToItsTextIsWhatWordDoes(string body, string? expected) {
             HtmlToWordResult conversion = HtmlConversionDocument.Parse("<p>" + body + "</p>").ConvertToWordWithEvidence(new HtmlWordExportOptions());
             using WordDocument document = conversion.Value;
 
