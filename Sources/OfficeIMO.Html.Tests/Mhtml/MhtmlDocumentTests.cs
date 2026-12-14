@@ -724,4 +724,22 @@ public sealed class MhtmlDocumentTests {
         Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()), image => image.IsImageFile);
         Assert.Contains(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
+
+    [Fact]
+    public void ToBytesReportsTheArchiveAsMhtml() {
+        const string archive =
+            "MIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/related; boundary=archive; type=\"text/html\"\r\n\r\n" +
+            "--archive\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
+            "<html><body>Hello</body></html>\r\n" +
+            "--archive--\r\n";
+        MhtmlDocument document = MhtmlDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(archive)));
+        OfficeConversionReport? delivered = null;
+
+        byte[] bytes = document.ToBytes(new OfficeIMO.Email.EmailSaveOptions { OnReport = report => delivered = report });
+
+        Assert.NotEmpty(bytes);
+        Assert.NotNull(delivered);
+        Assert.Equal("MHTML", delivered!.Target);
+    }
 }

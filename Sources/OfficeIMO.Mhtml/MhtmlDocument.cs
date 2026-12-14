@@ -344,8 +344,12 @@ public sealed partial class MhtmlDocument {
     /// <summary>Returns the archive as deterministic MHTML bytes.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
-    public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        _mimeDocument.ToBytes(MimeOptions(options), cancellationToken);
+    public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        // The callback gets the MHTML report Save returns, not the report of the MIME message inside.
+        if (options?.OnReport is { } onReport)
+            return OfficeIMO.Core.Internal.OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        return _mimeDocument.ToBytes(MimeOptions(options), cancellationToken);
+    }
 
     // An archive is always one MIME message, whatever the file extension says.
     private static EmailSaveOptions MimeOptions(EmailSaveOptions? options) {
@@ -353,6 +357,7 @@ public sealed partial class MhtmlDocument {
         if (effective.Format is not null and not EmailFileFormat.Eml)
             throw new ArgumentException("An MHTML archive is saved as MIME, so Format must stay null.", nameof(options));
         effective.Format = EmailFileFormat.Eml;
+        effective.OnReport = null;
         return effective;
     }
 
