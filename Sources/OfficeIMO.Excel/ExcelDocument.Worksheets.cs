@@ -9,32 +9,34 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds a worksheet to the document.
         /// </summary>
-        /// <param name="worksheetName">Worksheet name.</param>
+        /// <param name="name">Worksheet name.</param>
         /// <returns>Created <see cref="ExcelSheet"/> instance.</returns>
         [PowerForge.Fluent.FluentScope]
-        public ExcelSheet AddSheet(string worksheetName = "") {
-            return AddSheet(worksheetName, ExcelSheetNameValidationMode.Sanitize);
+#pragma warning disable RS0026, RS0027 // Existing overload family; only the parameter name changed for 4.0.
+        public ExcelSheet AddSheet(string name = "") {
+#pragma warning restore RS0026, RS0027
+            return AddSheet(name, ExcelSheetNameValidationMode.Sanitize);
         }
 
         /// <summary>
         /// Adds a worksheet to the document with control over name validation.
         /// </summary>
-        /// <param name="worksheetName">Requested worksheet name.</param>
+        /// <param name="name">Requested worksheet name.</param>
         /// <param name="validationMode">How to validate the sheet name: None (no checks), Sanitize (coerce), or Strict (throw on invalid).</param>
         /// <returns>Created <see cref="ExcelSheet"/> instance.</returns>
         [PowerForge.Fluent.FluentScope]
-        public ExcelSheet AddSheet(string worksheetName, ExcelSheetNameValidationMode validationMode) =>
-            AddSheet(worksheetName, validationMode, CancellationToken.None);
+        public ExcelSheet AddSheet(string name, ExcelSheetNameValidationMode validationMode) =>
+            AddSheet(name, validationMode, CancellationToken.None);
 
         /// <summary>
         /// Adds a worksheet, observing cancellation while earlier deferred worksheet data is materialized.
         /// </summary>
-        /// <param name="worksheetName">Requested worksheet name.</param>
+        /// <param name="name">Requested worksheet name.</param>
         /// <param name="validationMode">How to validate the worksheet name.</param>
         /// <param name="cancellationToken">Cancels deferred materialization and worksheet creation.</param>
         /// <returns>The created worksheet.</returns>
         /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
-        public ExcelSheet AddSheet(string worksheetName, ExcelSheetNameValidationMode validationMode, CancellationToken cancellationToken) {
+        public ExcelSheet AddSheet(string name, ExcelSheetNameValidationMode validationMode, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_materializingDeferredDataSetImport && HasUnmaterializedDirectDataSetRows) {
                 MaterializeDeferredDataSetImportKeepingCellBuffers(cancellationToken);
@@ -44,7 +46,7 @@ namespace OfficeIMO.Excel {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureSheetCacheInitialized(_lock);
                 if (_deferredWorkbook != null) {
-                    string deferredName = ValidateOrSanitizeSheetName(worksheetName, validationMode, currentSheetName: null);
+                    string deferredName = ValidateOrSanitizeSheetName(name, validationMode, currentSheetName: null);
                     return AddDeferredSheet(deferredName);
                 }
                 if (!SheetCacheMatchesWorkbook()) {
@@ -52,8 +54,8 @@ namespace OfficeIMO.Excel {
                     MarkSheetCacheDirty();
                     EnsureSheetCacheInitialized(_lock);
                 }
-                string name = ValidateOrSanitizeSheetName(worksheetName, validationMode, currentSheetName: null);
-                ExcelSheet excelSheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), name);
+                string sheetName = ValidateOrSanitizeSheetName(name, validationMode, currentSheetName: null);
+                ExcelSheet excelSheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), sheetName);
                 AppendNewSheetToCache(excelSheet);
                 MarkRequiresSavePreflight();
                 return excelSheet;

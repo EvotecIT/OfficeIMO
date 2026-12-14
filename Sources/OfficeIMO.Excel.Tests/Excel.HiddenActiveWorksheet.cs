@@ -358,7 +358,7 @@ public partial class Excel {
             using (var document = ExcelDocument.Create(path)) {
                 foreach (string name in new[] { "A", "B", "C" }) document.AddSheet(name).Cell(1, 1).Value(name);
                 document.ActiveWorksheet(1);
-                document.RemoveWorksheet("A");
+                document.RemoveSheet("A");
                 Assert.Equal("B", document.ActiveWorksheet!.Name);
                 document.Save();
             }

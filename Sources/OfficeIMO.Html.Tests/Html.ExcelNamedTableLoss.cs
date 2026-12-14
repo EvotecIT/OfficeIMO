@@ -38,7 +38,7 @@ public sealed class HtmlExcelNamedTableLossTests {
         using var workbook = ExcelDocument.Create();
         var original = AddTableSheet(workbook, "Orders", "OrderItems");
         workbook.AddSheet("Plain");
-        workbook.RemoveWorksheet("Orders");
+        workbook.RemoveSheet("Orders");
         AddTableSheet(workbook, "Orders", "ReplacementItems");
         Assert.Throws<InvalidOperationException>(() => original.ConvertToHtmlWithEvidence(new ExcelHtmlExportOptions { ExportProfile = profile }));
     }

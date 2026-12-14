@@ -26,7 +26,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         }
         var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).Value(42D);
         document.ReorderWorksheet(retained, document.Sheets.Count - 1);
-        document.RemoveWorksheet(removedName);
+        document.RemoveSheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).Value("New worksheet host");
         added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
@@ -68,7 +68,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         using var editable = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         editable.GetSheet("Third").Cell(2, 1).Formula("GlobalThird+1"); editable.RecalculateSupportedFormulas();
         using var document = ExcelDocument.Load(new MemoryStream(editable.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
-        document.ReorderWorksheet("Second", 0); document.RemoveWorksheet("First");
+        document.ReorderWorksheet("Second", 0); document.RemoveSheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));

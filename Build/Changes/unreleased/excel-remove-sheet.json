@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelDocument.RemoveWorksheet(sheetName)` is `RemoveSheet(name)`, and `AddSheet` names its first argument `name`.",
+  "breaking": [
+    "excel/excel-remove-sheet"
+  ]
+}

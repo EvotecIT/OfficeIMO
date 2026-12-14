@@ -161,7 +161,7 @@ public sealed class FoundationBindingTests {
         using var foreign = ExcelDocument.Create();
         Assert.Throws<ArgumentException>(() => OfficeSheetSelector.From(foreign.AddSheet("Data"))
             .Resolve(book.Sheets, sheet => sheet.Name));
-        book.RemoveWorksheet("Data");
+        book.RemoveSheet("Data");
         book.AddSheet("Data");
         Assert.Throws<ArgumentException>(() => selector.Resolve(book.Sheets, sheet => sheet.Name));
     }

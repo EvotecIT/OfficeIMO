@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             int destination = 1;
             Apply(original);
 
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
             ExcelSheet replacement = document.AddSheet("Data");
             replacement.Cell(1, 1).Value("Region");
             replacement.Cell(2, 1).Value("Replacement");

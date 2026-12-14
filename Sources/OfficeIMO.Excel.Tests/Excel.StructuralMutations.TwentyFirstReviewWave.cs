@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                 sheet.PlanMoveRange("A1:A2", "C1"),
                 sheet.PlanTransposeRange("A1:A2", "C1")
             };
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
 
             foreach (ExcelStructuralMutationPlan plan in plans) {
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => plan.Apply());

@@ -179,7 +179,7 @@ public sealed partial class ExportOfficeExcelCommand {
             var sheetExists = SheetExists(document, sheetName);
             if (ReplaceSheet.IsPresent && sheetExists)
             {
-                document.RemoveWorksheet(sheetName);
+                document.RemoveSheet(sheetName);
                 sheetExists = false;
             }
 
@@ -270,7 +270,7 @@ public sealed partial class ExportOfficeExcelCommand {
     {
         if (ReplaceSheet.IsPresent && SheetExists(document, WorksheetName))
         {
-            document.RemoveWorksheet(WorksheetName);
+            document.RemoveSheet(WorksheetName);
         }
 
         return document.GetOrCreateSheet(WorksheetName, ExcelSheetNameValidationMode.Sanitize);

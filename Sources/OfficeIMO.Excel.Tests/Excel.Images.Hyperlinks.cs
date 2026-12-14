@@ -188,7 +188,7 @@ public sealed class ExcelPictureHyperlinkTests {
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
         image.HyperlinkUri = new Uri("https://example.org/old");
-        document.RemoveWorksheet("Pictures");
+        document.RemoveSheet("Pictures");
         document.AddSheet("Pictures");
         Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri);
         Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri = null);

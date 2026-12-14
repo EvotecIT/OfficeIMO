@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet original = document.AddSheet("Data");
             ExcelRowMutationPlan plan = original.PlanInsertRows(1);
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
             ExcelSheet replacement = document.AddSheet("Data");
             replacement.Cell(1, 1).Value("Replacement");
 

@@ -66,7 +66,7 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
             modified = output.ToArray();
         }
         using var document = ExcelDocument.Load(new MemoryStream(modified));
-        document.RemoveWorksheet("First");
+        document.RemoveSheet("First");
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         var loaded = XlsbWorkbookReader.Load(saved);
         Assert.Single(loaded.DefinedNames);

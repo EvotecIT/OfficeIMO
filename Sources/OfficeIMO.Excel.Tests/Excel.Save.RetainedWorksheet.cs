@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 return 1;
             }, new ExcelMutationPlanOptions(), cancellation.Token));
             uint originalId = OfficeIMO.Excel.OpenXml.ExcelPartRef.SheetId(original)!.Value;
-            document.RemoveWorksheet("Original");
+            document.RemoveSheet("Original");
             ExcelSheet replacement = document.AddSheet("Original");
             replacement.Cell(1, 1).Value("Replacement");
             Assert.Equal(originalId, OfficeIMO.Excel.OpenXml.ExcelPartRef.SheetId(replacement)!.Value);

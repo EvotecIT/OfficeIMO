@@ -418,3 +418,7 @@ Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start wit
 ## Pivot table information types
 
 `ExcelPivotTableInfo` and the field, filter, grouping and calculated field types it holds describe pivot tables read from a workbook, so only the library creates them now. Get them from `GetPivotTables`.
+
+## `ExcelDocument.RemoveWorksheet`
+
+Remove a sheet with `RemoveSheet(name)`, the counterpart of `AddSheet`, `GetSheet` and `TryGetSheet`. The `AddSheet` overloads name their first argument `name` instead of `worksheetName`, so a named argument reads `AddSheet(name: "Summary")`.

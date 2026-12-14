@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var (chart, image) = CreateRetainedDrawingWorkbook(document);
             document.AddSheet("Keep");
-            document.RemoveWorksheet("Report");
+            document.RemoveSheet("Report");
             CreateRetainedDrawingWorkbook(document);
             using var result = new MemoryStream();
             document.Save(result);

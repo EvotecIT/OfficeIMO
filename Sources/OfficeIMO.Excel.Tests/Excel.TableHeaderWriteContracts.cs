@@ -125,7 +125,7 @@ public partial class Excel {
             Assert.Equal("Sales", loaded["Data"].RenameTable("Sales", "Sales"));
             Assert.Equal("Sales", Assert.Single(loaded["Data"].GetTables()).Name);
         } else {
-            loaded.RemoveWorksheet("Data");
+            loaded.RemoveSheet("Data");
         }
         string available = rename ? "InternalSales" : "Sales";
         other.Cell(4, 1).Value("Value");

@@ -78,7 +78,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         string? removedCodeName = model.Worksheets.Single(sheet => sheet.Name == removedName).CodeName;
         var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).Value(42D);
         document.ReorderWorksheet(retained, WorkbookSheetEntryCount(document) - 1);
-        document.RemoveWorksheet(removedName);
+        document.RemoveSheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).Value("New worksheet host");
         added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
@@ -124,7 +124,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         document.ReorderWorksheet("Second", 0);
         Assert.Equal(0U, document.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
-        document.RemoveWorksheet("First");
+        document.RemoveSheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
