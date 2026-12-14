@@ -1,0 +1,6 @@
+{
+  "pr": 4512,
+  "kind": "fixed",
+  "packages": ["OfficeIMO", "OfficeIMO.Word.Html", "OfficeIMO.Word.Markdown", "OfficeIMO.PowerPoint.Html"],
+  "description": "Converting Word to HTML or Markdown, or PowerPoint to HTML, with OfficeConverter now writes image files, chart fallback files and external stylesheets as saving to the same file does: images default to a folder beside the output, documents sharing an image or chart folder no longer overwrite each other's files, links are relative to the output, and an external stylesheet is written beside the HTML file. These files are published only together with the converted file, and the route's own output limit now counts them."
+}

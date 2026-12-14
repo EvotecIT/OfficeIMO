@@ -69,7 +69,13 @@ public static partial class OfficeConverter {
 
     private static void SetTarget(OfficeConversionOptions settings, string outputPath) {
         settings.TargetName = Path.GetFileName(outputPath);
-        if (settings.WordMarkdown != null) settings.WordMarkdown.ImageFileNamePrefix = Path.GetFileNameWithoutExtension(outputPath) + "-";
+        settings.TargetPath = outputPath;
+    }
+
+    // The converter publishes the main output and its sidecars together, so its own conflict policy applies to both.
+    private static T WithTargetConflict<T>(T options, OfficeConversionOptions settings) where T : OfficeOutputOptions {
+        options.FileConflict = settings.FileConflict;
+        return options;
     }
 
     internal static async Task<OfficeConversionReport> ConvertFileAsync(string source, string destination,
@@ -186,7 +192,8 @@ public static partial class OfficeConverter {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         string inputPath = Path.GetFullPath(source);
-        settings.SourceName = ConversionSourceName(inputPath, settings); settings.TargetName = Path.GetFileName(destination);
+        settings.SourceName = ConversionSourceName(inputPath, settings);
+        SetTarget(settings, Path.GetFullPath(destination));
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);
         settings.ResourceSourcePath = inputPath;
         settings.LossPolicy = OfficeLossPolicy.Report;

@@ -59,8 +59,10 @@ public sealed class OfficeDocumentPasswordTests {
                 }
                 break;
             case "pdf":
-                return PdfDocument.Create(new PdfCreateOptions().Encryption(Password, "owner"))
-                    .Paragraph(paragraph => paragraph.AddText("text")).ToBytes();
+                using (var pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(Password, "owner"))) {
+                    pdf.Compose(builder => builder.Content(content => content.Paragraph("text")));
+                    return pdf.ToBytes();
+                }
             case "7z":
                 using (ArchiveWriter archive = ArchiveWriter.Create(output, ArchiveFormat.SevenZip,
                     new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, Password = Password }, leaveOpen: true)) {

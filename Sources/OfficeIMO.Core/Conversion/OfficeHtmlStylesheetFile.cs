@@ -58,6 +58,16 @@ internal sealed class OfficeHtmlStylesheetFile {
                 () => OfficeOutputBytes.ToPathAsync(output.StylesheetFile!.Path, stylesheet, options, cancellationToken))
             : Task.CompletedTask;
 
+    /// <summary>
+    /// Hands the stylesheet of HTML written to a stream for a known destination to the current conversion sidecars, so it is
+    /// published together with the HTML file that links it.
+    /// </summary>
+    internal static void Stage(OfficeHtmlDocumentOptions output) {
+        if (output.StylesheetFile?.Content is not { } content) return;
+        byte[] stylesheet = OfficeConversionOutput.Text(content);
+        OfficeConversionAssets.WriteFile(output.StylesheetFile.Path, stream => stream.Write(stylesheet, 0, stylesheet.Length));
+    }
+
     private static byte[]? Prepare(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options) {
         if (output.StylesheetFile?.Content is not { } content) return null;
         byte[] stylesheet = OfficeConversionOutput.Text(content);

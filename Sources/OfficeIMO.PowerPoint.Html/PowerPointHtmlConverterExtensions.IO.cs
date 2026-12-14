@@ -23,6 +23,28 @@ public static partial class PowerPointHtmlConverterExtensions {
         return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
     }
 
+    /// <summary>
+    /// Writes a presentation as UTF-8 HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would: the
+    /// external stylesheet is bound to that destination and handed to the current conversion sidecars.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(PptCore.PowerPointDocument presentation, Stream stream,
+        string destinationPath, PowerPointHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options, destinationPath);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(effective, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Text(converted.Value);
+        OfficeConversionFailures.Run(converted.Report, () => {
+            OfficeHtmlStylesheetFile.Stage(effective.DocumentOutput);
+            assets.Check(effective, () => bytes.LongLength);
+            assets.Publish(effective.FileConflict);
+        });
+        OfficeConversionReport report = await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        assets.Accept();
+        return report;
+    }
+
     /// <summary>Asynchronously saves a presentation as UTF-8 HTML and returns its completed-stage report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PptCore.PowerPointDocument presentation, string path,

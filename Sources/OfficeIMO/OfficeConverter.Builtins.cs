@@ -118,10 +118,14 @@ public static partial class OfficeConverter {
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "docx-html") {
                     WordHtmlExportOptions options = settings.WordHtml ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
-                    result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
+                    result = settings.TargetPath is { } destination
+                        ? await WordHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(document, output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                        : await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 } else {
                     WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
-                    result = await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
+                    result = settings.TargetPath is { } destination
+                        ? await WordMarkdownConverterExtensions.SaveAsMarkdownForDestinationAsync(document, output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                        : await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
             }

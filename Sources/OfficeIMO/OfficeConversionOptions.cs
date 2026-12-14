@@ -168,6 +168,9 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     internal string? ResourceDirectory { get; set; }
     internal string? ResourceSourcePath { get; set; }
 
+    /// <summary>Full path of the file a conversion publishes, so routes bind their sidecars and links to it; null for stream output.</summary>
+    internal string? TargetPath { get; set; }
+
     /// <summary>
     /// Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.
     /// <see cref="RouteOptions"/> is copied through its own <see cref="IOfficeConversionRouteOptions.Clone"/>.

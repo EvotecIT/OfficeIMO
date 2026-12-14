@@ -118,6 +118,28 @@ public static partial class WordHtmlConverterExtensions {
         return report;
     }
 
+    /// <summary>
+    /// Writes HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would: image files, their links
+    /// and the external stylesheet are bound to that destination and handed to the current conversion sidecars.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(WordDocument document, Stream stream, string destinationPath,
+        WordHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, destinationPath);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => {
+            OfficeHtmlStylesheetFile.Stage(effective.DocumentOutput);
+            assets.Check(effective, () => bytes.LongLength);
+            assets.Publish(effective.FileConflict);
+        });
+        report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        assets.Accept();
+        return report;
+    }
+
     private static Task<(byte[] Bytes, OfficeConversionReport Report)> EncodeHtmlAsync(WordDocument document, WordHtmlExportOptions effective,
         OfficeConversionAssets assets, CancellationToken cancellationToken) => Task.Run(() => {
             string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);

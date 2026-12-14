@@ -82,6 +82,24 @@ public static partial class WordMarkdownConverterExtensions {
         return report;
     }
 
+    /// <summary>
+    /// Writes Markdown to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would: image and visual fallback
+    /// files and their links are bound to that destination and handed to the current conversion sidecars.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveAsMarkdownForDestinationAsync(WordDocument document, Stream stream, string destinationPath,
+        WordMarkdownExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        WordMarkdownExportOptions effective = CreateFileSaveOptions(destinationPath, options);
+        byte[] bytes = EncodeMarkdown(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
+        report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        assets.Accept();
+        return report;
+    }
+
     /// <summary>Converts Markdown to a Word document.</summary>
     public static WordDocument ToWord(this MarkdownDocument document, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));

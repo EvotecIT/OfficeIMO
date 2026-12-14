@@ -33,8 +33,10 @@ internal sealed class OfficeConversionAssets : IDisposable {
     /// sidecars and the <paramref name="mainBytes"/> of the main output together exceed the output limit.
     /// </summary>
     internal void Check(OfficeOutputOptions options, Func<long> mainBytes) {
-        if (_parent != null || _assets.Count == 0) return;
+        if (_assets.Count == 0) return;
         CheckTotal(options, mainBytes());
+        // A nested conversion still keeps its own limit; the outer conversion checks the conflict policy and its own limit.
+        if (_parent != null) return;
         OfficeFileConflictPolicy policy = options.FileConflict;
         if (policy == OfficeFileConflictPolicy.Rename)
             throw new ArgumentException("FileConflict = Rename gives a new name to the converted file only, and this conversion also writes separate image files. Embed the images, or use Replace or Fail.",
