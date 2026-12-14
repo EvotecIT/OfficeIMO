@@ -29,26 +29,32 @@ public partial class WordDocument {
         List<OfficeConversionDiagnostic> diagnostics) {
         if (destinationFormat.Generation != OfficeFormatGeneration.Legacy) return null;
 
+        bool permitsVisualFallback = mode is OfficeCompatibilityMode.PreferVisual
+            or OfficeCompatibilityMode.BestEffort
+            or OfficeCompatibilityMode.PreservationOnly;
         try {
+            // Modes without a visual fallback write the editable DOC without what it can't hold, so the probe
+            // lists those omissions; the visual modes still fall back to page images for them.
             _ = LegacyDocWriter.WriteDocument(
                 document,
                 out OfficeConversionReport nativeReport,
                 CreateLegacyWriterProbeOptions(options.SaveOptions),
-                isTemplate: destinationFormat.DocumentKind == OfficeDocumentKind.Template);
-            bool allowsPaletteLoss = AllowsLoss(options, mode);
+                isTemplate: destinationFormat.DocumentKind == OfficeDocumentKind.Template,
+                omitUnsupported: !permitsVisualFallback);
+            bool allowsLoss = AllowsLoss(options, mode);
             foreach (OfficeDiagnostic finding in nativeReport.Diagnostics) {
+                bool omitted = finding.LossKind == OfficeConversionLossKind.Omission;
                 diagnostics.Add(new OfficeConversionDiagnostic(finding.Code,
                     OfficeConversionDiagnosticCategory.DataLoss,
-                    allowsPaletteLoss ? OfficeConversionDiagnosticSeverity.Warning : OfficeConversionDiagnosticSeverity.Error,
+                    allowsLoss ? OfficeConversionDiagnosticSeverity.Warning : OfficeConversionDiagnosticSeverity.Error,
                     finding.Message, representsDataLoss: true,
-                    allowsPaletteLoss ? OfficeCompatibilityState.Approximated : OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Visual, sourceLocation: finding.Location));
+                    !allowsLoss ? OfficeCompatibilityState.Blocked
+                        : omitted ? OfficeCompatibilityState.Dropped : OfficeCompatibilityState.Approximated,
+                    omitted ? OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual : OfficeCompatibilityImpact.Visual,
+                    sourceLocation: finding.Location));
             }
             return null;
         } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
-            bool permitsVisualFallback = mode is OfficeCompatibilityMode.PreferVisual
-                or OfficeCompatibilityMode.BestEffort
-                or OfficeCompatibilityMode.PreservationOnly;
             if (!permitsVisualFallback) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     "word-legacy-writer-unsupported",

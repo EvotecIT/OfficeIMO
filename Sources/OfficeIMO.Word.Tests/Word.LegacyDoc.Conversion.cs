@@ -506,13 +506,11 @@ namespace OfficeIMO.Tests {
             WordDocumentConversionException blocked = Assert.Throws<WordDocumentConversionException>(() =>
                 WordDocument.Convert(sourcePath, blockedPath));
 
-            Assert.Equal(OfficeConversionFailureReason.DestinationFeatureUnsupported, blocked.Reason);
+            // Without a visual fallback, the chart and the SmartArt are each listed as content the DOC would leave out.
+            Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
             Assert.True(blocked.Result.Report.HasLoss);
-            Assert.Contains(blocked.Result.Report.Diagnostics,
-                diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
-            Assert.Contains(blocked.Result.Report.NativeDiagnostics,
-                finding => finding.Code == "word-legacy-writer-unsupported"
-                    && finding.CompatibilityState == OfficeCompatibilityState.Blocked);
+            Assert.Equal(2, blocked.Result.Report.NativeDiagnostics.Count(finding => finding.Code == "word-doc-write-omitted"
+                && finding.CompatibilityState == OfficeCompatibilityState.Blocked));
             Assert.False(File.Exists(blockedPath));
 
             var options = new WordDocumentConversionOptions {

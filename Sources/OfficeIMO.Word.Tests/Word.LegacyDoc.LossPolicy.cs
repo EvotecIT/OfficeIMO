@@ -88,6 +88,37 @@ public partial class Word {
         Assert.Equal(3, Assert.Single(reports).Diagnostics.Count(finding => finding.Code == DocOmittedContentCode));
     }
 
+    // An editable conversion used to stop at the writer's first refusal before the loss-aware save could run.
+    [Theory]
+    [InlineData(OfficeCompatibilityMode.StrictNative, false)]
+    [InlineData(OfficeCompatibilityMode.PreferEditable, true)]
+    public void LegacyDoc_EditableConversionLeavesOutWhatDocCannotHold(OfficeCompatibilityMode mode, bool expectedOutput) {
+        string stem = Path.Combine(_directoryWithFiles, "OmittedConversion-" + Guid.NewGuid().ToString("N"));
+        string input = stem + ".docx", output = stem + ".doc";
+        try {
+            using (WordDocument source = CreateDocumentWithContentDocCannotHold()) source.Save(input);
+            var options = new WordDocumentConversionOptions { CompatibilityMode = mode };
+
+            WordDocumentConversionResult result = expectedOutput ? WordDocument.Convert(input, output, options)
+                : Assert.Throws<WordDocumentConversionException>(() => WordDocument.Convert(input, output, options)).Result;
+
+            Assert.Equal(expectedOutput, File.Exists(output));
+            OfficeConversionDiagnostic[] omitted = result.Report.NativeDiagnostics.Where(finding => finding.Code == DocOmittedContentCode).ToArray();
+            Assert.Equal(3, omitted.Length);
+            Assert.All(omitted, finding => Assert.Equal(
+                expectedOutput ? OfficeCompatibilityState.Dropped : OfficeCompatibilityState.Blocked, finding.CompatibilityState));
+            Assert.DoesNotContain(result.Report.Diagnostics, finding => finding.Code == "word-legacy-writer-visual-fallback");
+            if (expectedOutput) {
+                using LegacyDocLoadResult reopened = WordDocument.LoadLegacyDocWithReport(new MemoryStream(File.ReadAllBytes(output)));
+                Assert.Contains(reopened.Document.Paragraphs, paragraph => paragraph.Text == "Kept after");
+                Assert.Empty(reopened.Document.Images);
+            }
+        } finally {
+            DeleteIfExists(input);
+            DeleteIfExists(output);
+        }
+    }
+
     // An imported DOC with content it couldn't load used to be refused for that alone, before the writer looked for more.
     [Fact]
     public void LegacyDoc_RefusalListsImportAndWriterLossesTogether() {
