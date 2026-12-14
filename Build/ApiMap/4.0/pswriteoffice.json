@@ -658,6 +658,18 @@
         "New-OfficeExcelSaveOptions -NoFastPackageWriter"
       ],
       "replacement": "Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it."
+    },
+    {
+      "id": "word-image-opacity",
+      "title": "`Set-OfficeWordImage -Opacity`",
+      "action": "behavior",
+      "old": [
+        "Set-OfficeWordImage -Opacity 80"
+      ],
+      "new": [
+        "Set-OfficeWordImage -Opacity 0.8"
+      ],
+      "replacement": "Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused."
     }
   ]
 }

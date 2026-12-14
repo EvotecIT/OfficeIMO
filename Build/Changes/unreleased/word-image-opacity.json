@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "`Set-OfficeWordImage -Opacity` takes a number from 0 to 1, like every other `-Opacity` parameter.",
+  "breaking": [
+    "pswriteoffice/word-image-opacity"
+  ]
+}

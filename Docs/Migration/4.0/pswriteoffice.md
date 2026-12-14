@@ -289,3 +289,7 @@ $message | Save-OfficeEmail -Path ./message.eml -ReportVariable report
 ## `New-OfficeExcelSaveOptions -NoFastPackageWriter`
 
 Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it.
+
+## `Set-OfficeWordImage -Opacity`
+
+Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused.

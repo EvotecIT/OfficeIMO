@@ -4778,7 +4778,7 @@
             },
             {
               "name": "Opacity",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
