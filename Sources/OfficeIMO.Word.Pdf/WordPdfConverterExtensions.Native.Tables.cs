@@ -10,7 +10,25 @@ namespace OfficeIMO.Word.Pdf {
             RecordNativeBodyTableDiagnostics(table, options, "body table");
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
-            if (block != null) pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+            if (block == null) return;
+            // A first row that starts a new page takes the whole table there. Headers, footers and notes have no pages to break.
+            if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
+                IReadOnlyList<WordTableRow> rows = table.Rows;
+                if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
+            }
+            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+        }
+
+        /// <summary>
+        /// Word starts a table row on a new page when the first paragraph of the row's first cell, content controls
+        /// looked through, has page-break-before, set directly or by its style. The setting on any other paragraph
+        /// of the row moves nothing.
+        /// </summary>
+        private static bool StartsNativeTableRowOnNewPage(WordTableRow row) {
+            IReadOnlyList<WordTableCell> cells = row.Cells;
+            if (cells.Count == 0) return false;
+            return EnumerateNativeTableCellElements(cells[0]).FirstOrDefault() is WordParagraph paragraph &&
+                HasNativePageBreakBefore(paragraph);
         }
 
         private static PdfCore.PdfTableStyle CreateNativeTableStyle(WordTable table, int rowCount, WordPdfExportOptions? options) =>
