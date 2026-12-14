@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example>
 ///   <summary>Search the built-in flowchart catalog.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$flow = Get-OfficeVisioStencilCatalog -BuiltIn Flowchart
+///   <code>$flow = Import-OfficeVisioStencilCatalog -BuiltIn Flowchart
 /// Find-OfficeVisioStencil -Catalog $flow -Query process -First 5</code>
 ///   <para>Returns matching stencil definitions that can be used by VisioStencil.</para>
 /// </example>

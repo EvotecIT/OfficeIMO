@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Read message diagnostics without retaining attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
-/// Get-OfficeEmail -Path .\Message.msg -Options $options -AsResult</code>
+/// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailLoadOptions))]

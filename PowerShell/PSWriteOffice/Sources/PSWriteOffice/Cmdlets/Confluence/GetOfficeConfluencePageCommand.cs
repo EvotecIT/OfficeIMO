@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <example>
 /// <summary>Read a page as Markdown with fidelity evidence.</summary>
 /// <prefix>PS&gt; </prefix>
-/// <code>Get-OfficeConfluencePage -Session $session -PageId 12345 -AsMarkdown</code>
+/// <code>Get-OfficeConfluencePage -Session $session -PageId 12345 -As Markdown</code>
 /// <para>Returns the converted Markdown value and its ADF conversion report.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeConfluencePage", DefaultParameterSetName = ParameterSetList)]

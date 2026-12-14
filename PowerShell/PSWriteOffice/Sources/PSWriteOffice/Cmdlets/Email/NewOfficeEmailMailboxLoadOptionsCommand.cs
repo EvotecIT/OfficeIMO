@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 /// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-/// Get-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -AsResult</code>
+/// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxLoadOptions))]

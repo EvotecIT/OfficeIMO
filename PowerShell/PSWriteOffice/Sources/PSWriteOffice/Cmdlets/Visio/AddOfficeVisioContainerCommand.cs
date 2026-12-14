@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example>
 ///   <summary>Group related shapes in a container.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>OfficeVisio -Path .\Architecture.vsdx {
+///   <code>New-OfficeVisio -Path .\Architecture.vsdx {
 ///     VisioRectangle -Key api -Text 'API' -X 2 -Y 4
 ///     VisioRectangle -Key worker -Text 'Worker' -X 4 -Y 4
 ///     VisioContainer -Key app -Text 'Application tier' -ShapeId api,worker -FillColor '#F8FAFC'

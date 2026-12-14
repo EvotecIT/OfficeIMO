@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example>
 ///   <summary>Append to an existing list.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>Find-OfficeWordList -Document $doc -Text 'Initial review' | Add-OfficeWordListItem -Text 'Final approval'</code>
+///   <code>Get-OfficeWordList -Document $doc -Pattern 'Initial review' -SimpleMatch | Add-OfficeWordListItem -Text 'Final approval'</code>
 ///   <para>Finds a list in an existing document and appends a new item.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordListItem", DefaultParameterSetName = "Text")]

@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
-///     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -PlaceAtTop
+///     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Placement Top
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Overview'
 ///     Add-OfficeMarkdownParagraph -Text 'Current operational state.'
 /// }</code>

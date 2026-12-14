@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example>
 ///   <summary>Arrange keyed shapes in a horizontal stack.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>OfficeVisio -Path .\Layout.vsdx {
+///   <code>New-OfficeVisio -Path .\Layout.vsdx {
 ///     VisioRectangle -Key one -Text 'One'
 ///     VisioRectangle -Key two -Text 'Two'
 ///     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in

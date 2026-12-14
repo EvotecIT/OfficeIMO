@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <example>
 /// <summary>Create a session using an Atlassian email and API token.</summary>
 /// <prefix>PS&gt; </prefix>
-/// <code>$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -Credential (Get-Credential)</code>
+/// <code>$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -UserName 'ada@example.com' -Password (Read-Host -AsSecureString 'API token')</code>
 /// <para>Use the Atlassian email as the user name and the API token as the password.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeConfluenceSession", DefaultParameterSetName = ParameterSetBasic)]

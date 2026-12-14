@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
 ///     Select-Object Name, FieldType, Value
-/// Set-OfficePdfForm -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Field @{ Requester = 'Ada Lovelace' }</code>
+/// Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Value @{ Requester = 'Ada Lovelace' }</code>
 ///   <para>Reads form field names so the fill hashtable can use the right keys.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfFormField", DefaultParameterSetName = "Path")]

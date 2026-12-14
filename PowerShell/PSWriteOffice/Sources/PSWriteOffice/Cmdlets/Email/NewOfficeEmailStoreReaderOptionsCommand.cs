@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Read an EMLX message without retaining attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100
-/// Get-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult</code>
+/// Open-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailStoreReaderOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailStoreReaderOptions))]

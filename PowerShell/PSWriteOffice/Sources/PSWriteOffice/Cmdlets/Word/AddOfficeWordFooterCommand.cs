@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example>
 ///   <summary>Append page numbers to the default footer.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotalPages } }</code>
+///   <code>Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }</code>
 ///   <para>Inserts a footer displaying “Page X of Y”.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordFooter", DefaultParameterSetName = "Default")]
