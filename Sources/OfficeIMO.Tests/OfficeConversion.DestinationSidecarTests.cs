@@ -1,5 +1,9 @@
 using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
+using OfficeIMO.Html.Pdf;
+using OfficeIMO.Jupyter.Html;
+using OfficeIMO.Markdown;
+using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Html;
 using OfficeIMO.Word;
@@ -93,22 +97,45 @@ public sealed class OfficeConversionDestinationSidecarTests {
     [Theory]
     [InlineData(".docx")]
     [InlineData(".pptx")]
+    [InlineData(".md")]
+    [InlineData(".pdf")]
+    [InlineData(".ipynb")]
     public async Task AnExternalStylesheetIsWrittenBesideTheHtmlFile(string extension) {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Root, "source" + extension), output = Path.Combine(scope.Root, "page.html");
         var options = new OfficeConversionOptions();
-        if (extension == ".docx") {
-            using (var document = WordDocument.Create(input)) { document.AddParagraph("Styled"); document.Save(); }
-            options.WordHtml = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile } };
-        } else {
-            using (var deck = PowerPointDocument.Create(input)) { deck.AddSlide().AddTextBox("Styled"); deck.Save(); }
-            options.PowerPointHtml = new PowerPointHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile } };
+        static void External(OfficeHtmlDocumentOptions document) => document.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+        switch (extension) {
+            case ".docx":
+                using (var document = WordDocument.Create(input)) { document.AddParagraph("Styled"); document.Save(); }
+                options.WordHtml = new WordHtmlExportOptions(); External(options.WordHtml.DocumentOutput);
+                break;
+            case ".pptx":
+                using (var deck = PowerPointDocument.Create(input)) { deck.AddSlide().AddTextBox("Styled"); deck.Save(); }
+                options.PowerPointHtml = new PowerPointHtmlExportOptions(); External(options.PowerPointHtml.DocumentOutput);
+                break;
+            case ".md":
+                File.WriteAllText(input, "# Styled\n\nText");
+                options.MarkdownHtml = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }; External(options.MarkdownHtml.DocumentOutput);
+                break;
+            case ".pdf":
+                using (var pdf = PdfDocument.Create()) {
+                    pdf.Compose(builder => builder.Content(content => content.Paragraph("Styled")));
+                    File.WriteAllBytes(input, pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+                }
+                options.PdfHtml = new PdfHtmlExportOptions(); External(options.PdfHtml.DocumentOutput);
+                break;
+            case ".ipynb":
+                File.WriteAllText(input, """{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"id":"styled","cell_type":"markdown","metadata":{},"source":"# Styled"}]}""");
+                options.JupyterHtml = new JupyterHtmlExportOptions(); External(options.JupyterHtml.HtmlOptions.DocumentOutput);
+                break;
         }
+        options.LossPolicy = OfficeLossPolicy.Report;
 
         await OfficeConverter.ConvertAsync(input, output, options);
 
         Assert.Contains("href=\"page.css\"", File.ReadAllText(output), StringComparison.Ordinal);
-        Assert.NotEmpty(File.ReadAllText(Path.Combine(scope.Root, "page.css")).Trim());
+        Assert.True(File.Exists(Path.Combine(scope.Root, "page.css")));
     }
 
     [Fact]

@@ -32,6 +32,27 @@ public static partial class OneNoteHtmlConverterExtensions {
         return OfficeConversionOutput.RunAsync(() => (section.ToHtml(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
+    /// <summary>
+    /// Writes a section or a notebook as HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its
+    /// stylesheet handed to the current conversion sidecars.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(object source, Stream stream, string destinationPath,
+        OneNoteHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options, destinationPath);
+        var (bytes, report) = await Task.Run(() => {
+            OfficeConversionReport converted;
+            string value = source switch {
+                OneNoteSection section => section.ToHtml(effective, out converted, cancellationToken),
+                OneNoteNotebook notebook => notebook.ToHtml(effective, out converted, cancellationToken),
+                _ => throw new ArgumentException("Pass a OneNote section or notebook.", nameof(source))
+            };
+            return (OfficeConversionOutput.Text(value), converted);
+        }, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, bytes, effective.HtmlOptions.DocumentOutput, effective,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsHtml(this OneNoteSection section, string path, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {

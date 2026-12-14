@@ -93,6 +93,17 @@ public partial class MarkdownDocument {
         return await OfficeConversionOutput.SaveHtmlAsync(report, path, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(Stream stream, string destinationPath, MarkdownHtmlExportOptions? options,
+        CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions(), destinationPath);
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Asynchronously writes HTML to a caller-owned stream.</summary>
     /// <remarks>Without options the stream receives the same complete HTML document as a file save.</remarks>
     public async Task<OfficeConversionReport> SaveAsHtmlAsync(Stream stream, MarkdownHtmlExportOptions? options = null,

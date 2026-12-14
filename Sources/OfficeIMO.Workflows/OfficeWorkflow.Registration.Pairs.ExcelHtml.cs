@@ -13,7 +13,9 @@ public static partial class OfficeWorkflow {
                 ExcelHtmlExportOptions conversion = settings.ExcelHtml ?? new();
                 if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                    () => document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
+                    () => options.TargetPath is { } destination
+                        ? ExcelHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(document, output, destination, OfficeConverter.WithTargetConflict(conversion, options), token)
+                        : document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             HtmlConversionDocument html = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
             HtmlExcelExportOptions import = settings.HtmlExcel ?? new();

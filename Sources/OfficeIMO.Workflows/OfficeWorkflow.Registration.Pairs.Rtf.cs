@@ -23,7 +23,9 @@ public static partial class OfficeWorkflow {
                 if (Id == "rtf-html") {
                     RtfHtmlExportOptions conversion = settings.RtfHtml ?? new();
                     if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
-                    return await RetainSourceAsync(source, () => document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
+                    return await RetainSourceAsync(source, () => options.TargetPath is { } destination
+                        ? HtmlRtfConverterExtensions.SaveAsHtmlForDestinationAsync(document, output, destination, OfficeConverter.WithTargetConflict(conversion, options), token)
+                        : document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 if (Id == "rtf-markdown") {
                     RtfMarkdownExportOptions conversion = settings.RtfMarkdown ?? new();

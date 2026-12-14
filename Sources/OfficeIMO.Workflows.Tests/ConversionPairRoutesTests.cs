@@ -230,6 +230,36 @@ public sealed class ConversionPairRoutesTests {
         Assert.Equal(11, asciiDoc.AsciiDocLoad!.MaxTableCellCount);
     }
 
+    [Theory]
+    [InlineData(".rtf")]
+    [InlineData(".one")]
+    [InlineData(".xlsx")]
+    public async Task HtmlPairRoutesWriteTheirExternalStylesheetBesideTheFile(string extension) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-pair-stylesheet-").FullName;
+        try {
+            string input = Path.Combine(directory, "source" + extension), output = Path.Combine(directory, "page.html");
+            var settings = new OfficeWorkflowRouteOptions();
+            if (extension == ".rtf") {
+                await File.WriteAllTextAsync(input, "{\\rtf1\\ansi Styled\\par}");
+                settings.RtfHtml = new RtfHtmlExportOptions();
+                settings.RtfHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            } else if (extension == ".one") {
+                using (var section = OneNoteSection.Create()) { section.Pages.Add(new OneNotePage { Title = "Styled" }); section.Save(input); }
+                settings.OneNoteHtml = new OneNoteHtmlExportOptions();
+                settings.OneNoteHtml.HtmlOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            } else {
+                await File.WriteAllBytesAsync(input, CreateOfficeDocument(".xlsx"));
+                settings.ExcelHtml = new OfficeIMO.Excel.Html.ExcelHtmlExportOptions();
+                settings.ExcelHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            }
+
+            await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions { RouteOptions = settings });
+
+            Assert.Contains("href=\"page.css\"", await File.ReadAllTextAsync(output), StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(directory, "page.css")));
+        } finally { Directory.Delete(directory, recursive: true); }
+    }
+
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> ConvertFileAsync(string route, string sourceExtension,
         byte[] source, string targetExtension, OfficeWorkflowRouteOptions? settings = null) {
         string directory = Directory.CreateTempSubdirectory("officeimo-pair-route-").FullName;

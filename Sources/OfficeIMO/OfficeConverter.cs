@@ -73,7 +73,7 @@ public static partial class OfficeConverter {
     }
 
     // The converter publishes the main output and its sidecars together, so its own conflict policy applies to both.
-    private static T WithTargetConflict<T>(T options, OfficeConversionOptions settings) where T : OfficeOutputOptions {
+    internal static T WithTargetConflict<T>(T options, OfficeConversionOptions settings) where T : OfficeOutputOptions {
         options.FileConflict = settings.FileConflict;
         return options;
     }

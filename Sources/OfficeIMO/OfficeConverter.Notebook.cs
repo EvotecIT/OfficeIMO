@@ -36,7 +36,9 @@ public static partial class OfficeConverter {
             case "notebook-html": {
                 JupyterHtmlExportOptions options = settings.JupyterHtml ?? new();
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
-                return await notebook.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
+                return settings.TargetPath is { } destination
+                    ? await JupyterHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(notebook, output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                    : await notebook.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
             }
             case "notebook-docx": {
                 JupyterWordExportOptions options = settings.JupyterWord ?? new();

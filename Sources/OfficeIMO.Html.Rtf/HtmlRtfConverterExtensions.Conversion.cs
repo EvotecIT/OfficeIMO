@@ -60,6 +60,18 @@ public static partial class HtmlRtfConverterExtensions {
         return await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(RtfDocument document, Stream stream, string destinationPath,
+        RtfHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        RtfHtmlExportOptions effective = RtfHtmlExportOptions.CreateEffective(options, destinationPath);
+        var (bytes, report) = await Task.Run(() => {
+            string value = document.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
+            return (OfficeConversionOutput.Text(value, effective.Encoding), converted);
+        }, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this RtfDocument document, Stream stream, RtfHtmlExportOptions? options = null,

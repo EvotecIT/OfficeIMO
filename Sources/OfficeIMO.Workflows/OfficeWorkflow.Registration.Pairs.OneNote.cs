@@ -68,6 +68,9 @@ public static partial class OfficeWorkflow {
             if (Id == "onenote-html") {
                 OneNoteHtmlExportOptions conversion = settings.OneNoteHtml ?? new();
                 if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.TargetPath is { } destination)
+                    return await OneNoteHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(source, output, destination,
+                        OfficeConverter.WithTargetConflict(conversion, options), token).ConfigureAwait(false);
                 return await (source is OneNoteSection htmlSection
                     ? htmlSection.SaveAsHtmlAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsHtmlAsync(output, conversion, token)).ConfigureAwait(false);

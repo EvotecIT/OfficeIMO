@@ -72,6 +72,20 @@ public static partial class PdfHtmlConverterExtensions {
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
+    /// <summary>Writes UTF-8 HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(PdfDocument document, Stream stream, string destinationPath,
+        PdfHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options, destinationPath);
+        var timer = Stopwatch.StartNew();
+        PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => OfficeOutputBytes.Check(HtmlUtf8.GetBytes(result.Value), effective));
+        report = await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
+    }
+
     /// <summary>Writes UTF-8 HTML to a caller-owned stream and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfDocument document, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {

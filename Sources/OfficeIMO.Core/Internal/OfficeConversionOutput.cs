@@ -186,6 +186,25 @@ internal static class OfficeConversionOutput {
     }
 
     /// <summary>
+    /// Writes HTML whose options were bound to a destination file to <paramref name="stream"/>. The stylesheet prepared for that
+    /// destination joins the current conversion sidecars, so it is published only with the HTML file, and the route's own output
+    /// limit applies to both.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveHtmlForDestinationAsync(OfficeConversionReport report, Stream stream, byte[] bytes,
+        OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        OfficeConversionFailures.Run(report, () => {
+            OfficeHtmlStylesheetFile.Stage(document);
+            assets.Check(options, () => bytes.LongLength);
+            assets.Publish(options.FileConflict);
+        });
+        OfficeConversionReport saved = await SaveAsync(report, stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        assets.Accept();
+        return saved;
+    }
+
+    /// <summary>
     /// Saves a conversion that streams its output: the file appears only when <paramref name="write"/> completes, under the call's
     /// file conflict policy. The writer applies the output limit. The report names the written file.
     /// </summary>

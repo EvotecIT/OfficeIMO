@@ -32,17 +32,9 @@ public static partial class PowerPointHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options, destinationPath);
-        using var assets = new OfficeConversionAssets(cancellationToken);
         OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(effective, cancellationToken).ConfigureAwait(false);
-        byte[] bytes = OfficeConversionOutput.Text(converted.Value);
-        OfficeConversionFailures.Run(converted.Report, () => {
-            OfficeHtmlStylesheetFile.Stage(effective.DocumentOutput);
-            assets.Check(effective, () => bytes.LongLength);
-            assets.Publish(effective.FileConflict);
-        });
-        OfficeConversionReport report = await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
-        assets.Accept();
-        return report;
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(converted.Report, stream, OfficeConversionOutput.Text(converted.Value),
+            effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously saves a presentation as UTF-8 HTML and returns its completed-stage report.</summary>

@@ -130,12 +130,8 @@ public static partial class WordHtmlConverterExtensions {
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, destinationPath);
         using var assets = new OfficeConversionAssets(cancellationToken);
         var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
-        OfficeConversionFailures.Run(report, () => {
-            OfficeHtmlStylesheetFile.Stage(effective.DocumentOutput);
-            assets.Check(effective, () => bytes.LongLength);
-            assets.Publish(effective.FileConflict);
-        });
-        report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         assets.Accept();
         return report;
     }

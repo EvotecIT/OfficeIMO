@@ -87,6 +87,16 @@ public static class JupyterHtmlConverterExtensions {
         return await OfficeConversionOutput.SaveHtmlAsync(report, path, OfficeConversionOutput.Text(value), effective.HtmlOptions.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes UTF-8 HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(JupyterDocument notebook, Stream stream, string destinationPath,
+        JupyterHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        JupyterHtmlExportOptions effective = JupyterHtmlExportOptions.CreateEffective(options, destinationPath);
+        var (value, report) = await Task.Run(() => (notebook.Render(effective, out OfficeConversionReport converted, cancellationToken), converted), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, OfficeConversionOutput.Text(value), effective.HtmlOptions.DocumentOutput,
+            effective, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Asynchronously writes UTF-8 HTML to a caller-owned stream and returns the conversion report.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this JupyterDocument notebook, Stream stream, JupyterHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {

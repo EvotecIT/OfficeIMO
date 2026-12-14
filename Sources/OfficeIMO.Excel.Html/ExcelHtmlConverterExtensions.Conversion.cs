@@ -59,6 +59,18 @@ public static partial class ExcelHtmlConverterExtensions {
         return await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal static async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(ExcelDocument workbook, Stream stream, string destinationPath,
+        ExcelHtmlExportOptions? options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        ExcelHtmlExportOptions effective = ExcelHtmlExportOptions.CreateEffective(options, destinationPath);
+        var (bytes, report) = await Task.Run(() => {
+            string value = workbook.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
+            return (OfficeConversionOutput.Text(value), converted);
+        }, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this ExcelDocument workbook, Stream stream, ExcelHtmlExportOptions? options = null,

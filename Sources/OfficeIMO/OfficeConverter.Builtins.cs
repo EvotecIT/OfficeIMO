@@ -183,7 +183,11 @@ public static partial class OfficeConverter {
                     // A character takes at least one byte, so a smaller byte limit also stops the rendering early.
                     bool byteLimitApplies = settings.MaxOutputBytes < (options.MaxOutputCharacters ?? int.MaxValue);
                     if (byteLimitApplies) options.MaxOutputCharacters = (int)settings.MaxOutputBytes;
-                    try { result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false); }
+                    try {
+                        result = settings.TargetPath is { } destination
+                            ? await PdfHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(document, output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                            : await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
+                    }
                     catch (OfficeLimitExceededException error) when (byteLimitApplies && error.LimitName == nameof(PdfHtmlExportOptions.MaxOutputCharacters)) {
                         throw OfficeOutputLimit.Create("The HTML output exceeded the configured " + settings.MaxOutputBytes + " bytes while it was being rendered.", settings.MaxOutputBytes, innerException: error);
                     }
@@ -225,7 +229,9 @@ public static partial class OfficeConverter {
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else {
                     MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
-                    result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
+                    result = settings.TargetPath is { } destination
+                        ? await document.SaveAsHtmlForDestinationAsync(output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                        : await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
             }
