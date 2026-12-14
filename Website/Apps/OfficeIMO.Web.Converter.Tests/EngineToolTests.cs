@@ -21,7 +21,7 @@ public sealed class EngineToolTests {
         Assert.Equal(7000, xml.Inspect().TaskCount);
         Assert.Equal("ABCDEFGHIJ", string.Concat(xml.Tasks.GetByUid(7000).CustomFields.Select(field => field.Value)));
         session.Stage(0, bytes, "custom.xml");
-        Assert.Throws<InvalidDataException>(() => ProjectTool.Run(session, Options()));
+        Assert.Throws<OfficeLimitExceededException>(() => ProjectTool.Run(session, Options()));
     }
 
     [Fact]
