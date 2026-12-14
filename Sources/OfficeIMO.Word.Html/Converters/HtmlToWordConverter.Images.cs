@@ -1,3 +1,4 @@
+using AngleSharp.Css.Dom;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using OfficeIMO.Drawing;
@@ -53,6 +54,12 @@ namespace OfficeIMO.Word.Html {
             } else if (floatVal == "right") {
                 wrap = WordImageTextWrapping.Square;
                 horizontalAlignment = "right";
+            } else if (string.Equals(decl.GetPropertyValue("display")?.Trim(), "block", StringComparison.OrdinalIgnoreCase)) {
+                // A picture on a line of its own is Word's top-and-bottom wrapping; auto margins place it.
+                wrap = WordImageTextWrapping.TopAndBottom;
+                bool autoLeft = IsAutoMargin(decl.GetPropertyValue("margin-left"));
+                bool autoRight = IsAutoMargin(decl.GetPropertyValue("margin-right"));
+                horizontalAlignment = autoLeft && autoRight ? "center" : autoLeft ? "right" : "left";
             }
 
             var alt = img.AlternativeText ?? string.Empty;
@@ -208,6 +215,7 @@ namespace OfficeIMO.Word.Html {
                     hPos.InsertBefore(align, existing);
                     if (existing.Exists) existing.Remove();
                 }
+                ApplyWrapDistances(image, decl);
             }
 
             if ((image.Width?.ToPixels()) is double unscaledWidth && (image.Height?.ToPixels()) is double unscaledHeight) {
@@ -339,6 +347,28 @@ namespace OfficeIMO.Word.Html {
                 ReleaseImageBytes(reservedBytes, options);
                 AddDiagnostic(options, "svg-load-failed", "SVG image could not be loaded and was replaced with alt text when available.", src, ex);
                 InsertAltText(currentParagraph, headerFooter, doc, alt ?? string.Empty);
+            }
+        }
+
+        private static bool IsAutoMargin(string? value) =>
+            string.Equals(value?.Trim(), "auto", StringComparison.OrdinalIgnoreCase);
+
+        // The margins of a floating picture are Word's distances between the picture and the text.
+        private static void ApplyWrapDistances(WordImage image, ICssStyleDeclaration declaration) {
+            OfficeXmlNode anchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
+            if (anchor.IsNone) return;
+            SetDistance("distT", declaration.GetPropertyValue("margin-top"));
+            SetDistance("distR", declaration.GetPropertyValue("margin-right"));
+            SetDistance("distB", declaration.GetPropertyValue("margin-bottom"));
+            SetDistance("distL", declaration.GetPropertyValue("margin-left"));
+
+            // A margin the HTML leaves out keeps Word's default distance for the new anchor.
+            void SetDistance(string name, string? value) {
+                if (string.IsNullOrWhiteSpace(value) || IsAutoMargin(value)) return;
+                // Any CSS length, in Word's 635 EMUs a twip; a value that is not a length keeps the default.
+                // Zero is no gap and a negative margin is clamped to none.
+                if (!TryConvertToTwipAllowNegative(ParseInlineDeclaration($"margin-left:{value}").GetProperty("margin-left")?.RawValue, out int twips)) return;
+                anchor.SetAttribute(name, (Math.Max(0, twips) * 635L).ToString(CultureInfo.InvariantCulture));
             }
         }
 

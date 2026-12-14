@@ -332,6 +332,7 @@ namespace OfficeIMO.Word.Html {
                                         MeasureSerializedHtmlCharacters(svgElement),
                                         "An inline SVG image cannot fit within the configured HTML output-character limit after parsing.",
                                         "InlineSvg:serialized");
+                                    ApplyFloatingImageLayout(htmlDoc, svgElement, imgObj, run._document);
                                     ApplyImageReviewMetadata(svgElement, imgObj, options);
                                     target.Add(svgElement);
                                 } else {
@@ -358,6 +359,7 @@ namespace OfficeIMO.Word.Html {
                                 if (!string.IsNullOrEmpty(imgObj.Title)) {
                                     SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
                                 }
+                                ApplyFloatingImageLayout(htmlDoc, imgSvg, imgObj, run._document);
                                 ApplyImageReviewMetadata(imgSvg, imgObj, options);
                                 target.Add(imgSvg);
                             }
@@ -392,6 +394,7 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(imgObj.Title)) {
                                 SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
                             }
+                            ApplyFloatingImageLayout(htmlDoc, img, imgObj, run._document);
                             ApplyImageReviewMetadata(img, imgObj, options);
                             target.Add(img);
                         }
