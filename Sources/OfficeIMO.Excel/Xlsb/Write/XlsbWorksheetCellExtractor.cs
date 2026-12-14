@@ -114,8 +114,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     $"Native XLSB generation does not yet support {unsupportedPart} on worksheet '{sheet.Name}'.");
             }
 
-            string? unsupported = XlsbWorksheetContent.FindUnsupported(sheet);
-            if (unsupported != null) {
+            foreach (string unsupported in XlsbWorksheetContent.FindAllUnsupported(sheet.WorksheetMetadataRoot)) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetElement, sheet,
                     $"Native XLSB generation does not yet support worksheet metadata '{unsupported}' on worksheet '{sheet.Name}'.");
             }

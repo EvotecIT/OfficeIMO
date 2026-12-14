@@ -76,6 +76,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode child in worksheet.Children()) {
                 if (!XlsbWorksheetContent.IsSupported(child)) {
+                    // A collecting save has already reported this element under its own code and leaves it out; the
+                    // layout it can encode is still written.
+                    if (XlsbWriteLoss.Collecting) continue;
                     throw new NotSupportedException($"Native XLSB generation does not yet support worksheet metadata '{child.LocalName}' on worksheet '{sheetName}'.");
                 }
                 if (XlsbWorksheetContent.IsRepeatable(child)) continue;
