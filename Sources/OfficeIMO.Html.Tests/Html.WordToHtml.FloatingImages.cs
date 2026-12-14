@@ -72,6 +72,21 @@ namespace OfficeIMO.Tests {
             Assert.Null(SinglePicture(document).GetAttribute("style"));
         }
 
+        // A floated picture without margins was imported with no gap between it and the text at its sides;
+        // it keeps the distances Word gives a new floating picture.
+        [Fact]
+        public void Test_HtmlToWord_FloatedPictureWithoutMarginsKeepsWordsDefaultDistances() {
+            string html = "<p><img style=\"float:left\" width=\"48\" height=\"36\" src=\"data:image/png;base64," +
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\">Text</p>";
+
+            using WordDocument document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var anchor = Assert.Single(document.Images).ImageDrawingNode.Child(WordXml.Wp, "anchor");
+            Assert.Equal(
+                new[] { "0", "0", "114300", "114300" },
+                new[] { "distT", "distB", "distL", "distR" }.Select(_ => anchor.Attribute(_)).ToArray());
+        }
+
         [Theory]
         [InlineData("right", WordImageTextWrapping.Square)]
         [InlineData("left", WordImageTextWrapping.Square)]

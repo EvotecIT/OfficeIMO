@@ -362,8 +362,9 @@ namespace OfficeIMO.Word.Html {
             SetDistance("distB", declaration.GetPropertyValue("margin-bottom"));
             SetDistance("distL", declaration.GetPropertyValue("margin-left"));
 
+            // A margin the HTML leaves out keeps Word's default distance for the new anchor.
             void SetDistance(string name, string? value) {
-                if (IsAutoMargin(value)) return;
+                if (string.IsNullOrWhiteSpace(value) || IsAutoMargin(value)) return;
                 double pixels = TryParsePixelValue(value) ?? 0D;
                 anchor.SetAttribute(name, ((long)Math.Round(pixels * 9525D, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture));
             }
