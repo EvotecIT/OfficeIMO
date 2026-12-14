@@ -42,12 +42,12 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
         if (Size.HasValue) paragraph.FontSize = OdfLength.Points(Size.Value.ToPoints());
         if (Color.HasValue) paragraph.Color = ToNativeColor();
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
-            OfficeAlignment.Center => OdtParagraphAlignment.Center,
-            OfficeAlignment.Right => OdtParagraphAlignment.Right,
-            OfficeAlignment.End => OdtParagraphAlignment.End,
-            OfficeAlignment.Justify => OdtParagraphAlignment.Justify,
-            OfficeAlignment.Start => OdtParagraphAlignment.Start,
-            _ => OdtParagraphAlignment.Left
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Right => OfficeAlignment.Right,
+            OfficeAlignment.End => OfficeAlignment.End,
+            OfficeAlignment.Justify => OfficeAlignment.Justify,
+            OfficeAlignment.Start => OfficeAlignment.Start,
+            _ => OfficeAlignment.Left
         };
     }
 
@@ -61,12 +61,12 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
         if (Size.HasValue) paragraph.FontSize = OdfLength.Points(Size.Value.ToPoints());
         if (Color.HasValue) paragraph.Color = ToNativeColor();
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
-            OfficeAlignment.Center => OdpParagraphAlignment.Center,
-            OfficeAlignment.Right => OdpParagraphAlignment.Right,
-            OfficeAlignment.End => OdpParagraphAlignment.End,
-            OfficeAlignment.Justify => OdpParagraphAlignment.Justify,
-            OfficeAlignment.Start => OdpParagraphAlignment.Start,
-            _ => OdpParagraphAlignment.Left
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Right => OfficeAlignment.Right,
+            OfficeAlignment.End => OfficeAlignment.End,
+            OfficeAlignment.Justify => OfficeAlignment.Justify,
+            OfficeAlignment.Start => OfficeAlignment.Start,
+            _ => OfficeAlignment.Left
         };
     }
 

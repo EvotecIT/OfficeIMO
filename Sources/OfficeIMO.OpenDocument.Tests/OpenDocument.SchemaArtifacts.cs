@@ -18,7 +18,7 @@ public class OpenDocumentSchemaArtifactTests {
                 OdtDocument text = OdtDocument.Create();
                 text.AddHeading("Schema proof", 1);
                 OdtParagraph richText = text.AddParagraph("Native ODT ");
-                richText.Alignment = OdtParagraphAlignment.Center;
+                richText.Alignment = OfficeAlignment.Center;
                 richText.IndentStart = OdfLength.Points(12);
                 OdtSpan richSpan = richText.AddRun("with formatting");
                 richSpan.Bold = true;

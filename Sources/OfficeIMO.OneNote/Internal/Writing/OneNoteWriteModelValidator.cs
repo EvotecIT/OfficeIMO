@@ -174,7 +174,7 @@ internal static class OneNoteWriteModelValidator {
             ValidateNonNegative(page.Margins.BottomHalfInches, "bottom page margin");
             ValidateFinite(page.Margins.OriginXHalfInches, "horizontal page-margin origin");
             ValidateFinite(page.Margins.OriginYHalfInches, "vertical page-margin origin");
-            if (page.Orientation.HasValue && page.Orientation != OneNotePageOrientation.Portrait && page.Orientation != OneNotePageOrientation.Landscape) {
+            if (page.Orientation.HasValue && page.Orientation != OfficePageOrientation.Portrait && page.Orientation != OfficePageOrientation.Landscape) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_PAGE_ORIENTATION", "The native OneNote page orientation is not supported.");
             }
 

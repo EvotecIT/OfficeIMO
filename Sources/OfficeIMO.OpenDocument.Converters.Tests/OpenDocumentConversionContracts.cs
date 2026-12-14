@@ -84,7 +84,7 @@ public sealed class OpenDocumentConversionContracts {
         OdtParagraph odtParagraph = Assert.Single(reopened.Paragraphs);
         OdtSpan odtSpan = Assert.Single(odtParagraph.Spans);
 
-        Assert.Equal(OdtParagraphAlignment.Center, odtParagraph.Alignment);
+        Assert.Equal(OfficeAlignment.Center, odtParagraph.Alignment);
         Assert.Equal(18, odtParagraph.IndentStart!.Value.ToPoints(), 3);
         Assert.Equal(9, odtParagraph.IndentEnd!.Value.ToPoints(), 3);
         Assert.Equal(12, odtParagraph.FirstLineIndent!.Value.ToPoints(), 3);

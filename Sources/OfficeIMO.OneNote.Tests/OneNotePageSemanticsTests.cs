@@ -9,14 +9,14 @@ public sealed class OneNotePageSemanticsTests {
         section.Pages.Add(new OneNotePage {
             Title = "Portrait",
             PageSize = OneNotePageSize.Letter,
-            Orientation = OneNotePageOrientation.Portrait,
+            Orientation = OfficePageOrientation.Portrait,
             WidthHalfInches = 999,
             HeightHalfInches = 888
         });
         section.Pages.Add(new OneNotePage {
             Title = "Landscape",
             PageSize = OneNotePageSize.Letter,
-            Orientation = OneNotePageOrientation.Landscape,
+            Orientation = OfficePageOrientation.Landscape,
             WidthHalfInches = 1,
             HeightHalfInches = 1
         });
@@ -51,7 +51,7 @@ public sealed class OneNotePageSemanticsTests {
             WidthHalfInches = 22,
             HeightHalfInches = 17,
             PageSize = OneNotePageSize.Letter,
-            Orientation = OneNotePageOrientation.Landscape,
+            Orientation = OfficePageOrientation.Landscape,
             RightToLeft = false,
             IsReadOnly = true,
             ResolveChildCollisions = true
@@ -110,7 +110,7 @@ public sealed class OneNotePageSemanticsTests {
         OneNoteLayout actualLayout = Assert.Single(actual.Outlines).Layout!;
 
         Assert.Equal(OneNotePageSize.Letter, actual.PageSize);
-        Assert.Equal(OneNotePageOrientation.Landscape, actual.Orientation);
+        Assert.Equal(OfficePageOrientation.Landscape, actual.Orientation);
         Assert.True(actual.IsReadOnly);
         Assert.True(actual.ResolveChildCollisions);
         Assert.Equal(1.5, actual.Margins.LeftHalfInches);

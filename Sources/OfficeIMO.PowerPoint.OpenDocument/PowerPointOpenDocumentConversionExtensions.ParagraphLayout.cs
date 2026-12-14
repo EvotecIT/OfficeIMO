@@ -23,28 +23,28 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         }
 
         switch (source.Alignment) {
-            case OdpParagraphAlignment.Start:
+            case OfficeAlignment.Start:
                 approximatedParagraphAlignments++;
                 target.Alignment = source.IsRightToLeft
                     ? PowerPointTextAlignment.Right
                     : PowerPointTextAlignment.Left;
                 break;
-            case OdpParagraphAlignment.End:
+            case OfficeAlignment.End:
                 approximatedParagraphAlignments++;
                 target.Alignment = source.IsRightToLeft
                     ? PowerPointTextAlignment.Left
                     : PowerPointTextAlignment.Right;
                 break;
-            case OdpParagraphAlignment.Left:
+            case OfficeAlignment.Left:
                 target.Alignment = PowerPointTextAlignment.Left;
                 break;
-            case OdpParagraphAlignment.Center:
+            case OfficeAlignment.Center:
                 target.Alignment = PowerPointTextAlignment.Center;
                 break;
-            case OdpParagraphAlignment.Right:
+            case OfficeAlignment.Right:
                 target.Alignment = PowerPointTextAlignment.Right;
                 break;
-            case OdpParagraphAlignment.Justify:
+            case OfficeAlignment.Justify:
                 target.Alignment = PowerPointTextAlignment.Justified;
                 break;
         }

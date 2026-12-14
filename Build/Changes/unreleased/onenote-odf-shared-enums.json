@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.OneNote",
+    "OfficeIMO.OpenDocument"
+  ],
+  "description": "OneNote page orientation uses `OfficePageOrientation`, and ODT and ODP paragraph alignment uses `OfficeAlignment`.",
+  "breaking": [
+    "other-formats/onenote-page-orientation",
+    "other-formats/opendocument-paragraph-alignment"
+  ]
+}

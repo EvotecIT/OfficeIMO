@@ -87,7 +87,7 @@ public sealed class OdpParagraph {
     /// <summary>Effective paragraph line height, including absolute and percentage values.</summary>
     public OdfLength? LineHeight { get => Resolve(style => style.LineHeight); set => EnsureStyle().LineHeight = value; }
     /// <summary>Explicit or inherited horizontal paragraph alignment.</summary>
-    public OdpParagraphAlignment? Alignment {
+    public OfficeAlignment? Alignment {
         get => ParseAlignment(ResolveReference(style => style.TextAlign));
         set => EnsureStyle().TextAlign = FormatAlignment(value);
     }
@@ -130,25 +130,25 @@ public sealed class OdpParagraph {
         OdfStyle? style = StyleName == null ? null : _presentation.Styles.FindInPart(OdfStyleFamily.Paragraph, StyleName, _presentation.GetPartPath(_element));
         foreach (OdfStyle candidate in _presentation.Styles.ResolveWithDefault(style, OdfStyleFamily.Paragraph)) { string? value = selector(candidate); if (value != null) return value; } return null;
     }
-    private static OdpParagraphAlignment? ParseAlignment(string? value) {
+    private static OfficeAlignment? ParseAlignment(string? value) {
         switch (value?.ToLowerInvariant()) {
-            case "start": return OdpParagraphAlignment.Start;
-            case "left": return OdpParagraphAlignment.Left;
-            case "center": return OdpParagraphAlignment.Center;
-            case "right": return OdpParagraphAlignment.Right;
-            case "end": return OdpParagraphAlignment.End;
-            case "justify": return OdpParagraphAlignment.Justify;
+            case "start": return OfficeAlignment.Start;
+            case "left": return OfficeAlignment.Left;
+            case "center": return OfficeAlignment.Center;
+            case "right": return OfficeAlignment.Right;
+            case "end": return OfficeAlignment.End;
+            case "justify": return OfficeAlignment.Justify;
             default: return null;
         }
     }
-    private static string? FormatAlignment(OdpParagraphAlignment? value) {
+    private static string? FormatAlignment(OfficeAlignment? value) {
         switch (value) {
-            case OdpParagraphAlignment.Start: return "start";
-            case OdpParagraphAlignment.Left: return "left";
-            case OdpParagraphAlignment.Center: return "center";
-            case OdpParagraphAlignment.Right: return "right";
-            case OdpParagraphAlignment.End: return "end";
-            case OdpParagraphAlignment.Justify: return "justify";
+            case OfficeAlignment.Start: return "start";
+            case OfficeAlignment.Left: return "left";
+            case OfficeAlignment.Center: return "center";
+            case OfficeAlignment.Right: return "right";
+            case OfficeAlignment.End: return "end";
+            case OfficeAlignment.Justify: return "justify";
             default: return null;
         }
     }
