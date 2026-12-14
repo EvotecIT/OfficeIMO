@@ -36,9 +36,9 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
     /// <summary>HTML rendering settings for CHM topics.</summary>
     public HtmlPdfExportOptions? ChmHtml { get; set; }
 
-    internal OfficeWorkflowRenderingOptions Capture(bool failOnLoss) => new OfficeWorkflowRenderingOptions {
+    internal OfficeWorkflowRenderingOptions Capture(OfficeLossPolicy lossPolicy) => new OfficeWorkflowRenderingOptions {
         Rtf = Rtf, Draw = Draw, Visio = Visio, PublisherRead = PublisherRead, PublisherPdf = PublisherPdf,
-        Xps = Xps, DjVu = DjVu, Chm = Chm, Html = ChmHtml, FailOnLoss = failOnLoss
+        Xps = Xps, DjVu = DjVu, Chm = Chm, Html = ChmHtml, LossPolicy = lossPolicy
     }.Clone();
 
     /// <inheritdoc />
@@ -52,7 +52,7 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
 
     /// <inheritdoc />
     public IOfficeConversionRouteOptions Clone() {
-        OfficeWorkflowRenderingOptions copy = Capture(false);
+        OfficeWorkflowRenderingOptions copy = Capture(OfficeLossPolicy.Report);
         return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { ProjectFormat = ProjectFormat, ProjectCurrencyCode = ProjectCurrencyCode, Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
             PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf, Xps = copy.Xps,
             DjVu = copy.DjVu, Chm = copy.Chm, ChmHtml = copy.Html });

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Pdf;
 
-public sealed partial class PdfDocumentConversionResult {
+internal sealed partial class PdfDocumentConversionResult {
     private static void AddXmpMetadataIssues(List<PdfConversionProofIssue> issues, PdfDocumentInfo documentInfo, PdfConversionProofOptions options) {
         if (!HasRequiredXmpMetadata(options)) {
             return;

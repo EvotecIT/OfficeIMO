@@ -23,7 +23,7 @@ public sealed class WordMl2003MigrationTests {
             </w:body></w:wordDocument>
             """;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -59,7 +59,7 @@ public sealed class WordMl2003MigrationTests {
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
         Assert.Equal("Retained text", saved.MainDocumentPart.Document.Body.InnerText);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Theory]
@@ -129,7 +129,7 @@ public sealed class WordMl2003MigrationTests {
         XNamespace rel = "http://schemas.openxmlformats.org/package/2006/relationships";
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "WordXmlMigration", "word-rich-native-flat-opc.xml");
         XDocument source = XDocument.Load(path);
-        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         using var stream = new MemoryStream(document.ExportFlatOpc());
         XDocument exported = XDocument.Load(stream);
         var expected = source.Root.Elements(pkg + "part").ToDictionary(part => part.Attribute(pkg + "name")!.Value);
@@ -172,7 +172,7 @@ public sealed class WordMl2003MigrationTests {
     [Fact]
     public void RichWordMlMigrationPreservesStylesTableGeometryLinksAndStoryResources() {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(RichDocument()));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var saved = new MemoryStream(document.ToBytes());
         using WordprocessingDocument output = WordprocessingDocument.Open(saved, false);
@@ -238,7 +238,7 @@ public sealed class WordMl2003MigrationTests {
         Assert.Contains(report.Diagnostics, finding => finding.Location?.EndsWith(location, StringComparison.Ordinal) == true &&
             finding.LossKind == OfficeConversionLossKind.Omission);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input,
-            new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Theory]

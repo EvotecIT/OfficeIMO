@@ -9,7 +9,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
     public void PortableOptionsRemainSerializableAfterCloning() {
         using var files = new SavedFiles();
         var original = new OfficeConversionOptions {
-            WordLoad = new WordLoadOptions { FailOnLoss = false },
+            WordLoad = new WordLoadOptions { LossPolicy = OfficeLossPolicy.Report },
             PlainText = new PdfTextImportOptions { TabSize = 4 }
         };
         OfficeConversionOptions cloned = original.Clone();

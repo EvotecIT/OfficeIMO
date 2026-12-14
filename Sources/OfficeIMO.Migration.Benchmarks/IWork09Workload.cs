@@ -85,7 +85,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
             Require(Output is { Length: > 0 }, "saved destination");
             using var bytes = new MemoryStream(Output!, writable: false);
             OfficeConversionReport report = null!;
-            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true, OnReport = r => report = r });
+            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => report = r });
             Require(!report.HasLoss && report.Diagnostics.Count == 0, "destination reopen report");
             using var package = WordprocessingDocument.Open(new MemoryStream(Output!, writable: false), false);
             InspectDestination(package);

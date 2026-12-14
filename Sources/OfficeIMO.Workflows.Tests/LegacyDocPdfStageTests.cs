@@ -13,13 +13,13 @@ public sealed class LegacyDocPdfStageTests {
         using var input = new MemoryStream(source);
         using var destination = new MemoryStream();
         var settings = new OfficeConversionOptions {
-            SourceName = "source.doc", WordLoad = new WordLoadOptions { ReportUnsupportedContent = false, FailOnLoss = true }
+            SourceName = "source.doc", WordLoad = new WordLoadOptions { ReportUnsupportedContent = false, LossPolicy = OfficeLossPolicy.Fail }
         };
         OfficeConversionException rejection = Assert.Throws<OfficeConversionException>(() =>
             OfficeConverter.Convert(input, OfficeDocumentFormat.Word, destination, OfficeDocumentFormat.Pdf, settings));
         Assert.True(rejection.Report.HasLoss);
         Assert.Equal(0, destination.Length);
-        settings.WordLoad.FailOnLoss = false;
+        settings.WordLoad.LossPolicy = OfficeLossPolicy.Report;
         OfficeConversionReport accepted = OfficeConverter.Convert(input, OfficeDocumentFormat.Word,
             destination, OfficeDocumentFormat.Pdf, settings);
         Assert.True(accepted.HasLoss);
@@ -42,7 +42,7 @@ public sealed class LegacyDocPdfStageTests {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output, ConversionRouteId = "doc-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
-                WordLoad = new OfficeIMO.Word.WordLoadOptions { FailOnLoss = (allowImport ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block) == OfficeConversionLossPolicy.Block }
+                WordLoad = new OfficeIMO.Word.WordLoadOptions { LossPolicy = allowImport ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }
             },
                 Limits = new() { MaximumOutputBytes = allowImport ? 1 : 10_000_000 }
             });

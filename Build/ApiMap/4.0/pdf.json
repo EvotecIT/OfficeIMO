@@ -767,6 +767,34 @@
         "before": "PdfSanitizationResult result = pdf.Sanitize(new PdfSanitizationOptions { EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine });\nbyte[] clean = result.ToBytes();\nforeach (PdfExtractedAttachment file in result.QuarantinedAttachments) Store(file.FileName, file.Bytes);",
         "after": "OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {\n    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,\n    QuarantineAttachments = true\n});\nbyte[] clean = result.ToArray();\nforeach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToArray());"
       }
+    },
+    {
+      "id": "pdf-conversion-evidence-types",
+      "title": "`PdfDocumentConversionResult` and `PdfSaveResult`",
+      "action": "internalize",
+      "old": [
+        "PdfDocumentConversionResult",
+        "PdfSaveResult",
+        "PdfConversionProofReport",
+        "PdfConversionProofIssue"
+      ],
+      "new": [
+        "OfficeConversionResult",
+        "OfficeConversionReport",
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "No call returns these types any more. A conversion returns the `PdfDocument` and reports through `OnReport`, the async calls return an `OfficeConversionResult<PdfDocument>`, and saves return an `OfficeConversionReport`. `PdfConversionProofReport` and `PdfConversionProofIssue`, which only these types produced, are internal too.",
+      "renames": [
+        {
+          "old": "result.Save(path, failOnLoss: true)",
+          "new": "document.SaveAsPdf(path, options)",
+          "note": "With `LossPolicy = OfficeLossPolicy.Fail` on the options."
+        },
+        {
+          "old": "result.ConversionReports",
+          "new": "report.Diagnostics"
+        }
+      ]
     }
   ]
 }

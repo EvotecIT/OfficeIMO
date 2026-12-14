@@ -297,7 +297,7 @@ public sealed class PstMutationTransactionTests {
             byte[] original = PstTestFileBuilder.Create();
             File.WriteAllBytes(path, original);
             using var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(failOnLoss: false));
+                new EmailStorePstMutationOptions(lossPolicy: OfficeLossPolicy.Report));
             transaction.CreateFolder("Commit trigger");
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>

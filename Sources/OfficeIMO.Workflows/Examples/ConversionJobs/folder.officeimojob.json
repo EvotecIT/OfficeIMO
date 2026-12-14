@@ -1,5 +1,5 @@
 {
-  "schema": "officeimo.conversion.job.v2",
+  "schema": "officeimo.conversion.job.v3",
   "batch": {
     "name": "Monthly text archive",
     "inputDirectory": "Inputs",

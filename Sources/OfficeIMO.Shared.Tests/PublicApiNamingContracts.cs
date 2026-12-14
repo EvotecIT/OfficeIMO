@@ -238,7 +238,7 @@ public sealed class PublicApiNamingContracts {
     [Fact]
     public void RouteBackedConversionResultsUseTheSharedValueReportAndLossContract() {
         Type[] resultTypes = {
-            typeof(PdfDocumentConversionResult),
+            typeof(OfficeConversionResult<OfficeIMO.Pdf.PdfDocument>),
             typeof(OfficeIMO.Rtf.RtfConversionResult<OfficeIMO.Rtf.RtfDocument>),
             typeof(OfficeIMO.OpenDocument.OdfConversionResult<OfficeIMO.OpenDocument.OdtDocument>),
             typeof(HtmlTextConversionResult),

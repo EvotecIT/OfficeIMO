@@ -84,14 +84,16 @@ companion. OfficeIMO does not search for sidecars.
 var imported = JupyterImporter.Load("report.ps1", JupyterImportFormat.PowerShellScript);
 using var notebook = imported.Value;
 notebook.Save("report.ipynb");
-JupyterPowerShellScript.Save(notebook, "roundtrip.ps1", failOnLoss: true);
+JupyterPowerShellScript.Save(notebook, "roundtrip.ps1", new JupyterPowerShellExportOptions {
+    LossPolicy = OfficeLossPolicy.Fail
+});
 ```
 
 The script writer keeps PowerShell source in code cells and writes Markdown
 cells as line comments. Its versioned comment boundaries preserve the IDs and
 order of supported cells. It reports saved output, execution state, unsupported
 metadata, or non-PowerShell cells that the script cannot carry. Pass
-`failOnLoss: true` to reject those omissions before file publication. The
+options with `LossPolicy = OfficeLossPolicy.Fail` to reject those omissions before file publication. The
 exchange reads and writes source without executing code. Execution as a
 combined script depends on how the original cells were authored.
 

@@ -87,7 +87,7 @@ them with `DiagramPages`, or supplying diagram settings in semantic mode,
 throws instead of ignoring settings.
 
 The report carries the page-qualified diagnostics of the
-`VisioDrawingConversionReport` and of PDF composition. `FailOnLoss` on the
+`VisioDrawingConversionReport` and of PDF composition. `LossPolicy` on the
 drawing options rejects reported loss before PDF composition; `LossPolicy =
 OfficeLossPolicy.Fail` on the conversion options rejects it before the destination is written. A strict
 failure throws `OfficeConversionException`, whose `Report` keeps the source

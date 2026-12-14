@@ -64,7 +64,7 @@ public static partial class OfficeWorkflow {
             CancellationToken token, long? stagedInputLimit = null) {
             try {
                 OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
-                    options.MaxOutputBytes, options.LossPolicy == OfficeLossPolicy.Fail, token);
+                    options.MaxOutputBytes, options.LossPolicy, token);
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {

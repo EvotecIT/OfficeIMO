@@ -37,8 +37,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
             result.SourcePassword = Password.ToPlainText();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(FailOnLoss))) result.LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(CompressPdf))) result.CompressPdfOutput = CompressPdf.IsPresent;
-        result.WordLoad ??= new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true };
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLegacyImportLoss))) result.WordLoad.FailOnLoss = !AllowLegacyImportLoss.IsPresent;
+        result.WordLoad ??= new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLegacyImportLoss))) result.WordLoad.LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Route != null) result.RouteId = Route;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OutputProfile))) result.OutputProfile = OutputProfile;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) (result.EpubSave ??= new()).ReaderProfile = EpubReaderProfile;

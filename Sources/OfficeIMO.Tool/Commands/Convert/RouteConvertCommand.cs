@@ -110,7 +110,8 @@ internal static class RouteConvertCommand {
             WordLoad = new WordLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings,
-                FailOnLoss = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
+                LossPolicy = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
+                    ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             },
             ExcelLoad = new ExcelLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,

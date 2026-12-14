@@ -80,11 +80,11 @@ public sealed partial class WordOwnedLoadPaths {
     [Fact]
     public void LoadsThatReportLossStayOwned() {
         byte[] saved;
-        using (WordDocument document = LoadOwned(Create("Plain"), new WordLoadOptions { FailOnLoss = true })) {
+        using (WordDocument document = LoadOwned(Create("Plain"), new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail })) {
             document.AddParagraph("Added");
             saved = document.ToBytes();
         }
-        using WordDocument reloaded = LoadOwned(saved, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument reloaded = LoadOwned(saved, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         Assert.Equal(new[] { "Plain", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
     }
 

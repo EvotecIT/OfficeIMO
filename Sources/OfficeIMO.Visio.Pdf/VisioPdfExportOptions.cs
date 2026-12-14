@@ -91,8 +91,8 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
             throw new ArgumentException("Set MaxOutputBytes on VisioPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
         if (ProjectionOptions.PdfOptions != null)
             throw new ArgumentException("Set PDF writer settings on VisioPdfExportOptions.PdfOptions instead of ProjectionOptions.PdfOptions.", nameof(ProjectionOptions));
-        if (DrawingOptions.FailOnLoss || ProjectionOptions.LossPolicy == OfficeLossPolicy.Fail)
-            throw new ArgumentException("Set LossPolicy on VisioPdfExportOptions instead of FailOnLoss on the nested drawing or projection options.", nameof(LossPolicy));
+        if (DrawingOptions.LossPolicy == OfficeLossPolicy.Fail || ProjectionOptions.LossPolicy == OfficeLossPolicy.Fail)
+            throw new ArgumentException("Set LossPolicy on VisioPdfExportOptions, not on the nested drawing or projection options.", nameof(LossPolicy));
     }
 
     internal static VisioPdfExportOptions CreateEffective(VisioPdfExportOptions? options) {

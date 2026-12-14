@@ -70,7 +70,7 @@ officeimo workflow job run ./monthly.officeimojob.json --format ndjson
 officeimo workflow job run ./monthly.officeimojob.json --retry-failed
 ```
 
-`job run` takes `--retry-failed`, `--allow-empty`, `--verbose`, `--format json|ndjson` and `--report`. Paths inside the job resolve against the job file's location. The file uses the `officeimo.conversion.job.v2` schema; unknown schema versions, unknown fields and unsupported settings are rejected. `job plan` reports selection, destinations and collisions without writing anything. `job run` revalidates the current inputs.
+`job run` takes `--retry-failed`, `--allow-empty`, `--verbose`, `--format json|ndjson` and `--report`. Paths inside the job resolve against the job file's location. The file uses the `officeimo.conversion.job.v3` schema; unknown schema versions, unknown fields and unsupported settings are rejected. `job plan` reports selection, destinations and collisions without writing anything. `job run` revalidates the current inputs.
 
 Job files never contain passwords, and `workflow batch` never takes them on the command line. Pass environment-variable names instead and set the values at run time:
 

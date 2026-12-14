@@ -91,7 +91,7 @@ Options types and properties are named `...Options`; their members are unchanged
 | `ConflictPolicy` | `FileConflict` | On `PdfSaveOptions`, `OfficeBatchOptions` and the workflow requests. |
 | `OfficeImageExportResult.Save(path, conflictPolicy)` | `OfficeImageExportResult.Save(path, fileConflict)` |  |
 | `OfficeImageExportResult.SaveAsync(path, conflictPolicy, ...)` | `OfficeImageExportResult.SaveAsync(path, fileConflict, ...)` |  |
-| `conflictPolicy (JSON key)` | `fileConflict` | The key in saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`). Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number. |
+| `conflictPolicy (JSON key)` | `fileConflict` | The key in saved conversion jobs (`officeimo.conversion.job.v3`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`). Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number. |
 
 ```csharp
 // Before
@@ -328,3 +328,15 @@ try {
     Report(exception.LimitName, exception.Actual, exception.Limit);
 }
 ```
+
+## `FailOnLoss` is `LossPolicy` everywhere
+
+The last Boolean `FailOnLoss` settings take an `OfficeLossPolicy`, and each keeps its earlier default: `Report` for Word loads and Visio drawings, `Fail` for PST changes. Saved conversion jobs use the schema `officeimo.conversion.job.v3`, where `failOnLoss` is `lossPolicy` and `wordFailOnLoss` is `wordLossPolicy`, written as `"Report"` or `"Fail"`. Update the schema name and those keys in a saved v2 job, or save the job again.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `new WordLoadOptions { FailOnLoss = true }` | `new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }` |  |
+| `new VisioDrawingOptions { FailOnLoss = true }` | `new VisioDrawingOptions { LossPolicy = OfficeLossPolicy.Fail }` |  |
+| `new EmailStorePstCompactionOptions(failOnLoss: false)` | `new EmailStorePstCompactionOptions(lossPolicy: OfficeLossPolicy.Report)` | `EmailStorePstSplitOptions` and `EmailStorePstMutationOptions` change the same way. |
+| `failOnLoss (JSON key)` | `lossPolicy` | In saved conversion jobs, also inside the notebook settings. |
+| `wordFailOnLoss (JSON key)` | `wordLossPolicy` | In saved conversion jobs. |

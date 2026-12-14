@@ -15,6 +15,23 @@
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenLeftRowSegments.get -> System.Collections.Generic.HashSet<int>?
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenRightRowSegments.get -> System.Collections.Generic.HashSet<int>?
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenTopColumnSegments.get -> System.Collections.Generic.HashSet<int>?
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofIssue
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofIssue.Actual.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofIssue.Expected.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofIssue.Feature.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofIssue.Message.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.ArtifactByteCount.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.ArtifactSha256.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.DocumentInfo.get -> OfficeIMO.Pdf.PdfDocumentInfo?
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.ExtractedText.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.IsSatisfied.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.Issues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionProofIssue!>!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.LogicalDocument.get -> OfficeIMO.Pdf.PdfDocumentReadResult?
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.LogicalSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.Summary.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.ThrowIfFailed() -> void
+*REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.WarningSummary.get -> OfficeIMO.Pdf.PdfConversionReportSummary!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options, OfficeIMO.Pdf.PdfPageRenderOptions? renderOptions) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.DisposeAsync() -> System.Threading.Tasks.Task!
@@ -27,6 +44,41 @@
 *REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsync(string! path, OfficeIMO.Pdf.PdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.AssertProof(OfficeIMO.Pdf.PdfConversionProofOptions? options = null) -> OfficeIMO.Pdf.PdfConversionProofReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.AssessArtifactProof(byte[]! artifact, OfficeIMO.Pdf.PdfConversionProofOptions? options = null) -> OfficeIMO.Pdf.PdfConversionProofReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.AssessProof(OfficeIMO.Pdf.PdfConversionProofOptions? options = null) -> OfficeIMO.Pdf.PdfConversionProofReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.ConversionReports.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.HasLoss.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.HasWarnings.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.PdfDocumentConversionResult(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PdfConversionReport! conversionReport) -> void
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Pipeline.get -> OfficeIMO.Pdf.PdfPipelineReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Process(System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! process) -> OfficeIMO.Pdf.PdfDocumentConversionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Report.get -> OfficeIMO.Pdf.PdfConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.RequireValue() -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(System.IO.Stream! stream, bool failOnLoss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(string! path) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(string! path, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Save(string! path, bool failOnLoss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.PdfSaveResult!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.SaveAsync(System.IO.Stream! stream, bool failOnLoss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.PdfSaveResult!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.PdfSaveResult!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.SaveAsync(string! path, bool failOnLoss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.PdfSaveResult!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.SourceConversionReports.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Summary.get -> OfficeIMO.Pdf.PdfConversionReportSummary!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.ThrowIfLoss() -> void
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.ToBytes() -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.ToBytes(System.Threading.CancellationToken cancellationToken) -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.ToBytes(bool failOnLoss, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Value.get -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.WithAdditionalWarnings(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfConversionWarning!>! warnings) -> OfficeIMO.Pdf.PdfDocumentConversionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.WithSourceConversionReport(OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Pdf.PdfDocumentConversionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentConversionResult.WithValue(OfficeIMO.Pdf.PdfDocument! value) -> OfficeIMO.Pdf.PdfDocumentConversionResult!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
@@ -190,6 +242,23 @@
 *REMOVED*OfficeIMO.Pdf.PdfSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.get -> OfficeIMO.OfficeConversionFileConflictPolicy
 *REMOVED*OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.BytesWritten.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.ConversionDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.ConversionReports.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Exception.get -> System.Exception?
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.HasLoss.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.HasWarnings.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.OutputPath.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Pipeline.get -> OfficeIMO.Pdf.PdfPipelineReport!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Report.get -> OfficeIMO.Pdf.PdfConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.RequireSuccess() -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Serialization.get -> OfficeIMO.Pdf.PdfSerializationReport?
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.TextEncodingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.ThrowIfLoss() -> void
+*REMOVED*OfficeIMO.Pdf.PdfSaveResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
 *REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinimumConfidence.get -> double
@@ -229,6 +298,7 @@
 *REMOVED*OfficeIMO.Pdf.PdfTextRedlineOptions.MinimumMoveLength.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*override OfficeIMO.Pdf.PdfConversionProofReport.HasLoss.get -> bool
 *REMOVED*override OfficeIMO.Pdf.PdfImageExportOptions.LogicalUnitsPerInch.get -> double
 *REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaximumRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaximumThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
@@ -345,6 +415,9 @@
 *REMOVED*static OfficeIMO.Pdf.PdfRepairArtifactOptionsFluent.MaximumOutputBytes(this OfficeIMO.Pdf.PdfRepairArtifactOptions! pdfRepairArtifactOptions, long? value) -> OfficeIMO.Pdf.PdfRepairArtifactOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfSaveOptionsFluent.AllowLoss(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, bool value = true) -> OfficeIMO.Pdf.PdfSaveOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeConversionFileConflictPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfSaveResult.FromFailure(string? outputPath, System.Exception! exception) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*static OfficeIMO.Pdf.PdfSaveResult.FromFailure(string? outputPath, System.Exception! exception, OfficeIMO.OfficeConversionReport! sourceConversionReport) -> OfficeIMO.Pdf.PdfSaveResult!
+*REMOVED*static OfficeIMO.Pdf.PdfSaveResult.FromSuccess(string? outputPath, long bytesWritten) -> OfficeIMO.Pdf.PdfSaveResult!
 *REMOVED*static OfficeIMO.Pdf.PdfStampAnnotationOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfStampAnnotationOptions! pdfStampAnnotationOptions, long value) -> OfficeIMO.Pdf.PdfStampAnnotationOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MinimumConfidence(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, double value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfTableOfContentsOptionsFluent.MaximumLevel(this OfficeIMO.Pdf.PdfTableOfContentsOptions! pdfTableOfContentsOptions, int value) -> OfficeIMO.Pdf.PdfTableOfContentsOptions!

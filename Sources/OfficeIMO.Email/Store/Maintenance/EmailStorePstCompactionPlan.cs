@@ -51,6 +51,6 @@ public sealed class EmailStorePstCompactionPlan {
     /// <summary>Whether the verified rewrite may start.</summary>
     public bool IsExecutable => SelectedItems > 0 && !ItemLimitReached &&
         !Diagnostics.Any(diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error) &&
-        (!Options.FailOnLoss || !Diagnostics.Any(diagnostic =>
+        (Options.LossPolicy != OfficeLossPolicy.Fail || !Diagnostics.Any(diagnostic =>
             diagnostic.Severity != EmailStoreDiagnosticSeverity.Information));
 }

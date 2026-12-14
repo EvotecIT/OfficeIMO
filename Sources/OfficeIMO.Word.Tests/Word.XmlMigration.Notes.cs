@@ -92,7 +92,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(input), new WordLoadOptions(), out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == (profile == "suppressed-reference" ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission)
             && diagnostic.Message.IndexOf("note", StringComparison.Ordinal) >= 0);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(new MemoryStream(input), new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(new MemoryStream(input), new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
         if (profile == "nested") Assert.Equal(new[] { "Outer retained" }, Assert.Single(document.FootNotes).TextParagraphs);
         else if (profile == "suppressed-reference") Assert.Equal(new[] { "Note content" }, Assert.Single(document.FootNotes).TextParagraphs);
         else Assert.Empty(document.FootNotes);
@@ -136,7 +136,7 @@ public partial class Word {
         string xml = WordMlNotesXml(resource + "<w:p><w:r>" + note + picture + "<w:t>Body after note</w:t></w:r></w:p>")
             .Replace("<w:wordDocument ", "<w:wordDocument xmlns:v=\"urn:schemas-microsoft-com:vml\" ");
         using WordDocument document = WordDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)),
-            new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var saved = new MemoryStream(document.ToBytes());
         using WordprocessingDocument package = WordprocessingDocument.Open(saved, false);

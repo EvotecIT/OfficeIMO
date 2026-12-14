@@ -19,7 +19,7 @@ internal sealed partial class Word69NotesWorkload : MigrationWorkload {
     public override void Execute(string operation) {
         using var input = new MemoryStream(Input, writable: false);
         OfficeConversionReport report = null!;
-        _document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true, OnReport = r => report = r });
+        _document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => report = r });
         _report = report;
         switch (operation) {
             case "LoadInspect":

@@ -100,7 +100,7 @@ public sealed class VisioDrawingProjectionTests {
         Assert.Contains(failure.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_METADATA");
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Throws<ArgumentException>(() => document.ToPdf(new VisioPdfExportOptions {
-            DrawingOptions = new VisioDrawingOptions { FailOnLoss = true }
+            DrawingOptions = new VisioDrawingOptions { LossPolicy = OfficeLossPolicy.Fail }
         }));
     }
 

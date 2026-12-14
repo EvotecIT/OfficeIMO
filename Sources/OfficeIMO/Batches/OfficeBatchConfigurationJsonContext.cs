@@ -30,7 +30,7 @@ internal sealed record OfficeBatchRendererSettings {
     public OfficeIMO.Word.WordSaveOptions? WordSave { get; init; }
     public OfficeIMO.Excel.ExcelSaveOptions? ExcelSave { get; init; }
     public OfficeIMO.PowerPoint.PowerPointSaveOptions? PowerPointSave { get; init; }
-    public bool FailOnLoss { get; init; }
+    public OfficeLossPolicy LossPolicy { get; init; }
     public bool CompressPdfOutput { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? EpubSave { get; init; }
@@ -61,7 +61,7 @@ internal sealed record OfficeBatchRendererSettings {
         EpubSave = options.EpubSave == null ? null : DescribeEpub(options.EpubSave),
         WordLoad = options.WordLoad, ExcelLoad = options.ExcelLoad, PowerPointLoad = options.PowerPointLoad,
         WordSave = options.WordSave, ExcelSave = options.ExcelSave, PowerPointSave = options.PowerPointSave,
-        FailOnLoss = options.LossPolicy == OfficeLossPolicy.Fail, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,
+        LossPolicy = options.LossPolicy, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,
         EmbedSourceWhenLossy = options.EmbedSourceWhenLossy,
         VisualFallbackMaxColumns = options.VisualFallbackMaxColumns, VisualFallbackMaxRows = options.VisualFallbackMaxRows,
         Word = options.Word, Excel = options.Excel, PowerPoint = options.PowerPoint, Html = options.Html,

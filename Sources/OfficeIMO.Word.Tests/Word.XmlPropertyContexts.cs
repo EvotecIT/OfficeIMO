@@ -30,7 +30,7 @@ public sealed class WordMlPropertyContextTests {
         };
         string fonts = context == "font" ? "<w:fonts><w:font w:name=\"Arial\"><w:pitch w:val=\"variable\"/><w:family w:val=\"swiss\"/></w:font></w:fonts>" : "";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Source(content, fonts)));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -75,7 +75,7 @@ public sealed class WordMlPropertyContextTests {
             "<w:trPr><w:jc w:val=\"center\"/><w:trHeight w:val=\"240\"/><w:cantSplit/></w:trPr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr></w:tbl>" +
             "<w:sectPr><w:cols w:equalWidth=\"off\" w:num=\"2\"><w:col w:w=\"2000\" w:space=\"360\"/><w:col w:w=\"4000\" w:space=\"0\"/></w:cols></w:sectPr>";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Source(body, styles)));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -138,7 +138,7 @@ public sealed class WordMlPropertyContextTests {
         Assert.Single(target.Descendants(Modern + retained));
         if (omitted == "sectPr") Assert.Equal("120", (string?)target.Descendants(Modern + retained).Single().Attribute(Modern + "before"));
         using var strict = new MemoryStream(source);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -179,7 +179,7 @@ public sealed class WordMlPropertyContextTests {
             Assert.Equal("  Times New Roman  ", (string?)Assert.Single(root.Descendants(Modern + "rFonts")).Attribute(Modern + "ascii"));
         }
         using var strict = new MemoryStream(source);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -208,7 +208,7 @@ public sealed class WordMlPropertyContextTests {
             "<w:tbl><w:tblPr><w:tblLook w:val=\" 04A0 \"/></w:tblPr><w:tblGrid/><w:tr><w:tc><w:tcPr><w:cnfStyle w:val=\"100000000000\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl>" +
             "<w:sectPr><w:pgSz w:w=\"31680\" w:h=\"15840\"/><w:cols w:num=\"45\"/></w:sectPr>";
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(Source(body, prefix)));
-        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -264,7 +264,7 @@ public sealed class WordMlPropertyContextTests {
         Assert.Equal(new string?[] { "112233", "112233", null, null, null, "005577" }, output.Select(run => run.RunProperties!.Color?.Val?.Value));
         using var strict = new MemoryStream(source);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict,
-            new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class WordMlPropertyContextTests {
         const string body = """<w:p><w:r><w:rPr><w:u w:color="FF0000"/></w:rPr><w:t>Retained</w:t></w:r></w:p>""";
         const string settings = """<w:docPr><w:mirrorMargins/><w:doNotEmbedSystemFonts w:val="off"/></w:docPr>""";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Source(body, settings)));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));

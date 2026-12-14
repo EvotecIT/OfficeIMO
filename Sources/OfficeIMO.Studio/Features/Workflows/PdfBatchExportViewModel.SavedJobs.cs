@@ -73,7 +73,7 @@ public sealed partial class PdfBatchExportViewModel {
         OfficeBatchOptions request = _loadedJob ?? new OfficeBatchOptions { OutputDirectory = OutputDirectory };
         OfficeConversionOptions options = request.ConversionOptions.Snapshot();
         options.WordLoad ??= new OfficeIMO.Word.WordLoadOptions();
-        options.WordLoad.FailOnLoss = !AllowLegacyImportLoss;
+        options.WordLoad.LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         var text = options.PlainText?.Clone() ?? new OfficeIMO.Pdf.PdfTextImportOptions();
         text.EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding;
         text.TabSize = (int)TabSize;
@@ -168,7 +168,7 @@ public sealed partial class PdfBatchExportViewModel {
         try {
             InputDirectory = request.InputDirectory!; OutputDirectory = request.OutputDirectory;
             CheckpointDirectory = request.ResumeFrom is { } resume ? Path.GetDirectoryName(resume)! : string.Empty; RetryFailed = request.RetryFailed;
-            AllowLegacyImportLoss = request.ConversionOptions.WordLoad?.FailOnLoss != true;
+            AllowLegacyImportLoss = request.ConversionOptions.WordLoad?.LossPolicy != OfficeLossPolicy.Fail;
             TextEncoding = request.ConversionOptions.PlainText?.EncodingName ?? string.Empty;
             TabSize = request.ConversionOptions.PlainText?.TabSize ?? 8;
             _loadedJob = definition; _jobBaseDirectory = baseDirectory;

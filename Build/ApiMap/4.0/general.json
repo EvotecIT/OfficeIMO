@@ -244,7 +244,7 @@
         {
           "old": "conflictPolicy (JSON key)",
           "new": "fileConflict",
-          "note": "The key in saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`). Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Write the value by name (`\"Fail\"`, `\"Replace\"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number."
+          "note": "The key in saved conversion jobs (`officeimo.conversion.job.v3`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`). Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Write the value by name (`\"Fail\"`, `\"Replace\"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number."
         }
       ],
       "example": {
@@ -772,6 +772,37 @@
         "before": "try {\n    using var workbook = ExcelDocument.Load(path);\n} catch (InvalidDataException) {\n    Report(\"The file is damaged.\");\n} catch (OfficePackageSecurityException) {\n    Report(\"The file is damaged.\");\n}",
         "after": "try {\n    using var workbook = ExcelDocument.Load(path);\n} catch (OfficeInvalidFileException exception) {\n    Report(\"The file is damaged or not a workbook: \" + exception.Message);\n}"
       }
+    },
+    {
+      "id": "loss-policy-everywhere",
+      "title": "`FailOnLoss` is `LossPolicy` everywhere",
+      "action": "rename",
+      "replacement": "The last Boolean `FailOnLoss` settings take an `OfficeLossPolicy`, and each keeps its earlier default: `Report` for Word loads and Visio drawings, `Fail` for PST changes. Saved conversion jobs use the schema `officeimo.conversion.job.v3`, where `failOnLoss` is `lossPolicy` and `wordFailOnLoss` is `wordLossPolicy`, written as `\"Report\"` or `\"Fail\"`. Update the schema name and those keys in a saved v2 job, or save the job again.",
+      "renames": [
+        {
+          "old": "new WordLoadOptions { FailOnLoss = true }",
+          "new": "new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }"
+        },
+        {
+          "old": "new VisioDrawingOptions { FailOnLoss = true }",
+          "new": "new VisioDrawingOptions { LossPolicy = OfficeLossPolicy.Fail }"
+        },
+        {
+          "old": "new EmailStorePstCompactionOptions(failOnLoss: false)",
+          "new": "new EmailStorePstCompactionOptions(lossPolicy: OfficeLossPolicy.Report)",
+          "note": "`EmailStorePstSplitOptions` and `EmailStorePstMutationOptions` change the same way."
+        },
+        {
+          "old": "failOnLoss (JSON key)",
+          "new": "lossPolicy",
+          "note": "In saved conversion jobs, also inside the notebook settings."
+        },
+        {
+          "old": "wordFailOnLoss (JSON key)",
+          "new": "wordLossPolicy",
+          "note": "In saved conversion jobs."
+        }
+      ]
     }
   ]
 }

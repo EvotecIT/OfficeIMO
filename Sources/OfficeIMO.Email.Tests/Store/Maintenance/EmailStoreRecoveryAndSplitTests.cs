@@ -54,7 +54,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             var options = new EmailStorePstSplitOptions(
                 query,
                 maxEstimatedBytesPerPart: 1,
-                failOnLoss: true,
+                lossPolicy: OfficeLossPolicy.Fail,
                 includeSearchFolders: false);
 
             EmailStorePstSplitPlan plan = session.PlanPstSplit(

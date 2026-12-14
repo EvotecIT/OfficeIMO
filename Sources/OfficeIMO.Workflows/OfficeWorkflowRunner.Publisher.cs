@@ -23,7 +23,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             conversion = source.ConvertToPdfWithEvidence(new PublisherPdfExportOptions { PdfOptions = settings.PublisherPdf ?? new() }, token);
             var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
-            if (settings.FailOnLoss) evidence.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OperationCanceledException exception) when (token.IsCancellationRequested && exception is not WorkflowConversionCancellationException) {
             IReadOnlyList<OfficeConversionReport> reports = conversion?.ConversionReports ?? new OfficeConversionReport[] { source.ReadReport };

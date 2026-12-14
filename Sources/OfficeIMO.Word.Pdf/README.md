@@ -13,14 +13,14 @@ otherwise unstyled tables during conversion.
 
 ## Legacy DOC to PDF
 
-Load binary DOC with the normal Word lifecycle, then convert the source document. Set `FailOnLoss` on the load options to reject known import loss before PDF rendering:
+Load binary DOC with the normal Word lifecycle, then convert the source document. Set `LossPolicy = OfficeLossPolicy.Fail` on the load options to reject known import loss before PDF rendering:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 
-using var document = WordDocument.Load("archive.doc", new WordLoadOptions { FailOnLoss = true });
+using var document = WordDocument.Load("archive.doc", new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
 OfficeConversionReport report = document.SaveAsPdf("archive.pdf");
 foreach (OfficeDiagnostic finding in report.Diagnostics)
     Console.WriteLine($"{finding.Code}: {finding.Message}");

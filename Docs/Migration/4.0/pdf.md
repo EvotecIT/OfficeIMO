@@ -339,3 +339,12 @@ The options for turning images into a PDF follow the naming of the other PDF exp
 ## Document model to PDF options
 
 `PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.
+
+## `PdfDocumentConversionResult` and `PdfSaveResult`
+
+No call returns these types any more. A conversion returns the `PdfDocument` and reports through `OnReport`, the async calls return an `OfficeConversionResult<PdfDocument>`, and saves return an `OfficeConversionReport`. `PdfConversionProofReport` and `PdfConversionProofIssue`, which only these types produced, are internal too.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `result.Save(path, failOnLoss: true)` | `document.SaveAsPdf(path, options)` | With `LossPolicy = OfficeLossPolicy.Fail` on the options. |
+| `result.ConversionReports` | `report.Diagnostics` |  |

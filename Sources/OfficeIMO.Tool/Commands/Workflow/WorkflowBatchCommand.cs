@@ -49,7 +49,7 @@ internal static class WorkflowBatchCommand {
     internal static WorkflowBatchArguments Parse(string[] args) {
         var paths = new List<string>();
         var extensions = new List<string>();
-        var settings = new OfficeBatchOptions { OutputDirectory = "", ConversionOptions = new OfficeConversionOptions { WordLoad = new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } } };
+        var settings = new OfficeBatchOptions { OutputDirectory = "", ConversionOptions = new OfficeConversionOptions { WordLoad = new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail } } };
         var text = new PdfTextImportOptions();
         OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? diagram = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -65,7 +65,7 @@ internal static class WorkflowBatchCommand {
             if (option == "--verbose") { verbose = true; continue; }
             if (option is "--source-password" or "--pdf-password")
                 throw new WorkflowUsageException("Passwords are not accepted on the command line. Use " + option + "-env <name> with an environment variable.");
-            if (option == "--allow-legacy-loss") { settings.ConversionOptions.WordLoad!.FailOnLoss = false; continue; }
+            if (option == "--allow-legacy-loss") { settings.ConversionOptions.WordLoad!.LossPolicy = OfficeLossPolicy.Report; continue; }
             if (option == "--require-no-loss") { settings.ConversionOptions.LossPolicy = OfficeLossPolicy.Fail; continue; }
             if (++index >= args.Length) throw new WorkflowUsageException("Missing value for " + option);
             string value = args[index];

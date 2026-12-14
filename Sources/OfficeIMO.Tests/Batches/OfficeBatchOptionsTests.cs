@@ -79,7 +79,7 @@ public sealed class OfficeBatchOptionsTests {
     [InlineData(4)]
     public void DefinitionRejectsUnknownDuplicateSecretAndNumericFields(int invalidCase) {
         using var scope = new JobDirectory(); string json = scope.Job().ToJson(scope.Root);
-        if (invalidCase == 1) json = json.Insert(1, "\"schema\":\"officeimo.conversion.job.v2\",");
+        if (invalidCase == 1) json = json.Insert(1, "\"schema\":\"officeimo.conversion.job.v3\",");
         else {
             JsonNode data = JsonNode.Parse(json)!; JsonObject batch = data["batch"]!.AsObject();
             if (invalidCase == 0) batch["unknownSetting"] = true;

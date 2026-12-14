@@ -74,7 +74,7 @@ public sealed class WordXmlInterchangeTests {
             finding.Location?.EndsWith("}docSuppData", StringComparison.Ordinal) == true);
         Assert.Equal("Inert migration source", document.Paragraphs.Single().Text);
         input.Position = 0;
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class WordXmlInterchangeTests {
         byte[] bytes = Encoding.UTF8.GetBytes(xml);
         using var source = new MemoryStream(bytes);
         using WordDocument document = WordDocument.Load(source, new WordLoadOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             MaxInputBytes = bytes.Length,
             PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = bytes.Length }
         });
@@ -196,7 +196,7 @@ public sealed class WordXmlInterchangeTests {
 
         using var strictSource = new MemoryStream(input);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strictSource,
-            new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
 
         string inputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         string outputPath = Path.ChangeExtension(inputPath, ".doc");
@@ -365,7 +365,7 @@ public sealed class WordXmlInterchangeTests {
             return;
         }
 
-        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -390,7 +390,7 @@ public sealed class WordXmlInterchangeTests {
         using WordDocument document = WordDocument.Load(source, new WordLoadOptions(), out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
             diagnostic.Location?.EndsWith("}sectPr", StringComparison.Ordinal) == true);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

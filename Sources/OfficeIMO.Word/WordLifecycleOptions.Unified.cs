@@ -19,8 +19,11 @@ public sealed partial class WordLoadOptions {
     /// </summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
 
-    /// <summary>Rejects reported loss when a native Word source is projected into the editable model.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>
+    /// What happens when the editable model cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/>, the default,
+    /// loads the document and lists the loss in the report; <see cref="OfficeLossPolicy.Fail"/> refuses it.
+    /// </summary>
+    public OfficeLossPolicy LossPolicy { get; set; }
     /// <summary>Password for an encrypted Office source.</summary>
     public string? Password { get; set; }
     /// <summary>Maximum binary DOC stream size accepted by the native decoder.</summary>

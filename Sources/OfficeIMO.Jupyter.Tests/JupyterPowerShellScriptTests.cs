@@ -49,7 +49,7 @@ public sealed class JupyterPowerShellScriptTests {
         JupyterCell blank = original.AddCodeCell(string.Empty, "powershell");
         using var output = new MemoryStream();
 
-        OfficeConversionReport report = await JupyterPowerShellScript.SaveAsync(original, output, failOnLoss: true);
+        OfficeConversionReport report = await JupyterPowerShellScript.SaveAsync(original, output, new JupyterPowerShellExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         Assert.False(report.HasLoss);
         Assert.True(output.CanRead);
         Assert.Equal(0L, output.Position);
@@ -80,7 +80,7 @@ public sealed class JupyterPowerShellScriptTests {
             string path = Path.Combine(directory, "lab.ps1");
             File.WriteAllText(path, "existing script");
             OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(
-                () => JupyterPowerShellScript.SaveAsync(notebook, path, failOnLoss: true));
+                () => JupyterPowerShellScript.SaveAsync(notebook, path, new JupyterPowerShellExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
             Assert.Equal("existing script", File.ReadAllText(path));
             Assert.Contains(error.Report.Diagnostics, item => item.Code == "notebook-powershell-outputs-omitted" &&
                 item.Location == "cells[0].outputs");

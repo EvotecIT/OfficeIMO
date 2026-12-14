@@ -11,7 +11,6 @@ public sealed class SaveContractTests {
         "OfficeIMO.Drawing.OfficeImageExportResult",
         "OfficeIMO.Html.HtmlRenderArchiveResult",
         "OfficeIMO.Pdf.PdfAConversionResult",
-        "OfficeIMO.Pdf.PdfDocumentConversionResult",
         // One payload taken out of a document, written as stored.
         "OfficeIMO.Excel.ExcelMacroProject",
         "OfficeIMO.Pdf.PdfCiiInvoiceDocument",

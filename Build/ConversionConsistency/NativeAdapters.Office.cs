@@ -128,14 +128,6 @@ internal static partial class NativeAdapters {
         };
     }
 
-    private static NativeExport Capture(PdfDocumentConversionResult pdf,
-        Func<OfficeImageExportFormat, IReadOnlyList<OfficeImageExportResult>> images, CancellationToken token) {
-        byte[] bytes = pdf.ToBytes(token);
-        return Capture(bytes, images, pdf.Report.Warnings.Select(item => item.Code).ToList(), token) with {
-            DiagnosticDetails = pdf.Report.Warnings.Select(item => item.Code + ": " + item.Message + " [" + item.Source + "]").ToList()
-        };
-    }
-
     private static NativeExport Capture(byte[] pdf, Func<OfficeImageExportFormat, IReadOnlyList<OfficeImageExportResult>> images,
         List<string> diagnostics, CancellationToken token) {
         var results = new Dictionary<OfficeImageExportFormat, IReadOnlyList<OfficeImageExportResult>>();

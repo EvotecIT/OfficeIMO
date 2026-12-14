@@ -48,7 +48,7 @@ public sealed class OfficeConverterSourceFormatTests {
             string source = Path.Combine(root, "review.doc"), output = Path.Combine(root, "review.pdf");
             using (var document = WordDocument.Create()) { document.AddParagraph("Native legacy family"); document.Save(source); }
             var report = await OfficeConverter.ConvertAsync(source, output, new OfficeConversionOptions {
-                SourceFormat = OfficeDocumentFormat.Word, RouteId = "doc-pdf", WordLoad = new WordLoadOptions { FailOnLoss = false }
+                SourceFormat = OfficeDocumentFormat.Word, RouteId = "doc-pdf", WordLoad = new WordLoadOptions { LossPolicy = OfficeLossPolicy.Report }
             });
             Assert.Equal(output, report.OutputPath);
             using var pdf = OfficeIMO.Pdf.PdfDocument.Load(output);

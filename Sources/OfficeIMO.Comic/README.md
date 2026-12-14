@@ -36,7 +36,7 @@ officeimo convert comic.cbt comic.cbz
 
 In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The report
 identifies omitted files, including files whose names start with `.` and files
-under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before writing.
+under `__MACOSX/`. Pass `lossPolicy: OfficeLossPolicy.Fail` to reject reported omissions before writing.
 
 CBT, CB7 and RAR-backed CBR export stage on disk and validate one image at a time. For larger
 comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,

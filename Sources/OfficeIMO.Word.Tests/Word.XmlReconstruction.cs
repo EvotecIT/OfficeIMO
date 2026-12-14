@@ -37,7 +37,7 @@ public sealed class WordMlReconstructionTests {
         Assert.Single(package.MainDocumentPart.Document.Body!.Elements<SectionProperties>());
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -93,7 +93,7 @@ public sealed class WordMlReconstructionTests {
         Assert.DoesNotContain("unexpected lock text", locked.Value);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -116,7 +116,7 @@ public sealed class WordMlReconstructionTests {
         Assert.Empty(package.MainDocumentPart!.ImageParts);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -166,7 +166,7 @@ public sealed class WordMlReconstructionTests {
     public void InferredGridIncludesRowOffsetsAndRetainsStructuredCells() {
         string xml = Wrap("<w:body>" + Table("2", "1", "2") + "</w:body>");
         using var input = Input(xml);
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         using var saved = new MemoryStream(document.ToBytes());
         using WordprocessingDocument package = WordprocessingDocument.Open(saved, false);
         Table table = Assert.Single(package.MainDocumentPart!.Document.Body!.Elements<Table>());

@@ -1096,7 +1096,7 @@ instances or levels are rejected.
 
 The load report records unsupported elements and formatting attributes, including
 unsupported list definitions, floating text frames, non-picture drawings, active
-content and unsupported document settings. `WordLoadOptions.FailOnLoss` rejects
+content and unsupported document settings. `WordLoadOptions.LossPolicy = OfficeLossPolicy.Fail` rejects
 sources that require those omissions. Import never retrieves linked resources.
 Legacy enumeration spellings map to native values. An unsupported value omits
 its containing property and appears in the load report.
@@ -1139,7 +1139,7 @@ OfficeIMO.OfficeConverter.Convert("openxml-input.docx", "legacy-output.doc");
 
 OfficeIMO.OfficeConversionReport importReport = null!;
 using WordDocument imported = WordDocument.Load("legacy-input.doc",
-    new WordLoadOptions { FailOnLoss = true, OnReport = report => importReport = report });
+    new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = report => importReport = report });
 imported.Save("converted-output.docx");
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in importReport.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");

@@ -39,7 +39,7 @@ using var azw3 = File.Create("book.azw3");
 OfficeIMO.OfficeConversionReport report = MobiWriter.WriteAzw3(epub, azw3);
 ```
 
-The report lists conversion losses. Use `failOnLoss: true` to reject a
+The report lists conversion losses. Pass `lossPolicy: OfficeLossPolicy.Fail` to reject a
 conversion with reported loss before the writer emits bytes. For staged file
 publication with overwrite protection, use the conversion hosts.
 

@@ -112,7 +112,7 @@ public partial class WordDocument {
         document._flatOpcMainContentType = mainContentType;
         document._xmlSourceDiagnostics = diagnostics;
         if (document.SourcePackageSecurityReport != null) document.SourcePackageSecurityScope = "reconstructed-open-xml-package";
-        if (options.FailOnLoss && diagnostics.Count > 0) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Count > 0) {
             var report = document.CreateLoadReport(sourcePath ?? "Word XML stream", TimeSpan.Zero);
             document.Dispose();
             report.ThrowIfLoss();

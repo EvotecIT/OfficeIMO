@@ -30,7 +30,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             conversion = source.ConvertToPdfWithEvidence(options, token);
             var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
-            if (settings.FailOnLoss) evidence.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OdfConversionLossException exception) {
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(exception.Report, facts));
