@@ -37,9 +37,10 @@ public sealed class OfficeHiddenDataOptions {
     public OfficeProvenanceRemovalOptions Provenance { get; } = new();
 
     /// <summary>
-    /// When true, attachments removed through <see cref="OfficeHiddenDataKind.Attachments"/> are returned in
-    /// <see cref="OfficeHiddenDataResult.Quarantined"/> so the caller can inspect or store them; they are never written anywhere automatically.
-    /// Defaults to false. It has no effect unless attachments are selected, and formats that keep no attachments return an empty list.
+    /// When true, attachments that the removal takes out are returned in <see cref="OfficeHiddenDataResult.Quarantined"/> so the caller can
+    /// inspect or store them; they are never written anywhere automatically. That covers attachments removed through
+    /// <see cref="OfficeHiddenDataKind.Attachments"/> and, in PDF, attached Content Credentials, which every removal takes out because the rewrite
+    /// would leave them stale. Defaults to false. Formats that keep no attachments return an empty list.
     /// </summary>
     public bool QuarantineAttachments { get; set; }
 
