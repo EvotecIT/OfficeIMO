@@ -590,11 +590,13 @@ namespace OfficeIMO.Word.Html {
                     }
                     OfficeXmlNode selectedRun = run.RunNode();
                     IReadOnlyList<OfficeXmlNode>? visibleRunSourceChildren = run.VisibleRunSourceChildNodes();
-                    bool multipleReferences = (visibleRunSourceChildren ?? (selectedRun.Exists ? selectedRun.Elements().ToList() : null))
+                    int references = (visibleRunSourceChildren ?? (selectedRun.Exists ? selectedRun.Elements().ToList() : null))
                         ?.Count(child => child.IsModelElement() &&
-                        (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) > 1;
+                        (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) ?? 0;
+                    // A picture or reference beside text in one run is written in its place, so neither hides the other.
+                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text);
                     if ((run.IsChart || HasExtendedChart(selectedRun) ||
-                        selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || multipleReferences) && selectedRun.Exists) {
+                        selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || mixedContent) && selectedRun.Exists) {
                         foreach (INode expandedNode in CreateExpandedEquationContainerNodes(selectedRun,
                             Array.Empty<WordEquationOccurrence>(), run, visibleRunSourceChildren)) {
                             AppendNode(expandedNode);

@@ -151,6 +151,49 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Notes: " + (bold ? "<strong>" + lines + "</strong>" : lines), paragraph.InnerHtml);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_WordToHtml_RunWithAPictureBesideText_KeepsBothInOrder(bool inContentControl) {
+            using var document = WordDocument.Create();
+            string imagePath = Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png");
+            WordParagraph picture = document.AddParagraph();
+            picture.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            picture.Edit(paragraph => {
+                Run run = paragraph.Descendants<Run>().Single(item => item.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                var drawing = run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single();
+                drawing.InsertBeforeSelf(new Text("before ") { Space = SpaceProcessingModeValues.Preserve });
+                drawing.InsertAfterSelf(new Text(" after") { Space = SpaceProcessingModeValues.Preserve });
+                if (!inContentControl) return;
+                var control = new SdtRun(new SdtProperties(new SdtAlias { Val = "Figure" }), new SdtContentRun());
+                run.InsertBeforeSelf(control);
+                run.Remove();
+                control.SdtContentRun!.Append(run);
+            });
+
+            IElement exported = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions {
+                ContentControlPolicy = WordContentControlExportPolicy.VisibleContent
+            })).QuerySelectorAll("p"));
+
+            Assert.Equal("before  after", exported.TextContent);
+            IElement image = Assert.Single(exported.QuerySelectorAll("img"));
+            Assert.Equal("before ", image.PreviousSibling!.TextContent);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_RunWithAFootnoteReferenceBesideText_KeepsBoth() {
+            using var document = WordDocument.Create();
+            WordParagraph noted = document.AddParagraph("Intro");
+            noted.AddFootNote("The note");
+            noted.Edit(paragraph => paragraph.Descendants<FootnoteReference>().Single()
+                .InsertBeforeSelf(new Text("claim") { Space = SpaceProcessingModeValues.Preserve }));
+
+            IElement exported = ParseBody(document.ToHtml()).QuerySelectorAll("p").First(item => item.TextContent.StartsWith("Intro", StringComparison.Ordinal));
+
+            Assert.StartsWith("Introclaim", exported.TextContent, StringComparison.Ordinal);
+            Assert.NotEmpty(exported.QuerySelectorAll("sup a, a sup"));
+        }
+
         [Fact]
         public void Test_WordToHtml_HeaderParagraphWithStructuralBookmark_KeepsItsSection() {
             using var document = WordDocument.Create();
