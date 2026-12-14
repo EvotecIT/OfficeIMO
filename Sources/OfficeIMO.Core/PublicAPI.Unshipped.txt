@@ -391,7 +391,6 @@ OfficeIMO.Legacy.LegacyInertContentKind.Macros = 1 -> OfficeIMO.Legacy.LegacyIne
 OfficeIMO.Legacy.LegacyInertContentKind.None = 0 -> OfficeIMO.Legacy.LegacyInertContentKind
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
-OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
 OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy
@@ -540,7 +539,6 @@ const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels = 500000
 const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels = 500000000 -> long
 const OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes = 33554432 -> long
 const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
-const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 const OfficeIMO.OfficeLimitOwners.Archives = "archives" -> string!
 const OfficeIMO.OfficeLimitOwners.Chm = "chm" -> string!
 const OfficeIMO.OfficeLimitOwners.Comic = "comic" -> string!
