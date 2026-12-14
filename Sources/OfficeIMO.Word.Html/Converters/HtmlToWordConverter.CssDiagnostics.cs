@@ -187,6 +187,9 @@ namespace OfficeIMO.Word.Html {
                 case "height":
                     return elementName == "img" ||
                            IsExportedSectionDimension(element, "data-page-height-twips");
+                case "min-height":
+                    // A Word section exported to HTML is at least a page tall and grows with its content.
+                    return IsExportedSectionDimension(element, "data-page-height-twips");
                 case "max-width":
                 case "field-sizing":
                     // Word draws a content control as wide as its text and keeps it within its line,
@@ -448,7 +451,8 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (propertyName.Equals("width", StringComparison.OrdinalIgnoreCase) ||
-                propertyName.Equals("height", StringComparison.OrdinalIgnoreCase)) {
+                propertyName.Equals("height", StringComparison.OrdinalIgnoreCase) ||
+                propertyName.Equals("min-height", StringComparison.OrdinalIgnoreCase)) {
                 if (!IsSupportedCssLength(value, allowNegative: false, allowPercent: propertyName.Equals("width", StringComparison.OrdinalIgnoreCase), allowAuto: true)) {
                     reason = $"Unsupported {propertyName} value '{value}'.";
                     return true;
