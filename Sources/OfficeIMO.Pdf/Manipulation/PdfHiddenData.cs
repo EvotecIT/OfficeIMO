@@ -63,6 +63,7 @@ internal static class PdfHiddenData {
         }
 
         PdfSanitizationOptions policy = CreatePolicy(options.Kinds);
+        if (options.QuarantineAttachments) policy.EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine;
         policy.MaximumOutputBytes = maximumOutputBytes;
         policy.CancellationToken = cancellationToken;
         PdfSanitizationResult sanitized = PdfSanitizer.Sanitize(current, policy, currentReadOptions);
@@ -90,7 +91,11 @@ internal static class PdfHiddenData {
             }
         }
         OfficeHiddenDataReport report = collector.Build();
-        return new PdfHiddenDataRemoval(new OfficeHiddenDataResult(report, sanitized.Bytes), sanitized.Bytes, sanitized.ReadOptions,
+        IReadOnlyList<OfficeQuarantinedAttachment> quarantined = sanitized.QuarantinedAttachments
+            .Select(static attachment => new OfficeQuarantinedAttachment(
+                attachment.UnicodeFileName ?? attachment.FileName, attachment.MimeType, attachment.Bytes))
+            .ToArray();
+        return new PdfHiddenDataRemoval(new OfficeHiddenDataResult(report, sanitized.Bytes, quarantined), sanitized.Bytes, sanitized.ReadOptions,
             sanitized.PreservationReport);
     }
 

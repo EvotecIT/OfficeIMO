@@ -36,6 +36,13 @@ public sealed class OfficeHiddenDataOptions {
     /// </summary>
     public OfficeProvenanceRemovalOptions Provenance { get; } = new();
 
+    /// <summary>
+    /// When true, attachments removed through <see cref="OfficeHiddenDataKind.Attachments"/> are returned in
+    /// <see cref="OfficeHiddenDataResult.Quarantined"/> so the caller can inspect or store them; they are never written anywhere automatically.
+    /// Defaults to false. It has no effect unless attachments are selected, and formats that keep no attachments return an empty list.
+    /// </summary>
+    public bool QuarantineAttachments { get; set; }
+
     internal bool Removes(OfficeHiddenDataKind kind) => kind != OfficeHiddenDataKind.TrackedChanges && (Kinds & kind) == kind;
 
     internal string AnonymousInitials => AnonymousAuthor.Substring(0, 1).ToUpperInvariant();

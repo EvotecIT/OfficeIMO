@@ -597,3 +597,11 @@ static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Shell(this OfficeIMO.OfficeHtml
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.StylesheetHref(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Title(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.TitleFallback(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.get -> bool
+OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.set -> void
+OfficeIMO.OfficeHiddenDataResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeQuarantinedAttachment!>!
+OfficeIMO.OfficeQuarantinedAttachment
+OfficeIMO.OfficeQuarantinedAttachment.ContentType.get -> string?
+OfficeIMO.OfficeQuarantinedAttachment.Length.get -> long
+OfficeIMO.OfficeQuarantinedAttachment.Name.get -> string!
+OfficeIMO.OfficeQuarantinedAttachment.ToArray() -> byte[]!
