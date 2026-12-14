@@ -26,7 +26,7 @@ public sealed partial class ArchiveReader {
     }
 
     private static void ThrowIfRar5StructureInvalid(ArchiveEntry entry) {
-        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw new ArchiveCorruptionException(issue.Message);
+        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw ArchiveCorruption.Create(issue.Message);
     }
 
     private IReadOnlyList<ArchiveEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {

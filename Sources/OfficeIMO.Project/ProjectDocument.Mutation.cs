@@ -67,7 +67,9 @@ public sealed partial class ProjectDocument {
         loadOptions ??= new ProjectLoadOptions(); loadOptions.ValidateLimits();
         if (loadOptions.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("A clone has no associated destination.", nameof(loadOptions));
         var prepared = Serialize(options, cancellationToken);
-        if (prepared.Bytes.Length > loadOptions.MaxInputBytes) throw new InvalidDataException("Project clone exceeds its input budget.");
+        if (prepared.Bytes.Length > loadOptions.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), loadOptions.MaxInputBytes,
+                prepared.Bytes.Length, "Project clone exceeds its input budget.");
         var copy = ReadBytes((byte[])prepared.Bytes.Clone(), loadOptions, cancellationToken);
         copy._retiredUids.UnionWith(_retiredUids);
         return copy;

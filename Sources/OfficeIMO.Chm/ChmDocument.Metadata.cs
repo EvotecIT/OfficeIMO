@@ -10,7 +10,7 @@ public sealed partial class ChmDocument {
             byte[] data = system.GetBytes();
             ChmBinary.Range(data, 0, 4);
             uint version = ChmBinary.U32(data, 0);
-            if (version != 2 && version != 3) throw ChmBinary.Error("METADATA_UNSUPPORTED", "Only #SYSTEM versions 2 and 3 are supported.");
+            if (version != 2 && version != 3) throw ChmBinary.Unsupported("METADATA_UNSUPPORTED", "Only #SYSTEM versions 2 and 3 are supported.");
             for (int position = 4; position < data.Length;) {
                 token.ThrowIfCancellationRequested();
                 ChmBinary.Range(data, position, 4);

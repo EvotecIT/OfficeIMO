@@ -22,7 +22,7 @@ internal static partial class EpubReader {
         Dictionary<string, ZipArchiveEntry> index = BuildEntryIndex(archive, readOptions, diagnostics, token);
         if (diagnostics.Items.Count != 0) throw new InvalidDataException("Editing requires unique, safe archive entry paths.");
         foreach (ZipArchiveEntry entry in archive.Entries) {
-            if (entry.Length > options.MaxEntryBytes) throw new InvalidDataException("Entry exceeds MaxEntryBytes: " + entry.FullName);
+            if (entry.Length > options.MaxEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", options.MaxEntryBytes, message: "Entry exceeds MaxEntryBytes: " + entry.FullName);
         }
         foreach (var pair in index) {
             if (pair.Value.FullName != pair.Key) throw new InvalidDataException("Editing requires canonical archive paths.");
@@ -35,10 +35,10 @@ internal static partial class EpubReader {
         long retained = 0;
         foreach (var pair in index) {
             token.ThrowIfCancellationRequested();
-            if (pair.Value.Length > options.MaxEntryBytes) throw new InvalidDataException("Entry exceeds MaxEntryBytes: " + pair.Key);
+            if (pair.Value.Length > options.MaxEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", options.MaxEntryBytes, message: "Entry exceeds MaxEntryBytes: " + pair.Key);
             using Stream entry = pair.Value.Open();
             byte[] payload = OfficeStreamReader.ReadAllBytes(entry, token, Math.Max(1, Math.Min(options.MaxEntryBytes, options.MaxExpandedBytes - retained)));
-            if (payload.LongLength > options.MaxExpandedBytes - retained) throw new InvalidDataException("Package exceeds MaxExpandedBytes.");
+            if (payload.LongLength > options.MaxExpandedBytes - retained) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", options.MaxExpandedBytes, message: "Package exceeds MaxExpandedBytes.");
             retained += payload.LongLength;
             entries.Add(pair.Key, payload);
         }
@@ -50,10 +50,12 @@ internal static partial class EpubReader {
     private static IReadOnlyList<EpubEncryptionInfo> ReadEditableEncryption(
         IReadOnlyDictionary<string, ZipArchiveEntry> index, EpubLoadOptions options, CancellationToken token) {
         if (!index.TryGetValue("META-INF/encryption.xml", out ZipArchiveEntry? entry)) return Array.Empty<EpubEncryptionInfo>();
-        if (entry.Length > options.MaxPackageMetadataBytes ||
-            !TryParseEntryXml(entry, options.MaxPackageMetadataBytes, token, out XDocument? document) ||
+        if (entry.Length > options.MaxPackageMetadataBytes)
+            throw PackageLimit("epub.package.metadata-limit", nameof(EpubPublicationLoadOptions.MaxMetadataBytes), options.MaxPackageMetadataBytes,
+                entry.Length, "Editing requires encryption.xml within MaxMetadataBytes.");
+        if (!TryParseEntryXml(entry, options.MaxPackageMetadataBytes, token, out XDocument? document) ||
             document?.Root?.Name != XName.Get("encryption", ContainerNamespaceUri))
-            throw new InvalidDataException("Editing requires a readable encryption.xml within MaxMetadataBytes.");
+            throw InvalidPackage("epub.encryption.invalid", "Editing requires a readable encryption.xml.");
         XElement root = document.Root;
         XElement[] declarations = root.Elements(XName.Get("EncryptedData", XmlEncryptionNamespaceUri)).ToArray();
         if (declarations.Length == 0 || root.Elements().Any(element => !IsXmlEncryptionName(element, "EncryptedData") && !IsXmlEncryptionName(element, "EncryptedKey")) ||

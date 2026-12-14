@@ -38,9 +38,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             throw CreateLimitException();
         }
 
-        private InvalidDataException CreateLimitException() =>
-            new InvalidDataException(
-                "The aggregate decoded embedded-storage size exceeds "
+        private OfficeLimitExceededException CreateLimitException() =>
+            new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint,
+                nameof(LegacyPptImportOptions.MaxDecodedStorageBytes),
+                _maximumDecodedBytes,
+                message: "The aggregate decoded embedded-storage size exceeds "
                 + $"{_maximumDecodedBytes} bytes.");
     }
 }

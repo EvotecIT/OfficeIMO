@@ -232,7 +232,7 @@ public sealed class SectionWriterTests {
         Assert.Equal(expected, BitConverter.ToUInt32(data, sentinelOffset + 4));
 
         data[sentinelOffset + 4] ^= 0x01;
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
         Assert.Equal("ONENOTE_TRANSACTION_CHECKSUM", exception.Code);
     }

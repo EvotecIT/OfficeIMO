@@ -169,7 +169,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = DimensionPackage(IWorkDocumentKind.Numbers, repeatTable: true);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxTableDimensionEntries = 12 });
-        Assert.Contains("source-wide", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("source-wide", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => source.ReadNumbers()).Message);
     }
 
     [Fact]

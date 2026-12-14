@@ -72,10 +72,10 @@ public sealed class SevenZipDeflateTests {
     [InlineData("dynamic-hdist-32-unused.7z")]
     public void RejectsMalformedOrInexactDeflateEvenIfTheDeclaredPrefixIsAvailable(string name) {
         byte[] source = Fixture(name);
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(source));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadSevenZip(source));
         Assert.Equal(32, failure.Offset);
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(output.Package(source), output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(output.Package(source), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -93,7 +93,7 @@ public sealed class SevenZipDeflateTests {
     public void ChecksEveryDeclaredCrcBeforePublishingTheSelection(string name, string selected, string scope) {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Extract(output.Package(Fixture(name)), output.Destination, options));
         Assert.Contains(scope + " checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(output.Destination));

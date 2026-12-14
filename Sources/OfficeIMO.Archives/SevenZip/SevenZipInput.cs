@@ -135,7 +135,7 @@ internal sealed class SevenZipInput {
         int length = _offset - start;
         _offset += 2;
         try { return Utf16.GetString(_data, start, length); }
-        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException("A 7z entry name is invalid UTF-16.", error); }
+        catch (DecoderFallbackException error) { throw ArchiveCorruption.Create("A 7z entry name is invalid UTF-16.", error); }
     }
 
     private int TakeSize(long size) {
@@ -153,7 +153,7 @@ internal sealed class SevenZipInput {
             int read = source.Read(data, offset, Math.Min(count, 65536));
             if (read <= 0) {
                 const string message = "The 7z archive ended before the declared stream size.";
-                throw source.CanSeek ? ArchiveCorruptionException.At(Format, source.Position, message) : Invalid(message);
+                throw source.CanSeek ? ArchiveCorruption.At(source.Position, message) : Invalid(message);
             }
             offset += read;
             count -= read;
@@ -175,15 +175,15 @@ internal sealed class SevenZipInput {
         }
         if (OfficeCrc32.Complete(crc) != expected.Value) {
             string message = "The 7z " + field + " checksum does not match.";
-            throw start >= 0 ? ArchiveCorruptionException.At(Format, start, message) : Invalid(message);
+            throw start >= 0 ? ArchiveCorruption.At(start, message) : Invalid(message);
         }
     }
 
-    internal static ArchiveCorruptionException Invalid(string message) => new(message);
+    internal static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
 
     /// <summary>Reports corruption at the cursor, with the archive offset when the record has one.</summary>
-    internal ArchiveCorruptionException Corrupt(string message) =>
-        _origin >= 0 ? ArchiveCorruptionException.At(Format, _origin + _offset, message) : new(message);
+    internal OfficeInvalidFileException Corrupt(string message) =>
+        _origin >= 0 ? ArchiveCorruption.At(_origin + _offset, message) : ArchiveCorruption.Create(message);
 
     private const string Format = "7z";
 }

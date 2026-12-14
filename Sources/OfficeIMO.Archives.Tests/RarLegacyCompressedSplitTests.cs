@@ -104,7 +104,7 @@ public sealed class RarLegacyCompressedSplitTests {
         Assert.Equal("ARCHIVE_INTEGRITY", report.Members[1].Code);
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(paths, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(paths, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.EnumerateFileSystemEntries(output.Root));
 
@@ -123,7 +123,7 @@ public sealed class RarLegacyCompressedSplitTests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
 
         Assert.Contains("part checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -136,7 +136,7 @@ public sealed class RarLegacyCompressedSplitTests {
             foreach (string path in NewVolumePaths()) volumes.Add(File.OpenRead(path));
             (volumes[1], volumes[2]) = (volumes[2], volumes[1]);
 
-            var failure = Assert.Throws<ArchiveCorruptionException>(() => {
+            var failure = Assert.Throws<OfficeInvalidFileException>(() => {
                 using var inspection = ArchiveReader.OpenRarLegacyVolumes(volumes);
             });
 
@@ -205,7 +205,7 @@ public sealed class RarLegacyCompressedSplitTests {
         Assert.Contains("checksum", report.Members[0].Message!, StringComparison.OrdinalIgnoreCase);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(1, destination));
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
         using var reset = inspection.OpenRead(2);
         Assert.Equal(ResetHash, Digest(reset));

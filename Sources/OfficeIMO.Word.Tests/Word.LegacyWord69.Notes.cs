@@ -127,7 +127,8 @@ public partial class Word {
                 case "out-of-stream-table": WriteInt(main, 0x68, main.Length - 2); break;
             }
         });
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(new MemoryStream(source)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(new MemoryStream(source)));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("Word 6/95", error.Message);
     }
 
@@ -225,8 +226,8 @@ public partial class Word {
             new WordLoadOptions { MaxDecodedCharacters = total });
         Assert.Single(accepted.FootNotes);
         Assert.Single(accepted.EndNotes);
-        Assert.Throws<InvalidDataException>(() => WordDocument.Load(new MemoryStream(source),
-            new WordLoadOptions { MaxDecodedCharacters = total - 1 }));
+        Assert.Equal(nameof(WordLoadOptions.MaxDecodedCharacters), Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(new MemoryStream(source),
+            new WordLoadOptions { MaxDecodedCharacters = total - 1 })).LimitName);
     }
 
     [Theory]

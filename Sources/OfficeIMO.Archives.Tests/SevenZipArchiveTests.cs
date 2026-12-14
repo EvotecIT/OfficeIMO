@@ -74,7 +74,7 @@ public sealed class SevenZipArchiveTests {
 
         bytes[32] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination));
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -111,7 +111,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var bad = new ArchiveFixtures();
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Extract(bad.Package(archive), bad.Destination, options));
 
         Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -140,7 +140,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(archive, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(stream));
 
         Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -197,7 +197,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(stream));
         Assert.Contains("Copy coder", error.Message, StringComparison.Ordinal);
     }
 
@@ -226,7 +226,7 @@ public sealed class SevenZipArchiveTests {
             data[start + 45] ^= 1;
         });
         using var bad = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(bad));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(bad));
         Assert.Contains("member checksum", error.Message, StringComparison.Ordinal);
     }
 

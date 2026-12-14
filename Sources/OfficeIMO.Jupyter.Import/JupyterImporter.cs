@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Import;
 
@@ -23,13 +24,13 @@ public static partial class JupyterImporter {
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
         using MemoryStream input = CreateBuffer(stream);
         source.CopyTo(input, CopyBufferSize);
-        return Import(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
+        return ImportFile(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
 
     /// <summary>Imports from bytes without retaining the caller's storage.</summary>
     public static OfficeConversionResult<JupyterDocument> Load(ReadOnlyMemory<byte> input, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) =>
-        Import(input, format, (options ?? new JupyterImportOptions()).Snapshot(format), Stopwatch.StartNew(), cancellationToken);
+        ImportFile(input, format, (options ?? new JupyterImportOptions()).Snapshot(format), Stopwatch.StartNew(), cancellationToken);
 
     /// <summary>Reads a file asynchronously and imports it using the selected format.</summary>
     public static async Task<OfficeConversionResult<JupyterDocument>> LoadAsync(string path, JupyterImportFormat format,
@@ -49,8 +50,12 @@ public static partial class JupyterImporter {
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
         using MemoryStream input = CreateBuffer(stream);
         await source.CopyToAsync(input, CopyBufferSize, cancellationToken).ConfigureAwait(false);
-        return Import(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
+        return ImportFile(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
+
+    private static OfficeConversionResult<JupyterDocument> ImportFile(ReadOnlyMemory<byte> input, JupyterImportFormat format,
+        JupyterImportOptions options, Stopwatch elapsed, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => Import(input, format, options, elapsed, cancellationToken));
 
     private static OfficeConversionResult<JupyterDocument> Import(ReadOnlyMemory<byte> input, JupyterImportFormat format,
         JupyterImportOptions options, Stopwatch elapsed, CancellationToken cancellationToken) {

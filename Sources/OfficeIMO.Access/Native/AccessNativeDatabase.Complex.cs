@@ -24,7 +24,8 @@ namespace OfficeIMO.Access {
             Dictionary<int, (int Table, int Flat, int Type, string? Column)> definitions = new Dictionary<int, (int Table, int Flat, int Type, string? Column)>();
             using (AccessNativeRowCursor rows = new AccessNativeRowCursor(metadata, cancellation, rowLimit: MaxCatalogObjects)) while (rows.Read(cancellation)) {
                 int id = Convert.ToInt32(RequiredField(metadata, rows, "ComplexID", cancellation));
-                if (definitions.ContainsKey(id) || definitions.Count == MaxCatalogObjects) throw new InvalidDataException("Native Access complex definitions are ambiguous or exceed their limit.");
+                if (definitions.ContainsKey(id)) throw new InvalidDataException("Native Access complex definitions are ambiguous or exceed their limit.");
+                if (definitions.Count == MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxCatalogObjects), MaxCatalogObjects, message: "Native Access complex definitions are ambiguous or exceed their limit.");
                 definitions.Add(id, (Convert.ToInt32(RequiredField(metadata, rows, "ConceptualTableID", cancellation)), Convert.ToInt32(RequiredField(metadata, rows, "FlatTableID", cancellation)),
                     Convert.ToInt32(RequiredField(metadata, rows, "ComplexTypeObjectID", cancellation)), RequiredName(metadata, rows, "ColumnName", cancellation)));
             }

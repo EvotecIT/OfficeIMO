@@ -219,7 +219,7 @@ public sealed class PublisherGroupTransformTests {
         var context = new PublisherParseContext(new PublisherLoadOptions {
             Limits = new LegacyImportLimits { MaxItems = 1 }
         }, CancellationToken.None);
-        Assert.Throws<InvalidDataException>(() => context.AccountProjection(drawing));
+        PublisherLimitAssert.Throws("MaxItems", () => context.AccountProjection(drawing));
     }
 
     private static byte[] MutateGroup(double angle, bool horizontal, bool vertical, bool hidden = false, double yOffsetPoints = 0D) =>

@@ -64,7 +64,7 @@ internal static partial class ArchiveReaderAdapter {
                             member.Content.CopyTo(output);
                             data[member.Entry.Ordinal] = bytes;
                         }
-                    } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException
+                    } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException
                                                      || legacySolid && error is NotSupportedException) {
                         foreach (int ordinal in folder) {
                             if (!data.ContainsKey(ordinal)) failures[ordinal] = error;

@@ -57,7 +57,9 @@ public sealed partial class IWorkBoundaryTests {
             additionalRecords: ArchiveRecord(19, 2023, Message()));
         IWorkSourceDocument source = IWorkSourceDocument.Load(repeated,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Contains("source reference issues", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
+        Assert.Contains("source reference issues", error.Message);
     }
 
     [Theory]

@@ -141,7 +141,9 @@ public sealed partial class IWorkBoundaryTests {
             && declaration.FieldPath == "$" && declaration.Kind == IWorkSourceDeclarationIssueKind.RejectedMessageSet);
         package.Position = 0;
         var bounded = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Contains("source reference issues", Assert.Throws<InvalidDataException>(() => bounded.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.ReadNumbers());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
+        Assert.Contains("source reference issues", error.Message);
     }
 
     [Theory]

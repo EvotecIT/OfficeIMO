@@ -18,7 +18,7 @@ public static partial class MobiReader {
     /// <summary>Projects a Palm database stream into a writable EPUB publication with reported source losses.</summary>
     /// <exception cref="NotSupportedException">The book is encrypted or uses a profile outside the supported reader.</exception>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.mobi",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
@@ -36,7 +36,7 @@ public static partial class MobiReader {
         var last = flows[flows.Length - 1];
         byte[] text = PalmDocText.Read(database, selected, last.Start + last.Length, cancellationToken);
         return new Projection(database, first, selected, sourceName, cancellationToken).Create(text, flows);
-    }
+    });
 
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
         var prefix = new byte[68];
@@ -140,8 +140,10 @@ public static partial class MobiReader {
             }
         }
 
-        private static InvalidDataException LiteralChapterLimit(long limit, Exception? inner = null) =>
-            new InvalidDataException($"The Mobipocket plain text exceeds the escaped XHTML chapter limit of {limit} bytes.", inner);
+        // The text is valid; it only does not fit the EPUB chapter the import produces.
+        private static OfficeLimitExceededException LiteralChapterLimit(long limit, Exception? inner = null) =>
+            new(OfficeLimitOwners.Mobi, nameof(EpubPublicationLoadOptions.MaxEntryBytes), limit,
+                message: $"The Mobipocket plain text exceeds the escaped XHTML chapter limit of {limit} bytes.", innerException: inner);
 
         private IEnumerable<string> TextMetadata(int id) {
             string? NormalizeField(string value) => NormalizeMetadata(id == 103 ? WebUtility.HtmlDecode(value) : value);

@@ -88,7 +88,7 @@ public sealed class SevenZipBcj2Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(selected.Ordinal, destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(selected.Ordinal, destination));
 
         Assert.Contains("member checksum", error.Message);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -105,7 +105,7 @@ public sealed class SevenZipBcj2Tests {
     [InlineData("independent-extra-service.7z", "lane 3 has unused bytes")]
     [InlineData("terminal-permuted-bad-packed-crc.7z", "packed stream checksum")]
     public void RejectsCorruptionAtTheDeclaredLaneBoundary(string archive, string diagnostic) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(archive)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(archive)));
 
         Assert.Contains(diagnostic, error.Message);
     }

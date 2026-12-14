@@ -259,7 +259,7 @@ public sealed class EmailPgpTests {
     private static EmailDocument? TryLoad(byte[] data) {
         try {
             return EmailDocument.Load(data);
-        } catch (InvalidDataException) {
+        } catch (OfficeInvalidFileException) {
             return null;
         }
     }

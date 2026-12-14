@@ -91,8 +91,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(record)));
 
-        Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
     }
 
     private static byte[] CreateInvalidAdlerPng(int width, int height,

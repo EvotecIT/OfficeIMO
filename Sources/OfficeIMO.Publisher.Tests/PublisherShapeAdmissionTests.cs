@@ -115,7 +115,8 @@ public sealed class PublisherShapeAdmissionTests {
         for (int attempt = 0; attempt < 32; attempt++) {
             var pages = document.Pages; var report = document.ReadReport; string before = document.ToSvg();
             try { successful.Add(document.AddShape(20, primitive, OfficeLength.Points(200), OfficeLength.Points(200))); }
-            catch (InvalidDataException exception) {
+            catch (OfficeLimitExceededException exception) {
+                PublisherLimitAssert.Check("MaxItems", exception);
                 Assert.Contains("projected drawing element limit", exception.Message);
                 Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport); Assert.Equal(before, document.ToSvg());
                 Assert.NotEmpty(successful);

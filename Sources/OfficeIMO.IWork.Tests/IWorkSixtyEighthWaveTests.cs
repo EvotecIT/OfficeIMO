@@ -29,10 +29,11 @@ public sealed partial class IWorkBoundaryTests {
                 completeFormula: true)
         });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxFormulaRenderingOperations = 1 })
                 .ReadNumbers());
+        Assert.Equal("MaxFormulaRenderingOperations", exception.LimitName);
 
         Assert.Contains("Formula rendering work", exception.Message,
             StringComparison.OrdinalIgnoreCase);

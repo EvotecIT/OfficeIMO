@@ -137,7 +137,7 @@ public sealed class MsiFormatContractTests {
 
     private static void AssertInvalid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 }

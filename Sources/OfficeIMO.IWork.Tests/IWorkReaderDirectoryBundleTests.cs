@@ -102,7 +102,7 @@ public sealed class IWorkReaderDirectoryBundleTests {
         using var bundle = new ExtractedBundle("nim-iwork/simple.pages", ".pages");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
         long length = IWorkSourceDocument.Load(bundle.Path).ContainerLengthBytes;
-        Assert.Throws<InvalidDataException>(() => reader.ReadDocument(bundle.Path,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxPackageBytes), () => reader.ReadDocument(bundle.Path,
             new ReaderOptions { MaxInputBytes = length - 1 }));
         ReaderIngestResult skipped = reader.ReadFolderDetailed(bundle.Root,
             new ReaderFolderOptions { MaxTotalBytes = length - 1 });
@@ -148,7 +148,8 @@ public sealed class IWorkReaderDirectoryBundleTests {
             cancellationToken: cancellation.Token));
         string invalid = System.IO.Path.Combine(bundle.Root, "empty.pages");
         Directory.CreateDirectory(invalid);
-        Assert.Throws<InvalidDataException>(() => reader.ReadDocument(invalid));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => reader.ReadDocument(invalid));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
         OfficeDocumentReader unregistered = new OfficeDocumentReaderBuilder().Build();
         Assert.Throws<IOException>(() => unregistered.ReadDocument(bundle.Path));
     }

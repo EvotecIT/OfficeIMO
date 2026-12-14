@@ -92,7 +92,8 @@ public sealed class PublisherTableBorderAuthoringTests {
             string snapshot = document.ToSvg();
             int count = document.Pages[0].Tables[0].BorderSegments.Count;
             try { document.SetTableBorderStyle(id, range.Item1, range.Item2, range.Item3, range.Item4, side); }
-            catch (InvalidDataException) {
+            catch (OfficeLimitExceededException exception) {
+                PublisherLimitAssert.Check("MaxItems", exception);
                 Assert.Equal(snapshot, document.ToSvg());
                 Assert.Equal(count, document.Pages[0].Tables[0].BorderSegments.Count);
                 refused = true; break;

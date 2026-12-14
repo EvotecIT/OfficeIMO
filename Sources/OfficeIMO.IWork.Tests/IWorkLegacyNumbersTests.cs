@@ -89,7 +89,7 @@ public sealed class IWorkLegacyNumbersTests {
         if (limit == "dimensions") options.MaxTableDimensionEntries = 6;
         if (limit == "merges") options.MaxTableMergedRanges = 1;
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package, options);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = IWorkLimitAssert.Throws(limit == "cells" ? nameof(IWorkLoadOptions.MaxMaterializedCells) : limit == "dimensions" ? nameof(IWorkLoadOptions.MaxTableDimensionEntries) : nameof(IWorkLoadOptions.MaxTableMergedRanges), () => source.ReadNumbers());
         Assert.Contains(limit == "cells" ? "cell count" : limit == "dimensions" ? "dimension entries" : "merged-range", error.Message);
     }
 

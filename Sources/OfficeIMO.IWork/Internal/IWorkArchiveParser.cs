@@ -198,7 +198,8 @@ internal static class IWorkArchiveParser {
             cancellationToken.ThrowIfCancellationRequested();
             ulong rawInfoLength = IWorkProtobuf.ReadVarint(stream, ref offset);
             if (rawInfoLength > (ulong)options.MaxArchiveInfoBytes || rawInfoLength > int.MaxValue) {
-                throw new InvalidDataException($"ArchiveInfo length {rawInfoLength} exceeds the configured limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxArchiveInfoBytes), options.MaxArchiveInfoBytes,
+                    message: $"ArchiveInfo length {rawInfoLength} exceeds the configured limit.");
             }
             int infoLength = (int)rawInfoLength;
             if (offset > stream.Length - infoLength) throw new InvalidDataException($"Truncated ArchiveInfo at offset {offset}.");
@@ -210,7 +211,7 @@ internal static class IWorkArchiveParser {
                 throw new InvalidDataException("ArchiveInfo does not declare any payloads.");
             }
             if (messageCount > options.MaxRecordCount - records.Count) {
-                throw new InvalidDataException($"IWA record count exceeds the configured limit of {options.MaxRecordCount}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxRecordCount", options.MaxRecordCount, message: $"IWA record count exceeds the configured limit of {options.MaxRecordCount}.");
             }
             IWorkWireMessage archiveInfo = IWorkProtobuf.Parse(infoBytes, options);
             ulong? identifier = archiveInfo.GetUnsigned(1);
@@ -253,17 +254,17 @@ internal static class IWorkArchiveParser {
                 int remainingArchiveReferences = options.MaxArchiveReferenceCount
                     - archiveReferenceCount;
                 IReadOnlyList<ulong> versions = messageInfo.GetRepeatedUnsigned(
-                    2, packed: true, remainingArchiveReferences);
+                    2, packed: true, remainingArchiveReferences, nameof(IWorkLoadOptions.MaxArchiveReferenceCount));
                 archiveReferenceCount += versions.Count;
                 remainingArchiveReferences = options.MaxArchiveReferenceCount
                     - archiveReferenceCount;
                 IReadOnlyList<ulong> objectReferences = messageInfo.GetRepeatedUnsigned(
-                    5, packed: true, remainingArchiveReferences);
+                    5, packed: true, remainingArchiveReferences, nameof(IWorkLoadOptions.MaxArchiveReferenceCount));
                 archiveReferenceCount += objectReferences.Count;
                 remainingArchiveReferences = options.MaxArchiveReferenceCount
                     - archiveReferenceCount;
                 IReadOnlyList<ulong> dataReferences = messageInfo.GetRepeatedUnsigned(
-                    6, packed: true, remainingArchiveReferences);
+                    6, packed: true, remainingArchiveReferences, nameof(IWorkLoadOptions.MaxArchiveReferenceCount));
                 archiveReferenceCount += dataReferences.Count;
                 records.Add(new IWorkArchiveRecord(
                     identifier.Value,

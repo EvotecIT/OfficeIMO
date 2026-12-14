@@ -240,7 +240,7 @@ namespace OfficeIMO.Access {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
                             box.Left, box.Top, box.Width, box.Height, tabs[box.Name]);
-                        if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                        if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                     }
                 }
                 foreach (var control in section.Children) {
@@ -265,16 +265,16 @@ namespace OfficeIMO.Access {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.ComboSql(combo.Name),
                             combo.Left, combo.Top, combo.Width, combo.Height, tabs[combo.Name]);
-                        if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                        if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                     }
                 }
                 foreach (var label in added.Where(c => c.Kind == 100 && c.Section == slot)) {
                     WriteDesktopControl(writer, label.Kind, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
-                    if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                    if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                 }
             }
             writer.Write(blob, position, blob.Length - position);
-            if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+            if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
             var result = output.ToArray();
             if (ReadCompact(result, maximumNodes, cancellation) == null)
                 throw new InvalidDataException("The edited compact designer could not be decoded.");

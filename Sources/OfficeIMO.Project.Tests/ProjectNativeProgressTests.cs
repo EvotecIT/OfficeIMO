@@ -109,7 +109,7 @@ public sealed class ProjectNativeProgressTests {
     [Fact]
     public void BothProgressIntervalsCountTowardTheDocumentBudget() {
         string file = ProjectNativeTests.Fixture("Progress.mpp", "Project2024Progress");
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(file, new ProjectLoadOptions { MaxTimephasedValues = 10 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(file, new ProjectLoadOptions { MaxTimephasedValues = 10 })).LimitName);
         using var project = ProjectDocument.Load(file, new ProjectLoadOptions { MaxTimephasedValues = 11 });
         Assert.Equal(11, project.Assignments.Sum(a => a.TimephasedData.Count));
     }

@@ -243,7 +243,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => PdfDocument.Load(bytes).ReadForInspection(cancellationToken: cancellation.Token));
         byte[] noXref = BuildMixedDocument(includeXref: false);
-        Assert.Throws<PdfParseException>(() => PdfDocument.Load(noXref,
+        Assert.Throws<OfficeInvalidFileException>(() => PdfDocument.Load(noXref,
             new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }).ReadForInspection());
         Assert.True(PdfDocument.Load(noXref).ReadForInspection().RepairReport.HasRepairs);
 

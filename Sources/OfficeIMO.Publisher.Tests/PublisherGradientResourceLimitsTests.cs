@@ -17,7 +17,7 @@ public sealed class PublisherGradientResourceLimitsTests {
             Assert.Equal(new[] { 0D, .5D, 1D }, shape.Style.FillGradientStops.Select(stop => stop.Position));
         });
 
-        var error = Assert.Throws<InvalidDataException>(() => Read(bytes, 5));
+        var error = PublisherLimitAssert.Throws("MaxItems", () => Read(bytes, 5));
         Assert.Contains("gradient stop", error.Message);
     }
 

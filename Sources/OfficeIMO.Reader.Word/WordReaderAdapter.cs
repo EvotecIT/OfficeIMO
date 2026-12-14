@@ -60,7 +60,7 @@ internal static class WordReaderAdapter {
             throw;
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
             throw;
-        } catch (OfficePackageSecurityException exception) when (exception.Rule != OfficePackageSecurityRule.MalformedPackage) {
+        } catch (OfficePackageSecurityException) {
             throw;
         } catch {
             // A decrypted package whose main part isn't a Word document belongs to another handler.

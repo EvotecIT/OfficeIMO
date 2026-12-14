@@ -1,39 +1,41 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Jupyter;
 
 public sealed partial class JupyterDocument {
     /// <summary>Loads an nbformat 4 or legacy nbformat 3 notebook from a file.</summary>
     public static JupyterDocument Load(string path, JupyterLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => {
         string sourcePath = GetPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         using FileStream source = File.OpenRead(sourcePath);
         return LoadStream(source, sourcePath, (options ?? new()).Snapshot(), cancellationToken);
-    }
+    });
 
     /// <summary>Loads a notebook from the current position of a readable stream, leaving it open.</summary>
     public static JupyterDocument Load(Stream stream, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        LoadStream(stream, null, (options ?? new()).Snapshot(), cancellationToken);
+        OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => LoadStream(stream, null, (options ?? new()).Snapshot(), cancellationToken));
 
     /// <summary>Loads an independent snapshot of UTF-8 notebook bytes.</summary>
     public static JupyterDocument Load(ReadOnlyMemory<byte> bytes, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        LoadBytes(bytes, (options ?? new()).Snapshot(), takeOwnership: false, cancellationToken);
+        OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => LoadBytes(bytes, (options ?? new()).Snapshot(), takeOwnership: false, cancellationToken));
 
     /// <summary>Loads a notebook asynchronously from a file.</summary>
-    public static async Task<JupyterDocument> LoadAsync(string path, JupyterLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    public static Task<JupyterDocument> LoadAsync(string path, JupyterLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Jupyter, async () => {
         string sourcePath = GetPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
             bufferSize: 4096, useAsync: true);
         return await LoadStreamAsync(source, sourcePath, (options ?? new()).Snapshot(), cancellationToken).ConfigureAwait(false);
-    }
+    });
 
     /// <summary>Loads a notebook asynchronously from the current stream position, leaving the stream open.</summary>
     public static Task<JupyterDocument> LoadAsync(Stream stream, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        LoadStreamAsync(stream, null, (options ?? new()).Snapshot(), cancellationToken);
+        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Jupyter, () => LoadStreamAsync(stream, null, (options ?? new()).Snapshot(), cancellationToken));
 
     // The Reader owns the immutable bytes and projects only the inspected cells and outputs.
     internal static JupyterDocument LoadForReader(byte[] bytes, int maxCells, int maxOutputsPerCell,
@@ -83,7 +85,7 @@ public sealed partial class JupyterDocument {
         }
     }
 
-    private static FormatException InvalidJson(JsonException error) =>
+    private static InvalidDataException InvalidJson(JsonException error) =>
         new("Notebook input is not valid UTF-8 JSON within the configured depth.", error);
 
     private static JupyterDocument FinishLoad(JsonDocument json, string? path, JupyterLoadOptions options,
@@ -91,7 +93,7 @@ public sealed partial class JupyterDocument {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             JsonElement root = json.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) throw new FormatException("Notebook JSON must be an object.");
+            if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Notebook JSON must be an object.");
             int? major = ReadVersion(root, "nbformat");
             int? minor = ReadVersion(root, "nbformat_minor");
             if (major is not (null or 3 or 4)) throw new NotSupportedException($"Notebook version {major} is not supported.");
@@ -126,7 +128,7 @@ public sealed partial class JupyterDocument {
     private static int? ReadVersion(JsonElement root, string name) {
         if (!root.TryGetProperty(name, out JsonElement value)) return null;
         if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int version) || version < 0) {
-            throw new FormatException($"Notebook {name} must be a nonnegative integer.");
+            throw new InvalidDataException($"Notebook {name} must be a nonnegative integer.");
         }
         return version;
     }

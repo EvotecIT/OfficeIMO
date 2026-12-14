@@ -154,7 +154,7 @@ public sealed class ZipDeflate64Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0xa5);
 
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(1L, destination.Position);
         Assert.Equal(new byte[] { 0xa5 }, destination.ToArray());
     }
@@ -163,7 +163,7 @@ public sealed class ZipDeflate64Tests {
     public void Deflate64ExtractionLeavesNoPublishedDirectoryOnPackedExtentFailure() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = Fixture("trailing-junk-descriptor.zip");
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }

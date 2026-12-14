@@ -8,8 +8,11 @@ namespace OfficeIMO.Access {
         // Index materialization and later row decodes share the operation's
         // source allowance; the surrounding mutation scope restores it on exit.
         private void ReserveMutationMetadata(AccessNativeDatabase database, int bytes) {
-            if (bytes < 0 || bytes > database.RemainingMetadataBytes)
-                throw new InvalidDataException("Native mutation index entries exceed the remaining aggregate metadata budget.");
+            if (bytes < 0) throw new InvalidDataException("Native mutation index entries exceed the remaining aggregate metadata budget.");
+            if (bytes > database.RemainingMetadataBytes) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxMetadataBytes), database.MaxMetadataBytes,
+                    message: "Native mutation index entries exceed the remaining aggregate metadata budget.");
+            }
             database.AccountMetadata(bytes);
         }
         /// <summary>Plans bounded replacement of nonindexed long-binary values without changing row or catalog identities.</summary>
@@ -53,7 +56,7 @@ namespace OfficeIMO.Access {
                     throw new InvalidDataException("A native overflow payload refers outside its table.");
                 if (!physicalRows.Add(physical)) throw new InvalidDataException("Native payload replacements alias the same physical row.");
                 byte[] value = replacement.Value ?? throw new ArgumentException("Native replacement values cannot be null.", nameof(replacements));
-                if (value.Length > database.MaxMetadataBytes) throw new InvalidDataException("Native application payload exceeds MaxMetadataBytes.");
+                if (value.Length > database.MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", database.MaxMetadataBytes, message: "Native application payload exceeds MaxMetadataBytes.");
                 AccessNativeRow source = new AccessNativeRow(table, row, database.MaxMetadataBytes, metadata: true);
                 if (edit == BinaryEdit.Clear) {
                     // Drop the descriptor and clear its presence bit. No new long pages
@@ -128,7 +131,7 @@ namespace OfficeIMO.Access {
                 uint address = root ?? checked((uint)number << 8 | (uint)slot);
                 table.Database.Row((int)(address >> 8), (int)(address & 255), true, _cancellation, out _, out int chainLength);
                 if (chainLength >= table.Database.MaxChainLength)
-                    throw new InvalidDataException("A forwarding row would exceed MaxChainLength.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxChainLength", table.Database.MaxChainLength, message: "A forwarding row would exceed MaxChainLength.");
                 int overflow = Allocate(); _pages[overflow] = DataPage(table.DefinitionPage, new[] { replacement });
                 U16(_pages[overflow], 14, (ushort)(AccessNativeBinary.U16(_pages[overflow], 14) | 0x8000));
                 if (!_mutationRowPages.TryGetValue(table, out List<int>? pages)) _mutationRowPages.Add(table, pages = new List<int>());

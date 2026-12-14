@@ -44,7 +44,10 @@ public sealed partial class ProjectDocument {
         ArgumentNullException.ThrowIfNull(xml);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
-        if (xml.Length > options.MaxCharacters || Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes) throw new InvalidDataException("Project text exceeds the input limits.");
+        if (xml.Length > options.MaxCharacters)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxCharacters), options.MaxCharacters, xml.Length, "Project text exceeds the input limits.");
+        if (Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), options.MaxInputBytes, message: "Project text exceeds the input limits.");
         // A .NET string has already been decoded. Remove any encoding declaration by reading
         // through TextReader rather than treating a UTF-16 declaration as UTF-8 byte input.
         using var text = new StringReader(xml);
@@ -62,7 +65,7 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Loads bounded XML or a qualified MPP14 document without calculating its schedule.</summary>
-    public static ProjectDocument Load(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectDocument Load(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Project, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         RejectGlobalTemplate(path);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
@@ -71,10 +74,10 @@ public sealed partial class ProjectDocument {
         var document = ReadBytes(bytes, options, cancellationToken);
         document._path = Path.GetFullPath(path);
         return document;
-    }
+    });
 
     /// <summary>Loads a caller-owned stream. Seekable input is read from the start and its position is restored.</summary>
-    public static ProjectDocument Load(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectDocument Load(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Project, () => {
         RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
@@ -82,26 +85,26 @@ public sealed partial class ProjectDocument {
         var document = ReadBytes(bytes, options, cancellationToken);
         document._associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, options.AccessMode);
         return document;
-    }
+    });
 
     /// <summary>Asynchronously reads a file, then parses XML or qualified native input with cancellation and structural limits.</summary>
-    public static async Task<ProjectDocument> LoadAsync(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<ProjectDocument> LoadAsync(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Project, async () => {
         RejectGlobalTemplate(path);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         var document = ReadBytes(bytes, options, cancellationToken); document._path = Path.GetFullPath(path); return document;
-    }
+    });
 
     /// <summary>Asynchronously reads caller-owned input while preserving seekable stream position.</summary>
-    public static async Task<ProjectDocument> LoadAsync(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<ProjectDocument> LoadAsync(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Project, async () => {
         RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         var document = ReadBytes(bytes, options, cancellationToken);
         document._associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, options.AccessMode); return document;
-    }
+    });
 
     /// <summary>Assesses the current model for the selected format without committing output or calculating a schedule.</summary>
     public ProjectReport AssessSave(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {

@@ -72,7 +72,7 @@ public sealed class ProjectionReferenceTests {
     public void SvgImageReferencesConsumeTheSharedEmbeddingBudget() {
         ChmDocument book = ImageBook("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>" +
             "<image href='pixel.png'/><image xlink:href='pixel.png'/></svg>");
-        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<ChmReadException>(() => book.ToHtmlDocumentResult(
+        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => book.ToHtmlDocumentResult(
             new ChmConversionOptions { MaxTotalEmbeddedImageBytes = book.FindEntry("/pixel.png")!.Length })).Code);
     }
 
@@ -123,7 +123,7 @@ public sealed class ProjectionReferenceTests {
     public void EachEmbeddedCandidateConsumesTheAggregateImageBudget() {
         ChmDocument book = ImageBook("<img srcset='pixel.png 1x, large.png 2x' alt='Pixel'>");
         long bytes = book.FindEntry("/pixel.png")!.Length;
-        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<ChmReadException>(() =>
+        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() =>
             book.ToHtmlDocumentResult(new ChmConversionOptions { MaxTotalEmbeddedImageBytes = bytes })).Code);
         var external = ImageBook("<img srcset='https://example.invalid/pixel.png 1x' alt='Pixel'>").ToHtmlDocumentResult();
         Assert.Equal("https://example.invalid/pixel.png", Assert.Single(HtmlSrcSetParser.Parse(

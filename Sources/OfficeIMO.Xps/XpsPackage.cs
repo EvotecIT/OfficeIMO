@@ -22,7 +22,7 @@ internal static class XpsPackage {
         using (var reader = XmlReader.Create(stream, settings)) {
             while (reader.Read()) {
                 token.ThrowIfCancellationRequested();
-                if (reader.Depth > limits.MaxDepth) throw new InvalidDataException("XPS XML nesting limit exceeded.");
+                if (reader.Depth > limits.MaxDepth) throw XpsDocument.Limit(nameof(limits.MaxDepth), limits.MaxDepth, reader.Depth, "XPS XML nesting limit exceeded.");
             }
         }
         stream.Position = 0;
@@ -33,7 +33,10 @@ internal static class XpsPackage {
         if (string.IsNullOrEmpty(name) || name.IndexOfAny(new[] { '\\', '?', '#', '\0', ':' }) >= 0 ||
             name.Contains("//") || name.EndsWith("/", StringComparison.Ordinal)) throw new InvalidDataException("Invalid XPS part name.");
         string value = name.TrimStart('/');
-        if (name.StartsWith("//", StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(value)) throw new InvalidDataException("Unsafe XPS part name.");
+        if (name.StartsWith("//", StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(value)) {
+            throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficePackageSecuritySeverity.Error,
+                OfficePackageSecurityRule.UnsafePartName, "Unsafe XPS part name.", name));
+        }
         // Percent-encoded separators or dot segments must not alias another package part.
         string decoded = Uri.UnescapeDataString(value);
         if (decoded.IndexOfAny(new[] { '\\', '?', '#', '\0', ':' }) >= 0 || decoded.Contains("//") || OfficeArchiveSafety.IsUnsafePath(decoded) ||

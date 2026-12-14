@@ -22,8 +22,9 @@ public sealed partial class IWorkBoundaryTests {
         byte[] stream = Message(Varint(checked((ulong)archiveInfo.Length)), archiveInfo);
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(stream)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
         Assert.Contains("MessageInfo", exception.Message, StringComparison.Ordinal);
         Assert.Contains("wire encoding", exception.Message, StringComparison.Ordinal);
@@ -37,8 +38,9 @@ public sealed partial class IWorkBoundaryTests {
         byte[] stream = Message(Varint(checked((ulong)archiveInfo.Length)), archiveInfo);
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(stream)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
         Assert.Contains("ArchiveInfo", exception.Message, StringComparison.Ordinal);
         Assert.Contains("identifier", exception.Message, StringComparison.Ordinal);

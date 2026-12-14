@@ -276,10 +276,10 @@ public sealed class ExcelSpreadsheetXmlTests {
         using var stream = new MemoryStream(source);
         using var document = ExcelDocument.ImportSpreadsheetXml(stream).Value;
         Assert.True(stream.CanRead); Assert.Equal(stream.Length, stream.Position);
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxInputBytes = 10 }));
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(Cells("<Cell/><Cell/>"), new() { MaxCells = 1 }));
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlDepth = 2 }));
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlElements = 2 }));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxInputBytes = 10 })).LimitName);
+        Assert.Equal("MaxCells", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.ImportSpreadsheetXml(Cells("<Cell/><Cell/>"), new() { MaxCells = 1 })).LimitName);
+        Assert.Equal("MaxXmlDepth", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlDepth = 2 })).LimitName);
+        Assert.Equal("MaxXmlElements", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlElements = 2 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { CancellationToken = new CancellationToken(true) }));
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ExportSpreadsheetXml(new() { MaxOutputBytes = 16 })).LimitName);
         Assert.Throws<XmlException>(() => ExcelDocument.ImportSpreadsheetXml(Encoding.UTF8.GetBytes("<!DOCTYPE Workbook [<!ENTITY x SYSTEM 'file:///does-not-exist'>]><Workbook xmlns='" + Ss + "'>&x;</Workbook>")));
@@ -291,7 +291,7 @@ public sealed class ExcelSpreadsheetXmlTests {
             "<Worksheet ss:Name='Data'><Names><NamedRange ss:Name='Rate' ss:RefersTo='=2'/></Names></Worksheet>");
         using var document = ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 2 }).Value;
         Assert.Equal(2, document.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!.ChildElements.Count);
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 1 }));
+        Assert.Equal("MaxNames", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 1 })).LimitName);
         Assert.Throws<ArgumentOutOfRangeException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxNames = 0 }));
 
         byte[] duplicate = Workbook("<Names><NamedRange ss:Name='Rate' ss:RefersTo='=1'/>" +

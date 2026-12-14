@@ -129,7 +129,7 @@ public sealed class EmlxStoreReaderTests {
         };
 
         foreach (byte[] data in invalid) {
-            Assert.Throws<InvalidDataException>(() => Read(data, "invalid.emlx"));
+            Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => Read(data, "invalid.emlx")).Owner);
         }
     }
 

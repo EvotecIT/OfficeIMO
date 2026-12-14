@@ -396,8 +396,7 @@ internal sealed class WordPackageModel : IDisposable {
 
     /// <summary>
     /// Opens a Word document with a recognized main content type and <c>w:document</c> root; a Strict document opens in its
-    /// Transitional form. A package that isn't one is rejected with <see cref="OfficePackageSecurityException"/> for a
-    /// malformed package, and a part that isn't well-formed XML with <see cref="XmlException"/>.
+    /// Transitional form. A package that isn't one is rejected with <see cref="OfficeInvalidFileException"/>, and a part that isn't well-formed XML with <see cref="XmlException"/>.
     /// </summary>
     internal static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlPackageOptions? settings = null) =>
         Open(new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true), bytes,
@@ -430,7 +429,7 @@ internal sealed class WordPackageModel : IDisposable {
                 // Every XML part read later, such as notes and comments, is held to the same limit.
                 editable = OfficeOpcEditablePackage.Open(source, maximumCharactersInPart, leaveOpen: true, poolTrees: true);
             } catch (Exception exception) when (IsPackageReadFailure(exception)) {
-                throw Malformed("The package can't be opened as a Word document: " + exception.Message);
+                throw Malformed("The package can't be opened as a Word document: " + exception.Message, exception);
             }
             WordMarkupCompatibility.Apply(editable, main, settings);
             model = new WordPackageModel(bytes, source, editable, main) {
@@ -472,12 +471,12 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     private static bool IsPackageReadFailure(Exception exception) =>
-        exception is not OfficePackageSecurityException and not OfficeLimitExceededException
+        !OfficeInputFailure.Is(exception) && exception is not OfficePackageSecurityException and not OfficeLimitExceededException
         && exception is InvalidDataException or XmlException or IOException or ArgumentException or FormatException
             or NotSupportedException or InvalidOperationException or OverflowException;
 
-    private static OfficePackageSecurityException Malformed(string message) =>
-        new(OfficePackageSecurityRule.MalformedPackage, message);
+    private static OfficeInvalidFileException Malformed(string message, Exception? innerException = null) =>
+        OfficeInvalidFile.Package(message, innerException);
 
     private static string FindMainPart(OfficeOpcPackage package, long maximumCharactersInPart,
         out bool hasPackageSignatures, out bool advertisesSignatures, out bool hasApplicationSignature) {

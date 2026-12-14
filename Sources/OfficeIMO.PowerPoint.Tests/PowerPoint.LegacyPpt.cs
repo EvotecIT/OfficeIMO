@@ -840,8 +840,10 @@ namespace OfficeIMO.Tests {
             string xls = Path.Combine(AppContext.BaseDirectory, "Documents", "LegacyXlsCorpus",
                 "openpreserve-format-corpus", "valid.xls");
 
-            InvalidDataException wordError = Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(doc));
-            InvalidDataException excelError = Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(xls));
+            OfficeInvalidFileException wordError = Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(doc));
+            OfficeInvalidFileException excelError = Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(xls));
+            Assert.Equal(OfficeLimitOwners.PowerPoint, wordError.Owner);
+            Assert.Equal(OfficeLimitOwners.PowerPoint, excelError.Owner);
 
             Assert.Contains("legacy Word", wordError.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("legacy Excel", excelError.Message, StringComparison.OrdinalIgnoreCase);
@@ -851,12 +853,14 @@ namespace OfficeIMO.Tests {
                     MaxInputBytes = 1
                 }
             };
-            InvalidDataException boundedWord = Assert.Throws<
-                InvalidDataException>(() => PowerPointDocument.Load(doc,
+            OfficeLimitExceededException boundedWord = Assert.Throws<
+                OfficeLimitExceededException>(() => PowerPointDocument.Load(doc,
                     boundedOptions));
-            InvalidDataException boundedExcel = Assert.Throws<
-                InvalidDataException>(() => PowerPointDocument.Load(xls,
+            OfficeLimitExceededException boundedExcel = Assert.Throws<
+                OfficeLimitExceededException>(() => PowerPointDocument.Load(xls,
                     boundedOptions));
+            Assert.Equal("MaxInputBytes", boundedWord.LimitName);
+            Assert.Equal("MaxInputBytes", boundedExcel.LimitName);
             Assert.Contains("exceeds", boundedWord.Message,
                 StringComparison.OrdinalIgnoreCase);
             Assert.Contains("exceeds", boundedExcel.Message,

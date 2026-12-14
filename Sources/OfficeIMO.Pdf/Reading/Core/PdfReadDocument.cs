@@ -51,7 +51,7 @@ internal sealed partial class PdfReadDocument {
         System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (objects.Count == 0) {
-            throw new PdfParseException("no-indirect-objects", "The PDF contains no readable indirect objects and cannot be opened.", null);
+            throw PdfInvalidFile.Create("no-indirect-objects", "The PDF contains no readable indirect objects and cannot be opened.");
         }
         _objects = objects; _trailerRaw = trailerRaw; _options = options ?? new PdfLoadOptions();
         _namedDestinationsFeature = Defer(ExtractNamedDestinations);

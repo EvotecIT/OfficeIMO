@@ -735,6 +735,43 @@
         "before": "var pdf = await PdfDocument.LoadAsync(path);\n...\nawait pdf.DisposeAsync();",
         "after": "using var pdf = await PdfDocument.LoadAsync(path);\n..."
       }
+    },
+    {
+      "id": "one-exception-for-invalid-files",
+      "title": "One exception for damaged files and files of another format",
+      "action": "merge",
+      "old": [
+        "PdfParseException",
+        "ChmReadException",
+        "EpubReadException",
+        "ThunderbirdSummaryFormatException"
+      ],
+      "new": [
+        "OfficeInvalidFileException"
+      ],
+      "replacement": "Loading a damaged file, or a file of another format, throws `OfficeIMO.OfficeInvalidFileException` in every binary and package format. `Owner` names the format with the same values as `OfficeLimitExceededException.Owner`; `Code`, `Offset` and `Item` are set where the reader knows them. It derives from `IOException`, so catch it before a general `IOException` handler.\n\nUntil now this was `InvalidDataException`, `XmlException`, `IOException`, `FormatException` (Jupyter notebooks, Thunderbird summaries) or `OfficePackageSecurityException`, depending on the format and on what was wrong. The original exception is the `InnerException` where there is one.\n\n- `OfficePackageSecurityException` remains for content that the package security options refuse. Malformed packages no longer use it.\n- Load limits that threw `InvalidDataException` throw `OfficeLimitExceededException` with the name of the option.\n- A valid file that uses something OfficeIMO cannot read, such as an unknown CHM version or an encrypted ZIP entry in an Office package, throws `NotSupportedException`.\n- `ExcelDocument.Load` refuses a Word or PowerPoint file. It returned a workbook without sheets that failed on save.\n- `OdfEncryptionFailureReason` loses `InvalidEncryptedPackage`.\n- `OneNoteFormatException` remains for a OneNote model that cannot be written.\n- Text formats with their own syntax errors, such as CSV, RTF, YAML, TOML, LaTeX and BibTeX, are unchanged.",
+      "renames": [
+        {
+          "old": "PdfParseException",
+          "new": "OfficeInvalidFileException",
+          "note": "`Item` is `object 12` instead of `ObjectNumber`. It was an `InvalidDataException`."
+        },
+        {
+          "old": "ChmReadException",
+          "new": "OfficeInvalidFileException",
+          "note": "Limits are `OfficeLimitExceededException`. `Code` is unchanged."
+        },
+        {
+          "old": "EpubReadException",
+          "new": "OfficeInvalidFileException",
+          "note": "`Code` replaces the single entry of `Diagnostics`. Limits are `OfficeLimitExceededException`."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "try {\n    using var workbook = ExcelDocument.Load(path);\n} catch (InvalidDataException) {\n    Report(\"The file is damaged.\");\n} catch (OfficePackageSecurityException) {\n    Report(\"The file is damaged.\");\n}",
+        "after": "try {\n    using var workbook = ExcelDocument.Load(path);\n} catch (OfficeInvalidFileException exception) {\n    Report(\"The file is damaged or not a workbook: \" + exception.Message);\n}"
+      }
     }
   ]
 }

@@ -46,9 +46,11 @@ namespace OfficeIMO.Tests {
             byte[] nested = CreateRecord(version: 0x0F,
                 payload: CreateRecord(version: 0x0F, payload: atom));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyPptRecordReader.ReadSingle(nested, 0,
                     new LegacyPptImportOptions { MaxRecordDepth = 1 }));
+
+            Assert.Equal("MaxRecordDepth", exception.LimitName);
 
             Assert.Contains("nesting depth", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -123,9 +125,11 @@ namespace OfficeIMO.Tests {
             LegacyPptDocument source = LegacyPptDocument.Load(bytes);
             int limit = source.Package.DocumentStream.Length - 1;
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyPptDocument.Load(bytes,
                     new LegacyPptImportOptions { MaxInputBytes = limit }));
+
+            Assert.Equal("MaxInputBytes", exception.LimitName);
 
             Assert.Contains("exceeds", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -135,9 +139,11 @@ namespace OfficeIMO.Tests {
         public void PresentationReader_EnforcesSlideCountBeforeProjection() {
             byte[] bytes = CreatePresentationBytes();
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyPptDocument.Load(bytes,
                     new LegacyPptImportOptions { MaxSlideCount = 1 }));
+
+            Assert.Equal("MaxSlideCount", exception.LimitName);
 
             Assert.Contains("slide count", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -190,24 +196,24 @@ namespace OfficeIMO.Tests {
             using var encryptedAsyncStream = new MemoryStream(bytes,
                 writable: false);
 
-            Assert.Throws<InvalidDataException>(() =>
-                PowerPointDocument.Load(loadStream, loadOptions));
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                PowerPointDocument.Load(loadStream, loadOptions)).LimitName);
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(encryptedStream,
-                    "password", loadOptions));
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                    "password", loadOptions)).LimitName);
+            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadAsync(loadAsyncStream,
-                    loadOptions));
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                    loadOptions))).LimitName);
+            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncryptedAsync(
-                    encryptedAsyncStream, "password", loadOptions));
+                    encryptedAsyncStream, "password", loadOptions))).LimitName);
 
             var paddedBytes = new byte[256 * 1024];
             Buffer.BlockCopy(bytes, 0, paddedBytes, 0, bytes.Length);
             using var nonSeekable = new CountingNonSeekableReadStream(
                 paddedBytes);
-            Assert.Throws<InvalidDataException>(() =>
-                PowerPointDocument.Load(nonSeekable, loadOptions));
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                PowerPointDocument.Load(nonSeekable, loadOptions)).LimitName);
             Assert.Equal(paddedBytes.Length, nonSeekable.BytesRead);
         }
 
@@ -227,12 +233,15 @@ namespace OfficeIMO.Tests {
                     }
                 };
 
-                InvalidDataException syncException = Assert.Throws<
-                    InvalidDataException>(() => PowerPointDocument.Load(
+                OfficeLimitExceededException syncException = Assert.Throws<
+                    OfficeLimitExceededException>(() => PowerPointDocument.Load(
                     path, options));
-                InvalidDataException asyncException = await Assert
-                    .ThrowsAsync<InvalidDataException>(() =>
+                OfficeLimitExceededException asyncException = await Assert
+                    .ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadAsync(path, options));
+
+                Assert.Equal("MaxInputBytes", syncException.LimitName);
+                Assert.Equal("MaxInputBytes", asyncException.LimitName);
 
                 Assert.Contains("maximum size", syncException.Message,
                     StringComparison.OrdinalIgnoreCase);
@@ -570,12 +579,13 @@ namespace OfficeIMO.Tests {
             long decodedBytes = unrestricted.OleObjects.Sum(item =>
                 (long)item.Length);
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(bytes,
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(bytes,
                 new LegacyPptImportOptions {
                     MaxDecodedStorageBytes = decodedBytes - 1
                 }));
 
+            Assert.Equal("MaxDecodedStorageBytes", exception.LimitName);
             Assert.Contains("aggregate decoded embedded-storage",
                 exception.Message, StringComparison.OrdinalIgnoreCase);
 
@@ -585,14 +595,14 @@ namespace OfficeIMO.Tests {
                 }
             };
             using var input = new MemoryStream(bytes, writable: false);
-            Assert.Throws<InvalidDataException>(() =>
-                PowerPointDocument.Load(input, loadOptions));
+            Assert.Equal("MaxDecodedStorageBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                PowerPointDocument.Load(input, loadOptions)).LimitName);
 
             using var encryptedInput = new MemoryStream(encryptedBytes,
                 writable: false);
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Equal("MaxDecodedStorageBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(encryptedInput,
-                    Password, loadOptions));
+                    Password, loadOptions)).LimitName);
         }
 
 
@@ -625,12 +635,13 @@ namespace OfficeIMO.Tests {
             long decodedBytes = unrestricted.BlipStoreEntries.Sum(entry =>
                 (long)entry.ImageByteCount);
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(bytes,
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(bytes,
                 new LegacyPptImportOptions {
                     MaxDecodedStorageBytes = decodedBytes - 1
                 }));
 
+            Assert.Equal("MaxDecodedStorageBytes", exception.LimitName);
             Assert.Contains("aggregate decoded embedded-storage",
                 exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -720,8 +731,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0, decodedBudget.DecodedBytes);
             Assert.Contains("aggregate decoded embedded-storage", reason,
                 StringComparison.OrdinalIgnoreCase);
-            Assert.Throws<InvalidDataException>(() =>
-                decodedBudget.ThrowIfExceeded());
+            Assert.Equal("MaxDecodedStorageBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                decodedBudget.ThrowIfExceeded()).LimitName);
         }
 
         [Fact]
@@ -736,8 +747,8 @@ namespace OfficeIMO.Tests {
             var budget = new LegacyPptDecodedStorageBudget(
                 options.MaxDecodedStorageBytes);
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() => LegacyPptEncryptedSummary
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptEncryptedSummary
                     .AddStorageReplacements(replacements, "Nested", storage,
                         options, budget));
 
@@ -745,8 +756,8 @@ namespace OfficeIMO.Tests {
                 exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Empty(replacements);
             Assert.Equal(0, budget.DecodedBytes);
-            Assert.Throws<InvalidDataException>(() =>
-                budget.ThrowIfExceeded());
+            Assert.Equal("MaxDecodedStorageBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                budget.ThrowIfExceeded()).LimitName);
         }
 
         [Fact]

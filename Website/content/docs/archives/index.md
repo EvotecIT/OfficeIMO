@@ -210,7 +210,7 @@ A budget you pass keeps counting across every read that uses it, so create a new
 | gzip | Single and concatenated RFC 1952 members |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 
-Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeLimitExceededException` with the exact limit name; malformed content throws `ArchiveCorruptionException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
+Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeLimitExceededException` with the exact limit name; malformed content throws `OfficeInvalidFileException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
 
 ## Limits
 

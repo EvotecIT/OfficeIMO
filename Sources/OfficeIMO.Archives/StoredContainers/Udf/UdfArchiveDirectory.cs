@@ -52,7 +52,7 @@ internal sealed partial class UdfArchiveDirectory {
         (uint mainLocation, uint mainLength, uint reserveLocation, uint reserveLength) = ReadAnchor();
         try {
             return ReadDescriptorSequence(mainLocation, mainLength);
-        } catch (ArchiveCorruptionException) when (reserveLength != 0) {
+        } catch (OfficeInvalidFileException) when (reserveLength != 0) {
             _partitions.Clear();
             _partitionMaps.Clear();
             return ReadDescriptorSequence(reserveLocation, reserveLength);
@@ -209,7 +209,7 @@ internal sealed partial class UdfArchiveDirectory {
     private static ushort U16(byte[] data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset));
     private static uint U32(byte[] data, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset));
     private static ulong U64(byte[] data, int offset) => BinaryPrimitives.ReadUInt64LittleEndian(data.AsSpan(offset));
-    internal static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    internal static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private readonly record struct UdfLongAddress(uint Length, uint Block, ushort Partition) {
         internal static UdfLongAddress Read(byte[] data, int offset) => new(U32(data, offset), U32(data, offset + 4), U16(data, offset + 8));

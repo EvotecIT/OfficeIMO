@@ -159,7 +159,7 @@ namespace OfficeIMO.Access.Tests {
             byte[] fixture = File.ReadAllBytes(Fixture("ace12.accdb"));
             using MemoryStream stream = new MemoryStream(fixture); stream.Position = 7;
             Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxInputBytes = fixture.Length - 1 })); Assert.Equal(7, stream.Position);
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxPages = 1 })); Assert.Equal(7, stream.Position);
+            Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxPages = 1 })).LimitName); Assert.Equal(7, stream.Position);
             foreach (int length in new[] { 0, 20, 21, 4095, fixture.Length - 1 }) {
                 using MemoryStream truncated = new MemoryStream(fixture.Take(length).ToArray()); Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(truncated)); Assert.True(truncated.CanRead);
             }
@@ -172,7 +172,7 @@ namespace OfficeIMO.Access.Tests {
             using ForwardStream stream = new ForwardStream(File.ReadAllBytes(Fixture("jet4.mdb")));
             using AccessDocument document = AccessDocument.Load(stream); Assert.Equal(AccessFormatProfile.Jet4, document.Profile); Assert.True(stream.CanRead);
             using ForwardStream limited = new ForwardStream(File.ReadAllBytes(Fixture("jet4.mdb")));
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(limited, new AccessLoadOptions { MaxInputBytes = 100 })); Assert.True(limited.CanRead);
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(limited, new AccessLoadOptions { MaxInputBytes = 100 })).LimitName); Assert.True(limited.CanRead);
         }
 
         [Fact]

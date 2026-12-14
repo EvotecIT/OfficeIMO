@@ -9,7 +9,7 @@ namespace OfficeIMO.Visio {
         /// <param name="filePath">Path to the file.</param>
         /// <param name="options">Input limits and package-security options.</param>
         /// <param name="cancellationToken">Cancels the load.</param>
-        public static VisioDocument Load(string filePath, VisioLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static VisioDocument Load(string filePath, VisioLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Visio, () => {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -23,7 +23,7 @@ namespace OfficeIMO.Visio {
             }
             byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, ResolveInputLimit(resolved));
             return LoadDocument(bytes, fullPath, sourceStream: null, options: resolved, cancellationToken: cancellationToken);
-        }
+        });
 
         /// <summary>Loads an existing Visio document from a stream.</summary>
         /// <param name="stream">Readable source. The caller keeps ownership and disposes it.</param>
@@ -36,7 +36,7 @@ namespace OfficeIMO.Visio {
         /// <see cref="Save(VisioSaveOptions?, System.Threading.CancellationToken)"/>.
         /// </remarks>
         public static VisioDocument Load(Stream stream, VisioLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            Load(stream, options, cancellationToken, allowInPlace: true);
+            OfficeInvalidFile.Read(OfficeLimitOwners.Visio, () => Load(stream, options, cancellationToken, allowInPlace: true));
 
         internal static VisioDocument Load(Stream stream, VisioLoadOptions? options, CancellationToken cancellationToken,
             bool allowInPlace) {
@@ -61,10 +61,10 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Asynchronously loads an existing .vsdx file with optional input limits.</summary>
-        public static async Task<VisioDocument> LoadAsync(
+        public static Task<VisioDocument> LoadAsync(
             string filePath,
             VisioLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Visio, async () => {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             string fullPath = Path.GetFullPath(filePath);
@@ -78,16 +78,16 @@ namespace OfficeIMO.Visio {
             }
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken, ResolveInputLimit(resolved)).ConfigureAwait(false);
             return LoadDocument(bytes, fullPath, sourceStream: null, options: resolved, cancellationToken: cancellationToken);
-        }
+        });
 
         /// <summary>Asynchronously loads an existing .vsdx document from a caller-owned stream with optional input limits.</summary>
         /// <remarks>Stream handling follows <see cref="Load(Stream, VisioLoadOptions?, CancellationToken)"/>. The async
         /// in-place path applies to standard <see cref="MemoryStream"/> and <see cref="FileStream"/> sources.
         /// Custom streams are buffered.</remarks>
-        public static async Task<VisioDocument> LoadAsync(
+        public static Task<VisioDocument> LoadAsync(
             Stream stream,
             VisioLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Visio, async () => {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
             VisioLoadOptions resolved = options ?? new VisioLoadOptions();
@@ -106,7 +106,7 @@ namespace OfficeIMO.Visio {
                     DocumentAccessMode.ReadWrite),
                 options: resolved,
                 cancellationToken: cancellationToken);
-        }
+        });
 
         private static VisioDocument LoadDocument(
             byte[] bytes,

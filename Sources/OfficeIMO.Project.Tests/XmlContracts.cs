@@ -14,8 +14,9 @@ public class XmlContracts {
     [InlineData("<PredecessorLink><PredecessorUID>7</PredecessorUID></PredecessorLink>")]
     public void NestedTaskRecordsCountTowardTheEntityLimit(string child) {
         string xml = Wrap(TaskXml(child));
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(xml,
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Parse(xml,
             new ProjectLoadOptions { MaxEntities = 1 }));
+        Assert.Equal("MaxEntities", error.LimitName);
         Assert.Contains("MaxEntities", error.Message, StringComparison.Ordinal);
     }
 
@@ -27,8 +28,9 @@ public class XmlContracts {
     [InlineData("<Resources><Resource><UID>1</UID><Rates><Rate/></Rates></Resource></Resources>")]
     [InlineData("<Resources><Resource><UID>1</UID><AvailabilityPeriods><AvailabilityPeriod/></AvailabilityPeriods></Resource></Resources>")]
     public void CalendarAndResourceChildrenCountTowardTheEntityLimit(string content) {
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(Wrap(content),
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Parse(Wrap(content),
             new ProjectLoadOptions { MaxEntities = 1 }));
+        Assert.Equal("MaxEntities", error.LimitName);
         Assert.Contains("MaxEntities", error.Message, StringComparison.Ordinal);
     }
 
@@ -139,7 +141,7 @@ public class XmlContracts {
     public void DtdMalformedIdentitiesAndConfiguredResourceLimitsRejectBeforeOutput() {
         Assert.ThrowsAny<Exception>(() => ProjectDocument.Parse("<!DOCTYPE Project [<!ENTITY x SYSTEM 'file:///does-not-exist'>]>" + Wrap("<Name>&x;</Name>")));
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(Wrap("<Tasks><Task><UID>1</UID></Task><Task><UID>1</UID></Task></Tasks>")));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(Wrap(TaskXml()), new ProjectLoadOptions { MaxInputBytes = 8 }));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxInputBytes), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Parse(Wrap(TaskXml()), new ProjectLoadOptions { MaxInputBytes = 8 })).LimitName);
         Assert.ThrowsAny<Exception>(() => ProjectDocument.Parse(Wrap("<a><b><c/></b></a>"), new ProjectLoadOptions { MaxDepth = 2 }));
         Assert.Throws<NotSupportedException>(() => ProjectDocument.Parse(Wrap(""), new ProjectLoadOptions { PackageSecurity = new OfficePackageSecurityOptions() }));
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Parse(Wrap(TaskXml()), cancellationToken: new CancellationToken(true)));

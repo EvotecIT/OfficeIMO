@@ -521,8 +521,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_AmbiguouslyDecodedStylesheetsFailClosed() {
         Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
             BuildMhtmlWithAmbiguousStylesheet("x-uuencode", ".concealed { display: none; }")));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithAmbiguousStylesheet("base64", "not*valid-base64")));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithAmbiguousStylesheet("base64", "not*valid-base64"))).Owner);
     }
 
     [Fact]
@@ -535,7 +535,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             },
             contentLocation: "https://example.test/index.html").ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
 
         byte[] fragmentAliases = new MhtmlDocument(
             "<html><head><link rel='stylesheet' href='styles.css'></head><body><p>Visible</p></body></html>",
@@ -544,7 +544,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes("p { display: block; }"), "text/css", contentLocation: "styles.css#two")
             },
             contentLocation: "https://example.test/index.html").ToBytes();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(fragmentAliases));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(fragmentAliases)).Owner);
 
     }
 
@@ -573,7 +573,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_ImplicitMixedRootWithSignedBodyFailsClosedBeforeCleanup() {
         byte[] input = BuildSignedMhtmlAfterMixedAttachment();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -655,49 +655,49 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Mhtml_MultipleViableHtmlBodiesFailClosed() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(BuildMhtmlWithTwoHtmlBodies()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(BuildMhtmlWithTwoHtmlBodies())).Owner);
     }
 
     [Fact]
     public void Mhtml_RelatedRootMustSelectAnHtmlRoot() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithNonHtmlRelatedRoot()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMixedRelatedRoot()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithImplicitMixedRelatedRoot()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithSignedMixedRelatedRoot()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithImplicitNonHtmlRelatedRoot()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithAlternativeRootEndingInPlainText()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithGappedRelatedStart()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithNonHtmlRelatedRoot())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithMixedRelatedRoot())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithImplicitMixedRelatedRoot())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithSignedMixedRelatedRoot())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithImplicitNonHtmlRelatedRoot())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithAlternativeRootEndingInPlainText())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithGappedRelatedStart())).Owner);
     }
 
     [Fact]
     public void Mhtml_RelatedRootParametersMustDecodeStrictlyAndMatchTheRootType() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithInvalidExtendedRelatedStart()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMixedEncodedRelatedStart()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMismatchedRelatedRootType()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithInvalidExtendedRelatedStart())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithMixedEncodedRelatedStart())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithMismatchedRelatedRootType())).Owner);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Mhtml_UnclosedMultipartBoundariesFailClosed(bool nested) {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithUnclosedBoundary(nested)));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithUnclosedBoundary(nested))).Owner);
     }
 
     [Fact]
     public void Mhtml_EmptyMultipartBoundaryFailsClosed() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithEmptyBoundary()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithEmptyBoundary())).Owner);
     }
 
     [Fact]
@@ -710,7 +710,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             "<html><body><p style='display:none'>Generic multipart child.</p></body></html>\r\n" +
             "--outer--\r\n");
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input, writable: false)));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input, writable: false))).Owner);
     }
 
     [Fact]
@@ -886,22 +886,22 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Mhtml_RejectsDuplicateSingletonMimeHeaders() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithConflictingTransferEncodingHeaders()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithConflictingTransferEncodingHeaders())).Owner);
     }
 
     [Fact]
     public void Mhtml_RejectsUnsupportedSelectedRootTransferEncoding() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithUnsupportedRootTransferEncoding()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithUnsupportedRootTransferEncoding())).Owner);
     }
 
     [Fact]
     public void Mhtml_RejectsRepeatedInterpretationParameters() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithRepeatedRootBoundary()));
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithRepeatedSelectedCharset()));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithRepeatedRootBoundary())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
+            BuildMhtmlWithRepeatedSelectedCharset())).Owner);
     }
 
     [Fact]
@@ -913,7 +913,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_HEADER_UTF8_INVALID");
         }
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Theory]
@@ -927,7 +927,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD");
         }
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -939,7 +939,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_HEADER_FIELD_NAME_INVALID");
         }
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]

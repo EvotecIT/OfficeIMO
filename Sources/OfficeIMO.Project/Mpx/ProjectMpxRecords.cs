@@ -28,7 +28,7 @@ internal sealed class ProjectMpxRecords {
             "" or "ANSI" => 1252, "437" => 437, "850" => 850, "MAC" => 10000,
             _ => throw new NotSupportedException("Unknown MPX code page declaration.")
         };
-        if (bytes.Length > options.MaxCharacters) throw new InvalidDataException("MPX exceeds MaxCharacters.");
+        if (bytes.Length > options.MaxCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxCharacters", options.MaxCharacters, message: "MPX exceeds MaxCharacters.");
         string text = OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage);
         var result = new ProjectMpxRecords { Separator = separator, CodePage = codePage };
         result.Records.AddRange(Split(text, separator, options, token));
@@ -39,7 +39,8 @@ internal sealed class ProjectMpxRecords {
         var fields = new List<string>(); var field = new StringBuilder();
         bool quoted = false, closed = false, started = false; int fieldCount = 0, recordCount = 0;
         void FinishField() {
-            if (++fieldCount > options.MaxElements) throw new InvalidDataException("MPX exceeds its field limit.");
+            if (++fieldCount > options.MaxElements)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxElements), options.MaxElements, message: "MPX exceeds its field limit.");
             fields.Add(closed ? field.ToString() : field.ToString().Trim(' ', '\t')); field.Clear(); closed = false; started = false;
         }
         for (int i = 0; i < text.Length; i++) {
@@ -59,7 +60,8 @@ internal sealed class ProjectMpxRecords {
                 if (c != separator) {
                     if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
                     if (fields.Count != 1 || fields[0].Length != 0) {
-                        if (++recordCount > options.MaxElements) throw new InvalidDataException("MPX exceeds its record limit.");
+                        if (++recordCount > options.MaxElements)
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxElements), options.MaxElements, message: "MPX exceeds its record limit.");
                         yield return fields.ToArray();
                     }
                     fields.Clear();

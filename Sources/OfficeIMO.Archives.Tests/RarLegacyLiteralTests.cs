@@ -58,12 +58,12 @@ public sealed class RarLegacyLiteralTests {
 
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Contains(reason, error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

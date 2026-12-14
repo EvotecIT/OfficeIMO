@@ -510,7 +510,7 @@ public class PowerPointUnchangedSaveTests {
             "PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\""));
         Assert.Contains("PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/xml\"", System.Text.Encoding.UTF8.GetString(ReadParts(source)["[Content_Types].xml"]));
 
-        Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(new MemoryStream(source)));
+        Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(new MemoryStream(source))).Owner);
     }
 
     [Theory]
@@ -523,7 +523,7 @@ public class PowerPointUnchangedSaveTests {
         var options = new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = limit } };
 
         if (atLoad) {
-            Assert.ThrowsAny<System.Xml.XmlException>(() => PowerPointDocument.Load(new MemoryStream(source), options));
+            Assert.Equal("MaxCharactersInPart", Assert.Throws<OfficeLimitExceededException>(() => PowerPointDocument.Load(new MemoryStream(source), options)).LimitName);
             return;
         }
 

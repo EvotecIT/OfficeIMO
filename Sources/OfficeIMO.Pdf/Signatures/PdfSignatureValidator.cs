@@ -271,7 +271,7 @@ internal static class PdfSignatureValidator {
             TryGetRevisionEnd(signature, fileLength, out long signedEnd)) {
             try {
                 revisionChanges = revisionComparer.Compare(signature, (int)signedEnd);
-            } catch (Exception ex) when (ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or PdfParseException or InvalidDataException or NotSupportedException) {
+            } catch (Exception ex) when (ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or OfficeInvalidFileException or InvalidDataException or NotSupportedException) {
                 // The signature and its cryptographic result remain independently reportable.
             }
             if (revisionChanges is null) {

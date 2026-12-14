@@ -19,7 +19,8 @@ public static partial class OfficeConverter {
             EpubWriteReport result = WriteProfileEpub(publication, output, options, token);
             return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: 1, diagnostics: result.Diagnostics);
         } catch (Exception error) when (options.EpubProfile == EpubReaderProfile.SendToKindle &&
-            error is InvalidDataException or NotSupportedException or System.Xml.XmlException && !OfficeOutputLimit.Is(error)) {
+            error is InvalidDataException or OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException
+                or System.Xml.XmlException && !OfficeOutputLimit.Is(error)) {
             var preflight = publication.Preflight(CreateReaderSaveOptions(options), token);
             var findings = EpubPublication.ReaderPreflightDiagnostics(preflight.Checks.Where(check =>
                 check.Code.StartsWith("send-to-kindle-", StringComparison.Ordinal)));

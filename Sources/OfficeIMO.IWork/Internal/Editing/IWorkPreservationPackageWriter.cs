@@ -7,7 +7,9 @@ internal static class IWorkPreservationPackageWriter {
     internal static IWorkNativeSaveResult Write(IWorkSourceDocument source, IReadOnlyDictionary<IWorkArchiveRecord, byte[]> edits,
         IWorkNativeSaveOptions limits, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (edits.Count > limits.MaxEditedRecords) throw new InvalidDataException("The edited-record limit was exceeded.");
+        if (edits.Count > limits.MaxEditedRecords)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkNativeSaveOptions.MaxEditedRecords), limits.MaxEditedRecords,
+                edits.Count, "The edited-record limit was exceeded.");
         if (edits.Count > 0 && limits.LossPolicy == OfficeLossPolicy.Fail)
             throw new InvalidOperationException("Edited saves retain native visual caches without refreshing them. Set LossPolicy to Report to accept this reported boundary.");
         var entries = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
@@ -23,7 +25,8 @@ internal static class IWorkPreservationPackageWriter {
             token.ThrowIfCancellationRequested();
             if (!entries.TryGetValue(path, out byte[]? original)) throw new NotSupportedException("The edited archive is not a physical source entry.");
             byte[] raw = IWorkSnappy.DecodeIwa(original, source.Options,
-                limits.MaxEditedArchiveBytes - decompressedBytes, token);
+                limits.MaxEditedArchiveBytes - decompressedBytes, token,
+                nameof(IWorkNativeSaveOptions.MaxEditedArchiveBytes), limits.MaxEditedArchiveBytes);
             decompressedBytes += raw.Length;
             IWorkPreservingArchiveEdit.Rewrite(raw, path, edits, source.Options, token);
             entries[path] = IWorkSnappy.EncodeIwa(raw, limits.MaxPackageBytes, token);

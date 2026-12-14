@@ -33,7 +33,8 @@ namespace OfficeIMO.Access.Tests {
                 position += length;
             }
             Assert.True(changed); using MemoryStream input = new MemoryStream(bytes);
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => AccessDocument.Load(input)); Assert.Contains("required field", error.Message);
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(input)); Assert.Contains("required field", error.Message);
+            Assert.Equal(OfficeLimitOwners.Access, error.Owner);
         }
         [Fact]
         public void UnknownPropertiesRetainBytesAndProduceNamedProfileMappingLoss() {
@@ -56,8 +57,9 @@ namespace OfficeIMO.Access.Tests {
             int nullBytes = (U16(bytes, row.Start) + 7) / 8;
             bytes[row.End - nullBytes + row.Number / 8] &= (byte)~(1 << (row.Number % 8));
             using MemoryStream input = new MemoryStream(bytes);
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => AccessDocument.Load(input, new AccessLoadOptions { TableNames = new[] { "Scalars" } }));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(input, new AccessLoadOptions { TableNames = new[] { "Scalars" } }));
             Assert.Contains("missing or null", error.Message);
+            Assert.Equal(OfficeLimitOwners.Access, error.Owner);
         }
         [Fact]
         public void CompositeRelationshipMembersCannotNameDifferentTables() {
@@ -68,7 +70,8 @@ namespace OfficeIMO.Access.Tests {
             if (bytes[position] == 255 && bytes[position + 1] == 254) position += 2;
             Assert.Equal((byte)'P', bytes[position]); bytes[position] = (byte)'X';
             using MemoryStream input = new MemoryStream(bytes);
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => AccessDocument.Load(input)); Assert.Contains("inconsistent", error.Message);
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(input)); Assert.Contains("inconsistent", error.Message);
+            Assert.Equal(OfficeLimitOwners.Access, error.Owner);
         }
         [Theory]
         [InlineData("database")]
@@ -155,19 +158,19 @@ namespace OfficeIMO.Access.Tests {
         public void CyclicAndTruncatedDefinitionChainsRejectBeforeUserDataRead() {
             byte[] cyclic = Source(); int definition = Definition(cyclic, "Precise") * 4096;
             Write32(cyclic, definition + 8, 4097); Write32(cyclic, definition + 4, definition / 4096);
-            using MemoryStream cycle = new MemoryStream(cyclic); Assert.Throws<InvalidDataException>(() => AccessDocument.Load(cycle)); Assert.True(cycle.CanRead);
+            using MemoryStream cycle = new MemoryStream(cyclic); Assert.Equal(OfficeLimitOwners.Access, Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(cycle)).Owner); Assert.True(cycle.CanRead);
             byte[] truncated = Source(); definition = Definition(truncated, "Precise") * 4096;
             Write32(truncated, definition + 8, 4097); Write32(truncated, definition + 4, 0);
-            using MemoryStream shortChain = new MemoryStream(truncated); Assert.Throws<InvalidDataException>(() => AccessDocument.Load(shortChain));
+            using MemoryStream shortChain = new MemoryStream(truncated); Assert.Equal(OfficeLimitOwners.Access, Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(shortChain)).Owner);
         }
         [Fact]
         public void AmbiguousNativeFieldNamesAndMetadataBudgetsRejectDeterministically() {
             byte[] bytes = Source(); int start = Definition(bytes, "Precise") * 4096;
             int count = U16(bytes, start + 45), indexes = I32(bytes, start + 51), position = start + 63 + indexes * 12 + count * 25;
             for (int i = 0; i < count; i++) { int length = U16(bytes, position); position += 2; if (Encoding.Unicode.GetString(bytes, position, length) == "Tiny") Array.Copy(Encoding.Unicode.GetBytes("Wide"), 0, bytes, position, length); position += length; }
-            using MemoryStream ambiguous = new MemoryStream(bytes); Assert.Throws<InvalidDataException>(() => AccessDocument.Load(ambiguous));
-            using MemoryStream bounded = new MemoryStream(Source()); Assert.Throws<InvalidDataException>(() => AccessDocument.Load(bounded, new AccessLoadOptions { MaxMetadataBytes = 4096 }));
-            using MemoryStream catalog = new MemoryStream(Source()); Assert.Throws<InvalidDataException>(() => AccessDocument.Load(catalog, new AccessLoadOptions { MaxCatalogObjects = 1 }));
+            using MemoryStream ambiguous = new MemoryStream(bytes); Assert.Equal(OfficeLimitOwners.Access, Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(ambiguous)).Owner);
+            using MemoryStream bounded = new MemoryStream(Source()); Assert.Equal("MaxMetadataBytes", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(bounded, new AccessLoadOptions { MaxMetadataBytes = 4096 })).LimitName);
+            using MemoryStream catalog = new MemoryStream(Source()); Assert.Equal("MaxCatalogObjects", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(catalog, new AccessLoadOptions { MaxCatalogObjects = 1 })).LimitName);
         }
         [Fact]
         public void LateMalformedRowsRemainLazyAndDoNotPreventFirstRowAccess() {
@@ -205,8 +208,8 @@ namespace OfficeIMO.Access.Tests {
             try {
                 string mislabeled = Path.Combine(root, "wrong.mdb"); File.WriteAllBytes(mislabeled, Source("ace12.accdb"));
                 Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(mislabeled));
-                Assert.Throws<InvalidDataException>(() => AccessDocument.Load(mislabeled));
-                await Assert.ThrowsAsync<InvalidDataException>(() => AccessDocument.LoadAsync(mislabeled));
+                Assert.Equal(OfficeLimitOwners.Access, Assert.Throws<OfficeInvalidFileException>(() => AccessDocument.Load(mislabeled)).Owner);
+                Assert.Equal(OfficeLimitOwners.Access, (await Assert.ThrowsAsync<OfficeInvalidFileException>(() => AccessDocument.LoadAsync(mislabeled))).Owner);
                 string compiled = Path.Combine(root, "wrong.accde"); File.WriteAllBytes(compiled, Source("ace12.accdb"));
                 Assert.Throws<NotSupportedException>(() => AccessDocument.Load(compiled));
             } finally { Directory.Delete(root, recursive: true); }

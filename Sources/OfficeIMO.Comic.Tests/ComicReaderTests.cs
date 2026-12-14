@@ -173,7 +173,7 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<OfficeIMO.Archives.ArchiveCorruptionException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, failOnLoss: true));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, failOnLoss: true));
 
         Assert.Contains("page3.png", error.Message, StringComparison.Ordinal);
         Assert.Contains("hard link", error.Message, StringComparison.Ordinal);
@@ -235,6 +235,6 @@ public sealed class ComicReaderTests {
             entry.Write(header, 0, header.Length);
         }
         source.Position = 0;
-        Assert.Throws<InvalidDataException>(() => ComicReader.Import(source));
+        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => ComicReader.Import(source)).Owner);
     }
 }

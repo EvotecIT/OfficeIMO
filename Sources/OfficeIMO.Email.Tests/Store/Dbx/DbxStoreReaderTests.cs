@@ -105,7 +105,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         UInt32(database, RootNode + 0x1c, LeftNode);
         using var input = new MemoryStream(database);
-        Assert.Throws<InvalidDataException>(() => EmailStoreSession.Open(input, "Inbox.dbx"));
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx")).Owner);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed partial class DbxStoreReaderTests {
         database[4] = 0xc6;
         using var input = new MemoryStream(database);
         Assert.Equal(EmailStoreFormat.Unknown, EmailStoreReader.DetectFormat(input, "Folders.dbx"));
-        Assert.Throws<InvalidDataException>(() => EmailStoreSession.Open(input, "Folders.dbx"));
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Folders.dbx")).Owner);
     }
 
     [Theory]
@@ -187,8 +187,9 @@ public sealed partial class DbxStoreReaderTests {
         string path = Path.Combine(root, "Folders.dbx");
         try {
             File.WriteAllBytes(path, CreateFolderCatalog(fileName));
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => EmailStoreSession.Open(path));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(path));
             Assert.Contains("unsafe or repeated mailbox file name", error.Message);
+            Assert.Equal(OfficeLimitOwners.EmailStore, error.Owner);
         } finally {
             Directory.Delete(root, recursive: true);
         }
@@ -359,8 +360,9 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         database[0x24c0] = (byte)sourceType;
         using var input = new MemoryStream(database);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => EmailStoreSession.Open(input, "Inbox.dbx"));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx"));
         Assert.Contains("outside the local mail profile", error.Message);
+        Assert.Equal(OfficeLimitOwners.EmailStore, error.Owner);
     }
 
     [Fact]

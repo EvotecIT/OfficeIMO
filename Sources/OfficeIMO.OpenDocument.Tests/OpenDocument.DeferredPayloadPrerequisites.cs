@@ -11,7 +11,7 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
     [InlineData(true)]
     public void UnderstatedDeflatedPayloadCannotPublishPrefixBytesOrACompleteHash(bool deferred) {
         byte[] bytes = SetZipField(Package(new byte[] { 1, 3, 5, 7 }), "Vendor/payload.bin", length: 3);
-        if (!deferred) { Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(bytes))); return; }
+        if (!deferred) { Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(bytes))).Owner); return; }
         OdtDocument document = OdtDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { DeferBinaryPayloads = true });
         using OfficeEmbeddedPayloadInspection inspection = document.InspectEmbeddedPayloads();
         Assert.Equal(3, Assert.Single(inspection.Payloads).Length);
@@ -29,9 +29,9 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
     [InlineData(true, true)]
     public void CorruptedZipChecksumCannotPublishPayloadBytesOrACompleteHash(bool deferred, bool storedControlPart) {
         byte[] bytes = SetZipField(Package(new byte[] { 1, 3, 5, 7 }), storedControlPart ? "mimetype" : "Vendor/payload.bin", corruptChecksum: true);
-        if (storedControlPart) { Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(bytes),
-            new OdfLoadOptions { DeferBinaryPayloads = deferred })); return; }
-        if (!deferred) { Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(bytes))); return; }
+        if (storedControlPart) { Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(bytes),
+            new OdfLoadOptions { DeferBinaryPayloads = deferred })).Owner); return; }
+        if (!deferred) { Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(bytes))).Owner); return; }
         OdtDocument document = OdtDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { DeferBinaryPayloads = true });
         using OfficeEmbeddedPayloadInspection inspection = document.InspectEmbeddedPayloads();
         Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0));
@@ -66,7 +66,7 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
     [Fact]
     public void DeferredMetadataDoesNotExpandAnUnsupportedPayloadAndSelectedReadsStillFail() {
         byte[] bytes = SetZipField(Package(new byte[] { 1, 3, 5, 7 }), "Vendor/payload.bin", method: 99);
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(bytes)));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(bytes))).Owner);
         OdtDocument document = OdtDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { DeferBinaryPayloads = true });
         Assert.Equal("visible text", document.ContentBlocks[0].Paragraph!.Text);
         Assert.Equal(4, document.GetPackageEntryByteLength("Vendor/payload.bin"));

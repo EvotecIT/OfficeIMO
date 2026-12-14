@@ -128,8 +128,10 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("dd/mm/yyyy", reopened.Sheets[0].Cell(1, 1).GetStyle().NumberFormatCode);
         Assert.Equal("", Assert.Single(reopened.Sheets[0].Range("A1").CreateVisualSnapshot().Cells).Text);
         using var limited = DateFormatPackage(IWorkDocumentKind.Numbers, "dd/MM/y", new DateTime(2026, 1, 5), empty: true, columns: 2);
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(limited,
-            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(limited,
+            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     private static byte[] DateFormat(string pattern) => Message(VarintField(1, 261), StringField(14, pattern));
@@ -144,11 +146,13 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, projection.Sheets[0].Tables[0].Cells.Count);
         Assert.Same(projection.Sheets[0].Tables[0].Cells[0].NumberFormat, projection.Sheets[0].Tables[0].Cells[1].NumberFormat);
         package.Position = 0;
-        Assert.Contains("Text character", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
-            new IWorkLoadOptions { MaxProjectedTextCharacters = 6 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
+            new IWorkLoadOptions { MaxProjectedTextCharacters = 6 }).ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
+        Assert.Contains("Text character", error.Message);
         using var oversized = DateFormatPackage(IWorkDocumentKind.Numbers, "dd/MM/y", new DateTime(2026, 1, 5),
             format: Message(DateFormat("dd/MM/y"), Message(Enumerable.Repeat(VarintField(99, 0), 17).ToArray())));
-        Assert.Contains("field", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(oversized,
+        Assert.Contains("field", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => IWorkSourceDocument.Load(oversized,
             new IWorkLoadOptions { MaxProtobufFieldCount = 16 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
     }
 

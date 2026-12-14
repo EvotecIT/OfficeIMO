@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
         internal void AddTables(AccessNativeDatabase database, IEnumerable<AccessTable> models) {
             var additions = new List<(int Id, string Name, byte[]? Properties)>();
             foreach (var model in models) {
-                if (model.Rows.Count > database.MaxRows) throw new InvalidDataException("A new table exceeds MaxRows.");
+                if (model.Rows.Count > database.MaxRows) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxRows", database.MaxRows, message: "A new table exceeds MaxRows.");
                 Table table = CreateTable(model);
                 WriteTable(table);
                 additions.Add((table.DefinitionPage, table.Name, ColumnProperties(table)));

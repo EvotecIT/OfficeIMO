@@ -46,7 +46,7 @@ public sealed class SensitivityLabelTests {
             new OfficeCompoundStream("EncryptedPackage", new byte[64])
         });
 
-        OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => OneNoteSection.Load(new MemoryStream(container)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => OneNoteSection.Load(new MemoryStream(container)));
 
         Assert.Equal("ONENOTE_RIGHTS_PROTECTED", error.Code);
     }
@@ -55,7 +55,7 @@ public sealed class SensitivityLabelTests {
     public void SectionsStoredAsRightsProtectedContentAreRefused() {
         byte[] container = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("\u0009DRMContent", new byte[64]) });
 
-        OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => OneNoteSection.Load(new MemoryStream(container)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => OneNoteSection.Load(new MemoryStream(container)));
 
         Assert.Equal("ONENOTE_RIGHTS_PROTECTED", error.Code);
     }

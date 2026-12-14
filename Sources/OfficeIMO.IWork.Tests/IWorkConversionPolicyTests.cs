@@ -133,8 +133,9 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("One", 1, 1, 1d), new TableSpec("Two", 1, 1, 2d)
         });
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, limits).ToExcel(conversion));
+        Assert.Equal("MaxProjectedTables", error.LimitName);
         Assert.Contains("table count", error.Message);
     }
 

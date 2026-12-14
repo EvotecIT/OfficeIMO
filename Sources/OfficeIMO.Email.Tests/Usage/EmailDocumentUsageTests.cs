@@ -105,10 +105,11 @@ public sealed class EmailDocumentUsageTests {
     public void LoadFailsClearlyWhileTheAdvancedReaderRetainsDiagnostics() {
         byte[] invalid = Encoding.UTF8.GetBytes("This is not an email artifact.");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => EmailDocument.Load(invalid));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(invalid));
         EmailReadResult result = new EmailDocumentReader().ReadDocument(invalid);
 
         Assert.Contains("EMAIL_FORMAT_UNKNOWN", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Email, exception.Owner);
         Assert.True(result.HasErrors);
         Assert.Equal(EmailFileFormat.Unknown, result.Document.Format);
     }

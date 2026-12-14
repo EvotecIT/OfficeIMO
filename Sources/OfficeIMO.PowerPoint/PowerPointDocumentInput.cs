@@ -227,8 +227,7 @@ namespace OfficeIMO.PowerPoint {
             source.Position = originalPosition;
             if (OfficeCompoundDocumentDetector.HasCompoundSignature(
                     signature)) {
-                throw new InvalidDataException(
-                    $"Stream exceeds the configured maximum size ({detectionLimit} bytes).");
+                OfficeStreamReader.EnsureWithinLimit(remaining, detectionLimit);
             }
         }
 
@@ -396,6 +395,10 @@ namespace OfficeIMO.PowerPoint {
                         : maximumBytes + 1,
                     packageSecurity);
             }
+            // Marks the failure as the input size limit, so a load reports MaxInputBytes.
+            OfficeStreamReader.EnsureWithinLimit(
+                maximumBytes == long.MaxValue ? maximumBytes : maximumBytes + 1,
+                maximumBytes);
             throw new InvalidDataException(
                 $"Stream exceeds the configured maximum size ({maximumBytes} bytes)."
             );

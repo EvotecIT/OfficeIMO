@@ -154,8 +154,8 @@ public sealed class PublisherAuthoringTests {
         options.MaxPages = 100; options.Limits.MaxItems = 100;
         PublisherPage master = document.AddMasterPage("Header");
         var pages = document.Pages; var masters = document.MasterPages;
-        Assert.Throws<InvalidDataException>(() => document.AddPage());
-        Assert.Throws<InvalidDataException>(() => document.AddMasterPage("Other"));
+        PublisherLimitAssert.Throws("MaxPages", () => document.AddPage());
+        PublisherLimitAssert.Throws("MaxPages", () => document.AddMasterPage("Other"));
         Assert.Same(pages, document.Pages); Assert.Same(masters, document.MasterPages);
         PublisherTextFrame first = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
         PublisherTextFrame second = document.AddTextFrame(master.Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
@@ -173,7 +173,7 @@ public sealed class PublisherAuthoringTests {
         PublisherTextFrame header = document.AddTextFrame(master.Id, OfficeLength.Points(12), OfficeLength.Points(12), OfficeLength.Points(200), OfficeLength.Points(30), Paragraphs("Master"));
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         var pages = document.Pages; var report = document.ReadReport; string before = document.ToSvg();
-        var failure = Assert.Throws<InvalidDataException>(() => document.AddPage(master.Id));
+        var failure = PublisherLimitAssert.Throws("MaxTextCharacters", () => document.AddPage(master.Id));
         Assert.Contains("projected text character limit", failure.Message);
         Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport); Assert.Equal(before, document.ToSvg());
         PublisherPage blank = document.AddPage();

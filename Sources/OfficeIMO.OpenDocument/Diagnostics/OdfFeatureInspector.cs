@@ -20,7 +20,8 @@ internal static class OdfFeatureInspector {
             XDocument document;
             try {
                 document = package.GetXml(entry.Name);
-            } catch (Exception exception) when (exception is InvalidDataException || exception is System.Xml.XmlException) {
+            } catch (Exception exception) when (exception is InvalidDataException || exception is System.Xml.XmlException
+                || exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.OpenDocument }) {
                 diagnostics.Add(new OdfFeatureDiagnostic(
                     "ODF_FEATURE_XML_UNREADABLE",
                     entry.Name,

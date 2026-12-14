@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static Task<ExcelDocument> LoadAsync(Uri uri, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(uri, options, cancellationToken),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(uri, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport("Excel download", elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(Uri uri, ExcelLoadOptions? options, CancellationToken cancellationToken) {

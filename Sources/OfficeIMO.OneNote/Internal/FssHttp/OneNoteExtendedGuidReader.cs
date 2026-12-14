@@ -43,7 +43,7 @@ internal static class OneNoteExtendedGuidReader {
                 21);
         }
 
-        throw new OneNoteFormatException(
+        throw OneNoteInput.Invalid(
             "ONENOTE_FSSHTTP_EXTENDED_GUID",
             "The package contains an invalid MS-FSSHTTPB extended GUID encoding.",
             offset);

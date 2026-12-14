@@ -80,6 +80,10 @@ namespace OfficeIMO.PowerPoint {
         /// </param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
         public static PowerPointSlideReader Open(string path, PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(path, options, cancellationToken));
+
+        private static PowerPointSlideReader OpenCore(string path, PowerPointLoadOptions? options,
             CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
@@ -101,6 +105,10 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="options">Input limits, as for <see cref="Open(string, PowerPointLoadOptions?, CancellationToken)"/>.</param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
         public static PowerPointSlideReader Open(Stream stream, PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(stream, options, cancellationToken));
+
+        private static PowerPointSlideReader OpenCore(Stream stream, PowerPointLoadOptions? options,
             CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -133,7 +141,7 @@ namespace OfficeIMO.PowerPoint {
             stream.Position = 0;
             long length = stream.Length;
             if (resolved.MaxInputBytes.HasValue && length > resolved.MaxInputBytes.Value) {
-                throw new InvalidDataException($"Stream exceeds the configured maximum size ({resolved.MaxInputBytes.Value} bytes).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", resolved.MaxInputBytes, message: $"Stream exceeds the configured maximum size ({resolved.MaxInputBytes.Value} bytes).");
             }
             if (!HasZipSignature(stream)) {
                 throw new NotSupportedException("Streaming slide reads require an Open XML presentation package. Load binary PPT files with PowerPointDocument.Load.");

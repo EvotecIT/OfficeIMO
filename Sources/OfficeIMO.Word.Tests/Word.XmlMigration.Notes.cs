@@ -110,7 +110,8 @@ public partial class Word {
         foreach (bool parts in new[] { true, false }) {
             var policy = new OfficePackageSecurityOptions { MaxPartCount = parts ? 4 : 10, MaxRelationships = parts ? 10 : 1 };
             using var rejected = new MemoryStream();
-            var error = Assert.Throws<InvalidDataException>(() => WordMl2003Projection.WritePackage(source, rejected, policy, default));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(source, rejected, policy, default));
+            Assert.Equal(parts ? nameof(OfficePackageSecurityOptions.MaxPartCount) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
             Assert.Contains("relationship or part limit", error.Message);
             if (parts) policy.MaxPartCount++;
             else policy.MaxRelationships++;

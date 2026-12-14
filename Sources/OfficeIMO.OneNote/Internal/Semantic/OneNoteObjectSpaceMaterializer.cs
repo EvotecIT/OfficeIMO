@@ -29,7 +29,7 @@ internal sealed class OneNoteObjectSpaceMaterializer {
             OneNoteMaterializedObjectSpace? space = TryGetCurrentSpace(id);
             if (space?.GetRoot(1)?.Jcid.Value == jcid) return space;
         }
-        throw new OneNoteFormatException(errorCode, errorMessage);
+        throw OneNoteInput.Invalid(errorCode, errorMessage);
     }
 
     public OneNoteMaterializedObjectSpace? TryGetCurrentSpace(OneNoteExtendedGuid id) => TryGetSpace(id, null);
@@ -68,17 +68,15 @@ internal sealed class OneNoteObjectSpaceMaterializer {
 
     private OneNoteMaterializedObjectSpace Materialize(OneNoteExtendedGuid id, OneNoteRevisionManifest revision, string label) {
         if (revision.IsEncrypted) {
-            throw new OneNoteFormatException(
-                "ONENOTE_ENCRYPTED_CURRENT_REVISION",
-                $"The {label} OneNote revision for object space '{id}' is encrypted and cannot be materialized. An older plaintext revision will not be substituted.");
+            throw new NotSupportedException(
+                $"The {label} OneNote revision for object space '{id}' is encrypted and cannot be materialized. An older plaintext revision will not be substituted (ONENOTE_ENCRYPTED_CURRENT_REVISION).");
         }
 
         IReadOnlyList<OneNoteRevisionManifest> revisionChain = GetRevisionChain(revision);
         OneNoteRevisionManifest? encryptedDependency = revisionChain.FirstOrDefault(item => item.IsEncrypted);
         if (encryptedDependency != null) {
-            throw new OneNoteFormatException(
-                "ONENOTE_ENCRYPTED_REVISION_DEPENDENCY",
-                $"The {label} OneNote revision for object space '{id}' depends on encrypted revision '{encryptedDependency.Id}' and cannot be materialized safely.");
+            throw new NotSupportedException(
+                $"The {label} OneNote revision for object space '{id}' depends on encrypted revision '{encryptedDependency.Id}' and cannot be materialized safely (ONENOTE_ENCRYPTED_REVISION_DEPENDENCY).");
         }
 
         var objects = new Dictionary<OneNoteExtendedGuid, OneNoteRevisionStoreObject>();

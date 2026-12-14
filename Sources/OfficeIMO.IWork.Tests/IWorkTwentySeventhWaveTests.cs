@@ -81,8 +81,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Data/example.iwa", new byte[] { 0xff, 0x00, 0x01 }));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
         Assert.Contains("does not contain modern iWork IWA archives", exception.Message,
             StringComparison.Ordinal);

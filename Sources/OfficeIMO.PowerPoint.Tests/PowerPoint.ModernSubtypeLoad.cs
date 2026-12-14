@@ -378,7 +378,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             }
         });
 
-        Assert.ThrowsAny<System.Xml.XmlException>(() => PowerPointDocument.Load(new MemoryStream(fixture, writable: false)));
+        Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(new MemoryStream(fixture, writable: false))).Owner);
     }
 
     [Fact]
@@ -389,7 +389,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             package.ReplacePart("/docProps/app.xml", xml, xml.Length);
         });
 
-        Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(new MemoryStream(fixture, writable: false)));
+        Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(new MemoryStream(fixture, writable: false))).Owner);
     }
 
     [Fact]

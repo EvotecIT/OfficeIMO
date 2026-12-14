@@ -62,9 +62,9 @@ public sealed class JupyterVendorImportTests {
                     - {id: upper, type: markdown, sortingKey: A0, content: First}
                     - {id: tie, type: code, sortingKey: A0, content: second()}
             """);
-        Assert.Throws<FormatException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote));
-        Assert.Throws<FormatException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote,
-            new JupyterImportOptions { DeepnoteNotebookId = "Target" }));
+        Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote)).Owner);
+        Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote,
+            new JupyterImportOptions { DeepnoteNotebookId = "Target" })).Owner);
         using JupyterDocument notebook = JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote,
             new JupyterImportOptions { DeepnoteNotebookId = "target" }).Value;
         Assert.Equal(new[] { "upper", "tie", "lower" }, notebook.Cells.Select(cell => cell.Id));
@@ -83,7 +83,7 @@ public sealed class JupyterVendorImportTests {
                     - {type: code, sortingKey: a0, content: &source print(1)}
                     - {type: code, sortingKey: a1, content: *source}
             """);
-        Assert.Throws<FormatException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote));
+        Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote)).Owner);
     }
 
     [Fact]
@@ -211,10 +211,10 @@ public sealed class JupyterVendorImportTests {
         Assert.Equal("previous run failed", failure.ErrorValue);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "notebook-zeppelin-result" &&
             item.Location == "paragraphs[0].results.msg[0]");
-        Assert.Throws<InvalidDataException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Zeppelin,
-            new JupyterImportOptions { Limits = new JupyterLoadOptions { MaxOutputsPerCell = 1 } }));
-        Assert.Throws<FormatException>(() => JupyterImporter.Load(Encoding.UTF8.GetBytes("{\"paragraphs\":[]}"),
-            JupyterImportFormat.Zeppelin));
+        Assert.Equal("MaxOutputsPerCell", Assert.Throws<OfficeLimitExceededException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Zeppelin,
+            new JupyterImportOptions { Limits = new JupyterLoadOptions { MaxOutputsPerCell = 1 } })).LimitName);
+        Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(Encoding.UTF8.GetBytes("{\"paragraphs\":[]}"),
+            JupyterImportFormat.Zeppelin)).Owner);
     }
 
     [Fact]

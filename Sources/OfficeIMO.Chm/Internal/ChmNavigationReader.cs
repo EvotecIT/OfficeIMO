@@ -39,13 +39,13 @@ internal sealed partial class ChmNavigationReader {
 
     private Item NewItem(int depth) {
         _token.ThrowIfCancellationRequested();
-        if (depth > _options.MaxNavigationDepth) throw ChmBinary.Error("NAVIGATION_LIMIT", "The navigation exceeds MaxNavigationDepth.");
-        if (_itemCount >= _options.MaxNavigationItems) throw ChmBinary.Error("NAVIGATION_LIMIT", "The navigation exceeds MaxNavigationItems.");
+        if (depth > _options.MaxNavigationDepth) throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationDepth), _options.MaxNavigationDepth, "The navigation exceeds MaxNavigationDepth.");
+        if (_itemCount >= _options.MaxNavigationItems) throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationItems), _options.MaxNavigationItems, "The navigation exceeds MaxNavigationItems.");
         _itemCount++; return new Item();
     }
     private ChmLink Link(string target, string sourcePath, string? title = null) {
         ReserveReference();
-        if (target.Length > _options.MaxPathLength) throw ChmBinary.Error("NAVIGATION_LIMIT", "A navigation reference exceeds MaxPathLength.");
+        if (target.Length > _options.MaxPathLength) throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxPathLength), _options.MaxPathLength, "A navigation reference exceeds MaxPathLength.");
         string? path = ChmPaths.Resolve(target, sourcePath, _options.MaxPathLength);
         string suffix = string.Empty;
         int suffixStart = target.IndexOfAny(new[] { '#', '?' });
@@ -58,12 +58,12 @@ internal sealed partial class ChmNavigationReader {
 
     private void ReserveReference() {
         if (_referenceCount >= _options.MaxNavigationReferences)
-            throw ChmBinary.Error("NAVIGATION_LIMIT", "The navigation exceeds MaxNavigationReferences.");
+            throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationReferences), _options.MaxNavigationReferences, "The navigation exceeds MaxNavigationReferences.");
         _referenceCount++;
     }
     private string NavigationText(string value) {
         if (value.Length > _options.MaxNavigationCharacters - _characters)
-            throw ChmBinary.Error("NAVIGATION_LIMIT", "The navigation exceeds MaxNavigationCharacters.");
+            throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationCharacters), _options.MaxNavigationCharacters, "The navigation exceeds MaxNavigationCharacters.");
         _characters += value.Length;
         return value;
     }
@@ -118,7 +118,7 @@ internal sealed partial class ChmNavigationReader {
         if (topics == null || strings == null || urls == null || urlStrings == null) return;
         byte[] records = topics.GetBytes(), names = strings.GetBytes(), locations = urls.GetBytes(), references = urlStrings.GetBytes();
         if (records.Length % 16 != 0) throw ChmBinary.Error("TOPIC_TABLE", "The compiled topic table is not a sequence of 16-byte records.");
-        if (records.Length / 16 > _options.MaxNavigationItems) throw ChmBinary.Error("NAVIGATION_LIMIT", "The compiled topic table exceeds MaxNavigationItems.");
+        if (records.Length / 16 > _options.MaxNavigationItems) throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationItems), _options.MaxNavigationItems, "The compiled topic table exceeds MaxNavigationItems.");
         for (int position = 0; position < records.Length; position += 16) {
             _token.ThrowIfCancellationRequested();
             uint titleOffset = ChmBinary.U32(records, position + 4);

@@ -209,7 +209,7 @@ public sealed partial class WordOwnedLoadPaths {
 
         // The main part, its settings, headers and footers are read as the document loads.
         byte[] header = PackageEntries.RewriteAll(source, (name, xml) => name.StartsWith("word/header", StringComparison.Ordinal) ? Pad(xml) : null);
-        Assert.Throws<XmlException>(() => WordDocument.Load(new MemoryStream(header), limited));
+        Assert.Equal("MaxCharactersInPart", Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(new MemoryStream(header), limited)).LimitName);
 
         // Styles are read in pieces, so an oversized style part loads and saves as before.
         byte[] styles = PackageEntries.RewriteAll(source, (name, xml) => name == "word/styles.xml" ? Pad(xml) : null);

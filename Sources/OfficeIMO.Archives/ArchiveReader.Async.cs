@@ -14,7 +14,7 @@ public sealed partial class ArchiveReader {
         try {
             return Open(staged, options, cancellationToken, options.SourceName == null ? null : Path.GetFileName(options.SourceName),
                 formatHint: null, inputAdmitted: options.OperationBudget != null);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Extracts an archive read from a stream. A nonseekable source is read asynchronously into private staging

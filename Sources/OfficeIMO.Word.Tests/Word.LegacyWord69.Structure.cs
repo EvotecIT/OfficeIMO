@@ -152,7 +152,8 @@ public partial class Word {
     [Fact]
     public void LegacyWord69_HeaderRangeOutsideStory_FailsBeforeProjection() {
         using var input = new MemoryStream(CreateWord69StructureFixture(104, invalidHeaderRange: true));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("doc-word69-structure-invalid", error.Message);
         Assert.Contains("header/footer", error.Message);
     }

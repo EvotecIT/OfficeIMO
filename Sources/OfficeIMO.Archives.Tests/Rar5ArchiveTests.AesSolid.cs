@@ -46,7 +46,7 @@ public sealed partial class Rar5ArchiveTests {
         var error = Assert.Throws<OfficePasswordException>(() => inspection.CopyTo(1, output));
 
         Assert.Equal(password != null ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required, error.Reason);
-        if (password != null) Assert.Equal("a.bin", error.EntryName);
+        if (password != null) Assert.Equal("a.bin", error.Item);
         Assert.Equal(status, Assert.Single(inspection.Verify(new[] { 1 }).Members).Status);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
@@ -62,7 +62,7 @@ public sealed partial class Rar5ArchiveTests {
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = SolidAesPassword });
         using var output = new MemoryStream();
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, output));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(1, output));
 
         Assert.Contains("a.bin", error.Message, StringComparison.Ordinal);
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -84,7 +84,7 @@ public sealed partial class Rar5ArchiveTests {
         var outcome = Assert.Single(inspection.Verify(new[] { 0 }).Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
         Assert.Equal("RAR5_STRUCTURE", outcome.Code);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, output));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, output));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
     }

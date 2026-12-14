@@ -42,7 +42,7 @@ public sealed partial class XpsDocument {
         return result;
     }
     /// <summary>Loads from a file without retaining handles.</summary>
-    public static XpsDocument Load(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static XpsDocument Load(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
         string fullPath = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         var limits = (options ?? new XpsLoadOptions()).SnapshotLimits();
@@ -56,7 +56,7 @@ public sealed partial class XpsDocument {
         }
         document._filePath = fullPath;
         return document;
-    }
+    });
     /// <summary>Loads from bytes with bounded package and XML expansion.</summary>
     public static XpsDocument Load(byte[] bytes, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
@@ -64,11 +64,11 @@ public sealed partial class XpsDocument {
         return Load(stream, options, cancellationToken);
     }
     /// <summary>Reads from the current position to EOF. The caller's stream remains open; non-seekable streams are supported.</summary>
-    public static XpsDocument Load(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static XpsDocument Load(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
         ArgumentNullException.ThrowIfNull(stream);
         var limits = (options ?? new XpsLoadOptions()).SnapshotLimits();
         return LoadSnapshot(stream, limits, cancellationToken);
-    }
+    });
 
     private static XpsDocument LoadSnapshot(Stream stream, XpsReadLimits limits, CancellationToken cancellationToken) {
         byte[] bytes;
@@ -76,16 +76,20 @@ public sealed partial class XpsDocument {
             // Reads a seekable source into one exact-size array, and a non-seekable one without regrowing a buffer.
             bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, limits.MaxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException("XPS input byte limit exceeded.", exception);
+            throw Limit(nameof(limits.MaxInputBytes), limits.MaxInputBytes, null, "XPS input byte limit exceeded.", exception);
         }
         using var input = new MemoryStream(bytes, writable: false);
         return ReadPackage(input, limits, cancellationToken);
     }
 
+    internal static OfficeLimitExceededException Limit(string limitName, long limit, long? actual, string message, Exception? innerException = null) =>
+        new(OfficeLimitOwners.Xps, limitName, limit, actual, message, innerException);
+
     private static XpsDocument ReadPackage(Stream input, XpsReadLimits limits, CancellationToken cancellationToken) {
-        if (input.Length > limits.MaxInputBytes) throw new InvalidDataException("XPS input byte limit exceeded.");
+        if (input.Length > limits.MaxInputBytes) throw Limit(nameof(limits.MaxInputBytes), limits.MaxInputBytes, input.Length, "XPS input byte limit exceeded.");
         var scan = OfficeArchiveSafety.ScanZipCentralDirectory(input, input.Length, limits.MaxParts, cancellationToken);
-        if (!scan.IsValid || scan.LimitExceeded) throw new InvalidDataException("Invalid or excessive XPS ZIP directory.");
+        if (scan.IsValid && scan.LimitExceeded) throw Limit(nameof(limits.MaxParts), limits.MaxParts, scan.EntryCount, "Invalid or excessive XPS ZIP directory.");
+        if (!scan.IsValid) throw new InvalidDataException("Invalid or excessive XPS ZIP directory.");
         var parts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true)) {
             long expanded = 0;
@@ -94,13 +98,14 @@ public sealed partial class XpsDocument {
                 if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
                 string name = XpsPackage.PartName(entry.FullName);
                 if (entry.FullName.StartsWith("/", StringComparison.Ordinal) || parts.ContainsKey(name)) throw new InvalidDataException("Duplicate or absolute XPS ZIP part.");
-                if (entry.Length > limits.MaxPartBytes || entry.Length > limits.MaxExpandedBytes - expanded) throw new InvalidDataException("XPS expanded byte limit exceeded.");
+                if (entry.Length > limits.MaxPartBytes) throw Limit(nameof(limits.MaxPartBytes), limits.MaxPartBytes, entry.Length, "XPS expanded byte limit exceeded.");
+                if (entry.Length > limits.MaxExpandedBytes - expanded) throw Limit(nameof(limits.MaxExpandedBytes), limits.MaxExpandedBytes, expanded + entry.Length, "XPS expanded byte limit exceeded.");
                 expanded += entry.Length;
                 using var part = entry.Open();
                 parts.Add(name, OfficeArchiveSafety.ReadEntryBytes(part, entry.Length, limits.MaxPartBytes, cancellationToken));
             }
         }
-        parts = OfficeOpcPieceAssembler.Assemble(parts, limits.MaxPartBytes, cancellationToken);
+        parts = OfficeOpcPieceAssembler.Assemble(parts, limits.MaxPartBytes, nameof(limits.MaxPartBytes), cancellationToken);
         byte[] Required(string name) => parts.TryGetValue(name, out var data) ? data : throw new InvalidDataException("Missing XPS part: " + name);
         XElement rels = XpsPackage.Xml(Required("_rels/.rels"), limits, cancellationToken);
         if (rels.Name != XpsPackage.Relationships + "Relationships") throw new InvalidDataException("Invalid package relationships.");

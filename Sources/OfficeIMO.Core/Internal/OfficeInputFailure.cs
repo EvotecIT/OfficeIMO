@@ -6,5 +6,5 @@ internal static class OfficeInputFailure {
     /// Whether the content of the input is the problem. The exceptions derive from <see cref="IOException"/>, but these are
     /// not I/O failures, so commands and workflows report them as unsupported input.
     /// </summary>
-    public static bool Is(Exception? exception) => exception is OfficePasswordException;
+    public static bool Is(Exception? exception) => exception is OfficePasswordException or OfficeInvalidFileException;
 }

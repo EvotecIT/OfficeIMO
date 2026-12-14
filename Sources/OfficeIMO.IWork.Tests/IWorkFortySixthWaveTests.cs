@@ -36,8 +36,9 @@ public sealed partial class IWorkBoundaryTests {
             record => record.MessageType == 3005);
         var budget = new IWorkProjectionBudget(source.Options);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => IWorkDrawingReader.ReadImage(source, image, budget, out _));
+        Assert.Equal("MaxImageMetadataEntries", exception.LimitName);
         Assert.Contains("image metadata", exception.Message,
             StringComparison.OrdinalIgnoreCase);
     }
@@ -47,9 +48,10 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(
             Array.Empty<TableSpec>(), sheetReferenceCount: 2);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedSheets = 1 }));
+        Assert.Equal("MaxProjectedSheets", exception.LimitName);
         Assert.Contains("sheet count", exception.Message,
             StringComparison.OrdinalIgnoreCase);
     }

@@ -135,12 +135,11 @@ public sealed class Lz4ArchiveTests {
         };
         bytes[offset] ^= 1;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             Lz4Archive.Decompress(new MemoryStream(bytes), Stream.Null));
 
-        Assert.Equal("LZ4", error.Format);
         Assert.Equal(offset, error.Offset);
-        Assert.Equal(expected, error.Expected);
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -190,11 +189,11 @@ public sealed class Lz4ArchiveTests {
             0x10, 0x41, 0, 0  // One literal, then an invalid zero-distance match.
         }).ToArray();
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             Lz4Archive.Decompress(new MemoryStream(frame), Stream.Null));
 
         Assert.Equal(13, error.Offset);
-        Assert.Contains("match distance", error.Expected);
+        Assert.Contains("match distance", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

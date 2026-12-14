@@ -72,7 +72,7 @@ public sealed partial class Rar5ArchiveTests {
         using var files = new ArchiveFixtures();
         paths[partNumber - 1] = files.Package(modified);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, files.Destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, files.Destination));
         Assert.Contains(algorithm, error.Message, StringComparison.Ordinal);
         Assert.Contains($"volume {partNumber}, byte offset {headerEnd}", error.Message, StringComparison.Ordinal);
         if (partNumber == 4) {
@@ -142,7 +142,7 @@ public sealed partial class Rar5ArchiveTests {
             ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { MaxInputBytes = size - 1 }));
 
         (paths[1], paths[2]) = (paths[2], paths[1]);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenRar5Volumes(paths));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenRar5Volumes(paths));
         Assert.Contains("volume number", error.Message, StringComparison.Ordinal);
     }
 

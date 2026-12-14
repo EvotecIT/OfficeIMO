@@ -39,15 +39,16 @@ public sealed class XpsInterleavingTests {
             case "mixed": entries["payload.bin"] = new byte[] { 3 }; break;
             case "invalid-index": entries["payload.bin/[-1].piece"] = new byte[] { 3 }; break;
         }
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(WithEntries(doc.ToBytes(), entries)));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(WithEntries(doc.ToBytes(), entries)));
+        Assert.Equal(OfficeLimitOwners.Xps, exception.Owner);
     }
 
     [Fact]
     public void AggregatePartLimitAppliesBeforePieceMaterializationAndPhysicalEntriesAreBounded() {
         var doc = XpsDocument.Create(); doc.AddPage(); doc.AddResource("payload.bin", new byte[4000], "application/octet-stream");
         byte[] interleaved = Interleave(doc.ToBytes());
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(interleaved, new XpsLoadOptions { Limits = { MaxPartBytes = 3000 } }));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(interleaved, new XpsLoadOptions { Limits = { MaxParts = 5 } }));
+        Assert.Equal("MaxPartBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(interleaved, new XpsLoadOptions { Limits = { MaxPartBytes = 3000 } })).LimitName);
+        Assert.Equal("MaxParts", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(interleaved, new XpsLoadOptions { Limits = { MaxParts = 5 } })).LimitName);
     }
     internal static byte[] Interleave(byte[] input) {
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);

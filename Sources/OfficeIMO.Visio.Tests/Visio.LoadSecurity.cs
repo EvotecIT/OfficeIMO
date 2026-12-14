@@ -35,7 +35,9 @@ namespace OfficeIMO.Tests {
                 writer.Write("</VisioDocument>");
             });
 
-            Assert.ThrowsAny<XmlException>(() => VisioDocument.Load(filePath));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => VisioDocument.Load(filePath));
+            Assert.Equal(OfficeLimitOwners.Visio, exception.Owner);
+            Assert.IsAssignableFrom<XmlException>(exception.InnerException);
         }
 
         [Fact]
@@ -58,14 +60,12 @@ namespace OfficeIMO.Tests {
                 writer.Write("</Shapes></PageContents>");
             });
 
-            Exception exception = Record.Exception(() => VisioDocument.Load(filePath));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
 
-            Assert.NotNull(exception);
-            Assert.True(
-                exception is InvalidDataException || exception is XmlException,
-                "Expected the oversized part to be rejected by either the package byte cap or the XML character cap.");
+            // Either the package byte cap or the XML character cap stops the part before it is parsed.
+            Assert.Contains(exception.LimitName, new[] { nameof(VisioDocument.MaxPackageXmlPartBytes), nameof(VisioLoadLimits.MaxPackageXmlCharacters) });
             Assert.Contains(
-                exception is InvalidDataException ? VisioDocument.MaxPackageXmlPartBytes.ToString() : "MaxCharactersInDocument",
+                exception.LimitName == nameof(VisioDocument.MaxPackageXmlPartBytes) ? VisioDocument.MaxPackageXmlPartBytes.ToString() : "MaxCharactersInDocument",
                 exception.Message);
         }
 
@@ -83,8 +83,9 @@ namespace OfficeIMO.Tests {
                     else Pad(archive, metadata, VisioDocument.MaxPackageXmlPartBytes);
                 }
 
-                var exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(filePath));
+                var exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
 
+                Assert.Equal(nameof(VisioDocument.MaxPackageXmlPartBytes), exception.LimitName);
                 Assert.Contains(metadata, exception.Message);
                 Assert.Contains(VisioDocument.MaxPackageXmlPartBytes.ToString(), exception.Message);
             } finally {
@@ -131,8 +132,9 @@ namespace OfficeIMO.Tests {
                     writer.Write("--></PageContents>");
                 });
 
-                Assert.ThrowsAny<XmlException>(() => VisioDocument.Load(filePath,
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath,
                     new VisioLoadOptions { Limits = { MaxPackageXmlCharacters = 20_000 } }));
+                Assert.Equal(nameof(VisioLoadLimits.MaxPackageXmlCharacters), exception.LimitName);
                 VisioDocument accepted = VisioDocument.Load(filePath,
                     new VisioLoadOptions { Limits = { MaxPackageXmlCharacters = 30_000 } });
                 Assert.Single(accepted.Pages);

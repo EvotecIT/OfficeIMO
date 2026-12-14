@@ -158,6 +158,9 @@
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.get -> int?
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfPageRenderOptionsFluent
+*REMOVED*OfficeIMO.Pdf.PdfParseException
+*REMOVED*OfficeIMO.Pdf.PdfParseException.Code.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfParseException.ObjectNumber.get -> int?
 *REMOVED*OfficeIMO.Pdf.PdfPasswordRequiredException
 *REMOVED*OfficeIMO.Pdf.PdfPasswordRequiredException.PdfPasswordRequiredException(string! message) -> void
 *REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.MinimumImagePpi.get -> double?

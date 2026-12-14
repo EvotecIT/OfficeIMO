@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
             RequireFields(catalog, "Id", "Name", "Type", "Flags");
             using (AccessNativeRowCursor rows = new AccessNativeRowCursor(catalog, cancellation, rowLimit: MaxCatalogObjects)) {
                 while (rows.Read(cancellation)) {
-                    if (_catalog.Count == MaxCatalogObjects) throw new InvalidDataException("Native Access catalog exceeds MaxCatalogObjects.");
+                    if (_catalog.Count == MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxCatalogObjects", null, message: "Native Access catalog exceeds MaxCatalogObjects.");
                     object? source = Field(catalog, rows, "Database", cancellation), foreignTable = Field(catalog, rows, "ForeignName", cancellation);
                     NativeCatalogRecord record = new NativeCatalogRecord {
                         Id = Convert.ToInt32(RequiredField(catalog, rows, "Id", cancellation)),
@@ -128,7 +128,9 @@ namespace OfficeIMO.Access {
                 using (AccessNativeRowCursor rows = new AccessNativeRowCursor(definition, cancellation, rowLimit: checked((long)MaxCatalogObjects * 10))) while (rows.Read(cancellation)) {
                     string name = RequiredName(definition, rows, "szRelationship", cancellation);
                     if (!records.TryGetValue(name, out List<NativeRelationshipField>? fields)) records.Add(name, fields = new List<NativeRelationshipField>());
-                    if (records.Count > MaxCatalogObjects || fields.Count == 10) throw new InvalidDataException("Native Access relationship metadata exceeds its limit.");
+                    // Access allows at most ten fields in one relationship; more is damage, not a configured limit.
+                    if (fields.Count == 10) throw new InvalidDataException("Native Access relationship metadata exceeds its limit.");
+                    if (records.Count > MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxCatalogObjects), MaxCatalogObjects, message: "Native Access relationship metadata exceeds its limit.");
                     fields.Add(new NativeRelationshipField {
                         ParentTable = RequiredName(definition, rows, "szReferencedObject", cancellation), ParentColumn = RequiredName(definition, rows, "szReferencedColumn", cancellation),
                         ChildTable = RequiredName(definition, rows, "szObject", cancellation), ChildColumn = RequiredName(definition, rows, "szColumn", cancellation),

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.IWork.Internal;
 using OfficeIMO.Internal;
 using System.Text;
@@ -96,23 +97,23 @@ public sealed partial class IWorkSourceDocument {
     /// <param name="path">A Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(path, resolved, cancellationToken);
         var document = Create(package, resolved.ExpectedKind ?? KindFromExtension(Path.GetExtension(path)), resolved, resolved.ExpectedKind, cancellationToken);
         document.FilePath = package.SourceDirectoryPath == null ? Path.GetFullPath(path) : null;
         return document;
-    }
+    });
 
     /// <summary>Opens a ZIP-based iWork package from a stream, which stays open.</summary>
     /// <param name="stream">A readable Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(stream, resolved, cancellationToken);
         return Create(package, resolved.ExpectedKind, resolved, resolved.ExpectedKind, cancellationToken);
-    }
+    });
 
     /// <summary>Opens the bytes of a ZIP-based iWork package.</summary>
     /// <param name="data">A Pages, Numbers or Keynote package.</param>
@@ -235,8 +236,8 @@ public sealed partial class IWorkSourceDocument {
                 continue;
             }
             if (declaredSheetCount > options.MaxProjectedSheets) {
-                throw new InvalidDataException(
-                    $"Numbers sheet count exceeds the configured projection limit of {options.MaxProjectedSheets}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedSheets", options.MaxProjectedSheets,
+                    message: $"Numbers sheet count exceeds the configured projection limit of {options.MaxProjectedSheets}.");
             }
             IWorkWireMessage message;
             try {

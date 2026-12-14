@@ -66,7 +66,7 @@ internal static partial class ProjectMpxCodec {
         }
         private void Budget() {
             if ((long)Document.TaskIndex.Count + Document.ResourceIndex.Count + Document.CalendarIndex.Count + Document.AssignmentIndex.Count >= _options.MaxEntities)
-                throw new InvalidDataException("MPX exceeds MaxEntities.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxEntities", _options.MaxEntities, message: "MPX exceeds MaxEntities.");
         }
         private void Phase(int phase) {
             if (phase < _phase) throw new InvalidDataException("MPX records are out of order at " + Location + ".");

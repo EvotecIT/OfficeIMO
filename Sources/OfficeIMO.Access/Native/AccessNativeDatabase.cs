@@ -19,7 +19,7 @@ namespace OfficeIMO.Access {
             public void Dispose() { _database._metadataBytes = _initial; }
         }
         internal void AccountMetadata(int bytes) {
-            if (bytes < 0 || _metadataBytes > MaxMetadataBytes - (long)bytes) throw new InvalidDataException("Native Access decoded metadata exceeds MaxMetadataBytes.");
+            if (bytes < 0 || _metadataBytes > MaxMetadataBytes - (long)bytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Access decoded metadata exceeds MaxMetadataBytes.");
             _metadataBytes += bytes;
         }
         internal readonly int MaxCatalogObjects, MaxMetadataBytes, MaxValueBytes, MaxChainLength;

@@ -98,8 +98,8 @@ namespace OfficeIMO.Excel {
                 && maximumBytes.Value == options.PackageSecurity.MaxPackageBytes) {
                 OfficePackageSecurityInspector.ValidateSourceSize(sourceBytes, options.PackageSecurity);
             }
-            throw new InvalidDataException(
-                $"Workbook input contains {sourceBytes} bytes, exceeding MaxInputBytes ({maximumBytes.Value}).");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", maximumBytes.Value, sourceBytes,
+                message: $"Workbook input contains {sourceBytes} bytes, exceeding MaxInputBytes ({maximumBytes.Value}).");
         }
 
         private bool TrySaveFileBackedPackageToFile(

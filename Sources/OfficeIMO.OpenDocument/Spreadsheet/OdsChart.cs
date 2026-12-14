@@ -170,6 +170,7 @@ public sealed class OdsChart {
                 threeDimensional, vertical, default, null, null);
             return template.WithFrame(frame, anchorRow, anchorColumn);
         } catch (Exception exception) when (exception is InvalidDataException ||
+            exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.OpenDocument } ||
             exception is OfficeLimitExceededException limit && limit.Owner == "opendocument" &&
             limit.LimitName == nameof(OdfTextCodec.MaximumDecodedCharacters)) {
             return null;

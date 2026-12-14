@@ -69,9 +69,15 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 storyLength += count;
             }
 
+            const string extentMessage = "The Word 6/95 FIB text extent exceeds the stream or decoded text limit.";
             if (textStart < FibSize || textEnd < textStart || usedEnd < textEnd || usedEnd > bytes.Length
-                || storyLength > textEnd - textStart || storyLength > options.MaxDecodedCharacters) {
-                throw new InvalidDataException("The Word 6/95 FIB text extent exceeds the stream or decoded text limit.");
+                || storyLength > textEnd - textStart) {
+                throw new InvalidDataException(extentMessage);
+            }
+
+            if (storyLength > options.MaxDecodedCharacters) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(LegacyDocImportOptions.MaxDecodedCharacters),
+                    options.MaxDecodedCharacters, storyLength, extentMessage);
             }
 
             if (I32(bytes, 0x164) != 0) {

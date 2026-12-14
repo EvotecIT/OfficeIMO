@@ -77,7 +77,7 @@ internal sealed partial class PublisherContentsReader {
             PublisherBlock? nameField = Field(fields, 0x0F) ?? shortCode;
             string name = nameField.HasValue && nameField.Value.Type == 0xC0
                 ? _data.Utf16(nameField.Value.Offset + 4, nameField.Value.Length - 4).TrimEnd('\0') : string.Empty;
-            if (result.Pages.Count >= _context.Options.MaxPages) throw new InvalidDataException("Publisher page limit exceeded.");
+            if (result.Pages.Count >= _context.Options.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxPages), _context.Options.MaxPages, message: "Publisher page limit exceeded.");
             PublisherBlock[] masterReferences = fields.Where(field => field.Id == 0x0D).ToArray();
             PublisherBlock[] masterDisplay = fields.Where(field => field.Id == 7).ToArray();
             bool? displayMaster = masterDisplay.Length == 0 ? true
@@ -97,7 +97,8 @@ internal sealed partial class PublisherContentsReader {
         }
         foreach (PublisherContentChunk chunk in chunks.Values) {
             if (chunk.IsShape) {
-                if (result.Shapes.Count >= _context.Options.Limits.MaxItems) throw new InvalidDataException("Publisher object limit exceeded.");
+                if (result.Shapes.Count >= _context.Options.Limits.MaxItems)
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), _context.Options.Limits.MaxItems, message: "Publisher object limit exceeded.");
                 var shape = new PublisherSourceShape(chunk, _blocks.Chunk(chunk.Offset, chunk.End));
                 if (chunk.Kind == 0x10) shape.Table = ReadTable(shape, chunks);
                 else if (shape.Value(0x27).HasValue) shape.WrapObjects = ReadWrapReferences(shape);
@@ -132,7 +133,8 @@ internal sealed partial class PublisherContentsReader {
         foreach (PublisherBlock item in _blocks.Children(references.Value)) {
             if (item.Type != 0x68 || item.Id != 0 || !visited.Add(item.Value) || item.Value == shape.Chunk.Id)
                 throw new InvalidDataException("Invalid or duplicate Publisher text-wrap reference.");
-            if (result.Count >= _context.Options.Limits.MaxItems) throw new InvalidDataException("Publisher text-wrap item limit exceeded.");
+            if (result.Count >= _context.Options.Limits.MaxItems)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), _context.Options.Limits.MaxItems, message: "Publisher text-wrap item limit exceeded.");
             result.Add(item.Value);
         }
         if (result.Count != count) throw new InvalidDataException("Publisher text-wrap count disagrees with its reference list.");

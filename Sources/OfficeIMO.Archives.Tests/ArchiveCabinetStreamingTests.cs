@@ -59,13 +59,13 @@ namespace OfficeIMO.Archives.Tests {
             byte[] input = ArchiveFixtures.FramedCab(1, new[] { first, unfinished }, new[] { 4, 1 }, ("first", 0, 4));
             using var inspection = ArchiveReader.Open(new MemoryStream(input));
             Assert.Equal(5, inspection.PlanRead(new[] { 0 }).DecodedBytes);
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0));
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(new[] { 0 }, 4));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.OpenRead(0));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadMembers(new[] { 0 }, 4));
             using var destination = new MemoryStream(); destination.WriteByte(42);
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
             Assert.Equal(new byte[] { 42 }, destination.ToArray());
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(input), fixture.Destination));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(input), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
 

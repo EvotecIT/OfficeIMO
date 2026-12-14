@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void FailedZipInventoryClosesItsOwnedSnapshot() {
             var source = new MemoryStream(new byte[22]);
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(source, new(), CancellationToken.None));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipSnapshot(source, new(), CancellationToken.None));
             Assert.False(source.CanRead);
         }
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Archives.Tests {
         public void BorrowedZipSnapshotKeepsItsSourceOnInventoryAndAdmissionFailure() {
             using var malformed = new MemoryStream(new byte[22]);
             malformed.Position = 3;
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(malformed, new(),
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipSnapshot(malformed, new(),
                 CancellationToken.None, leaveOpen: true));
             Assert.True(malformed.CanRead);
             Assert.Equal(3, malformed.Position);

@@ -11,7 +11,7 @@ internal static partial class JupyterZeppelinImporter {
         string? noteId = JupyterJson.String(root, "id");
         JsonElement paragraphs = JupyterJson.Property(root, "paragraphs");
         if (string.IsNullOrWhiteSpace(noteId) || title == null || paragraphs.ValueKind != JsonValueKind.Array) {
-            throw new FormatException("Expected a Zeppelin note export with an ID, name and paragraphs array.");
+            throw new InvalidDataException("Expected a Zeppelin note export with an ID, name and paragraphs array.");
         }
         if (paragraphs.GetArrayLength() > context.Limits.MaxCells) throw JupyterParser.Limit(nameof(context.Limits.MaxCells), context.Limits.MaxCells);
 
@@ -27,7 +27,7 @@ internal static partial class JupyterZeppelinImporter {
         foreach (JsonElement paragraph in paragraphs.EnumerateArray()) {
             context.CancellationToken.ThrowIfCancellationRequested();
             string location = "paragraphs[" + (index++).ToString(CultureInfo.InvariantCulture) + "]";
-            if (paragraph.ValueKind != JsonValueKind.Object) throw new FormatException("Each Zeppelin paragraph must be an object.");
+            if (paragraph.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Each Zeppelin paragraph must be an object.");
             ReadParagraph(paragraph, defaultInterpreter, location, context, ref totalOutputs);
         }
     }

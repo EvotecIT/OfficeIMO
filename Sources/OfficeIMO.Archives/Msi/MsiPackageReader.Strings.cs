@@ -20,14 +20,14 @@ internal sealed partial class MsiPackageReader {
             offset += 4;
             if (length == 0 && references != 0) {
                 uint extended = UInt32(pool, offset);
-                if (extended > int.MaxValue) throw new ArchiveCorruptionException("MSI string length exceeds supported bounds.");
+                if (extended > int.MaxValue) throw ArchiveCorruption.Create("MSI string length exceeds supported bounds.");
                 length = (int)extended; offset += 4;
             }
-            if (length > data.Length - dataOffset) throw new ArchiveCorruptionException("MSI string pool exceeds its data stream.");
+            if (length > data.Length - dataOffset) throw ArchiveCorruption.Create("MSI string pool exceeds its data stream.");
             strings.Add(DecodeString(data, dataOffset, length, codePage));
             dataOffset += length;
         }
-        if (dataOffset != data.Length) throw new ArchiveCorruptionException("MSI string data contains unaccounted bytes.");
+        if (dataOffset != data.Length) throw ArchiveCorruption.Create("MSI string data contains unaccounted bytes.");
         _strings = strings.ToArray();
     }
     private string DecodeString(byte[] data, int offset, int length, int codePage) {
@@ -35,7 +35,7 @@ internal sealed partial class MsiPackageReader {
             if (codePage == 0) return Encoding.GetEncoding(20127, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(data, offset, length);
             if (codePage == 65001) return new UTF8Encoding(false, true).GetString(data, offset, length);
             return OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(data, offset, length);
-        } catch (DecoderFallbackException exception) { throw new ArchiveCorruptionException("MSI string data is invalid for its declared code page.", exception); }
+        } catch (DecoderFallbackException exception) { throw ArchiveCorruption.Create("MSI string data is invalid for its declared code page.", exception); }
         catch (ArgumentException exception) { throw new NotSupportedException("The MSI string code page is unsupported: " + codePage, exception); }
     }
 }

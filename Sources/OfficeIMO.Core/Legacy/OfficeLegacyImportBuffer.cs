@@ -21,7 +21,8 @@ internal static class OfficeLegacyImportBuffer {
         try {
             return OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, limits.MaxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"Legacy input exceeds the configured {limits.MaxInputBytes} byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(limits.MaxInputBytes), limits.MaxInputBytes,
+                message: $"Legacy input exceeds the configured {limits.MaxInputBytes} byte limit.", innerException: exception);
         }
     }
 

@@ -17,7 +17,8 @@ internal static partial class ProjectNativeCodec {
                 document.NativeSource!.SchedulingProfileIssue ??= issue;
             }
             CheckEntityBudget(document, options);
-            if (ordered.Count >= options.MaxTasks) throw new InvalidDataException("Native task budget exceeded.");
+            if (ordered.Count >= options.MaxTasks)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxTasks), options.MaxTasks, message: "Native task budget exceeded.");
             var task = new ProjectTask(document, record.Uid) {
                 LevelingDelay = delay,
                 IgnoreResourceCalendar = document.NativeInfo.Profile.HasExtendedRecords
@@ -65,7 +66,9 @@ internal static partial class ProjectNativeCodec {
         var parents = new Stack<ProjectTask>();
         foreach (var task in ordered) {
             int level = task.SourceOutlineLevel ?? throw new InvalidDataException("Native task outline level is absent.");
-            if (level < 0 || level > options.MaxOutlineDepth) throw new InvalidDataException("Native outline depth exceeds the configured limit.");
+            if (level < 0) throw new InvalidDataException("Native outline depth exceeds the configured limit.");
+            if (level > options.MaxOutlineDepth)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxOutlineDepth), options.MaxOutlineDepth, message: "Native outline depth exceeds the configured limit.");
             if ((level == 0) != (task.Uid == 0)) throw new InvalidDataException("Native outline level zero is reserved for task UID zero.");
             while (parents.Count != 0 && parents.Peek().SourceOutlineLevel >= level) parents.Pop();
             // A project summary remains a separate row; ordinary top-level tasks are not its structural children.

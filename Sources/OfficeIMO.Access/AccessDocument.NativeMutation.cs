@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
             long recovery = (NativeDatabase ?? throw new NotSupportedException("Native application mutation requires a decoded source.")).Snapshot().Length;
             foreach (NativeMutation state in _undoSnapshots.Concat(_mutation != null ? new[] { _mutation } : Array.Empty<NativeMutation>()))
                 recovery = checked(recovery + state.Plan.Length * 2 + (state.ProjectBytes?.Length ?? 0));
-            if (checked(recovery + candidateBytes) > maximumBytes) throw new InvalidDataException("Native Access recovery snapshots exceed MaxRecoveryBytes.");
+            if (checked(recovery + candidateBytes) > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxRecoveryBytes), maximumBytes, checked(recovery + candidateBytes), "Native Access recovery snapshots exceed MaxRecoveryBytes.");
         }
 
         internal void AddNativeColumn(AccessColumn field) {

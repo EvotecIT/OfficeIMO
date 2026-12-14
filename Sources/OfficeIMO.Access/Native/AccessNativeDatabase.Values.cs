@@ -3,10 +3,13 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
+        // Metadata decodes pass MaxMetadataBytes as their bound; row values use MaxValueBytes.
+        internal static OfficeLimitExceededException ValueLimit(bool metadata, long limit, long actual, string message) =>
+            new(OfficeLimitOwners.Access, metadata ? nameof(AccessLoadOptions.MaxMetadataBytes) : nameof(AccessLoadOptions.MaxValueBytes), limit, actual, message);
         internal object DecodeScalar(AccessNativeColumn column, OfficeByteView bytes, CancellationToken cancellation, int? maximumBytes = null) {
             cancellation.ThrowIfCancellationRequested();
             int limit = maximumBytes ?? MaxValueBytes;
-            if (bytes.Length > limit) throw new InvalidDataException("Native Access value exceeds its value limit.");
+            if (bytes.Length > limit) throw ValueLimit(maximumBytes.HasValue, limit, bytes.Length, "Native Access value exceeds its value limit.");
             if (maximumBytes.HasValue && column.Type != 11 && column.Type != 12) AccountMetadata(bytes.Length);
             if (column.Calculated) return new AccessOpaqueValue(column.Type, bytes.ToArray(), "Calculated native field representation is retained; expressions are never evaluated.");
             int expected = column.Type switch { 1 => 1, 2 => 1, 3 => 2, 4 => 4, 5 => 8, 6 => 4, 7 => 8, 8 => 8, 15 => 16, 19 => 8, 16 => 17, 18 => 4, 20 => 42, _ => -1 };

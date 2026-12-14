@@ -130,7 +130,7 @@ internal static partial class OneNoteSemanticMapper {
 
         OneNoteRevisionStoreObject? sectionRoot = sectionSpace.GetRoot(1);
         if (sectionRoot == null || sectionRoot.Jcid.Value != JcidSectionNode) {
-            throw new OneNoteFormatException("ONENOTE_SECTION_ROOT", "The current root object space does not resolve to a section node.");
+            throw OneNoteInput.Invalid("ONENOTE_SECTION_ROOT", "The current root object space does not resolve to a section node.");
         }
         foreach (OneNoteExtendedGuid pageSeriesId in GetReferences(sectionRoot, ElementChildNodes)) {
             OneNoteRevisionStoreObject? pageSeries = sectionSpace.GetObject(pageSeriesId);

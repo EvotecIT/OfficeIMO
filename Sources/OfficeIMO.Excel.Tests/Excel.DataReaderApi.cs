@@ -191,8 +191,9 @@ public partial class Excel {
                 package.WorkbookPart.Workbook.Save();
             }
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("duplicate worksheet name", exception.Message, StringComparison.OrdinalIgnoreCase);
             using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
@@ -785,32 +786,32 @@ public partial class Excel {
     public void OpenDataReader_XlsbEnforcesSharedStringLimits() {
         string path = GetDataReaderXlsbFixture("basic-values-formula.xlsb");
 
-        Assert.Throws<InvalidDataException>(() =>
-{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringItems = 1 }); _ = reader.FieldCount; });
-        Assert.Throws<InvalidDataException>(() =>
-{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringItemCharacters = 3 }); _ = reader.FieldCount; });
-        Assert.Throws<InvalidDataException>(() =>
-{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringCharacters = 5 }); _ = reader.FieldCount; });
+        Assert.Equal("MaxSharedStrings", Assert.Throws<OfficeLimitExceededException>(() =>
+{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringItems = 1 }); _ = reader.FieldCount; }).LimitName);
+        Assert.Equal("MaxSharedStringItemCharacters", Assert.Throws<OfficeLimitExceededException>(() =>
+{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringItemCharacters = 3 }); _ = reader.FieldCount; }).LimitName);
+        Assert.Equal("MaxSharedStringCharacters", Assert.Throws<OfficeLimitExceededException>(() =>
+{ using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { MaxSharedStringCharacters = 5 }); _ = reader.FieldCount; }).LimitName);
     }
 
     [Fact]
     public void OpenDataReader_ProjectedXlsbEnforcesSharedStringCharacterLimitsDuringImport() {
         string path = GetDataReaderXlsbFixture("basic-values-formula.xlsb");
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Equal("MaxSharedStringItemCharacters", Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                 path,
                 new ExcelReaderOptions {
                     A1Range = "A1:B5",
                     MaxSharedStringItemCharacters = 3
-                }); _ = reader.FieldCount; });
-        Assert.Throws<InvalidDataException>(() =>
+                }); _ = reader.FieldCount; }).LimitName);
+        Assert.Equal("MaxSharedStringCharacters", Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                 path,
                 new ExcelReaderOptions {
                     A1Range = "A1:B5",
                     MaxSharedStringCharacters = 5
-                }); _ = reader.FieldCount; });
+                }); _ = reader.FieldCount; }).LimitName);
     }
 
     [Fact]

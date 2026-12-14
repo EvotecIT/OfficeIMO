@@ -265,6 +265,9 @@ namespace OfficeIMO {
                         if (relationshipCount > options.MaxRelationships) break;
                     }
                 }
+            } catch (OfficeLimitExceededException exception) {
+                findings.Add(Error(OfficePackageSecurityRule.MalformedPackage,
+                    $"The ZIP package could not be inspected safely. {exception.Message}", exception.Detail, limit: exception.Limit));
             } catch (Exception exception) when (exception is InvalidDataException || exception is IOException
                 || exception is NotSupportedException || exception is OverflowException) {
                 findings.Add(Error(OfficePackageSecurityRule.MalformedPackage,
@@ -391,7 +394,7 @@ namespace OfficeIMO {
                     bytes = OfficeArchiveSafety.ReadEntryBytes(stream, entry.Length, entry.Length);
                 }
                 if (bytes.Length > maxXmlCharactersInPart && maxXmlCharactersInPart > 0 && OfficeXmlPullReader.CountCharacters(bytes, bytes.Length) > maxXmlCharactersInPart) {
-                    throw new XmlException($"The part has more than {maxXmlCharactersInPart} characters.");
+                    throw CharacterLimit(partName, maxXmlCharactersInPart, null);
                 }
                 var reader = new OfficeXmlPullReader(bytes, bytes.Length, null, processMarkupCompatibility: false);
                 string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(partName);
@@ -416,6 +419,9 @@ namespace OfficeIMO {
                     string classificationKey = targetPart ?? partName + "#" + (target ?? string.Empty);
                     AddRelationshipClassification(relationshipType, classificationKey, macroParts, embeddedParts, activeXParts);
                 }
+            } catch (OfficeLimitExceededException exception) {
+                findings.Add(Error(OfficePackageSecurityRule.MalformedRelationship,
+                    $"Relationship part '{partName}' could not be parsed safely. {exception.Message}", partName, limit: exception.Limit));
             } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException
                 || exception is IOException) {
                 findings.Add(Error(OfficePackageSecurityRule.MalformedRelationship,
@@ -463,6 +469,17 @@ namespace OfficeIMO {
             for (int index = 0; index < report.Findings.Count; index++) {
                 OfficePackageSecurityFinding finding = report.Findings[index];
                 if (finding.Severity == OfficePackageSecuritySeverity.Error) {
+                    // A metadata part over MaxXmlCharactersInPart is the only unreadable part that carries a limit: the caller can raise it.
+                    if (finding.Rule is OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship
+                        && finding.Limit is double limit) {
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficePackageSecurityOptions.MaxXmlCharactersInPart),
+                            (long)limit, message: finding.Message, detail: finding.PartName);
+                    }
+                    // A damaged package is not a policy decision, so it is reported like any other unreadable file.
+                    if (finding.Rule is OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship
+                        or OfficePackageSecurityRule.DuplicatePartName) {
+                        throw OfficeInvalidFile.Package(finding.Message, partName: finding.PartName);
+                    }
                     throw new OfficePackageSecurityException(finding);
                 }
             }

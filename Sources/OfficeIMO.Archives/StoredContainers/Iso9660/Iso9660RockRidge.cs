@@ -155,7 +155,7 @@ internal sealed class Iso9660RockRidge {
     private static string Decode(List<byte> bytes, long offset) {
         Require(!bytes.Contains(0), offset, "Rock Ridge text without a NUL");
         try { return RockRidgeEncoding.GetString(bytes.ToArray()); }
-        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException(FormatName, offset, "UTF-8 Rock Ridge text", error); }
+        catch (DecoderFallbackException error) { throw ArchiveCorruption.Create(FormatName, offset, "UTF-8 Rock Ridge text", error); }
     }
 
     private static uint Number(ReadOnlySpan<byte> field, long offset, int start) => Both32(field.Slice(start), offset + start);

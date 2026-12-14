@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
             Varint(checked((ulong)secondArchiveInfo.Length)), secondArchiveInfo);
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(iwa)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxArchiveReferenceCount), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxArchiveReferenceCount = 3 }));
 
@@ -59,8 +59,9 @@ public sealed partial class IWorkBoundaryTests {
                 MaxProjectedTextCharacters = 2 + target.Length * 2 - 1
             });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             source.ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("Text character count", exception.Message,
             StringComparison.OrdinalIgnoreCase);

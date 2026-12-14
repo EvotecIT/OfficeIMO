@@ -99,7 +99,7 @@ namespace OfficeIMO.Access {
             }
             writer.Write(original, tail, original.Length - tail);
             byte[] body = content.ToArray();
-            if (body.Length + 8 > database.MaxMetadataBytes) throw new InvalidDataException("The changed index definition exceeds the metadata limit.");
+            if (body.Length + 8 > database.MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxMetadataBytes), database.MaxMetadataBytes, body.Length + 8, "The changed index definition exceeds the metadata limit.");
             U32(body, 0, (uint)(body.Length + 8));
             U32(body, layout.TableLogicalIndexes - 8, (uint)names.Count);
             U32(body, layout.TablePhysicalIndexes - 8, (uint)(physical + (createTree ? 1 : skip >= 0 ? -1 : 0)));

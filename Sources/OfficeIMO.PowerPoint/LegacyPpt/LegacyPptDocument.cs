@@ -155,8 +155,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             options ??= new LegacyPptImportOptions();
             options.Validate();
             if (bytes.Length > options.MaxInputBytes) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint input exceeds {options.MaxInputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", options.MaxInputBytes,
+                    message: $"The binary PowerPoint input exceeds {options.MaxInputBytes} bytes.");
             }
             cancellationToken.ThrowIfCancellationRequested();
             var recordBudget = new LegacyPptRecordTraversalBudget(
@@ -242,8 +242,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord[] slidePersists = slideList.Children.Where(
                 record => record.Type == RecordSlidePersistAtom).ToArray();
             if (slidePersists.Length > options.MaxSlideCount) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint slide count {slidePersists.Length} exceeds {options.MaxSlideCount}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxSlideCount", options.MaxSlideCount,
+                    message: $"The binary PowerPoint slide count {slidePersists.Length} exceeds {options.MaxSlideCount}.");
             }
 
             int slideIndex = 0;
@@ -311,8 +311,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord[] masterPersists = masterList.Children.Where(
                 record => record.Type == RecordSlidePersistAtom).ToArray();
             if (masterPersists.Length > options.MaxMasterCount) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint master count {masterPersists.Length} exceeds {options.MaxMasterCount}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxMasterCount", options.MaxMasterCount,
+                    message: $"The binary PowerPoint master count {masterPersists.Length} exceeds {options.MaxMasterCount}.");
             }
             foreach (LegacyPptRecord masterPersist in masterPersists) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -442,8 +442,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 foreach (LegacyPptRecord rule in solver.Children.Where(record =>
                              record.Type == OfficeArtFConnectorRule)) {
                     if (_connectorRuleCount >= options.MaxConnectorRuleCount) {
-                        throw new InvalidDataException(
-                            $"The binary PowerPoint connector-rule count exceeds {options.MaxConnectorRuleCount}.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxConnectorRuleCount", options.MaxConnectorRuleCount,
+                            message: $"The binary PowerPoint connector-rule count exceeds {options.MaxConnectorRuleCount}.");
                     }
                     _connectorRuleCount++;
                     if (rule.PayloadLength < 24) {

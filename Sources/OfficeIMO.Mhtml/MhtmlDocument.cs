@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 using OfficeIMO.Html;
 using System.Text;
@@ -140,37 +141,37 @@ public sealed partial class MhtmlDocument {
 
     /// <summary>Loads an MHTML archive from a file.</summary>
     public static MhtmlDocument Load(string path, EmailLoadOptions? mimeOptions = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocument(path, cancellationToken);
         return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
-    }
+    });
 
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
     public static MhtmlDocument Load(Stream stream, EmailLoadOptions? mimeOptions = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
         EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocument(stream, cancellationToken);
         return new MhtmlDocument(result, null, htmlOptions);
-    }
+    });
 
     /// <summary>Asynchronously loads an MHTML archive from a file.</summary>
-    public static async Task<MhtmlDocument> LoadAsync(string path, EmailLoadOptions? mimeOptions = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+    public static Task<MhtmlDocument> LoadAsync(string path, EmailLoadOptions? mimeOptions = null,
+        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
-    }
+    });
 
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
-    public static async Task<MhtmlDocument> LoadAsync(Stream stream, EmailLoadOptions? mimeOptions = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+    public static Task<MhtmlDocument> LoadAsync(Stream stream, EmailLoadOptions? mimeOptions = null,
+        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
         EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, null, htmlOptions);
-    }
+    });
 
     /// <summary>Creates a resolver that serves only resources embedded in this archive.</summary>
     public HtmlRenderResourceResolver CreateResourceResolver() => ResolveResourceAsync;

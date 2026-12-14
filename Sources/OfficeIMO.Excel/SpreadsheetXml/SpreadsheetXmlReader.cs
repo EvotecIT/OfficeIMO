@@ -23,7 +23,7 @@ internal static class SpreadsheetXmlReader {
             context.Inspect(excelWorkbook, new[] { (X + "Date1904").ToString() }, Array.Empty<string>());
         bool date1904 = root.Element(X + "ExcelWorkbook")?.Element(X + "Date1904") != null;
         XElement[] sheets = root.Elements(Ss + "Worksheet").ToArray();
-        if (sheets.Length == 0 || sheets.Length > options.MaxWorksheets) throw new InvalidDataException("XML Spreadsheet requires worksheets within MaxWorksheets.");
+        if (sheets.Length == 0 || sheets.Length > options.MaxWorksheets) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", options.MaxWorksheets, message: "XML Spreadsheet requires worksheets within MaxWorksheets.");
         var document = ExcelDocument.Create();
         try {
             OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;

@@ -202,7 +202,7 @@ namespace OfficeIMO.Word {
         /// <returns>The loaded document, associated with the file.</returns>
         /// <exception cref="FileNotFoundException">The file does not exist.</exception>
         public static WordDocument Load(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(filePath, options, cancellationToken),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Word, () => LoadCore(filePath, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
 
         private static WordDocument LoadCore(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
@@ -306,7 +306,7 @@ namespace OfficeIMO.Word {
         /// <returns>Loaded <see cref="WordDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
         public static Task<WordDocument> LoadAsync(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(filePath, options, cancellationToken),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Word, () => LoadCoreAsync(filePath, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
 
         private static async Task<WordDocument> LoadCoreAsync(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
@@ -359,7 +359,7 @@ namespace OfficeIMO.Word {
             Stream stream,
             WordLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Word, () => LoadCoreAsync(stream, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport("Word stream", elapsed), DiscardLoaded);
 
         private static async Task<WordDocument> LoadCoreAsync(Stream stream, WordLoadOptions? options, CancellationToken cancellationToken) {
@@ -411,7 +411,7 @@ namespace OfficeIMO.Word {
         /// Compatibility data may require retaining an original package snapshot.</para>
         /// </remarks>
         public static WordDocument Load(Stream stream, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Word, () => LoadCore(stream, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport("Word stream", elapsed), DiscardLoaded);
 
         private static void DiscardLoaded(WordDocument document) {

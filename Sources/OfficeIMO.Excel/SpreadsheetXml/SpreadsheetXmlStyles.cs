@@ -13,7 +13,7 @@ internal static partial class SpreadsheetXmlStyles {
         var definitions = new Dictionary<string, XElement>(StringComparer.Ordinal);
         foreach (XElement style in source.Elements(Ss + "Style")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            if (definitions.Count >= context.Options.MaxStyles) throw new InvalidDataException("XML Spreadsheet exceeds MaxStyles.");
+            if (definitions.Count >= context.Options.MaxStyles) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxStyles", context.Options.MaxStyles, message: "XML Spreadsheet exceeds MaxStyles.");
             string name = (string?)style.Attribute(Ss + "ID") ?? throw new InvalidDataException("Style has no ID.");
             if (definitions.ContainsKey(name)) throw new InvalidDataException("Duplicate XML Spreadsheet style.");
             definitions.Add(name, style);

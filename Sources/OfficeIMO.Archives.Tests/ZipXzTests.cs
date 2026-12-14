@@ -80,7 +80,7 @@ public sealed class ZipXzTests {
         using var inspection = ArchiveReader.Open(source);
         using var destination = new MemoryStream();
         destination.WriteByte(0x5b);
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(new byte[] { 0x5b }, destination.ToArray());
     }
 

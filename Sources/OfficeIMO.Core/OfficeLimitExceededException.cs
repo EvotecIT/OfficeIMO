@@ -68,6 +68,10 @@ public sealed class OfficeLimitExceededException : IOException {
     /// <summary>Gets the message, followed by the source line it refers to when the component added one.</summary>
     public override string Message => base.Message + _excerpt;
 
+    /// <summary>The same limit reported as <paramref name="owner"/>'s, for shared code that does not know the format it reads.</summary>
+    internal OfficeLimitExceededException WithOwner(string owner) =>
+        new(owner, LimitName, Limit, Actual, _reason, this, Code, Detail, Position);
+
     /// <summary>Adds the source line that the message refers to. Returns false so it can run in an exception filter without catching.</summary>
     internal bool AttachExcerpt(string excerpt) {
         _excerpt ??= excerpt;

@@ -151,7 +151,7 @@ public sealed class PublisherGradientFillTests {
         byte[] table = Stops(Enumerable.Range(0, 64).Select(index => (0x000000FFU, (uint)(65536L * index / 63))).ToArray());
         byte[] input = Input(7, focus: 80, complex: table);
         var options = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 100 } };
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input, options));
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxItems", () => PublisherDocument.Load(input, options));
         Assert.Contains("gradient stop work limit", error.Message);
     }
 

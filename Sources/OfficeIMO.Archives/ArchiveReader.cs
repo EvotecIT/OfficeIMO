@@ -145,7 +145,7 @@ public sealed partial class ArchiveReader : IDisposable {
     /// The returned stream is caller-owned and remains valid after this inspection is disposed.</summary>
     /// <exception cref="NotSupportedException">The entry's declared source or compression cannot be read.</exception>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">Decoded content is corrupt.</exception>
+    /// <exception cref="OfficeInvalidFileException">Decoded content is corrupt.</exception>
     public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) =>
         OpenMember(ordinal, cancellationToken, allowSpill: true);
 
@@ -181,11 +181,11 @@ public sealed partial class ArchiveReader : IDisposable {
                 var cabinet = ReserveCabinetRead(entry, out long remaining);
                 try {
                     byte[] payload = cabinet.ReadMember(entry.CabinetOrdinal!.Value, remaining, _limits.DecompressionWork, cancellationToken);
-                    if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
+                    if (payload.LongLength != entry.Length) throw ArchiveCorruption.Create("Member length differs from its declared complete size.");
                     return new MemoryStream(payload, writable: false);
                 } catch (OfficeCabinetException exception) { throw _limits.Translate(exception, remaining, directoryMaximum: _directoryRecords); }
             }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     private OfficeCabinetArchiveReader.ICabinetInspection ReserveCabinetRead(ArchiveEntry entry, out long remaining,
@@ -217,11 +217,11 @@ public sealed partial class ArchiveReader : IDisposable {
                 ArchiveLimits.Add(ref _readBytes, entry.Length, _limits.Expanded, "MaxExpandedBytes");
                 using Stream source = _database!.OpenRawStream(entry.RawName, cancellationToken);
                 byte[] payload = OfficeArchiveSafety.ReadEntryBytes(source, entry.Length, _limits.Entry, cancellationToken);
-                if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("MSI raw stream length differs from its declared complete size.");
+                if (payload.LongLength != entry.Length) throw ArchiveCorruption.Create("MSI raw stream length differs from its declared complete size.");
                 cancellationToken.ThrowIfCancellationRequested();
                 return new MemoryStream(payload, writable: false);
             }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Whether the archive holds 7z AES-encrypted folders, which a rewrite could not keep encrypted.</summary>

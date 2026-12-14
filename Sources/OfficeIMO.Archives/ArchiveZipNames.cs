@@ -23,7 +23,7 @@ namespace OfficeIMO.Archives {
                 int codePage = legacyCodePage.Value;
                 if (codePage == 65001) return new UTF8Encoding(false, true).GetString(bytes);
                 return OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(bytes);
-            } catch (DecoderFallbackException error) { throw new ArchiveCorruptionException($"Invalid ZIP {field} bytes for the selected encoding.", error); }
+            } catch (DecoderFallbackException error) { throw ArchiveCorruption.Create($"Invalid ZIP {field} bytes for the selected encoding.", error); }
             catch (ArgumentException error) { throw new NotSupportedException($"Unsupported ZIP {field} encoding.", error); }
         }
     }

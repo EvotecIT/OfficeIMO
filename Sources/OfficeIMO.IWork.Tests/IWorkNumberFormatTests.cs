@@ -118,7 +118,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Empty(ConvertUnitReport(package, IWorkDocumentKind.Numbers).SourceDeclarationIssues);
         package.Position = 0;
         IWorkSourceDocument limited = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTableCatalogEntries = 1 });
-        Assert.Contains("catalog limit", Assert.Throws<InvalidDataException>(() => limited.ReadNumbers()).Message);
+        Assert.Contains("catalog limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => limited.ReadNumbers()).Message);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = NumberFormatPackage(IWorkDocumentKind.Numbers,
             Message(NumericFormat(258, 0), Enumerable.Range(6, 8).Select(field => VarintField(field, 0)).SelectMany(bytes => bytes).ToArray()));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadNumbers()).Message);
     }
 
     [Theory]
@@ -194,8 +194,10 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(254u)]
     public void Empty_numeric_formats_consume_the_materialized_cell_budget(uint decimals) {
         using var package = EmptyNumericFormatPackage(IWorkDocumentKind.Numbers, NumericFormat(258, decimals), columns: 2);
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
-            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
+            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     [Fact]

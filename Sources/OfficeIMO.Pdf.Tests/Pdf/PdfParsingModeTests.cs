@@ -21,11 +21,11 @@ public class PdfParsingModeTests {
     public void StrictModeRejectsIncorrectStreamLengthWithStableCode() {
         byte[] pdf = BuildStreamPdf("/Length 999");
 
-        PdfParseException exception = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         Assert.Equal("incorrect-stream-length", exception.Code);
-        Assert.Equal(4, exception.ObjectNumber);
+        Assert.Equal("object 4", exception.Item);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class PdfParsingModeTests {
         byte[] pdf = BuildStreamPdf(string.Empty);
 
         PdfReadDocument lenient = PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Lenient });
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         Assert.Contains(lenient.RepairReport.Diagnostics, item => item.Code == "missing-stream-length" && item.ObjectNumber == 4);
@@ -218,12 +218,12 @@ public class PdfParsingModeTests {
             "trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n0\n%%EOF\n");
 
         PdfReadDocument lenient = PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Lenient });
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         Assert.Contains(lenient.RepairReport.Diagnostics, item => item.Code == "missing-end-object" && item.ObjectNumber == 3);
         Assert.Equal("missing-end-object", strict.Code);
-        Assert.Equal(3, strict.ObjectNumber);
+        Assert.Equal("object 3", strict.Item);
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class PdfParsingModeTests {
         byte[] damaged = ReplaceLastStartXrefOffset(clean, "1");
 
         PdfReadDocument lenient = PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Lenient });
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         PdfRepairDiagnostic repair = Assert.Single(lenient.RepairReport.Diagnostics, item => item.Code == "invalid-start-xref");
@@ -259,7 +259,7 @@ public class PdfParsingModeTests {
             "trailer\n<< /Root 1 0 R /Size 3 >>\n%%EOF\n");
 
         PdfReadDocument lenient = PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Lenient });
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         Assert.Contains(lenient.RepairReport.Diagnostics, item => item.Code == "missing-start-xref");
@@ -304,7 +304,7 @@ public class PdfParsingModeTests {
         byte[] damaged = PdfEncoding.Latin1GetBytes(text.Replace("/Count 2", "/Count 1"));
 
         PdfReadDocument lenient = PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Lenient });
-        PdfParseException strict = Assert.Throws<PdfParseException>(() => PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
 
         Assert.Equal(2, lenient.Pages.Count);
         PdfRepairDiagnostic diagnostic = Assert.Single(lenient.RepairReport.Diagnostics, item => item.Code == "incorrect-page-tree-count");

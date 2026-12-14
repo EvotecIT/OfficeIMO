@@ -50,7 +50,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             return false;
         }
         if (intervals.Length > options.MaxTimephasedValues)
-            throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTimephasedValues", options.MaxTimephasedValues, message: "Project exceeds MaxTimephasedValues.");
         foreach (var (range, minutes) in intervals) {
             var interval = work.TimephasedData.Add();
             interval.Type = ProjectTimephasedType.AssignmentRemainingWork;

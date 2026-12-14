@@ -68,7 +68,7 @@ internal sealed class PrintInput {
     internal async Task<Opened> OpenAsync(string? password, PdfPermissionPolicy permissions, PrintJobOptions limits, CancellationToken token) {
         try {
             return await ReadDocumentAsync(password, permissions, limits, token).ConfigureAwait(false);
-        } catch (Exception error) when (error is InvalidDataException or PdfParseException) {
+        } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
             throw new PrinterException(PrinterFailureReason.UnsupportedDocument, error.Message, error);
         }
     }

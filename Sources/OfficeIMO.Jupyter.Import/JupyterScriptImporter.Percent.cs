@@ -54,7 +54,7 @@ internal static partial class JupyterScriptImporter {
 
         if (sawContent || marker != null) AddPercentCell(context, marker, body, trailingEmpty, trailingBlank, language, explicitIds);
         if (!sawMarker && !header.DeclaresPercent) {
-            throw new FormatException("The selected Jupytext percent format requires a percent cell marker or an explicit percent header.");
+            throw new InvalidDataException("The selected Jupytext percent format requires a percent cell marker or an explicit percent header.");
         }
 
         if (context.Options.PairedNotebook is { } companion) {

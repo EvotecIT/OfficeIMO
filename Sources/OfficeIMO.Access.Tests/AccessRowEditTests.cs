@@ -453,7 +453,7 @@ namespace OfficeIMO.Access.Tests {
             using var loaded = AccessDocument.Load(source, new AccessLoadOptions { MaxChainLength = limit });
             string expanded = new string('ł', 255);
             void Grow() => loaded.Tables["Data"].EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = expanded }) });
-            if (limit == 1) Assert.Throws<InvalidDataException>(Grow);
+            if (limit == 1) Assert.Equal("MaxChainLength", Assert.Throws<OfficeLimitExceededException>(Grow).LimitName);
             else Grow();
             using var rows = loaded.Tables["Data"].OpenDataReader();
             Assert.True(rows.Read());

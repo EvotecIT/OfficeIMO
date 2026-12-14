@@ -107,11 +107,11 @@ public sealed class PublisherTextStyleTests {
             Assert.Equal(171450U, BitConverter.ToUInt32(bytes, 30180));
             PublisherInputContractTests.WriteUInt32(bytes, 30180, uint.MaxValue);
         }, "SampleNewsletter.pub");
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(negative));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(negative)).Owner);
         byte[] mismatch = PublisherInputContractTests.Mutate("Quill/QuillSub/CONTENTS", bytes => {
             Assert.Equal(1, BitConverter.ToUInt16(bytes, 30164)); bytes[30164] = 2;
         }, "SampleNewsletter.pub");
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(mismatch));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(mismatch)).Owner);
     }
 
     [Fact]

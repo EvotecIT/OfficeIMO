@@ -494,8 +494,9 @@ public partial class Excel {
                 workbookPart.Workbook.Save();
             }
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains(expectedMessage, exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {
@@ -523,8 +524,9 @@ public partial class Excel {
                 workbookPart.Workbook.Save();
             }
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("unsupported internal part", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {

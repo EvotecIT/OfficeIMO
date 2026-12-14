@@ -116,6 +116,6 @@ public class OpenDocumentOdgTests {
         using var smallLimit = new MemoryStream(drawing.ToBytes());
         Assert.ThrowsAny<Exception>(() => OdgDocument.Load(smallLimit, new OdfLoadOptions { MaxPackageBytes = 10 }));
         using var wrongFamily = new MemoryStream(OdpPresentation.Create().ToBytes());
-        Assert.Throws<InvalidDataException>(() => OdgDocument.Load(wrongFamily));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdgDocument.Load(wrongFamily)).Owner);
     }
 }

@@ -262,7 +262,7 @@ public sealed class ArchiveLifecycleTests {
             destination.FailNextWrite = true;
             Assert.Throws<IOException>(() => member.Write(new byte[] { 1 }, 0, 1));
         }
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(destination));
     }
 
     private sealed class FailingWriteOnce : MemoryStream {

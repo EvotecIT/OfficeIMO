@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
@@ -230,7 +229,7 @@ namespace OfficeIMO.Shared.Tests {
                 root.Flush();
             }
 
-            Assert.Throws<CryptographicException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password }));
+            Assert.Equal(OfficeLimitOwners.Excel, Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password })).Owner);
         }
 
         private string CreateTempPath(string extension) {

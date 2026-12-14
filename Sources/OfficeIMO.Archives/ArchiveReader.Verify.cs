@@ -61,11 +61,11 @@ namespace OfficeIMO.Archives {
                                 CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
                                 foreach (var entry in group) MarkVerified(entry);
                             }
-                        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
+                        } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
                             foreach (var entry in group) {
                                 if (!outcomes.ContainsKey(entry.Ordinal))
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
-                                        "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
+                                        "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as OfficeInvalidFileException)?.Offset));
                             }
                         } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
                             or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
@@ -104,7 +104,7 @@ namespace OfficeIMO.Archives {
                     void MarkVerified(ArchiveEntry entry) =>
                         outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
                 }
-            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
         private ArchiveIntegrityChecks VerifiedChecks(ArchiveEntry entry) {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;

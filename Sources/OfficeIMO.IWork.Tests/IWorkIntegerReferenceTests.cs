@@ -123,8 +123,9 @@ public sealed partial class IWorkBoundaryTests {
             budget: new IWorkProjectionBudget(options)).IsComplete);
         var budget = new IWorkProjectionBudget(options);
         Assert.True(IWorkFormulaReader.Render(formula, 0, 0, 5, 1000, owningTable: own, budget: budget).IsComplete);
-        Assert.Throws<InvalidDataException>(() => IWorkFormulaReader.Render(formula, 0, 0, 5, 1000,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkFormulaReader.Render(formula, 0, 0, 5, 1000,
             owningTable: own, budget: budget));
+        Assert.Equal("MaxFormulaRenderingOperations", error.LimitName);
         Assert.Throws<OperationCanceledException>(() => IWorkFormulaReader.Render(formula, 0, 0, 5, 1000,
             owningTable: own, budget: new IWorkProjectionBudget(options), cancellationToken: new CancellationToken(true)));
         IWorkWireMessage repeated = IntegerReferenceFormula(58, IntegerRectangle(4), IntegerRectangle(4));

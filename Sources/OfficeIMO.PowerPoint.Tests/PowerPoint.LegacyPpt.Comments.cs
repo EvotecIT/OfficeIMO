@@ -223,8 +223,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(encryptedBytes,
                 writable: false);
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(input, password,
                     new PowerPointLoadOptions {
                         LegacyPptImportOptions =
@@ -232,6 +232,8 @@ namespace OfficeIMO.Tests {
                                 MaxCommentCount = 1
                             }
                     }));
+
+            Assert.Equal("MaxCommentCount", exception.LimitName);
 
             Assert.Contains("comment count", exception.Message,
                 StringComparison.OrdinalIgnoreCase);

@@ -137,7 +137,7 @@ public sealed partial class IWorkBoundaryTests {
             firstBucketPayload: nested ? BytesField(2, fields) : fields);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadNumbers()).Message);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed partial class IWorkBoundaryTests {
             firstBucketPayload: Message(BytesField(2, new byte[] { 0x80 }), VarintField(2, 0), BytesField(2, new byte[] { 0x80 })));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxTableDimensionEntries = 4 });
-        Assert.Contains("dimension entries", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("dimension entries", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => source.ReadNumbers()).Message);
     }
 
     [Fact]
@@ -156,7 +156,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options);
         options.MaxSourceDeclarationIssues = 10;
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]

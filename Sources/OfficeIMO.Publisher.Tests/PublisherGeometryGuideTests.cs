@@ -66,7 +66,7 @@ public sealed class PublisherGeometryGuideTests {
         var limited = new PublisherParseContext(new PublisherLoadOptions {
             Limits = new LegacyImportLimits { MaxRecords = 11 }
         }, default);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxRecords", () =>
             new PublisherEscherReader(new PublisherBinaryData(bytes, "controlled defaults"), null, limited).Read());
         Assert.Contains("native record limit", error.Message);
     }
@@ -177,7 +177,7 @@ public sealed class PublisherGeometryGuideTests {
     [Fact]
     public void Native_guides_retain_recovery_limits_in_the_complete_reader() {
         var records = Enumerable.Range(0, 128).Select(index => ((ushort)0, (ushort)index, (ushort)0, (ushort)0)).ToArray();
-        var error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(Input(records),
+        var error = PublisherLimitAssert.Throws("MaxItems", () => PublisherDocument.Load(Input(records),
             new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 100 } }));
         Assert.Contains("custom path item work limit", error.Message);
     }

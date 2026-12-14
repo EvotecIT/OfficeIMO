@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>
@@ -67,7 +69,7 @@ public sealed partial class EmailStoreSession : IDisposable {
 
     /// <summary>Opens a file with random-access sharing suitable for large PST/OST sources.</summary>
     public static EmailStoreSession Open(string path, EmailStoreReaderOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
         ArgumentNullException.ThrowIfNull(path);
         if (Directory.Exists(path)) {
             EmailStoreReaderOptions effective = options ?? EmailStoreReaderOptions.Default;
@@ -84,14 +86,14 @@ public sealed partial class EmailStoreSession : IDisposable {
             stream.Dispose();
             throw;
         }
-    }
+    });
 
     /// <summary>
     /// Opens a readable, seekable caller stream. Its original position is restored when the session is disposed.
     /// </summary>
     public static EmailStoreSession Open(Stream stream, string? sourceName = null,
         EmailStoreReaderOptions? options = null, bool leaveOpen = true,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead || !stream.CanSeek) {
             throw new ArgumentException("Email-store streams must be readable and seekable.", nameof(stream));
@@ -99,7 +101,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         long originalPosition = stream.Position;
         return OpenCore(stream, sourceName, options ?? EmailStoreReaderOptions.Default,
             leaveOpen, originalPosition, cancellationToken);
-    }
+    });
 
     /// <summary>Streams lightweight item references according to the requested folder and recovery scope.</summary>
     public IEnumerable<EmailStoreItemReference> EnumerateItems(

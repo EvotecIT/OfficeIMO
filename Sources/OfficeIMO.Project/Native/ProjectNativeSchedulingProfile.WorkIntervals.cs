@@ -65,7 +65,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 if (!TryReadProgress(assignment, record, start, finish, work.Minutes, units, token, out var end, out var resume)) continue;
                 int needed = resume.HasValue ? 2 : 1;
                 if (options.MaxTimephasedValues - count < needed)
-                    throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTimephasedValues", options.MaxTimephasedValues, message: "Project exceeds MaxTimephasedValues.");
                 count += needed;
                 AddInterval(assignment, ProjectTimephasedType.AssignmentActualWork, start, end, assignment.ActualWork.Value);
                 if (resume.HasValue) AddInterval(assignment, ProjectTimephasedType.AssignmentRemainingWork, resume.Value, finish, assignment.RemainingWork!.Value);
@@ -114,7 +114,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             }
 
             if ((intervals?.Length ?? 1) > options.MaxTimephasedValues - count)
-                throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTimephasedValues", options.MaxTimephasedValues, message: "Project exceeds MaxTimephasedValues.");
             count += intervals?.Length ?? 1;
             if (intervals == null) {
                 AddInterval(assignment, ProjectTimephasedType.AssignmentRemainingWork, start, finish, work);

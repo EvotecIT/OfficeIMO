@@ -455,8 +455,9 @@ public sealed class ExcelXlsbModelFidelityTests {
         byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
 
         using (ExcelDocument.Load(new MemoryStream(xlsb), new ExcelLoadOptions { MaxCells = 16 })) { }
-        InvalidDataException rejected = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException rejected = Assert.Throws<OfficeLimitExceededException>(() =>
             ExcelDocument.Load(new MemoryStream(xlsb), new ExcelLoadOptions { MaxCells = 15 }));
+        Assert.Equal("MaxCells", rejected.LimitName);
         Assert.Contains("text runs", rejected.Message);
     }
 

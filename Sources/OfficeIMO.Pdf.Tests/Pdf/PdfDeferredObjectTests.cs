@@ -50,9 +50,9 @@ public class PdfDeferredObjectTests {
             diagnostic.Code == "orphaned-semantic-objects");
         Assert.Equal(6, orphaned.ObjectNumber);
 
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
-        Assert.Equal(7, strict.ObjectNumber);
+        Assert.Equal("object 7", strict.Item);
     }
 
     // Writers that store object stream indexes in a two-byte field wrap them above 65,535. The object stream header
@@ -66,7 +66,7 @@ public class PdfDeferredObjectTests {
         Assert.Equal("Deferred page", document.ExtractText().Trim());
         Assert.Contains(document.RepairReport.Diagnostics, diagnostic =>
             diagnostic.Code == "compressed-object-index-mismatch" && diagnostic.ObjectNumber == 1);
-        PdfParseException strict = Assert.Throws<PdfParseException>(() =>
+        OfficeInvalidFileException strict = Assert.Throws<OfficeInvalidFileException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
         Assert.Equal("compressed-object-index-mismatch", strict.Code);
     }

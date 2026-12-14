@@ -70,7 +70,7 @@ public sealed partial class IWorkBoundaryTests {
                 MaxProjectedTables = 1, MaxProjectedImages = 1,
                 MaxProjectedTextItems = 64
             });
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProjectedTextItems), () => source.ReadKeynote());
         Assert.Contains("combined projection limit of 66", exception.Message, StringComparison.Ordinal);
     }
 

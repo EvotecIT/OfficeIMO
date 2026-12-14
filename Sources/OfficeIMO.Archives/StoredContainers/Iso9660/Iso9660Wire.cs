@@ -42,7 +42,7 @@ internal static class Iso9660Wire {
         return true;
     }
 
-    internal static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    internal static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     internal static string Name(ReadOnlySpan<byte> bytes, bool joliet, long offset) {
         if (bytes.IsEmpty || joliet && (bytes.Length & 1) != 0) throw Corrupt(offset, "a complete file identifier");
@@ -82,7 +82,7 @@ internal static class Iso9660Wire {
         try {
             return new DateTimeOffset(year, month, day, hour, minute, second, hundredths * 10, TimeSpan.FromMinutes(quarters * 15));
         } catch (ArgumentException error) {
-            throw new ArchiveCorruptionException(FormatName, offset, "a valid calendar time", error);
+            throw ArchiveCorruption.Create(FormatName, offset, "a valid calendar time", error);
         }
     }
 

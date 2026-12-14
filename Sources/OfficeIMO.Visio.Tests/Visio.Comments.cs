@@ -161,7 +161,8 @@ namespace OfficeIMO.Tests {
             string oversizedCommentText = new('x', checked((int)VisioDocument.MaxCommentsXmlCharacters));
             ReplaceCommentsXml(filePath, CreateCommentsXml(oversizedCommentText));
 
-            Assert.ThrowsAny<System.Xml.XmlException>(() => VisioDocument.Load(filePath));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
+            Assert.Equal(nameof(VisioDocument.MaxCommentsXmlCharacters), exception.LimitName);
         }
 
         [Fact]
@@ -170,7 +171,8 @@ namespace OfficeIMO.Tests {
             ReplaceCommentsXml(filePath, CreateCommentsXml(Enumerable.Range(0, VisioDocument.MaxLoadedComments + 1)
                 .Select(index => "Comment " + index.ToString())));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(filePath));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
+            Assert.Equal(nameof(VisioDocument.MaxLoadedComments), exception.LimitName);
             Assert.Contains(VisioDocument.MaxLoadedComments.ToString(), exception.Message);
         }
 
@@ -180,7 +182,8 @@ namespace OfficeIMO.Tests {
             string oversizedCommentText = new('x', VisioDocument.MaxCommentTextCharacters + 1);
             ReplaceCommentsXml(filePath, CreateCommentsXml(oversizedCommentText));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(filePath));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
+            Assert.Equal(nameof(VisioDocument.MaxCommentTextCharacters), exception.LimitName);
             Assert.Contains(VisioDocument.MaxCommentTextCharacters.ToString(), exception.Message);
         }
 

@@ -26,7 +26,7 @@ public sealed class ProjectLegacyLifecycleRegressionTests {
             for (int resource = 1; resource <= resourceCount; resource++) text.Append("75,").Append(resource).Append(",1,8h\r\n");
         }
         using var bytes = new MemoryStream(Encoding.ASCII.GetBytes(text.ToString()));
-        if (resourceCount > 100) Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(bytes));
+        if (resourceCount > 100) Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(bytes)).Owner);
         else { using var document = ProjectDocument.Load(bytes); Assert.Equal(200, document.Assignments.Count); }
     }
 

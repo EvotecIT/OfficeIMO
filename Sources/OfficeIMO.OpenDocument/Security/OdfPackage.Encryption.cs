@@ -259,7 +259,6 @@ internal sealed partial class OdfPackage {
         return result;
     }
 
-    private static OdfEncryptedPackageException InvalidMetadata(string message, string? entryPath,
-        Exception? innerException = null) => new OdfEncryptedPackageException(message,
-        OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath, innerException);
+    private static OfficeInvalidFileException InvalidMetadata(string message, string? entryPath,
+        Exception? innerException = null) => new(OfficeLimitOwners.OpenDocument, message, innerException, item: entryPath);
 }

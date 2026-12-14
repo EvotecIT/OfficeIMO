@@ -112,7 +112,7 @@ public sealed class CorruptionSafetyTests {
         pageSpace.Objects[richTextIndex] = new OneNoteWriteObject(richText.Id, richText.Jcid, properties);
         byte[] data = OneNoteRevisionStoreWriter.Write(graph);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteSection.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_TEXT_RUN_BOUNDARY", exception.Code);
@@ -127,7 +127,7 @@ public sealed class CorruptionSafetyTests {
         gzip.CopyTo(section);
         section.Position = 0;
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNoteSection.Load(section));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteSection.Load(section));
 
         Assert.Equal("ONENOTE_FILE_NODE_SIZE", exception.Code);
     }

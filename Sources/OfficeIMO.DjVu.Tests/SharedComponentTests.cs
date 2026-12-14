@@ -33,10 +33,10 @@ public sealed class SharedComponentTests {
         var duplicate = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
         Assert.Equal(PageRenderTests.ReadPpm(Path.Combine(Folder, "page-1-reference.ppm")).GetPixels(), duplicate.Pages[0].Render().Image.GetPixels());
         components[dictionary] = AppendChunk(components[dictionary], "INCL", Encoding.UTF8.GetBytes(dictionary));
-        Assert.Throws<InvalidDataException>(() => DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] }));
+        Assert.Equal(OfficeLimitOwners.DjVu, Assert.Throws<OfficeInvalidFileException>(() => DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] })).Owner);
         components = Components();
         components["shared-1.djvu"] = components[dictionary];
-        Assert.Throws<InvalidDataException>(() => DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] }));
+        Assert.Equal(OfficeLimitOwners.DjVu, Assert.Throws<OfficeInvalidFileException>(() => DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] })).Owner);
     }
 
     [Fact]

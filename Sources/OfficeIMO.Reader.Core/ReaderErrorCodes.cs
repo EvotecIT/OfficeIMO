@@ -135,7 +135,7 @@ internal static partial class DocumentReaderEngine {
         FileNotFoundException or DirectoryNotFoundException => ReaderErrorCodes.NotFound,
         UnauthorizedAccessException => ReaderErrorCodes.AccessDenied,
         InvalidDataException or EndOfStreamException or FormatException or XmlException or JsonException
-            or CryptographicException => ReaderErrorCodes.InvalidContent,
+            or CryptographicException or OfficeInvalidFileException => ReaderErrorCodes.InvalidContent,
         NotSupportedException => ReaderErrorCodes.UnsupportedFormat,
         // Limits on interpreting or rendering content are not I/O failures, although the exception derives from IOException.
         OfficeLimitExceededException {

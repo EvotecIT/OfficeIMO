@@ -75,10 +75,11 @@ public sealed class RNotebookHtmlImportTests {
     [Fact]
     public void RejectsOrdinaryHtmlAndBoundsRecoveredOutputs() {
         byte[] plainHtml = Encoding.UTF8.GetBytes("<!doctype html><html><body><p>Ordinary HTML.</p></body></html>");
-        Assert.Throws<InvalidDataException>(() => JupyterImporter.Load(plainHtml, JupyterImportFormat.RNotebookHtml));
+        Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(plainHtml, JupyterImportFormat.RNotebookHtml)).Owner);
         var options = new JupyterImportOptions { Limits = new JupyterLoadOptions { MaxTotalOutputs = 1 } };
-        var error = Assert.Throws<InvalidDataException>(() => JupyterImporter.Load(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => JupyterImporter.Load(
             JupyterMarkupImportTests.Fixture("r-saved-results.nb.html"), JupyterImportFormat.RNotebookHtml, options));
+        Assert.Equal("MaxTotalOutputs", error.LimitName);
         Assert.Contains("saved outputs", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

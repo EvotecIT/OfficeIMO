@@ -82,8 +82,10 @@ public sealed partial class IWorkBoundaryTests {
     public void Row_storage_evidence_uses_shared_declaration_budget_across_physical_paths() {
         byte[] row = Message(VarintField(1, 0), VarintField(2, 1), BytesField(6, new byte[] { 5 }), BytesField(7, new byte[] { 255, 255 }));
         using MemoryStream package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), tilePayload: BytesField(5, row));
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]

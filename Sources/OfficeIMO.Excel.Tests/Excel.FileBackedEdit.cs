@@ -36,8 +36,8 @@ namespace OfficeIMO.Tests {
                 created.Save(path);
             }
 
-            Assert.Throws<InvalidDataException>(() => ExcelDocument.OpenFileBacked(path,
-                new ExcelLoadOptions { MaxInputBytes = 1 }));
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenFileBacked(path,
+                new ExcelLoadOptions { MaxInputBytes = 1 })).LimitName);
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();

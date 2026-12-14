@@ -153,8 +153,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             Stream stream = ExcelPooledReadBufferStream.OpenFile(path, PackageReadBufferSize);
             try {
                 if (stream.Length > readOptions.MaxInputBytes) {
-                    throw new InvalidDataException(
-                        $"The XLSB package contains {stream.Length} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", readOptions.MaxInputBytes,
+                        message: $"The XLSB package contains {stream.Length} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
                 }
 
                 return OpenOwnedStream(stream, readOptions, cancellationToken);
@@ -175,8 +175,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             var stream = File.OpenRead(path);
             try {
                 if (stream.Length > readOptions.MaxInputBytes) {
-                    throw new InvalidDataException(
-                        $"The XLSB package contains {stream.Length} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", readOptions.MaxInputBytes,
+                        message: $"The XLSB package contains {stream.Length} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
                 }
 
                 using XlsbTabularWorkbook workbook = OpenOwnedStream(
@@ -224,8 +224,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
             cancellationToken.ThrowIfCancellationRequested();
             if (bytes.LongLength > readOptions.MaxInputBytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package contains {bytes.LongLength} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", readOptions.MaxInputBytes,
+                    message: $"The XLSB package contains {bytes.LongLength} bytes, exceeding the configured limit of {readOptions.MaxInputBytes} bytes.");
             }
 
             return OpenOwnedStream(
@@ -413,8 +413,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 }
 
                 if (sheets.Count >= _limits.MaxWorksheets) {
-                    throw new InvalidDataException(
-                        $"The XLSB workbook contains more than the configured {_limits.MaxWorksheets} worksheet definitions.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", _limits.MaxWorksheets,
+                        message: $"The XLSB workbook contains more than the configured {_limits.MaxWorksheets} worksheet definitions.");
                 }
                 sheets.Add(new XlsbBundleSheet(name, relationshipId));
             }
@@ -424,8 +424,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     "The XLSB workbook part is missing its BrtBeginBook/BrtEndBook boundaries.");
             }
             if (sheets.Count > _limits.MaxWorksheets) {
-                throw new InvalidDataException(
-                    $"The XLSB workbook contains {sheets.Count} worksheets, exceeding the configured limit of {_limits.MaxWorksheets}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", _limits.MaxWorksheets,
+                    message: $"The XLSB workbook contains {sheets.Count} worksheets, exceeding the configured limit of {_limits.MaxWorksheets}.");
             }
         }
 

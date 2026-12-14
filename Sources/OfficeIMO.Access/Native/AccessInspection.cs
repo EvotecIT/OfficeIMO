@@ -58,7 +58,7 @@ namespace OfficeIMO.Access {
             if (profile == AccessFormatProfile.Unknown) throw new NotSupportedException($"Access header version {version} for {engine} is unqualified; page size cannot be assumed.");
             int pageSize = profile == AccessFormatProfile.Jet3 ? 2048 : 4096;
             if (bytes.Length < pageSize * 3 || bytes.Length % pageSize != 0) throw new InvalidDataException("Access input is truncated or is not aligned to its generation's physical pages.");
-            if ((long)bytes.Length / pageSize > options.MaxPages) throw new InvalidDataException("Access input exceeds MaxPages.");
+            if ((long)bytes.Length / pageSize > options.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxPages", options.MaxPages, message: "Access input exceeds MaxPages.");
             // Hash incrementally so cancellation remains observable even at the snapshot limit.
             using SHA256 hash = SHA256.Create();
             for (int offset = 0; offset < bytes.Length;) {

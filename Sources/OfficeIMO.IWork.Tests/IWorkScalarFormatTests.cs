@@ -131,10 +131,10 @@ public sealed partial class IWorkBoundaryTests {
         byte[] fields = Message(new[] { VarintField(1, 1) }.Concat(
             Enumerable.Range(0, 17).Select(_ => VarintField(99, 0))).ToArray());
         using var parserLimited = ScalarFormatPackage(IWorkDocumentKind.Numbers, 18, fields);
-        Assert.Contains("field", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(parserLimited,
+        Assert.Contains("field", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => IWorkSourceDocument.Load(parserLimited,
             new IWorkLoadOptions { MaxProtobufFieldCount = 16 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
         using var catalogLimited = ScalarFormatPackage(IWorkDocumentKind.Numbers, 18, VarintField(1, 1), extraFormat: true);
-        Assert.Contains("catalog", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(catalogLimited,
+        Assert.Contains("catalog", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(catalogLimited,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -158,8 +158,10 @@ public sealed partial class IWorkBoundaryTests {
         using var overBudget = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), columns: 2,
             tilePayload: BytesField(5, Message(VarintField(1, 0), BytesField(6, Message(cell, cell)),
                 BytesField(7, new byte[] { 0, 0, (byte)cell.Length, 0 }))));
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(overBudget,
-            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(overBudget,
+            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     private static void AssertScalarFormatSavedValue(IWorkSourceDocument source, IWorkDocumentKind kind, IWorkTableCell cell) {

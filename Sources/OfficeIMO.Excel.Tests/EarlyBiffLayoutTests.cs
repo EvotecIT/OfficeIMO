@@ -189,7 +189,7 @@ public sealed class EarlyBiffLayoutTests {
     [InlineData(4)]
     public void UnsupportedBaseColumnWidthRetainsItsInputAdmission(int generation) {
         using var source = new MemoryStream(CreateWorksheet(generation, 300, baseWidth: 256));
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(source));
+        Assert.Equal(OfficeLimitOwners.Excel, Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(source)).Owner);
     }
 
     [Theory]

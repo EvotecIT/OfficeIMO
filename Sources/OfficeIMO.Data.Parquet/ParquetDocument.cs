@@ -6,16 +6,16 @@ namespace OfficeIMO.Data.Parquet;
 /// <summary>Opens Parquet row readers and writes Parquet files from tabular sources.</summary>
 public static class ParquetDocument {
     /// <summary>Opens a seekable Parquet stream. The reader owns the stream unless LeaveOpen is set.</summary>
-    public static ParquetReader Open(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ParquetReader Open(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Parquet, () => {
         var settings = Settings(source, options, cancellationToken);
         return new ParquetReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
-    }
+    });
 
     /// <summary>Opens a seekable Parquet stream for reading whole columns. The reader owns the stream unless LeaveOpen is set.</summary>
-    public static ParquetColumnReader OpenColumns(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ParquetColumnReader OpenColumns(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Parquet, () => {
         var settings = Settings(source, options, cancellationToken);
         return new ParquetColumnReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
-    }
+    });
 
     /// <summary>Opens a Parquet file for reading whole columns. Disposing the reader closes its file stream.</summary>
     public static ParquetColumnReader OpenColumns(string path, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {

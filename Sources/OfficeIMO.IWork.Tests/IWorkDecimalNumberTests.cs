@@ -65,7 +65,8 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(new[] { new TableSpec("X", 1, 1, 0d, decimal128HighBit: true) });
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 32 });
-        Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }
 
     private static byte[] DecimalCell(BigInteger coefficient, int exponent, bool withFormat = false) {

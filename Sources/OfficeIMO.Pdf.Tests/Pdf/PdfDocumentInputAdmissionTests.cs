@@ -195,9 +195,9 @@ namespace OfficeIMO.Tests.Pdf
         }
 
         private static void AssertNoObjects(Action read) {
-            PdfParseException error = Assert.Throws<PdfParseException>(read);
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(read);
             Assert.Equal("no-indirect-objects", error.Code);
-            Assert.Null(error.ObjectNumber);
+            Assert.Null(error.Item);
         }
     }
 }

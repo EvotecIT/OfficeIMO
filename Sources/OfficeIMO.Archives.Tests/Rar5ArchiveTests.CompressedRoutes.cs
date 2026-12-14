@@ -57,7 +57,7 @@ public sealed partial class Rar5ArchiveTests {
             last => {
                 if (corruptTail) {
                     Assert.Equal("documents.rar::z.txt", last.Location.Path);
-                    Assert.Contains("ArchiveCorruptionException", last.Text, StringComparison.Ordinal);
+                    Assert.Contains("OfficeInvalidFileException", last.Text, StringComparison.Ordinal);
                 } else {
                     Assert.Equal("fdZ", last.Text.TrimEnd('\r', '\n'));
                 }
@@ -144,7 +144,7 @@ public sealed partial class Rar5ArchiveTests {
         // Corrupt the authored BLAKE2sp extra and make the enclosing file header CRC valid again.
         ReplaceAndRefreshHeader(data, 52, new[] { (byte)(data[52] ^ 1) });
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(data), bad.Destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(bad.Package(data), bad.Destination));
         Assert.Contains("BLAKE2sp", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));

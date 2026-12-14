@@ -139,9 +139,10 @@ public sealed class IWorkNativePreservationTests {
             case "caches": limits.LossPolicy = OfficeLossPolicy.Fail; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
-        Type expected = boundary == "caches" ? typeof(InvalidOperationException) : boundary == "package" ? typeof(OfficeLimitExceededException) : typeof(InvalidDataException);
+        Type expected = boundary == "caches" ? typeof(InvalidOperationException) : typeof(OfficeLimitExceededException);
         Exception refused = Assert.Throws(expected, () => session.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
-        if (refused is OfficeLimitExceededException limit) Assert.Equal("MaxOutputBytes", limit.LimitName);
+        if (refused is OfficeLimitExceededException limit)
+            Assert.Equal(boundary == "package" ? "MaxOutputBytes" : boundary == "archive" ? nameof(IWorkNativeSaveOptions.MaxEditedArchiveBytes) : nameof(IWorkNativeSaveOptions.MaxEditedRecords), limit.LimitName);
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "existing.key"); File.WriteAllBytes(path, sentinel);

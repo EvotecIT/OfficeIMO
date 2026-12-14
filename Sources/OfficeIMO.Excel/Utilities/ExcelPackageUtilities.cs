@@ -342,8 +342,13 @@ namespace OfficeIMO.Excel.Utilities {
                 int read = reader.Read(buffer, 0, buffer.Length);
                 if (read == 0) return text.ToString();
                 if (text.Length > characterLimit - read) {
-                    throw new InvalidDataException(
-                        $"The package content-types part exceeds the configured {characterLimit}-character limit.");
+                    string message = $"The package content-types part exceeds the configured {characterLimit}-character limit.";
+                    // Only the caller's MaxCharactersInPart can be raised; the built-in entry cap marks a damaged package.
+                    if (characterLimit == maxCharactersInPart) {
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCharactersInPart", characterLimit,
+                            (long)text.Length + read, message, detail: "/" + ContentTypesEntry);
+                    }
+                    throw new InvalidDataException(message);
                 }
                 text.Append(buffer, 0, read);
             }

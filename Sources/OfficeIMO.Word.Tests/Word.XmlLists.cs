@@ -123,7 +123,8 @@ public sealed class WordMlListMigrationTests {
         if (boundary == "mismatched-override") instance = "<w:list w:ilfo=\"11\"><w:ilst w:val=\"4\"/>" +
             "<w:lvlOverride w:ilvl=\"0\"><w:lvl w:ilvl=\"1\"><w:lvlText w:val=\"%2.\"/></w:lvl></w:lvlOverride></w:list>";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Wrap("<w:lists>" + definition + instance + "</w:lists>", Paragraph("Retained", 11))));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("list", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -136,7 +137,8 @@ public sealed class WordMlListMigrationTests {
         if (parts) policy.MaxPartCount = 4;
         else policy.MaxRelationships = 1;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy }));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy }));
+        Assert.Equal(parts ? nameof(OfficePackageSecurityOptions.MaxPartCount) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains("relationship or part limit", error.Message);
         if (parts) policy.MaxPartCount++;
         else policy.MaxRelationships++;

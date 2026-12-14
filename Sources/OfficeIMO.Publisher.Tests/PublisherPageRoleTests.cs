@@ -42,6 +42,6 @@ public sealed class PublisherPageRoleTests {
         byte[] malformed = OfficeCompoundFileWriter.Rewrite(source,
             new Dictionary<string, byte[]> { ["Contents"] = contents });
 
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(malformed));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(malformed)).Owner);
     }
 }

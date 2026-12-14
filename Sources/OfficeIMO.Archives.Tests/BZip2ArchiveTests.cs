@@ -39,8 +39,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("selector-invalid-extra.bz2")]
     public void MalformedStreamsReportCompressedOffsets(string file) {
         using var source = File.OpenRead(Fixture(file));
-        ArchiveCorruptionException failure = Assert.Throws<ArchiveCorruptionException>(() => BZip2Archive.Decompress(source, Stream.Null));
-        Assert.Equal("bzip2", failure.Format);
+        OfficeInvalidFileException failure = Assert.Throws<OfficeInvalidFileException>(() => BZip2Archive.Decompress(source, Stream.Null));
         Assert.InRange(failure.Offset ?? -1, 0, source.Length);
     }
 
@@ -131,7 +130,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("truncated-first.7z")]
     public void LateEnvelopeErrorsNeverPublishAnExtractionDirectory(string file) {
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(Fixture(file), output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(Fixture(file), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

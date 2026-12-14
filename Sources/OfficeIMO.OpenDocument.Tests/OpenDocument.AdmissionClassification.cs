@@ -105,10 +105,10 @@ public sealed class OpenDocumentAdmissionClassificationTests {
         if (kind == "zip") bytes = new byte[] { 1, 2, 3 };
         else bytes = OdfTestPackageRewriter.Rewrite(bytes, replacements: new[] { new OdfTestPackageEntry("content.xml",
             Encoding.UTF8.GetBytes(kind == "xml" ? "<broken>" : "<!DOCTYPE root [<!ENTITY a 'expanded'>]><root>&a;</root>")) });
-        Assert.Throws<InvalidDataException>(() => {
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => {
             OdfDocument loaded = OdfDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { MaxEntryUncompressedBytes = 8192, MaxXmlCharacters = 8192 });
             _ = ((OdtDocument)loaded).ContentBlocks;
-        });
+        }).Owner);
     }
 
     private sealed class ForwardReadStream : Stream {

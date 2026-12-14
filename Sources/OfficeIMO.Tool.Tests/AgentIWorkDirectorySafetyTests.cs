@@ -46,7 +46,7 @@ public sealed partial class AgentIWorkConversionTests {
         using (var padding = File.OpenWrite(member)) padding.SetLength(maximum + 1);
         RefreshTransport();
         if (directoryPackage)
-            await Assert.ThrowsAsync<InvalidDataException>(() => service.FetchAsync(result.SourceId, hit.Id));
+            Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => service.FetchAsync(result.SourceId, hit.Id))).LimitName);
         else
             await Assert.ThrowsAsync<AgentUsageException>(() => service.FetchAsync(result.SourceId, hit.Id));
         File.WriteAllText(member, "changed");
@@ -60,7 +60,7 @@ public sealed partial class AgentIWorkConversionTests {
         }
 
         async Task RejectDefaultRead(Func<Task> read) {
-            if (directoryPackage) await Assert.ThrowsAsync<InvalidDataException>(read);
+            if (directoryPackage) Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
             else await Assert.ThrowsAsync<IOException>(read);
         }
     }

@@ -80,7 +80,7 @@ public sealed class PublisherCatalogFrameChainTests {
             PublisherInputContractTests.WriteUInt32(bytes, ordinal, 2);
         }, Newsletter);
 
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input)).Owner);
     }
 
     [Theory]
@@ -104,7 +104,7 @@ public sealed class PublisherCatalogFrameChainTests {
             PublisherInputContractTests.WriteUInt32(bytes, changed.Offset, replacement);
         }, Newsletter);
 
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input)).Owner);
     }
 
     private static PublisherTextFrame[] Frames(PublisherDocument document, uint storyId) => document.Pages.Concat(document.MasterPages)

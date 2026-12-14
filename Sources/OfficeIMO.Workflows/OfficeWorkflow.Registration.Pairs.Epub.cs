@@ -48,7 +48,7 @@ public static partial class OfficeWorkflow {
                     MaxEntries = options.RetentionLimits.MaxEntries
                 };
                 write = imported.Publication.WriteStaged(output, save, token);
-            } catch (Exception error) when (error is (InvalidDataException or NotSupportedException or System.Xml.XmlException)
+            } catch (Exception error) when (error is (InvalidDataException or OfficeLimitExceededException or NotSupportedException or System.Xml.XmlException)
                 && !OfficeIMO.Core.Internal.OfficeOutputLimit.Is(error)) {
                 var diagnostic = new OfficeDiagnostic("EPUB_IMPORT_PACKAGE_INVALID", OfficeDiagnosticSeverity.Error, error.Message,
                     sourceName, "OfficeIMO.Epub", OfficeConversionLossKind.Failure);

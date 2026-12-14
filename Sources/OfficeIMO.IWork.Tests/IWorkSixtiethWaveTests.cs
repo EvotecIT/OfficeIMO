@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
                 ("preview.png", ValidPreviewPng()))
             : new MemoryStream(oversizedDirectory.ToArray(), writable: false);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxEntryCount), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxEntryCount = nested ? 2 : 1 }));
 
@@ -147,9 +147,10 @@ public sealed partial class IWorkBoundaryTests {
             ("Index/Document.iwa", FrameIwa(ArchiveRecord(1, 1, Array.Empty<byte>()))));
         using MemoryStream malformed = PatchDeclaredZipEntryCount(package, 2);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(malformed, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxEntryCount = 10 }));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
         Assert.Contains("declares 2 entries but contains 1", exception.Message,
             StringComparison.OrdinalIgnoreCase);

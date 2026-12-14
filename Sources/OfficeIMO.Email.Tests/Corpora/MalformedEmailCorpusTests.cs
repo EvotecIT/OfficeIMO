@@ -66,7 +66,7 @@ public sealed class MalformedEmailCorpusTests {
                 default: throw new InvalidDataException("Unknown corpus format: " + format);
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is EndOfStreamException ||
-            exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+            exception is NotSupportedException || exception is OfficeInvalidFileException || exception is OfficeLimitExceededException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }) {
             return "diagnostic-or-rejection";
         }

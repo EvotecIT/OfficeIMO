@@ -73,10 +73,11 @@ public sealed class NativeInkMathWriterTests {
         byte[] bytes = section.ToBytes();
         var options = new OneNoteLoadOptions { MaxInkPathValues = 3 };
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteSection.Load(new MemoryStream(bytes), options));
 
         Assert.Equal("ONENOTE_INK_PATH_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxInkPathValues), exception.LimitName);
     }
 
     [Fact]
@@ -688,7 +689,7 @@ public sealed class NativeInkMathWriterTests {
         terminal.Style.IsMath = true;
         runs.Add(terminal);
 
-        OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => OneNoteMathNativeCodec.Decode(runs, 8));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => OneNoteMathNativeCodec.Decode(runs, 8));
 
         Assert.Equal("ONENOTE_MATH_DEPTH", error.Code);
     }

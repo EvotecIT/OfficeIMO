@@ -333,12 +333,12 @@ public sealed class ReaderDocumentReaderTests {
                 OpenPassword = "reader-wrong-pass"
             };
 
-            CryptographicException pathException = Assert.Throws<
-                CryptographicException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
+            OfficePasswordException pathException = Assert.Throws<
+                OfficePasswordException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
                 .Enumerate(path, options).ToArray());
             using var stream = File.OpenRead(path);
-            CryptographicException streamException = Assert.Throws<
-                CryptographicException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
+            OfficePasswordException streamException = Assert.Throws<
+                OfficePasswordException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
                 .Enumerate(stream, "encrypted.pptx", options).ToArray());
 
             Assert.Contains("password is incorrect", pathException.Message,
@@ -390,9 +390,11 @@ public sealed class ReaderDocumentReaderTests {
                 StringComparer.Ordinal),
             string.Join(" | ", detection.Evidence));
         stream.Position = 0;
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
             () => OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(stream,
                 "encrypted.pptx", options).ToArray());
+
+        Assert.Equal(OfficeLimitOwners.PowerPoint, exception.Owner);
 
         Assert.Contains("Compound stream bytes exceed", exception.Message,
             StringComparison.OrdinalIgnoreCase);

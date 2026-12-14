@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Reads the validated physical revision-store graph of desktop <c>.one</c> and <c>.onetoc2</c> files.</summary>
@@ -17,14 +19,14 @@ public static class OneNoteRevisionStoreReader {
     /// Reads the root revision-store structures from a caller-owned seekable stream and restores
     /// its original position.
     /// </summary>
-    public static OneNoteRevisionStore Read(Stream stream, OneNoteLoadOptions? options = null) {
+    public static OneNoteRevisionStore Read(Stream stream, OneNoteLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
         if (!stream.CanSeek) throw new ArgumentException("Revision-store reading currently requires a seekable stream.", nameof(stream));
         var effectiveOptions = options ?? new OneNoteLoadOptions();
         effectiveOptions.Validate();
         if (effectiveOptions.MaxInputBytes.HasValue && stream.Length > effectiveOptions.MaxInputBytes.Value) {
-            throw new IOException("OneNote input exceeds MaxInputBytes.");
+            throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), effectiveOptions.MaxInputBytes, "OneNote input exceeds MaxInputBytes.");
         }
 
         long originalPosition = stream.Position;
@@ -34,10 +36,10 @@ public static class OneNoteRevisionStoreReader {
                 return OneNotePackageStoreReader.Read(stream, header, effectiveOptions);
             }
             if (header.StorageFormat != OneNoteStorageFormat.RevisionStore) {
-                throw new OneNoteFormatException("ONENOTE_NOT_REVISION_STORE", "The OneNote artifact does not use a supported MS-ONESTORE encoding.");
+                throw OneNoteInput.Invalid("ONENOTE_NOT_REVISION_STORE", "The OneNote artifact does not use a supported MS-ONESTORE encoding.");
             }
             if (!header.ExpectedFileLength.HasValue || !header.RootFileNodeList.HasValue) {
-                throw new OneNoteFormatException("ONENOTE_REVISION_STORE_HEADER", "The revision-store header does not expose its required root structures.");
+                throw OneNoteInput.Invalid("ONENOTE_REVISION_STORE_HEADER", "The revision-store header does not expose its required root structures.");
             }
             IReadOnlyDictionary<uint, int> committedNodeCounts = OneNoteTransactionLogReader.Read(
                 stream,
@@ -74,7 +76,7 @@ public static class OneNoteRevisionStoreReader {
         } finally {
             stream.Position = originalPosition;
         }
-    }
+    });
 
     private static IReadOnlyList<OneNoteFileNodeList> ReadReachableLists(
         Stream stream,
@@ -103,16 +105,16 @@ public static class OneNoteRevisionStoreReader {
                     continue;
                 }
                 if (node.ChunkLength > uint.MaxValue) {
-                    throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIST_SIZE", "A referenced file-node list fragment exceeds the desktop format's 32-bit length range.", node.FileOffset);
+                    throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_LIST_SIZE", "A referenced file-node list fragment exceeds the desktop format's 32-bit length range.", node.FileOffset);
                 }
                 var firstFragment = new OneNoteFileChunkReference(childOffset, (uint)node.ChunkLength);
                 OneNoteFileNodeList child = OneNoteFileNodeListReader.Read(stream, firstFragment, declaredFileLength, committedNodeCounts, options);
                 int childNodes = RetainedNodes(child);
                 if (totalNodes > options.MaxFileNodes - childNodes) {
-                    throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIMIT", "The file-node limit was exceeded while traversing referenced lists.", node.FileOffset);
+                    throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes, "The file-node limit was exceeded while traversing referenced lists.");
                 }
                 if (totalFragments > options.MaxFileNodeListFragments - child.Fragments.Count) {
-                    throw new OneNoteFormatException("ONENOTE_FILE_NODE_FRAGMENT_LIMIT", "The file-node-list fragment limit was exceeded while traversing referenced lists.", node.FileOffset);
+                    throw OneNoteInput.Limit("ONENOTE_FILE_NODE_FRAGMENT_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodeListFragments), options.MaxFileNodeListFragments, "The file-node-list fragment limit was exceeded while traversing referenced lists.");
                 }
                 totalNodes += childNodes;
                 totalFragments += child.Fragments.Count;
@@ -132,7 +134,7 @@ public static class OneNoteRevisionStoreReader {
         int manifestReferences = root.Nodes.Count(node => node.RawId == (ushort)OneNoteFileNodeId.ObjectSpaceManifestListReference);
         int rootDeclarations = root.Nodes.Count(node => node.RawId == (ushort)OneNoteFileNodeId.ObjectSpaceManifestRoot);
         if (manifestReferences < 1 || rootDeclarations != 1) {
-            throw new OneNoteFormatException("ONENOTE_ROOT_FILE_NODE_LIST", "The root file-node list does not contain the required object-space references and single root declaration.");
+            throw OneNoteInput.Invalid("ONENOTE_ROOT_FILE_NODE_LIST", "The root file-node list does not contain the required object-space references and single root declaration.");
         }
         foreach (OneNoteFileNode node in root.Nodes) {
             bool allowed = node.RawId == (ushort)OneNoteFileNodeId.ObjectSpaceManifestListReference ||
@@ -140,7 +142,7 @@ public static class OneNoteRevisionStoreReader {
                            node.RawId == (ushort)OneNoteFileNodeId.ChunkTerminator ||
                            (fileKind == OneNoteFileKind.Section && node.RawId == (ushort)OneNoteFileNodeId.FileDataStoreListReference);
             if (!allowed) {
-                throw new OneNoteFormatException("ONENOTE_ROOT_FILE_NODE_TYPE", "The root file-node list contains a file-node type that is not valid at the root.", node.FileOffset);
+                throw OneNoteInput.Invalid("ONENOTE_ROOT_FILE_NODE_TYPE", "The root file-node list contains a file-node type that is not valid at the root.", node.FileOffset);
             }
         }
     }

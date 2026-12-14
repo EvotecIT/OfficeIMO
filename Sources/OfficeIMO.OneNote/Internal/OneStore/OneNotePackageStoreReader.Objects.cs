@@ -29,7 +29,7 @@ internal static partial class OneNotePackageStoreReader {
             .Where(item => item.Type == 0x16 || item.Type == 0x1C)
             .ToArray();
         if (declarations.Length != dataItems.Length) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_PAIRING", "An object group has unequal declaration and data counts.", group.Node.HeaderOffset);
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_PAIRING", "An object group has unequal declaration and data counts.", group.Node.HeaderOffset);
         }
 
         var objects = new Dictionary<PackageGuidKey, PackageObjectAccumulator>();
@@ -39,10 +39,10 @@ internal static partial class OneNotePackageStoreReader {
             FssHttpStreamObject dataItem = dataItems[index];
             PackageObjectData data = ReadObjectData(stream, dataItem, options);
             if (declaration.ObjectReferences != (ulong)data.ObjectReferences.Count || declaration.CellReferences != (ulong)data.CellReferences.Count) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_REFERENCE_COUNT", "An object declaration does not match its data reference counts.", declaration.Offset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_REFERENCE_COUNT", "An object declaration does not match its data reference counts.", declaration.Offset);
             }
             if (declaration.DataSize.HasValue && declaration.DataSize.Value != (ulong)(data.Data?.Length ?? 0)) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_SIZE", "An object declaration does not match its object-data size.", declaration.Offset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_SIZE", "An object declaration does not match its object-data size.", declaration.Offset);
             }
             PackageGuidKey key = new PackageGuidKey(declaration.ObjectId);
             if (!objects.TryGetValue(key, out PackageObjectAccumulator? accumulator)) {
@@ -53,7 +53,7 @@ internal static partial class OneNotePackageStoreReader {
             accumulator.ReferenceCount = Math.Max(accumulator.ReferenceCount, ToReferenceCount(declaration.ObjectReferences, declaration.CellReferences));
             if (declaration.PartitionId == 4) {
                 if (data.Data == null || data.Data.Length != 4) {
-                    throw new OneNoteFormatException("ONENOTE_PACKAGE_JCID", "Static object metadata does not contain a four-byte JCID.", dataItem.DataOffset);
+                    throw OneNoteInput.Invalid("ONENOTE_PACKAGE_JCID", "Static object metadata does not contain a four-byte JCID.", dataItem.DataOffset);
                 }
                 accumulator.Jcid = OneNoteBinary.ReadUInt32(data.Data, 0);
             } else if (declaration.PartitionId == 1) {
@@ -67,7 +67,7 @@ internal static partial class OneNotePackageStoreReader {
 
         foreach (PackageObjectAccumulator accumulator in order) {
             if (graph.Objects.Count >= options.MaxObjects) {
-                throw new OneNoteFormatException("ONENOTE_OBJECT_LIMIT", "The object declaration limit was exceeded.", accumulator.Offset);
+                throw OneNoteInput.Limit("ONENOTE_OBJECT_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), options.MaxObjects, "The object declaration limit was exceeded.");
             }
             var jcid = new OneNoteJcid(accumulator.Jcid);
             var declarationNode = new OneNoteFileNode(0, 0, 0, 0, OneNoteFileNodeBaseType.Inline, accumulator.Offset, null, Array.Empty<byte>());
@@ -80,7 +80,7 @@ internal static partial class OneNotePackageStoreReader {
             // though their JCID does not set the IsPropertySet flag.
             if (accumulator.PropertyData != null) {
                 if (!revision.CellId.HasValue) {
-                    throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_SPACE", "A property-set object is not associated with a storage cell.", accumulator.Offset);
+                    throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_SPACE", "A property-set object is not associated with a storage cell.", accumulator.Offset);
                 }
                 Dictionary<uint, OneNoteExtendedGuid> mappings = BuildCompactIdMappings(
                     accumulator.PropertyData,
@@ -107,7 +107,11 @@ internal static partial class OneNotePackageStoreReader {
                 ulong blobLength = FssHttpStreamObjectReader.ReadBinaryItemLength(stream, blobNode, "object-data BLOB");
                 if (blobLength > (ulong)options.MaxAssetBytes ||
                     graph.TotalAssetBytes > options.MaxTotalAssetBytes - (long)blobLength) {
-                    throw new OneNoteFormatException("ONENOTE_ASSET_LIMIT", "An embedded OneNote asset exceeds the configured materialization limits.", blobNode.DataOffset);
+                    bool single = blobLength > (ulong)options.MaxAssetBytes;
+                    throw OneNoteInput.Limit("ONENOTE_ASSET_LIMIT",
+                        single ? nameof(OneNoteLoadOptions.MaxAssetBytes) : nameof(OneNoteLoadOptions.MaxTotalAssetBytes),
+                        single ? options.MaxAssetBytes : options.MaxTotalAssetBytes,
+                        "An embedded OneNote asset exceeds the configured materialization limits.");
                 }
                 byte[] bytes = FssHttpStreamObjectReader.ReadBinaryItem(stream, blobNode, (ulong)options.MaxAssetBytes, "object-data BLOB");
                 graph.TotalAssetBytes += bytes.LongLength;
@@ -127,7 +131,7 @@ internal static partial class OneNotePackageStoreReader {
         ulong cellReferences = cursor.ReadCompactUInt64();
         cursor.EnsureEnd("object declaration");
         if (partition > uint.MaxValue || objectReferences > (ulong)options.MaxObjects || cellReferences > (ulong)options.MaxObjects) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_DECLARATION", "An object declaration contains an unsupported partition or excessive reference count.", item.DataOffset);
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_DECLARATION", "An object declaration contains an unsupported partition or excessive reference count.", item.DataOffset);
         }
         return new PackageObjectDeclaration(objectId, blobId, partition, dataSize, objectReferences, cellReferences, item.DataOffset);
     }
@@ -182,12 +186,12 @@ internal static partial class OneNotePackageStoreReader {
     }
 
     private static PackageCompactStream ReadCompactStream(byte[] data, ref int position, OneNoteLoadOptions options, long offset) {
-        if (position > data.Length - 4) throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_STREAM", "A property reference stream is truncated.", offset + position);
+        if (position > data.Length - 4) throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_STREAM", "A property reference stream is truncated.", offset + position);
         uint header = OneNoteBinary.ReadUInt32(data, position);
         position += 4;
         int count = (int)(header & 0x00FFFFFFU);
         if ((header & 0x3F000000U) != 0 || count > options.MaxObjects || position > data.Length - checked(count * 4)) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_OBJECT_STREAM", "A property reference stream is invalid or exceeds configured limits.", offset + position - 4);
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_STREAM", "A property reference stream is invalid or exceeds configured limits.", offset + position - 4);
         }
         var ids = new uint[count];
         for (int index = 0; index < count; index++) {
@@ -206,16 +210,16 @@ internal static partial class OneNotePackageStoreReader {
         // A null reference (CompactID 0) may be written without an extended-GUID entry.
         if (compactIds.Count != extendedIds.Count) compactIds = compactIds.Where(compact => compact != 0).ToArray();
         if (compactIds.Count != extendedIds.Count) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_MAPPING_COUNT", "The " + kind + " CompactID and extended-GUID arrays have different counts.", offset);
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_MAPPING_COUNT", "The " + kind + " CompactID and extended-GUID arrays have different counts.", offset);
         }
         for (int index = 0; index < compactIds.Count; index++) {
             uint compact = compactIds[index];
             OneNoteExtendedGuid extended = extendedIds[index];
             if (extended.Identifier == Guid.Empty && !IsNull(extended)) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_MAPPING", "A " + kind + " mapping contains an invalid extended GUID.", offset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_MAPPING", "A " + kind + " mapping contains an invalid extended GUID.", offset);
             }
             if (mappings.TryGetValue(compact, out OneNoteExtendedGuid? existing) && !existing.Equals(extended)) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_MAPPING", "A CompactID maps to multiple extended GUIDs.", offset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_MAPPING", "A CompactID maps to multiple extended GUIDs.", offset);
             }
             // Package mappings are keyed by the complete CompactID, unlike desktop global-ID tables.
             mappings[compact] = extended;

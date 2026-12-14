@@ -21,7 +21,7 @@ public static partial class ArchiveRecovery {
             long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
             checksummed = StreamCodecs.Decompress(codec, data, staged, cap, limits, sink.Work, token,
                 keepDamagedPrefix: true).Checksummed;
-        } catch (ArchiveCorruptionException decoding) {
+        } catch (OfficeInvalidFileException decoding) {
             error = decoding.Message;
             offset = decoding.Offset;
         } catch (Exception decoding) when (decoding is InvalidDataException or EndOfStreamException) {
@@ -58,7 +58,7 @@ public static partial class ArchiveRecovery {
                     TarArchiveEntry? entry;
                     try {
                         entry = reader.Next(token);
-                    } catch (Exception error) when (error is ArchiveCorruptionException or InvalidDataException or NotSupportedException) {
+                    } catch (Exception error) when (error is OfficeInvalidFileException or InvalidDataException or NotSupportedException) {
                         // The reader stays on the header block it could not use; the scan resumes after it.
                         gapReason ??= error.Message;
                         resume = position + reader.Position + TarBlock;

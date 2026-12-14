@@ -78,7 +78,9 @@ public sealed partial class IWorkBoundaryTests {
             Message(BytesField(13, Message(VarintField(1, 2), FloatField(2, 24))),
                 BytesField(25, BytesField(1, Message(FloatField(1, 18), StringField(3, "."))))));
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]

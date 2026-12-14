@@ -117,8 +117,8 @@ public sealed class ConversionTests {
         Assert.Contains("Second topic", result.Value); Assert.DoesNotContain("Café", result.Value);
         Assert.Single(result.Report.TopicPaths);
         Assert.Throws<ArgumentException>(() => book.ConvertToMarkdownWithEvidence(new ChmConversionOptions { TopicPaths = new[] { "/missing.html" } }));
-        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<ChmReadException>(() => book.ConvertToMarkdownWithEvidence(new ChmConversionOptions { MaxTotalHtmlCharacters = 10 })).Code);
-        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<ChmReadException>(() => book.ConvertToMarkdownWithEvidence(new ChmConversionOptions { MaxTopics = 1 })).Code);
+        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => book.ConvertToMarkdownWithEvidence(new ChmConversionOptions { MaxTotalHtmlCharacters = 10 })).Code);
+        Assert.Equal("CHM_CONVERSION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => book.ConvertToMarkdownWithEvidence(new ChmConversionOptions { MaxTopics = 1 })).Code);
         Assert.ThrowsAny<OperationCanceledException>(() => book.ToPdf(null, out _, new CancellationToken(true)));
     }
 

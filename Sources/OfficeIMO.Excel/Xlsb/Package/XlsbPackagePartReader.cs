@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
                 }
                 _decompressedBytesRead = checked(_decompressedBytesRead + read);
                 if (_decompressedBytesRead > _options.MaxPackageBytes) {
-                    throw new InvalidDataException($"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPackageBytes", _options.MaxPackageBytes, message: $"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
                 }
 
                 offset += read;
@@ -82,8 +82,8 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             }
 
             if (entry.Length > _options.MaxPartBytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", _options.MaxPartBytes,
+                    message: $"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
             }
 
             int length = checked((int)entry.Length);
@@ -116,8 +116,8 @@ namespace OfficeIMO.Excel.Xlsb.Package {
 
                 _decompressedBytesRead = checked(_decompressedBytesRead + read);
                 if (_decompressedBytesRead > _options.MaxPackageBytes) {
-                    throw new InvalidDataException(
-                        $"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPackageBytes", _options.MaxPackageBytes,
+                        message: $"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
                 }
 
                 offset += read;
@@ -139,14 +139,14 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             }
 
             if (entry.Length > _options.MaxPartBytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", _options.MaxPartBytes,
+                    message: $"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
             }
 
             _decompressedBytesRead = checked(_decompressedBytesRead + entry.Length);
             if (_decompressedBytesRead > _options.MaxPackageBytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPackageBytes", _options.MaxPackageBytes,
+                    message: $"The XLSB package exceeds the configured aggregate decompression budget of {_options.MaxPackageBytes} bytes.");
             }
 
             return entry.Open();
@@ -280,7 +280,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             long total = 0;
             foreach (ZipArchiveEntry entry in archive.Entries) {
                 if (entry.Length > _options.MaxPartBytes) {
-                    throw new InvalidDataException($"The XLSB package part '{entry.FullName}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", _options.MaxPartBytes, message: $"The XLSB package part '{entry.FullName}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {_options.MaxPartBytes} bytes.");
                 }
 
                 try {
@@ -290,7 +290,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
                 }
 
                 if (total > _options.MaxPackageBytes) {
-                    throw new InvalidDataException($"The XLSB package declares {total} aggregate decompressed bytes, exceeding the configured limit of {_options.MaxPackageBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPackageBytes", _options.MaxPackageBytes, message: $"The XLSB package declares {total} aggregate decompressed bytes, exceeding the configured limit of {_options.MaxPackageBytes} bytes.");
                 }
             }
         }

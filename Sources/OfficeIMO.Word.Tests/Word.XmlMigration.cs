@@ -71,7 +71,8 @@ public sealed class WordMl2003MigrationTests {
         using var output = new MemoryStream();
         var policy = new OfficePackageSecurityOptions { MaxTotalUncompressedBytes = PixelBytes.Length * imageBudget };
         if (!succeeds) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordMl2003Projection.WritePackage(source, output, policy, default));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(source, output, policy, default));
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes), error.LimitName);
             Assert.Contains("written image resource limit", error.Message);
             return;
         }
@@ -95,7 +96,8 @@ public sealed class WordMl2003MigrationTests {
         if (parts) policy.MaxPartCount = 4;
         else policy.MaxRelationships = 1;
         using var output = new MemoryStream();
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordMl2003Projection.WritePackage(XDocument.Parse(xml).Root, output, policy, default));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(XDocument.Parse(xml).Root, output, policy, default));
+        Assert.Equal(parts ? nameof(OfficePackageSecurityOptions.MaxPartCount) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains("relationship or part limit", error.Message);
         if (parts) policy.MaxPartCount++;
         else policy.MaxRelationships++;
@@ -114,8 +116,10 @@ public sealed class WordMl2003MigrationTests {
         var policy = new OfficePackageSecurityOptions();
         if (imageLimit) policy.MaxPartUncompressedBytes = PixelBytes.Length - 1;
         else policy.MaxRelationships = 1;
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(input,
             new WordLoadOptions { PackageSecurity = policy }));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
+        Assert.Equal(imageLimit ? nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains(message, error.Message);
     }
 

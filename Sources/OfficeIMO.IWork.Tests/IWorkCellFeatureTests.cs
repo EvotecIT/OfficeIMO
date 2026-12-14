@@ -43,9 +43,11 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream overBudget = TableDependencyPackage(kind, Message(), columns: 2,
             tilePayload: BytesField(5, Message(VarintField(1, 0), BytesField(6, Message(cell, cell)),
                 BytesField(7, new byte[] { 0, 0, (byte)cell.Length, 0 }))));
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ReadSelectedRichTable(IWorkSourceDocument.Load(overBudget, kind,
-                new IWorkLoadOptions { MaxMaterializedCells = 1 }), kind)).Message);
+                new IWorkLoadOptions { MaxMaterializedCells = 1 }), kind));
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     [Theory]
@@ -95,8 +97,10 @@ public sealed partial class IWorkBoundaryTests {
         byte[] row(ulong index) => Message(VarintField(1, index), BytesField(6, cell), BytesField(7, new byte[] { 0, 0 }));
         using MemoryStream distinct = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), rows: 2,
             tilePayload: Message(BytesField(5, row(0)), BytesField(5, row(1))));
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(distinct, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            IWorkSourceDocument.Load(distinct, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]

@@ -43,8 +43,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 int lastColumn = Math.Max(_firstColumn + FieldCount - 1, gate.Result.LastColumn);
                 int fieldCount = checked(lastColumn - firstColumn + 1);
                 if (fieldCount > _options.MaxDataReaderColumns) {
-                    throw new InvalidDataException(
-                        $"XLSB table column count {fieldCount} exceeds the configured limit of {_options.MaxDataReaderColumns}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderColumns", _options.MaxDataReaderColumns,
+                        message: $"XLSB table column count {fieldCount} exceeds the configured limit of {_options.MaxDataReaderColumns}.");
                 }
                 throw new NotSupportedException(
                     $"XLSB row {rowIndex + 1} contains a cell outside the columns of the header row, which single-pass reading cannot return after earlier rows. Read the worksheet with EnableSinglePassReading disabled.");

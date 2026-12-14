@@ -27,7 +27,7 @@ internal static partial class Lz4Archive {
     /// <remarks>Uses the input, output, history, and work limits in <see cref="ArchiveDecompressionOptions"/>. Both streams
     /// stay open. Input starts at the source's current position and uses a bounded snapshot if nonseekable.
     /// A failure can leave partial output. Use archive extraction or inspection for verified publication.</remarks>
-    /// <exception cref="ArchiveCorruptionException">The input is not a complete valid LZ4 stream.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is not a complete valid LZ4 stream.</exception>
     /// <exception cref="NotSupportedException">The frame declares a preset dictionary or unsupported version.</exception>
     /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static Lz4ReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,

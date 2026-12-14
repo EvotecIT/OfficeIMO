@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static void EnsureArrayProjectionBudget(XlsbWorkbook workbook, int maxCells,
             System.Threading.CancellationToken cancellationToken) {
             long projectedCells = workbook.Sheets.Sum(sheet => (long)sheet.Cells.Count);
-            if (projectedCells > maxCells) throw new InvalidDataException($"The XLSB workbook exceeds the configured limit of {maxCells} cells.");
+            if (projectedCells > maxCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", maxCells, projectedCells, $"The XLSB workbook exceeds the configured limit of {maxCells} cells.");
             // Each referencing cell gets its own copy of a shared string's runs, so runs count against the same
             // projection budget as cells.
             foreach (XlsbSheet sheet in workbook.Sheets) {
@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     if (cell.TextRuns == null || cell.FormulaBytes != null) continue;
                     projectedCells += cell.TextRuns.Length;
                     if (projectedCells > maxCells) {
-                        throw new InvalidDataException($"The XLSB rich text exceeds the configured limit of {maxCells} projected cells and text runs.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", maxCells, projectedCells, $"The XLSB rich text exceeds the configured limit of {maxCells} projected cells and text runs.");
                     }
                 }
             }

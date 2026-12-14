@@ -69,13 +69,13 @@ public sealed partial class XpsDocument {
             string name = XpsPackage.Resolve(_sequence, (string?)reference.Attribute("Source") ?? "");
             if (_documentCache.TryGetValue(name, out var existing)) {
                 pageReferences += existing.Markup.Elements().Count();
-                if (pageReferences > _limits.MaxPages) throw new InvalidDataException("XPS page limit exceeded.");
+                if (pageReferences > _limits.MaxPages) throw Limit(nameof(_limits.MaxPages), _limits.MaxPages, pageReferences, "XPS page limit exceeded.");
                 continue;
             }
             var xml = RequiredXml(name, "FixedDocument", "fixeddocument", token);
             if (xml.Elements().Any(e => e.Name != ns + "PageContent")) throw new NotSupportedException("Unsupported content in XPS fixed document.");
             pageReferences += xml.Elements().Count();
-            if (pageReferences > _limits.MaxPages) throw new InvalidDataException("XPS page limit exceeded.");
+            if (pageReferences > _limits.MaxPages) throw Limit(nameof(_limits.MaxPages), _limits.MaxPages, pageReferences, "XPS page limit exceeded.");
             _documentCache.Add(name, new XpsFixedDocument(this, name, xml));
             foreach (var pageRef in xml.Elements()) {
                 token.ThrowIfCancellationRequested();
@@ -105,7 +105,7 @@ public sealed partial class XpsDocument {
             if (first) { index.Starts.Add(part, xml.HasElements ? index.Pages.Count : -1); index.Targets.Add(part, new Dictionary<string, int>(StringComparer.Ordinal)); }
             foreach (var pageRef in xml.Elements()) {
                 token.ThrowIfCancellationRequested();
-                if (index.Pages.Count >= _limits.MaxPages) throw new InvalidDataException("XPS page limit exceeded.");
+                if (index.Pages.Count >= _limits.MaxPages) throw Limit(nameof(_limits.MaxPages), _limits.MaxPages, index.Pages.Count + 1L, "XPS page limit exceeded.");
                 index.Pages.Add(ResolvePage(part, pageRef, pending));
                 if (!first) continue;
                 foreach (var target in pageRef.Elements(ns + "PageContent.LinkTargets").Elements(ns + "LinkTarget")) {

@@ -14,8 +14,8 @@ internal static partial class OneNoteSemanticMapper {
         internal bool TryEnter(string key) {
             if (_visited.Contains((key, false))) return false;
             if (_active.Count >= _options.MaxPageRelationshipDepth) {
-                throw new OneNoteFormatException(
-                    "ONENOTE_PAGE_GRAPH_DEPTH",
+                throw OneNoteInput.Limit(
+                    "ONENOTE_PAGE_GRAPH_DEPTH", nameof(OneNoteLoadOptions.MaxPageRelationshipDepth), _options.MaxPageRelationshipDepth,
                     "The conflict and version-history page relationship depth limit was exceeded.");
             }
             if (!TryVisit(key, isHistoryContainer: false)) return false;
@@ -31,8 +31,8 @@ internal static partial class OneNoteSemanticMapper {
             var visit = (key, isHistoryContainer);
             if (_visited.Contains(visit)) return false;
             if (_visited.Count >= _options.MaxPageGraphNodes) {
-                throw new OneNoteFormatException(
-                    "ONENOTE_PAGE_GRAPH_LIMIT",
+                throw OneNoteInput.Limit(
+                    "ONENOTE_PAGE_GRAPH_LIMIT", nameof(OneNoteLoadOptions.MaxPageGraphNodes), _options.MaxPageGraphNodes,
                     "The distinct page object-space traversal limit was exceeded.");
             }
             _visited.Add(visit);

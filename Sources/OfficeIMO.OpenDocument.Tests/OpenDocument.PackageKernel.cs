@@ -117,7 +117,7 @@ public class OpenDocumentPackageKernelTests {
             new OdfTestPackageEntry("../escape.xml", Encoding.UTF8.GetBytes("<escape/>"))
         });
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(unsafePackage)));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(unsafePackage))).Owner);
     }
 
     [Fact]

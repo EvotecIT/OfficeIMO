@@ -101,7 +101,7 @@ internal static class UnixCompressDecoder {
         return value;
     }
 
-    private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    private static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private sealed class CodeReader {
         private readonly Stream _source;

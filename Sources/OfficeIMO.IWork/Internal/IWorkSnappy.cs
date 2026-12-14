@@ -1,18 +1,30 @@
 namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkSnappy {
+    /// <param name="data">The IWA entry bytes.</param>
+    /// <param name="options">The load options.</param>
+    /// <param name="remainingTotalBytes">The decompressed bytes still allowed across entries.</param>
+    /// <param name="cancellationToken">Cancels decoding.</param>
+    /// <param name="totalLimitName">The option that sets <paramref name="remainingTotalBytes"/>; defaults to
+    /// <see cref="IWorkLoadOptions.MaxTotalDecompressedIwaBytes"/>.</param>
+    /// <param name="totalLimit">The configured value of <paramref name="totalLimitName"/>.</param>
     internal static byte[] DecodeIwa(byte[] data, IWorkLoadOptions options, long remainingTotalBytes,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default, string? totalLimitName = null, long? totalLimit = null) {
+        totalLimitName ??= nameof(IWorkLoadOptions.MaxTotalDecompressedIwaBytes);
+        long configuredTotal = totalLimit ?? options.MaxTotalDecompressedIwaBytes;
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length > options.MaxIwaBytes) {
-            throw new InvalidDataException($"IWA entry size {data.Length} exceeds the configured limit of {options.MaxIwaBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxIwaBytes", options.MaxIwaBytes, message: $"IWA entry size {data.Length} exceeds the configured limit of {options.MaxIwaBytes} bytes.");
         }
         if (remainingTotalBytes <= 0) {
-            throw new InvalidDataException($"Combined decompressed IWA data exceeds the configured limit of {options.MaxTotalDecompressedIwaBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, totalLimitName, configuredTotal, message: $"Combined decompressed IWA data exceeds the configured limit of {configuredTotal} bytes.");
         }
 
         int maximumOutputBytes = (int)Math.Min(options.MaxDecompressedIwaBytes,
             Math.Min(remainingTotalBytes, int.MaxValue));
+        (string outputLimitName, long outputLimit) = maximumOutputBytes == options.MaxDecompressedIwaBytes
+            ? (nameof(IWorkLoadOptions.MaxDecompressedIwaBytes), (long)options.MaxDecompressedIwaBytes)
+            : (totalLimitName, configuredTotal);
 
         using var output = new MemoryStream(Math.Min(data.Length, maximumOutputBytes));
         int offset = 0;
@@ -26,10 +38,14 @@ internal static partial class IWorkSnappy {
             if (chunkType != 0) throw new InvalidDataException($"Unsupported IWA chunk type 0x{chunkType:X2} at offset {offset - 4}.");
 
             int remainingEntryBytes = maximumOutputBytes - checked((int)output.Length);
+            bool chunkLimited = options.MaxSnappyChunkBytes < remainingEntryBytes;
             byte[] block = DecodeRaw(data, offset, length,
-                Math.Min(options.MaxSnappyChunkBytes, remainingEntryBytes), cancellationToken);
+                Math.Min(options.MaxSnappyChunkBytes, remainingEntryBytes),
+                chunkLimited ? nameof(IWorkLoadOptions.MaxSnappyChunkBytes) : outputLimitName,
+                chunkLimited ? options.MaxSnappyChunkBytes : outputLimit, cancellationToken);
             if (output.Length > maximumOutputBytes - block.Length) {
-                throw new InvalidDataException($"Decompressed IWA data exceeds the applicable entry or source-wide limit of {maximumOutputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, outputLimitName, outputLimit,
+                    message: $"Decompressed IWA data exceeds the applicable entry or source-wide limit of {maximumOutputBytes} bytes.");
             }
             output.Write(block, 0, block.Length);
             offset += length;
@@ -38,12 +54,13 @@ internal static partial class IWorkSnappy {
     }
 
     private static byte[] DecodeRaw(byte[] input, int start, int length, int maximumOutputBytes,
-        CancellationToken cancellationToken) {
+        string limitName, long configuredLimit, CancellationToken cancellationToken) {
         int offset = start;
         int end = start + length;
         ulong declared = ReadVarint(input, ref offset, end);
         if (declared > (ulong)maximumOutputBytes || declared > int.MaxValue) {
-            throw new InvalidDataException($"Snappy block declares {declared} bytes, above the applicable entry or source-wide limit of {maximumOutputBytes}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, limitName, configuredLimit,
+                message: $"Snappy block declares {declared} bytes, above the applicable entry or source-wide limit of {maximumOutputBytes}.");
         }
 
         var output = new byte[(int)declared];

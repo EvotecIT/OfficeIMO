@@ -64,7 +64,7 @@ public sealed class PublisherNativeCreationTests {
         PublisherLoadOptions smaller = options.Clone();
         if (bound == "pages") smaller.MaxPages = 1;
         else smaller.Limits.MaxTextCharacters = 4;
-        Assert.Throws<InvalidDataException>(() => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
+        PublisherLimitAssert.Throws(bound == "pages" ? "MaxPages" : "MaxTextCharacters", () => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
     }
 
@@ -89,7 +89,7 @@ public sealed class PublisherNativeCreationTests {
         PublisherLoadOptions smaller = options.Clone();
         if (bound == "per-image") smaller.MaxImageBytes = image.Length - 1;
         else smaller.MaxTotalImageBytes = image.Length - 1;
-        Assert.Throws<InvalidDataException>(() => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
+        PublisherLimitAssert.Throws(bound == "per-image" ? "MaxImageBytes" : "MaxTotalImageBytes", () => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
     }
 

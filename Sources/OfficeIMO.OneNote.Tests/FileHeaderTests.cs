@@ -54,15 +54,16 @@ public sealed class FileHeaderTests {
         string path = FixturePath("testOneNote.one");
         var options = new OneNoteLoadOptions { MaxInputBytes = 1024 };
 
-        IOException exception = Assert.Throws<IOException>(() => OneNoteFileProbe.ReadHeader(path, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => OneNoteFileProbe.ReadHeader(path, options));
 
         Assert.Contains("MaxInputBytes", exception.Message);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxInputBytes), exception.LimitName);
     }
 
     [Fact]
     public void RejectsUnknownFormatWithStableErrorCode() {
         using (var stream = new MemoryStream(new byte[1024])) {
-            OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNoteFileProbe.ReadHeader(stream));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteFileProbe.ReadHeader(stream));
 
             Assert.Equal("ONENOTE_UNKNOWN_FILE_FORMAT", exception.Code);
             Assert.Equal(48, exception.Offset);
@@ -74,7 +75,7 @@ public sealed class FileHeaderTests {
         byte[] bytes = File.ReadAllBytes(FixturePath("testOneNote.one"));
         Array.Resize(ref bytes, 512);
         using (var stream = new MemoryStream(bytes)) {
-            OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNoteFileProbe.ReadHeader(stream));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteFileProbe.ReadHeader(stream));
 
             Assert.Equal("ONENOTE_TRUNCATED_STRUCTURE", exception.Code);
         }
@@ -136,7 +137,7 @@ public sealed class FileHeaderTests {
             ExpectedFileLength = uint.MaxValue
         };
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteTransactionLogReader.Read(
                 new MemoryStream(),
                 header,

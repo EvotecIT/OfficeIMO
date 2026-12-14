@@ -39,7 +39,7 @@ public sealed class ProjectMpxTests {
 
     [Fact]
     public void AmbiguousLocalizedDurationWithoutALanguageDeclarationIsRejected() {
-        Assert.Throws<InvalidDataException>(() => Read("MPX,Microsoft Project for Windows,4.0,ANSI\r\n61,1,40,90,98\r\n70,Task,1t,1,1\r\n"));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => Read("MPX,Microsoft Project for Windows,4.0,ANSI\r\n61,1,40,90,98\r\n70,Task,1t,1,1\r\n")).Owner);
     }
 
     [Theory]
@@ -427,7 +427,7 @@ public sealed class ProjectMpxTests {
     [Fact]
     public void SubMinuteWorkingSettingsRemainInvalidMpxInput() {
         const string input = "MPX,Fixture,4.0,ANSI\r\n11,2,0,1,0.016,0.016\r\n";
-        Assert.Throws<InvalidDataException>(() => Read(input));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => Read(input)).Owner);
     }
 
     [Fact]
@@ -570,7 +570,7 @@ public sealed class ProjectMpxTests {
     [InlineData("MPX,Fixture,4.0,ANSI\r\n61,90,98,3,1\r\n70,1,1,0,Task\r\n")]
     [InlineData("MPX,Fixture,4.0,ANSI\r\n61,90,98,3,1\r\n70,0,0,1,Task\r\n")]
     [InlineData("MPX,Fixture,4.0,ANSI\r\n12,2\r\n61,90,1,50\r\n70,1,Task,invalid\r\n")]
-    public void MalformedRecordsFailClosed(string text) => Assert.Throws<InvalidDataException>(() => Read(text));
+    public void MalformedRecordsFailClosed(string text) => Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => Read(text)).Owner);
 
     [Fact]
     public void MpxToXmlRequiresAnExplicitCurrencyIdentity() {
@@ -648,7 +648,8 @@ public sealed class ProjectMpxTests {
     [Fact]
     public void FractionalTickCustomDurationsAreRejected() {
         const string source = "MPX,Fixture,4.0,ANSI\r\n61,90,46\r\n70,1,0.000000001m\r\n";
-        var error = Assert.Throws<InvalidDataException>(() => Read(source));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => Read(source));
+        Assert.Equal(OfficeLimitOwners.Project, error.Owner);
         Assert.Contains("whole TimeSpan ticks", error.Message, StringComparison.Ordinal);
     }
 
@@ -855,8 +856,8 @@ public sealed class ProjectMpxTests {
     [Fact]
     public void LimitsCancellationAndPrecisionFailBeforeDestinationChanges() {
         const string text = "MPX,Fixture,4.0,ANSI\r\n61,90,1\r\n70,1,First\r\n70,2,Second\r\n";
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)), new ProjectLoadOptions { MaxTasks = 1 }));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)), new ProjectLoadOptions { MaxElements = 5 }));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxTasks), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)), new ProjectLoadOptions { MaxTasks = 1 })).LimitName);
+        Assert.Equal(nameof(ProjectLoadOptions.MaxElements), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)), new ProjectLoadOptions { MaxElements = 5 })).LimitName);
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)), cancellationToken: cancelled.Token));
         using var project = ProjectDocument.Create(); var task = project.Tasks.Add("Task"); task.Start = new DateTime(2026, 10, 5, 8, 0, 1);

@@ -81,7 +81,7 @@ internal static class IWorkTableVisibilityMap {
         IReadOnlyList<ulong>? ReadIndexes(int field) {
             if (map.HasUnexpectedWireKind(field, IWorkWireKind.Varint, IWorkWireKind.Bytes)) { Invalid(field); return null; }
             try {
-                IReadOnlyList<ulong> values = map.GetRepeatedUnsigned(field, packed: true, budget.RemainingTableDimensionEntries);
+                IReadOnlyList<ulong> values = map.GetRepeatedUnsigned(field, packed: true, budget.RemainingTableDimensionEntries, nameof(IWorkLoadOptions.MaxTableDimensionEntries));
                 budget.AddTableDimensionEntries(values.Count);
                 return values;
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {

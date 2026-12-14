@@ -118,7 +118,7 @@ internal sealed partial class BZip2Decoder {
         _budget.Charge(expanded, work);
     }
 
-    private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    private static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private sealed class BitInput(Stream source, ArchiveBlockBudget budget, CancellationToken token) {
         private readonly byte[] _buffer = new byte[8192];

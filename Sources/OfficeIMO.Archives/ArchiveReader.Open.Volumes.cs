@@ -29,7 +29,7 @@ public sealed partial class ArchiveReader {
                 ArchiveFormatKind.Rar5 => OpenRar5Volumes(volumePaths, options, cancellationToken),
                 _ => OpenSlices(volumePaths, options, cancellationToken, null)
             };
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Snapshots one ordered volume set from caller-owned streams. ZIP, 7z, CAB, legacy RAR and RAR5 sets are
@@ -57,7 +57,7 @@ public sealed partial class ArchiveReader {
                 using Stream joined = ArchiveVolumeStream.Open(ordered, cancellationToken);
                 return Open(joined, options, cancellationToken, options?.SourceName, format);
             } finally { ArchiveVolumes.Restore(volumes, positions); }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Opens one path given as an ordered volume set. Without a source name the format comes from the file's

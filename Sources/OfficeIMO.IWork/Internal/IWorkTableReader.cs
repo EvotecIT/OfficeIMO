@@ -448,7 +448,7 @@ internal static partial class IWorkTableReader {
                     if (cell.Kind == IWorkCellKind.Empty && !cell.HasCellFormatting && cell.Comment == null
                         && cell.UnsupportedFeatures == IWorkCellUnsupportedFeatures.None) continue;
                     if (materializedCellCount >= source.Options.MaxMaterializedCells) {
-                        throw new InvalidDataException($"iWork cell count exceeds the configured source-wide limit of {source.Options.MaxMaterializedCells}.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxMaterializedCells", source.Options.MaxMaterializedCells, message: $"iWork cell count exceeds the configured source-wide limit of {source.Options.MaxMaterializedCells}.");
                     }
                     long coordinate = ((long)cell.Row << 32) | (uint)cell.Column;
                     if (!coordinates.Add(coordinate)) {

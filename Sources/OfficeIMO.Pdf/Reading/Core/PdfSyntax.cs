@@ -432,7 +432,7 @@ internal static partial class PdfSyntax {
         string message,
         int? objectNumber) {
         if (parsingMode == PdfParsingMode.Strict) {
-            throw new PdfParseException(code, message, objectNumber);
+            throw PdfInvalidFile.Create(code, message, objectNumber);
         }
 
         diagnostics.Add(new PdfRepairDiagnostic(code, message, objectNumber));

@@ -78,7 +78,7 @@ public sealed class SevenZipAesTests {
             using var batch = inspection.ReadMembers(order, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         });
         Assert.Equal(OfficePasswordFailureReason.Incorrect, failure.Reason);
-        Assert.Equal("repeat.bin", failure.EntryName);
+        Assert.Equal("repeat.bin", failure.Item);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class SevenZipAesTests {
     [InlineData("hand-truncated-iv")]
     [InlineData("hand-truncated-archive")]
     public void RefusesMalformedStoredDataBeforeNeedingACredential(string fixture) =>
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z")));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(fixture + ".7z")));
 
     [Fact]
     public void VerificationReportsDamagedStoredPackWithoutACredential() {
@@ -154,7 +154,7 @@ public sealed class SevenZipAesTests {
         };
         if (damaged) {
             foreach (Action read in reads)
-                Assert.Contains("packed stream checksum", Assert.Throws<ArchiveCorruptionException>(read).Message);
+                Assert.Contains("packed stream checksum", Assert.Throws<OfficeInvalidFileException>(read).Message);
             ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(selection).Members);
             Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
             Assert.Equal("ARCHIVE_INTEGRITY", outcome.Code);

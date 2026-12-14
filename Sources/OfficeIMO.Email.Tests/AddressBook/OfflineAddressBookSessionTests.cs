@@ -135,7 +135,7 @@ public sealed class OfflineAddressBookSessionTests {
 
         byte[] truncated = new OabV4Fixture().Build().Take(20).ToArray();
         using (var stream = new MemoryStream(truncated, writable: false)) {
-            Assert.Throws<InvalidDataException>(() => OfflineAddressBookSession.Open(stream, "truncated.oab"));
+            Assert.Equal(OfficeLimitOwners.OfflineAddressBook, Assert.Throws<OfficeInvalidFileException>(() => OfflineAddressBookSession.Open(stream, "truncated.oab")).Owner);
         }
     }
 

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
         [InlineData("ppt-notes-size-overflow.ppt.gz")]
         [InlineData("ppt-slide-size-out-of-range.ppt.gz")]
         public void LegacyPpt_DamagedDocumentRecordsAreRejectedAsInvalidData(string fixture) {
-            Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(Fixture(fixture)));
+            Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(Fixture(fixture))).Owner);
         }
 
         [Fact]

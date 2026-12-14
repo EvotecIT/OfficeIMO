@@ -8,8 +8,8 @@ internal static partial class ArchiveFormatReader {
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveMemberReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="OfficeInvalidFileException">The archive is corrupt, truncated or unsafe.</exception>
+    /// <exception cref="OfficeInvalidFileException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadTar(byte[] bytes, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -25,8 +25,8 @@ internal static partial class ArchiveFormatReader {
     /// <summary>Reads the selected regular files of a plain or compressed TAR from the stream's current position to EOF.
     /// Supports nonseekable streams, leaves the caller's stream open and advances it by the bytes read.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="OfficeInvalidFileException">The archive is corrupt, truncated or unsafe.</exception>
+    /// <exception cref="OfficeInvalidFileException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadTar(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
@@ -43,8 +43,8 @@ internal static partial class ArchiveFormatReader {
     /// targets, and device records, without reading file content or validating names as output paths.
     /// Reads from the stream's current position to EOF and leaves the stream open.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The archive is corrupt or truncated.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
+    /// <exception cref="OfficeInvalidFileException">The archive is corrupt or truncated.</exception>
+    /// <exception cref="OfficeInvalidFileException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -341,7 +341,7 @@ internal sealed class TarSource : IDisposable {
             string? name = TarArchiveContent.RelativeName(entry.Name);
             if (name == null) {
                 if (entry.Kind == ArchiveEntryKind.Directory) continue;
-                throw new ArchiveCorruptionException("A TAR member has an empty name.");
+                throw ArchiveCorruption.Create("A TAR member has an empty name.");
             }
             if (entry.Kind == ArchiveEntryKind.Directory) {
                 string directoryPath = paths.AddDirectory(name);
@@ -355,7 +355,7 @@ internal sealed class TarSource : IDisposable {
                     link(entry, path);
                     continue;
                 }
-                if (rejectLinks) throw new ArchiveCorruptionException("TAR member '" + path + "' is a " + Describe(entry.Kind)
+                if (rejectLinks) throw ArchiveCorruption.Create("TAR member '" + path + "' is a " + Describe(entry.Kind)
                     + "; selected members must be regular files. Exclude it with IncludeFile.");
                 continue;
             }

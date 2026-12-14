@@ -16,7 +16,7 @@ internal static class OneNoteTocMapper {
             "ONENOTE_TOC_OBJECT_SPACE",
             "No current table-of-contents object space could be materialized.");
         OneNoteRevisionStoreObject root = space.GetRoot(1)
-            ?? throw new OneNoteFormatException("ONENOTE_TOC_ROOT", "The table-of-contents root object is missing.");
+            ?? throw OneNoteInput.Invalid("ONENOTE_TOC_ROOT", "The table-of-contents root object is missing.");
 
         var result = new OneNoteTocData {
             ColorArgb = OneNoteColorRef.ToArgb(OneNoteSemanticMapper.ReadUInt32(root, NotebookColor)),

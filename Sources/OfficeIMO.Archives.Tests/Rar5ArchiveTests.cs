@@ -98,7 +98,7 @@ public sealed partial class Rar5ArchiveTests {
             .Single(offset => bytes.Skip(offset).Take(stored.Length).SequenceEqual(stored));
         bytes[start] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
         Assert.Contains("file checksum", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));

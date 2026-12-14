@@ -7,8 +7,8 @@ namespace OfficeIMO.Access.Tests {
         public void ApplicationEditsHonorCreateAndLoadRecoveryLimits() {
             using var limited = AccessDocument.Create(new AccessCreateOptions { MaxRecoveryBytes = 1 });
             limited.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
-            Assert.Throws<InvalidDataException>(() => limited.Macros.Add("Halt", AccessMacroAction.StopMacro));
-            Assert.Throws<InvalidDataException>(() => limited.Forms.Add("Entry", new AccessDesign("Entry").Label("Caption", "Sample", 0, 0, 500, 300)));
+            Assert.Equal("MaxRecoveryBytes", Assert.Throws<OfficeLimitExceededException>(() => limited.Macros.Add("Halt", AccessMacroAction.StopMacro)).LimitName);
+            Assert.Equal("MaxRecoveryBytes", Assert.Throws<OfficeLimitExceededException>(() => limited.Forms.Add("Entry", new AccessDesign("Entry").Label("Caption", "Sample", 0, 0, 500, 300))).LimitName);
             Assert.Empty(limited.Macros);
             // The refused edit leaves a relational model that can still change and save.
             limited.Tables["Items"].Columns.Add("Name", AccessDataType.ShortText, 50);
@@ -18,7 +18,7 @@ namespace OfficeIMO.Access.Tests {
                 bytes.Position = 0;
                 using var loaded = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = budget });
                 if (budget < 128 * 1024 * 1024) {
-                    Assert.Throws<InvalidDataException>(() => loaded.Macros.Add("Halt", AccessMacroAction.StopMacro));
+                    Assert.Equal("MaxRecoveryBytes", Assert.Throws<OfficeLimitExceededException>(() => loaded.Macros.Add("Halt", AccessMacroAction.StopMacro)).LimitName);
                     Assert.Empty(loaded.Macros);
                 } else {
                     loaded.Macros.Add("Halt", AccessMacroAction.StopMacro);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Access.Tests {
             using var model = NewModel(checked(3 * empty.Length + 64 * 1024));
             var layout = new AccessDesign("Large", OfficeLength.Points(400), OfficeLength.Points(400));
             for (int i = 0; i < 500; i++) layout.Label("Caption" + i, new string('x', 200), 0, 0, 500, 300);
-            Assert.Throws<InvalidDataException>(() => { if (report) model.Reports.Add("Large", layout); else model.Forms.Add("Large", layout); });
+            Assert.Equal("MaxRecoveryBytes", Assert.Throws<OfficeLimitExceededException>(() => { if (report) model.Reports.Add("Large", layout); else model.Forms.Add("Large", layout); }).LimitName);
 
             model.Tables["Items"].AppendRow(new AccessRowValues { ["ItemId"] = 2 });
             model.Macros.Add("Halt", AccessMacroAction.StopMacro);
@@ -1215,7 +1215,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void NativeApplicationMetadataHonorsLimitsAndImplicitDefaultsStayOpaque() {
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(Fixture("Application/objects-ace12.accdb"), new AccessLoadOptions { MaxMetadataBytes = 20_000 }));
+            Assert.Equal("MaxMetadataBytes", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(Fixture("Application/objects-ace12.accdb"), new AccessLoadOptions { MaxMetadataBytes = 20_000 })).LimitName);
             using AccessDocument document = AccessDocument.Load(Fixture("Application/objects-ace12.accdb"));
             Assert.IsType<AccessOpaqueValue>(document.Properties["ProjVer"]);
             Assert.Contains(document.Diagnostics, x => x.Code == "access.properties.opaque-value");
@@ -1327,8 +1327,9 @@ namespace OfficeIMO.Access.Tests {
             string file = Fixture("Designer/designer-ace12.accdb");
             using AccessDocument catalog = AccessDocument.Load(file, new AccessLoadOptions { MaxMetadataBytes = 44_000, DecodeApplicationObjects = false });
             Assert.True(catalog.Tables["Contacts"].RowCount > 0);
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => AccessDocument.Load(file, new AccessLoadOptions { MaxMetadataBytes = 44_000 }));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(file, new AccessLoadOptions { MaxMetadataBytes = 44_000 }));
             Assert.Contains("MaxMetadataBytes", error.Message);
+            Assert.Equal("MaxMetadataBytes", error.LimitName);
         }
         [Fact]
         public void InvalidDesignerTextKeepsThePropertyOpaqueAndOtherDesignerMetadataReadable() {

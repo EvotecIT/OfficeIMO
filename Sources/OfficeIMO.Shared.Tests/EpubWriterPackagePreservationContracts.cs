@@ -53,8 +53,8 @@ public sealed class EpubWriterPackagePreservationContracts {
         Assert.Equal(source, book.Write(new EpubSaveOptions { MaxEntries = archive.Entries.Count }).Bytes);
         var limits = new EpubSaveOptions { MaxEntries = archive.Entries.Count - 1 };
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-        Assert.Throws<InvalidDataException>(() => book.Save(destination, limits));
-        await Assert.ThrowsAsync<InvalidDataException>(() => book.SaveAsync(destination, limits));
+        Assert.Equal("MaxEntries", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, limits)).LimitName);
+        Assert.Equal("MaxEntries", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => book.SaveAsync(destination, limits))).LimitName);
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         Assert.True(book.Write(new EpubSaveOptions { MaxEntries = archive.Entries.Count - 2, CompressEntries = false }).Bytes.Length > 0);
     }

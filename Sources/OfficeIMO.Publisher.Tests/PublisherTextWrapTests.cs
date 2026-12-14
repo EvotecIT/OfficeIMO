@@ -119,7 +119,8 @@ public sealed class PublisherTextWrapTests {
         byte[] input = PublisherInputContractTests.Mutate("Contents", bytes => {
             PublisherInputContractTests.WriteUInt32(bytes, PublisherTextFlowTests.NativeFrameField(bytes, 326, 0x46), 1);
         }, "SampleNewsletter.pub");
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, error.Owner);
         Assert.Contains("text-wrap count", error.Message);
     }
 }

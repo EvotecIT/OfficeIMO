@@ -113,7 +113,8 @@ public sealed partial class IWorkBoundaryTests {
             Message(ReferenceField(1, 999), ReferenceField(2, 998)));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
     }
 
     [Fact]
@@ -126,7 +127,8 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(5, 15, Message(ReferenceField(1, 999), ReferenceField(1, 998)))))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
     }
 
     [Theory]
@@ -154,11 +156,12 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = TextReferencePackage(kind, ReferenceField(2, 999), graphFailure: true);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (kind == IWorkDocumentKind.Pages) source.ReadPages();
             else if (kind == IWorkDocumentKind.Numbers) source.ReadNumbers();
             else source.ReadKeynote();
         });
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
         Assert.Contains("reference issues", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 

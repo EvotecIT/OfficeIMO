@@ -148,7 +148,8 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
             + boundary.ReadPages().Sections.Single().SelectedFooterContents.Count);
         using IWorkSourceDocument limited = IWorkSourceDocument.Load(Fixture("header+footer.pages"),
             new IWorkLoadOptions { MaxProjectedTextCharacters = 13 });
-        Assert.Throws<InvalidDataException>(() => limited.ReadPages());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => limited.ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }
 
     private static string ReferenceStory(string kind) {

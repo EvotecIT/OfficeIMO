@@ -106,7 +106,7 @@ public sealed class RarLegacySolidTests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(1, destination));
 
         Assert.Contains("checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -129,7 +129,7 @@ public sealed class RarLegacySolidTests {
         AssertContent(Assert.Single(batch.Members), "C-RESET.BIN", 29, SolidContinuationHash);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(1, destination));
         Assert.Contains("checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
     }

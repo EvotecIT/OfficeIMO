@@ -16,7 +16,7 @@ public sealed class PdfMalformedInputHardeningTests {
         byte[] pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\ntrailer\n<< /Root 1 0 R /Length 1 0 R >>\nstream");
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(1));
 
-        Assert.Throws<PdfParseException>(() => PdfDocument.Load(new MemoryStream(pdf), null, stop.Token).Pages.Count);
+        Assert.Throws<OfficeInvalidFileException>(() => PdfDocument.Load(new MemoryStream(pdf), null, stop.Token).Pages.Count);
     }
 
     [Fact]

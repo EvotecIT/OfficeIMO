@@ -183,7 +183,8 @@ public sealed partial class IWorkBoundaryTests {
             Message(ReferenceField(2, 999), ReferenceField(4, 998), ReferenceField(6, 997)));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 2 });
-        Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
     }
 
     [Fact]

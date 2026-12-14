@@ -9,18 +9,18 @@ internal static class OneNoteCabinetArchiveWriter {
 
     internal static byte[] Write(IReadOnlyList<OneNoteCabinetEntry> entries, long maxOutputBytes, OneNotePackageCompression compression = OneNotePackageCompression.None) {
         ArgumentNullException.ThrowIfNull(entries);
-        if (entries.Count == 0 || entries.Count > ushort.MaxValue) throw new OneNoteFormatException("ONENOTE_CAB_ENTRY_COUNT", "A OneNote package must contain between 1 and 65535 entries.");
+        if (entries.Count == 0 || entries.Count > ushort.MaxValue) throw new ArgumentException("A OneNote package must contain between 1 and 65535 entries.", nameof(entries));
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using (var folderData = new MemoryStream())
         using (var fileTable = new MemoryStream()) {
             foreach (OneNoteCabinetEntry entry in entries) {
                 string name = OneNotePackageReader.NormalizeEntryName(entry.Name);
-                if (!names.Add(name)) throw new OneNoteFormatException("ONENOTE_PACKAGE_DUPLICATE_ENTRY", "The .onepkg archive contains duplicate entry paths.");
+                if (!names.Add(name)) throw new ArgumentException("The .onepkg archive contains duplicate entry paths.", nameof(entries));
                 if (entry.Data.LongLength > uint.MaxValue || folderData.Length > uint.MaxValue - entry.Data.LongLength) {
                     throw new IOException("The uncompressed OneNote package exceeds the Cabinet folder limit.");
                 }
                 if (Encoding.UTF8.GetByteCount(name) > 256) {
-                    throw new OneNoteFormatException("ONENOTE_CAB_ENTRY_NAME", "A CAB member name exceeds 256 encoded UTF-8 bytes.");
+                    throw new ArgumentException("A CAB member name exceeds 256 encoded UTF-8 bytes.", nameof(entries));
                 }
                 byte[] encodedName = Encoding.UTF8.GetBytes(name.Replace('/', '\\'));
                 WriteUInt32(fileTable, (uint)entry.Data.Length);

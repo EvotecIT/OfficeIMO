@@ -43,8 +43,8 @@ public sealed partial class IcsDocument {
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
     public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
-            decodeRfc6868Parameters: false));
+        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+            decodeRfc6868Parameters: false)));
 
     /// <summary>Loads an iCalendar file.</summary>
     public static IcsDocument Load(string filePath, ContentLineLoadOptions? options = null,

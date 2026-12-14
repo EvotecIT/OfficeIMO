@@ -41,7 +41,7 @@ public sealed partial class ZipExtractionTests {
         byte[] descriptor = Descriptor(signed: true, wide: true, "Hello");
         descriptor[16]++; // expanded size
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(StoredMember("a.txt", "Hello", localFlags: 8, centralFlags: 8, descriptor: descriptor)), fixture.Destination));
     }
 
@@ -56,7 +56,7 @@ public sealed partial class ZipExtractionTests {
             var result = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
             Assert.Equal("Hello", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(result.Files).RelativePath)));
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         }
     }
 

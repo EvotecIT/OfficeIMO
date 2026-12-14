@@ -141,7 +141,7 @@ public sealed class PublisherPictureCreationTests {
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         document.AddPage(master.Id);
         var pages = document.Pages; var masters = document.MasterPages; var report = document.ReadReport;
-        Assert.Throws<InvalidDataException>(() => document.AddImage(master.Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
+        PublisherLimitAssert.Throws("MaxTotalImageBytes", () => document.AddImage(master.Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Same(pages, document.Pages); Assert.Same(masters, document.MasterPages); Assert.Same(report, document.ReadReport);
         Assert.Empty(document.Images); Assert.Equal(0, document.ReadReport.CurrentObjectCount);
         PublisherPicture added = document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));

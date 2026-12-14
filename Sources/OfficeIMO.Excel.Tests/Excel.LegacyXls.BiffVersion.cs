@@ -195,10 +195,11 @@ namespace OfficeIMO.Tests {
             try {
                 File.WriteAllBytes(path, compound);
 
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                     OfficeIMO.Excel.ExcelDocument.GetSheetNames(
                         path,
                         new OfficeIMO.Excel.ExcelReaderOptions { MaxWorksheets = 1 }));
+                Assert.Equal("MaxWorksheets", exception.LimitName);
                 Assert.Contains("more than the configured 1 worksheet definitions", exception.Message);
             } finally {
                 File.Delete(path);

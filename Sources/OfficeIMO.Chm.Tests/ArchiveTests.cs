@@ -92,28 +92,28 @@ public sealed class ArchiveTests {
 
     [Fact]
     public void BudgetsAndCancellationRejectWholeOperations() {
-        Assert.Equal("CHM_INPUT_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxInputBytes = 10 })).Code);
-        Assert.Equal("CHM_ENTRY_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxEntries = 2 })).Code);
-        Assert.Equal("CHM_EXPANDED_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.NativePath, new ChmLoadOptions { MaxExpandedBytes = 1024 })).Code);
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxNavigationItems = 1 })).Code);
+        Assert.Equal("CHM_INPUT_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxInputBytes = 10 })).Code);
+        Assert.Equal("CHM_ENTRY_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxEntries = 2 })).Code);
+        Assert.Equal("CHM_EXPANDED_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.NativePath, new ChmLoadOptions { MaxExpandedBytes = 1024 })).Code);
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Book(), new ChmLoadOptions { MaxNavigationItems = 1 })).Code);
         Assert.Throws<OperationCanceledException>(() => ChmDocument.Load(ChmFixture.Book(), cancellationToken: new CancellationToken(true)));
     }
 
     [Theory]
     [InlineData("/../escape.html")] [InlineData("/dir/./topic.html")] [InlineData("/dir//topic.html")] [InlineData("/bad:name.html")]
-    public void UnsafeDirectoryIdentityIsRejected(string path) => Assert.Throws<ChmReadException>(() =>
+    public void UnsafeDirectoryIdentityIsRejected(string path) => Assert.Throws<OfficeInvalidFileException>(() =>
         ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> { [path] = new byte[1] })));
 
     [Fact]
     public void TruncatedContainersAmbiguousPathsAndUnsupportedSectionsFailExplicitly() {
         byte[] valid = ChmFixture.Book();
         foreach (int length in new[] { 0, 40, 87, 95, 110, valid.Length - 1 })
-            Assert.Throws<ChmReadException>(() => ChmDocument.Load(valid.Take(length).ToArray()));
-        Assert.Equal("CHM_DUPLICATE_PATH", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(new[] {
+            Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(valid.Take(length).ToArray()));
+        Assert.Equal("CHM_DUPLICATE_PATH", Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(ChmFixture.Archive(new[] {
             new KeyValuePair<string, byte[]>("/a.html", new byte[1]), new KeyValuePair<string, byte[]>("/A.HTML", new byte[1])
         }))).Code);
-        Assert.Equal("CHM_SECTION_UNSUPPORTED", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(
-            new Dictionary<string, byte[]> { ["/a.html"] = new byte[1] }, section: 2))).Code);
+        Assert.Contains("CHM_SECTION_UNSUPPORTED", Assert.Throws<NotSupportedException>(() => ChmDocument.Load(ChmFixture.Archive(
+            new Dictionary<string, byte[]> { ["/a.html"] = new byte[1] }, section: 2))).Message);
     }
 
     private sealed class ForwardOnlyStream : MemoryStream {

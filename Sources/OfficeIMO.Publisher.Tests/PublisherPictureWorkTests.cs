@@ -14,7 +14,7 @@ public sealed class PublisherPictureWorkTests {
         input = PublisherDrawingFixture.Mutate(input, new Dictionary<ushort, uint> {
             [0x4104] = 1, [0x013F] = 0x00040004
         }, 1, objectId: 367);
-        var exception = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        var exception = PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = input.Length } }));
         Assert.Contains("image processing byte limit", exception.Message);
     }
@@ -26,7 +26,7 @@ public sealed class PublisherPictureWorkTests {
         Assert.Equal(2, inventory!.Count);
         byte[] input = PublisherPictureWorkFixture.WithImage(PublisherPictureEffectTests.PictureInput(
             new Dictionary<ushort, uint> { [0x013F] = 0x00040004 }), gif);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { MaxImageProcessingPixels = 3 }));
         PublisherDocument document = PublisherDocument.Load(input, new PublisherLoadOptions { MaxImageProcessingPixels = 4 });
         Assert.Equal(OfficeColor.White, PublisherPictureEffectTests.ProjectedRaster(document, 362).GetPixel(0, 0));
@@ -34,7 +34,7 @@ public sealed class PublisherPictureWorkTests {
         input = PublisherDrawingFixture.Mutate(input, new Dictionary<ushort, uint> {
             [0x4104] = 1, [0x013F] = 0x00040004
         }, 1, objectId: 367);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { MaxImageProcessingPixels = 7 }));
         PublisherDocument.Load(input, new PublisherLoadOptions { MaxImageProcessingPixels = 8 });
     }

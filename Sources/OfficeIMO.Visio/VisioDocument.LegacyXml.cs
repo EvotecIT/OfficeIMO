@@ -33,7 +33,18 @@ public partial class VisioDocument {
         });
         using var bounded = new OfficeXmlLimitingReader(reader, "Visio XML", limits.MaxLegacyXmlDepth,
             limits.MaxLegacyXmlElements, limits.MaxLegacyXmlElements, cancellationToken);
-        XDocument xml = XDocument.Load(bounded, LoadOptions.PreserveWhitespace);
+        XDocument xml;
+        try {
+            xml = XDocument.Load(bounded, LoadOptions.PreserveWhitespace);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Office) {
+            // The shared reader names its own budgets; the caller sets them through the legacy XML options.
+            bool depth = exception.LimitName == "MaxDepth";
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Visio,
+                depth ? nameof(VisioLoadLimits.MaxLegacyXmlDepth) : nameof(VisioLoadLimits.MaxLegacyXmlElements),
+                depth ? limits.MaxLegacyXmlDepth : limits.MaxLegacyXmlElements, exception.Actual, exception.Message, exception);
+        } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw XmlCharacterLimit(nameof(VisioLoadLimits.MaxLegacyXmlCharacters), limits.MaxLegacyXmlCharacters, exception);
+        }
         var report = new VisioXmlConversionReport();
         using MemoryStream normalized = VisioLegacyXmlCodec.ToPackage(xml, packageType, report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

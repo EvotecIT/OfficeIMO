@@ -59,7 +59,7 @@ public sealed class SevenZipEnvelopeTests {
         File.Copy(first, supplied);
         File.Copy(third, Path.Combine(output.Root, Path.GetFileName(third)));
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractSevenZipVolumes(supplied, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveExtractor.ExtractSevenZipVolumes(supplied, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));
     }
@@ -97,7 +97,7 @@ public sealed class SevenZipEnvelopeTests {
         string path = Fixture("prefix/bad-next-crc-leading-decoy.7z");
         var options = new ArchiveReaderOptions { MaxSevenZipPrefixBytes = 4096 };
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(path, options));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(path, options));
 
         Assert.Contains("next header", error.Message, StringComparison.OrdinalIgnoreCase);
     }

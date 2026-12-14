@@ -294,7 +294,8 @@ public sealed class WordMlPropertyContextTests {
                 "</w:tabs></w:pPr></w:p>")
             : Source("<w:tbl><w:tblGrid>" + grid + "</w:tblGrid><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>");
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("property validation error limit", error.Message);
         Assert.True(input.CanRead);
     }

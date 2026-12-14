@@ -62,10 +62,11 @@ public sealed partial class IWorkBoundaryTests {
     public void Shared_string_text_is_charged_for_every_projected_cell() {
         using MemoryStream package = CreateNumbersPackageWithRepeatedSharedStringCells();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedTextCharacters = 17 })
                 .ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("Text character count", exception.Message,
             StringComparison.OrdinalIgnoreCase);
@@ -90,10 +91,11 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
                 new IWorkLoadOptions { MaxProjectedTextCharacters = 13 })
                 .ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("Text character count", exception.Message,
             StringComparison.OrdinalIgnoreCase);

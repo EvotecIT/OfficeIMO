@@ -106,12 +106,12 @@ public sealed partial class ArchiveReader {
                 int offset = 0;
                 while (offset < bytes.Length) {
                     int read = member.Content.Read(bytes, offset, bytes.Length - offset);
-                    if (read <= 0) throw new ArchiveCorruptionException(Format.ToString(), offset, "the member's declared length");
+                    if (read <= 0) throw ArchiveCorruption.Create(Format.ToString(), offset, "the member's declared length");
                     offset += read;
                 }
                 files[index] = new ArchiveEntryData(member.Entry, bytes);
             }
             return files;
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 }

@@ -64,7 +64,7 @@ internal sealed partial class ChmNavigationReader {
                 if (depth > parents.Count || charIndex > fullName.Length)
                     throw ChmBinary.Error("INDEX", "The keyword depth or name offset is invalid.");
                 if (seeAlso == 0 && pairs > _options.MaxNavigationReferences - _referenceCount)
-                    throw ChmBinary.Error("NAVIGATION_LIMIT", "The navigation exceeds MaxNavigationReferences.");
+                    throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationReferences), _options.MaxNavigationReferences, "The navigation exceeds MaxNavigationReferences.");
                 Item item = NewItem(depth + 1);
                 item.Name = NavigationText(fullName.Substring((int)charIndex).TrimStart(' ', ','));
                 if (seeAlso == 2) item.SeeAlso.Add(SeeAlsoReference(ReadWideString(data, ref position, end)));

@@ -24,7 +24,9 @@ public sealed class LimitsTests {
         using var valid = new MemoryStream();
         ParquetDocument.Write(valid, new[] { 1 }, schema, row => new object?[] { row },
             new ParquetWriteOptions { MaxMetadataItems = 100 });
-        Assert.Throws<InvalidDataException>(() => ParquetDocument.Open(valid, new ParquetReadOptions { MaxMetadataItems = 20 }));
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
+            ParquetDocument.Open(valid, new ParquetReadOptions { MaxMetadataItems = 20 }));
+        Assert.Equal("MaxMetadataItems", limit.LimitName);
         using var reader = ParquetDocument.Open(valid, new ParquetReadOptions { MaxMetadataItems = 100 });
         Assert.True(reader.Read());
         Assert.Equal(1, reader.GetInt32(0));

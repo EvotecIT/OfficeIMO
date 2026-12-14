@@ -56,9 +56,11 @@ public sealed class OpenDocumentFlatXmlImageTests {
         document.MarkPartDirty("styles.xml"); var xml = document.ToFlatXml();
         if (!excessive) xml.Descendants(OdfNamespaces.Office + "binary-data").Single().Value = "%%%%";
         using var stream = new MemoryStream(); xml.Save(stream); stream.Position = 0;
-        var error = Assert.Throws<InvalidDataException>(() => OdfDocument.LoadFlatXml(stream,
+        var error = Assert.ThrowsAny<IOException>(() => OdfDocument.LoadFlatXml(stream,
             excessive ? new OdfLoadOptions { MaxEntryUncompressedBytes = TinyPng.Length - 1 } : null));
         Assert.Contains(excessive ? "MaxEntryUncompressedBytes" : "invalid base64", error.Message);
+        if (excessive) Assert.Equal("MaxEntryUncompressedBytes", Assert.IsType<OfficeLimitExceededException>(error).LimitName);
+        else Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.IsType<OfficeInvalidFileException>(error).Owner);
     }
 
     private static void AssertCaptionProjection(OdfDocument source, string partPath) {

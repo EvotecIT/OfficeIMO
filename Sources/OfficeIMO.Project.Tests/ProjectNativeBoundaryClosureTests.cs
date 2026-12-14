@@ -53,8 +53,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
             .Sum(table => BitConverter.ToInt32(compound.Streams["   114/TBknd" + table + "/VarMeta"], 8));
         Assert.True(count > 1);
         using var accepted = ProjectDocument.Load(new MemoryStream(source), new ProjectLoadOptions { MaxNativeValues = count });
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(source),
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(new MemoryStream(source),
             new ProjectLoadOptions { MaxNativeValues = count - 1 }));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxNativeValues), error.LimitName);
         Assert.Contains("variable value budget", error.Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => ProjectDocument.Load(new MemoryStream(source),
             new ProjectLoadOptions { MaxNativeValues = 0 }));
@@ -68,8 +69,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void NativeVariableValueBudgetAppliesToEverySupportedGeneration(ProjectFileFormat format) {
         byte[] source = NewNative(format);
         using var accepted = ProjectDocument.Load(new MemoryStream(source));
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(source),
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(new MemoryStream(source),
             new ProjectLoadOptions { MaxNativeValues = 1 }));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxNativeValues), error.LimitName);
         Assert.Contains("variable value budget", error.Message);
     }
 
@@ -475,7 +477,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Buffer.BlockCopy(BitConverter.GetBytes(int.MaxValue), 0, metadata, 28, 4);
         Buffer.BlockCopy(BitConverter.GetBytes(uint.MaxValue), 0, metadata, 32, 4);
         byte[] corrupt = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { [path] = metadata });
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(corrupt)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(corrupt)));
+        Assert.Equal(OfficeLimitOwners.Project, error.Owner);
         Assert.Contains("storage mapping", error.Message);
     }
 
@@ -630,7 +633,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Buffer.BlockCopy(BitConverter.GetBytes(int.MaxValue), 0, metadata, 28, 4);
         Buffer.BlockCopy(BitConverter.GetBytes(fixedField), 0, metadata, 32, 4);
         byte[] corrupt = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { [path] = metadata });
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(corrupt)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(corrupt)));
+        Assert.Equal(OfficeLimitOwners.Project, error.Owner);
         Assert.Contains("qualified variable storage mapping", error.Message);
     }
 
@@ -653,7 +657,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void NativeTaskUidAndOutlineZeroMustIdentifyTheSameSummary(ProjectFileFormat format) {
         foreach (var mismatch in new[] { (Uid: 1, Level: 0), (Uid: 0, Level: 1) }) {
             byte[] source = RewriteFixedTaskField(NewNative(format), mismatch.Uid, 0x0b4000f9, mismatch.Level);
-            var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(source)));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(source)));
+            Assert.Equal(OfficeLimitOwners.Project, error.Owner);
             Assert.Contains("outline level zero", error.Message);
         }
     }
@@ -725,7 +730,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void UnknownNativeSchedulingDirectionIsRejected() {
         byte[] source = RewriteProperties(NewNative(ProjectFileFormat.Mpp14),
             properties => properties.Set(0x02400004, 2, BitConverter.GetBytes((short)2)));
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(source)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(source)));
+        Assert.Equal(OfficeLimitOwners.Project, error.Owner);
         Assert.Contains("scheduling direction", error.Message);
     }
 
@@ -733,7 +739,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void WrongWidthNativeSchedulingDirectionIsRejected() {
         byte[] source = RewriteProperties(NewNative(ProjectFileFormat.Mpp14),
             properties => properties.Set(0x02400004, 4, BitConverter.GetBytes(65536)));
-        var error = Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(source)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(source)));
+        Assert.Equal(OfficeLimitOwners.Project, error.Owner);
         Assert.Contains("invalid width", error.Message);
     }
 

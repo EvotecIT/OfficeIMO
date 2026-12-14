@@ -273,7 +273,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value("first"); sheet.Cell(2, 1).Value("second");
         using var copy = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Contains("MaxCells", Assert.Throws<InvalidDataException>(() => copy.ExportSpreadsheetXml(new() { MaxCells = 1 })).Message);
+        Assert.Equal("MaxCells", Assert.Throws<OfficeLimitExceededException>(() => copy.ExportSpreadsheetXml(new() { MaxCells = 1 })).LimitName);
         using var xml = ExcelDocument.ImportSpreadsheetXml(copy.ExportSpreadsheetXml().Value).Value;
         Assert.Equal("first", xml.Sheets[0].Cell(1, 1).GetValue<string>());
     }

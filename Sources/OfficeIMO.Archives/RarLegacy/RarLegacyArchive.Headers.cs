@@ -174,7 +174,7 @@ internal sealed partial class RarLegacyArchive {
         }
     }
 
-    private static ArchiveCorruptionException Invalid(string message) => new(message);
+    private static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
 
     internal readonly record struct FileRecord(string Name, long Packed, long Unpacked, uint Crc, uint Time,
         byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header) {

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Epub;
 
 /// <summary>
@@ -6,11 +8,11 @@ namespace OfficeIMO.Epub;
 public sealed partial class EpubDocument {
     /// <summary>Loads an EPUB document from a file.</summary>
     public static EpubDocument Load(string path, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        EpubReader.Read(path, options, cancellationToken);
+        OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => EpubReader.Read(path, options, cancellationToken));
 
     /// <summary>Loads an EPUB document from a caller-owned stream.</summary>
     public static EpubDocument Load(Stream stream, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        EpubReader.Read(stream, options, cancellationToken);
+        OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => EpubReader.Read(stream, options, cancellationToken));
 
     /// <summary>Asynchronously loads an EPUB document from a file.</summary>
     public static async Task<EpubDocument> LoadAsync(
@@ -29,12 +31,12 @@ public sealed partial class EpubDocument {
     }
 
     /// <summary>Asynchronously loads an EPUB document from a caller-owned stream.</summary>
-    public static async Task<EpubDocument> LoadAsync(
+    public static Task<EpubDocument> LoadAsync(
         Stream stream,
         EpubLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Epub, async () => {
         return await EpubReader.ReadAsync(stream, options, cancellationToken).ConfigureAwait(false);
-    }
+    });
 
     /// <summary>
     /// Best-effort document title.

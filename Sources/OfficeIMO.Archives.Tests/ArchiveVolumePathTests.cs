@@ -46,7 +46,7 @@ public sealed class ArchiveVolumePathTests {
     public void ExplicitSevenZipPathsDoNotDiscoverAFinalVolumePresentOnDisk() {
         string[] paths = FixturePaths("IndependentSevenZipEnvelope/native", "*.7z.*");
         Assert.Equal(24, paths.Length);
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(paths.Take(paths.Length - 1).ToArray()));
     }
 

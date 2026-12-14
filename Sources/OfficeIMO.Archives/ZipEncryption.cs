@@ -98,7 +98,7 @@ internal static partial class ZipEncryption {
     internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowReadOnlyMethods) {
         ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
         if (problem == null) return scheme;
-        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw new ArchiveCorruptionException(problem.Message);
+        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw ArchiveCorruption.Create(problem.Message);
         throw new NotSupportedException(problem.Message);
     }
 
@@ -117,7 +117,7 @@ internal static partial class ZipEncryption {
         if (scheme.Cipher == ZipCipher.WinZipAes
             && (!TryReadAesExtra(localExtra, out int version, out int strength, out ushort method)
                 || version != (scheme.ChecksCrc ? 1 : 2) || 8 * (strength + 1) != scheme.KeyLength || method != scheme.Method))
-            throw new ArchiveCorruptionException("The local WinZip AES extra field is missing or disagrees with the central directory.");
+            throw ArchiveCorruption.Create("The local WinZip AES extra field is missing or disagrees with the central directory.");
         return payload;
     }
 
@@ -191,12 +191,12 @@ internal static partial class ZipEncryption {
                         ciphertext.Write(buffer, 0, read);
                     }
                 }
-                if (ciphertext.Length != length) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
+                if (ciphertext.Length != length) throw ArchiveCorruption.Create("The encrypted ZIP member is truncated.");
                 hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 byte[] expected = hmac.Hash!;
                 int difference = 0;
                 for (int index = 0; index < AesMacLength; index++) difference |= expected[index] ^ mac[index];
-                if (difference != 0) throw new ArchiveCorruptionException("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
+                if (difference != 0) throw ArchiveCorruption.Create("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
             }
             ciphertext.Position = 0;
             decrypted = new WinZipAesCtrStream(ciphertext, key);
@@ -255,7 +255,7 @@ internal static partial class ZipEncryption {
     private static void ReadExactly(Stream stream, byte[] buffer) {
         for (int offset = 0; offset < buffer.Length;) {
             int read = stream.Read(buffer, offset, buffer.Length - offset);
-            if (read == 0) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
+            if (read == 0) throw ArchiveCorruption.Create("The encrypted ZIP member is truncated.");
             offset += read;
         }
     }

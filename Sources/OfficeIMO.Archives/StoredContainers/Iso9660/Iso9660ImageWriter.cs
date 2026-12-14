@@ -77,7 +77,7 @@ internal sealed partial class Iso9660ImageWriter {
             try {
                 StoredArchiveWriter.WritePayload(storage, file.Entry!, uint.MaxValue, checksum: false, _buffer,
                     (length, _) => file.Length = (uint)length, _token);
-            } catch (ArchiveCorruptionException error) {
+            } catch (OfficeInvalidFileException error) {
                 throw new NotSupportedException("ISO 9660 writing supports files smaller than 4 GiB: " + file.Entry!.Path, error);
             }
         }

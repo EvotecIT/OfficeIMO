@@ -65,7 +65,7 @@ public class ReaderOpenDocumentModularTests {
         ReaderChunk chunk = Assert.Single(CreateReader().Enumerate(bytes, "encrypted.odt",
             new ReaderOptions { OpenPassword = "reader-test-password" }));
         Assert.Equal("Encrypted reader content", chunk.Text);
-        Assert.Throws<OdfEncryptedPackageException>(() => CreateReader().Enumerate(bytes, "encrypted.odt",
+        Assert.Throws<OfficePasswordException>(() => CreateReader().Enumerate(bytes, "encrypted.odt",
             new ReaderOptions { OpenPassword = "wrong" }).ToArray());
     }
 

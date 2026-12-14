@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveReader {
     private static void ThrowIfRarLegacyStructureInvalid(ArchiveEntry entry) {
         if (entry.Diagnostic is { Code: RarLegacyArchive.StructuralDiagnostic } issue)
-            throw new ArchiveCorruptionException(issue.Message);
+            throw ArchiveCorruption.Create(issue.Message);
     }
 
     private RarLegacyVolumeSources? _rarLegacySnapshots;

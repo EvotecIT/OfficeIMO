@@ -68,13 +68,13 @@ public sealed class PublisherTextFlowTests {
             int offset = NativeFrameField(bytes, frameId, field);
             PublisherInputContractTests.WriteUInt32(bytes, offset, value);
         }, "SampleNewsletter.pub");
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input)).Owner);
     }
 
     [Fact]
     public void Repeated_story_measurement_obeys_the_configured_work_ceiling() {
         var options = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 10_000 } };
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(PublisherNativeTests.Fixture("SampleNewsletter.pub"), options));
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxTextCharacters", () => PublisherDocument.Load(PublisherNativeTests.Fixture("SampleNewsletter.pub"), options));
         Assert.Contains("text layout character work limit", error.Message);
     }
 

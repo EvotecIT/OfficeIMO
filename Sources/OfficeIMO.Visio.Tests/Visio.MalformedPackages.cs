@@ -36,7 +36,8 @@ namespace OfficeIMO.Tests {
         public void LoadRejectsMalformedPackageStructureAsInvalidData(string description, Action<ZipArchive> damage) {
             byte[] package = Damage(CreateDiagram(), damage);
 
-            var exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(new MemoryStream(package)));
+            var exception = Assert.Throws<OfficeInvalidFileException>(() => VisioDocument.Load(new MemoryStream(package)));
+            Assert.Equal(OfficeLimitOwners.Visio, exception.Owner);
             Assert.False(string.IsNullOrEmpty(exception.Message), description);
         }
 

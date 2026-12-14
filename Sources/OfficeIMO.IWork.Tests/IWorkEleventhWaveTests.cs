@@ -11,7 +11,8 @@ public sealed partial class IWorkBoundaryTests {
         var budget = new IWorkProjectionBudget(new IWorkLoadOptions { MaxProjectedImages = 1 });
 
         budget.AddImage();
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => budget.AddImage());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => budget.AddImage());
+        Assert.Equal("MaxProjectedImages", exception.LimitName);
 
         Assert.Contains("image count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

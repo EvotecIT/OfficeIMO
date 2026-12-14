@@ -242,7 +242,7 @@ internal static class OneNoteMathNativeCodec {
 
         private OfficeMathExpression ParseObject(int depth) {
             if (depth >= _maximumDepth) {
-                throw new OneNoteFormatException(
+                throw OneNoteInput.Invalid(
                     "ONENOTE_MATH_DEPTH",
                     "The native OneNote math nesting depth limit was exceeded.");
             }

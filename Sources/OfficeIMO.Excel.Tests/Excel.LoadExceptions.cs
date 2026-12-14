@@ -37,7 +37,8 @@ namespace OfficeIMO.Tests {
         public void Test_LoadMalformedContentTypes_NamesTheFailedPart() {
             string filePath = CreateWorkbookWithTruncatedContentTypes();
 
-            var exception = Assert.Throws<IOException>(() => ExcelDocument.Load(filePath));
+            var exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(filePath));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             Assert.Contains("'/[Content_Types].xml'", exception.Message);
             Assert.DoesNotContain("app.xml", exception.Message);
             Assert.IsType<XmlException>(exception.InnerException);
@@ -47,11 +48,12 @@ namespace OfficeIMO.Tests {
         public void Test_ReaderOpenMalformedContentTypes_NamesTheFailedPart() {
             string filePath = CreateWorkbookWithTruncatedContentTypes();
 
-            var pathException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(filePath));
+            var pathException = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(filePath));
             using var stream = new MemoryStream(File.ReadAllBytes(filePath));
-            var streamException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(stream));
+            var streamException = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(stream));
 
-            foreach (IOException exception in new[] { pathException, streamException }) {
+            foreach (OfficeInvalidFileException exception in new[] { pathException, streamException }) {
+                Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
                 Assert.Contains("'/[Content_Types].xml'", exception.Message);
                 Assert.DoesNotContain("app.xml", exception.Message);
                 Assert.IsType<XmlException>(exception.InnerException);
@@ -62,7 +64,8 @@ namespace OfficeIMO.Tests {
         public void Test_LoadMalformedWorkbookPart_NamesTheFailedPart() {
             byte[] package = EditBasicExcelEntry("xl/workbook.xml", xml => xml.Substring(0, xml.Length / 2));
 
-            var exception = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(package));
+            var exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(package));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             Assert.Contains("'/xl/workbook.xml'", exception.Message);
             Assert.IsType<XmlException>(exception.InnerException);
         }
@@ -71,10 +74,11 @@ namespace OfficeIMO.Tests {
         public void Test_LoadMalformedRootRelationships_NamesTheFailedPart() {
             byte[] package = EditBasicExcelEntry("_rels/.rels", xml => xml.Substring(0, xml.Length / 2));
 
-            var loadException = Assert.Throws<IOException>(() => ExcelDocument.Load(new MemoryStream(package)));
-            var readerException = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(package));
+            var loadException = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(package)));
+            var readerException = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(package));
 
-            foreach (IOException exception in new[] { loadException, readerException }) {
+            foreach (OfficeInvalidFileException exception in new[] { loadException, readerException }) {
+                Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
                 Assert.Contains("'/_rels/.rels'", exception.Message);
             }
         }
@@ -237,7 +241,8 @@ namespace OfficeIMO.Tests {
                 archive.GetEntry("_rels/.rels")!.Delete();
             });
 
-            var exception = Assert.Throws<IOException>(() => ExcelDocument.Load(new MemoryStream(package)));
+            var exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(package)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             Assert.IsType<InvalidDataException>(exception.InnerException);
         }
 

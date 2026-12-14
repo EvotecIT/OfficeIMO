@@ -128,12 +128,12 @@ internal static partial class IWorkNumbersReader {
                 declarationIssues: references.Declarations.Issues);
         }
         if (declaredSheetCount > source.Options.MaxProjectedSheets) {
-            throw new InvalidDataException($"Numbers sheet count exceeds the configured projection limit of {source.Options.MaxProjectedSheets}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedSheets", source.Options.MaxProjectedSheets, message: $"Numbers sheet count exceeds the configured projection limit of {source.Options.MaxProjectedSheets}.");
         }
         IReadOnlyList<IWorkArchiveRecord> sheetRecords = references.ReadAll(
             document, documentMessage, 1, out int unresolvedSheetCount, allowedType: type => type == SheetArchive);
         if (sheetRecords.Count > source.Options.MaxProjectedSheets) {
-            throw new InvalidDataException($"Numbers sheet count exceeds the configured projection limit of {source.Options.MaxProjectedSheets}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedSheets", source.Options.MaxProjectedSheets, message: $"Numbers sheet count exceeds the configured projection limit of {source.Options.MaxProjectedSheets}.");
         }
         if (unresolvedSheetCount > 0) {
             supportsEditableReconstruction = false;

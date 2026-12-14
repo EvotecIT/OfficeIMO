@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml;
@@ -25,7 +26,7 @@ public static partial class ComicReader {
 
     /// <summary>Projects a comic archive into a writable fixed-layout EPUB, using the supplied password for supported encryption.</summary>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName,
-        long maximumInputBytes, string? sourcePassword, CancellationToken cancellationToken) {
+        long maximumInputBytes, string? sourcePassword, CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
         var diagnostics = new List<OfficeDiagnostic>();
         try {
             var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
@@ -35,16 +36,17 @@ public static partial class ComicReader {
             // The password belongs to the comic itself, not to a member of an archive the caller opened.
             throw new OfficePasswordException(PasswordOwner, error.Reason, error.Message, error, error.Item);
         }
-    }
+    });
 
     /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
     public static OfficeConversionResult<EpubPublication> ImportRar5Volumes(IReadOnlyList<Stream> volumes,
-        string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
         using var inspection = ArchiveReader.OpenRar5Volumes(volumes,
             ComicInspectionOptions(Math.Min(maximumInputBytes, MaximumInputBytes), StandardComicExpandedBytes), cancellationToken);
         return ImportSelectedVolumes(inspection, sourceName, cancellationToken);
-    }
+    });
 
     private static OfficeConversionResult<EpubPublication> ImportSelectedVolumes(ArchiveReader inspection, string sourceName,
         CancellationToken token) {

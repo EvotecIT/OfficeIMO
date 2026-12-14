@@ -72,19 +72,18 @@ public sealed class BrotliArchiveTests {
         source.WriteByte(0xff);
         source.Write(bytes, 0, bytes.Length);
         source.Position = 1;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => BrotliArchive.Decompress(source, Stream.Null));
-        Assert.Equal("Brotli", error.Format);
+        var error = Assert.Throws<OfficeInvalidFileException>(() => BrotliArchive.Decompress(source, Stream.Null));
         Assert.Equal(offset, error.Offset);
-        Assert.Equal(expected, error.Expected);
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RawBlockTruncationAndLargeWindowAreDistinguished() {
         byte[] raw = Fixture("uncompressed.br");
         using var truncated = new MemoryStream(raw, 0, raw.Length - 2);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => BrotliArchive.Decompress(truncated, Stream.Null));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => BrotliArchive.Decompress(truncated, Stream.Null));
         Assert.Equal(raw.Length - 2, error.Offset);
-        Assert.Equal("more compressed input", error.Expected);
+        Assert.Contains("more compressed input", error.Message, StringComparison.Ordinal);
         // brotli --large_window=25 on the ASCII text "payload".
         using var largeWindow = new MemoryStream(new byte[] { 0x11, 0x19, 0x0C, 0, 2, 0x70, 0x61, 0x79, 0x6C, 0x6F, 0x61, 0x64, 3 });
         Assert.Throws<NotSupportedException>(() => BrotliArchive.Decompress(largeWindow, Stream.Null));
@@ -95,7 +94,7 @@ public sealed class BrotliArchiveTests {
         var budget = new ArchiveOperationBudget();
         using var source = new MemoryStream(Fixture("uncompressed.br").Concat(new byte[] { 0 }).ToArray());
         using var output = new MemoryStream();
-        Assert.Throws<ArchiveCorruptionException>(() => BrotliArchive.Decompress(source, output, new() { OperationBudget = budget }));
+        Assert.Throws<OfficeInvalidFileException>(() => BrotliArchive.Decompress(source, output, new() { OperationBudget = budget }));
         Assert.Equal(2048, budget.Usage.ExpandedBytes);
         Assert.True(budget.Usage.DecompressionWorkBytes >= 2048);
         Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -228,7 +227,7 @@ public sealed class BrotliArchiveTests {
         }
 
         using var mismatch = new MemoryStream(bytes);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(mismatch, null, default, "notes.tar.br"));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(mismatch, null, default, "notes.tar.br"));
 
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         using var packed = new MemoryStream(bytes);

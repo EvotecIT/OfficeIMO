@@ -163,7 +163,7 @@ public sealed class ZipFramedWriterTests {
         byte[] zip = output.ToArray();
         Assert.Equal(30 + name.Length + headerBytes, zip.Length);
         Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(zip));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     private sealed class HeaderProbeSource(long length) : MemoryStream {

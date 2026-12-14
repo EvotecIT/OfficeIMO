@@ -147,24 +147,26 @@ public sealed class PageGraphSafetyTests {
     public void RelatedPageDepthLimitFailsBeforeUnboundedRecursion() {
         byte[] data = WriteConflictChain(4);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteSection.Load(new MemoryStream(data), new OneNoteLoadOptions {
                 MaxPageRelationshipDepth = 3
             }));
 
         Assert.Equal("ONENOTE_PAGE_GRAPH_DEPTH", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPageRelationshipDepth), exception.LimitName);
     }
 
     [Fact]
     public void DistinctPageGraphNodeLimitBoundsMaterialization() {
         byte[] data = WriteConflictChain(3);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteSection.Load(new MemoryStream(data), new OneNoteLoadOptions {
                 MaxPageGraphNodes = 2
             }));
 
         Assert.Equal("ONENOTE_PAGE_GRAPH_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPageGraphNodes), exception.LimitName);
     }
 
     [Fact]
@@ -190,12 +192,13 @@ public sealed class PageGraphSafetyTests {
         OneNoteWriteObjectSpace extraSpace = AddNonPageObjectSpace(graph);
         AddConflictReferences(graph, current, graph.ObjectSpaces[0].Id, extraSpace.Id);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteSection.Load(
                 new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)),
                 new OneNoteLoadOptions { MaxPageGraphNodes = 2 }));
 
         Assert.Equal("ONENOTE_PAGE_GRAPH_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPageGraphNodes), exception.LimitName);
     }
 
     [Fact]
@@ -211,12 +214,13 @@ public sealed class PageGraphSafetyTests {
             new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17),
             new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17));
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteSection.Load(
                 new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)),
                 new OneNoteLoadOptions { MaxPageGraphNodes = 2 }));
 
         Assert.Equal("ONENOTE_PAGE_GRAPH_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPageGraphNodes), exception.LimitName);
     }
 
     private static byte[] WriteConflictChain(int pageCount) {

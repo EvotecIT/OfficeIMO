@@ -52,7 +52,7 @@ public sealed class UnixCompressTests {
     [InlineData("hand-two-byte-header.Z")]
     public void RejectsStructurallyInvalidStreams(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
-        Assert.Throws<ArchiveCorruptionException>(() => UnixCompressArchive.Decompress(source, Stream.Null));
+        Assert.Throws<OfficeInvalidFileException>(() => UnixCompressArchive.Decompress(source, Stream.Null));
     }
 
     [Theory]
@@ -136,7 +136,7 @@ public sealed class UnixCompressTests {
         using var source = new ShrinkAfterHeaderStream(File.ReadAllBytes(Fixture("native-byte.Z")));
         using var output = new MemoryStream();
 
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => UnixCompressArchive.Decompress(source, output));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => UnixCompressArchive.Decompress(source, output));
 
         Assert.Contains("admitted", failure.Message);
         Assert.Equal(0, output.Length);

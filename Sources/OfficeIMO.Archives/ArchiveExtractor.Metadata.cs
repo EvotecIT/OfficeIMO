@@ -30,10 +30,10 @@ internal static partial class ArchiveExtractor {
         while (read < bytes.Length) {
             token.ThrowIfCancellationRequested();
             int count = payload.Read(bytes, read, bytes.Length - read);
-            if (count == 0) throw new ArchiveCorruptionException("A link target is shorter than its declared size.");
+            if (count == 0) throw ArchiveCorruption.Create("A link target is shorter than its declared size.");
             read += count;
         }
-        if (payload.ReadByte() != -1) throw new ArchiveCorruptionException("A link target is longer than its declared size.");
+        if (payload.ReadByte() != -1) throw ArchiveCorruption.Create("A link target is longer than its declared size.");
         return System.Text.Encoding.UTF8.GetString(bytes);
     }
 

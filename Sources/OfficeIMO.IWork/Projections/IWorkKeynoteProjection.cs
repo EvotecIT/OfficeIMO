@@ -262,7 +262,7 @@ internal static partial class IWorkKeynoteReader {
             return new IWorkKeynoteProjection(source, slides, null, diagnostics, supportsEditableReconstruction: false, sourceIdentity: new IWorkObjectIdentity(document), referenceIssues: references.Issues, declarationIssues: references.Declarations.Issues);
         }
         if (slideReferenceCount > source.Options.MaxProjectedSlides) {
-            throw new InvalidDataException($"Keynote slide count exceeds the configured projection limit of {source.Options.MaxProjectedSlides}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedSlides", source.Options.MaxProjectedSlides, message: $"Keynote slide count exceeds the configured projection limit of {source.Options.MaxProjectedSlides}.");
         }
         IWorkWireMessage slideTree;
         try {
@@ -290,7 +290,7 @@ internal static partial class IWorkKeynoteReader {
             show, slideTree, 2, out int unresolvedNodeCount, "3/2", allowedType: type => type == SlideNodeArchive,
             resolvedPositions: nodePositions);
         if (nodes.Count > source.Options.MaxProjectedSlides) {
-            throw new InvalidDataException($"Keynote slide count exceeds the configured projection limit of {source.Options.MaxProjectedSlides}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedSlides", source.Options.MaxProjectedSlides, message: $"Keynote slide count exceeds the configured projection limit of {source.Options.MaxProjectedSlides}.");
         }
         if (unresolvedNodeCount > 0) {
             supportsEditableReconstruction = false;

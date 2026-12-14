@@ -169,7 +169,7 @@ public sealed class PublisherCustomPathTests {
     [Fact]
     public void Native_path_expansion_obeys_cumulative_item_work_limits() {
         byte[] input = Input(1, Enumerable.Range(0, 80).Select(index => (index + 10, index - 20)).ToArray());
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxItems", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 100 } }));
         Assert.Contains("custom path item work limit", error.Message);
     }
@@ -200,7 +200,7 @@ public sealed class PublisherCustomPathTests {
             Limits = new LegacyImportLimits { MaxItems = 30 }
         }, default);
         context.AccountProjection(drawing);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => context.AccountProjection(drawing));
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxItems", () => context.AccountProjection(drawing));
         Assert.Contains("projected path command work limit", error.Message);
     }
 

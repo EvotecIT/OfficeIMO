@@ -265,7 +265,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]

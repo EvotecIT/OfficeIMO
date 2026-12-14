@@ -20,8 +20,8 @@ internal sealed partial class ArchiveLimits {
                 return new NotSupportedException(error.Code + ": " + error.Message, error);
             default:
                 return error.Offset is long offset
-                    ? ArchiveCorruptionException.At("CAB", offset, error.Code + ": " + error.Message, error)
-                    : new ArchiveCorruptionException(error.Code + ": " + error.Message, error);
+                    ? ArchiveCorruption.At(offset, error.Code + ": " + error.Message, error)
+                    : ArchiveCorruption.Create(error.Code + ": " + error.Message, error);
         }
     }
 

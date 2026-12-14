@@ -134,10 +134,11 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(20, target.GetCell(2, 1).Paragraphs[0].Runs[0].FontSize?.ToPoints());
         }
         package.Position = 0;
-        Assert.Throws<InvalidDataException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             var bounded = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxMaterializedCells = 1 });
             _ = kind switch { IWorkDocumentKind.Pages => (object)bounded.ReadPages(), IWorkDocumentKind.Numbers => bounded.ReadNumbers(), _ => bounded.ReadKeynote() };
         });
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
     }
 
     [Theory]
@@ -230,7 +231,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(18, cell.ParagraphStyle!.TextStyle.FontSizePoints);
         });
         selected.Position = 0;
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(selected,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(selected,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadPages());
     }
 

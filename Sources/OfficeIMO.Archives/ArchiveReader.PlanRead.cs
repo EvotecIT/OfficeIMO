@@ -15,7 +15,7 @@ namespace OfficeIMO.Archives {
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
         /// <exception cref="OfficePasswordException">A selected encrypted ZIP, 7z or RAR5 member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) {
-            try { return PlanRead(ordinals, cancellationToken, out _, out _); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            try { return PlanRead(ordinals, cancellationToken, out _, out _); } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
 
         private ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken,

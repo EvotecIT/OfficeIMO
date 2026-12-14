@@ -110,8 +110,9 @@ public sealed class JupyterPowerShellScriptTests {
     [InlineData("# OfficeIMO PowerShell Notebook v2 7\n", "unsupported version")]
     [InlineData("# OfficeIMO PowerShell Notebook v1 7\n# %% [7] markdown note\nWrite-Output 'text'\n", "must begin")]
     public void MalformedMarkedScriptsFailInsteadOfSilentlyLosingContent(string source, string expectedMessage) {
-        var error = Assert.Throws<FormatException>(() => JupyterImporter.Load(Encoding.UTF8.GetBytes(source),
+        var error = Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(Encoding.UTF8.GetBytes(source),
             JupyterImportFormat.PowerShellScript));
         Assert.Contains(expectedMessage, error.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Jupyter, error.Owner);
     }
 }

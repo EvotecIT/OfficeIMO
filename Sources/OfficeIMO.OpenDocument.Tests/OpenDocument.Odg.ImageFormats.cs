@@ -93,7 +93,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         flat.Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Draw + "fill-image",
             new XAttribute(OdfNamespaces.Draw + "name", "Native"), new XElement(OdfNamespaces.Office + "binary-data", Convert.ToBase64String(bytes))));
         using var stream = new MemoryStream(); flat.Save(stream); stream.Position = 0;
-        Assert.Throws<InvalidDataException>(() => OdgDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdgDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]

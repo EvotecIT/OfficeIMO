@@ -70,7 +70,7 @@ namespace OfficeIMO.Tool.Tests {
             using PrintFixture fixture = new(PdfStandardPermissions.Print);
             byte[] malformed = Encoding.ASCII.GetBytes("%PDF-1.7\nnot a PDF object graph\n%%EOF\n");
             await File.WriteAllBytesAsync(fixture.Path, malformed);
-            await Assert.ThrowsAsync<PdfParseException>(() => Plan(fixture, "1"));
+            await Assert.ThrowsAsync<OfficeInvalidFileException>(() => Plan(fixture, "1"));
             Assert.Equal(malformed, await File.ReadAllBytesAsync(fixture.Path));
         }
 

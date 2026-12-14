@@ -137,8 +137,8 @@ namespace OfficeIMO.Excel {
             OfficeDocumentLifecycle.Validate(options.AccessMode, options.PersistenceMode, "workbook");
             long? inputLimit = ResolveInputLimit(options);
             if (inputLimit.HasValue && bytes.LongLength > inputLimit.Value) {
-                throw new InvalidDataException(
-                    $"Workbook input contains {bytes.LongLength} bytes, exceeding MaxInputBytes ({inputLimit.Value}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", inputLimit.Value, bytes.LongLength,
+                    message: $"Workbook input contains {bytes.LongLength} bytes, exceeding MaxInputBytes ({inputLimit.Value}).");
             }
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
@@ -256,23 +256,39 @@ namespace OfficeIMO.Excel {
         private static byte[] ReadAllBytes(Stream stream, ExcelLoadOptions options) {
             long? inputLimit = ResolveInputLimit(options);
             var probeLimit = Legacy.EarlyBiffWorkbook.ProbeInputLimitFor(options.MaxLegacyInputBytes);
-            return options.PackageSecurity != null
-                && inputLimit == options.PackageSecurity.MaxPackageBytes
-                ? OfficePackageSecurityInspector.ReadBounded(stream, options.PackageSecurity, options.LoadCancellationToken,
-                    Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                : OfficeStreamReader.ReadAllBytes(stream, options.LoadCancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit);
+            try {
+                return options.PackageSecurity != null
+                    && inputLimit == options.PackageSecurity.MaxPackageBytes
+                    ? OfficePackageSecurityInspector.ReadBounded(stream, options.PackageSecurity, options.LoadCancellationToken,
+                        Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                    : OfficeStreamReader.ReadAllBytes(stream, options.LoadCancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, inputLimit)) {
+                throw CreateLegacyInputLimit(exception);
+            }
         }
+
+        // A legacy binary workbook is bound by the lower MaxLegacyInputBytes once its header is recognized.
+        private static bool IsLegacyInputLimit(InvalidDataException exception, long? inputLimit) =>
+            OfficeStreamReader.GetExceededSizeLimit(exception) is long exceeded && exceeded < (inputLimit ?? long.MaxValue);
+
+        private static OfficeLimitExceededException CreateLegacyInputLimit(InvalidDataException exception) =>
+            new(OfficeLimitOwners.Excel, nameof(ExcelLoadOptions.MaxLegacyInputBytes), OfficeStreamReader.GetExceededSizeLimit(exception),
+                message: exception.Message, innerException: exception);
 
         private static async Task<byte[]> ReadAllBytesAsync(Stream stream, CancellationToken cancellationToken,
             ExcelLoadOptions options) {
             long? inputLimit = ResolveInputLimit(options);
             var probeLimit = Legacy.EarlyBiffWorkbook.ProbeInputLimitFor(options.MaxLegacyInputBytes);
-            return options.PackageSecurity != null
-                && inputLimit == options.PackageSecurity.MaxPackageBytes
-                ? await OfficePackageSecurityInspector.ReadBoundedAsync(stream, options.PackageSecurity, cancellationToken, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                    .ConfigureAwait(false)
-                : await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                    .ConfigureAwait(false);
+            try {
+                return options.PackageSecurity != null
+                    && inputLimit == options.PackageSecurity.MaxPackageBytes
+                    ? await OfficePackageSecurityInspector.ReadBoundedAsync(stream, options.PackageSecurity, cancellationToken, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                        .ConfigureAwait(false)
+                    : await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                        .ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, inputLimit)) {
+                throw CreateLegacyInputLimit(exception);
+            }
         }
 
         private static long? ResolveInputLimit(ExcelLoadOptions options) {
@@ -408,7 +424,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => CompleteCancellableLoad(LoadCore(filePath, ForLoad(options, cancellationToken)), cancellationToken),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(filePath, ForLoad(options, cancellationToken)), cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(string filePath, ExcelLoadOptions? options) {
@@ -472,7 +488,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(Stream stream, ExcelLoadOptions? options) {
@@ -531,7 +547,7 @@ namespace OfficeIMO.Excel {
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
         public static Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(filePath, options, cancellationToken),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(filePath, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(string filePath, ExcelLoadOptions? options, CancellationToken cancellationToken) {
@@ -584,7 +600,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(stream, options, cancellationToken)),
                 (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(Stream stream, ExcelLoadOptions? options, CancellationToken cancellationToken) {

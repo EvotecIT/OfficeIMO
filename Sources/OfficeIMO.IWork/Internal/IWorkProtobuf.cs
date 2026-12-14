@@ -48,27 +48,34 @@ internal sealed class IWorkWireMessage {
     }
 
     internal IReadOnlyList<ulong> GetRepeatedUnsigned(int field, bool packed = false) =>
-        GetRepeatedUnsigned(field, packed, _options.MaxProtobufFieldCount);
+        GetRepeatedUnsigned(field, packed, _options.MaxProtobufFieldCount, nameof(IWorkLoadOptions.MaxProtobufFieldCount));
 
+    /// <param name="field">The field number.</param>
+    /// <param name="packed">Whether packed values are accepted.</param>
+    /// <param name="maximumValues">The remaining aggregate allowance.</param>
+    /// <param name="limitName">The <see cref="IWorkLoadOptions"/> property that sets <paramref name="maximumValues"/>.</param>
     internal IReadOnlyList<ulong> GetRepeatedUnsigned(int field, bool packed,
-        int maximumValues) {
+        int maximumValues, string limitName) {
         ArgumentOutOfRangeException.ThrowIfNegative(maximumValues);
         int effectiveMaximum = Math.Min(maximumValues, _options.MaxProtobufFieldCount);
         string limitDescription = effectiveMaximum < maximumValues
             ? $"configured value limit of {_options.MaxProtobufFieldCount}"
             : $"remaining aggregate limit of {maximumValues}";
+        string effectiveLimitName = effectiveMaximum < maximumValues
+            ? nameof(IWorkLoadOptions.MaxProtobufFieldCount)
+            : limitName;
         var result = new List<ulong>();
         foreach (IWorkWireValue value in Values(field)) {
             if (value.Kind == IWorkWireKind.Varint) {
                 if (result.Count >= effectiveMaximum) {
-                    throw IWorkProtobuf.LimitException($"A repeated protobuf value exceeds the {limitDescription}.");
+                    throw IWorkProtobuf.LimitException(effectiveLimitName, effectiveMaximum, $"A repeated protobuf value exceeds the {limitDescription}.");
                 }
                 result.Add(value.Unsigned);
             } else if (packed && value.Kind == IWorkWireKind.Bytes && value.Bytes != null) {
                 int offset = 0;
                 while (offset < value.Bytes.Length) {
                     if (result.Count >= effectiveMaximum) {
-                        throw IWorkProtobuf.LimitException($"A repeated protobuf value exceeds the {limitDescription}.");
+                        throw IWorkProtobuf.LimitException(effectiveLimitName, effectiveMaximum, $"A repeated protobuf value exceeds the {limitDescription}.");
                     }
                     result.Add(IWorkProtobuf.ReadVarint(value.Bytes, ref offset));
                 }
@@ -216,19 +223,18 @@ internal sealed class IWorkWireMessage {
 }
 
 internal static class IWorkProtobuf {
-    private const string LimitMarker = "OfficeIMO.IWork.ProtobufLimit";
     private const ulong MaximumFieldNumber = (1UL << 29) - 1;
 
     /// <summary>Distinguishes configured limits from malformed source bytes during recovery.</summary>
-    internal static bool IsLimitException(InvalidDataException exception) =>
-        exception.Data.Contains(LimitMarker);
+    internal static bool IsLimitException(Exception exception) =>
+        exception is OfficeLimitExceededException;
 
-    /// <summary>Marks a configured limit so nested readers cannot downgrade it to partial content.</summary>
-    internal static InvalidDataException LimitException(string message) {
-        var exception = new InvalidDataException(message);
-        exception.Data[LimitMarker] = true;
-        return exception;
-    }
+    /// <summary>Reports a configured limit so nested readers cannot downgrade it to partial content.</summary>
+    /// <param name="limitName">The <see cref="IWorkLoadOptions"/> property that sets the limit.</param>
+    /// <param name="limit">The configured value.</param>
+    /// <param name="message">The message.</param>
+    internal static OfficeLimitExceededException LimitException(string limitName, long limit, string message) =>
+        new(OfficeLimitOwners.IWork, limitName, limit, message: message);
 
     internal static int CountFields(byte[] data, int targetField, int maximumFields) {
         return CountFields(data, targetField, maximumFields, out _);
@@ -274,7 +280,7 @@ internal static class IWorkProtobuf {
             }
             fieldCount++;
             if (fieldCount > maximumFields) {
-                throw LimitException($"A protobuf message exceeds the configured field limit of {maximumFields}.");
+                throw LimitException(nameof(IWorkLoadOptions.MaxProtobufFieldCount), maximumFields, $"A protobuf message exceeds the configured field limit of {maximumFields}.");
             }
         }
         totalFieldCount = fieldCount;
@@ -282,7 +288,7 @@ internal static class IWorkProtobuf {
     }
 
     internal static IReadOnlyList<IWorkWireMessage> ParseRepeatedMessages(
-        byte[] data, int targetField, int maximumMatches, IWorkLoadOptions options,
+        byte[] data, int targetField, int maximumMatches, string matchLimitName, IWorkLoadOptions options,
         out bool malformedTarget) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetField);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumMatches);
@@ -319,7 +325,7 @@ internal static class IWorkProtobuf {
                     EnsureAvailable(data, offset, length, "length-delimited field");
                     if (target) {
                         if (matchCount >= maximumMatches) {
-                            throw LimitException($"A protobuf field exceeds the configured match limit of {maximumMatches}.");
+                            throw LimitException(matchLimitName, maximumMatches, $"A protobuf field exceeds the configured match limit of {maximumMatches}.");
                         }
                         matchCount++;
                         var bytes = new byte[length];
@@ -343,7 +349,7 @@ internal static class IWorkProtobuf {
             }
             fieldCount++;
             if (fieldCount > options.MaxProtobufFieldCount) {
-                throw LimitException($"A protobuf message exceeds the configured field limit of {options.MaxProtobufFieldCount}.");
+                throw LimitException(nameof(IWorkLoadOptions.MaxProtobufFieldCount), options.MaxProtobufFieldCount, $"A protobuf message exceeds the configured field limit of {options.MaxProtobufFieldCount}.");
             }
         }
         return result;
@@ -351,7 +357,7 @@ internal static class IWorkProtobuf {
 
     internal static IWorkWireMessage Parse(byte[] data, IWorkLoadOptions options, int depth = 0) {
         if (depth > options.MaxProtobufDepth) {
-            throw LimitException($"Protobuf nesting exceeds the configured depth of {options.MaxProtobufDepth}.");
+            throw LimitException(nameof(IWorkLoadOptions.MaxProtobufDepth), options.MaxProtobufDepth, $"Protobuf nesting exceeds the configured depth of {options.MaxProtobufDepth}.");
         }
 
         var fields = new Dictionary<int, List<IWorkWireValue>>();
@@ -397,7 +403,7 @@ internal static class IWorkProtobuf {
 
             fieldCount++;
             if (fieldCount > options.MaxProtobufFieldCount) {
-                throw LimitException($"A protobuf message exceeds the configured field limit of {options.MaxProtobufFieldCount}.");
+                throw LimitException(nameof(IWorkLoadOptions.MaxProtobufFieldCount), options.MaxProtobufFieldCount, $"A protobuf message exceeds the configured field limit of {options.MaxProtobufFieldCount}.");
             }
             if (!fields.TryGetValue(field, out List<IWorkWireValue>? values)) {
                 values = new List<IWorkWireValue>();

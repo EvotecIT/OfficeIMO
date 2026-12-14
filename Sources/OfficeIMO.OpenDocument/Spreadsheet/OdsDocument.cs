@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.OpenDocument;
@@ -12,25 +13,25 @@ public sealed partial class OdsDocument : OdfDocument {
     public static OdsDocument Create() => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet), null);
 
     /// <summary>Loads an ODS document from a path.</summary>
-    public new static OdsDocument Load(string path, OdfLoadOptions? options = null) {
+    public new static OdsDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
         return new OdsDocument(package, fullPath);
-    }
+    });
 
     /// <summary>Loads an ODS document from a stream.</summary>
-    public new static OdsDocument Load(Stream stream, OdfLoadOptions? options = null) => new OdsDocument(OdfPackage.Load(stream, options), null);
+    public new static OdsDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdsDocument(OdfPackage.Load(stream, options), null));
 
     /// <summary>Asynchronously loads an ODS document from a path.</summary>
-    public new static async Task<OdsDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public new static Task<OdsDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfDocument document = await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false);
         return document as OdsDocument ?? throw new InvalidDataException("Package is not an OpenDocument Spreadsheet document.");
-    }
+    });
 
     /// <summary>Asynchronously loads an ODS document from a caller-owned stream.</summary>
-    public new static async Task<OdsDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public new static Task<OdsDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new OdsDocument(package, null);
-    }
+    });
 
     internal XElement SpreadsheetBody => GetBody(OdfNamespaces.Office + "spreadsheet");
 

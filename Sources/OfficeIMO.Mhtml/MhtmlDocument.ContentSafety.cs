@@ -15,7 +15,10 @@ public sealed partial class MhtmlDocument {
         ArgumentNullException.ThrowIfNull(archiveBytes);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
         OfficeContentSafetyInputGuard.ValidateBytes(archiveBytes, effective);
-        MhtmlDocument document = LoadForContentSafety(archiveBytes, effective, mimeOptions, cancellationToken);
+        // An archive whose MIME structure cannot be read unambiguously is reported as a damaged MHTML file, whichever check
+        // finds it. HTML the inspection cannot model still fails with InvalidDataException, as it does for other formats.
+        MhtmlDocument document = OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml,
+            () => LoadForContentSafety(archiveBytes, effective, mimeOptions, cancellationToken));
         return InspectDocumentContentSafetyAsync(document, effective, cancellationToken).GetAwaiter().GetResult();
     }
 

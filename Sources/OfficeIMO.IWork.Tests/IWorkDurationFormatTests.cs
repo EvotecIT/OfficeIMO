@@ -29,8 +29,10 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Qualified_duration_only_empty_cells_consume_the_materialization_budget() {
         using var package = EmptyDurationFormatPackage(IWorkDocumentKind.Numbers, columns: 2);
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
-            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
+            new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     [Theory]

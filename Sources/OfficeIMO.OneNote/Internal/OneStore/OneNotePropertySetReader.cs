@@ -84,11 +84,11 @@ internal static class OneNotePropertySetReader {
         // Mirrors ReadPropertySet step for step so positions, limits and errors match.
         public void ScanPropertySet(ref ReferenceCounts counts, int depth) {
             if (depth >= _options.MaxPropertySetDepth) {
-                throw Error("ONENOTE_PROPERTY_DEPTH", "The nested property-set depth limit was exceeded.");
+                throw OneNoteInput.Limit("ONENOTE_PROPERTY_DEPTH", nameof(OneNoteLoadOptions.MaxPropertySetDepth), _options.MaxPropertySetDepth, "The nested property-set depth limit was exceeded.");
             }
             ushort count = ReadUInt16();
             if (count > _options.MaxPropertiesPerObject || _totalProperties > _options.MaxPropertiesPerObject - count) {
-                throw Error("ONENOTE_PROPERTY_LIMIT", "The property count exceeds the configured per-object limit.");
+                throw OneNoteInput.Limit("ONENOTE_PROPERTY_LIMIT", nameof(OneNoteLoadOptions.MaxPropertiesPerObject), _options.MaxPropertiesPerObject, "The property count exceeds the configured per-object limit.");
             }
             _totalProperties += count;
             int rawIdStart = _position;
@@ -172,12 +172,12 @@ internal static class OneNotePropertySetReader {
 
         public OneNotePropertySet ReadPropertySet(ReferenceCounters counters, int depth) {
             if (depth >= _options.MaxPropertySetDepth) {
-                throw Error("ONENOTE_PROPERTY_DEPTH", "The nested property-set depth limit was exceeded.");
+                throw OneNoteInput.Limit("ONENOTE_PROPERTY_DEPTH", nameof(OneNoteLoadOptions.MaxPropertySetDepth), _options.MaxPropertySetDepth, "The nested property-set depth limit was exceeded.");
             }
             int start = _position;
             ushort count = ReadUInt16();
             if (count > _options.MaxPropertiesPerObject || _totalProperties > _options.MaxPropertiesPerObject - count) {
-                throw Error("ONENOTE_PROPERTY_LIMIT", "The property count exceeds the configured per-object limit.");
+                throw OneNoteInput.Limit("ONENOTE_PROPERTY_LIMIT", nameof(OneNoteLoadOptions.MaxPropertiesPerObject), _options.MaxPropertiesPerObject, "The property count exceeds the configured per-object limit.");
             }
             _totalProperties += count;
             var rawIds = new uint[count];
@@ -259,10 +259,10 @@ internal static class OneNotePropertySetReader {
             return new OneNotePropertySet(new System.Collections.ObjectModel.ReadOnlyCollection<OneNotePropertyValue>(properties), _position - start);
         }
 
-        public OneNoteFormatException Error(string code, string message) {
+        public OfficeInvalidFileException Error(string code, string message) {
             ulong position = _absoluteOffset + (ulong)_position;
             long offset = position > long.MaxValue ? long.MaxValue : (long)position;
-            return new OneNoteFormatException(code, message, offset);
+            return OneNoteInput.Invalid(code, message, offset);
         }
 
         private void SetScalar(OneNotePropertyValue property, int byteCount) {

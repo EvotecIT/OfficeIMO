@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         private void LoadProperties(AccessTable table, byte[]? bytes, CancellationToken cancellation, bool macroMap = false) {
             if (bytes == null || bytes.Length == 0) return;
-            if (bytes.Length > MaxMetadataBytes) throw new InvalidDataException("Native Access properties exceed MaxMetadataBytes.");
+            if (bytes.Length > MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Access properties exceed MaxMetadataBytes.");
             table.NativeProperties = new AccessOpaqueValue(0, bytes, "Persisted table/column property map; retained without expression evaluation.");
             OfficeByteView data = new OfficeByteView(bytes);
             if (data.Length < 4 || data[0] != 'M' || data[1] != 'R' || data[2] != '2' || data[3] != 0) {
@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                 OfficeByteView block = Slice(data, position + 6, length - 6); position = checked(position + length);
                 if (type == 128) {
                     names.Clear(); int item = 0;
-                    while (item < block.Length) { if (names.Count == MaxCatalogObjects) throw new InvalidDataException("Native Access property names exceed their limit."); names.Add(PropertyName(block, ref item)); }
+                    while (item < block.Length) { if (names.Count == MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxCatalogObjects), MaxCatalogObjects, message: "Native Access property names exceed their limit."); names.Add(PropertyName(block, ref item)); }
                     continue;
                 }
                 if (type != 0 && type != 1 && type != 2 && !(macroMap && type == 3)) {

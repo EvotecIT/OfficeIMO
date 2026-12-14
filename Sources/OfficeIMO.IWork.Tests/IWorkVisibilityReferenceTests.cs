@@ -54,7 +54,9 @@ public sealed partial class IWorkBoundaryTests {
             modelFields: ReferenceField(38, 30), records: ArchiveRecord(30, 2021, Message()), repeatModel: true);
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceReferenceIssues = limit });
         if (limit == 2) {
-            Assert.Contains("reference issues", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+            Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
+            Assert.Contains("reference issues", error.Message);
             return;
         }
         var projection = source.ReadNumbers();

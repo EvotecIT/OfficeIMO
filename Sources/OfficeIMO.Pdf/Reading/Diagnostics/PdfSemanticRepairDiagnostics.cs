@@ -260,7 +260,7 @@ internal static class PdfSemanticRepairDiagnostics {
     }
 
     private static void AddDefect(PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, string code, string message, int? objectNumber, bool recovered) {
-        if (options.ParsingMode == PdfParsingMode.Strict) throw new PdfParseException(code, message, objectNumber);
+        if (options.ParsingMode == PdfParsingMode.Strict) throw PdfInvalidFile.Create(code, message, objectNumber);
         diagnostics.Add(new PdfRepairDiagnostic(code, message, objectNumber, recovered ? PdfRepairDisposition.Recovered : PdfRepairDisposition.DetectedOnly));
     }
 

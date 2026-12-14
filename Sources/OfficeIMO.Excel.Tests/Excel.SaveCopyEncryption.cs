@@ -203,7 +203,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
 
     private static void AssertEncrypted(string path, string password, double value) {
         Assert.Equal(new byte[] { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 }, File.ReadAllBytes(path).Take(8));
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+        Assert.Throws<OfficePasswordException>(() => ExcelDocument.Load(path));
         using var copy = ExcelDocument.Load(path, new ExcelLoadOptions { Password = password });
         Assert.Equal(value, copy.Sheets[0].Cell(1, 1).GetValue<double>());
     }

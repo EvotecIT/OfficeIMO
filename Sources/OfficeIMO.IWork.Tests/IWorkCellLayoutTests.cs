@@ -28,8 +28,9 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkCellKind.Empty, table.GetCell(1, 2)!.Kind);
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_LAYOUT_UNSUPPORTED");
         package.Position = 0;
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadPages());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
     }
 
     [Theory]

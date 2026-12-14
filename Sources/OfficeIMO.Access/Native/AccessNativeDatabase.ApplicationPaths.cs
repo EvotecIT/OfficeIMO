@@ -30,7 +30,7 @@ namespace OfficeIMO.Access {
                     }
                     pathCharacters += current.Name.Length + 1L;
                     if (pathCharacters > RemainingMetadataBytes / sizeof(char))
-                        throw new InvalidDataException("Native Access decoded metadata exceeds MaxMetadataBytes.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Access decoded metadata exceeds MaxMetadataBytes.");
                     parts.Add(current.Name);
                 }
                 ChargePath(pathCharacters);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Access {
             return paths;
             void ChargePath(long characters) {
                 if (characters > RemainingMetadataBytes / sizeof(char))
-                    throw new InvalidDataException("Native Access decoded metadata exceeds MaxMetadataBytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Access decoded metadata exceeds MaxMetadataBytes.");
                 AccountMetadata(checked((int)(characters * sizeof(char))));
             }
             void Add(string path, int id) {

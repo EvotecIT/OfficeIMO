@@ -23,21 +23,21 @@ public abstract partial class OdfDocument {
     internal OdfPackage Package { get; }
 
     /// <summary>Loads an ODT, ODS, or ODP package and returns its native document type.</summary>
-    public static OdfDocument Load(string path, OdfLoadOptions? options = null) {
+    public static OdfDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
         return CreateForPackage(package, fullPath);
-    }
+    });
 
     /// <summary>Loads an ODT, ODS, or ODP stream and returns its native document type.</summary>
-    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null) {
+    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         return CreateForPackage(OdfPackage.Load(stream, options), null);
-    }
+    });
 
     /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a path.</summary>
-    public static async Task<OdfDocument> LoadAsync(
+    public static Task<OdfDocument> LoadAsync(
         string path,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException($"OpenDocument file '{fullPath}' does not exist.", fullPath);
@@ -50,16 +50,16 @@ public abstract partial class OdfDocument {
             useAsync: true);
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, fullPath);
-    }
+    });
 
     /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a caller-owned stream.</summary>
-    public static async Task<OdfDocument> LoadAsync(
+    public static Task<OdfDocument> LoadAsync(
         Stream stream,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, null);
-    }
+    });
 
     /// <summary>Document kind.</summary>
     public OdfDocumentKind Kind => Package.Kind;

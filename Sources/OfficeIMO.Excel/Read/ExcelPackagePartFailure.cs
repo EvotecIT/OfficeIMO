@@ -20,12 +20,12 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        internal static IOException CreateLoadException(string context, Exception exception) {
+        internal static OfficeInvalidFileException CreateLoadException(string context, Exception exception) {
             string? partName = PartName(exception);
             string detail = partName == null
                 ? "The package is malformed."
                 : $"The package part '{partName}' is malformed.";
-            return new IOException($"Failed to open {context}. {detail} See inner exception for details.", exception);
+            return new OfficeInvalidFileException(OfficeLimitOwners.Excel, $"Failed to open {context}. {detail} See inner exception for details.", exception, item: partName);
         }
     }
 }

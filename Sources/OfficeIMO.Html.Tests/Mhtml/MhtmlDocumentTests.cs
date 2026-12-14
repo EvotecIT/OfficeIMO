@@ -533,7 +533,7 @@ public sealed class MhtmlDocumentTests {
         const string message = "Subject: ordinary\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>mail</p>\r\n";
         using var stream = new MemoryStream(Encoding.ASCII.GetBytes(message));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(stream));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(stream));
 
         Assert.Contains("multipart/related", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

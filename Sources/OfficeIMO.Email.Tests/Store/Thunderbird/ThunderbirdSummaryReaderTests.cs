@@ -207,27 +207,27 @@ public sealed class ThunderbirdSummaryReaderTests {
 
     [Fact]
     public void RejectsDataWithoutMorkHeader() {
-        var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read("From sender@example.com\n"));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => Read("From sender@example.com\n"));
 
         Assert.Equal(0, exception.Offset);
-        Assert.Equal(1, exception.Line);
+        Assert.Contains("line 1)", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ReportsLineOfUnterminatedValue() {
         string text = Header + "< <(a=c)> (80=subject)>\n<(90=never closed\n";
 
-        var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read(text));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => Read(text));
 
         Assert.Contains("not terminated", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(4, exception.Line);
+        Assert.Contains("line 4)", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RejectsInvalidByteEscape() {
         string text = Header + "<(90=bad $Z1 escape)>\n";
 
-        Assert.Throws<ThunderbirdSummaryFormatException>(() => Read(text));
+        Assert.Throws<OfficeInvalidFileException>(() => Read(text));
     }
 
     [Fact]
@@ -291,9 +291,9 @@ public sealed class ThunderbirdSummaryReaderTests {
     public void ErrorLinesCountEveryLineEndingStyle(string lineEnding, int expectedLine) {
         string text = "// <!-- <mdb:mork:z v=\"1.4\"/> -->" + lineEnding + "!";
 
-        var exception = Assert.Throws<ThunderbirdSummaryFormatException>(() => Read(text));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => Read(text));
 
-        Assert.Equal(expectedLine, exception.Line);
+        Assert.Contains($"line {expectedLine})", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

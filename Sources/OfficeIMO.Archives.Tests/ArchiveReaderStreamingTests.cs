@@ -54,7 +54,7 @@ public sealed class ArchiveReaderStreamingTests {
         byte[] archive = Archive(ArchiveFormat.Tar, ArchiveWriteEntry.File("a.bin", Pattern(4096, 4)), ArchiveWriteEntry.File("b.bin", Pattern(4096, 5)));
         byte[] truncated = archive.AsSpan(0, 512 + 4096 + 512 + 1000).ToArray();
         using var source = new ZipArchiveWriterTests.NonSeekableStream(truncated);
-        Assert.Throws<ArchiveCorruptionException>(() => {
+        Assert.Throws<OfficeInvalidFileException>(() => {
             foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(source)) { }
         });
     }

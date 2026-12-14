@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Loads a desktop <c>.one</c> section into the typed OfficeIMO.OneNote model.</summary>
@@ -19,7 +21,8 @@ internal static class OneNoteSectionReader {
     }
 
     /// <summary>Reads a section from a caller-owned seekable stream.</summary>
-    public static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options = null) => Read(stream, options, null);
+    public static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options = null) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => Read(stream, options, null));
 
     /// <summary>Reads a section from a stream, resolving onefiles attachments through <paramref name="externalFiles"/>.</summary>
     internal static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options, Func<string, OneNoteBinaryPayload?>? externalFiles) {

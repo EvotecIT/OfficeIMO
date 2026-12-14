@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -132,10 +134,10 @@ public sealed partial class PdfDocument : IDisposable {
     /// <param name="loadOptions">Optional password, parsing mode, and read limits.</param>
     /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
-    public static PdfDocument Load(ReadOnlyMemory<byte> pdf, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+    public static PdfDocument Load(ReadOnlyMemory<byte> pdf, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
         RejectInputWindow(loadOptions);
         return new PdfDocument(PdfDocumentSource.FromBorrowedMemory(pdf, loadOptions), cancellationToken);
-    }
+    }));
 
     /// <summary>
     /// Loads an existing PDF from bytes and snapshots the caller-owned input once.
@@ -177,12 +179,12 @@ public sealed partial class PdfDocument : IDisposable {
     /// as they are needed; it protects the file against writes where the system allows that, and falls back to a
     /// bounded snapshot otherwise.
     /// </remarks>
-    public static PdfDocument Load(string path, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+    public static PdfDocument Load(string path, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
         PdfDocumentSource source = IsSeekable(loadOptions, allowWindow: false)
             ? PdfDocumentSource.FromSeekablePath(path, loadOptions, cancellationToken)
             : PdfDocumentSource.FromPath(path, loadOptions, cancellationToken);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    }
+    }));
 
     /// <summary>Loads a PDF from a readable stream.</summary>
     /// <param name="stream">The stream that holds the PDF.</param>
@@ -198,12 +200,12 @@ public sealed partial class PdfDocument : IDisposable {
     /// as needed later. Keep the stream open and unchanged until the document is disposed; each operation preserves
     /// its position, and the caller still owns the stream. Use a separate stream for concurrent caller I/O.
     /// </remarks>
-    public static PdfDocument Load(Stream stream, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+    public static PdfDocument Load(Stream stream, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
         PdfDocumentSource source = IsSeekable(loadOptions, allowWindow: true)
             ? PdfDocumentSource.FromSeekableStream(stream, loadOptions!.InputLength, loadOptions, cancellationToken)
             : PdfDocumentSource.FromStream(stream, loadOptions, cancellationToken);
         return new PdfDocument(source, cancellationToken);
-    }
+    }));
 #pragma warning restore RS0026, RS0027
 
     /// <summary>Loads a PDF file asynchronously.</summary>
@@ -211,32 +213,32 @@ public sealed partial class PdfDocument : IDisposable {
     /// With <see cref="PdfInputMode.Seekable"/> the initial admission reads with bounded synchronous reads, as
     /// <see cref="Load(string, PdfLoadOptions?, CancellationToken)"/> does, and the returned task is already complete.
     /// </remarks>
-    public static async Task<PdfDocument> LoadAsync(
+    public static Task<PdfDocument> LoadAsync(
         string path,
         PdfLoadOptions? loadOptions = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
         if (IsSeekable(loadOptions, allowWindow: false)) return Load(path, loadOptions, cancellationToken);
         PdfDocumentSource source = await PdfDocumentSource
             .FromPathAsync(path, loadOptions, cancellationToken)
             .ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    }
+    });
 
     /// <summary>Loads a PDF from a readable stream asynchronously.</summary>
     /// <remarks>
     /// With <see cref="PdfInputMode.Seekable"/> the initial admission reads with bounded synchronous reads, as
     /// <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> does, and the returned task is already complete.
     /// </remarks>
-    public static async Task<PdfDocument> LoadAsync(
+    public static Task<PdfDocument> LoadAsync(
         Stream stream,
         PdfLoadOptions? loadOptions = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
         if (IsSeekable(loadOptions, allowWindow: true)) return Load(stream, loadOptions, cancellationToken);
         PdfDocumentSource source = await PdfDocumentSource
             .FromStreamAsync(stream, loadOptions, cancellationToken)
             .ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken);
-    }
+    });
 
     private static bool IsSeekable(PdfLoadOptions? loadOptions, bool allowWindow) {
         bool seekable = loadOptions?.InputMode == PdfInputMode.Seekable;

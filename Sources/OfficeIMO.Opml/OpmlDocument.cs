@@ -68,7 +68,10 @@ public sealed partial class OpmlDocument {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new OpmlLoadOptions();
         options.Validate();
-        if (text.Length > options.MaxCharacters) throw new InvalidDataException("OPML input exceeds MaxCharacters.");
+        if (text.Length > options.MaxCharacters) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+                text.Length, "OPML input exceeds MaxCharacters.");
+        }
         cancellationToken.ThrowIfCancellationRequested();
         XDocument xml = ParseXml(new StringReader(text), options, cancellationToken);
         ValidateShapeAndLimits(xml, options, cancellationToken);
@@ -86,21 +89,21 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Loads OPML from a caller-owned stream without changing a seekable stream's position.</summary>
-    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Opml, () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         return ParseBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Loads OPML asynchronously from a caller-owned stream.</summary>
-    public static async Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Opml, async () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Adds a top-level outline.</summary>
     public OpmlOutline AddOutline(string text) {
@@ -378,10 +381,18 @@ public sealed partial class OpmlDocument {
     }
 
     private static XDocument ParseXml(TextReader source, OpmlLoadOptions options, CancellationToken cancellationToken) {
-        using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
-        XDocument result = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
-        cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        try {
+            using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
+            XDocument result = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
+            cancellationToken.ThrowIfCancellationRequested();
+            return result;
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Office) {
+            // Parse(string) has no load wrapper, so the shared XML reader's limits are re-owned here.
+            throw exception.WithOwner(OfficeLimitOwners.Opml);
+        } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+                message: exception.Message, innerException: exception);
+        }
     }
 
     private static XmlReaderSettings CreateSettings(OpmlLoadOptions options) => new XmlReaderSettings {
@@ -415,14 +426,17 @@ public sealed partial class OpmlDocument {
         while (stack.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             Tuple<XElement, int> entry = stack.Pop();
-            if (entry.Item2 > options.MaxDepth) throw new InvalidDataException("OPML input exceeds MaxDepth.");
-            if (++elements > options.MaxElements) throw new InvalidDataException("OPML input exceeds MaxElements.");
+            if (entry.Item2 > options.MaxDepth) throw Limit(nameof(OpmlLoadOptions.MaxDepth), options.MaxDepth);
+            if (++elements > options.MaxElements) throw Limit(nameof(OpmlLoadOptions.MaxElements), options.MaxElements);
             attributes = checked(attributes + entry.Item1.Attributes().Count());
-            if (attributes > options.MaxAttributes) throw new InvalidDataException("OPML input exceeds MaxAttributes.");
-            if (entry.Item1.Name == "outline" && ++outlines > options.MaxOutlines) throw new InvalidDataException("OPML input exceeds MaxOutlines.");
+            if (attributes > options.MaxAttributes) throw Limit(nameof(OpmlLoadOptions.MaxAttributes), options.MaxAttributes);
+            if (entry.Item1.Name == "outline" && ++outlines > options.MaxOutlines) throw Limit(nameof(OpmlLoadOptions.MaxOutlines), options.MaxOutlines);
             foreach (XElement child in entry.Item1.Elements().Reverse()) stack.Push(Tuple.Create(child, entry.Item2 + 1));
         }
     }
+
+    private static OfficeLimitExceededException Limit(string limitName, long limit) =>
+        new(OfficeLimitOwners.Opml, limitName, limit, message: "OPML input exceeds " + limitName + ".");
 
     private bool HasChanges => _modified || !string.Equals(_originalXmlFingerprint, GetXmlFingerprint(_xml), StringComparison.Ordinal);
 

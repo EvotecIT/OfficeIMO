@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed OpenDocument drawing with editable pages and preserved package content.</summary>
@@ -9,25 +11,25 @@ public sealed partial class OdgDocument : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 drawing.</summary>
     public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
     /// <summary>Loads an ODG package from a path.</summary>
-    public new static OdgDocument Load(string path, OdfLoadOptions? options = null) {
+    public new static OdgDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
         return new OdgDocument(package, fullPath);
-    }
+    });
     /// <summary>Loads an ODG package from a caller-owned stream.</summary>
-    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null) => new OdgDocument(OdfPackage.Load(stream, options), null);
+    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdgDocument(OdfPackage.Load(stream, options), null));
     /// <summary>Loads a flat OpenDocument drawing (FODG).</summary>
     public new static OdgDocument LoadFlatXml(string path, OdfLoadOptions? options = null) =>
-        OdfDocument.LoadFlatXml(path, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing.");
+        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(path, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing."));
     /// <summary>Loads FODG from a caller-owned stream.</summary>
     public new static OdgDocument LoadFlatXml(Stream stream, OdfLoadOptions? options = null) =>
-        OdfDocument.LoadFlatXml(stream, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing.");
+        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(stream, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing."));
     /// <summary>Asynchronously loads an ODG package from a path.</summary>
-    public new static async Task<OdgDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false) as OdgDocument
-            ?? throw new InvalidDataException("Document is not an OpenDocument drawing.");
+    public new static Task<OdgDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false) as OdgDocument
+            ?? throw new InvalidDataException("Document is not an OpenDocument drawing."));
     /// <summary>Asynchronously loads an ODG package from a caller-owned stream.</summary>
-    public new static async Task<OdgDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        new OdgDocument(await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false), null);
+    public new static Task<OdgDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => new OdgDocument(await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false), null));
 
     /// <summary>Document-wide layers, inherited by pages without their own or master layer set.</summary>
     public OdgLayers Layers => new OdgLayers(this, EnsureContainer(GetXml("styles.xml").Root!, OdfNamespaces.Office + "master-styles"), "styles.xml");

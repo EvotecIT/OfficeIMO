@@ -29,7 +29,7 @@ namespace OfficeIMO.Access {
                 _readingEdits = false;
             }
             if (_pendingRows.TryGetValue(table, out var existing)) {
-                if (batch.Count + (long)existing.Count > source.MaxRows) throw new InvalidDataException("The Access row edit batch exceeds MaxRows.");
+                if (batch.Count + (long)existing.Count > source.MaxRows) throw RowEditLimit(source.MaxRows);
                 if (batch.Keys.Any(existing.ContainsKey)) throw new ArgumentException("Specify at most one Access row edit per primary key.", nameof(edits));
                 foreach (var pair in batch) existing.Add(pair.Key, pair.Value);
             } else _pendingRows.Add(table, batch);
@@ -140,13 +140,16 @@ namespace OfficeIMO.Access {
             return false;
         }
 
+        private static OfficeLimitExceededException RowEditLimit(long maximumRows) =>
+            new(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxRows), maximumRows, message: "The Access row edit batch exceeds MaxRows.");
+
         private static Dictionary<int, AccessRowEdit> ReadRowEdits(IEnumerable<AccessRowEdit> edits, long maximumRows,
             CancellationToken cancellationToken) {
             var pending = new Dictionary<int, AccessRowEdit>();
             foreach (AccessRowEdit edit in edits) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (edit == null) throw new ArgumentException("An Access row edit cannot be null.", nameof(edits));
-                if (pending.Count >= maximumRows) throw new InvalidDataException("The Access row edit batch exceeds MaxRows.");
+                if (pending.Count >= maximumRows) throw RowEditLimit(maximumRows);
                 if (pending.ContainsKey(edit.Key)) throw new ArgumentException("Specify at most one Access row edit per primary key.", nameof(edits));
                 pending.Add(edit.Key, edit);
             }

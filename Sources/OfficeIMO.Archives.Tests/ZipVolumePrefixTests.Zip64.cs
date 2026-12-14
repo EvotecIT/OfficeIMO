@@ -30,7 +30,7 @@ public sealed partial class ZipVolumePrefixTests {
         byte[][] split = parts.Concat(new[] { last }).ToArray();
         VerifySplitMember(split);
         last[bytesOnFinalDisk + 4] ^= 1;
-        Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(split));
+        Assert.Throws<OfficeInvalidFileException>(() => VerifySplitMember(split));
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public sealed partial class ZipVolumePrefixTests {
         parts[4] = tail.Take(removed).Concat(tail.Skip(removed + 8)).ToArray();
         VerifySplitMember(parts);
         parts[4][central - 1] ^= 1;
-        Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(parts));
+        Assert.Throws<OfficeInvalidFileException>(() => VerifySplitMember(parts));
 
         parts[4][central - 1] ^= 1;
         // A descriptor must end exactly at the next record, even when its values match.
@@ -61,13 +61,13 @@ public sealed partial class ZipVolumePrefixTests {
         byte[] padded = valid.Take(central).Concat(new byte[] { 0 }).Concat(valid.Skip(central)).ToArray();
         BinaryPrimitives.WriteInt32LittleEndian(padded.AsSpan(padded.Length - 6), central + 1);
         parts[4] = padded;
-        Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(parts));
+        Assert.Throws<OfficeInvalidFileException>(() => VerifySplitMember(parts));
         parts[4] = valid;
 
         // A contradictory ZIP64 size pair must not hide behind zero classic fields.
         Array.Clear(parts[0], 4 + 18, 8);
         parts[0][4 + 30 + "large.bin".Length + 4] = 1;
-        Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(parts));
+        Assert.Throws<OfficeInvalidFileException>(() => VerifySplitMember(parts));
     }
 
     private static void VerifySplitMember(byte[][] parts) {

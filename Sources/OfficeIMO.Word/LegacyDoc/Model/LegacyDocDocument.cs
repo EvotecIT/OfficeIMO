@@ -90,7 +90,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             options ??= new LegacyDocImportOptions();
             options.Validate();
             using FileStream stream = File.OpenRead(path);
-            return Load(OfficeStreamReader.ReadAllBytes(stream, options.MaxInputBytes), options);
+            return Load(ReadInput(stream, options), options);
         }
 
         /// <summary>
@@ -100,7 +100,16 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             ArgumentNullException.ThrowIfNull(stream);
             options ??= new LegacyDocImportOptions();
             options.Validate();
-            return Load(OfficeStreamReader.ReadAllBytes(stream, options.MaxInputBytes), options);
+            return Load(ReadInput(stream, options), options);
+        }
+
+        // The byte overload reports MaxInputBytes as a limit; reading the stream reports it the same way.
+        private static byte[] ReadInput(Stream stream, LegacyDocImportOptions options) {
+            try {
+                return OfficeStreamReader.ReadAllBytes(stream, options.MaxInputBytes);
+            } catch (InvalidDataException exception) when (OfficeStreamReader.GetExceededSizeLimit(exception) is not null) {
+                throw OfficeInvalidFile.Translate(OfficeLimitOwners.Word, exception);
+            }
         }
 
         /// <summary>
@@ -112,7 +121,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             options ??= new LegacyDocImportOptions();
             options.Validate();
             if (bytes.Length > options.MaxInputBytes) {
-                throw new InvalidDataException($"Legacy DOC input exceeds the configured maximum size ({options.MaxInputBytes} bytes).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxInputBytes", options.MaxInputBytes, message: $"Legacy DOC input exceeds the configured maximum size ({options.MaxInputBytes} bytes).");
             }
 
             var document = new LegacyDocDocument();

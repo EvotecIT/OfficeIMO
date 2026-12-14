@@ -65,7 +65,7 @@ public sealed class ZipZstandardTests {
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-zstd-rollback-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             using var input = new MemoryStream(zip);
-            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(input, Path.Combine(root, "extracted")));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(input, Path.Combine(root, "extracted")));
             Assert.Contains("empty.txt", error.Message, StringComparison.Ordinal);
             Assert.Contains("checksum", error.Message, StringComparison.Ordinal);
             Assert.Empty(Directory.EnumerateFileSystemEntries(root));
@@ -89,10 +89,10 @@ public sealed class ZipZstandardTests {
         using var destination = new MemoryStream();
         destination.WriteByte(42);
         if (corruptZipCrc) {
-            var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
             Assert.Contains("ZIP member checksum", error.Message, StringComparison.Ordinal);
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         }
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify(new[] { 0 }).Members).Status);

@@ -68,7 +68,7 @@ public sealed class ZstandardSeekableTests {
         content.Position = 4L * FrameSize + 100;
         Assert.Equal(input.Skip(4 * FrameSize + 100).Take(1000).ToArray(), ReadUpTo(content, 1000));
         content.Position = 2L * FrameSize;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 10));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 10));
         Assert.InRange(error.Offset!.Value, frames[2].Start, frames[3].Start - 1);
     }
 
@@ -85,7 +85,7 @@ public sealed class ZstandardSeekableTests {
         content.Position = FrameSize;
         Assert.Equal(input.Skip(FrameSize).Take(100).ToArray(), ReadUpTo(content, 100));
         content.Position = 3L * FrameSize;
-        Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 100));
+        Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 100));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class ZstandardSeekableTests {
         using var reader = ArchiveReader.Open(new MemoryStream(output));
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(reader.Verify().Members).Status);
         using Stream content = reader.OpenRead(0);
-        Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, (int)content.Length + 1));
+        Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, (int)content.Length + 1));
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public sealed class ZstandardSeekableTests {
         using var reader = ArchiveReader.Open(new MemoryStream(output));
         using Stream content = reader.OpenRead(0);
         content.Position = FrameSize + 10;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 10));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 10));
         Assert.Equal(frames[1].Start, error.Offset);
     }
 

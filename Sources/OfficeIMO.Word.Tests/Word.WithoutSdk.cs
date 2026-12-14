@@ -482,7 +482,7 @@ public sealed class WordWithoutSdkTests {
         // A header over the limit rejects the document, as the body would.
         WordDocument Load(long limit) =>
             WordDocument.Load(new MemoryStream(source), new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = limit } });
-        Assert.Throws<System.Xml.XmlException>(() => Load(2000));
+        Assert.Equal("MaxCharactersInPart", Assert.Throws<OfficeLimitExceededException>(() => Load(2000)).LimitName);
         using WordDocument permitted = Load(8000);
     }
 

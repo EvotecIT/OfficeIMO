@@ -51,10 +51,10 @@ internal sealed class ArchiveRangeStream : Stream {
         long total = 0;
         foreach (var (offset, extentLength) in extents) {
             if (extentLength < 0 || offset >= 0 && (offset > lease.Length || extentLength > lease.Length - offset))
-                throw new ArchiveCorruptionException("A stored member lies outside the archive.");
+                throw ArchiveCorruption.Create("A stored member lies outside the archive.");
             total = checked(total + extentLength);
         }
-        if (total != length) throw new ArchiveCorruptionException("A stored member's ranges differ from its declared length.");
+        if (total != length) throw ArchiveCorruption.Create("A stored member's ranges differ from its declared length.");
         _extents = extents.ToArray();
         _starts = new long[_extents.Length];
         for (int i = 1; i < _extents.Length; i++) _starts[i] = _starts[i - 1] + _extents[i - 1].Length;
@@ -90,7 +90,7 @@ internal sealed class ArchiveRangeStream : Stream {
             return request;
         }
         int read = _lease.ReadAt(start + within, buffer, offset, request);
-        if (read <= 0) throw new ArchiveCorruptionException("A stored member ends before its declared length.");
+        if (read <= 0) throw ArchiveCorruption.Create("A stored member ends before its declared length.");
         _position += read;
         return read;
     }

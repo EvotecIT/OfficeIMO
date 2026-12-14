@@ -11,7 +11,7 @@ public class LifecycleContracts {
         using var shortBudget = new ForwardStream(bytes);
         var limits = ProjectLoadOptions.UntrustedDefaults;
         limits.MaxInputBytes = bytes.Length - 1;
-        Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(shortBudget, limits));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ProjectNativeInfo.Read(shortBudget, limits)).LimitName);
         Assert.True(shortBudget.CanRead);
     }
 
@@ -20,7 +20,7 @@ public class LifecycleContracts {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(XmlContracts.Wrap(XmlContracts.TaskXml())));
         var restricted = ProjectLoadOptions.UntrustedDefaults;
         restricted.MaxInputBytes = stream.Length - 1;
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, restricted));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(stream, restricted)).LimitName);
         using (var readOnly = ProjectDocument.Load(stream, ProjectLoadOptions.UntrustedDefaults)) {
             Assert.Throws<InvalidOperationException>(() => readOnly.Name = "change");
             Assert.Throws<InvalidOperationException>(() => readOnly.Save(new MemoryStream()));
@@ -131,7 +131,7 @@ public class LifecycleContracts {
         using var copy = ProjectDocument.Parse(Encoding.UTF8.GetString(output.Bytes));
         Assert.Equal("Original", copy.Tasks[0].Name);
         using var limited = new ForwardStream(new byte[100]);
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(limited, new ProjectLoadOptions { MaxInputBytes = 16 }));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(limited, new ProjectLoadOptions { MaxInputBytes = 16 })).LimitName);
     }
 
     [Fact]

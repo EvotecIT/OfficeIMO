@@ -58,7 +58,8 @@ public partial class Excel {
             Assert.True(changed);
             PackageEntries.Replace(path, "xl/workbook.bin", bytes);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             Assert.Contains("limit of 31 characters", exception.Message);
         } finally {
             File.Delete(path);
@@ -74,8 +75,9 @@ public partial class Excel {
         try {
             RemoveFinalXlsbRecord(path, "xl/workbook.bin", expectedRecordType: 132);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("BrtBeginBook/BrtEndBook", exception.Message, StringComparison.Ordinal);
         } finally {
@@ -111,8 +113,9 @@ public partial class Excel {
         try {
             DuplicateFirstXlsbBundleSheet(path, mutateRelationshipId: true);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("missing relationship", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {
@@ -129,8 +132,9 @@ public partial class Excel {
         try {
             DuplicateFirstXlsbBundleSheet(path, changeWorksheetNameCase: true);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("duplicate worksheet name", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {
@@ -479,8 +483,9 @@ public partial class Excel {
         try {
             MakeFirstWorksheetRelationshipExternal(path);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("external relationship", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {

@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
                         throw new InvalidOperationException("The same child row is targeted by conflicting edits.");
                     }
                     if (++derived > source.MaxRows || children.Count >= source.MaxRows)
-                        throw new InvalidDataException("Cascading row edits exceed MaxRows.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxRows), source.MaxRows, message: "Cascading row edits exceed MaxRows.");
                     children.Add(id, edit.NewKey is int newKey
                         ? AccessRowEdit.Update(id, new AccessRowValues { [relation.Child.Name] = newKey })
                         : AccessRowEdit.Delete(id));

@@ -81,8 +81,8 @@ public sealed partial class VCardDocument {
 
     /// <summary>Loads a vCard stream from memory.</summary>
     public static VCardDocument Load(byte[] bytes, ContentLineLoadOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
-            decodeRfc6868Parameters: false));
+        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+            decodeRfc6868Parameters: false)));
 
     /// <summary>Loads a vCard file.</summary>
     public static VCardDocument Load(string filePath, ContentLineLoadOptions? options = null,

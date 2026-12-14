@@ -165,7 +165,8 @@ public sealed class IWorkPagesParagraphEditingTests {
         Assert.Equal(nested.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport8), Report: nativeReport8).Report.OutputPackageContentHash);
         var bounded = IWorkSourceDocument.Load(original.BeginEdit().ToBytes(), options: new() { MaxProjectedTextCharacters = 1 });
         edit = bounded.BeginEdit();
-        Assert.Throws<InvalidDataException>(() => edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text"));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text"));
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         Assert.Equal(bounded.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport9), Report: nativeReport9).Report.OutputPackageContentHash);
     }
 

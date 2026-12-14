@@ -68,7 +68,7 @@ internal sealed class CompressedInput : IDisposable {
         } catch (ArgumentOutOfRangeException) {
             // Measuring the source again can request cancellation; report that rather than the shrink.
             cancellationToken.ThrowIfCancellationRequested();
-            throw new ArchiveCorruptionException(formatName, 0, $"the {length} bytes of input measured when decoding started");
+            throw ArchiveCorruption.Create(formatName, 0, $"the {length} bytes of input measured when decoding started");
         }
         try {
             // Nothing is charged once cancellation has arrived.

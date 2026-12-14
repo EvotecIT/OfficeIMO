@@ -13,16 +13,16 @@ namespace OfficeIMO.Tests {
                 Guid.NewGuid().ToString("N") + ".xlsx");
             try {
                 File.WriteAllBytes(path, workbook);
-                Assert.Throws<InvalidDataException>(() =>
-                    ExcelDocument.Load(path, restrictive));
+                Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                    ExcelDocument.Load(path, restrictive)).LimitName);
 
                 using var stream = new Batch12NonSeekableStream(workbook);
-                Assert.Throws<InvalidDataException>(() =>
-                    ExcelDocument.Load(stream, restrictive));
+                Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                    ExcelDocument.Load(stream, restrictive)).LimitName);
 
                 using var asyncStream = new Batch12NonSeekableStream(workbook);
-                await Assert.ThrowsAsync<InvalidDataException>(() =>
-                    ExcelDocument.LoadAsync(asyncStream, restrictive));
+                Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+                    ExcelDocument.LoadAsync(asyncStream, restrictive))).LimitName);
 
                 using var validStream = new MemoryStream(workbook,
                     writable: false);

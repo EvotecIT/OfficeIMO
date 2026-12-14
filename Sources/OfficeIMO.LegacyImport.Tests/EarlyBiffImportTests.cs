@@ -269,12 +269,13 @@ public sealed partial class EarlyBiffImportTests {
     public void RecognizedWorksheetRejectsTruncatedRecordsAndHonorsInputLimitAndCancellation() {
         byte[] bytes = BuildWorksheet(4);
         using var truncated = new MemoryStream(bytes, 0, bytes.Length - 1);
-        var malformed = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(truncated));
+        var malformed = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(truncated));
         Assert.Contains("Truncated early BIFF record header", malformed.Message, StringComparison.Ordinal);
 
         using var bounded = new MemoryStream(bytes);
-        var limit = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(bounded,
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.Load(bounded,
             new ExcelLoadOptions { MaxLegacyInputBytes = bytes.Length - 1 }));
+        Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), limit.LimitName);
         Assert.Contains("configured maximum size", limit.Message, StringComparison.Ordinal);
 
         using var canceled = new CancellationTokenSource();
@@ -315,10 +316,10 @@ public sealed partial class EarlyBiffImportTests {
         byte[] raw = BuildWorksheet(4);
         const int limit = 24;
         using var sync = new ForwardInput(raw);
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(sync, new ExcelLoadOptions { MaxLegacyInputBytes = limit }));
+        Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.Load(sync, new ExcelLoadOptions { MaxLegacyInputBytes = limit })).LimitName);
         Assert.Equal(limit + 1, sync.BytesRead);
         using var asyncSource = new ForwardInput(raw);
-        await Assert.ThrowsAsync<InvalidDataException>(() => ExcelDocument.LoadAsync(
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(
             asyncSource, new ExcelLoadOptions { MaxLegacyInputBytes = limit }));
         Assert.Equal(limit + 1, asyncSource.BytesRead);
     }

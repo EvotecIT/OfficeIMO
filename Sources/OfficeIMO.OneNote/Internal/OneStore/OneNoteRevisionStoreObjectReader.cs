@@ -79,7 +79,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                         frame.CurrentRevision.ObjectSpaceId = frame.CurrentObjectSpace;
                         frame.CurrentRevision.AddRoleAssociation(frame.CurrentRevision.ContextId, frame.CurrentRevision.Role, _nextRoleAssociationOrder++);
                         if (_knownRevisions.ContainsKey(frame.CurrentRevision.Id)) {
-                            throw new OneNoteFormatException("ONENOTE_REVISION_ID", "A revision manifest identifier is duplicated.", node.FileOffset);
+                            throw OneNoteInput.Invalid("ONENOTE_REVISION_ID", "A revision manifest identifier is duplicated.", node.FileOffset);
                         }
                         _knownRevisions.Add(frame.CurrentRevision.Id, frame.CurrentRevision);
                         Result.Revisions.Add(frame.CurrentRevision);
@@ -159,7 +159,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                 // A TOC can copy entries only from a prior revision in this manifest list.
                 TocGlobalIdTables ??= new Dictionary<OneNoteExtendedGuid, Dictionary<uint, Guid>>();
                 if (TocGlobalIdTables.ContainsKey(revision.Id)) {
-                    throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_TABLE",
+                    throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_TABLE",
                         "A table-of-contents revision defines more than one global-identification table.", node.FileOffset);
                 }
                 TocGlobalIdTables.Add(revision.Id, GlobalIds);
@@ -195,12 +195,12 @@ internal static class OneNoteRevisionStoreObjectReader {
             OneNoteExtendedGuid revisionId = ReadExtendedGuid(data, 0);
             uint role = OneNoteBinary.ReadUInt32(data, 20);
             if (role > ushort.MaxValue) {
-                throw new OneNoteFormatException("ONENOTE_REVISION_ROLE", "A revision-role label has nonzero reserved high bytes.", node.FileOffset + 20);
+                throw OneNoteInput.Invalid("ONENOTE_REVISION_ROLE", "A revision-role label has nonzero reserved high bytes.", node.FileOffset + 20);
             }
             if (!_knownRevisions.TryGetValue(revisionId, out OneNoteRevisionManifest? revision) ||
                 currentObjectSpace == null ||
                 !currentObjectSpace.Equals(revision.ObjectSpaceId)) {
-                throw new OneNoteFormatException("ONENOTE_REVISION_ROLE_TARGET", "A revision-role declaration does not reference a preceding revision in the current object space.", node.FileOffset);
+                throw OneNoteInput.Invalid("ONENOTE_REVISION_ROLE_TARGET", "A revision-role declaration does not reference a preceding revision in the current object space.", node.FileOffset);
             }
             OneNoteExtendedGuid? contextId = null;
             if (includesContext) {
@@ -227,19 +227,19 @@ internal static class OneNoteRevisionStoreObjectReader {
             uint target = OneNoteBinary.ReadUInt32(data, isRange ? 8 : 4);
             if (source >= GlobalIdIndexLimit || target >= GlobalIdIndexLimit ||
                 count == 0 || count > GlobalIdIndexLimit - source || count > GlobalIdIndexLimit - target) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_INDEX",
+                throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_INDEX",
                     "A copied global-identification table index or range is invalid.", node.FileOffset);
             }
             if (!frame.IsReadingTocGlobalIds || frame.CurrentRevision is not { DependencyId: { } dependency } revision ||
                 dependency.Equals(revision.Id) || frame.TocGlobalIdTables == null ||
                 !frame.TocGlobalIdTables.TryGetValue(dependency, out Dictionary<uint, Guid>? dependencyIds)) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_DEPENDENCY",
+                throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_DEPENDENCY",
                     "A copied global-identification entry has no table in its dependency revision.", node.FileOffset);
             }
             ReserveGlobalIdEntries(count, node.FileOffset);
             for (uint offset = 0; offset < count; offset++) {
                 if (!dependencyIds.TryGetValue(source + offset, out Guid identifier)) {
-                    throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_DEPENDENCY",
+                    throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_DEPENDENCY",
                         "The dependency revision is missing a copied global-identification entry.", node.FileOffset);
                 }
                 AddGlobalId(frame.GlobalIds, target + offset, identifier, node.FileOffset);
@@ -248,19 +248,19 @@ internal static class OneNoteRevisionStoreObjectReader {
 
         private void ReserveGlobalIdEntries(uint count, long fileOffset) {
             if (count > (uint)(_options.MaxFileNodes - _globalIdEntryCount)) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_LIMIT",
-                    "The expanded global-identification table entry limit was exceeded.", fileOffset);
+                throw OneNoteInput.Limit("ONENOTE_GLOBAL_ID_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), _options.MaxFileNodes,
+                    "The expanded global-identification table entry limit was exceeded.");
             }
             _globalIdEntryCount += (int)count;
         }
 
         private static void AddGlobalId(Dictionary<uint, Guid> globalIds, uint index, Guid identifier, long fileOffset) {
             if (index >= GlobalIdIndexLimit || globalIds.ContainsKey(index)) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_INDEX",
+                throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_INDEX",
                     "A global-identification table index is invalid or duplicated.", fileOffset);
             }
             if (identifier == Guid.Empty) {
-                throw new OneNoteFormatException("ONENOTE_GLOBAL_ID_GUID",
+                throw OneNoteInput.Invalid("ONENOTE_GLOBAL_ID_GUID",
                     "A global-identification table contains an empty GUID.", fileOffset + 4);
             }
             globalIds.Add(index, identifier);
@@ -290,10 +290,10 @@ internal static class OneNoteRevisionStoreObjectReader {
             OneNoteRevisionManifest? revision) {
             Dictionary<uint, Guid> globalIds = frame.GlobalIds;
             if (Result.Objects.Count >= _options.MaxObjects) {
-                throw new OneNoteFormatException("ONENOTE_OBJECT_LIMIT", "The object declaration limit was exceeded.", node.FileOffset);
+                throw OneNoteInput.Limit("ONENOTE_OBJECT_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), _options.MaxObjects, "The object declaration limit was exceeded.");
             }
             if (!node.HasUsableChunkReference) {
-                throw new OneNoteFormatException("ONENOTE_OBJECT_REFERENCE", "An object declaration does not reference object data.", node.FileOffset);
+                throw OneNoteInput.Invalid("ONENOTE_OBJECT_REFERENCE", "An object declaration does not reference object data.", node.FileOffset);
             }
 
             byte[] data = node.GetEncodedBytes(8192);
@@ -348,7 +348,7 @@ internal static class OneNoteRevisionStoreObjectReader {
             Dictionary<uint, Guid> globalIds,
             OneNoteRevisionManifest? revision) {
             if (Result.Objects.Count >= _options.MaxObjects) {
-                throw new OneNoteFormatException("ONENOTE_OBJECT_LIMIT", "The object declaration limit was exceeded.", node.FileOffset);
+                throw OneNoteInput.Limit("ONENOTE_OBJECT_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), _options.MaxObjects, "The object declaration limit was exceeded.");
             }
             byte[] data = node.GetEncodedBytes(8192);
             OneNoteExtendedGuid id = ResolveCompactId(data, 0, globalIds, node.FileOffset);
@@ -374,19 +374,23 @@ internal static class OneNoteRevisionStoreObjectReader {
             int guidOffset = node.ChunkEncodedLength;
             Guid referenceId = OneNoteBinary.ReadGuid(nodeData, guidOffset);
             if (node.ChunkLength < 52) {
-                throw new OneNoteFormatException("ONENOTE_FILE_DATA_LENGTH", "A FileDataStoreObject is shorter than its required framing.", ToOffset(node.ChunkOffset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_DATA_LENGTH", "A FileDataStoreObject is shorter than its required framing.", ToOffset(node.ChunkOffset));
             }
 
             byte[] header = ReadReferencedRange(node, 0, 36, "file-data store object header");
             ulong length = OneNoteBinary.ReadUInt64(header, 16);
             if (length > node.ChunkLength - 52) {
-                throw new OneNoteFormatException("ONENOTE_FILE_DATA_LENGTH", "A FileDataStoreObject payload length exceeds its containing frame.", ToOffset(node.ChunkOffset + 16));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_DATA_LENGTH", "A FileDataStoreObject payload length exceeds its containing frame.", ToOffset(node.ChunkOffset + 16));
             }
             if (length > (ulong)_options.MaxAssetBytes || _totalAssetBytes > _options.MaxTotalAssetBytes - (long)length) {
-                throw new OneNoteFormatException("ONENOTE_ASSET_LIMIT", "An embedded OneNote asset exceeds the configured materialization limits.", node.FileOffset);
+                bool single = length > (ulong)_options.MaxAssetBytes;
+                throw OneNoteInput.Limit("ONENOTE_ASSET_LIMIT",
+                    single ? nameof(OneNoteLoadOptions.MaxAssetBytes) : nameof(OneNoteLoadOptions.MaxTotalAssetBytes),
+                    single ? _options.MaxAssetBytes : _options.MaxTotalAssetBytes,
+                    "An embedded OneNote asset exceeds the configured materialization limits.");
             }
             if (length > int.MaxValue) {
-                throw new OneNoteFormatException("ONENOTE_REFERENCED_DATA_SIZE", "A FileDataStoreObject payload is too large to materialize.", ToOffset(node.ChunkOffset + 16));
+                throw OneNoteInput.Invalid("ONENOTE_REFERENCED_DATA_SIZE", "A FileDataStoreObject payload is too large to materialize.", ToOffset(node.ChunkOffset + 16));
             }
 
             byte[] footer = ReadReferencedRange(
@@ -395,7 +399,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                 16,
                 "file-data store object footer");
             if (OneNoteBinary.ReadGuid(header, 0) != FileDataHeader || OneNoteBinary.ReadGuid(footer, 0) != FileDataFooter) {
-                throw new OneNoteFormatException("ONENOTE_FILE_DATA_FRAMING", "A FileDataStoreObject has invalid framing GUIDs.", ToOffset(node.ChunkOffset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_DATA_FRAMING", "A FileDataStoreObject has invalid framing GUIDs.", ToOffset(node.ChunkOffset));
             }
 
             byte[] payload = ReadReferencedRange(node, 36, (int)length, "file-data store object payload");
@@ -405,7 +409,7 @@ internal static class OneNoteRevisionStoreObjectReader {
 
         private byte[] ReadReferencedBytes(OneNoteFileNode reference, string name) {
             if (reference.ChunkLength > int.MaxValue) {
-                throw new OneNoteFormatException("ONENOTE_REFERENCED_DATA_SIZE", "The " + name + " is too large to materialize.", ToOffset(reference.ChunkOffset));
+                throw OneNoteInput.Invalid("ONENOTE_REFERENCED_DATA_SIZE", "The " + name + " is too large to materialize.", ToOffset(reference.ChunkOffset));
             }
             return ReadReferencedRange(reference, 0, (int)reference.ChunkLength, name);
         }
@@ -416,10 +420,10 @@ internal static class OneNoteRevisionStoreObjectReader {
             int length,
             string name) {
             if (node.ChunkOffset > _declaredFileLength || node.ChunkLength > _declaredFileLength - node.ChunkOffset) {
-                throw new OneNoteFormatException("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside the declared file length.", ToOffset(node.ChunkOffset));
+                throw OneNoteInput.Invalid("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside the declared file length.", ToOffset(node.ChunkOffset));
             }
             if (length < 0 || relativeOffset > node.ChunkLength || (ulong)length > node.ChunkLength - relativeOffset) {
-                throw new OneNoteFormatException("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside its containing chunk reference.", ToOffset(node.ChunkOffset));
+                throw OneNoteInput.Invalid("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside its containing chunk reference.", ToOffset(node.ChunkOffset));
             }
             ulong absoluteOffset = checked(node.ChunkOffset + relativeOffset);
             _stream.Position = ToOffset(absoluteOffset);
@@ -427,7 +431,7 @@ internal static class OneNoteRevisionStoreObjectReader {
             int total = 0;
             while (total < data.Length) {
                 int read = _stream.Read(data, total, data.Length - total);
-                if (read <= 0) throw new OneNoteFormatException("ONENOTE_TRUNCATED_STRUCTURE", "The file ended while reading " + name + ".", ToOffset(absoluteOffset) + total);
+                if (read <= 0) throw OneNoteInput.Invalid("ONENOTE_TRUNCATED_STRUCTURE", "The file ended while reading " + name + ".", ToOffset(absoluteOffset) + total);
                 total += read;
             }
             return data;
@@ -443,7 +447,7 @@ internal static class OneNoteRevisionStoreObjectReader {
         byte value = (byte)(compact & 0xFFU);
         uint guidIndex = compact >> 8;
         if (!globalIds.TryGetValue(guidIndex, out Guid identifier)) {
-            throw new OneNoteFormatException("ONENOTE_COMPACT_ID", "A CompactID references a missing global-identification table entry.", absoluteOffset);
+            throw OneNoteInput.Invalid("ONENOTE_COMPACT_ID", "A CompactID references a missing global-identification table entry.", absoluteOffset);
         }
         return new OneNoteExtendedGuid(identifier, value, 4);
     }
@@ -457,7 +461,7 @@ internal static class OneNoteRevisionStoreObjectReader {
         uint characterCount = OneNoteBinary.ReadUInt32(data, position);
         position += 4;
         if (characterCount > int.MaxValue / 2 || position > data.Length - (int)characterCount * 2) {
-            throw new OneNoteFormatException("ONENOTE_STORAGE_STRING", "A StringInStorageBuffer length exceeds its containing structure.", absoluteOffset + position - 4);
+            throw OneNoteInput.Invalid("ONENOTE_STORAGE_STRING", "A StringInStorageBuffer length exceeds its containing structure.", absoluteOffset + position - 4);
         }
         string value = System.Text.Encoding.Unicode.GetString(data, position, (int)characterCount * 2);
         position += (int)characterCount * 2;
@@ -467,7 +471,7 @@ internal static class OneNoteRevisionStoreObjectReader {
     private static bool IsEmpty(OneNoteExtendedGuid id) => id.Identifier == Guid.Empty && id.Value == 0;
 
     private static long ToOffset(ulong offset) {
-        if (offset > long.MaxValue) throw new OneNoteFormatException("ONENOTE_OFFSET_RANGE", "A OneNote file offset exceeds the supported signed range.");
+        if (offset > long.MaxValue) throw OneNoteInput.Invalid("ONENOTE_OFFSET_RANGE", "A OneNote file offset exceeds the supported signed range.");
         return (long)offset;
     }
 

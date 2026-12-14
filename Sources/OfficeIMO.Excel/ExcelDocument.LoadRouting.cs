@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             // An ambiguous or malformed directory may be read differently by the loader, for example with a ZIP64 entry
             // count that the scan could not confirm, so it is rejected like the package security inspector does.
             if (!directory.IsValid) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
+                throw OfficeInvalidFile.Package(
                     directory.Error ?? "The ZIP central directory is malformed.");
             }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
             // entry name with a control character or one of " < > | before any part is read, so there such a package is
             // rejected as malformed. On .NET it opens, and the readers skip parts they cannot use.
             if (directory.HasNamesNetFrameworkZipRejects && IsNetFramework) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
+                throw OfficeInvalidFile.Package(
                     "The ZIP package has an entry name with a control character or one of \" < > |, which .NET Framework cannot open.");
             }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (directory.HasEncryptedEntries) {
-                throw OfficeUnsupportedEncryption.Mark(new InvalidDataException(
+                throw OfficeUnsupportedEncryption.Mark(new NotSupportedException(
                     "The ZIP package contains encrypted entries and cannot be read as a workbook. Password-protected Excel workbooks are encrypted Office packages; open those with ExcelLoadOptions.Password or ExcelReaderOptions.Password."));
             }
         }

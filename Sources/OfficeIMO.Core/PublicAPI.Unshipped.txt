@@ -185,6 +185,12 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.UseRenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.UseQuality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
 OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeInvalidFileException
+OfficeIMO.OfficeInvalidFileException.Code.get -> string?
+OfficeIMO.OfficeInvalidFileException.Item.get -> string?
+OfficeIMO.OfficeInvalidFileException.OfficeInvalidFileException(string! owner, string! message, System.Exception? innerException = null, string? code = null, long? offset = null, string? item = null) -> void
+OfficeIMO.OfficeInvalidFileException.Offset.get -> long?
+OfficeIMO.OfficeInvalidFileException.Owner.get -> string!
 OfficeIMO.OfficePasswordException
 OfficeIMO.OfficePasswordException.Item.get -> string?
 OfficeIMO.OfficePasswordException.OfficePasswordException(string! owner, OfficeIMO.OfficePasswordFailureReason reason, string? message = null, System.Exception? innerException = null, string? item = null) -> void
@@ -517,28 +523,44 @@ const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs = 10000 -> in
 const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels = 50000000 -> long
 const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels = 500000000 -> long
 const OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes = 33554432 -> long
+const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
 const OfficeIMO.OfficeLimitOwners.Archives = "archives" -> string!
+const OfficeIMO.OfficeLimitOwners.Chm = "chm" -> string!
+const OfficeIMO.OfficeLimitOwners.Comic = "comic" -> string!
 const OfficeIMO.OfficeLimitOwners.ContentSafety = "content-safety" -> string!
 const OfficeIMO.OfficeLimitOwners.CssMath = "css-math" -> string!
 const OfficeIMO.OfficeLimitOwners.CssSelector = "css-selector" -> string!
 const OfficeIMO.OfficeLimitOwners.CssSyntax = "css-syntax" -> string!
 const OfficeIMO.OfficeLimitOwners.CssTokens = "css-tokens" -> string!
 const OfficeIMO.OfficeLimitOwners.DjVu = "djvu" -> string!
+const OfficeIMO.OfficeLimitOwners.DocBook = "docbook" -> string!
 const OfficeIMO.OfficeLimitOwners.Email = "email" -> string!
 const OfficeIMO.OfficeLimitOwners.EmailStore = "email-store" -> string!
+const OfficeIMO.OfficeLimitOwners.Epub = "epub" -> string!
 const OfficeIMO.OfficeLimitOwners.Excel = "excel" -> string!
+const OfficeIMO.OfficeLimitOwners.Fb2 = "fb2" -> string!
 const OfficeIMO.OfficeLimitOwners.Html = "html" -> string!
 const OfficeIMO.OfficeLimitOwners.HtmlParser = "html-parser" -> string!
 const OfficeIMO.OfficeLimitOwners.HtmlRenderArchive = "html-render-archive" -> string!
 const OfficeIMO.OfficeLimitOwners.HtmlRtf = "html-rtf" -> string!
 const OfficeIMO.OfficeLimitOwners.HtmlWord = "html-word" -> string!
+const OfficeIMO.OfficeLimitOwners.IWork = "iwork" -> string!
 const OfficeIMO.OfficeLimitOwners.ImageExport = "image-export" -> string!
 const OfficeIMO.OfficeLimitOwners.ImageExportBatch = "image-export-batch" -> string!
+const OfficeIMO.OfficeLimitOwners.Jupyter = "jupyter" -> string!
+const OfficeIMO.OfficeLimitOwners.Mhtml = "mhtml" -> string!
+const OfficeIMO.OfficeLimitOwners.Mobi = "mobi" -> string!
+const OfficeIMO.OfficeLimitOwners.Office = "office" -> string!
 const OfficeIMO.OfficeLimitOwners.OfflineAddressBook = "offline-address-book" -> string!
+const OfficeIMO.OfficeLimitOwners.OneNote = "onenote" -> string!
 const OfficeIMO.OfficeLimitOwners.OpenDocument = "opendocument" -> string!
+const OfficeIMO.OfficeLimitOwners.Opml = "opml" -> string!
 const OfficeIMO.OfficeLimitOwners.Output = "output" -> string!
+const OfficeIMO.OfficeLimitOwners.Parquet = "parquet" -> string!
 const OfficeIMO.OfficeLimitOwners.Pdf = "pdf" -> string!
 const OfficeIMO.OfficeLimitOwners.PowerPoint = "powerpoint" -> string!
+const OfficeIMO.OfficeLimitOwners.Project = "project" -> string!
+const OfficeIMO.OfficeLimitOwners.Publisher = "publisher" -> string!
 const OfficeIMO.OfficeLimitOwners.Reader = "reader" -> string!
 const OfficeIMO.OfficeLimitOwners.ReaderAdmission = "reader-admission" -> string!
 const OfficeIMO.OfficeLimitOwners.RtfRead = "rtf-read" -> string!
@@ -546,7 +568,9 @@ const OfficeIMO.OfficeLimitOwners.RtfWrite = "rtf-write" -> string!
 const OfficeIMO.OfficeLimitOwners.ScanProcessing = "scan-processing" -> string!
 const OfficeIMO.OfficeLimitOwners.TextIntegrity = "text-integrity" -> string!
 const OfficeIMO.OfficeLimitOwners.Toml = "toml" -> string!
+const OfficeIMO.OfficeLimitOwners.Visio = "visio" -> string!
 const OfficeIMO.OfficeLimitOwners.Word = "word" -> string!
+const OfficeIMO.OfficeLimitOwners.Xps = "xps" -> string!
 const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
 const OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes = 1073741824 -> long
 override OfficeIMO.Drawing.OfficeImageExportOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!

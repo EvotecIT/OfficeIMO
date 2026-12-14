@@ -132,7 +132,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = MappedHiddenPackage(IWorkDocumentKind.Numbers, rowMap: Message(uuids, BytesField(5, new byte[] { 2, 0, 1 })));
         Assert.Equal(new[] { 1 }, Assert.Single(Assert.Single(IWorkSourceDocument.Load(package).ReadNumbers().Sheets).Tables).HiddenRows);
         package.Position = 0;
-        Assert.Contains("limit", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
+        Assert.Contains("limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxTableDimensionEntries = 10 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
     }
 

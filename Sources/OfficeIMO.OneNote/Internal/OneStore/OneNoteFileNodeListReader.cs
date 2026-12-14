@@ -27,45 +27,45 @@ internal static class OneNoteFileNodeListReader {
 
         while (!current.IsNil) {
             if (current.IsZero || current.Length < FragmentHeaderLength + FragmentTrailerLength) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_FRAGMENT_REFERENCE", "A file-node-list fragment reference is empty or too short.", ToOffset(current.Offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_FRAGMENT_REFERENCE", "A file-node-list fragment reference is empty or too short.", ToOffset(current.Offset));
             }
             if (fragments.Count >= options.MaxFileNodeListFragments) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_FRAGMENT_LIMIT", "The file-node-list fragment limit was exceeded.", ToOffset(current.Offset));
+                throw OneNoteInput.Limit("ONENOTE_FILE_NODE_FRAGMENT_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodeListFragments), options.MaxFileNodeListFragments, "The file-node-list fragment limit was exceeded.");
             }
             if (!visitedOffsets.Add(current.Offset)) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_FRAGMENT_CYCLE", "The file-node-list fragment chain contains a cycle.", ToOffset(current.Offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_FRAGMENT_CYCLE", "The file-node-list fragment chain contains a cycle.", ToOffset(current.Offset));
             }
             ValidateBounds(current.Offset, current.Length, declaredFileLength, "file-node-list fragment");
             if (current.Length > int.MaxValue) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_FRAGMENT_SIZE", "A file-node-list fragment is too large to materialize.", ToOffset(current.Offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_FRAGMENT_SIZE", "A file-node-list fragment is too large to materialize.", ToOffset(current.Offset));
             }
 
             byte[] data = ReadAt(stream, current.Offset, checked((int)current.Length));
             if (OneNoteBinary.ReadUInt64(data, 0) != HeaderMagic) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_HEADER_MAGIC", "The file-node-list fragment header magic is invalid.", ToOffset(current.Offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_HEADER_MAGIC", "The file-node-list fragment header magic is invalid.", ToOffset(current.Offset));
             }
             uint currentListId = OneNoteBinary.ReadUInt32(data, 8);
             uint sequence = OneNoteBinary.ReadUInt32(data, 12);
             if (currentListId < 0x10) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIST_ID", "The file-node-list identity is below the minimum valid value.", ToOffset(current.Offset + 8));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_LIST_ID", "The file-node-list identity is below the minimum valid value.", ToOffset(current.Offset + 8));
             }
             if (listId.HasValue && listId.Value != currentListId) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIST_MISMATCH", "A fragment belongs to a different file-node list.", ToOffset(current.Offset + 8));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_LIST_MISMATCH", "A fragment belongs to a different file-node list.", ToOffset(current.Offset + 8));
             }
             if (!listId.HasValue) {
                 if (!committedNodeCounts.TryGetValue(currentListId, out int count)) {
-                    throw new OneNoteFormatException("ONENOTE_TRANSACTION_FILE_NODE_LIST", "The transaction log does not declare the referenced file-node list.", ToOffset(current.Offset + 8));
+                    throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_FILE_NODE_LIST", "The transaction log does not declare the referenced file-node list.", ToOffset(current.Offset + 8));
                 }
                 if (count < 1 || count > options.MaxFileNodes) {
-                    throw new OneNoteFormatException("ONENOTE_TRANSACTION_FILE_NODE_COUNT", "The transaction log declares an invalid file-node count.", ToOffset(current.Offset + 8));
+                    throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_FILE_NODE_COUNT", "The transaction log declares an invalid file-node count.", ToOffset(current.Offset + 8));
                 }
                 committedNodeCount = count;
             }
             if (sequence != expectedSequence) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_SEQUENCE", "The file-node-list fragment sequence is not contiguous.", ToOffset(current.Offset + 12));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_SEQUENCE", "The file-node-list fragment sequence is not contiguous.", ToOffset(current.Offset + 12));
             }
             if (OneNoteBinary.ReadUInt64(data, data.Length - 8) != FooterMagic) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_FOOTER_MAGIC", "The file-node-list fragment footer magic is invalid.", ToOffset(current.Offset + (ulong)data.Length - 8));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_FOOTER_MAGIC", "The file-node-list fragment footer magic is invalid.", ToOffset(current.Offset + (ulong)data.Length - 8));
             }
 
             listId = currentListId;
@@ -74,7 +74,7 @@ internal static class OneNoteFileNodeListReader {
             if (remainingNodes <= 0) break;
             var fragmentNodes = ReadNodes(data, FragmentHeaderLength, nodeLimit, current.Offset, declaredFileLength, options, retainedNodes, remainingNodes);
             if (retainedNodes > options.MaxFileNodes - fragmentNodes.Count) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIMIT", "The file-node limit was exceeded.", ToOffset(current.Offset));
+                throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes, "The file-node limit was exceeded.");
             }
             // ChunkTerminatorFND only ends a fragment; the transaction log does not count it.
             OneNoteFileNode[] fragmentArray = fragmentNodes.ToArray();
@@ -96,10 +96,10 @@ internal static class OneNoteFileNodeListReader {
         }
 
         if (!listId.HasValue) {
-            throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIST_EMPTY", "The file-node list contains no fragments.");
+            throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_LIST_EMPTY", "The file-node list contains no fragments.");
         }
         if (logicalNodeCount != committedNodeCount) {
-            throw new OneNoteFormatException("ONENOTE_FILE_NODE_COUNT", "The file-node list ended before its committed transaction-log count was reached.", ToOffset(firstFragment.Offset));
+            throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_COUNT", "The file-node list ended before its committed transaction-log count was reached.", ToOffset(firstFragment.Offset));
         }
         return new OneNoteFileNodeList(listId.Value, new ReadOnlyCollection<OneNoteFileNodeListFragment>(fragments.ToArray()), LogicalNodes(fragments, logicalNodeCount));
     }
@@ -141,7 +141,7 @@ internal static class OneNoteFileNodeListReader {
         int offset = start;
         while (limit - offset >= 4 && committedNodes < maximumNodes) {
             if (priorNodeCount + nodes.Count >= options.MaxFileNodes) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_LIMIT", "The file-node limit was exceeded.", ToOffset(fragmentOffset + (ulong)offset));
+                throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes, "The file-node limit was exceeded.");
             }
             uint header = OneNoteBinary.ReadUInt32(data, offset);
             ushort rawId = (ushort)(header & 0x3FFU);
@@ -154,13 +154,13 @@ internal static class OneNoteFileNodeListReader {
             byte cbFormat = (byte)((header >> 25) & 0x03U);
             byte rawBaseType = (byte)((header >> 27) & 0x0FU);
             if ((header & 0x80000000U) == 0) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_RESERVED_BIT", "The required file-node reserved bit is not set.", ToOffset(fragmentOffset + (ulong)offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_RESERVED_BIT", "The required file-node reserved bit is not set.", ToOffset(fragmentOffset + (ulong)offset));
             }
             if (size < 4 || size > limit - offset) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_SIZE", "The file-node size is invalid or crosses the fragment trailer.", ToOffset(fragmentOffset + (ulong)offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_SIZE", "The file-node size is invalid or crosses the fragment trailer.", ToOffset(fragmentOffset + (ulong)offset));
             }
             if (rawBaseType > 2) {
-                throw new OneNoteFormatException("ONENOTE_FILE_NODE_BASE_TYPE", "The file-node base type is invalid.", ToOffset(fragmentOffset + (ulong)offset));
+                throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_BASE_TYPE", "The file-node base type is invalid.", ToOffset(fragmentOffset + (ulong)offset));
             }
 
             int dataLength = size - 4;
@@ -181,7 +181,7 @@ internal static class OneNoteFileNodeListReader {
                     ValidateBounds(node.ChunkOffset, node.ChunkLength, declaredFileLength, "file-node chunk reference");
                 }
             } else if (cbFormat != 0) {
-                throw new OneNoteFormatException("ONENOTE_INLINE_CB_FORMAT", "An inline file node has a nonzero byte-count format.", ToOffset(fragmentOffset + (ulong)offset));
+                throw OneNoteInput.Invalid("ONENOTE_INLINE_CB_FORMAT", "An inline file node has a nonzero byte-count format.", ToOffset(fragmentOffset + (ulong)offset));
             }
 
             nodes.Add(node);
@@ -196,7 +196,7 @@ internal static class OneNoteFileNodeListReader {
     private static void ReadChunkReference(OneNoteFileNode node, byte[] data, int start, int available, byte stpFormat, byte cbFormat, ulong absoluteOffset) {
         int stpBytes = stpFormat == 0 ? 8 : stpFormat == 2 ? 2 : 4;
         int cbBytes = cbFormat == 0 ? 4 : cbFormat == 1 ? 8 : cbFormat == 2 ? 1 : 2;
-        if (available < stpBytes + cbBytes) throw new OneNoteFormatException("ONENOTE_TRUNCATED_STRUCTURE", "The OneNote file ended before a required structure could be read.", 0);
+        if (available < stpBytes + cbBytes) throw OneNoteInput.Invalid("ONENOTE_TRUNCATED_STRUCTURE", "The OneNote file ended before a required structure could be read.", 0);
         ulong rawOffset = ReadUnsigned(data, start, stpBytes);
         ulong rawLength = ReadUnsigned(data, start + stpBytes, cbBytes);
         bool compressedOffset = stpFormat >= 2;
@@ -218,7 +218,7 @@ internal static class OneNoteFileNodeListReader {
 
     private static ulong CheckedMultiplyByEight(ulong value, ulong offset) {
         if (value > ulong.MaxValue / 8) {
-            throw new OneNoteFormatException("ONENOTE_COMPRESSED_REFERENCE_OVERFLOW", "A compressed chunk reference overflows its decoded range.", ToOffset(offset));
+            throw OneNoteInput.Invalid("ONENOTE_COMPRESSED_REFERENCE_OVERFLOW", "A compressed chunk reference overflows its decoded range.", ToOffset(offset));
         }
         return value * 8;
     }
@@ -231,7 +231,7 @@ internal static class OneNoteFileNodeListReader {
         while (total < buffer.Length) {
             int read = stream.Read(buffer, total, buffer.Length - total);
             if (read <= 0) {
-                throw new OneNoteFormatException("ONENOTE_TRUNCATED_STRUCTURE", "The OneNote file ended while reading a referenced structure.", position + total);
+                throw OneNoteInput.Invalid("ONENOTE_TRUNCATED_STRUCTURE", "The OneNote file ended while reading a referenced structure.", position + total);
             }
             total += read;
         }
@@ -240,12 +240,12 @@ internal static class OneNoteFileNodeListReader {
 
     private static void ValidateBounds(ulong offset, ulong length, ulong fileLength, string name) {
         if (offset > fileLength || length > fileLength - offset) {
-            throw new OneNoteFormatException("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside the declared file length.", ToOffset(offset));
+            throw OneNoteInput.Invalid("ONENOTE_CHUNK_REFERENCE_BOUNDS", "The " + name + " lies outside the declared file length.", ToOffset(offset));
         }
     }
 
     private static long ToOffset(ulong offset) {
-        if (offset > long.MaxValue) throw new OneNoteFormatException("ONENOTE_OFFSET_RANGE", "A OneNote file offset exceeds the supported signed range.");
+        if (offset > long.MaxValue) throw OneNoteInput.Invalid("ONENOTE_OFFSET_RANGE", "A OneNote file offset exceeds the supported signed range.");
         return (long)offset;
     }
 }

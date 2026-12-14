@@ -50,15 +50,15 @@ public sealed partial class ArchiveReader {
             foreach (OfficeCabinetMemberInfo member in cabinet.Members) {
                 token.ThrowIfCancellationRequested();
                 if (!expected.TryGetValue(member.Name, out MsiPayloadFile? file))
-                    throw new ArchiveCorruptionException("MSI cabinet contains a member absent from its File/Media mapping.");
-                if (!found.Add(member.Name)) throw new ArchiveCorruptionException("MSI cabinet repeats a File identifier.");
-                if (member.Length != file.Length) throw new ArchiveCorruptionException("MSI cabinet member length differs from FileSize.");
-                if (file.Sequence <= previousSequence) throw new ArchiveCorruptionException("MSI cabinet member order differs from File sequence order.");
+                    throw ArchiveCorruption.Create("MSI cabinet contains a member absent from its File/Media mapping.");
+                if (!found.Add(member.Name)) throw ArchiveCorruption.Create("MSI cabinet repeats a File identifier.");
+                if (member.Length != file.Length) throw ArchiveCorruption.Create("MSI cabinet member length differs from FileSize.");
+                if (file.Sequence <= previousSequence) throw ArchiveCorruption.Create("MSI cabinet member order differs from File sequence order.");
                 previousSequence = file.Sequence;
                 if (!file.LooseSource) mappings.Add(file.Id, member);
             }
             if (expected.Values.Any(file => !file.LooseSource && !found.Contains(file.Id)))
-                throw new ArchiveCorruptionException("MSI cabinet is missing a declared File member.");
+                throw ArchiveCorruption.Create("MSI cabinet is missing a declared File member.");
         }
         var result = new List<ArchiveEntry>(files.Count);
         for (int index = 0; index < files.Count; index++) {

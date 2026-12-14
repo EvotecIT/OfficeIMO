@@ -15,7 +15,7 @@ public sealed class ReadCoverageTests {
             Assert.Throws<OneNoteFormatException>(() => OneNoteTableOfContentsWriter.Write(loaded)).Code);
 
         using var limitedInput = new MemoryStream(source, writable: false);
-        Assert.Equal("ONENOTE_TOC_ENTRY_LIMIT", Assert.Throws<OneNoteFormatException>(() =>
+        Assert.Equal("ONENOTE_TOC_ENTRY_LIMIT", Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteNotebookReader.Read(limitedInput, options: new OneNoteNotebookReaderOptions { MaxNotebookEntries = 1 })).Code);
     }
 

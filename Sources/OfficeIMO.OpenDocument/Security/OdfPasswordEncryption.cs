@@ -66,7 +66,7 @@ internal static class OdfPasswordEncryption {
         try {
             ValidateIterationCount(iterationCount);
         } catch (ArgumentOutOfRangeException ex) {
-            throw Failure("Encrypted ODF entry uses a PBKDF2 iteration count outside the supported security policy.",
+            throw new OdfEncryptedPackageException("Encrypted ODF entry uses a PBKDF2 iteration count outside the supported security policy.",
                 OdfEncryptionFailureReason.UnsupportedProfile, entryPath, ex);
         }
         if (expectedSize > maxBytes) {
@@ -74,7 +74,7 @@ internal static class OdfPasswordEncryption {
         }
         if (salt.Length == 0 || salt.Length > 1024 || iv.Length != IvSize || expectedChecksum.Length != 32 ||
             ciphertext.Length == 0 || ciphertext.Length % IvSize != 0) {
-            throw Failure("Encrypted ODF entry metadata is invalid.", OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath);
+            throw Invalid("Encrypted ODF entry metadata is invalid.", entryPath);
         }
 
         byte[] key = DeriveKey(startKey, salt, iterationCount, KeySize);
@@ -90,8 +90,7 @@ internal static class OdfPasswordEncryption {
                 using ICryptoTransform transform = aes.CreateDecryptor();
                 padded = transform.TransformFinalBlock(ciphertext, 0, ciphertext.Length);
             } catch (CryptographicException ex) {
-                throw Failure("Encrypted ODF entry could not be decrypted.",
-                    OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath, ex);
+                throw Invalid("Encrypted ODF entry could not be decrypted.", entryPath, ex);
             }
         } finally {
             Array.Clear(key, 0, key.Length);
@@ -109,15 +108,11 @@ internal static class OdfPasswordEncryption {
         try {
             byte[] plaintext = OdfZipWriter.Inflate(compressed, maxBytes, entryPath);
             if (expectedSize >= 0 && plaintext.LongLength != expectedSize) {
-                throw Failure("Decrypted ODF entry size does not match its manifest metadata.",
-                    OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath);
+                throw Invalid("Decrypted ODF entry size does not match its manifest metadata.", entryPath);
             }
             return plaintext;
-        } catch (OdfEncryptedPackageException) {
-            throw;
-        } catch (Exception ex) when (ex is InvalidDataException or IOException and not OfficeLimitExceededException) {
-            throw Failure("Decrypted ODF entry contains invalid compressed data.",
-                OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath, ex);
+        } catch (Exception ex) when (ex is InvalidDataException or IOException and not OfficeInvalidFileException and not OfficeLimitExceededException) {
+            throw Invalid("Decrypted ODF entry contains invalid compressed data.", entryPath, ex);
         }
     }
 
@@ -145,7 +140,7 @@ internal static class OdfPasswordEncryption {
 
     private static byte[] RemoveW3cPadding(byte[] value, string entryPath) {
         if (value.Length == 0) {
-            throw Failure("Encrypted ODF entry has no padded payload.", OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath);
+            throw Invalid("Encrypted ODF entry has no padded payload.", entryPath);
         }
         int padding = value[value.Length - 1];
         if (padding < 1 || padding > IvSize || padding > value.Length) {
@@ -173,9 +168,8 @@ internal static class OdfPasswordEncryption {
     private static OfficePasswordException IncorrectPassword(string entryPath) =>
         new(OfficeLimitOwners.OpenDocument, OfficePasswordFailureReason.Incorrect, "The password does not open the encrypted document.", item: entryPath);
 
-    private static OdfEncryptedPackageException Failure(string message, OdfEncryptionFailureReason reason,
-        string entryPath, Exception? innerException = null) =>
-        new OdfEncryptedPackageException(message, reason, entryPath, innerException);
+    private static OfficeInvalidFileException Invalid(string message, string entryPath, Exception? innerException = null) =>
+        new(OfficeLimitOwners.OpenDocument, message, innerException, item: entryPath);
 }
 
 internal sealed class OdfEncryptedEntry {

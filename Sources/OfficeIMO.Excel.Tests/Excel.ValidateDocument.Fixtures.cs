@@ -69,7 +69,7 @@ public partial class Excel {
 
         static ExcelDocument? TryOpenRejectedFixture(string path) {
             try { return ExcelDocument.Load(path); }
-            catch (InvalidDataException) { return null; }
+            catch (Exception error) when (error is OfficeInvalidFileException or OfficePasswordException) { return null; }
         }
     }
 

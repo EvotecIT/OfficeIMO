@@ -86,6 +86,7 @@ A theme applies when a document is created. Loading or opening an existing docum
 - Failures (unreadable input, I/O, invalid arguments) always throw in C# and write errors in PowerShell.
 - Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error.
 - Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly.
+- Loading a file fails the same way in every format: `OfficeInvalidFileException` for a damaged file or one of another format, `OfficePasswordException` for a missing or wrong password, `OfficeLimitExceededException` for a configured limit, `OfficePackageSecurityException` for content that a security policy refuses, and `NotSupportedException` for a valid file that uses something OfficeIMO cannot read. All but the last carry the format or the rule, so nobody has to read message text. Text formats that report a line and column, such as CSV, RTF, YAML and TOML, keep their own syntax errors.
 - `OfficeConversionReport` is the single report type: source and target, output path, pages or items written, elapsed time, and a list of `OfficeDiagnostic`.
 - `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location` and `Format`. Codes come from one catalog in Core, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike.
 - `report.HasLoss`, `report.ThrowIfLoss()` and the `LossPolicy` of the options are the only loss controls.
@@ -109,7 +110,7 @@ await doc.SaveAsync(stream);
 ```
 
 - The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`. `PowerPointPresentation` is renamed to `PowerPointDocument` with no alias for the old name.
-- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Each load options type has `UntrustedDefaults` for files from outside.
+- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has `UntrustedDefaults` with tighter settings.
 - `PdfDocument` joins this shape: `Create`, `Load`, `Save`, `IDisposable`, `PdfCreateOptions` and `PdfLoadOptions.UntrustedDefaults`. Its immutable internal pipeline stays an implementation detail.
 - Static inspection helpers (`PdfInspector.Inspect` and similar) move onto the document as `Inspect()`, plus `OfficeDocument.Inspect(path)` for any format.
 

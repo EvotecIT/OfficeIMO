@@ -94,7 +94,7 @@ public sealed class EpubWritingContracts {
             byte[] original = { 1, 2, 3, 4 };
             File.WriteAllBytes(path, original);
             EpubPublication book = CreateBook();
-            Assert.Throws<InvalidDataException>(() => book.Save(path, new EpubSaveOptions { MaxExpandedBytes = 20 }));
+            Assert.Equal("MaxExpandedBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(path, new EpubSaveOptions { MaxExpandedBytes = 20 })).LimitName);
             Assert.Equal(original, File.ReadAllBytes(path));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => book.SaveAsync(path, cancellationToken: cancellation.Token));
@@ -226,7 +226,7 @@ public sealed class EpubWritingContracts {
     public void Load_RejectsRetentionLimitAndPreCanceledStreamsWithoutDisposal() {
         byte[] source = CreateBook().Write().Bytes;
         using var stream = new MemoryStream(source);
-        Assert.Throws<EpubReadException>(() => EpubPublication.Load(stream, new EpubPublicationLoadOptions { MaxExpandedBytes = 30 }));
+        Assert.Throws<OfficeLimitExceededException>(() => EpubPublication.Load(stream, new EpubPublicationLoadOptions { MaxExpandedBytes = 30 }));
         stream.Position = 0;
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => EpubPublication.Load(stream, cancellationToken: cancellation.Token));
@@ -326,7 +326,7 @@ public sealed class EpubWritingContracts {
     public void Load_RejectsBrokenPhysicalMimetypeAndAuthoringRespectsRetainedBudgets() {
         byte[] bytes = CreateBook().Write().Bytes;
         bytes[8] = 8;
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Load(new MemoryStream(bytes)));
+        Assert.Equal(OfficeLimitOwners.Epub, Assert.Throws<OfficeInvalidFileException>(() => EpubPublication.Load(new MemoryStream(bytes))).Owner);
         EpubPublication book = EpubPublication.Create("Bounded", retentionLimits: new EpubPublicationLoadOptions { MaxEntryBytes = 1024 });
         Assert.Throws<InvalidDataException>(() => book.AddResource("large", "EPUB/large.bin", "application/octet-stream", new byte[1025]));
         Assert.DoesNotContain(book.Manifest, item => item.Id == "large");
@@ -381,8 +381,12 @@ public sealed class EpubWritingContracts {
         byte[] source = AddEntries(CreateBook().Write().Bytes,
             ("EPUB/font.otf", new byte[] { 1, 2, 3 }), ("META-INF/encryption.xml", Encoding.UTF8.GetBytes(encryption)));
         var limits = new EpubPublicationLoadOptions { MaxMetadataBytes = 4096 };
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Load(new MemoryStream(source), limits));
-        await Assert.ThrowsAsync<InvalidDataException>(() => EpubPublication.LoadAsync(new MemoryStream(source), limits));
+        IOException loadError = Assert.ThrowsAny<IOException>(() => EpubPublication.Load(new MemoryStream(source), limits));
+        IOException asyncLoadError = await Assert.ThrowsAnyAsync<IOException>(() => EpubPublication.LoadAsync(new MemoryStream(source), limits));
+        foreach (IOException error in new[] { loadError, asyncLoadError }) {
+            if (failure == "oversized") Assert.Equal(nameof(EpubPublicationLoadOptions.MaxMetadataBytes), Assert.IsType<OfficeLimitExceededException>(error).LimitName);
+            else Assert.Equal(OfficeLimitOwners.Epub, Assert.IsType<OfficeInvalidFileException>(error).Owner);
+        }
     }
 
     [Fact]

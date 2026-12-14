@@ -40,27 +40,27 @@ public sealed class DjVuDocument {
     public long SourceLengthBytes { get; }
 
     /// <summary>Loads and copies a DjVu file's bytes, applying aggregate document limits.</summary>
-    public static DjVuDocument Load(byte[] bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DjVuDocument Load(byte[] bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
         ArgumentNullException.ThrowIfNull(bytes);
         var snapshot = (options ?? new DjVuLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         CheckSource(bytes.LongLength, snapshot);
         return new DjVuDocument((byte[])bytes.Clone(), snapshot, cancellationToken);
-    }
+    });
 
     /// <summary>Loads from the current position of a readable stream, including non-seekable streams. Leaves the stream open.</summary>
-    public static DjVuDocument Load(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DjVuDocument Load(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("DjVu input stream must be readable.", nameof(stream));
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: false);
-    }
+    });
 
     /// <summary>Loads a file and closes its handle before returning. Component IDs never trigger implicit file access.</summary>
-    public static DjVuDocument Load(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DjVuDocument Load(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
         ArgumentNullException.ThrowIfNull(path);
         using var stream = File.OpenRead(path);
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: true);
-    }
+    });
 
     private static DjVuDocument LoadSnapshot(Stream stream, DjVuLoadOptions? options, CancellationToken cancellationToken,
         bool useFileLength) {

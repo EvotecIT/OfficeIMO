@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OpenDocument;
 
 internal static class OdfXmlCodec {
@@ -8,10 +10,12 @@ internal static class OdfXmlCodec {
             using XmlReader sourceReader = XmlReader.Create(stream, settings);
             using var reader = new OdfDepthLimitingXmlReader(sourceReader, partPath, maxDepth);
             return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-        } catch (InvalidDataException) {
-            throw;
-        } catch (Exception ex) when (ex is XmlException || ex is InvalidOperationException) {
-            throw new InvalidDataException($"OpenDocument XML part '{partPath}' is invalid.", ex);
+        } catch (XmlException ex) when (OfficeInvalidFile.IsXmlCharacterLimit(ex)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxXmlCharacters), maxCharacters,
+                message: $"OpenDocument XML part '{partPath}' exceeds MaxXmlCharacters.", innerException: ex, detail: partPath);
+        } catch (Exception ex) when (ex is XmlException || ex is InvalidOperationException || ex is InvalidDataException) {
+            // Parts are parsed on first use, often after the load returned, so the failure carries the OpenDocument identity itself.
+            throw new OfficeInvalidFileException(OfficeLimitOwners.OpenDocument, $"OpenDocument XML part '{partPath}' is invalid.", ex, item: partPath);
         }
     }
 

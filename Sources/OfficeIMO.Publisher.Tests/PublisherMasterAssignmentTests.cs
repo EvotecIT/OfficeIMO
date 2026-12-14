@@ -151,7 +151,8 @@ public sealed class PublisherMasterAssignmentTests {
 
     [Fact]
     public void Ambiguous_native_master_reference_is_rejected_at_the_read_boundary() {
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(Variant("reference-duplicate")));
+        OfficeInvalidFileException failure = Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(Variant("reference-duplicate")));
+        Assert.Equal(OfficeLimitOwners.Publisher, failure.Owner);
         Assert.Contains("0x0D", failure.Message);
     }
 

@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
             }
             if (chunks.Count == 0) return;
             int size = checked(chunks.Values.Sum(x => x.Length));
-            if (size > MaxMetadataBytes) throw new InvalidDataException("Native Jet application storage exceeds MaxMetadataBytes.");
+            if (size > MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Jet application storage exceeds MaxMetadataBytes.");
             byte[] bytes = new byte[size]; int offset = 0;
             foreach (byte[] chunk in chunks.Values) { chunk.CopyTo(bytes, offset); offset += chunk.Length; }
             OfficeCompoundReadOptions limits = new OfficeCompoundReadOptions(MaxCatalogObjects, MaxCatalogObjects, MaxValueBytes, MaxMetadataBytes);

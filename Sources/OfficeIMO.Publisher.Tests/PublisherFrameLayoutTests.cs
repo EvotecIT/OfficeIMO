@@ -206,7 +206,7 @@ public sealed class PublisherFrameLayoutTests {
         string body = string.Concat(Enumerable.Repeat("Bounded continuation text. ", 16));
         PublisherTextFrame narrow = bounded.AddTextFrame(bounded.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(32), PublisherAuthoringTests.Paragraphs(body));
         var boundedPages = bounded.Pages; var boundedReport = bounded.ReadReport; string before = bounded.ToSvg();
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => bounded.SetTextFrameLayout(narrow.Id, 2, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
+        OfficeLimitExceededException failure = PublisherLimitAssert.Throws("MaxTextCharacters", () => bounded.SetTextFrameLayout(narrow.Id, 2, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
         Assert.Contains("text layout character work limit", failure.Message);
         Assert.Same(boundedPages, bounded.Pages); Assert.Same(boundedReport, bounded.ReadReport); Assert.Equal(before, bounded.ToSvg());
         bounded.SetTextFrameLayout(narrow.Id, 1, OfficeLength.Points(0), new OfficeTextPadding(2, 2, 2, 2), OfficeTextVerticalAlignment.Top);

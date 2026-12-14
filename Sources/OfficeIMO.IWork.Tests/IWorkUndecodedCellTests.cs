@@ -75,8 +75,10 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream overBudget = TableDependencyPackage(kind, Message(), rows: 2, columns: 3,
             tilePayload: Message(BytesField(5, Message(VarintField(1, 0), BytesField(6, truncated),
                 BytesField(7, new byte[] { 0, 0 }))), BytesField(5, row)));
-        Assert.Contains("source-wide limit", Assert.Throws<InvalidDataException>(() =>
-            ConvertUnitReport(overBudget, kind, readOptions: options)).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            ConvertUnitReport(overBudget, kind, readOptions: options));
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
+        Assert.Contains("source-wide limit", error.Message);
     }
 
     [Theory]

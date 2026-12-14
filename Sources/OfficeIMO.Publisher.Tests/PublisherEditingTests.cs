@@ -194,7 +194,7 @@ public sealed class PublisherEditingTests {
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 100), 1, OfficeColor.Black), 0);
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages; string svg = document.ToSvg();
-        Assert.Throws<InvalidDataException>(() => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
+        PublisherLimitAssert.Throws("MaxTextCharacters", () => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
         Assert.Equal(svg, document.ToSvg());
     }

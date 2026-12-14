@@ -102,7 +102,8 @@ public sealed class WordMlVmlAttributeTests {
         XElement original = source.Descendants(Vml + element).Single();
         original.AddAfterSelf(new XElement(original));
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source.ToString(SaveOptions.DisableFormatting)));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("duplicate VML " + element + " identifier within one story", error.Message);
     }
 
@@ -124,7 +125,8 @@ public sealed class WordMlVmlAttributeTests {
         source.Descendants(Vml + element).Single().Add(formulas);
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source.ToString(SaveOptions.DisableFormatting)));
         if (count > 128) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
             Assert.Contains("at most 128 VML formulas", error.Message);
             return;
         }

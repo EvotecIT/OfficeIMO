@@ -35,7 +35,8 @@ namespace OfficeIMO.Access {
             using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation, cancellationToken);
             linked.Token.ThrowIfCancellationRequested(); byte[] encoded = GetEncodedBytes();
             int kind = I32(encoded, 0), length = I32(encoded, 4);
-            if (length < 12 || length > _table.Database.MaxValueBytes) throw new InvalidDataException("Native Access attachment exceeds its decoded value limit or has an invalid content length.");
+            if (length < 12) throw new InvalidDataException("Native Access attachment exceeds its decoded value limit or has an invalid content length.");
+            if (length > _table.Database.MaxValueBytes) throw AccessNativeDatabase.ValueLimit(false, _table.Database.MaxValueBytes, length, "Native Access attachment exceeds its decoded value limit or has an invalid content length.");
             byte[] content;
             if (kind == 0) { if (encoded.Length - 8 != length) throw new InvalidDataException("Native Access raw attachment length is inconsistent."); content = Slice(encoded, 8, length).ToArray(); }
             else if (kind == 1) content = OfficeZlibCodec.Decompress(Slice(encoded, 8, encoded.Length - 8).ToArray(), _table.Database.MaxValueBytes, length, linked.Token);

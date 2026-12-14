@@ -101,7 +101,8 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             return await FailAsync(error, OfficeImoToolExitCode.OutputFailed, exception.Message).ConfigureAwait(false);
         } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
             return await FailAsync(error, OfficeImoToolExitCode.InputNotFound, "An Access input file was not found.").ConfigureAwait(false);
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or KeyNotFoundException) {
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or KeyNotFoundException
+            or OfficeLimitExceededException || OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
             return await FailAsync(error, OfficeImoToolExitCode.UnsupportedInput, exception.Message).ConfigureAwait(false);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException) {
             return await FailAsync(error, OfficeImoToolExitCode.OperationFailed, exception.Message).ConfigureAwait(false);

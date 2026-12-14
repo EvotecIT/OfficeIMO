@@ -51,7 +51,9 @@ namespace OfficeIMO.Chm {
                 return null;
             }
             if (entry.Length > options.MaxEmbeddedImageBytes || entry.Length > options.MaxTotalEmbeddedImageBytes - bytes)
-                throw ChmBinary.Error("CONVERSION_LIMIT", "Embedded images exceed the configured projection budget.");
+                throw entry.Length > options.MaxEmbeddedImageBytes
+                    ? ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxEmbeddedImageBytes), options.MaxEmbeddedImageBytes, "An embedded image exceeds MaxEmbeddedImageBytes.")
+                    : ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxTotalEmbeddedImageBytes), options.MaxTotalEmbeddedImageBytes, "Embedded images exceed MaxTotalEmbeddedImageBytes.");
             bytes += entry.Length;
             return "data:" + GetMediaType(entry.Path) + ";base64," + Convert.ToBase64String(entry.GetBytes()) + fragment;
         }

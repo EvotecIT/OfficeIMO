@@ -108,8 +108,7 @@ public sealed class BinaryCpioTests {
     [InlineData("truncated-trailer-padding.cpio", 71)]
     [InlineData("duplicate-terminal-nul.cpio", 54)]
     public void MalformedBinaryCpioReportsAContainerOffset(string fixture, long offset) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture(fixture)));
-        Assert.Equal("cpio", error.Format);
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(Fixture(fixture)));
         Assert.Equal(offset, error.Offset);
     }
 

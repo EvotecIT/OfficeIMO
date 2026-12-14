@@ -16,7 +16,7 @@ internal static partial class ProjectXmlCodec {
 
     internal static ProjectDocument Read(byte[] bytes, ProjectLoadOptions options, CancellationToken cancellationToken) {
         options.ValidateLimits();
-        if (bytes.LongLength > options.MaxInputBytes) throw new InvalidDataException("Project input exceeds MaxInputBytes.");
+        if (bytes.LongLength > options.MaxInputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxInputBytes", options.MaxInputBytes, message: "Project input exceeds MaxInputBytes.");
         if (bytes.Length >= 8 && bytes[0] == 0xd0 && bytes[1] == 0xcf && bytes[2] == 0x11 && bytes[3] == 0xe0)
             throw new NotSupportedException("This is a compound binary file. Native MPP loading is not supported by the XML document codec.");
         using var stream = new MemoryStream(bytes, false);

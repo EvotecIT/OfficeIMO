@@ -62,7 +62,7 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths("service-qo-only-8192", 6);
         paths[0] = EncryptedVolumePath("service-control-" + control, 1);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { Password = SolidAesPassword }));
 
         Assert.Contains("volume 1", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -76,7 +76,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { Password = SolidAesPassword, IncludeFile = path => path == "c.bin" };
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, output.Destination, options));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, output.Destination, options));
 
         Assert.Contains("archive comment", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);

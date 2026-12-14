@@ -199,13 +199,13 @@ public sealed class ConversionPairRoutesTests {
         byte[] original = CreateOfficeDocument(sourceExtension);
         using var source = new MemoryStream(original);
         using var output = new MemoryStream();
-        OfficePackageSecurityException error = await Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeConverter.FormatForExtension(sourceExtension), output,
                 OfficeConverter.FormatForExtension(targetExtension), new OfficeConversionOptions {
                     RouteId = route, SourceName = "source" + sourceExtension, TargetName = "output" + targetExtension,
                     MaxXmlCharactersInPart = 1
                 }));
-        Assert.Equal(OfficePackageSecurityRule.MalformedPackage, error.Rule);
+        Assert.Equal(nameof(OfficeConversionOptions.MaxXmlCharactersInPart), error.LimitName);
         Assert.Equal(0, output.Length);
         Assert.Equal(original, source.ToArray());
     }

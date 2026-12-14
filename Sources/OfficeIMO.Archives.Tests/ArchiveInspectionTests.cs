@@ -162,7 +162,7 @@ public sealed class ArchiveInspectionTests {
         using ArchiveReader inspection = ArchiveReader.Open(source);
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         Assert.Equal(1, inspection.Entries[0].FolderChecksumFrameCount);
-        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0)).Message);
+        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<OfficeInvalidFileException>(() => inspection.OpenRead(0)).Message);
         Assert.Equal(3, inspection.ReadBytes);
     }
 

@@ -88,13 +88,12 @@ public sealed class PackageContainerTests {
         Assert.Equal(payloadOffset, outcome.ErrorOffset);
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(ordinal, destination));
-        Assert.Equal("cpio", error.Format);
+        var error = Assert.Throws<OfficeInvalidFileException>(() => archive.CopyTo(ordinal, destination));
         Assert.Equal(payloadOffset, error.Offset);
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
         using var output = new ArchiveFixtures();
         string selected = archive.Entries[ordinal].RawName;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination,
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination,
             new() { IncludeFile = member => member == selected }));
         Assert.False(Directory.Exists(output.Destination));
     }
@@ -125,12 +124,12 @@ public sealed class PackageContainerTests {
         byte[] bytes = File.ReadAllBytes(PathFor("crc.cpio"));
         Assert.Equal("00000000", Encoding.ASCII.GetString(bytes, 102, 8));
         bytes[109] = (byte)'1';
-        var invalid = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
+        var invalid = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
         Assert.Equal(102, invalid.Offset);
-        Assert.Contains("empty cpio record", invalid.Expected);
+        Assert.Contains("empty cpio record", invalid.Message, StringComparison.Ordinal);
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -140,7 +139,7 @@ public sealed class PackageContainerTests {
         int offset = MarkerOffset(bytes, "other-name.txt");
         Encoding.ASCII.GetBytes("../").CopyTo(bytes, offset);
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination, new() {
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination, new() {
             IncludeFile = _ => false
         }));
         Assert.False(Directory.Exists(output.Destination));

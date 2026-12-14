@@ -47,7 +47,8 @@ internal static partial class IWorkTableReader {
     private static int CheckedDimension(ulong? value, int maximum, string label, IWorkArchiveRecord record) {
         ulong resolved = value ?? 0;
         if (resolved > (ulong)maximum || resolved > int.MaxValue) {
-            throw new InvalidDataException($"iWork table {label} count {resolved} in object {record.Identifier} exceeds the configured limit of {maximum}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, label == "row" ? nameof(IWorkLoadOptions.MaxTableRows) : nameof(IWorkLoadOptions.MaxTableColumns),
+                maximum, message: $"iWork table {label} count {resolved} in object {record.Identifier} exceeds the configured limit of {maximum}.");
         }
         return (int)resolved;
     }

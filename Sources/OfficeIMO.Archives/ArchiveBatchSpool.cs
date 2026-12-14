@@ -48,7 +48,7 @@ internal sealed class ArchiveBatchSpool : IDisposable {
 
         internal void Complete() {
             if (_position != _length)
-                throw new ArchiveCorruptionException("Staged archive member length differs from its declared size.");
+                throw ArchiveCorruption.Create("Staged archive member length differs from its declared size.");
             _written = true; _position = 0;
         }
 
@@ -77,7 +77,7 @@ internal sealed class ArchiveBatchSpool : IDisposable {
             if (_written) throw new NotSupportedException();
             CheckBuffer(buffer, offset, count);
             if (count > _length - _position)
-                throw new ArchiveCorruptionException("Staged archive member exceeds its declared size.");
+                throw ArchiveCorruption.Create("Staged archive member exceeds its declared size.");
             _file.Position = _start + _position;
             _file.Write(buffer, offset, count);
             _position += count;

@@ -54,12 +54,19 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             return BitConverter.Int64BitsToDouble(unchecked((long)bits));
         }
 
-        internal string ReadWideString(int maxCharacters) {
+        // A string bounded by a caller option reports that option; other bounds are fixed by the format.
+        internal static Exception StringLimit(uint count, int maxCharacters, string? limitName) {
+            string message = $"The BIFF12 string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.";
+            if (limitName == null) return new InvalidDataException(message);
+            return new OfficeLimitExceededException(OfficeLimitOwners.Excel, limitName, maxCharacters, count, message);
+        }
+
+        internal string ReadWideString(int maxCharacters, string? limitName = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(maxCharacters);
 
             uint count = ReadUInt32();
             if (count > maxCharacters) {
-                throw new InvalidDataException($"The BIFF12 string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
+                throw StringLimit(count, maxCharacters, limitName);
             }
 
             int byteCount;

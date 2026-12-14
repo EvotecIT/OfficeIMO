@@ -13,23 +13,19 @@ internal static partial class EpubReader {
             cancellationToken.ThrowIfCancellationRequested();
             entryCount++;
             if (entryCount > options.MaxArchiveEntries) {
-                throw CreateFatalReadException(
-                    "epub.archive.entry-count-limit",
+                throw PackageLimit("epub.archive.entry-count-limit", nameof(EpubLoadOptions.MaxArchiveEntries), options.MaxArchiveEntries, null,
                     $"EPUB archive contains more than MaxArchiveEntries ({options.MaxArchiveEntries}) entries.");
             }
 
             try {
                 totalUncompressedBytes = checked(totalUncompressedBytes + entry.Length);
             } catch (OverflowException exception) {
-                throw CreateFatalReadException(
-                    "epub.archive.total-size-limit",
-                    "EPUB archive uncompressed size exceeds the supported range.",
-                    null,
-                    exception);
+                throw PackageLimit("epub.archive.total-size-limit", nameof(EpubLoadOptions.MaxTotalUncompressedBytes),
+                    options.MaxTotalUncompressedBytes, null, "EPUB archive uncompressed size exceeds the supported range.", exception);
             }
             if (totalUncompressedBytes > options.MaxTotalUncompressedBytes) {
-                throw CreateFatalReadException(
-                    "epub.archive.total-size-limit",
+                throw PackageLimit("epub.archive.total-size-limit", nameof(EpubLoadOptions.MaxTotalUncompressedBytes),
+                    options.MaxTotalUncompressedBytes, totalUncompressedBytes,
                     $"EPUB archive uncompressed size exceeds MaxTotalUncompressedBytes ({options.MaxTotalUncompressedBytes}).");
             }
 

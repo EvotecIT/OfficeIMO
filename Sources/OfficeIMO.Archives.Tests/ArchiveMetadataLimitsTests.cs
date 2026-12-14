@@ -15,7 +15,7 @@ public sealed class ArchiveMetadataLimitsTests {
         byte[] cabinet = ArchiveFixtures.StoredCab("Template.admx", Encoding.UTF8.GetBytes("hello"));
         cabinet[offset + 3] = 1;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(cabinet), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => !excluded }));
 

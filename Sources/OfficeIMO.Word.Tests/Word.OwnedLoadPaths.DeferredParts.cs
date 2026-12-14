@@ -43,7 +43,9 @@ public sealed partial class WordOwnedLoadPaths {
         const string Vendor = "xmlns:v1=\"urn:example:vendor\"";
         byte[] required = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p " + Vendor + " mc:MustUnderstand=\"v1\"><w:r><w:t>Required</w:t></w:r></w:p>"));
-        Assert.Throws<XmlException>(() => WordDocument.Load(new MemoryStream(required), options));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(new MemoryStream(required), options));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
+        Assert.IsType<XmlException>(error.InnerException);
 
         // A requirement in a branch that is not selected requires nothing.
         byte[] discarded = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml

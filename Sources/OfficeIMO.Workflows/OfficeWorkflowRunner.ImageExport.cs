@@ -69,7 +69,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             try {
                 saved = await document.SaveImageFilesAsync(stagingDirectory, options, cancellationToken)
                     .ConfigureAwait(false);
-            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)
+                // A damaged page or a reading limit is about the input, not the output.
+                && !OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)
+                && (exception is not OfficeLimitExceededException || OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception))) {
                 failureStage = WorkflowFailureStage.Output;
                 throw;
             }

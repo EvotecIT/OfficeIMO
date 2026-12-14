@@ -34,7 +34,7 @@ public sealed partial class ArchiveReader {
     /// <summary>Snapshots one package and indexes its authored members. A .lzma path selects LZMA-alone.
     /// A .br or .tar.br path selects Brotli. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveReader Open(string packagePath, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -42,7 +42,7 @@ public sealed partial class ArchiveReader {
             ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return Open(source, options, cancellationToken, options?.SourceName ?? Path.GetFileName(packagePath));
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Snapshots a readable seekable stream from its beginning, restores its original position on success or failure,
@@ -50,11 +50,11 @@ public sealed partial class ArchiveReader {
     /// Later reads use the immutable snapshot and their own cancellation tokens. <see cref="ArchiveReaderOptions.SourceName"/>
     /// names a stream whose format or member name depends on its file name.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveReader Open(Stream source, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        try { return Open(source, options, cancellationToken, options?.SourceName); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        try { return Open(source, options, cancellationToken, options?.SourceName); } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Indexes a stream with a source name that overrides <see cref="ArchiveReaderOptions.SourceName"/>.</summary>
@@ -62,7 +62,7 @@ public sealed partial class ArchiveReader {
         string? sourceName) {
         try {
             return Open(source, options, cancellationToken, sourceName == null ? null : Path.GetFileName(sourceName), formatHint: null);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
@@ -149,7 +149,7 @@ public sealed partial class ArchiveReader {
             while (offset < data.Length) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int read = source.Read(data, offset, Math.Min(65536, data.Length - offset));
-                if (read <= 0) throw new ArchiveCorruptionException("Package ended before its declared stream length.");
+                if (read <= 0) throw ArchiveCorruption.Create("Package ended before its declared stream length.");
                 offset += read;
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -260,7 +260,7 @@ public sealed partial class ArchiveReader {
         while (remaining > 0) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
-            if (read == 0) throw new ArchiveCorruptionException("Package ended before its declared stream length.");
+            if (read == 0) throw ArchiveCorruption.Create("Package ended before its declared stream length.");
             destination.Write(buffer, 0, read); remaining -= read;
         }
         token.ThrowIfCancellationRequested();

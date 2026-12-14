@@ -164,7 +164,7 @@ public sealed class NotebookWriterTests {
             File.Delete(Path.Combine(root, "Open Notebook.onetoc2"));
             Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(root).Id);
             OneNoteTableOfContentsWriter.Write(new OneNoteNotebook(), Path.Combine(root, "Second.onetoc2"));
-            Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OneNoteFormatException>(
+            Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OfficeInvalidFileException>(
                 () => OneNoteNotebookReader.Read(root)).Code);
             Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(alternateToc).Id);
         } finally {

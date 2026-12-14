@@ -171,10 +171,11 @@ namespace OfficeIMO.Tests {
             try {
                 File.WriteAllBytes(path, compound);
 
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                         path,
                         new ExcelReaderOptions { MaxInputBytes = compound.LongLength - 1L }); _ = reader.FieldCount; });
+                Assert.Equal("MaxInputBytes", exception.LimitName);
 
                 Assert.Contains("exceeding the configured limit", exception.Message, StringComparison.OrdinalIgnoreCase);
             } finally {

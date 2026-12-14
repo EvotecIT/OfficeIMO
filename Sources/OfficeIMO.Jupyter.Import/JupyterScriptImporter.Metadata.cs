@@ -30,12 +30,12 @@ internal static partial class JupyterScriptImporter {
                 if (yaml.Length == 0) return new PercentHeader(null, false, true);
                 using JsonDocument parsed = ParsePercentYaml(yaml.ToString(), context);
                 if (parsed.RootElement.ValueKind != JsonValueKind.Object) {
-                    throw new FormatException("The Jupytext header must contain one YAML mapping.");
+                    throw new InvalidDataException("The Jupytext header must contain one YAML mapping.");
                 }
 
                 JsonElement jupyter = ReadObjectProperty(parsed.RootElement, "jupyter");
                 if (jupyter.ValueKind == JsonValueKind.Undefined) jupyter = parsed.RootElement;
-                if (jupyter.ValueKind != JsonValueKind.Object) throw new FormatException("The Jupytext jupyter header must be a metadata mapping.");
+                if (jupyter.ValueKind != JsonValueKind.Object) throw new InvalidDataException("The Jupytext jupyter header must be a metadata mapping.");
                 foreach (JsonProperty property in jupyter.EnumerateObject()) {
                     context.CancellationToken.ThrowIfCancellationRequested();
                     context.Document.SetMetadata(property.Name, property.Value);
@@ -50,7 +50,7 @@ internal static partial class JupyterScriptImporter {
                 JsonElement jupytext = ReadObjectProperty(jupyter, "jupytext");
                 JsonElement format = ReadObjectProperty(jupytext, "text_representation");
                 string? formatName = ReadStringProperty(format, "format_name");
-                if (formatName != null && formatName != "percent") throw new FormatException("The Jupytext header declares a different script format.");
+                if (formatName != null && formatName != "percent") throw new InvalidDataException("The Jupytext header declares a different script format.");
                 JsonElement kernel = ReadObjectProperty(jupyter, "kernelspec");
                 string? language = ReadStringProperty(kernel, "language")
                     ?? ReadStringProperty(ReadObjectProperty(jupyter, "language_info"), "name")
@@ -59,11 +59,11 @@ internal static partial class JupyterScriptImporter {
                 return new PercentHeader(language, formatName == "percent",
                     ReadObjectProperty(jupytext, "comment_magics").ValueKind != JsonValueKind.False);
             }
-            if (raw.IsEmpty || raw[0] != '#') throw new FormatException("The Jupytext header is missing its closing '# ---' marker.");
+            if (raw.IsEmpty || raw[0] != '#') throw new InvalidDataException("The Jupytext header is missing its closing '# ---' marker.");
             yaml.Append(RemoveComment(raw).ToString()).Append('\n');
         }
 
-        throw new FormatException("The Jupytext header is missing its closing '# ---' marker.");
+        throw new InvalidDataException("The Jupytext header is missing its closing '# ---' marker.");
     }
 
     private static JsonDocument ParsePercentYaml(string source, JupyterImportContext context) {
@@ -73,18 +73,18 @@ internal static partial class JupyterScriptImporter {
         limits.Strict = true;
         try {
             using var yaml = YamlDocument.Parse(source, limits, context.CancellationToken);
-            if (yaml.Documents.Count > 1) throw new FormatException("A Jupytext YAML value must contain a single document.");
+            if (yaml.Documents.Count > 1) throw new InvalidDataException("A Jupytext YAML value must contain a single document.");
             if (yaml.Root != null) {
                 foreach (YamlNode node in yaml.Root.Descendants()) {
                     context.CancellationToken.ThrowIfCancellationRequested();
-                    if (node is YamlAlias) throw new FormatException("Jupytext metadata aliases are outside the supported profile.");
+                    if (node is YamlAlias) throw new InvalidDataException("Jupytext metadata aliases are outside the supported profile.");
                 }
             }
             return JsonDocument.Parse(yaml.ToJsonData().ToString(), JsonOptions(context));
         } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Yaml) {
             throw new InvalidDataException("The Jupytext metadata exceeds a YAML resource limit.", error);
         } catch (Exception error) when (error is YamlException or JsonException) {
-            throw new FormatException("The Jupytext metadata must contain valid YAML within the notebook limits.", error);
+            throw new InvalidDataException("The Jupytext metadata must contain valid YAML within the notebook limits.", error);
         }
     }
 
@@ -196,7 +196,7 @@ internal static partial class JupyterScriptImporter {
             return JsonDocument.Parse(json, JsonOptions(context));
         } catch (JsonException error) {
             if (json.Length > 2 && json[0] is '\'' or '{' or '[') return ParsePercentYaml(json, context);
-            throw new FormatException("The Jupytext cell metadata value is not supported.", error);
+            throw new InvalidDataException("The Jupytext cell metadata value is not supported.", error);
         }
     }
 

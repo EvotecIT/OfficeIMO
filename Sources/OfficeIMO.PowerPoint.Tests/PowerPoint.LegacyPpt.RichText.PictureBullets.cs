@@ -56,11 +56,12 @@ namespace OfficeIMO.Tests {
             Assert.Same(pictureBullet, run.PictureBullet);
             Assert.True(run.HasBullet);
 
-            InvalidDataException budgetException = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(
+            OfficeLimitExceededException budgetException = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     binary, new LegacyPptImportOptions {
                         MaxDecodedStorageBytes = image.Length - 1
                     }));
+            Assert.Equal("MaxDecodedStorageBytes", budgetException.LimitName);
             Assert.Contains("aggregate decoded embedded-storage",
                 budgetException.Message,
                 StringComparison.OrdinalIgnoreCase);

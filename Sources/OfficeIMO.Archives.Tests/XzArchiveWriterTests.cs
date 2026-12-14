@@ -145,7 +145,7 @@ public sealed class XzArchiveWriterTests {
         Assert.True(source.CanRead);
         Assert.True(output.CanWrite);
         Assert.True(output.ToArray().Length > 24);
-        Assert.Throws<ArchiveCorruptionException>(() => XzArchive.Decompress(new MemoryStream(output.ToArray()), Stream.Null));
+        Assert.Throws<OfficeInvalidFileException>(() => XzArchive.Decompress(new MemoryStream(output.ToArray()), Stream.Null));
     }
 
     [Fact]
@@ -185,11 +185,10 @@ public sealed class XzArchiveWriterTests {
         byte[] damaged = packed.ToArray();
         damaged[offset] ^= 1;
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => XzArchive.Decompress(new MemoryStream(damaged), Stream.Null));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => XzArchive.Decompress(new MemoryStream(damaged), Stream.Null));
 
-        Assert.Equal("xz", error.Format);
         Assert.Equal(offset, error.Offset);
-        Assert.Contains(structure, error.Expected);
+        Assert.Contains(structure, error.Message, StringComparison.Ordinal);
     }
 
     private static int ChunkLength(byte[] wire, int offset) => (wire[offset] << 8) + wire[offset + 1] + 1;

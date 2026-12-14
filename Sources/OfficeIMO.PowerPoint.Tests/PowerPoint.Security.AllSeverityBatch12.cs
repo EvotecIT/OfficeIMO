@@ -18,16 +18,16 @@ public sealed class PowerPointAllSeverityBatch12SecurityTests {
         };
 
         using var seekable = new MemoryStream(package, writable: false);
-        Assert.Throws<InvalidDataException>(() =>
-            PowerPointDocument.Load(seekable, restrictive));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PowerPointDocument.Load(seekable, restrictive)).LimitName);
 
         using var nonSeekable = new Batch12NonSeekableStream(package);
-        Assert.Throws<InvalidDataException>(() =>
-            PowerPointDocument.Load(nonSeekable, restrictive));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PowerPointDocument.Load(nonSeekable, restrictive)).LimitName);
 
         using var asyncStream = new Batch12NonSeekableStream(package);
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
-            PowerPointDocument.LoadAsync(asyncStream, restrictive));
+        Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+            PowerPointDocument.LoadAsync(asyncStream, restrictive))).LimitName);
 
         using var validStream = new MemoryStream(package, writable: false);
         using PowerPointDocument valid = PowerPointDocument.Load(
@@ -84,9 +84,9 @@ public sealed class PowerPointAllSeverityBatch12SecurityTests {
                 }
             };
 
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.AnalyzeConversion(
-                    sourcePath, destinationPath, options));
+                    sourcePath, destinationPath, options)).LimitName);
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }

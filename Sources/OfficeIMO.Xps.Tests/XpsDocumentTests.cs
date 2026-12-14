@@ -62,27 +62,31 @@ public sealed class XpsDocumentTests {
     [Fact]
     public void RejectsExternalStartRelationshipAndMissingPages() {
         byte[] bytes = Sample();
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(Rewrite(bytes, "_rels/.rels", b => {
+        var external = Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(Rewrite(bytes, "_rels/.rels", b => {
             var xml = XElement.Parse(Encoding.UTF8.GetString(b)); xml.Elements().Single().SetAttributeValue("TargetMode", "External"); return Encoding.UTF8.GetBytes(xml.ToString());
         })));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/FixedDocument.fdoc", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("1.fpage", "missing.fpage")))));
+        Assert.Equal(OfficeLimitOwners.Xps, external.Owner);
+        var missing = Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/FixedDocument.fdoc", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("1.fpage", "missing.fpage")))));
+        Assert.Equal(OfficeLimitOwners.Xps, missing.Owner);
     }
     [Fact]
     public void BoundsInputExpansionPagesAndXmlDepth() {
         var doc = XpsDocument.Create(); doc.AddPage(); doc.AddPage(); byte[] bytes = doc.ToBytes();
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxInputBytes = 20 } }));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxExpandedBytes = 50 } }));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 1 } }));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxParts = 1 } }));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/Pages/1.fpage", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace(" />", "><Canvas><Canvas /></Canvas></FixedPage>"))), new XpsLoadOptions { Limits = { MaxDepth = 1 } }));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxInputBytes = 20 } })).LimitName);
+        Assert.Equal("MaxExpandedBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxExpandedBytes = 50 } })).LimitName);
+        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 1 } })).LimitName);
+        Assert.Equal("MaxParts", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxParts = 1 } })).LimitName);
+        Assert.Equal("MaxDepth", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/Pages/1.fpage", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace(" />", "><Canvas><Canvas /></Canvas></FixedPage>"))), new XpsLoadOptions { Limits = { MaxDepth = 1 } })).LimitName);
         Assert.Throws<OperationCanceledException>(() => XpsDocument.Load(bytes, cancellationToken: new CancellationToken(true)));
     }
     [Fact]
     public void RejectsDtdDuplicatePartsAndTraversal() {
-        Assert.ThrowsAny<System.Xml.XmlException>(() => XpsDocument.Load(Rewrite(Sample(), "_rels/.rels", b => Encoding.UTF8.GetBytes("<!DOCTYPE x [<!ENTITY a 'a'>]>" + Encoding.UTF8.GetString(b).Substring(Encoding.UTF8.GetString(b).IndexOf("<Relationships", StringComparison.Ordinal))))));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(WithExtra(Sample(), "../escape", new byte[] { 1 })));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(WithExtra(Sample(), "Documents/1/Pages/1.fpage", new byte[] { 1 })));
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(WithExtra(Sample(), "%2e%2e/escape", new byte[] { 1 })));
+        var dtd = Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(Rewrite(Sample(), "_rels/.rels", b => Encoding.UTF8.GetBytes("<!DOCTYPE x [<!ENTITY a 'a'>]>" + Encoding.UTF8.GetString(b).Substring(Encoding.UTF8.GetString(b).IndexOf("<Relationships", StringComparison.Ordinal))))));
+        Assert.Equal(OfficeLimitOwners.Xps, dtd.Owner);
+        Assert.IsAssignableFrom<System.Xml.XmlException>(dtd.InnerException);
+        Assert.Equal(OfficePackageSecurityRule.UnsafePartName, Assert.Throws<OfficePackageSecurityException>(() => XpsDocument.Load(WithExtra(Sample(), "../escape", new byte[] { 1 }))).Rule);
+        Assert.Equal(OfficeLimitOwners.Xps, Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(WithExtra(Sample(), "Documents/1/Pages/1.fpage", new byte[] { 1 }))).Owner);
+        Assert.Equal(OfficeLimitOwners.Xps, Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(WithExtra(Sample(), "%2e%2e/escape", new byte[] { 1 }))).Owner);
     }
     [Fact]
     public void NativeUnsupportedMarkupIsPreservedButStrictConversionRefusesIt() {

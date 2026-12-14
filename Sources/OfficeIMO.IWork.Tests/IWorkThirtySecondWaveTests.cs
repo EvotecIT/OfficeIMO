@@ -14,7 +14,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 3 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextItems", exception.LimitName);
 
         Assert.Contains("text item count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -25,7 +26,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxProjectedTextItems", exception.LimitName);
 
         Assert.Contains("text item count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

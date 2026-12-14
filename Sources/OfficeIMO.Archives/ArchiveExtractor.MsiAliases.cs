@@ -49,8 +49,8 @@ internal static partial class ArchiveExtractor {
             return false;
         }
 
-        private static ArchiveCorruptionException Conflict(MsiPayloadTarget target) =>
-            new("MSI alias payload bytes conflict: " + target.Path);
+        private static OfficeInvalidFileException Conflict(MsiPayloadTarget target) =>
+            ArchiveCorruption.Create("MSI alias payload bytes conflict: " + target.Path);
 
         public void Dispose() {
             if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);

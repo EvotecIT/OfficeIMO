@@ -8,7 +8,7 @@ public sealed class MsiSequenceValidationTests {
         using var fixture = new ArchiveFixtures();
         byte[] package = ArchiveFixtures.MsiFiles(false, true, 1, null,
             new MsiFixtureFile("First.adml"), new MsiFixtureFile("Second.adml", "world"));
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(package), fixture.Destination, new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.Contains("sequence", error.Message);
         AssertNoOutput(fixture);
@@ -20,7 +20,7 @@ public sealed class MsiSequenceValidationTests {
     public void FirstMediaDiskMustBeOneEvenForExcludedFiles(bool exclude) {
         using var fixture = new ArchiveFixtures();
         byte[] package = ArchiveFixtures.MsiFiles(false, false, 2, null, new MsiFixtureFile("Template.adml"));
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(package), fixture.Destination, new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.Contains("DiskId", error.Message);
         AssertNoOutput(fixture);
@@ -61,7 +61,7 @@ public sealed class MsiSequenceValidationTests {
         Action extract = () => ArchiveReader.Extract(fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxCabinetCount = defect == 0 ? 1 : 2, IncludeFile = _ => !exclude });
         if (defect == 0) Assert.Equal("MaxCabinetCount", Assert.Throws<OfficeLimitExceededException>(extract).LimitName);
-        else Assert.Throws<ArchiveCorruptionException>(extract);
+        else Assert.Throws<OfficeInvalidFileException>(extract);
         AssertNoOutput(fixture);
     }
 

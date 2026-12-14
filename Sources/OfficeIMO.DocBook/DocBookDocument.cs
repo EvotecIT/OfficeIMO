@@ -102,18 +102,18 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Loads DocBook from a caller-owned stream while preserving seekable position.</summary>
-    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DocBook, () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         return ParseOwnedBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
-    }
+    });
 
     /// <summary>Loads DocBook asynchronously from a caller-owned stream.</summary>
-    public static async Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.DocBook, async () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseOwnedBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Adds a top-level section, creating a chapter container first for a book.</summary>
     public DocBookNode AddSection(string title) => Root.AddSection(title);

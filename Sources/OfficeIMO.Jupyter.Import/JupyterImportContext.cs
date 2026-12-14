@@ -87,7 +87,7 @@ internal sealed class JupyterImportContext(JupyterImportOptions options, string 
             return StrictUtf8.GetString(input.ToArray());
 #endif
         } catch (DecoderFallbackException error) {
-            throw new FormatException("The notebook input contains invalid UTF-8.", error);
+            throw new InvalidDataException("The notebook input contains invalid UTF-8.", error);
         }
     }
 

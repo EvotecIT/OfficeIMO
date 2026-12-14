@@ -3,14 +3,12 @@ namespace OfficeIMO.Reader.FormatInternals;
 // Shared by the Open XML format adapters.
 internal static partial class OpenXmlReaderAdmission {
     internal static string? ClassifyMalformedPackage(Exception exception) =>
-        exception is OfficePackageSecurityException { Rule: OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship
-            or OfficePackageSecurityRule.DuplicatePartName or OfficePackageSecurityRule.UnsafePartName }
+        exception is OfficePackageSecurityException { Rule: OfficePackageSecurityRule.UnsafePartName }
             ? ReaderErrorCodes.InvalidContent : null;
 
     internal static bool CanRetryEncrypted(Exception exception, ReaderOptions options) =>
         !string.IsNullOrEmpty(options.OpenPassword)
-        && exception is not OfficePackageSecurityException and not OfficeLimitExceededException
-        && exception is InvalidDataException or IOException or System.Security.Cryptography.CryptographicException;
+        && exception is OfficePasswordException { Reason: OfficePasswordFailureReason.Required };
 
     internal static OfficePackageSecurityOptions? Policy(ReaderOptions options, long nativeInputLimit, bool requirePolicy = false) {
         if (!requirePolicy && !options.MaxInputBytes.HasValue && !options.InputByteBudget.HasValue

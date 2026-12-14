@@ -316,7 +316,8 @@ namespace OfficeIMO.Tests {
             string sourcePath = WriteTempWorkbook(Array.Empty<byte>(), ".xls");
 
             try {
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(sourcePath));
+                OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(sourcePath));
+                Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
                 Assert.Contains("Legacy XLS import failed", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("xls-compound-signature", exception.Message, StringComparison.Ordinal);
@@ -329,7 +330,8 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NormalLoad_ShortOleSignatureThrowsClearCompoundDiagnostic() {
             byte[] bytes = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("Legacy XLS import failed", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("xls-compound-signature", exception.Message, StringComparison.Ordinal);
@@ -339,7 +341,8 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NormalLoad_CorruptOleCompoundThrowsClearCompoundDiagnostic() {
             byte[] bytes = LegacyXlsCompoundTestBuilder.CreateCompoundHeaderWithInvalidSectorChain();
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("Legacy XLS import failed", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("xls-compound-corrupt", exception.Message, StringComparison.Ordinal);
@@ -349,7 +352,8 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NormalLoad_NonExcelOleCompoundThrowsMissingWorkbookDiagnostic() {
             byte[] bytes = LegacyXlsCompoundTestBuilder.CreateNonExcelCompoundFile();
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(new MemoryStream(bytes)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("Legacy XLS import failed", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("xls-workbook-stream-missing", exception.Message, StringComparison.Ordinal);
@@ -618,16 +622,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NormalLoad_ThrowsForHardImportErrors() {
+        public void LegacyXls_NormalLoad_RequiresThePasswordOfAnEncryptedWorkbook() {
             byte[] workbookStream = LegacyXlsTestWorkbookBuilder.CreateEncryptedWorkbookStream();
             byte[] compound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(workbookStream);
             string sourcePath = WriteTempWorkbook(compound, ".xls");
 
             try {
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(sourcePath));
+                OfficePasswordException exception = Assert.Throws<OfficePasswordException>(() => ExcelDocument.Load(sourcePath));
 
-                Assert.Contains("Legacy XLS import failed", exception.Message, StringComparison.OrdinalIgnoreCase);
-                Assert.Contains("xls-biff-filepass-unsupported", exception.Message, StringComparison.Ordinal);
+                Assert.Equal(OfficePasswordFailureReason.Required, exception.Reason);
             } finally {
                 TryDelete(sourcePath);
             }

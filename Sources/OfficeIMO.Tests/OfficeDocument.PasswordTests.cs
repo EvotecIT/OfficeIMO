@@ -8,7 +8,7 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Tests;
 
 public sealed class OfficeDocumentPasswordTests {
-    private const string Password = "synthetic-password";
+    private const string Password = "synthetic-pass"; // Classic XLS accepts at most 15 characters.
 
     [Theory]
     [InlineData("docx", OfficeLimitOwners.Word)]
@@ -59,10 +59,11 @@ public sealed class OfficeDocumentPasswordTests {
                 }
                 break;
             case "pdf":
-                using (var pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(Password, "owner"))) {
-                    pdf.Compose(builder => builder.Content(content => content.Paragraph("text")));
-                    return pdf.ToBytes();
+                using (var document = PdfDocument.Create(new PdfCreateOptions().Encryption(Password, "owner"))) {
+                    document.Compose(builder => builder.Content(content => content.Paragraph("text")));
+                    document.Save(output);
                 }
+                break;
             case "7z":
                 using (ArchiveWriter archive = ArchiveWriter.Create(output, ArchiveFormat.SevenZip,
                     new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, Password = Password }, leaveOpen: true)) {

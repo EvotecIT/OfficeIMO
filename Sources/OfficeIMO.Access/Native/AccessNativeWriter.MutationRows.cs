@@ -11,11 +11,11 @@ namespace OfficeIMO.Access {
         private void MutateRows(AccessNativeDatabase database, AccessNativeTable table, IReadOnlyList<object?[]> additions,
             ISet<uint> removals, long limit, IReadOnlyDictionary<uint, string>? renamedRows = null,
             IReadOnlyDictionary<uint, object?[]>? editedRows = null, AccessNativeColumn? resourceKey = null,
-            AccessNativeColumn? resourceFileName = null) {
+            AccessNativeColumn? resourceFileName = null, string limitName = nameof(AccessLoadOptions.MaxCatalogObjects)) {
             if (additions.Count == 0 && removals.Count == 0 && (renamedRows == null || renamedRows.Count == 0)
                 && (editedRows == null || editedRows.Count == 0)) return;
             if (limit < 1 || table.RowCount + additions.Count - removals.Count > limit)
-                throw new InvalidDataException("Native Access rows exceed their qualified row limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Access, limitName, limit, message: "Native Access rows exceed their qualified row limit.");
             Column[] columns = MutationColumns(table);
             if (resourceFileName != null) columns[table.Columns.IndexOf(resourceFileName)].IsResourceFileName = true;
             // The ACE resource parent uses an indexed Int32 key in its fixed

@@ -73,7 +73,8 @@ internal static class PublisherTextFrameCatalogReader {
 
     private static IReadOnlyList<IReadOnlyList<PublisherBlock>> Entries(IReadOnlyList<PublisherBlock> fields, PublisherBlockReader blocks, PublisherParseContext context) {
         uint count = Scalar(fields, 1);
-        if (count > context.Options.Limits.MaxItems) throw new InvalidDataException("Publisher text catalog exceeds the item limit.");
+        if (count > context.Options.Limits.MaxItems)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), context.Options.Limits.MaxItems, message: "Publisher text catalog exceeds the item limit.");
         PublisherBlock? array = Field(fields, 2);
         if (!array.HasValue) {
             if (count != 0) throw new InvalidDataException("Publisher text catalog count has no entry array.");

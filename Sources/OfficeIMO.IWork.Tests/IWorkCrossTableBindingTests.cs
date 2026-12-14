@@ -70,15 +70,18 @@ public sealed partial class IWorkBoundaryTests {
     public void Source_and_destination_binding_charge_cumulative_formula_work(long maximumOperations, bool destination) {
         using MemoryStream package = CrossBindingPackage();
         var options = new IWorkLoadOptions { MaxFormulaRenderingOperations = maximumOperations };
-        if (destination) Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true }));
-        else Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ReadNumbers());
+        OfficeLimitExceededException error = destination
+            ? Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true }))
+            : Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ReadNumbers());
+        Assert.Equal("MaxFormulaRenderingOperations", error.LimitName);
     }
 
     [Fact]
     public void Qualified_source_formula_text_consumes_projection_character_budget() {
         using MemoryStream package = CrossBindingPackage(shortNames: true);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 64 }).ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         package.Position = 0;
         Assert.True(IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4096 }).ReadNumbers().HasEditableContent);

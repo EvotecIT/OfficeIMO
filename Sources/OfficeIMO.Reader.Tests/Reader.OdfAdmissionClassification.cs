@@ -138,7 +138,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
             ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
-            Assert.IsType<InvalidDataException>(outcome.Error); Assert.Null(outcome.Document);
+            Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.IsType<OfficeInvalidFileException>(outcome.Error).Owner); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 

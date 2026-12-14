@@ -116,13 +116,11 @@ internal sealed partial class WordMl2003Projection {
                     foreach (char character in encoded)
                         if (character is not (' ' or '\t' or '\r' or '\n' or '=')) symbols++;
                     long decodedLength = symbols * 6 / 8;
-                    if (decodedLength > _resourcePolicy.MaxPartUncompressedBytes || decodedLength > _remainingReconstructionBytes)
-                        throw new InvalidDataException("WordML 2003 exceeds the decoded image resource limit.");
+                    EnsureImageWithinLimits(decodedLength);
                     byte[] bytes;
                     try { bytes = OfficeBase64.FromBase64String(encoded); }
                     catch (FormatException error) { throw new InvalidDataException("WordML 2003 contains an invalid image payload.", error); }
-                    if (bytes.LongLength > _resourcePolicy.MaxPartUncompressedBytes || bytes.LongLength > _remainingReconstructionBytes)
-                        throw new InvalidDataException("WordML 2003 exceeds the decoded image resource limit.");
+                    EnsureImageWithinLimits(bytes.LongLength);
                     OfficeImageInfo info;
                     try { info = OfficeImageReader.Identify(bytes); }
                     catch (NotSupportedException error) { throw new InvalidDataException("WordML 2003 contains an unsupported image payload.", error); }
@@ -130,7 +128,7 @@ internal sealed partial class WordMl2003Projection {
                     _decodedImages.Add(name, image);
                 }
                 if (image.Bytes.LongLength > _remainingReconstructionBytes)
-                    throw new InvalidDataException("WordML 2003 exceeds the written image resource limit.");
+                    throw ReconstructionBudgetExceeded(image.Bytes.LongLength, "WordML 2003 exceeds the written image resource limit.");
                 ReserveRelationship(_story.PartName, createsPart: true);
                 _remainingReconstructionBytes -= image.Bytes.LongLength;
                 id = AddImage(image.Bytes, image.ContentType);
@@ -159,12 +157,31 @@ internal sealed partial class WordMl2003Projection {
         return parent == Vml + "formulas" && child == Vml + "f";
     }
 
+    private void EnsureImageWithinLimits(long length) {
+        const string message = "WordML 2003 exceeds the decoded image resource limit.";
+        if (length > _resourcePolicy.MaxPartUncompressedBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes),
+                _resourcePolicy.MaxPartUncompressedBytes, length, message);
+        if (length > _remainingReconstructionBytes) throw ReconstructionBudgetExceeded(length, message);
+    }
+
+    // The reconstruction budget is the caller's total size limit unless the fixed WordML size bound is lower.
+    private Exception ReconstructionBudgetExceeded(long length, string message) =>
+        _resourcePolicy.MaxTotalUncompressedBytes <= WordXmlInterchange.MaximumXmlBytes
+            ? new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes),
+                _resourcePolicy.MaxTotalUncompressedBytes, length, message)
+            : new InvalidDataException(message);
+
     private void ReserveRelationship(string? owner, bool createsPart = false) {
         bool firstRelationship = !_relationshipOwners.Contains(owner);
         int entries = (createsPart ? 1 : 0) + (firstRelationship ? 1 : 0);
-        if (_relationshipCount >= _resourcePolicy.MaxRelationships ||
-            _packageEntryCount > _resourcePolicy.MaxPartCount - entries)
-            throw new InvalidDataException("WordML 2003 exceeds the package relationship or part limit.");
+        const string message = "WordML 2003 exceeds the package relationship or part limit.";
+        if (_relationshipCount >= _resourcePolicy.MaxRelationships)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxRelationships),
+                _resourcePolicy.MaxRelationships, _relationshipCount + 1L, message);
+        if (_packageEntryCount > _resourcePolicy.MaxPartCount - entries)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxPartCount),
+                _resourcePolicy.MaxPartCount, (long)_packageEntryCount + entries, message);
         _relationshipCount++;
         _packageEntryCount += entries;
         if (firstRelationship) _relationshipOwners.Add(owner);

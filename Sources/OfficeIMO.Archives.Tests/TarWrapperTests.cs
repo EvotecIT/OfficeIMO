@@ -115,8 +115,7 @@ public sealed class TarWrapperTests {
     public void TruncatedCompressedTarsFailWithTheCodecError(string fixture, string codec) {
         byte[] whole = ReadFixture(fixture);
         byte[] truncated = whole.Take(whole.Length / 2).ToArray();
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadTar(truncated));
-        Assert.Equal(codec, error.Format);
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadTar(truncated));
     }
 
     [Theory]

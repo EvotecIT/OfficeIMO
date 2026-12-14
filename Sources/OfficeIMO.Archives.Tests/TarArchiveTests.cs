@@ -24,7 +24,7 @@ public sealed class TarArchiveTests {
             });
         }
         Assert.True(destination.CanWrite);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(destination));
     }
 
     [Theory]
@@ -181,7 +181,7 @@ public sealed class TarArchiveTests {
         byte[] truncated = first.Take(first.Length - 3).ToArray();
         byte[] reserved = (byte[])first.Clone(); reserved[3] |= 0x20;
         foreach (byte[] bad in new[] { badCrc, badSize, trailing, truncated, reserved })
-            Assert.Throws<ArchiveCorruptionException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
+            Assert.Throws<OfficeInvalidFileException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
         Assert.Throws<OfficeLimitExceededException>(() => GZipArchive.Decompress(new MemoryStream(joined), Stream.Null,
             new ArchiveDecompressionOptions { MaxEntryBytes = 8 }));
     }
@@ -225,7 +225,7 @@ public sealed class TarArchiveTests {
 
         string hostile = Path.Combine(fixture.Root, "hostile.gz");
         File.WriteAllBytes(hostile, GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = "../evil" }));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
         using ArchiveReader inspection = ArchiveReader.Open(hostile);
         Assert.Equal("../evil", Assert.Single(inspection.Entries).RawName);
     }

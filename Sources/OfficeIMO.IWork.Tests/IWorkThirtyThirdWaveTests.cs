@@ -97,7 +97,8 @@ public sealed partial class IWorkBoundaryTests {
 
                 Assert.True(completedWithoutWriter,
                     "Opening a top-level FIFO source blocked while waiting for a writer.");
-                Assert.IsType<InvalidDataException>(await open);
+                OfficeInvalidFileException error = Assert.IsType<OfficeInvalidFileException>(await open);
+                Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
             }
         } finally {
             Directory.Delete(directory, recursive: true);

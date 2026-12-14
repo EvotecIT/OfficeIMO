@@ -151,7 +151,8 @@ namespace OfficeIMO.Tests {
                 "LegacyDocCorpus",
                 "ComSimpleParagraphs.doc");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("legacy Word document", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -164,7 +165,8 @@ namespace OfficeIMO.Tests {
                 "LegacyPptCorpus",
                 "BasicPowerPoint.ppt");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("legacy PowerPoint presentation", exception.Message, StringComparison.OrdinalIgnoreCase);
         }

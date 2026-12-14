@@ -32,14 +32,9 @@ internal static partial class EpubReader {
         EpubLoadOptions effective = Normalize(options);
         try {
             return ReadBytes(OfficeStreamReader.ReadAllBytes(epubStream, cancellationToken, effective.MaxPackageBytes), effective, cancellationToken);
-        } catch (EpubReadException) {
-            throw;
-        } catch (InvalidDataException exception) {
-            throw CreateFatalReadException(
-                "epub.package.size-limit",
-                exception.Message,
-                null,
-                exception);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, null,
+                exception.Message, exception);
         }
     }
 
@@ -58,14 +53,9 @@ internal static partial class EpubReader {
                 effective.MaxPackageBytes).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return ReadBytes(bytes, effective, cancellationToken);
-        } catch (EpubReadException) {
-            throw;
-        } catch (InvalidDataException exception) {
-            throw CreateFatalReadException(
-                "epub.package.size-limit",
-                exception.Message,
-                null,
-                exception);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, null,
+                exception.Message, exception);
         }
     }
 
@@ -84,27 +74,19 @@ internal static partial class EpubReader {
         CancellationToken cancellationToken) {
         long length = stream.Length;
         if (length > effective.MaxPackageBytes) {
-            throw CreateFatalReadException(
-                "epub.package.size-limit",
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, length,
                 $"EPUB package size {length} exceeds MaxPackageBytes ({effective.MaxPackageBytes}).");
         }
 
         if (length > int.MaxValue) {
-            throw CreateFatalReadException(
-                "epub.package.size-limit",
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), int.MaxValue, length,
                 $"EPUB package size {length} exceeds the supported package size.");
         }
 
         try {
             return ReadArchive(stream, effective, cancellationToken);
-        } catch (EpubReadException) {
-            throw;
         } catch (InvalidDataException exception) {
-            throw CreateFatalReadException(
-                "epub.archive.invalid",
-                "EPUB container is not a readable ZIP archive.",
-                null,
-                exception);
+            throw InvalidPackage("epub.archive.invalid", "EPUB container is not a readable ZIP archive.", exception);
         }
     }
 
@@ -119,6 +101,10 @@ internal static partial class EpubReader {
         Dictionary<string, ZipArchiveEntry> entryIndex = BuildEntryIndex(archive, effective, diagnostics, cancellationToken);
         EpubPackage? package = TryReadPackage(entryIndex, effective, diagnostics, out IReadOnlyList<EpubRootfile> rootfiles, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        // A damaged book still yields its chapters, but a ZIP with no sign of EPUB at all, such as a Word file, is another format.
+        if (package == null && !entryIndex.ContainsKey("META-INF/container.xml") && !HasEpubMimetype(entryIndex)) {
+            throw InvalidPackage("epub.package.missing", "The file is not an EPUB: it has no EPUB mimetype entry, container or package document.");
+        }
         IReadOnlyList<EpubEncryptionInfo> encryption = ReadEncryption(entryIndex, effective, diagnostics, cancellationToken);
         EpubSignatureInfo signatures = ReadSignatures(entryIndex, effective, diagnostics, cancellationToken);
         Dictionary<string, EpubEncryptionInfo> encryptionByPath = encryption
@@ -359,4 +345,12 @@ internal static partial class EpubReader {
         return resources;
     }
 
+    private static bool HasEpubMimetype(Dictionary<string, ZipArchiveEntry> entryIndex) {
+        if (!entryIndex.TryGetValue("mimetype", out ZipArchiveEntry? entry) || entry.Length > 64) return false;
+        using Stream stream = entry.Open();
+        var buffer = new byte[64];
+        int length = 0, read;
+        while (length < buffer.Length && (read = stream.Read(buffer, length, buffer.Length - length)) > 0) length += read;
+        return System.Text.Encoding.ASCII.GetString(buffer, 0, length).Trim() == "application/epub+zip";
+    }
 }

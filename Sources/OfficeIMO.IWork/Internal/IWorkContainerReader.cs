@@ -68,7 +68,7 @@ internal static class IWorkContainerReader {
         try {
             package = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, options.MaxPackageBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"The package exceeds the configured limit of {options.MaxPackageBytes} bytes.", exception);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxPackageBytes", options.MaxPackageBytes, message: $"The package exceeds the configured limit of {options.MaxPackageBytes} bytes.", innerException: exception);
         }
         using var copy = new MemoryStream(package, writable: false);
         IWorkPackageData captured = ReadZip(copy, options, cancellationToken);
@@ -127,12 +127,18 @@ internal static class IWorkContainerReader {
                 long remainingEntryBytes = options.MaxTotalEntryBytes - total;
                 long readLimit = Math.Min(options.MaxEntryBytes,
                     Math.Min(remainingPackageBytes, remainingEntryBytes));
+                (string readLimitName, long configuredLimit) = readLimit == remainingPackageBytes
+                    ? (nameof(IWorkLoadOptions.MaxPackageBytes), options.MaxPackageBytes)
+                    : readLimit == remainingEntryBytes
+                        ? (nameof(IWorkLoadOptions.MaxTotalEntryBytes), options.MaxTotalEntryBytes)
+                        : (nameof(IWorkLoadOptions.MaxEntryBytes), options.MaxEntryBytes);
                 if (readLimit < 0) {
-                    throw new InvalidDataException("Directory bundle size exceeds a configured package limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, readLimitName, configuredLimit,
+                        message: "Directory bundle size exceeds a configured package limit.");
                 }
                 byte[] bytes;
                 using (FileStream input = OfficePathIdentity.OpenRegularFileForRead(full, physicalRoot, 81920)) {
-                    bytes = ReadBounded(input, readLimit, relative, cancellationToken);
+                    bytes = ReadBounded(input, readLimit, relative, readLimitName, configuredLimit, cancellationToken);
                     if (expandNestedIndex) sourceMemberIdentities.Add(OfficePathIdentity.GetMetadata(full, input.SafeFileHandle).Identity);
                 }
                 OfficePathIdentity.EnsurePathMatchesOpenedDirectory(path, rootHandle);
@@ -195,8 +201,8 @@ internal static class IWorkContainerReader {
                 ?? "The ZIP central directory is malformed.");
         }
         if (directory.LimitExceeded) {
-            throw new InvalidDataException(
-                $"Package entry count exceeds the configured limit of {maximumEntries} before package entries are opened.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxEntryCount), maximumEntries,
+                message: $"Package entry count exceeds the configured limit of {maximumEntries} before package entries are opened.");
         }
     }
 
@@ -218,7 +224,8 @@ internal static class IWorkContainerReader {
             EnforceEntryBounds(entry.Length, ref total, options, normalized);
             using Stream input = entry.Open();
             byte[] bytes = ReadBounded(input, Math.Min(options.MaxEntryBytes, entry.Length),
-                normalized, cancellationToken);
+                normalized, entry.Length < options.MaxEntryBytes ? null : nameof(IWorkLoadOptions.MaxEntryBytes),
+                options.MaxEntryBytes, cancellationToken);
             if (bytes.LongLength != entry.Length) throw new InvalidDataException($"Entry {normalized} changed length while it was read.");
             AddEntry(entries, normalized, bytes);
         }
@@ -226,23 +233,30 @@ internal static class IWorkContainerReader {
 
     private static void EnforceEntryCount(ref int count, IWorkLoadOptions options) {
         if (count >= options.MaxEntryCount) {
-            throw new InvalidDataException($"Package entry count exceeds the configured limit of {options.MaxEntryCount}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxEntryCount", options.MaxEntryCount, message: $"Package entry count exceeds the configured limit of {options.MaxEntryCount}.");
         }
         count++;
     }
 
     private static void EnforceEntryBounds(long length, ref long total, IWorkLoadOptions options, string path) {
         if (length < 0 || length > options.MaxEntryBytes) {
-            throw new InvalidDataException($"Entry {path} has length {length}, above the configured limit of {options.MaxEntryBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxEntryBytes", options.MaxEntryBytes, message: $"Entry {path} has length {length}, above the configured limit of {options.MaxEntryBytes} bytes.");
         }
         if (total > options.MaxTotalEntryBytes - length) {
-            throw new InvalidDataException($"Combined package entries exceed the configured limit of {options.MaxTotalEntryBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTotalEntryBytes", options.MaxTotalEntryBytes, message: $"Combined package entries exceed the configured limit of {options.MaxTotalEntryBytes} bytes.");
         }
         total += length;
     }
 
-    private static byte[] ReadBounded(Stream stream, long maximumBytes, string label,
-        CancellationToken cancellationToken) {
+    /// <param name="stream">The entry stream.</param>
+    /// <param name="maximumBytes">The most bytes the entry may hold.</param>
+    /// <param name="label">The entry path.</param>
+    /// <param name="limitName">The <see cref="IWorkLoadOptions"/> property that sets <paramref name="maximumBytes"/>, or
+    /// <see langword="null"/> when the bound is the entry's declared length, so longer data is damage.</param>
+    /// <param name="configuredLimit">The configured value of <paramref name="limitName"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    private static byte[] ReadBounded(Stream stream, long maximumBytes, string label, string? limitName,
+        long configuredLimit, CancellationToken cancellationToken) {
         using var output = new MemoryStream();
         var buffer = new byte[81920];
         while (true) {
@@ -250,7 +264,9 @@ internal static class IWorkContainerReader {
             int read = stream.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             if (output.Length > maximumBytes - read) {
-                throw new InvalidDataException($"The {label} exceeds the configured limit of {maximumBytes} bytes.");
+                string message = $"The {label} exceeds the configured limit of {maximumBytes} bytes.";
+                if (limitName == null) throw new InvalidDataException(message);
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, limitName, configuredLimit, message: message);
             }
             output.Write(buffer, 0, read);
         }

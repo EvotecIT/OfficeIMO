@@ -63,7 +63,7 @@ internal static partial class XzArchive {
     /// source is left at the end of them. Nonseekable input is snapshotted through its end first, within the input limit.
     /// Output is written as it is decoded, so a failure can leave a partial result in the destination.
     /// <paramref name="destination"/> must be a different stream from <paramref name="source"/>.</remarks>
-    /// <exception cref="ArchiveCorruptionException">The input is not xz, is truncated, or fails a check.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is not xz, is truncated, or fails a check.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported filter or check type, or a
     /// block with a dictionary of 2 GiB or more needs more history than one buffer holds.</exception>
     /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
@@ -111,7 +111,7 @@ internal static class LzipArchive {
     /// member is rejected.</summary>
     /// <remarks>Limits apply as for <see cref="XzArchive.Decompress"/>; member dictionaries are bounded by
     /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>.</remarks>
-    /// <exception cref="ArchiveCorruptionException">The input is not lzip, is truncated, or fails a check.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is not lzip, is truncated, or fails a check.</exception>
     /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static LzipReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {

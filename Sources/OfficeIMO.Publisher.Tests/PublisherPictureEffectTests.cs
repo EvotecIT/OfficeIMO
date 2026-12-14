@@ -85,15 +85,15 @@ public sealed class PublisherPictureEffectTests {
     [Fact]
     public void Picture_effect_pixels_obey_per_image_and_cumulative_bounds() {
         byte[] input = PictureInput(new Dictionary<ushort, uint> { [0x013F] = 0x00040004 });
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxRasterPixels = 1 }));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 3 }));
         PublisherDocument document = PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 4 });
         Assert.Equal(2, ProjectedRaster(document, 362).Width);
         byte[] managed = PictureInput(new Dictionary<ushort, uint> { [0x013F] = 0x00040004 }, 367);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(managed, new PublisherLoadOptions { MaxRasterPixels = 1 }));
+        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(managed, new PublisherLoadOptions { MaxRasterPixels = 1 }));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class PublisherPictureEffectTests {
         input = PublisherDrawingFixture.Mutate(input, new Dictionary<ushort, uint> {
             [0x4104] = 1, [0x013F] = 0x00040004
         }, 1, objectId: 367);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 7 }));
         PublisherDocument document = PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 8 });

@@ -8,7 +8,7 @@ internal static class OfficeOpcPieceAssembler {
         int slash = name.LastIndexOf('/');
         return slash >= 0 && name.Substring(slash + 1).StartsWith("[", StringComparison.Ordinal) && name.EndsWith(".piece", StringComparison.OrdinalIgnoreCase);
     }
-    internal static Dictionary<string, byte[]> Assemble(Dictionary<string, byte[]> items, int maximumPartBytes, CancellationToken token) {
+    internal static Dictionary<string, byte[]> Assemble(Dictionary<string, byte[]> items, int maximumPartBytes, string limitName, CancellationToken token) {
         var parts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         var sets = new Dictionary<string, SortedDictionary<int, Piece>>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in items) {
@@ -37,7 +37,8 @@ internal static class OfficeOpcPieceAssembler {
                 if (piece.Key != expected || piece.Value.Last != (expected == set.Value.Count - 1))
                     throw new InvalidDataException("OPC pieces require consecutive indices and one terminal piece.");
                 total += piece.Value.Bytes.Length;
-                if (total > maximumPartBytes) throw new InvalidDataException("Assembled OPC part exceeds the part byte limit.");
+                if (total > maximumPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, limitName, maximumPartBytes, total,
+                    "Assembled OPC part exceeds the part byte limit.", detail: set.Key);
                 expected++;
             }
             var data = new byte[(int)total]; int position = 0;

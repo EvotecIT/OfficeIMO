@@ -194,7 +194,7 @@ public sealed class PublisherFrameCreationTests {
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] { new OfficeRichTextParagraph(runs) });
         Assert.True(Assert.Single(bounded.Pages[0].TextFrames).HasOverflow);
         var pages = bounded.Pages; var report = bounded.ReadReport; string before = bounded.ToSvg();
-        var failure = Assert.Throws<InvalidDataException>(() => bounded.AddLinkedTextFrame(first.Id, bounded.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
+        var failure = PublisherLimitAssert.Throws("MaxTextCharacters", () => bounded.AddLinkedTextFrame(first.Id, bounded.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
         Assert.Contains("text layout character work limit", failure.Message);
         Assert.Same(pages, bounded.Pages); Assert.Same(report, bounded.ReadReport); Assert.Equal(before, bounded.ToSvg());
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] {

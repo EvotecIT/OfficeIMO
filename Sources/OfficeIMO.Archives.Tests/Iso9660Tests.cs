@@ -127,10 +127,9 @@ public sealed class Iso9660Tests {
                 break;
         }
         using var output = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(image), output.Destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(new MemoryStream(image), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
-        Assert.Equal("ISO 9660", error.Format);
-        Assert.Contains(expected, error.Expected);
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
         Assert.True(error.Offset >= target - 2 && error.Offset <= target + 4);
     }
 
@@ -214,8 +213,8 @@ public sealed class Iso9660Tests {
         Assert.Equal("\U0001F600\U00020BB7.txt", Iso9660Wire.Name(pair, joliet: true, 0));
 
         byte[] lone = { 0xD8, 0x3D, 0x00, (byte)'a' };
-        Assert.Throws<ArchiveCorruptionException>(() => Iso9660Wire.Name(lone, joliet: true, 0));
-        Assert.Throws<ArchiveCorruptionException>(() => Iso9660Wire.Name(new byte[] { 0x00, (byte)'a', 0xDE, 0x00 }, joliet: true, 0));
+        Assert.Throws<OfficeInvalidFileException>(() => Iso9660Wire.Name(lone, joliet: true, 0));
+        Assert.Throws<OfficeInvalidFileException>(() => Iso9660Wire.Name(new byte[] { 0x00, (byte)'a', 0xDE, 0x00 }, joliet: true, 0));
     }
 
     [Fact]
@@ -380,7 +379,7 @@ public sealed class Iso9660Tests {
         int sector = FindUdfDescriptor(image, 257);
         image[sector + 4] ^= 0xFF;
 
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(image)));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(image)));
     }
 
     private static int FindUdfDescriptor(byte[] image, ushort tag) {

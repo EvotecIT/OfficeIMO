@@ -73,7 +73,7 @@ public sealed partial class EpubPublication {
             throw new InvalidDataException("Package mimetype must contain exactly application/epub+zip.");
         ApplyReaderProfile(entries, profile, grayscale, maxExpanded, diagnostics, cancellationToken);
         int outputEntryCount = !rewriteArchive && _originalBytes != null ? _originalEntryCount : entries.Count;
-        if (outputEntryCount > Math.Min(maxEntries, _maximumEntries)) throw new InvalidDataException("Output exceeds MaxEntries or the retained entry-count limit.");
+        if (outputEntryCount > Math.Min(maxEntries, _maximumEntries)) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntries", Math.Min(maxEntries, _maximumEntries), message: "Output exceeds MaxEntries or the retained entry-count limit.");
         ValidatePublication(package, entries, diagnostics, cancellationToken, changed);
         if (changed) {
             EnsurePackageBudget(package, entries.Where(entry => entry.Key != PackagePath).Sum(entry => entry.Value.LongLength) - RetainedPayloadBytes);
@@ -83,7 +83,7 @@ public sealed partial class EpubPublication {
         foreach (var entry in entries) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Value.LongLength > _maximumEntryBytes) throw new InvalidDataException("Output resource exceeds the retained entry-byte limit.");
-            if (entry.Value.LongLength > maxExpanded - expanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
+            if (entry.Value.LongLength > maxExpanded - expanded) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maxExpanded, message: "Output exceeds MaxExpandedBytes.");
             expanded += entry.Value.LongLength;
         }
         EpubPreflightReport? RunReaderPreflight(long size) {
@@ -93,7 +93,7 @@ public sealed partial class EpubPublication {
             return preflight;
         }
         if (!rewriteArchive && _originalBytes != null) {
-            if (_originalExpandedBytes > maxExpanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
+            if (_originalExpandedBytes > maxExpanded) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maxExpanded, message: "Output exceeds MaxExpandedBytes.");
             if (_originalBytes.LongLength > maxOutput) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Output exceeds MaxOutputBytes.", maxOutput);
             EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
             if (destination != null) OfficeStreamWriter.CopyBytes(destination, _originalBytes, cancellationToken);

@@ -25,9 +25,9 @@ public static partial class ArchiveRecovery {
             try {
                 reason = TryRead(data, candidate, length, header, limits, budget, sink, ref metadata, out member, cancellationToken);
             } catch (Exception error) when (error is InvalidDataException or NotSupportedException) {
-                // ArchiveCorruptionException derives from IOException, not InvalidDataException.
+                // OfficeInvalidFileException derives from IOException, not InvalidDataException.
                 reason = error.Message;
-            } catch (ArchiveCorruptionException error) {
+            } catch (OfficeInvalidFileException error) {
                 reason = error.Message;
             }
             if (member != null) {
@@ -139,7 +139,7 @@ public static partial class ArchiveRecovery {
             : new SeekableReadWindowStream(data, payload, consumed, cancellationToken: token);
         int total = 0, read;
         while (total < content.Length && (read = source.Read(content, total, content.Length - total)) > 0) total += read;
-        if (total != content.Length) throw new ArchiveCorruptionException("The member ended before its decoded length.");
+        if (total != content.Length) throw ArchiveCorruption.Create("The member ended before its decoded length.");
         return content;
     }
 
@@ -230,7 +230,7 @@ public static partial class ArchiveRecovery {
         int wanted = count ?? buffer.Length, total = 0, read;
         data.Position = offset;
         while (total < wanted && (read = data.Read(buffer, total, wanted - total)) > 0) total += read;
-        if (total != wanted) throw new ArchiveCorruptionException("The ZIP input ended unexpectedly.");
+        if (total != wanted) throw ArchiveCorruption.Create("The ZIP input ended unexpectedly.");
     }
 
     private static ushort U16(byte[] bytes, int offset) => (ushort)(bytes[offset] | bytes[offset + 1] << 8);

@@ -85,8 +85,9 @@ public sealed class MobiKf8FlowTests {
         BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(cdic + 16), ushort.MaxValue);
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, KindleGen));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, KindleGen));
         Assert.Contains("CDIC phrase offset", error.Message);
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
 
     [Theory]

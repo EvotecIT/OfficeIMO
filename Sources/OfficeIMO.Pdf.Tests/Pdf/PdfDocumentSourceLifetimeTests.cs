@@ -172,7 +172,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
         var restored = Assert.IsType<PdfReference>(document.Pages[1].PageDictionary.Items["Parent"]);
         Assert.Equal(2, restored.ObjectNumber);
         Assert.False(document.Objects[3].IsValueBuilt);
-        Assert.Throws<PdfParseException>(() => PdfReadDocument.OpenOwned(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
+        Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.OpenOwned(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
     }
 
     private static PdfDocument Load(SourceKind kind, byte[] pdf, PdfLoadOptions? options) => kind switch {

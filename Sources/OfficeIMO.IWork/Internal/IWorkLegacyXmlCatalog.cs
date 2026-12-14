@@ -116,8 +116,11 @@ internal sealed partial class IWorkLegacyXmlCatalog {
         var visited = new HashSet<XElement>();
         while (current != null) {
             _source.CancellationToken.ThrowIfCancellationRequested();
-            if (!visited.Add(current) || visited.Count > _budget.MaxTextStyleInheritanceDepth)
+            if (!visited.Add(current))
                 throw new InvalidDataException("The iWork '09 style inheritance exceeds its depth limit or contains a cycle.");
+            if (visited.Count > _budget.MaxTextStyleInheritanceDepth)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxTextStyleInheritanceDepth), _budget.MaxTextStyleInheritanceDepth,
+                    message: "The iWork '09 style inheritance exceeds its depth limit or contains a cycle.");
             XElement? property = current.Element(Sf + "property-map")?.Element(Sf + name);
             // Empty native property slots inherit. An explicit sf:null child clears the inherited value.
             if (property?.HasElements == true || property?.HasAttributes == true) {
@@ -140,8 +143,11 @@ internal sealed partial class IWorkLegacyXmlCatalog {
         var visited = new HashSet<XElement>();
         while (scope != null) {
             _source.CancellationToken.ThrowIfCancellationRequested();
-            if (!visited.Add(scope) || visited.Count > _budget.MaxTextStyleInheritanceDepth)
+            if (!visited.Add(scope))
                 throw new InvalidDataException("The iWork '09 stylesheet hierarchy exceeds its depth limit or contains a cycle.");
+            if (visited.Count > _budget.MaxTextStyleInheritanceDepth)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxTextStyleInheritanceDepth), _budget.MaxTextStyleInheritanceDepth,
+                    message: "The iWork '09 stylesheet hierarchy exceeds its depth limit or contains a cycle.");
             if (_styles.TryGetValue((scope, kind, identifier), out XElement? style)) return style;
             scope = ParentScope(scope);
         }

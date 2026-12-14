@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested();
                 _applicationStreams.TryGetValue(replacement.Key, out AccessStorageStream? original);
                 byte[] value = replacement.Value ?? throw new ArgumentException("Application replacement payload cannot be null.", nameof(replacements));
-                if (value.Length > MaxMetadataBytes - total) throw new InvalidDataException("Application replacements exceed MaxMetadataBytes.");
+                if (value.Length > MaxMetadataBytes - total) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Application replacements exceed MaxMetadataBytes.");
                 total += value.Length;
                 string path = original?.Path ?? replacement.Key;
                 if (path.Split('/').Any(x => x.Length == 0 || x == "." || x == ".." || x.IndexOf('\0') >= 0) || deleted.Contains(path))

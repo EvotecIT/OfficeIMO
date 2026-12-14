@@ -26,24 +26,24 @@ public sealed partial class ArchiveReader {
                         if (normalizeContainedZipPaths) name = NormalizeContainedZipPath(name);
                     }
                     if (name == null && entry.IsDirectory) continue;
-                    if (name == null) throw new ArchiveCorruptionException("A regular archive member is missing its relative path.");
+                    if (name == null) throw ArchiveCorruption.Create("A regular archive member is missing its relative path.");
                     if (Kind is (ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660) && entry.IsDirectory) name = name.TrimEnd('/', '\\');
                     results[entry.Ordinal] = entry.IsDirectory ? paths.AddDirectory(name) : paths.Add(name);
                 }
                 return Array.AsReadOnly(results);
             }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     private static string? NormalizeContainedZipPath(string name) {
         string normalized = name.Replace('\\', '/');
         if (normalized.StartsWith("/", StringComparison.Ordinal))
-            throw new ArchiveCorruptionException("A ZIP member uses an absolute path: " + name);
+            throw ArchiveCorruption.Create("A ZIP member uses an absolute path: " + name);
         var segments = new List<string>();
         foreach (string segment in normalized.Split('/')) {
             if (segment == "." || segment.Length == 0) continue;
             if (segment == "..") {
-                if (segments.Count == 0) throw new ArchiveCorruptionException("A ZIP member path resolves outside the archive root: " + name);
+                if (segments.Count == 0) throw ArchiveCorruption.Create("A ZIP member path resolves outside the archive root: " + name);
                 segments.RemoveAt(segments.Count - 1);
             } else {
                 ArchivePaths.ValidateSegment(segment);

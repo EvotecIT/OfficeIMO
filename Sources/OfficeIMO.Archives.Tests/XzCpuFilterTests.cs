@@ -99,10 +99,9 @@ public sealed class XzCpuFilterTests {
     public void RejectsMalformedFilteredBlocksAtTheAffectedStructure(string fixture, string expectedStructure) {
         using var source = new MemoryStream(Read(fixture + ".xz"), writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => XzArchive.Decompress(source, Stream.Null));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => XzArchive.Decompress(source, Stream.Null));
 
-        Assert.Equal("xz", error.Format);
-        Assert.Contains(expectedStructure, error.Expected);
+        Assert.Contains(expectedStructure, error.Message, StringComparison.Ordinal);
         Assert.InRange(error.Offset ?? -1, 12, source.Length - 1);
     }
 

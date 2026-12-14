@@ -13,7 +13,7 @@ internal static class ExcelXmlInput {
         using var bytes = new MemoryStream(); var buffer = new byte[8192]; int count;
         while ((count = input.Read(buffer, 0, (int)Math.Min(buffer.Length, (long)maxBytes - bytes.Length + 1))) != 0) {
             cancellation.ThrowIfCancellationRequested();
-            if (bytes.Length + count > maxBytes) throw new InvalidDataException("XML input exceeds MaxInputBytes.");
+            if (bytes.Length + count > maxBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", maxBytes, message: "XML input exceeds MaxInputBytes.");
             bytes.Write(buffer, 0, count);
         }
         cancellation.ThrowIfCancellationRequested(); bytes.Position = 0;
@@ -26,6 +26,17 @@ internal static class ExcelXmlInput {
         using var limited = new OfficeXmlLimitingReader(xml, "Excel XML", maxDepth, maxElements,
             (int)Math.Min(int.MaxValue, 8L * maxElements), cancellation, guardedElement?.LocalName, guardedElement?.NamespaceName,
             maximumGuardedElements, "MaxCells");
-        return XDocument.Load(limited, LoadOptions.PreserveWhitespace).Root ?? throw new InvalidDataException("XML input has no root element.");
+        try {
+            return XDocument.Load(limited, LoadOptions.PreserveWhitespace).Root ?? throw new InvalidDataException("XML input has no root element.");
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Office) {
+            // The shared reader names its own budgets; the caller sets them through the XML Spreadsheet options.
+            (string name, long limit) = exception.LimitName switch {
+                "MaxDepth" => ("MaxXmlDepth", (long)maxDepth),
+                "MaxElements" or "MaxAttributes" => ("MaxXmlElements", (long)maxElements),
+                "MaxCells" => ("MaxCells", (long)maximumGuardedElements),
+                _ => (exception.LimitName, exception.Limit ?? 0L)
+            };
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, name, limit, exception.Actual, exception.Message, exception);
+        }
     }
 }

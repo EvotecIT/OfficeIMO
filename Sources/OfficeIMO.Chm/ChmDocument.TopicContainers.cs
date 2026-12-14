@@ -41,7 +41,7 @@ public sealed partial class ChmDocument {
             bool xmlLanguage = attribute.Name == "xml:lang";
             if (retained || xmlLanguage) {
                 if (container == null) {
-                    if (nodes >= options.MaxHtmlNodes) throw ChmBinary.Error("CONVERSION_LIMIT", "The combined book exceeds MaxHtmlNodes.");
+                    if (nodes >= options.MaxHtmlNodes) throw ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxHtmlNodes), options.MaxHtmlNodes, "The combined book exceeds MaxHtmlNodes.");
                     nodes++; container = output.CreateElement("div"); parent.AppendChild(container);
                 }
                 if (xmlLanguage) {
