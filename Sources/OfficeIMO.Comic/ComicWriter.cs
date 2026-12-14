@@ -10,7 +10,8 @@ public static partial class ComicWriter {
     /// original image bytes and valid root ComicInfo metadata. The report identifies excluded files, including dot-prefixed
     /// names and files under __MACOSX. Both streams remain open. A seekable destination is replaced and rewound on success.
     /// CBT, CB7 and RAR-backed CBR export stage on disk and support explicitly raised limits. CBZ and ZIP-backed CBR retain the 128 MiB staging cap.</summary>
-    /// <exception cref="InvalidDataException">The input has an invalid page, or the staged output exceeds the byte limit.</exception>
+    /// <exception cref="InvalidDataException">The input has an invalid page.</exception>
+    /// <exception cref="OfficeLimitExceededException">The staged output exceeds the byte limit.</exception>
     /// <exception cref="OfficeIMO.Archives.ArchiveCorruptionException">The source archive is damaged or contains a member that cannot be a page, such as a link.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="failOnLoss"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,

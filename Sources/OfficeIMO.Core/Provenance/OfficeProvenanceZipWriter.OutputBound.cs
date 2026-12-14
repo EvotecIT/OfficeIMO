@@ -24,7 +24,7 @@ internal static partial class OfficeProvenanceZipWriter {
 
         private void CheckBound(int count) {
             if (count > maximumBytes - destination.Position)
-                throw OfficeProvenanceLimitException.CreateOutput(
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                     $"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
         }
 

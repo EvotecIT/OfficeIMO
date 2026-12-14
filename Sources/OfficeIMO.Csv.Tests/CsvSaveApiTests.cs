@@ -124,13 +124,13 @@ public class CsvSaveApiTests
         var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(false), MaxOutputBytes = 10 };
         Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
         options.MaxOutputBytes = 9;
-        Assert.Throws<IOException>(() => document.ToString(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
 
         // A fallback that writes several characters for one counts in full.
         options.Encoding = Encoding.GetEncoding("us-ascii", new EncoderReplacementFallback("[unknown]"), DecoderFallback.ReplacementFallback);
         options.LossPolicy = OfficeLossPolicy.Report;
         options.MaxOutputBytes = 16;
-        Assert.Throws<IOException>(() => document.ToString(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
         options.MaxOutputBytes = 17;
         Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
     }
@@ -196,11 +196,11 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "earlier export");
             var options = new CsvSaveOptions { MaxOutputBytes = 16, CompressionType = compression };
-            Assert.Throws<IOException>(() =>
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 using var writer = CsvRowWriter.CreateFile(path, options);
                 writer.WriteObject(new Dictionary<string, object?> { ["Name"] = Guid.NewGuid().ToString(), ["Value"] = Guid.NewGuid().ToString() });
-            });
+            }).LimitName);
 
             Assert.Equal("earlier export", File.ReadAllText(path));
             Assert.Equal(new[] { path }, Directory.GetFiles(directory));

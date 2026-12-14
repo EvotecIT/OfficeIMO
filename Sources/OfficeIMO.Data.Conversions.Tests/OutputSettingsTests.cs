@@ -36,7 +36,7 @@ public sealed class OutputSettingsTests : IDisposable {
         // The nested writer settings allow more; the conversion's own limit applies.
         var options = new DataConversionOptions { MaxOutputBytes = 500, CsvSave = name == "out.csv" ? new CsvSaveOptions { MaxOutputBytes = 1_000_000 } : null };
 
-        Assert.Throws<IOException>(() => DataConversion.Convert(input, output, options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => DataConversion.Convert(input, output, options)).LimitName);
 
         Assert.Equal("existing", File.ReadAllText(output));
         Assert.Equal(2, Directory.GetFiles(_directory).Length);

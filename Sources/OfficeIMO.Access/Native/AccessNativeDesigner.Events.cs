@@ -207,7 +207,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
             if (IsCompact(bytes)) return ReplaceCompactProperty(bytes, target, id, payload, maximumBytes);
-            using OfficeBoundedMemoryStream output = new OfficeBoundedMemoryStream(maximumBytes);
+            using OfficeBoundedContentStream output = new OfficeBoundedContentStream(maximumBytes);
             using BinaryWriter writer = new BinaryWriter(output, Encoding.Unicode, true);
             output.Write(bytes, 0, 8); int offset = 8, count = 0;
             void Property(uint nativeId) {

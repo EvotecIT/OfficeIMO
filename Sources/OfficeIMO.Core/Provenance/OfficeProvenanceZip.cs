@@ -320,7 +320,7 @@ internal static class OfficeProvenanceZip {
                 }
             }
             if (!changed) continue;
-            using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes);
+            using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes, forAsset: true);
             using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
                 Encoding = new UTF8Encoding(false),
                 Indent = false,

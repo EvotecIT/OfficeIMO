@@ -288,14 +288,14 @@ internal static partial class PdfStamper {
         int maximumDecodedStreamBytes,
         long? remainingContentBytes, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (remainingContentBytes <= 0L) throw new InvalidDataException("Imposed page content exceeds the configured output limit.");
+        if (remainingContentBytes <= 0L) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Imposed page content exceeds the configured output limit.");
         var builder = new StringBuilder();
         var content = new ContentStreamBuilder(builder);
         content.SaveState()
             .Rectangle(0D, 0D, width, height).ClipPath().EndPath()
             .TransformMatrix(normalization.A, normalization.B, normalization.C, normalization.D, normalization.E, normalization.F);
         if (remainingContentBytes.HasValue && builder.Length > remainingContentBytes.Value)
-            throw new InvalidDataException("Imposed page content exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Imposed page content exceeds the configured output limit.");
         foreach (PdfStream stream in GetPageContentStreams(sourceObjects, page, maximumObjectNestingDepth)) {
             cancellationToken.ThrowIfCancellationRequested();
             int streamLimit = remainingContentBytes.HasValue
@@ -305,16 +305,16 @@ internal static partial class PdfStamper {
             try {
                 decoded = StreamDecoder.Decode(stream, sourceObjects, streamLimit, cancellationToken);
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && remainingContentBytes.HasValue && streamLimit < maximumDecodedStreamBytes) {
-                throw new InvalidDataException("Imposed page content exceeds the configured output limit.", exception);
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Imposed page content exceeds the configured output limit.", innerException: exception);
             }
             if (remainingContentBytes.HasValue && decoded.LongLength + 1L > remainingContentBytes.Value - builder.Length)
-                throw new InvalidDataException("Imposed page content exceeds the configured output limit.");
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Imposed page content exceeds the configured output limit.");
             builder.Append(PdfEncoding.Latin1GetString(decoded));
             builder.Append(PdfContentStreamSequenceDecoder.Separator);
         }
         content.RestoreState();
         if (remainingContentBytes.HasValue && builder.Length > remainingContentBytes.Value)
-            throw new InvalidDataException("Imposed page content exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Imposed page content exceeds the configured output limit.");
         return PdfEncoding.Latin1GetBytes(builder.ToString());
     }
 

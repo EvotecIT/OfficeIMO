@@ -243,7 +243,7 @@ public sealed class PublisherNativeWritingTests {
         Assert.False(refused.IsPrepared);
         Assert.Contains(refused.Diagnostics, item => item.Message.Contains("active-content"));
         Assert.Throws<OperationCanceledException>(() => active.PrepareNativeBytes(MaximumBytes, new CancellationToken(true)));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(source).PrepareNativeBytes(source.Length - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PublisherDocument.Load(source).PrepareNativeBytes(source.Length - 1)).LimitName);
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed class PublisherNativeWritingTests {
             Assert.Equal(old.Skip(original.Offset).Take(original.Length), q.Skip(chunk.Offset).Take(chunk.Length));
         }
         Assert.Equal(source, PublisherDocument.Load(source).PrepareNativeBytes(MaximumBytes).CopyBytes());
-        Assert.Throws<InvalidDataException>(() => document.PrepareNativeBytes(1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.PrepareNativeBytes(1)).LimitName);
     }
 
     [Fact]

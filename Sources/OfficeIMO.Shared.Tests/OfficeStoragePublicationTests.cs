@@ -51,13 +51,13 @@ public sealed class OfficeStoragePublicationTests {
         stream.WriteByte(5);
         Assert.Equal(5, stream.Length);
         Assert.True(stream.Capacity <= 5);
-        Assert.Throws<InvalidDataException>(() => stream.WriteByte(6));
-        await Assert.ThrowsAsync<InvalidDataException>(() => stream.WriteAsync(new byte[] { 6 }, 0, 1, default));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => stream.WriteByte(6)).LimitName);
+        Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => stream.WriteAsync(new byte[] { 6 }, 0, 1, default))).LimitName);
 #if NET8_0_OR_GREATER
-        await Assert.ThrowsAsync<InvalidDataException>(() => stream.WriteAsync(new byte[] { 6 }.AsMemory()).AsTask());
+        Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => stream.WriteAsync(new byte[] { 6 }.AsMemory()).AsTask())).LimitName);
 #endif
-        Assert.Throws<InvalidDataException>(() => stream.SetLength(6));
-        Assert.Throws<InvalidDataException>(() => stream.Capacity = 6);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => stream.SetLength(6)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => stream.Capacity = 6).LimitName);
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, stream.ToArray());
     }
 
@@ -68,7 +68,7 @@ public sealed class OfficeStoragePublicationTests {
         Assert.Equal(0, stream.Capacity);
         using var provenance = new OfficeProvenanceBoundedMemoryStream(1);
         provenance.WriteByte(1);
-        Assert.True(OfficeProvenanceLimitException.IsOutput(Assert.Throws<InvalidDataException>(() => provenance.WriteByte(2))));
+        Assert.True(OfficeIMO.Core.Internal.OfficeOutputLimit.Is(Assert.Throws<OfficeLimitExceededException>(() => provenance.WriteByte(2))));
     }
 
     [Theory]

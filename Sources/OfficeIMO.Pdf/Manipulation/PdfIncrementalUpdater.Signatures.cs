@@ -40,7 +40,8 @@ internal static partial class PdfIncrementalUpdater {
         effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
         ValidateExternalSignatureOptions(effectiveOptions);
         if (pdf.LongLength > effectiveOptions.MaxPreparedOutputBytes) {
-            throw PdfOutputLimitErrors.Create("The PDF source exceeds the configured prepared signature output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The PDF source exceeds the configured prepared signature output limit.",
+                effectiveOptions.MaxPreparedOutputBytes, pdf.LongLength, limitName: nameof(PdfExternalSignatureOptions.MaxPreparedOutputBytes));
         }
         PdfLoadOptions effectiveReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, pdf.LongLength);
         PdfSignatureProfile signatureProfile = ResolveSignatureProfile(effectiveOptions);

@@ -56,20 +56,20 @@ public sealed class CorruptionSafetyTests {
         section.Pages.Add(page);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder(1024).BuildSection(section);
-        IOException layoutException = Assert.Throws<IOException>(() =>
+        OfficeLimitExceededException layoutException = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteRevisionStoreWriter.Write(graph, 1024));
+        Assert.Equal("MaxOutputBytes", layoutException.LimitName);
 
-        IOException exception = Assert.Throws<IOException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions { MaxOutputBytes = 1024 }));
-        IOException packageException = Assert.Throws<IOException>(() =>
+        OfficeLimitExceededException packageException = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
                 StorageFormat = OneNoteStorageFormat.FileSynchronizationPackage,
                 MaxOutputBytes = 1024
             }));
 
-        Assert.Contains("MaxOutputBytes", layoutException.Message);
-        Assert.Contains("MaxOutputBytes", exception.Message);
-        Assert.Contains("MaxOutputBytes", packageException.Message);
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
+        Assert.Equal("MaxOutputBytes", packageException.LimitName);
     }
 
     [Fact]

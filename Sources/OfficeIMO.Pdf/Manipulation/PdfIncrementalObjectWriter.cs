@@ -76,12 +76,13 @@ internal static class PdfIncrementalObjectWriter {
             cancellationToken.ThrowIfCancellationRequested();
             serializedBytes = checked(serializedBytes + item.Bytes.LongLength);
             if (maximumOutputBytes.HasValue && pdf.LongLength + serializedBytes > maximumOutputBytes.Value) {
-                throw PdfOutputLimitErrors.Create("The prepared PDF exceeds the configured output limit.");
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The prepared PDF exceeds the configured output limit.", maximumOutputBytes,
+                    limitName: nameof(PdfExternalSignatureOptions.MaxPreparedOutputBytes));
             }
         }
         long estimatedBytes = checked(pdf.LongLength + serializedBytes + (serialized.Count * 48L) + 512L);
         if (estimatedBytes > int.MaxValue) {
-            throw PdfOutputLimitErrors.Create("The incremental PDF exceeds the supported in-memory output limit.");
+            throw new InvalidDataException("The incremental PDF exceeds the supported in-memory output limit.");
         }
         using var output = new MemoryStream((int)estimatedBytes);
         output.Write(pdf, 0, pdf.Length);
@@ -94,7 +95,8 @@ internal static class PdfIncrementalObjectWriter {
             offsets.Add(item.ObjectNumber, output.Position);
             output.Write(item.Bytes, 0, item.Bytes.Length);
             if (maximumOutputBytes.HasValue && output.Length > maximumOutputBytes.Value) {
-                throw PdfOutputLimitErrors.Create("The prepared PDF exceeds the configured output limit.");
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The prepared PDF exceeds the configured output limit.", maximumOutputBytes,
+                    limitName: nameof(PdfExternalSignatureOptions.MaxPreparedOutputBytes));
             }
         }
 
@@ -107,7 +109,8 @@ internal static class PdfIncrementalObjectWriter {
         }
 
         if (maximumOutputBytes.HasValue && output.Length > maximumOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create("The prepared PDF exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The prepared PDF exceeds the configured output limit.", maximumOutputBytes,
+                    limitName: nameof(PdfExternalSignatureOptions.MaxPreparedOutputBytes));
         }
         cancellationToken.ThrowIfCancellationRequested();
         return output.ToArray();

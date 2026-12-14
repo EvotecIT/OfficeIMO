@@ -23,7 +23,7 @@ public class YamlDocumentLimitTests {
         var values = new Dictionary<string, string> { ["first"] = new string('a', 64), ["second"] = "b" };
         for (int attempt = 0; attempt < 2; attempt++) {
             // The second attempt reuses this thread's pooled stream writer.
-            Assert.Throws<IOException>(() => YamlSerializer.Serialize(new MemoryStream(), values, options));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => YamlSerializer.Serialize(new MemoryStream(), values, options)).LimitName);
         }
     }
 

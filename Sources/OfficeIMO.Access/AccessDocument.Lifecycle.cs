@@ -110,13 +110,15 @@ namespace OfficeIMO.Access {
         }
 #pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Assesses a native save without writing output or accepting unsupported codecs.</summary>
-        public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, AccessSaveOptions.Prepare(options), cancellationToken, out _);
+        /// <remarks>A database larger than <see cref="OfficeOutputOptions.MaxOutputBytes"/> is a blocking finding here; the save throws <see cref="OfficeLimitExceededException"/>.</remarks>
+        public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, AccessSaveOptions.Prepare(options), cancellationToken, out _, out _);
         /// <summary>Assesses native output for a path, including explicit format/extension agreement.</summary>
-        public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), AccessSaveOptions.Prepare(options), cancellationToken, out _);
+        /// <remarks>A database larger than <see cref="OfficeOutputOptions.MaxOutputBytes"/> is a blocking finding here; the save throws <see cref="OfficeLimitExceededException"/>.</remarks>
+        public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), AccessSaveOptions.Prepare(options), cancellationToken, out _, out _);
 #pragma warning restore RS0026
         private AccessOperationReport Assess(string? path, AccessSaveOptions options, CancellationToken cancellationToken,
-            out AccessNativeWriter? conversion) {
-            conversion = null;
+            out AccessNativeWriter? conversion, out OfficeLimitExceededException? outputLimit) {
+            conversion = null; outputLimit = null;
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
             if (HasActiveUpdate) throw new InvalidOperationException("Commit or roll back the Access update before assessing output.");
             AccessFileFormat target = ResolveTarget(path, options);
@@ -124,6 +126,10 @@ namespace OfficeIMO.Access {
             bool jet = profile == AccessFormatProfile.Jet3 || profile == AccessFormatProfile.Jet4;
             if (jet != (target == AccessFileFormat.Mdb)) throw new ArgumentException("The Access target profile and file family disagree.", nameof(options));
             bool sameProfile = target == Format && profile == Profile;
+            AccessOperationReport OverOutputLimit(long length, out OfficeLimitExceededException limit) {
+                limit = OfficeOutputLimit.Create("Native Access output exceeds MaxOutputBytes.", options.MaxOutputBytes, length);
+                return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { OutputLimitBlocker(limit) }));
+            }
             OfficeDiagnostic? readOnlyDiagnostic = AccessMode == DocumentAccessMode.ReadOnly
                 ? AccessDiagnostics.Blocker("access.save.read-only", "This Access document is read-only and cannot be saved.", Id)
                 : null;
@@ -135,13 +141,14 @@ namespace OfficeIMO.Access {
             if (sameProfile && eventIssues.Count != 0)
                 return new AccessOperationReport(Id, Revision, target, profile, eventIssues);
             if (Inspection != null && NativeDatabase != null && !IsModified && sameProfile) {
-                if (Inspection.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
+                if (Inspection.Length > options.MaxOutputBytes) return OverOutputLimit(Inspection.Length, out outputLimit);
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
                     AccessDiagnostics.Create("access.preservation.whole-file", "The immutable native snapshot is copied byte-for-byte, including unknown, compiled, signed and protected payloads. No native editing or signature validation is performed.", Id)
                 }), AccessOperationStatus.Supported);
             }
             if (NativeDatabase != null && sameProfile && (_mutation != null || Inspection == null)) {
-                if ((_mutation?.Plan.Length ?? NativeDatabase.Snapshot().Length) > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
+                long length = _mutation?.Plan.Length ?? NativeDatabase.Snapshot().Length;
+                if (length > options.MaxOutputBytes) return OverOutputLimit(length, out outputLimit);
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
                     Inspection == null ? AccessDiagnostics.Create("access.creation.native", "The new database is created from the table model and its application objects.", Id)
                         : AccessDiagnostics.Create("access.edit.native", "The native changes are staged in the source profile. Unreachable pages require separate compaction.", Id)
@@ -156,6 +163,10 @@ namespace OfficeIMO.Access {
                     return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
                         AccessDiagnostics.Create("access.creation.native", "Native Jet4/ACE12 pages are created from the bounded table model, including qualified scalar values, indexes and enforced single-field relationships.", Id)
                     }), AccessOperationStatus.Supported);
+                } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
+                    _creationPlan = null;
+                    outputLimit = exception;
+                    return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { OutputLimitBlocker(exception) }));
                 } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException || exception is OverflowException || exception is ArgumentException) {
                     _creationPlan = null;
                     List<OfficeDiagnostic> failures = new List<OfficeDiagnostic> { AccessDiagnostics.Blocker("access.creation.unsupported", exception.Message, Id) };
@@ -175,10 +186,12 @@ namespace OfficeIMO.Access {
             }
             AddTargetFeatureDiagnostics(diagnostics, target, profile);
             if (CatalogStatus == AccessCatalogStatus.NotDecoded) diagnostics.Add(AccessDiagnostics.Blocker("access.catalog.not-decoded", "The source catalog is not decoded and cannot be rebuilt for this target."));
-            if (target != Format) return AssessConversion(target, profile, options, diagnostics, cancellationToken, out conversion);
+            if (target != Format) return AssessConversion(target, profile, options, diagnostics, cancellationToken, out conversion, out outputLimit);
             diagnostics.Add(AccessDiagnostics.Blocker("access.native-write.unsupported", "The requested existing-file edit or target-profile codec is not qualified. No output is produced."));
             return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly());
         }
+        private OfficeDiagnostic OutputLimitBlocker(OfficeLimitExceededException limit) =>
+            AccessDiagnostics.Blocker("access.save.output-limit", limit.Message, Id);
         private void AddTargetFeatureDiagnostics(ICollection<OfficeDiagnostic> diagnostics, AccessFileFormat target, AccessFormatProfile profile) {
             bool jet = target == AccessFileFormat.Mdb;
             foreach (AccessTable table in Tables) foreach (AccessColumn column in table.Columns) {
@@ -235,7 +248,8 @@ namespace OfficeIMO.Access {
             EnsureSaveAllowed();
             var timer = System.Diagnostics.Stopwatch.StartNew();
             var options = AccessSaveOptions.Prepare(requested);
-            var report = Assess(path, options, cancellationToken, out var conversion);
+            var report = Assess(path, options, cancellationToken, out var conversion, out var outputLimit);
+            if (outputLimit != null) throw outputLimit;
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             ValidateSourceIdentity(cancellationToken);
             OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
@@ -277,7 +291,8 @@ namespace OfficeIMO.Access {
             EnsureSaveAllowed();
             ArgumentNullException.ThrowIfNull(stream);
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            var report = Assess(null, AccessSaveOptions.Prepare(options), cancellationToken, out var conversion);
+            var report = Assess(null, AccessSaveOptions.Prepare(options), cancellationToken, out var conversion, out var outputLimit);
+            if (outputLimit != null) throw outputLimit;
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             ValidateSourceIdentity(cancellationToken); cancellationToken.ThrowIfCancellationRequested();
             using AccessLockedInput? source = LockOfflineSource(cancellationToken, converting: conversion != null);

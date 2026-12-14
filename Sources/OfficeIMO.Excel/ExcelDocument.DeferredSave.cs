@@ -513,8 +513,7 @@ namespace OfficeIMO.Excel {
                     transaction.Commit();
                 }
                 return true;
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException
-                && !exception.Data.Contains(PackageMaterializationLimitMarker)) {
+            } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException) {
                 return Decline(exception.Message);
             }
         }

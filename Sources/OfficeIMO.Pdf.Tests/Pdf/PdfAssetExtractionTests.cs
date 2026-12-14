@@ -179,8 +179,8 @@ public sealed class PdfAssetExtractionTests {
         string parent = Path.Combine(Path.GetTempPath(), "officeimo-asset-limit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(parent);
         try {
-            Assert.Throws<InvalidDataException>(() =>
-                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaxOutputBytes = 1 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaxOutputBytes = 1 })).LimitName);
             Assert.Empty(Directory.EnumerateFileSystemEntries(parent));
         } finally {
             Directory.Delete(parent, recursive: true);

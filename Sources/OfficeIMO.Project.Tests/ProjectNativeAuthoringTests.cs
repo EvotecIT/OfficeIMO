@@ -184,7 +184,7 @@ public sealed class ProjectNativeAuthoringTests {
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR");
         using var target = new MemoryStream(); Assert.Throws<InvalidDataException>(() => document.Save(target, Native())); Assert.Empty(target.ToArray());
         resource.Calendar = document.Calendars.Single(c => c.Name == "Engineer");
-        Assert.Throws<InvalidDataException>(() => document.Save(target, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, MaxOutputBytes = 128 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(target, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, MaxOutputBytes = 128 })).LimitName);
         Assert.Empty(target.ToArray());
     }
 

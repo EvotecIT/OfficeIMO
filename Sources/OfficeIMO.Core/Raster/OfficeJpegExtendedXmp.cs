@@ -289,7 +289,7 @@ internal static class OfficeJpegExtendedXmp {
         };
         try {
             using (XmlWriter writer = XmlWriter.Create(stream, settings)) document.Save(writer);
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             return null;
         }
         return stream.ToArray();

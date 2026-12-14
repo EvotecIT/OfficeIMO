@@ -40,7 +40,7 @@ internal sealed class PdfBoundedWriteStream : Stream {
 
     private void EnsureWithinLimit(long addedBytes) {
         if (_maximumBytes.HasValue && _writtenBytes > _maximumBytes.Value - addedBytes) {
-            throw PdfOutputLimitErrors.Create(_limitMessage);
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(_limitMessage);
         }
     }
 

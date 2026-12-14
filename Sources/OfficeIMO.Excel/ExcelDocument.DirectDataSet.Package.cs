@@ -780,7 +780,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {

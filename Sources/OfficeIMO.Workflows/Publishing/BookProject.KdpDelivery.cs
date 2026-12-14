@@ -57,7 +57,7 @@ public sealed partial class BookProject {
             }
         };
         byte[] manifestBytes;
-        using (var output = new OfficeProvenanceBoundedMemoryStream(MaximumReviewBytes)) {
+        using (var output = new OfficeIMO.Core.Internal.OfficeBoundedContentStream(MaximumReviewBytes)) {
             JsonSerializer.Serialize(output, manifest, BookKdpDeliveryJsonContext.Default.BookKdpDeliveryManifest);
             manifestBytes = output.ToArray();
         }

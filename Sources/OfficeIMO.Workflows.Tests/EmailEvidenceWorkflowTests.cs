@@ -109,8 +109,8 @@ public sealed class EmailEvidenceWorkflowTests {
         Assert.False(result.Manifest.GraphComplete); Assert.True(result.Manifest.Messages[0].BodyTextTruncated);
         Assert.Contains("Incomplete", result.Html);
         Assert.Null(result.PdfBytes);
-        Assert.Throws<InvalidDataException>(() => EmailEvidenceWorkflow.Create(Path.Combine(scope.Root, "a.eml"),
-            new EmailEvidenceOptions { IncludePdf = false, MaxOutputBytes = 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => EmailEvidenceWorkflow.Create(Path.Combine(scope.Root, "a.eml"),
+            new EmailEvidenceOptions { IncludePdf = false, MaxOutputBytes = 1 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => result.ToZipBytes(new CancellationToken(true)));
     }
 

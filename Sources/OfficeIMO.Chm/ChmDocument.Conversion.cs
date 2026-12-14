@@ -25,7 +25,7 @@ public sealed partial class ChmDocument {
         count += additional;
     }
     internal static void EnforceOutput(long length, ChmConversionOptions options) {
-        if (length > options.MaxOutputBytes) throw ChmBinary.Error("CONVERSION_LIMIT", "The serialized CHM conversion exceeds MaxOutputBytes.");
+        if (length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The serialized CHM conversion exceeds MaxOutputBytes.", options.MaxOutputBytes, length);
     }
 
     internal static void LimitHtmlNodes(HtmlConversionDocumentOptions parsing, int usedNodes, ChmConversionOptions options) {

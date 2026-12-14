@@ -117,6 +117,30 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(Directory.Exists(root));
         }
 
+        [Theory]
+        [InlineData("new")]
+        [InlineData("converted")]
+        [InlineData("unchanged")]
+        [InlineData("edited")]
+        public async Task AnOversizedDatabaseIsABlockingFindingThatSavesRefuse(string state) {
+            AccessDocument Create() { AccessDocument created = AccessDocument.Create(); AddTable(created).AppendRow(new AccessRowValues { ["Name"] = "Ada" }); return created; }
+            AccessDocument Load() { using AccessDocument created = Create(); using var saved = new MemoryStream(); created.Save(saved); saved.Position = 0; return AccessDocument.Load(saved); }
+            using AccessDocument document = state is "new" or "converted" ? Create() : Load();
+            if (state == "edited") document.Macros.Add("StopHere", AccessMacroAction.Beep);
+            var options = new AccessSaveOptions { MaxOutputBytes = 4096, Format = state == "converted" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb };
+
+            AccessOperationReport report = document.AssessSave(options);
+
+            Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
+            Assert.Equal("access.save.output-limit", Assert.Single(report.Diagnostics).Code);
+            using var stream = new MemoryStream(); stream.WriteByte(42);
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(stream, options)).LimitName);
+            Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsync(stream, options))).LimitName);
+            Assert.Equal(new byte[] { 42 }, stream.ToArray());
+            options.MaxOutputBytes = 64L * 1024 * 1024;
+            Assert.Equal(AccessOperationStatus.Supported, document.AssessSave(options).Status);
+        }
+
         [Fact]
         public async Task CancellationAndReaderDisposalReleaseOwnership() {
             byte[] bytes = File.ReadAllBytes(Fixture("jet4.mdb")); using MemoryStream stream = new MemoryStream(bytes); stream.Position = 8;

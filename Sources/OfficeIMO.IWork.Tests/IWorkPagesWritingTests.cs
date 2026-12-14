@@ -127,11 +127,16 @@ public sealed class IWorkPagesWritingTests {
             case "bytes": limits.MaxOutputBytes = 128; break;
         }
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
+        // Only the package size is MaxOutputBytes. The others limit the structure of the document.
+        void Refuse(Action save) {
+            if (budget == "bytes") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
+            else Assert.Throws<InvalidDataException>(save);
+        }
+        Refuse(() => document.Save(stream, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
+            Refuse(() => document.Save(path, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
         if (budget == "characters") {

@@ -89,7 +89,7 @@ public sealed class ConversionTests {
         } finally {
             Directory.Delete(folder, recursive: true);
         }
-        Assert.Throws<InvalidDataException>(() => book.ToPdf(new ChmPdfExportOptions { MaxOutputBytes = 64 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => book.ToPdf(new ChmPdfExportOptions { MaxOutputBytes = 64 })).LimitName);
     }
 
     [Fact]

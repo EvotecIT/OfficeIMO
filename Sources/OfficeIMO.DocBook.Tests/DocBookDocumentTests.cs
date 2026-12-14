@@ -82,7 +82,7 @@ public sealed class DocBookDocumentTests {
         const string source = "<article><para>hello</para></article>";
         DocBookDocument document = DocBookDocument.Parse(source);
         var options = new DocBookSaveOptions { PreserveUnchangedSource = preserve, MaxOutputBytes = 1 };
-        Assert.Throws<IOException>(() => document.ToDocBook(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToDocBook(options)).LimitName);
         if (!preserve) return;
         options.MaxOutputBytes = source.Length;
         Assert.Equal(source, document.ToDocBook(options));

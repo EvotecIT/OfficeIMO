@@ -32,7 +32,7 @@ internal sealed class IWorkDirectoryPackageSnapshot {
         if (_members is not null && !_members.SequenceEqual(members, StringComparer.Ordinal))
             throw new IOException("The selected iWork directory package source membership changed during execution.");
         _members ??= members;
-        var output = new OfficeBoundedMemoryStream(_maximumTransportBytes);
+        var output = new OfficeBoundedContentStream(_maximumTransportBytes);
         try {
             using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
                 foreach (IWorkPackageEntry entry in package.Entries) {

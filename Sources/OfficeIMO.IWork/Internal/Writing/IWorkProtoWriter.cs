@@ -104,7 +104,7 @@ internal sealed class IWorkProtoWriter {
     private void Ensure(int count) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (_output.Length > (long)_maximumBytes - count) {
-            throw new InvalidDataException($"Native iWork encoding exceeds the configured {_maximumBytes}-byte limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create($"Native iWork encoding exceeds the configured {_maximumBytes}-byte limit.", _maximumBytes);
         }
     }
 

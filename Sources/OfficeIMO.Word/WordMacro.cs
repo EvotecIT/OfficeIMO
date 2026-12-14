@@ -125,7 +125,8 @@ namespace OfficeIMO.Word {
                 string? target = compound.Entries.FirstOrDefault(entry => entry.IsStream
                     && entry.Path.Equals("VBA/" + name, StringComparison.OrdinalIgnoreCase))?.Path;
                 if (target == null || !OfficeVbaProjectInspector.GetModuleNames(data).Contains(name, StringComparer.OrdinalIgnoreCase)) return;
-                changed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+                changed = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The VBA project exceeds its byte limit.", () =>
+                    OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaximumProjectBytes));
                 remaining = OfficeVbaProjectInspector.GetModuleNames(changed).Count;
             }
             document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaEditOptions());

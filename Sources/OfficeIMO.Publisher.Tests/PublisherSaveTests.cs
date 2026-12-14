@@ -100,7 +100,7 @@ public sealed class PublisherSaveTests {
             MaxOutputBytes = failure == "limit" ? 1 : 64L * 1024 * 1024,
             LossPolicy = failure == "unsupported" ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
         CancellationToken token = new CancellationToken(failure == "cancellation");
-        Type expected = failure == "limit" ? typeof(InvalidDataException) : failure == "cancellation" ? typeof(OperationCanceledException) : typeof(OfficeConversionException);
+        Type expected = failure == "limit" ? typeof(OfficeLimitExceededException) : failure == "cancellation" ? typeof(OperationCanceledException) : typeof(OfficeConversionException);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pub");
         byte[] sentinel = { 9, 8, 7 };
         using var stream = new MemoryStream();

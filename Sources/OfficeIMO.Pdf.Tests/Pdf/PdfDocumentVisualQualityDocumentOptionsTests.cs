@@ -59,7 +59,7 @@ public partial class PdfDocumentVisualQualityTests {
         PdfDocument document = PdfDocument.Create(options).Paragraph(p => p.AddText("Bounded output"));
 
         Assert.Equal(128L, options.Clone().MaxGeneratedOutputBytes);
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes()).LimitName);
     }
 
     [Fact]

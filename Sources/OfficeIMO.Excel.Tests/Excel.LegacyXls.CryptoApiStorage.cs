@@ -52,7 +52,7 @@ public sealed class ExcelLegacyCryptoApiStorageTests {
         byte[] expected = EncodeSummary(entries, session);
         var input = entries.Select(entry => new OfficeBinaryEncryptedSummary.Entry(entry.Item1, entry.Item2, entry.Item3)).ToArray();
         Assert.Equal(expected, OfficeBinaryEncryptedSummary.Encrypt(input, session, expected.Length));
-        Assert.Throws<InvalidDataException>(() => OfficeBinaryEncryptedSummary.Encrypt(input, session, expected.Length - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => OfficeBinaryEncryptedSummary.Encrypt(input, session, expected.Length - 1)).LimitName);
         Assert.Throws<OperationCanceledException>(() => OfficeBinaryEncryptedSummary.Encrypt(input, session,
             cancellationToken: new CancellationToken(canceled: true)));
         Assert.Equal("Property vector", Encoding.UTF8.GetString(entries[0].Item3));

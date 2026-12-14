@@ -50,9 +50,11 @@ namespace OfficeIMO.Excel {
                     using (plan) {
                         long limit = GetXlsbMaterializationLimit(options);
                         using var staged = new OfficeBoundedMemoryStream(limit);
-                        XlsbNewPackageWriter.WriteOwnedTabular(staged, dateSystem, source.SheetName,
-                            DefaultNativeXlsbStyles.Value, DefaultNativeXlsbTheme.Value, sharedStrings, plan, limit, cancellationToken);
-                        return new ArraySegment<byte>(staged.GetBuffer(), 0, checked((int)staged.Length));
+                        return WithinMemoryLimit(() => {
+                            XlsbNewPackageWriter.WriteOwnedTabular(staged, dateSystem, source.SheetName,
+                                DefaultNativeXlsbStyles.Value, DefaultNativeXlsbTheme.Value, sharedStrings, plan, limit, cancellationToken);
+                            return new ArraySegment<byte>(staged.GetBuffer(), 0, checked((int)staged.Length));
+                        });
                     }
                 } finally {
                     // A stream save writes a copy. The captured cells remain editable in their original worksheet.

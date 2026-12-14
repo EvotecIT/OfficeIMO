@@ -376,7 +376,7 @@ namespace OfficeIMO.Excel {
                     using var worksheetSnapshot = new OfficeBoundedMemoryStream(limit);
                     try {
                         ExcelSheet.WriteWorksheet(grid, worksheetSnapshot);
-                    } catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+                    } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
                         // The byte cap only bounds the copy; running past it means the character budget is spent.
                         throw new InvalidOperationException(
                             $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).", exception);

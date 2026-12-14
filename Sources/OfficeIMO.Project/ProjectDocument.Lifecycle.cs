@@ -54,7 +54,7 @@ public sealed partial class ProjectDocument {
         var parsed = System.Xml.Linq.XDocument.Load(reader, System.Xml.Linq.LoadOptions.PreserveWhitespace);
         parsed.Declaration = new System.Xml.Linq.XDeclaration("1.0", "utf-8", parsed.Declaration?.Standalone);
         byte[] bytes;
-        using (var buffer = new OfficeBoundedMemoryStream(options.MaxInputBytes)) {
+        using (var buffer = new OfficeBoundedContentStream(options.MaxInputBytes)) {
             using (var writer = System.Xml.XmlWriter.Create(buffer, new System.Xml.XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false, NewLineHandling = System.Xml.NewLineHandling.Entitize })) parsed.Save(writer);
             bytes = buffer.ToArray();
         }
@@ -255,7 +255,7 @@ public sealed partial class ProjectDocument {
         } else if (IsNativeFormat(format)) {
             token.ThrowIfCancellationRequested();
             if (CanRetainNative(options, format)) {
-                if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw new InvalidDataException("Native output exceeds the configured byte limit.");
+                if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Native output exceeds the configured byte limit.", options.MaxOutputBytes);
                 bytes = NativeSource.Bytes; native = NativeSource;
             } else {
                 nativeState = new ProjectNativeSaveState();
@@ -285,7 +285,7 @@ public sealed partial class ProjectDocument {
             }
         } else {
             try { bytes = ProjectXmlCodec.Write(this, options, token); }
-            catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+            catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
                 new ProjectReport(revision, new[] { XmlOutputLimitDiagnostic() }).ThrowIfErrors(); throw;
             }
         }

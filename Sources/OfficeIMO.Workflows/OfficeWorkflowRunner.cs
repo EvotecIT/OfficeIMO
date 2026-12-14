@@ -741,7 +741,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     private static byte[] EncodeUtf8Bounded(string value, long maximumOutputBytes) {
         int byteCount = Encoding.UTF8.GetByteCount(value);
         if (byteCount > maximumOutputBytes) {
-            throw OfficeWorkflowOutputLimitErrors.Create(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"Generated artifact exceeded the configured {maximumOutputBytes:N0}-byte output limit while it was being encoded.");
         }
         return Encoding.UTF8.GetBytes(value);

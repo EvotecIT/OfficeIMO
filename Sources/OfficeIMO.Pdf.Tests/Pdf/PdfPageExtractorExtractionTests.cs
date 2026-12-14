@@ -106,11 +106,11 @@ public partial class PdfPageExtractorTests {
             maximumOutputBytes: expected.LongLength);
 
         Assert.Equal(expected, actual);
-        Assert.Throws<InvalidDataException>(() => PdfPageExtractor.ExtractPages(
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.ExtractPages(
             source,
             pageNumbers,
             options: null,
-            maximumOutputBytes: expected.LongLength - 1L));
+            maximumOutputBytes: expected.LongLength - 1L)).LimitName);
     }
 
     [Fact]

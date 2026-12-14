@@ -46,7 +46,7 @@ public sealed class EmailEvidenceResult {
         Html = html; Markdown = markdown; _pdf = pdf; Manifest = manifest; _maximumBytes = maximumBytes;
         _manifest = JsonSerializer.SerializeToUtf8Bytes(manifest, EmailEvidenceJsonContext.Default.EmailEvidenceManifest);
         long bytes = Encoding.UTF8.GetByteCount(html) + (long)Encoding.UTF8.GetByteCount(markdown) + _manifest.LongLength + (pdf?.LongLength ?? 0);
-        if (bytes > maximumBytes) throw new InvalidDataException("The email evidence output exceeds MaxOutputBytes.");
+        if (bytes > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The email evidence output exceeds MaxOutputBytes.");
     }
     /// <summary>Self-contained, escaped HTML with semantic text bodies.</summary>
     public string Html { get; }
@@ -74,7 +74,7 @@ public sealed class EmailEvidenceResult {
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (output.Length > _maximumBytes) throw new InvalidDataException("The email evidence ZIP exceeds MaxOutputBytes.");
+        if (output.Length > _maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The email evidence ZIP exceeds MaxOutputBytes.");
         return output.ToArray();
     }
 }

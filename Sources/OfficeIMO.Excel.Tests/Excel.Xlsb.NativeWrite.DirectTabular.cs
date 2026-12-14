@@ -60,8 +60,8 @@ namespace OfficeIMO.Tests {
             byte[] marker = existingDestination ? new byte[] { 1, 2, 3 } : Array.Empty<byte>();
             destination.Write(marker, 0, marker.Length);
 
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.Save(destination, options));
-            Assert.True(OfficeIMO.Core.Internal.OfficeOutputLimit.Is(error));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, options));
+            Assert.Equal(nameof(ExcelSaveOptions.MaxInMemoryPackageBytes), error.LimitName);
             Assert.Equal(marker, destination.ToArray());
 
             options.MaxInMemoryPackageBytes = 256 * 1024;

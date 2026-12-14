@@ -127,7 +127,7 @@ namespace OfficeIMO.Access {
 
         private AccessDocument OpenCandidate(AccessNativeWriter plan, long maximumBytes, CancellationToken cancellationToken) {
             AccessNativeDatabase native = NativeDatabase!;
-            using var output = new OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new OfficeBoundedContentStream(maximumBytes);
             plan.Write(output, cancellationToken);
             return FromBytes(output.ToArray(), new AccessLoadOptions {
                 MaxInputBytes = maximumBytes, MaxPages = checked((int)(maximumBytes / 4096)),

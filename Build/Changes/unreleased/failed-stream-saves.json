@@ -5,5 +5,5 @@
   "packages": [
     "*"
   ],
-  "description": "A save that fails, for example because it reaches `MaxOutputBytes`, leaves the old content of a stream that can seek alone. PDF, TOML, YAML and notebook saves could overwrite part of it. Word, Excel, PowerPoint, OneNote, OpenDocument, Visio, Markdown, archive and other text and data saves over the limit now throw `OfficeLimitExceededException` with `Owner` set to `OfficeLimitOwners.Output`, instead of a plain `IOException`; vCard and iCalendar use the owner `Email`."
+  "description": "A save that fails, for example because it reaches `MaxOutputBytes`, leaves the old content of a stream that can seek alone. PDF, TOML, YAML and notebook saves could overwrite part of it. Every format now throws `OfficeLimitExceededException` when the output reaches `MaxOutputBytes`, with `Owner` set to `OfficeLimitOwners.Output` (`Email` for vCard and iCalendar), instead of an exception that depended on the format."
 }

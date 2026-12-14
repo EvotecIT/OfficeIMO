@@ -31,8 +31,8 @@ public sealed partial class BookProject {
         if (publication.LongLength > MaximumPublicationBytes) throw new InvalidDataException("The current publication exceeds its byte bound.");
         var storedEntries = new List<OfficeProvenanceZipWriteEntry> { Entry(PublicationEntry, publication, false), Entry(ReviewEntry, review, true) };
         storedEntries.AddRange(_revisions.Select(item => Entry(RevisionEntry(item.Info.Id), item.Bytes, false)));
-        return OfficeProvenanceZipWriter.Write(storedEntries,
-            MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, maximumOutputBytes: MaximumProjectBytes, cancellationToken: cancellationToken);
+        return OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The project exceeds its byte bound.", () => OfficeProvenanceZipWriter.Write(storedEntries,
+            MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, maximumOutputBytes: MaximumProjectBytes, cancellationToken: cancellationToken));
     }
     /// <summary>Loads an .oibook project after physical ZIP, byte, schema and entry validation. No files are extracted.</summary>
     public static BookProject LoadProject(byte[] bytes, CancellationToken cancellationToken = default) {

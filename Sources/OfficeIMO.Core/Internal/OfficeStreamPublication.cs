@@ -21,7 +21,7 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(openWrite);
             ArgumentNullException.ThrowIfNull(bytes);
             ArgumentOutOfRangeException.ThrowIfLessThan(maximumBytes, 1);
-            if (bytes.LongLength > maximumBytes) throw new InvalidDataException("The output exceeds the configured size limit.");
+            if (bytes.LongLength > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The output exceeds the configured size limit.");
             cancellationToken.ThrowIfCancellationRequested();
             if (expectedFingerprint != null) {
                 string current = await ReadFingerprintAsync(openRead, maximumBytes, cancellationToken).ConfigureAwait(false);

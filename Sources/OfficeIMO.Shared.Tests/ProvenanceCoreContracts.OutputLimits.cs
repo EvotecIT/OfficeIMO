@@ -19,9 +19,10 @@ public sealed partial class ProvenanceCoreContracts {
         options.Limits.MaxAssetBytes = jpeg.Length;
         options.Limits.MaxManifestBytes = jpeg.Length;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(jpeg, "fixture.jpg", options));
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
 
-        Assert.True(OfficeProvenanceLimitException.IsOutput(exception));
+        Assert.True(OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception));
     }
 }

@@ -49,8 +49,8 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
         SaveDocument(destination, "Save project", () => {
             try {
                 return Document.Save(destination, options);
-            } catch (InvalidDataException) {
-                // An inconsistent project is refused without a report, so the assessment shows what has to be corrected.
+            } catch (Exception error) when (error is InvalidDataException or OfficeLimitExceededException) {
+                // An inconsistent or oversized project is refused without a report, so the assessment shows what has to be corrected.
                 StoreReport(Document.AssessSave(destination, options));
                 throw;
             }

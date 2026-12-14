@@ -3,8 +3,9 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private AccessOperationReport AssessConversion(AccessFileFormat target, AccessFormatProfile profile, AccessSaveOptions options,
-            List<OfficeDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
-            plan = null;
+            List<OfficeDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan,
+            out OfficeLimitExceededException? outputLimit) {
+            plan = null; outputLimit = null;
             if (diagnostics.Count == 0) {
                 try {
                     if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
@@ -41,6 +42,9 @@ namespace OfficeIMO.Access {
                         diagnostics.Add(AccessDiagnostics.Create("access.conversion.tables", "The target database includes the qualified tables, indexes, values and relationships.", Id));
                         return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly(), AccessOperationStatus.Supported);
                     }
+                } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+                    outputLimit = exception;
+                    diagnostics.Add(OutputLimitBlocker(exception));
                 } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentException or OverflowException) {
                     diagnostics.Add(AccessDiagnostics.Blocker("access.conversion.unsupported", exception.Message, Id));
                 }
@@ -188,7 +192,7 @@ namespace OfficeIMO.Access {
                     object? value = rows is AccessNativeRowCursor stored
                         ? stored.Current.ValueForRewrite(i, token) : rows.GetValue(i, token);
                     remainingBytes = checked(remainingBytes - (value switch { string text => 2L * text.Length, byte[] binary => binary.Length, _ => 1L }));
-                    if (remainingBytes < 0) throw new InvalidDataException("Decoded table values exceed MaxOutputBytes.");
+                    if (remainingBytes < 0) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Decoded table values exceed MaxOutputBytes.");
                     values[source.Columns[i].Name] = value;
                 }
                 table.AppendRow(values);

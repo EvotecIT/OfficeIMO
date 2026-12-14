@@ -30,10 +30,10 @@ namespace OfficeIMO.Access {
             if (HasActiveUpdate)
                 throw new InvalidOperationException("Commit the update before adding the first form, report, macro, picture or VBA project to a new database. Later ones can be part of an update.");
             var load = new AccessLoadOptions { MaxRecoveryBytes = _applicationRecoveryLimit };
-            var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellation, application: true);
+            var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellation, application: true, editing: true);
             // One saved query can take many catalog rows. Allow the known count of this generated file.
             load.MaxCatalogObjects = Math.Max(load.MaxCatalogObjects, plan.QueryRecordCount);
-            using var output = new OfficeBoundedMemoryStream(load.MaxInputBytes);
+            using var output = new OfficeBoundedContentStream(load.MaxInputBytes);
             plan.Write(output, cancellation);
             byte[] bytes = output.ToArray();
             // Read the result separately first, so a failure leaves this model untouched.

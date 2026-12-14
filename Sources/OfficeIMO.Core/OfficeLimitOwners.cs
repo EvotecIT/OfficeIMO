@@ -23,7 +23,7 @@ public static class OfficeLimitOwners {
     public const string Email = "email";
     /// <summary>Reading and writing mail stores such as PST, OST and OLM.</summary>
     public const string EmailStore = "email-store";
-    /// <summary>Excel workbook reading.</summary>
+    /// <summary>Excel workbook reading, and the memory and temporary files a save may use.</summary>
     public const string Excel = "excel";
     /// <summary>HTML documents, styles and layout.</summary>
     public const string Html = "html";
@@ -43,7 +43,8 @@ public static class OfficeLimitOwners {
     public const string OfflineAddressBook = "offline-address-book";
     /// <summary>OpenDocument reading.</summary>
     public const string OpenDocument = "opendocument";
-    /// <summary>The shared output limit, <see cref="OfficeOutputOptions.MaxOutputBytes"/>, of a save or conversion.</summary>
+    /// <summary>The shared output limit, <see cref="OfficeOutputOptions.MaxOutputBytes"/>, of a save or conversion. The limit is also reported under this
+    /// name when a writer or workflow sets it through its own option, such as MaximumOutputBytes.</summary>
     public const string Output = "output";
     /// <summary>PDF reading.</summary>
     public const string Pdf = "pdf";

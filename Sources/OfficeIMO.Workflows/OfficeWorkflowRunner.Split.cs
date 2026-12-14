@@ -70,7 +70,7 @@ public sealed partial class OfficeWorkflowRunner {
                 cancellationToken.ThrowIfCancellationRequested();
                 // Keep the PDF engine's split policy while retaining only one part at a time.
                 long remainingOutputBytes = limits.MaximumOutputBytes - totalBytes;
-                if (remainingOutputBytes <= 0) throw new InvalidOperationException("The split outputs exceed the aggregate output byte limit.");
+                if (remainingOutputBytes <= 0) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The split outputs exceed the aggregate output byte limit.");
                 PdfDocument part = document.Pages.Split(PdfPageRange.From(first, first + expected - 1), remainingOutputBytes);
                 using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var bounded = new OfficeWorkflowBoundedWriteStream(file, remainingOutputBytes, leaveOpen: true)) {
@@ -78,7 +78,7 @@ public sealed partial class OfficeWorkflowRunner {
                 }
                 long size = new FileInfo(path).Length;
                 totalBytes = checked(totalBytes + size);
-                if (totalBytes > limits.MaximumOutputBytes) throw new InvalidOperationException("The split outputs exceed the aggregate output byte limit.");
+                if (totalBytes > limits.MaximumOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The split outputs exceed the aggregate output byte limit.");
                 // Parts keep the source encryption, so verification needs the same password.
                 var reopened = await PdfDocument.LoadAsync(path, outputLoadOptions, cancellationToken).ConfigureAwait(false);
                 if (reopened.Inspect(outputLoadOptions, cancellationToken).PageCount != expected) throw new InvalidDataException("A staged split PDF has an unexpected page count.");

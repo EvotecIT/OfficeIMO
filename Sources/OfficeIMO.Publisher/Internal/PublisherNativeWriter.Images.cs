@@ -70,7 +70,7 @@ internal sealed partial class PublisherNativeWriter {
         long delayLength = _imported.NativeSource.ImageDelayBytes?.Length ?? 0;
         bool delayed = _imported.NativeSource.ImageDelayBytes != null;
         long addedBytes = additions.Sum(image => (long)image.ByteCount + 25);
-        if (addedBytes > _maximumBytes - delayLength) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+        if (addedBytes > _maximumBytes - delayLength) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", _maximumBytes);
         using var payload = new MemoryStream();
         using var delay = new MemoryStream(delayed ? checked((int)(delayLength + addedBytes)) : 0);
         if (delayed) delay.Write(_imported.NativeSource.ImageDelayBytes!, 0, (int)delayLength);
@@ -91,7 +91,7 @@ internal sealed partial class PublisherNativeWriter {
                 entry = OfficeArtBlipStoreEntryWriter.CreateDelayed(image.Bytes, image.ContentType, checked((uint)delay.Length), counts[image.Id]);
                 byte[] blip = OfficeArtBlipStoreEntryWriter.CreateBlipRecord(image.Bytes, image.ContentType); delay.Write(blip, 0, blip.Length);
             } else entry = OfficeArtBlipStoreEntryWriter.CreateEmbedded(image.Bytes, image.ContentType, counts[image.Id]);
-            if (entry.Length > _maximumBytes - payload.Length) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+            if (entry.Length > _maximumBytes - payload.Length) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", _maximumBytes);
             payload.Write(entry, 0, entry.Length);
             if (image.Id != indices[image.Id]) _imageRenumbering.Add(image.Id + " -> " + indices[image.Id]);
         }

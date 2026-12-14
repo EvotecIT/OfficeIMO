@@ -6,7 +6,7 @@ internal sealed class AdfJsonOutputStream : MemoryStream {
     internal AdfJsonOutputStream(AdfProcessingOptions options) => _options = options;
     private void CheckWrite(int count) {
         _options.CancellationToken.ThrowIfCancellationRequested();
-        if (Length + count > _options.MaxOutputBytes) throw AdfGraphGuard.Limit("MaxOutputBytes");
+        if (Length + count > _options.MaxOutputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", _options.MaxOutputBytes, message: "ADF operation exceeded MaxOutputBytes.");
     }
     public override void Write(byte[] buffer, int offset, int count) {
         CheckWrite(count);

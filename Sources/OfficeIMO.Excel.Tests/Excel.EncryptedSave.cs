@@ -137,9 +137,9 @@ public sealed class ExcelEncryptedSaveTests {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         for (int i = 1; i <= 20; i++) sheet.Cell(i, 1).Value(new string((char)('A' + i), 500));
         using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
-        var exception = Assert.Throws<InvalidDataException>(() => document.SaveEncrypted(output, "test-password", format,
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => document.SaveEncrypted(output, "test-password", format,
             new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
-        Assert.True(exception.Data.Contains("OfficeIMO.OutputLimit"));
+        Assert.Equal(nameof(ExcelSaveOptions.MaxInMemoryPackageBytes), exception.LimitName);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.ToArray());
     }
 

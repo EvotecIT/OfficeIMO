@@ -62,7 +62,8 @@ public sealed partial class OfficeVbaProject {
         replacements["VBA/_VBA_PROJECT"] = new byte[] { 0xcc, 0x61, 0xff, 0xff, 0, 1, 0 };
         replacements["PROJECT"] = OfficeVbaText.Encode(OfficeVbaProjectText.Update(_projectText, _modules, _deletedModules), CodePage);
         replacements["PROJECTwm"] = OfficeVbaDirectoryWriter.ProjectNames(_modules, CodePage);
-        byte[] bytes = OfficeCompoundFileWriter.Rewrite(_compound, replacements, removals, options.MaxProjectBytes);
+        byte[] bytes = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The VBA project exceeds the configured output byte limit.",
+            () => OfficeCompoundFileWriter.Rewrite(_compound, replacements, removals, options.MaxProjectBytes));
         // Validate the exact produced artifact through the common parser before exposing it to a document adapter.
         Load(bytes, new OfficeVbaReadOptions { MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes });
         return new OfficeVbaWriteResult(bytes, true, changed.AsReadOnly());

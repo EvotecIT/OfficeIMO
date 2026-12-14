@@ -81,7 +81,7 @@ public sealed class EpubWritingContracts {
         Assert.Equal(0, destination.Position);
         Assert.Equal("A publishing example", EpubDocument.Load(destination).Title);
         byte[] before = destination.ToArray();
-        Assert.Throws<InvalidDataException>(() => book.Save(destination, new EpubSaveOptions { MaxOutputBytes = 80 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, new EpubSaveOptions { MaxOutputBytes = 80 })).LimitName);
         Assert.Equal(before, destination.ToArray());
     }
 

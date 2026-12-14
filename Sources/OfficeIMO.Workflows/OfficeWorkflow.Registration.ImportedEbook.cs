@@ -132,7 +132,7 @@ public static partial class OfficeWorkflow {
                 return HtmlConversionDocument.Parse(text.ReadToEnd(), ProjectionHtmlOptions(maximumWorkingHtmlBytes), token);
             } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Html) {
                 throw Reject(error.Code!, "The combined ebook HTML exceeds the Markdown limit (" + error.LimitName + ").", error);
-            } catch (InvalidDataException error) when (OfficeOutputLimit.Is(error)) {
+            } catch (OfficeLimitExceededException error) when (OfficeOutputLimit.Is(error)) {
                 throw Reject("EBOOK_MARKDOWN_WORKING_HTML_LIMIT",
                     $"The combined ebook HTML exceeds the Markdown working limit of {maximumWorkingHtmlBytes} bytes.", error);
             }

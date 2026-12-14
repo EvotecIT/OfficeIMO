@@ -127,6 +127,8 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             }
         } catch (AccessOperationNotSupportedException exception) {
             result = Assessment(exception.Report);
+        } catch (OfficeLimitExceededException exception) {
+            throw new AccessCliOutputException(exception.Message, exception);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             throw new AccessCliOutputException("Unable to save the Access conversion. Close the source and choose a new writable destination.", exception);
         }

@@ -24,8 +24,8 @@ public sealed class EpubWriterPackagePreservationContracts {
             using EpubPublication book = asynchronous ? await EpubPublication.LoadAsync(sourcePath) : EpubPublication.Load(sourcePath);
             Assert.Equal(sourcePath, book.FilePath);
             var limits = new EpubSaveOptions { MaxOutputBytes = 1 };
-            if (asynchronous) await Assert.ThrowsAsync<InvalidDataException>(() => book.SaveAsync(destination, limits));
-            else Assert.Throws<InvalidDataException>(() => book.Save(destination, limits));
+            if (asynchronous) Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => book.SaveAsync(destination, limits))).LimitName);
+            else Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, limits)).LimitName);
             Assert.Equal(sourcePath, book.FilePath);
             Assert.Equal(original, File.ReadAllBytes(sourcePath));
             Assert.False(File.Exists(destination));

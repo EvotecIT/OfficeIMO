@@ -121,7 +121,7 @@ public static class AdfConverter {
     }
 
     private static void CheckOutputBytes(string text, AdfConversionOptions effective) {
-        if (Encoding.UTF8.GetByteCount(text) > effective.MaxOutputBytes) throw AdfGraphGuard.Limit("MaxOutputBytes");
+        if (Encoding.UTF8.GetByteCount(text) > effective.MaxOutputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", effective.MaxOutputBytes, message: "ADF operation exceeded MaxOutputBytes.");
     }
 
     private static AdfConversionResult<T> Complete<T>(AdfConversionResult<T> result, AdfConversionOptions effective) where T : class {

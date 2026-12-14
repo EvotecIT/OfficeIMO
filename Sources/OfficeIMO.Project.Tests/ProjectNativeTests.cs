@@ -122,8 +122,8 @@ public sealed class ProjectNativeTests {
         Assert.True(document.ReadDiagnostics.Count <= 2);
         Assert.Contains(document.ReadDiagnostics, d => d.Code == "PROJECT_DIAGNOSTICS_TRUNCATED");
         using var destination = new MemoryStream();
-        Assert.Throws<InvalidDataException>(() => document.Save(destination, new ProjectSaveOptions { MaxOutputBytes = 128 }));
-        Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { MaxOutputBytes = 128 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Clone(new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
         Assert.Equal(0, destination.Length);
     }
     [Theory]

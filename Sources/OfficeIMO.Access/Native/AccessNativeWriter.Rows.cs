@@ -48,7 +48,7 @@ namespace OfficeIMO.Access {
                     if (text.StartsWith("\uFEFF", StringComparison.Ordinal))
                         throw new NotSupportedException("A leading U+FEFF would be interpreted as a native text compression marker.");
                     int count = Encoding.Unicode.GetByteCount(text);
-                    if (count > _maximumBytes) throw new InvalidDataException("A text value exceeds MaxOutputBytes.");
+                    if (count > _maximumBytes) throw TooLarge(_maximumBytes, _editing);
                     bytes = new UnicodeEncoding(false, false, true).GetBytes(text);
                 } else if (value is byte[] binary) bytes = binary;
                 else {
@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
                     }
                     native.Flush(); bytes = scalar.ToArray();
                 }
-                if (bytes.Length > _maximumBytes) throw new InvalidDataException("A binary value exceeds MaxOutputBytes.");
+                if (bytes.Length > _maximumBytes) throw TooLarge(_maximumBytes, _editing);
                 writer.Write(column.Type == 11 || column.Type == 12 ? LongValue(column, bytes) : bytes);
             }
             if (offsets.Count != 0) { writer.Write(checked((ushort)data.Position)); for (int i = offsets.Count - 1; i >= 0; i--) writer.Write(offsets[i]); writer.Write((ushort)offsets.Count); }

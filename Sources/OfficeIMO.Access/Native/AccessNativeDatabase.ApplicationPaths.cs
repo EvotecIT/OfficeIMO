@@ -73,8 +73,9 @@ namespace OfficeIMO.Access {
                 entries.Add(new OfficeCompoundFileEntry(entry.Name, entry.Path.Substring(prefix.Length), entry.ObjectType, entry.Size,
                     classId: entry.ClassId, stateBits: entry.StateBits, creationTime: entry.CreationTime, modifiedTime: entry.ModifiedTime, directoryOrder: entry.DirectoryOrder));
             }
-            return OfficeCompoundFileWriter.Rewrite(new OfficeCompoundFile(streams, entries, root), new Dictionary<string, byte[]>(),
-                maxOutputBytes: maximumBytes, cancellationToken: cancellation);
+            return OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The Access VBA project exceeds its byte limit.", () =>
+                OfficeCompoundFileWriter.Rewrite(new OfficeCompoundFile(streams, entries, root), new Dictionary<string, byte[]>(),
+                    maxOutputBytes: maximumBytes, cancellationToken: cancellation));
         }
     }
 }

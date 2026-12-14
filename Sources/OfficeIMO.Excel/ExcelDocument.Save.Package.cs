@@ -390,7 +390,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {
@@ -432,7 +432,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {
@@ -560,7 +560,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 ExcelPackageUtilities.NormalizeContentTypes(working, leaveOpen: true);
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch {
             }
@@ -636,16 +636,19 @@ namespace OfficeIMO.Excel {
             return bytes;
         }
 
-        private const string PackageMaterializationLimitMarker = "OfficeIMO.Excel.PackageMaterializationLimit";
+        internal static OfficeLimitExceededException CreatePackageMaterializationLimitException(string message, Exception? innerException = null) =>
+            new(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxInMemoryPackageBytes), limit: null, message: message, innerException: innerException);
 
-        private static InvalidDataException CreatePackageMaterializationLimitException(string message) {
-            var exception = new InvalidDataException(message);
-            exception.Data[PackageMaterializationLimitMarker] = true;
-            return exception;
-        }
+        private static bool IsPackageMaterializationLimitException(OfficeLimitExceededException exception) =>
+            exception.Owner == OfficeLimitOwners.Excel && exception.LimitName == nameof(ExcelSaveOptions.MaxInMemoryPackageBytes);
 
-        private static bool IsPackageMaterializationLimitException(InvalidDataException exception) {
-            return exception.Data[PackageMaterializationLimitMarker] is bool marked && marked;
+        /// <summary>Runs a native writer whose buffers are bounded by the memory limit, so that its failure names that option.</summary>
+        private static T WithinMemoryLimit<T>(Func<T> write) {
+            try {
+                return write();
+            } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+                throw CreatePackageMaterializationLimitException(exception.Message, exception);
+            }
         }
 
         private static void ThrowIfOpenXmlValidationFails(byte[] finalizedBytes, ExcelSaveOptions? options) {

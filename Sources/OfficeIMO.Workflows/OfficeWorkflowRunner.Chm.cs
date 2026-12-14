@@ -27,7 +27,7 @@ public sealed partial class OfficeWorkflowRunner {
                     return SerializeChmConversion(report, () => {
                         byte[] bytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token);
                         if (bytes.LongLength > conversion.MaxOutputBytes)
-                            throw new InvalidDataException("CHM PDF output exceeds MaxOutputBytes.");
+                            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("CHM PDF output exceeds MaxOutputBytes.", conversion.MaxOutputBytes, bytes.LongLength);
                         return bytes;
                     }, token, facts);
                 }

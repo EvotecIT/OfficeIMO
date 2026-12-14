@@ -144,7 +144,8 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<InvalidDataException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output, maximumOutputBytes: 32));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output, maximumOutputBytes: 32));
+        Assert.Equal("MaxOutputBytes", error.LimitName);
 
         Assert.Contains("output limit", error.Message, StringComparison.Ordinal);
         Assert.Equal(new byte[] { 42 }, output.ToArray());

@@ -135,7 +135,7 @@ public sealed class OpmlDocumentTests {
         const string source = "<opml version=\"2.0\"><head/><body><outline text=\"hello\"/></body></opml>";
         OpmlDocument document = OpmlDocument.Parse(source);
         var options = new OpmlSaveOptions { PreserveUnchangedSource = preserve, MaxOutputBytes = 1 };
-        Assert.Throws<IOException>(() => document.ToOpml(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToOpml(options)).LimitName);
         if (!preserve) return;
         options.MaxOutputBytes = source.Length;
         Assert.Equal(source, document.ToOpml(options));

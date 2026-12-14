@@ -69,7 +69,7 @@ internal static class PublisherQuillTextWriter {
         int growth = Math.Max(0, replacement.Length - text.Length);
         int shift = checked((growth + 511) / 512 * 512);
         int length = checked(source.Length + shift);
-        if (length > maximumBytes) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+        if (length > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
         token.ThrowIfCancellationRequested();
         byte[] output = new byte[length];
         Buffer.BlockCopy(source, 0, output, 0, text.Offset);

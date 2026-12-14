@@ -79,7 +79,7 @@ public partial class ExcelDocument {
         internal StreamingPackageBuffer(long maximumBytes) : base(Math.Min(maximumBytes, int.MaxValue)) { }
 
         protected override Exception CreateLimitException(long maximumBytes) =>
-            new InvalidOperationException(StreamingMemoryLimitMessage);
+            CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
     }
 
     /// <summary>Owns the existing native row writer's incremental package and deferred workbook metadata.</summary>

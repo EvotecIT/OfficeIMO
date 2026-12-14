@@ -171,13 +171,18 @@ public sealed class IWorkKeynoteWritingTests {
         }
         var document = Example();
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, options));
+        // Only the package size is MaxOutputBytes. The others limit the structure of the document.
+        void Refuse(Action save) {
+            if (limit == "bytes") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
+            else Assert.Throws<InvalidDataException>(save);
+        }
+        Refuse(() => document.Save(stream, options));
         Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: options));
+            Refuse(() => document.Save(path, options: options));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }

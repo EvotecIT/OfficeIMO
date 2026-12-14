@@ -56,7 +56,7 @@ public partial class WordDocument {
     private static OfficeProvenanceSignatureStripResult StripPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
         long maximumBytes = options.EffectiveMaxIntermediateBytes;
         if (data.LongLength > maximumBytes)
-            throw OfficeProvenanceLimitException.CreateOutput($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
         using var input = new MemoryStream(data, writable: false);
         using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
         if (!WordPackageSignatureMarkup.Remove(package, stream => ValidateApplicationProperties(stream, options.Limits)))

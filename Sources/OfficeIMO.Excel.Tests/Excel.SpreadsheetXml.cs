@@ -281,7 +281,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlDepth = 2 }));
         Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { MaxXmlElements = 2 }));
         Assert.Throws<OperationCanceledException>(() => ExcelDocument.ImportSpreadsheetXml(source, new() { CancellationToken = new CancellationToken(true) }));
-        Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml(new() { MaxOutputBytes = 16 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ExportSpreadsheetXml(new() { MaxOutputBytes = 16 })).LimitName);
         Assert.Throws<XmlException>(() => ExcelDocument.ImportSpreadsheetXml(Encoding.UTF8.GetBytes("<!DOCTYPE Workbook [<!ENTITY x SYSTEM 'file:///does-not-exist'>]><Workbook xmlns='" + Ss + "'>&x;</Workbook>")));
     }
 

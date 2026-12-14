@@ -62,7 +62,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             document.AddParagraph("Edited");
             document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written + 128 });
             byte[] kept = File.ReadAllBytes(target);
-            Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written / 2 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written / 2 })).LimitName);
 
             Assert.Equal(kept, File.ReadAllBytes(target));
             using WordDocument reopened = WordDocument.Load(target);

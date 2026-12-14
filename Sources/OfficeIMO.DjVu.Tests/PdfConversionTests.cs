@@ -86,7 +86,7 @@ public sealed class PdfConversionTests {
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2, 2 } }, out _));
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = Array.Empty<int>() }, out _));
         Assert.Throws<OperationCanceledException>(() => document.ToPdf(null, new CancellationToken(true)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        Assert.IsType<InvalidDataException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxOutputBytes = 128 })).InnerException);
+        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxOutputBytes = 128 })).InnerException).LimitName);
         Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new DjVuPdfExportOptions { MaxTotalImageBytes = 32 }, out _));
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions {
             PdfOptions = new PdfCreateOptions { MaxGeneratedOutputBytes = 1024 }

@@ -144,7 +144,7 @@ public class XmlContracts {
         Assert.Throws<NotSupportedException>(() => ProjectDocument.Parse(Wrap(""), new ProjectLoadOptions { PackageSecurity = new OfficePackageSecurityOptions() }));
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Parse(Wrap(TaskXml()), cancellationToken: new CancellationToken(true)));
         using var document = ProjectDocument.Parse(Wrap(TaskXml()));
-        Assert.Throws<InvalidDataException>(() => document.ToXml(new ProjectSaveOptions { MaxOutputBytes = 8 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToXml(new ProjectSaveOptions { MaxOutputBytes = 8 })).LimitName);
     }
 
     [Theory]

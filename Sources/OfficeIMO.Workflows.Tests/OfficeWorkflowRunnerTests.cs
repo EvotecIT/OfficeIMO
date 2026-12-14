@@ -427,7 +427,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         string markdown = await File.ReadAllTextAsync(output);
         Assert.Equal(1_000, Regex.Matches(markdown, "word").Count);
         options.MaxOutputBytes = 64;
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(input, output, options));
+        Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => OfficeConverter.ConvertAsync(input, output, options))).LimitName);
         Assert.Equal(markdown, await File.ReadAllTextAsync(output));
     }
 

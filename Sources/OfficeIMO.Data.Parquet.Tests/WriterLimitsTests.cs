@@ -67,7 +67,7 @@ public sealed class WriterLimitsTests {
             byte[] earlier = File.ReadAllBytes(path);
 
             using (var writer = ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { MaxOutputBytes = 32 }))
-                Assert.Throws<IOException>(() => writer.WriteColumn(Enumerable.Range(0, 10_000).ToArray()));
+                Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => writer.WriteColumn(Enumerable.Range(0, 10_000).ToArray())).LimitName);
             Assert.Throws<IOException>(() => ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
 
             Assert.Equal(earlier, File.ReadAllBytes(path));

@@ -90,7 +90,7 @@ public sealed class ExcelLegacyNativePreservationTests {
     public async Task Limits_and_cancellation_leave_the_destination_bytes_untouched() {
         using var document = ExcelDocument.Load(Fixture); document.Sheets[0].Cell(1, 1).Value("Bounded edit");
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<InvalidDataException>(() => document.Save(output, ExcelFileFormat.Xls, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1 }));
+        Assert.Equal("MaxInMemoryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(output, ExcelFileFormat.Xls, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1 })).LimitName);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(output, ExcelFileFormat.Xls, cancellationToken: cancellation.Token));

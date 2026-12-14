@@ -1,21 +1,4 @@
 namespace OfficeIMO.Core.Internal {
-    /// <summary>Creates and identifies output-limit failures without conflating other invalid-data errors.</summary>
-    internal static class OfficeOutputLimit {
-        private const string Marker = "OfficeIMO.OutputLimit";
-
-        internal static InvalidDataException Create(string message) {
-            var exception = new InvalidDataException(message);
-            exception.Data[Marker] = true;
-            return exception;
-        }
-
-        internal static bool Is(Exception exception) {
-            for (Exception? current = exception; current != null; current = current.InnerException)
-                if (current is InvalidDataException && current.Data.Contains(Marker)) return true;
-            return false;
-        }
-    }
-
     /// <summary>Bounds artifact serialization before writes or explicit capacity changes grow the buffer.</summary>
     internal class OfficeBoundedMemoryStream : MemoryStream {
         private readonly long _maximumBytes;

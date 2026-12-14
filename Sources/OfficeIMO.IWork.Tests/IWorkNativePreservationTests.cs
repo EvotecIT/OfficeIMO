@@ -179,7 +179,7 @@ public sealed class IWorkNativePreservationTests {
         var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
         var limit = new IWorkNativeSaveOptions { MaxOutputBytes = (int)source.Entries.Sum(entry => (long)entry.Length) };
         using var destination = new MemoryStream(); destination.WriteByte(9);
-        Assert.Throws<InvalidDataException>(() => source.BeginEdit().Save(destination, limit));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => source.BeginEdit().Save(destination, limit)).LimitName);
         Assert.Equal(new byte[] { 9 }, destination.ToArray());
     }
 

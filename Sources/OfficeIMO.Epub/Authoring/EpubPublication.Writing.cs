@@ -94,7 +94,7 @@ public sealed partial class EpubPublication {
         }
         if (!rewriteArchive && _originalBytes != null) {
             if (_originalExpandedBytes > maxExpanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
-            if (_originalBytes.LongLength > maxOutput) throw new InvalidDataException("Output exceeds MaxOutputBytes.");
+            if (_originalBytes.LongLength > maxOutput) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Output exceeds MaxOutputBytes.", maxOutput);
             EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
             if (destination != null) OfficeStreamWriter.CopyBytes(destination, _originalBytes, cancellationToken);
             return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubWriteReport(true,

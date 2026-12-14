@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
                     ThrowIfPackageMaterializationExceedsLimit(output.Length, options);
                     output.Position = 0;
                     return ReadPackageBytes(output, options);
-                } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+                } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                     throw;
                 } catch {
                     return packageBytes;

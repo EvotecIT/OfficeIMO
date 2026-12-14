@@ -7,6 +7,7 @@ namespace OfficeIMO.Access {
         private readonly List<byte[]> _pages = new List<byte[]>();
         private readonly List<Table> _tables = new List<Table>();
         private readonly long _maximumBytes;
+        private readonly bool _editing;
         private readonly CancellationToken _cancellation;
         private sealed class Column {
             internal Column(string name, byte type, int size, bool variable = false) { Name = name; Type = type; Size = size; Variable = variable; }
@@ -49,9 +50,13 @@ namespace OfficeIMO.Access {
             internal readonly List<uint> RowIds = new List<uint>();
             internal readonly List<uint> MapPointers = new List<uint>();
         }
-        private AccessNativeWriter(long maximumBytes, CancellationToken cancellation) { _maximumBytes = maximumBytes; _cancellation = cancellation; }
-        internal static AccessNativeWriter Build(AccessDocument document, long maximumBytes, CancellationToken cancellation, bool preserveStoredEmptyText = false, bool application = false) {
-            AccessNativeWriter writer = new AccessNativeWriter(maximumBytes, cancellation);
+        private AccessNativeWriter(long maximumBytes, bool editing, CancellationToken cancellation) { _maximumBytes = maximumBytes; _editing = editing; _cancellation = cancellation; }
+        /// <summary>A save reaches MaxOutputBytes. An edit of the open database only reaches the size the engine holds in memory.</summary>
+        private static Exception TooLarge(long maximumBytes, bool editing) => editing
+            ? new InvalidDataException($"The edited database exceeds its limit of {maximumBytes} bytes.")
+            : OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Native Access output exceeds MaxOutputBytes.", maximumBytes);
+        internal static AccessNativeWriter Build(AccessDocument document, long maximumBytes, CancellationToken cancellation, bool preserveStoredEmptyText = false, bool application = false, bool editing = false) {
+            AccessNativeWriter writer = new AccessNativeWriter(maximumBytes, editing, cancellation);
             writer.Initialize(document, preserveStoredEmptyText, application); return writer;
         }
         internal long Length => (long)_pages.Count * PageSize;
@@ -60,7 +65,7 @@ namespace OfficeIMO.Access {
         }
         private int Allocate() {
             _cancellation.ThrowIfCancellationRequested();
-            if ((long)(_pages.Count + 1) * PageSize > _maximumBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
+            if ((long)(_pages.Count + 1) * PageSize > _maximumBytes) throw TooLarge(_maximumBytes, _editing);
             _pages.Add(new byte[PageSize]); return _pages.Count - 1;
         }
         private static Index[] PhysicalIndexes(Table table) => table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First()).ToArray();

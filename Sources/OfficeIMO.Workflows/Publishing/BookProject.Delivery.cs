@@ -34,7 +34,7 @@ public sealed partial class BookProject {
         out OfficeConversionReport report) {
         var (publication, package, manifest) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, out report, publicationName);
         byte[] manifestBytes;
-        using (var output = new OfficeProvenanceBoundedMemoryStream(MaximumReviewBytes)) {
+        using (var output = new OfficeIMO.Core.Internal.OfficeBoundedContentStream(MaximumReviewBytes)) {
             JsonSerializer.Serialize(output, manifest, BookDeliveryJsonContext.Default.BookDeliveryManifest);
             manifestBytes = output.ToArray();
         }

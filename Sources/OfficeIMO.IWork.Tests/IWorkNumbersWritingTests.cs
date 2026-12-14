@@ -97,11 +97,16 @@ public sealed class IWorkNumbersWritingTests {
             case "package": limits.MaxOutputBytes = 200; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
+        // Only the package size is MaxOutputBytes. The others limit the structure of the document.
+        void Refuse(Action save) {
+            if (boundary == "package") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
+            else Assert.Throws<InvalidDataException>(save);
+        }
+        Refuse(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "existing.numbers"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
+            Refuse(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, recursive: true); }
     }

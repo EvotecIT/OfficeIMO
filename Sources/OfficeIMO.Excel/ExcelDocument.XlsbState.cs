@@ -182,28 +182,34 @@ namespace OfficeIMO.Excel {
             bool unchanged = existingSource && ownedEdit == null && CanCopyUnchangedXlsb(options);
             if (!existingSource) {
                 using FileStream? staged = StageOverExistingContent(destination);
-                Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
-                if (TryGetDirectTabularSaveSource(options, CancellationToken.None, "Xlsb", out ExcelDirectTabularSource source)) {
-                    if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, CancellationToken.None,
-                        options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
-                        if (staged != null) CopyStagedOutput(staged, destination);
-                        try { destination.Flush(); } catch (NotSupportedException) { }
-                        LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
-                        return true;
+                try {
+                    Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
+                    if (TryGetDirectTabularSaveSource(options, CancellationToken.None, "Xlsb", out ExcelDirectTabularSource source)) {
+                        if (WithinMemoryLimit(() => XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, CancellationToken.None,
+                            options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options)))) {
+                            if (staged != null) CopyStagedOutput(staged, destination);
+                            try { destination.Flush(); } catch (NotSupportedException) { }
+                            LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
+                            return true;
+                        }
+
+                        Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
                     }
 
-                    Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
+                    PrepareNativeCalculationForSave(options);
+                    PrepareWorkbookForSave(options, applyCalculationPolicy: false);
+                    if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
+                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true);
+                    if (output.CanSeek) output.SetLength(output.Position);
+                    if (staged != null) CopyStagedOutput(staged, destination);
+                    try { destination.Flush(); } catch (NotSupportedException) { }
+                    LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
+                    return true;
+                } catch when (staged == null && destination.CanSeek) {
+                    // The stream was empty, so a failed save leaves it empty.
+                    PrepareDestinationStreamForWrite(destination);
+                    throw;
                 }
-
-                PrepareNativeCalculationForSave(options);
-                PrepareWorkbookForSave(options, applyCalculationPolicy: false);
-                if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true);
-                if (output.CanSeek) output.SetLength(output.Position);
-                if (staged != null) CopyStagedOutput(staged, destination);
-                try { destination.Flush(); } catch (NotSupportedException) { }
-                LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
-                return true;
             }
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
@@ -239,8 +245,8 @@ namespace OfficeIMO.Excel {
                     Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (TryGetDirectTabularSaveSource(options, cancellationToken, "Xlsb", out ExcelDirectTabularSource source)) {
-                        if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, cancellationToken,
-                            options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
+                        if (WithinMemoryLimit(() => XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, cancellationToken,
+                            options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options)))) {
                             if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
                             try { await destination.FlushAsync(OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken)).ConfigureAwait(false); } catch (NotSupportedException) { }
                             LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
@@ -299,10 +305,10 @@ namespace OfficeIMO.Excel {
         private byte[] RewriteNativeXlsb(ExcelSaveOptions? options, long maximumBytes = int.MaxValue) {
             var calculation = PrepareNativeCalculationForSave(options);
             maximumBytes = Math.Min(maximumBytes, GetXlsbMaterializationLimit(options));
-            return XlsbNativePackageWriter.Rewrite(
+            return WithinMemoryLimit(() => XlsbNativePackageWriter.Rewrite(
                 this,
                 _xlsbOriginalPackageBytes ?? throw new InvalidOperationException("The XLSB source package is unavailable."),
-                _xlsbAdvancedWorkbook ?? throw new InvalidOperationException("The XLSB source model is unavailable."), maximumBytes, calculation);
+                _xlsbAdvancedWorkbook ?? throw new InvalidOperationException("The XLSB source model is unavailable."), maximumBytes, calculation));
         }
 
         private byte[] GenerateNativeXlsb(
@@ -313,8 +319,8 @@ namespace OfficeIMO.Excel {
             directWrite = false;
             if (TryGetDirectTabularSaveSource(options, cancellationToken, "Xlsb", out ExcelDirectTabularSource source)) {
                 using var directOutput = new MemoryStream();
-                if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, directOutput, cancellationToken,
-                    options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
+                if (WithinMemoryLimit(() => XlsbNewPackageWriter.TryWriteDirectTabular(this, source, directOutput, cancellationToken,
+                    options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options)))) {
                     byte[] directBytes = directOutput.ToArray();
                     generatedWorkbook = XlsbWorkbookReader.Load(
                         directBytes,

@@ -39,7 +39,7 @@ internal sealed partial class PublisherNativeWriter {
         if (writer._diagnostics.Count != 0) return new PublisherNativePreparation(null, writer._diagnostics, writer._styleDependencies);
         PublisherNativeSource source = imported.NativeSource;
         if (writer._patches.Count == 0 && writer._quillBytes == null && writer._shapeProperties.Count == 0 && writer._frameAlignments.Count == 0 && writer._imageStore == null && writer._masterAssignments.Count == 0 && writer._storyHyphenation.Count == 0 && writer._objectOrders.Count == 0 && writer._frameWraps.Count == 0 && writer._tableTrackEdits.Count == 0 && writer._tableBorderRecords?.IsEmpty != false) {
-            if (source.ByteLength > maximumBytes) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+            if (source.ByteLength > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
             token.ThrowIfCancellationRequested();
             return new PublisherNativePreparation(source.CopyBytes(), new[] { Finding("PUB_NATIVE_EXACT_COPY",
                 "The native representation is unchanged. Original native bytes are copied exactly; native validity and signatures are not reassessed.", OfficeConversionLossKind.None, "Contents") }.Concat(normalizations));

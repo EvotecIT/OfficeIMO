@@ -91,7 +91,7 @@ internal sealed partial class ProjectNativeWriter {
             var bytes = OfficeCompoundFileWriter.Rewrite(writer._file, writer._replacements,
                 maxOutputBytes: options.MaxOutputBytes, cancellationToken: token);
             return source.Bytes.SequenceEqual(bytes);
-        } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException or OverflowException or NotSupportedException) {
+        } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException or InvalidOperationException or ArgumentException or OverflowException or NotSupportedException) {
             // Readable files outside the writer profile still support preservation.
             return false;
         }
@@ -101,13 +101,13 @@ internal sealed partial class ProjectNativeWriter {
         ProjectNativeSaveState? saveState = null) {
         ProjectNativeWriter writer;
         try { writer = new ProjectNativeWriter(document, options, token); }
-        catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { return (OutputLimitReport(document), null); }
+        catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) { return (OutputLimitReport(document), null); }
         writer._saveState = saveState;
         try {
             writer.Build();
             saveState?.LookupFields.UnionWith(writer._lookupFields.Keys);
         }
-        catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { writer.AddOutputLimitDiagnostic(); }
+        catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) { writer.AddOutputLimitDiagnostic(); }
         catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {
             writer.AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", OfficeDiagnosticSeverity.Error, ex.Message, "/"));
         }
@@ -119,7 +119,7 @@ internal sealed partial class ProjectNativeWriter {
                 bytes = OfficeCompoundFileWriter.Rewrite(writer._file, writer._replacements, maxOutputBytes: options.MaxOutputBytes, cancellationToken: token);
             else _ = OfficeCompoundFileWriter.GetRewriteLength(writer._file, writer._replacements, maxOutputBytes: options.MaxOutputBytes, cancellationToken: token);
         }
-        catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+        catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
             writer.AddOutputLimitDiagnostic();
             return (new ProjectReport(document.Revision, writer._diagnostics), null);
         }

@@ -414,9 +414,10 @@ public class PdfIncrementalInputLimitTests {
             MaxPreparedOutputBytes = source.LongLength
         };
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIncrementalUpdater.PrepareExternalSignature(source, options));
-        Assert.True(PdfOutputLimitErrors.IsOutputLimitExceeded(error));
+        Assert.Equal("MaxPreparedOutputBytes", error.LimitName);
+        Assert.True(OfficeIMO.Core.Internal.OfficeOutputLimit.Is(error));
 
         options.MaxPreparedOutputBytes = PdfIncrementalUpdater.DefaultMaxPreparedSignatureBytes;
         PdfExternalSignaturePreparation preparation = PdfIncrementalUpdater.PrepareExternalSignature(source, options);

@@ -35,7 +35,7 @@ public sealed partial class DjVuPage {
                 string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + rendered.Image.Width.ToString(CultureInfo.InvariantCulture)
                     + "\" height=\"" + rendered.Image.Height.ToString(CultureInfo.InvariantCulture) + "\"><image width=\"100%\" height=\"100%\" href=\"data:image/png;base64,"
                     + Convert.ToBase64String(bytes) + "\"/></svg>";
-                if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw new InvalidOperationException("SVG output exceeds the configured encoded byte limit.");
+                if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("SVG output exceeds the configured encoded byte limit.", image.MaxOutputBytes);
                 bytes = Encoding.UTF8.GetBytes(svg);
             }
             var diagnostics = plan.Diagnostic == null ? Array.Empty<OfficeImageExportDiagnostic>() : new[] { plan.Diagnostic };

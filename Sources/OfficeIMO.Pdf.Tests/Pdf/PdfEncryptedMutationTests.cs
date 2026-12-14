@@ -174,7 +174,7 @@ public class PdfEncryptedMutationTests {
         Assert.False(PdfReadDocument.Open(output.ToBytes(), options).Security.EncryptMetadata);
         Assert.Contains("Visible XMP", System.Text.Encoding.ASCII.GetString(output.ToBytes()));
         AssertProtected(source, output.ToBytes());
-        Assert.Throws<InvalidDataException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, maximumOutputBytes: 100));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, maximumOutputBytes: 100)).LimitName);
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, cancellationToken: cancellation.Token));

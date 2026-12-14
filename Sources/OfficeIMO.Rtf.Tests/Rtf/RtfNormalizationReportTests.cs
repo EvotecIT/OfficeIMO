@@ -62,7 +62,7 @@ public sealed class RtfNormalizationReportTests {
 
             Assert.Throws<RtfConversionLossException>(() => document.Save(path, new RtfSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
             Assert.ThrowsAny<System.IO.IOException>(() => document.Save(path, new RtfSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
-            Assert.ThrowsAny<System.IO.IOException>(() => document.Save(path, new RtfSaveOptions { MaxOutputBytes = 10 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(path, new RtfSaveOptions { MaxOutputBytes = 10 })).LimitName);
 
             Assert.Equal("original", System.IO.File.ReadAllText(path));
         } finally {

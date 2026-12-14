@@ -115,7 +115,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
-        Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
+        Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
         Assert.Contains(nameof(OfficeImageExportOptions.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.Equal(
             "execute",

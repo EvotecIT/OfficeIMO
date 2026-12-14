@@ -83,7 +83,7 @@ public sealed partial class OfficeWorkflowRunner {
                 Report(progress, validated.Id, "normalize", $"Preparing {index + 1:N0} of {sources.Count:N0} inputs", fraction);
                 long remainingOutputBytes = validated.Limits.MaximumOutputBytes - normalizedBytes;
                 if (remainingOutputBytes <= 0L) {
-                    throw OfficeWorkflowOutputLimitErrors.Create(
+                    throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                         $"Normalized inputs exceed the configured {validated.Limits.MaximumOutputBytes:N0}-byte output limit.");
                 }
                 PdfDocument normalized = NormalizeAssemblySource(

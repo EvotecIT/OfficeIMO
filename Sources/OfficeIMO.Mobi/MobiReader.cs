@@ -135,7 +135,7 @@ public static partial class MobiReader {
             }
             try {
                 book.AddChapter("text", "EPUB/book.xhtml", book.Title, literal.ToString(SaveOptions.DisableFormatting));
-            } catch (InvalidDataException error) when (OfficeOutputLimit.Is(error)) {
+            } catch (OfficeLimitExceededException error) when (OfficeOutputLimit.Is(error)) {
                 throw LiteralChapterLimit(limit, error);
             }
         }

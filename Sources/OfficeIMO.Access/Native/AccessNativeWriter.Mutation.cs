@@ -78,8 +78,8 @@ namespace OfficeIMO.Access {
         private static AccessNativeWriter CopySnapshot(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {
             cancellation.ThrowIfCancellationRequested();
             byte[] snapshot = database.Snapshot();
-            if (snapshot.Length > maximumBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
-            var writer = new AccessNativeWriter(maximumBytes, cancellation);
+            if (snapshot.Length > maximumBytes) throw TooLarge(maximumBytes, editing: true);
+            var writer = new AccessNativeWriter(maximumBytes, editing: true, cancellation);
             for (int position = 0; position < snapshot.Length; position += PageSize) {
                 cancellation.ThrowIfCancellationRequested();
                 byte[] page = new byte[PageSize];

@@ -411,7 +411,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
     [Fact]
     public void PdfOutputLimitMarkersUseTheWorkflowOutputFailureContract() {
-        InvalidDataException failure = OfficeIMO.Pdf.PdfOutputLimitErrors.Create(
+        OfficeLimitExceededException failure = OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
             "The rewritten PDF exceeds the configured output limit.");
 
         OfficeWorkflowFailureKind kind = OfficeWorkflowRunner.ClassifyFailure(

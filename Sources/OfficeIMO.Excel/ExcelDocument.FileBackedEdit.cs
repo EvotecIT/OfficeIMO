@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
         private static void EnsureFileBackedTemporaryPackageWithinLimit(string path, long limit) {
             long length = new FileInfo(path).Length;
             if (length > limit) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxTemporaryPackageBytes), limit, length, message:
                     $"The file-backed Excel package exceeds MaxTemporaryPackageBytes ({limit}).");
             }
         }

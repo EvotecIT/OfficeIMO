@@ -162,8 +162,9 @@ public sealed class PublisherNativeCreationTests {
         byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
         Assert.Equal("A\tB\tC", Assert.Single(Assert.Single(PublisherDocument.Load(generated).TextStories).Paragraphs).Runs.Single().Text);
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, generated.LongLength, CancellationToken.None));
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PublisherNativeCreationCodec.Create(plan, options, generated.LongLength - 1, CancellationToken.None));
+        Assert.Equal("MaxOutputBytes", failure.LimitName);
         Assert.True(OfficeOutputLimit.Is(failure));
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
     }

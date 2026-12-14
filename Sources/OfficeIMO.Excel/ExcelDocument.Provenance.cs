@@ -451,7 +451,7 @@ public partial class ExcelDocument {
             XNamespace properties = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
             foreach (XElement signature in document.Descendants(properties + "DigSig").ToArray()) signature.Remove();
         }
-        using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes, content.Length);
+        using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes, content.Length, forAsset: true);
         document.Save(output, SaveOptions.DisableFormatting);
         return output.ToArray();
     }

@@ -93,7 +93,7 @@ public partial class VisioDocument {
         OfficeProvenanceOptions limits = options.Limits;
         long maximumBytes = options.EffectiveMaxIntermediateBytes;
         if (data.LongLength > maximumBytes)
-            throw OfficeProvenanceLimitException.CreateOutput($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
         using var input = new MemoryStream(data, writable: false);
         using var output = new OfficeProvenanceBoundedMemoryStream(maximumBytes, data.Length);
         bool hadSignatures = false;

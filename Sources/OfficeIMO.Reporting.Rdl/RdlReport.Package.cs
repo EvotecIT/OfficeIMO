@@ -8,7 +8,7 @@ public static partial class RdlReport {
         OfficeLossPolicy lossPolicy, CancellationToken token) {
         var package = RdlWriter.BuildPackage(definition, lossPolicy, token);
         try {
-            using var output = new OfficeBoundedMemoryStream(RdlWriter.MaxPackageBytes);
+            using var output = new OfficeBoundedContentStream(RdlWriter.MaxPackageBytes);
             using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
                 foreach (var (file, bytes) in package.Reports) {
                     token.ThrowIfCancellationRequested();

@@ -148,7 +148,7 @@ public sealed class PdfProtectionWorkflowTests {
 
     [Fact]
     public void CanonicalProtectionEnforcesTheGenerationBudget() {
-        Assert.Throws<InvalidDataException>(() => PdfSecurityEditor.Encrypt(CreatePdf(), new("reader"), maximumOutputBytes: 10));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PdfSecurityEditor.Encrypt(CreatePdf(), new("reader"), maximumOutputBytes: 10)).LimitName);
     }
 
     [Fact]

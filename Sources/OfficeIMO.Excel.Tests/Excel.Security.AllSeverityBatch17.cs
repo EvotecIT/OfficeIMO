@@ -87,7 +87,8 @@ public partial class Excel {
         using var staging = new ExcelBoundedSeekableStream(inner, maximumBytes: 8, leaveOpen: true);
         staging.Write(new byte[8], 0, 8);
 
-        IOException exception = Assert.Throws<IOException>(() => staging.WriteByte(1));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => staging.WriteByte(1));
+        Assert.Equal("MaxTemporaryPackageBytes", exception.LimitName);
 
         Assert.Equal(8, inner.Length);
         Assert.Contains("8-byte temporary package limit", exception.Message, StringComparison.Ordinal);

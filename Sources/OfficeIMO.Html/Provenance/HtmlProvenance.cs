@@ -1638,7 +1638,7 @@ public static partial class HtmlProvenance {
         byte[] preamble = includePreamble ? encoding.GetPreamble() : Array.Empty<byte>();
         long availableBodyBytes = maximumBytes - preamble.Length;
         if (availableBodyBytes < 0) {
-            throw OfficeProvenanceLimitException.CreateOutput(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"The rewritten HTML document exceeds the configured output limit of {maximumBytes} bytes.");
         }
         Encoder encoder = boundedEncoding.GetEncoder();
@@ -1650,14 +1650,14 @@ public static partial class HtmlProvenance {
             html.CopyTo(offset, chunk, 0, count);
             int encoded = encoder.GetByteCount(chunk, 0, count, offset + count == html.Length);
             if (encoded > availableBodyBytes - bodyLength) {
-                throw OfficeProvenanceLimitException.CreateOutput(
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                     $"The rewritten HTML document exceeds the configured output limit of {maximumBytes} bytes.");
             }
             bodyLength += encoded;
             offset += count;
         }
         if (bodyLength > int.MaxValue - preamble.Length) {
-            throw OfficeProvenanceLimitException.CreateOutput(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"The rewritten HTML document exceeds the supported output size.");
         }
         byte[] output = new byte[preamble.Length + (int)bodyLength];

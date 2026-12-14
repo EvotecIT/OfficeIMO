@@ -24,13 +24,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Runs a complete XLS write. Without a smaller output limit set by the caller, the only limit a sub-writer can reach
-        /// is the in-memory one, so its output-limit error is reported as the BIFF8 size limit; a configured limit keeps its own error.
+        /// is the in-memory one, so its output-limit error is reported as the BIFF8 size limit; a configured limit is <see cref="ExcelSaveOptions.MaxInMemoryPackageBytes"/>.
         /// </summary>
         internal static T WithinWorkbookSizeLimit<T>(long maximumBytes, Func<T> write) {
             try {
                 return write();
-            } catch (InvalidDataException exception) when (maximumBytes >= int.MaxValue && OfficeOutputLimit.Is(exception)) {
-                throw CreateWorkbookTooLargeException(exception);
+            } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
+                throw maximumBytes >= int.MaxValue ? CreateWorkbookTooLargeException(exception)
+                    : ExcelDocument.CreatePackageMaterializationLimitException(exception.Message, exception);
             }
         }
 

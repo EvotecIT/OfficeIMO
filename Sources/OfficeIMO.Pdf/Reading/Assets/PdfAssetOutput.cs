@@ -33,7 +33,7 @@ internal sealed class PdfAssetOutput {
 
     internal void Write(string path, byte[] bytes) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.LongLength > _remainingBytes) throw PdfOutputLimitErrors.Create(OutputLimitMessage);
+        if (bytes.LongLength > _remainingBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(OutputLimitMessage);
         using (Stream destination = _create(path) ?? throw new InvalidOperationException("The asset stream factory returned null.")) {
             // A destination stream can change the supplied byte array. Keep PDF-owned buffers private.
             byte[] buffer = _writeBuffer ??= new byte[64 * 1024];

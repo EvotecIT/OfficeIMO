@@ -89,7 +89,7 @@ public partial class WordDocument {
         OfficePackageSecurityOptions policy = options.PackageSecurity?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
         const long maximumPackageBytes = WordXmlInterchange.MaximumXmlBytes;
         policy.MaxPackageBytes = maximumPackageBytes;
-        using var package = new OfficeBoundedMemoryStream(maximumPackageBytes);
+        using var package = new OfficeBoundedContentStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
         IReadOnlyList<OfficeDiagnostic> diagnostics = Array.Empty<OfficeDiagnostic>();
         string? mainContentType = null;

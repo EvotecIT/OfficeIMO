@@ -117,7 +117,7 @@ public sealed class WordXmlInterchangeTests {
         document.AddParagraph("Limited export");
         int length = document.ExportFlatOpc().Length;
 
-        Assert.Throws<IOException>(() => document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length - 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length - 1 })).LimitName);
         Assert.Equal(length, document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length }).Length);
         Assert.Throws<ArgumentException>(() => document.ExportFlatOpc(new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }));
     }

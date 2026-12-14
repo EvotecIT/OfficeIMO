@@ -79,8 +79,8 @@ public sealed class OfficeCompoundFileContractTests {
         byte[] output = OfficeCompoundFileWriter.Rewrite(source!, replacements, removals, length);
         Assert.Equal(output.LongLength, length);
         Assert.Equal(length, OfficeCompoundFileWriter.GetRewriteLength(source!, replacements, removals, length));
-        Assert.Throws<InvalidDataException>(() => OfficeCompoundFileWriter.GetRewriteLength(source!, replacements, removals, length - 1));
-        Assert.Throws<InvalidDataException>(() => OfficeCompoundFileWriter.Rewrite(source!, replacements, removals, length - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => OfficeCompoundFileWriter.GetRewriteLength(source!, replacements, removals, length - 1)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => OfficeCompoundFileWriter.Rewrite(source!, replacements, removals, length - 1)).LimitName);
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeCompoundFileWriter.GetRewriteLength(source!, replacements, removals, cancellationToken: cancellation.Token));
         using var input = new MemoryStream(output);

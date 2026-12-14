@@ -65,8 +65,8 @@ public sealed class PdfStringRewritePreservationTests {
 
         Assert.Equal(expected, parsed.RawBytes);
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1)).LimitName);
     }
 
     [Fact]
@@ -82,8 +82,8 @@ public sealed class PdfStringRewritePreservationTests {
 
         Assert.Equal(expected, parsed.RawBytes);
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1)).LimitName);
     }
 
     private static byte[] Rewrite(byte[] source, string operation) => operation switch {

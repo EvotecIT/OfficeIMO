@@ -142,11 +142,16 @@ public sealed class IWorkPagesImageWritingTests {
             case "package": limits.MaxOutputBytes = 64; break;
         }
         byte[] sentinel = [9, 8, 7]; using var output = new MemoryStream(); output.Write(sentinel);
-        Assert.Throws<InvalidDataException>(() => document.Save(output, limits)); Assert.Equal(sentinel, output.ToArray());
+        // Only the package size is MaxOutputBytes. The others limit the structure of the document.
+        void Refuse(Action save) {
+            if (boundary == "package") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
+            else Assert.Throws<InvalidDataException>(save);
+        }
+        Refuse(() => document.Save(output, limits)); Assert.Equal(sentinel, output.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-PagesImages-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
+            Refuse(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
     }

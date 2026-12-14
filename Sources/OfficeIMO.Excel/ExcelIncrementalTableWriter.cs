@@ -41,7 +41,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
             }
             _rowCount++;
             if (_maximumBytes.HasValue && _spool.Length > _maximumBytes.Value)
-                throw new InvalidOperationException("The row spool exceeds MaxTemporaryPackageBytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxTemporaryPackageBytes), null, message: "The row spool exceeds MaxTemporaryPackageBytes.");
         } catch {
             _failed = true;
             _owner.AbortIncrementalTable(this);

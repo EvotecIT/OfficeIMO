@@ -13,8 +13,8 @@ public class PdfEncryptedSignatureTests {
             new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" })).ToBytes();
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
         var signer = new UnexpectedSigner();
-        Assert.Throws<InvalidDataException>(() => document.Security.SignExternal(signer,
-            new PdfExternalSignatureOptions { MaxPreparedOutputBytes = source.LongLength }));
+        Assert.Equal("MaxPreparedOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Security.SignExternal(signer,
+            new PdfExternalSignatureOptions { MaxPreparedOutputBytes = source.LongLength })).LimitName);
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.Security.SignExternal(signer,

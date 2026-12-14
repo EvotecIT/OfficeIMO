@@ -191,7 +191,7 @@ public sealed partial class EpubPublication {
         return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
     internal static byte[] SerializeXml(XDocument document, long maximumBytes = 128L * 1024 * 1024) {
-        using var output = new OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new OfficeBoundedContentStream(maximumBytes);
         using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
             Encoding = new UTF8Encoding(false, true), Indent = false, NewLineHandling = NewLineHandling.Entitize
         })) document.Save(writer);

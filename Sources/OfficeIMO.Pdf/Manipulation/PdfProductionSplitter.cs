@@ -268,7 +268,7 @@ internal static class PdfProductionSplitter {
         byte[] artifact;
         try {
             artifact = PdfPageExtractor.ExtractPages(source, pages, readOptions, remainingArtifactBytes, cancellationToken: options.CancellationToken);
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.", exception);
         }
         cumulativeArtifactBytes = checked(cumulativeArtifactBytes + artifact.LongLength);

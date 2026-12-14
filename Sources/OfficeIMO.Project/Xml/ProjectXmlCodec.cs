@@ -53,7 +53,7 @@ internal static partial class ProjectXmlCodec {
         try {
             WriteGenerated(document, options, cancellationToken, false);
             return true;
-        } catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+        } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
             return false;
         }
     }

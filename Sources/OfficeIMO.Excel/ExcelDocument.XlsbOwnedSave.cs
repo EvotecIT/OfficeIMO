@@ -30,8 +30,9 @@ namespace OfficeIMO.Excel {
                         }
                         sheetEdits.Add(sheet.Name, edits);
                     }
-                    if (!XlsbNativePackageWriter.TryRewriteOwnedCells(_xlsbOriginalPackageBytes, _xlsbAdvancedWorkbook,
-                            sheetEdits, maximumBytes, out byte[] nativeBytes)) return false;
+                    byte[] nativeBytes = Array.Empty<byte>();
+                    if (!WithinMemoryLimit(() => XlsbNativePackageWriter.TryRewriteOwnedCells(_xlsbOriginalPackageBytes, _xlsbAdvancedWorkbook,
+                            sheetEdits, maximumBytes, out nativeBytes))) return false;
                     XlsbWorkbook native = ReferenceEquals(nativeBytes, _xlsbOriginalPackageBytes)
                         ? _xlsbAdvancedWorkbook
                         : XlsbWorkbookReader.Load(nativeBytes, new XlsbImportOptions {
@@ -42,7 +43,7 @@ namespace OfficeIMO.Excel {
                     byte[] projection;
                     try {
                         if (!TryCreateDeferredPackageBytesCore(taken, maximumBytes, out projection)) return false;
-                    } catch (InvalidDataException exception) when (IsPackageMaterializationLimitException(exception)) {
+                    } catch (OfficeLimitExceededException exception) when (IsPackageMaterializationLimitException(exception)) {
                         // The limit applies to the native output. The standard writer can use the editable model
                         // if its internal XLSX projection needs a larger buffer.
                         return false;

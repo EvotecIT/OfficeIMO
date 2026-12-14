@@ -6,8 +6,8 @@ public sealed class PdfExtractionWorkflowTests {
     [Fact]
     public void CanonicalExtractionEnforcesBudgetBeforeReturningAnOversizedDocument() {
         var document = PdfDocument.Load(CreatePdf());
-        Assert.Throws<InvalidDataException>(() => document.Pages.Extract(Enumerable.Repeat(1, 100000).ToArray(), 10));
-        Assert.Throws<InvalidDataException>(() => document.Pages.Split(PdfPageRange.From(1, 3), 10));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Pages.Extract(Enumerable.Repeat(1, 100000).ToArray(), 10)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Pages.Split(PdfPageRange.From(1, 3), 10)).LimitName);
         var extracted = document.Pages.Extract(new[] { 3, 1, 3 }, 100000);
         Assert.Equal(new[] { 202D, 200D, 202D }, extracted.Inspect().Pages.Select(page => page.Width));
     }

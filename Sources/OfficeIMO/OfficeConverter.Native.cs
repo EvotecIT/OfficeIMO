@@ -59,7 +59,7 @@ public static partial class OfficeConverter {
             if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             if (analyzeOnly) return report;
             using var artifact = new FileStream(outputPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (artifact.Length > options.MaxOutputBytes) throw new InvalidDataException("The artifact exceeds the conversion output limit.");
+            if (artifact.Length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The artifact exceeds the conversion output limit.", options.MaxOutputBytes);
             await artifact.CopyToAsync(output, 81920, token).ConfigureAwait(false);
             return report;
         } finally { Directory.Delete(directory, recursive: true); }

@@ -125,7 +125,8 @@ internal static class PdfPrintJobComposer {
                 });
             }
         }
-        byte[] output = PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token);
+        byte[] output = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The print job exceeds its content byte limit.",
+            () => PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token));
         if (output.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
         return output;
     }

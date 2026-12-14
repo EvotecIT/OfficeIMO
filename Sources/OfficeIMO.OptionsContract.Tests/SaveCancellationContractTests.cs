@@ -35,11 +35,11 @@ public sealed class SaveCancellationContractTests {
     private static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
         ["Access"] = () => AccessDocument.Create(),
         ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nText").Document,
-        ["Bibliography"] = () => new BibliographyDocument(BibliographyFormat.BibTex),
+        ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Title}}", BibliographyFormat.BibTex).Document,
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nOne,1\n"),
         ["DocBook"] = () => DocBookDocument.CreateArticle(),
         ["Email"] = () => new EmailDocument { Subject = "Subject" },
-        ["EmailMailbox"] = () => new EmailMailbox(),
+        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = "Subject" }))),
         ["Ics"] = () => new IcsDocument(),
         ["VCard"] = () => new VCardDocument(),
         ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Text</p>")),
@@ -70,15 +70,15 @@ public sealed class SaveCancellationContractTests {
     };
 
     // Formats and protections that are written by their own code.
-    private static readonly Dictionary<string, OfficeOutputOptions> Variants = new(StringComparer.Ordinal) {
-        ["Access mdb"] = new AccessSaveOptions { Format = AccessFileFormat.Mdb },
-        ["Email msg"] = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg },
-        ["Excel xls"] = new ExcelSaveOptions { Format = ExcelFileFormat.Xls },
-        ["Excel xlsb"] = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb },
-        ["Pdf encrypted"] = new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open") },
-        ["Pdf lossy"] = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report },
-        ["PowerPoint ppt"] = new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt },
-        ["Word doc"] = new WordSaveOptions { Format = WordFileFormat.Doc }
+    private static readonly Dictionary<string, Func<OfficeOutputOptions>> Variants = new(StringComparer.Ordinal) {
+        ["Access mdb"] = () => new AccessSaveOptions { Format = AccessFileFormat.Mdb },
+        ["Email msg"] = () => new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg },
+        ["Excel xls"] = () => new ExcelSaveOptions { Format = ExcelFileFormat.Xls },
+        ["Excel xlsb"] = () => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb },
+        ["Pdf encrypted"] = () => new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open") },
+        ["Pdf lossy"] = () => new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report },
+        ["PowerPoint ppt"] = () => new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt },
+        ["Word doc"] = () => new WordSaveOptions { Format = WordFileFormat.Doc }
     };
 
     public static IEnumerable<object[]> Cases() =>
@@ -134,35 +134,57 @@ public sealed class SaveCancellationContractTests {
         }
     }
 
-    // These writers still refuse oversized output with their own exception.
-    private static readonly string[] OwnLimitFailures = { "Access", "Epub", "Keynote", "Numbers", "Pages", "Pdf", "Project", "Publisher" };
-
-    public static IEnumerable<object[]> LimitedSaves() =>
-        from document in Documents.Keys from asynchronous in new[] { false, true } select new object[] { document, asynchronous };
+    // Path saves check the extension for these; the others write any file.
+    private static readonly Dictionary<string, string> Extensions = new(StringComparer.Ordinal) {
+        ["Access"] = ".accdb", ["Access mdb"] = ".mdb", ["Email"] = ".eml", ["Email msg"] = ".msg", ["Epub"] = ".epub", ["Excel"] = ".xlsx", ["Excel xls"] = ".xls",
+        ["Excel xlsb"] = ".xlsb", ["Keynote"] = ".key", ["Numbers"] = ".numbers", ["Pages"] = ".pages", ["PowerPoint"] = ".pptx", ["PowerPoint ppt"] = ".ppt",
+        ["Project"] = ".xml", ["Publisher"] = ".pub", ["Visio"] = ".vsdx", ["Word"] = ".docx", ["Word doc"] = ".doc"
+    };
 
     [Theory]
-    [MemberData(nameof(LimitedSaves))]
-    public async Task AStreamSaveOverTheSizeLimitLeavesTheStreamAsItWas(string name, bool asynchronous) {
+    [MemberData(nameof(Cases))]
+    public async Task ASaveOverTheSizeLimitKeepsTheOldContent(string name, bool asynchronous) {
         using var complete = new MemoryStream();
         await Save(name, complete, asynchronous, CancellationToken.None);
-        if (complete.Length < 2) return; // An empty document has no size to exceed.
-        object document = Documents[name]();
-        MethodInfo save = document.GetType().GetMethods().First(method => method.Name == "Save" && method.GetParameters() is { Length: 3 } parameters
-            && parameters[0].ParameterType == typeof(Stream) && typeof(OfficeOutputOptions).IsAssignableFrom(parameters[1].ParameterType));
-        var options = (OfficeOutputOptions)Activator.CreateInstance(save.GetParameters()[1].ParameterType)!;
-        (options.MaxOutputBytes, options.LossPolicy) = (complete.Length / 2, OfficeLossPolicy.Report);
-        (document as IDisposable)?.Dispose();
-        foreach (int oldLength in new[] { 0, 100_000 }) {
-            byte[] old = Enumerable.Repeat((byte)0x55, oldLength).ToArray();
-            using var stream = new MemoryStream();
-            stream.Write(old, 0, old.Length);
-            stream.Position = 0;
+        Assert.True(complete.Length > 1, name + " needs content to exceed a limit");
+        OfficeOutputOptions limited = Limited(name, complete.Length / 2);
 
-            Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => Save(name, stream, asynchronous, CancellationToken.None, options));
-
-            Assert.True(failure is OfficeLimitExceededException { LimitName: "MaxOutputBytes" } || OwnLimitFailures.Contains(name), name + " threw " + failure.GetType());
-            Assert.True(old.AsSpan().SequenceEqual(stream.ToArray()), name + " changed the stream");
+        async Task Refuse(object target, Func<byte[]> content, byte[] old) {
+            Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => Save(name, target, asynchronous, CancellationToken.None, limited));
+            Assert.True(failure is OfficeLimitExceededException { LimitName: "MaxOutputBytes" }, name + " threw " + failure);
+            Assert.True(old.AsSpan().SequenceEqual(content()), $"{name} changed the {(target is string ? "file" : "stream")}");
         }
+
+        byte[] old = Enumerable.Repeat((byte)0x55, 100_000).ToArray();
+        foreach (byte[] before in new[] { Array.Empty<byte>(), old }) {
+            using var stream = new MemoryStream();
+            stream.Write(before, 0, before.Length);
+            stream.Position = 0;
+            await Refuse(stream, stream.ToArray, before);
+        }
+
+        string folder = Directory.CreateTempSubdirectory("officeimo-limit-").FullName;
+        try {
+            string path = Path.Combine(folder, "document" + (Extensions.TryGetValue(name, out string? extension) ? extension : ".out"));
+            File.WriteAllBytes(path, old);
+            await Refuse(path, () => File.ReadAllBytes(path), old);
+            Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(folder)));
+        } finally { Directory.Delete(folder, true); }
+    }
+
+    private static OfficeOutputOptions Limited(string name, long maximumBytes) {
+        OfficeOutputOptions options;
+        if (Variants.TryGetValue(name, out Func<OfficeOutputOptions>? variant)) options = variant();
+        else {
+            object document = Documents[name]();
+            Type type = document.GetType().GetMethods().Where(method => method.Name == "Save").Select(method => method.GetParameters())
+                .First(parameters => parameters.Length == 3 && parameters[0].ParameterType == typeof(Stream)
+                    && typeof(OfficeOutputOptions).IsAssignableFrom(parameters[1].ParameterType))[1].ParameterType;
+            (document as IDisposable)?.Dispose();
+            options = (OfficeOutputOptions)Activator.CreateInstance(type)!;
+        }
+        (options.MaxOutputBytes, options.LossPolicy, options.FileConflict) = (maximumBytes, OfficeLossPolicy.Report, OfficeFileConflictPolicy.Replace);
+        return options;
     }
 
     [Fact]
@@ -172,12 +194,12 @@ public sealed class SaveCancellationContractTests {
         Assert.Empty(SaveContractTests.DocumentTypes().Where(type => !type.IsAbstract && !covered.Contains(type)).Select(type => type.FullName));
     }
 
-    private static async Task Save(string name, Stream stream, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null) {
+    private static async Task Save(string name, dynamic target, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null) {
         dynamic document = Documents[name.Split(' ')[0]]();
-        dynamic? options = Variants.TryGetValue(name, out OfficeOutputOptions? variant) ? variant : limited;
+        dynamic? options = limited ?? (Variants.TryGetValue(name, out Func<OfficeOutputOptions>? variant) ? variant() : null);
         try {
-            if (asynchronous) await document.SaveAsync(stream, options, token);
-            else document.Save(stream, options, token);
+            if (asynchronous) await document.SaveAsync(target, options, token);
+            else document.Save(target, options, token);
         } finally { (document as IDisposable)?.Dispose(); }
     }
 

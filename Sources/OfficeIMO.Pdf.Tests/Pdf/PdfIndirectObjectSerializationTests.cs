@@ -46,8 +46,8 @@ public class PdfIndirectObjectSerializationTests {
         string literal = PdfEncoding.Latin1GetString(serialized).TrimEnd('\n');
         Assert.Equal(bytes, PdfStringParser.ParseLiteralToBytes(literal.Substring(1, literal.Length - 2)));
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1)).LimitName);
     }
 
     [Theory]
@@ -61,8 +61,8 @@ public class PdfIndirectObjectSerializationTests {
         byte[] serialized = PdfPageExtractor.SerializeObject(value, context);
         Assert.Equal(text, PdfTextString.DecodeHex(PdfEncoding.Latin1GetString(serialized).Trim().Trim('<', '>')));
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, serialized.LongLength - 1)).LimitName);
     }
 
     [Fact]
@@ -123,8 +123,8 @@ public class PdfIndirectObjectSerializationTests {
         Assert.Equal("Emoji\U0001F600", PdfSyntax.DecodeName("Emoji#F0#9F#98#80"));
         Assert.Equal("Latin\u00E9", PdfSyntax.DecodeName("Latin#E9"));
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(dictionary, context, serialized.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(dictionary, context, serialized.LongLength - 1L));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(dictionary, context, serialized.LongLength - 1L)).LimitName);
     }
 
     [Fact]

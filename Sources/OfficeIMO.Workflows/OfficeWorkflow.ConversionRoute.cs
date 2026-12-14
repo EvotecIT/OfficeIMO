@@ -74,7 +74,7 @@ public static partial class OfficeWorkflow {
                 }
                 if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
                 using var output = OfficeConversionInputReader.OpenLocalRead(outputPath);
-                if (output.Length > options.MaxOutputBytes) throw new InvalidDataException("The workflow artifact exceeds its output limit.");
+                if (output.Length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The workflow artifact exceeds its output limit.", options.MaxOutputBytes, output.Length);
                 await output.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
                 return report;
             } finally { Directory.Delete(directory, true); }
