@@ -3,10 +3,7 @@ namespace OfficeIMO.Excel {
     /// Describes a calculated pivot cache field found in an existing pivot table.
     /// </summary>
     public sealed class ExcelPivotCalculatedFieldInfo {
-        /// <summary>
-        /// Creates calculated pivot field readback information.
-        /// </summary>
-        public ExcelPivotCalculatedFieldInfo(string name, string formula, string? caption = null, uint? numberFormatId = null, string? numberFormatCode = null) {
+        internal ExcelPivotCalculatedFieldInfo(string name, string formula, string? caption = null, uint? numberFormatId = null, string? numberFormatCode = null) {
             Name = name;
             Formula = formula;
             Caption = caption;

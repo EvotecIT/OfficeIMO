@@ -4,53 +4,7 @@ namespace OfficeIMO.Excel {
     /// Describes a data field in an existing pivot table.
     /// </summary>
     public sealed class ExcelPivotDataFieldInfo {
-        /// <summary>
-        /// Creates a data field info instance.
-        /// </summary>
-        public ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName)
-            : this(fieldName, function, displayName, null) {
-        }
-
-        /// <summary>
-        /// Creates a data field info instance.
-        /// </summary>
-        public ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName, uint? numberFormatId) {
-            FieldName = fieldName;
-            Function = function;
-            DisplayName = displayName;
-            NumberFormatId = numberFormatId;
-        }
-
-        /// <summary>
-        /// Creates a data field info instance.
-        /// </summary>
-        public ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName,
-            uint? numberFormatId, string? numberFormatCode) {
-            FieldName = fieldName;
-            Function = function;
-            DisplayName = displayName;
-            NumberFormatId = numberFormatId;
-            NumberFormatCode = numberFormatCode;
-        }
-
-        /// <summary>
-        /// Creates a data field info instance.
-        /// </summary>
-        public ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName,
-            uint? numberFormatId, ExcelPivotShowDataAs? showDataAs, int? baseField, uint? baseItem) {
-            FieldName = fieldName;
-            Function = function;
-            DisplayName = displayName;
-            NumberFormatId = numberFormatId;
-            ShowDataAs = showDataAs;
-            BaseField = baseField;
-            BaseItem = baseItem;
-        }
-
-        /// <summary>
-        /// Creates a data field info instance.
-        /// </summary>
-        public ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName,
+        internal ExcelPivotDataFieldInfo(string fieldName, ExcelPivotDataFunction function, string? displayName,
             uint? numberFormatId, string? numberFormatCode, ExcelPivotShowDataAs? showDataAs, int? baseField, uint? baseItem) {
             FieldName = fieldName;
             Function = function;

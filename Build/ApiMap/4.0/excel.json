@@ -877,6 +877,23 @@
           "new": "XlsWorkbookMetadataKind"
         }
       ]
+    },
+    {
+      "id": "excel-pivot-info-constructors",
+      "title": "Pivot table information types",
+      "action": "internalize",
+      "old": [
+        "ExcelPivotTableInfo.ExcelPivotTableInfo",
+        "ExcelPivotFieldInfo.ExcelPivotFieldInfo",
+        "ExcelPivotDataFieldInfo.ExcelPivotDataFieldInfo",
+        "ExcelPivotFilterInfo.ExcelPivotFilterInfo",
+        "ExcelPivotGroupingInfo.ExcelPivotGroupingInfo",
+        "ExcelPivotCalculatedFieldInfo.ExcelPivotCalculatedFieldInfo"
+      ],
+      "new": [
+        "ExcelSheet.GetPivotTables"
+      ],
+      "replacement": "`ExcelPivotTableInfo` and the field, filter, grouping and calculated field types it holds describe pivot tables read from a workbook, so only the library creates them now. Get them from `GetPivotTables`."
     }
   ]
 }

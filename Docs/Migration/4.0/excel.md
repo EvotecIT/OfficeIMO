@@ -414,3 +414,7 @@ Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start wit
 | `LegacyXlsUnsupportedSheetMetadataKind` | `XlsUnsupportedSheetMetadataKind` |
 | `LegacyXlsUnsupportedSheetMetadataRecord` | `XlsUnsupportedSheetMetadataRecord` |
 | `LegacyXlsWorkbookMetadataKind` | `XlsWorkbookMetadataKind` |
+
+## Pivot table information types
+
+`ExcelPivotTableInfo` and the field, filter, grouping and calculated field types it holds describe pivot tables read from a workbook, so only the library creates them now. Get them from `GetPivotTables`.

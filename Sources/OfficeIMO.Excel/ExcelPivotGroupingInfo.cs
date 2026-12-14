@@ -4,8 +4,7 @@ namespace OfficeIMO.Excel {
     /// Describes grouping metadata read from a pivot cache field.
     /// </summary>
     public sealed class ExcelPivotGroupingInfo {
-        /// <summary>Creates pivot grouping readback information.</summary>
-        public ExcelPivotGroupingInfo(
+        internal ExcelPivotGroupingInfo(
             string fieldName,
             ExcelPivotGroupBy? groupBy,
             DateTime? startDate,

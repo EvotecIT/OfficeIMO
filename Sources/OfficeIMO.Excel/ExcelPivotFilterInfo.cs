@@ -4,10 +4,7 @@ namespace OfficeIMO.Excel {
     /// Describes a pivot filter found in an existing pivot table.
     /// </summary>
     public sealed class ExcelPivotFilterInfo {
-        /// <summary>
-        /// Creates pivot filter readback information.
-        /// </summary>
-        public ExcelPivotFilterInfo(
+        internal ExcelPivotFilterInfo(
             string fieldName,
             ExcelPivotFilterType? type,
             string? value1,

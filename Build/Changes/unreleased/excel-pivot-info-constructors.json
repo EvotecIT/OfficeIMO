@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "The types that describe an existing pivot table no longer have public constructors. `ExcelPivotTableInfo` had four that overlapped.",
+  "breaking": [
+    "excel/excel-pivot-info-constructors"
+  ]
+}
