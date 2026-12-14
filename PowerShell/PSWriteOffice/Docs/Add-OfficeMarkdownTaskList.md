@@ -28,11 +28,11 @@ Adds a Markdown task list.
 ```powershell
 PS> New-OfficeMarkdown -Path .\ReleaseChecklist.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
-    Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 0, 1
+    Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
 }
 ```
 
-Appends an unordered task list and marks selected zero-based items as completed.
+Appends an unordered task list and marks the first two items as completed.
 
 ## PARAMETERS
 
@@ -53,7 +53,7 @@ Accept wildcard characters: False
 ```
 
 ### -Completed
-Zero-based item indexes that should be marked complete.
+Numbers of the items that should be marked complete, starting at 1.
 
 ```yaml
 Type: Int32[]

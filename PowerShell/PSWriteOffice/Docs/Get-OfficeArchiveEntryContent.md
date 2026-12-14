@@ -11,7 +11,7 @@ Reads one archive member's content as text, as bytes, or into a file.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Encoding <string>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Encoding <Encoding>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
 ### Bytes
@@ -88,10 +88,10 @@ Accept wildcard characters: False
 ```
 
 ### -Encoding
-The text encoding name, such as utf-8 or utf-16. Defaults to UTF-8.
+Text encoding: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8.
 
 ```yaml
-Type: String
+Type: Encoding
 Parameter Sets: Text
 Aliases: None
 Possible values:

@@ -33,7 +33,7 @@ Gets simple AcroForm fields from a PDF.
 ```powershell
 PS> Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
     Select-Object Name, FieldType, Value
-Set-OfficePdfForm -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Field @{ Requester = 'Ada Lovelace' }
+Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Value @{ Requester = 'Ada Lovelace' }
 ```
 
 Reads form field names so the fill hashtable can use the right keys.

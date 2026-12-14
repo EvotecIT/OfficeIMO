@@ -11,7 +11,7 @@ Saves a live Markdown document using its native save policy and keeps it availab
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-WriteOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,7 +34,7 @@ Save-OfficeMarkdown -Document $document -Path ./Publish/Report.md -LineEnding CR
 ## PARAMETERS
 
 ### -AllowLoss
-Accept explicit native-save omissions, overriding WriteOptions when supplied.
+Accept explicit native-save omissions, overriding SaveOptions when supplied.
 
 ```yaml
 Type: SwitchParameter
@@ -147,14 +147,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UnorderedListMarker
-Unordered list marker.
+### -SaveOptions
+Native save settings, or a hashtable of native option properties.
 
 ```yaml
-Type: String
+Type: MarkdownSaveOptions
 Parameter Sets: Document
 Aliases: None
-Possible values: -, *, +
+Possible values:
 
 Required: False
 Position: named
@@ -163,14 +163,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
-Native save settings, or a hashtable of native option properties.
+### -UnorderedListMarker
+Unordered list marker.
 
 ```yaml
-Type: MarkdownSaveOptions
+Type: String
 Parameter Sets: Document
 Aliases: None
-Possible values:
+Possible values: -, *, +
 
 Required: False
 Position: named

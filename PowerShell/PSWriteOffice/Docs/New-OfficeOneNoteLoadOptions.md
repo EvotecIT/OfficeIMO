@@ -4,14 +4,14 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeOneNoteReadOptions
+# New-OfficeOneNoteLoadOptions
 ## SYNOPSIS
 Creates native OneNoteLoadOptions settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeOneNoteReadOptions [-MaxInputBytes <Int64>] [-MaxObjects <Int32>] [-MaxAssetBytes <Int64>] [-MaxTotalAssetBytes <Int64>] [-NoStrictHeaderValidation] [-NoChecksumValidation] [-NoUnknownData] [<CommonParameters>]
+New-OfficeOneNoteLoadOptions [-MaxInputBytes <Int64>] [-MaxObjects <Int32>] [-MaxAssetBytes <Int64>] [-MaxTotalAssetBytes <Int64>] [-NoStrictHeaderValidation] [-NoChecksumValidation] [-NoUnknownData] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates native OneNoteLoadOptions settings for document operations.
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeOneNoteReadOptions
+$options = New-OfficeOneNoteLoadOptions
 ```
 
 

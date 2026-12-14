@@ -38,8 +38,9 @@ Appends a Markdown table using the supplied objects.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = New-OfficeMarkdown -Path .\Report.md -NoSave -PassThru
+PS> $doc = New-OfficeMarkdown -Path .\Report.md
 $doc | MarkdownTable -InputObject $summary -PassThru | MarkdownTable -InputObject $details
+Save-OfficeMarkdown -Document $doc
 ```
 
 Creates two tables in sequence within the same Markdown document.

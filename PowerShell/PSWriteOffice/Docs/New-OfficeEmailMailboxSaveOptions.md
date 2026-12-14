@@ -23,7 +23,7 @@ Creates deterministic mbox writer settings through ordinary PowerShell parameter
 ```powershell
 PS> $messageOptions = New-OfficeEmailSaveOptions -IncludeBccHeader
 $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
-$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options
+$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options
 ```
 
 

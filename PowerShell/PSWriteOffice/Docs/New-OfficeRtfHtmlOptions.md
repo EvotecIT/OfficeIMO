@@ -29,7 +29,7 @@ Convert-OfficeDocument -Path ./Letter.rtf -To Html -OutputPath ./Letter.html -Op
 ## PARAMETERS
 
 ### -DefaultStyles
-How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.
+How the built-in styles reach the page: Inline, the default, or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.
 
 ```yaml
 Type: OfficeHtmlStyleDelivery

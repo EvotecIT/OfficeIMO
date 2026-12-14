@@ -11,7 +11,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-Options <EmailSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-SaveOptions <EmailSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,7 +22,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailSaveOptions -AllowLoss
-$message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report
+$message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 $report.NativeDiagnostics
 ```
 
@@ -77,22 +77,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Options
-Optional preservation, projection, encoding, and output limits.
-
-```yaml
-Type: EmailSaveOptions
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
 Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
@@ -132,6 +116,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Optional preservation, projection, encoding, and output limits.
+
+```yaml
+Type: EmailSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

@@ -4,14 +4,14 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeEmailReaderOptions
+# New-OfficeEmailLoadOptions
 ## SYNOPSIS
 Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.
 
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailReaderOptions [-MaxInputBytes <long>] [-MaxHeaderBytes <int>] [-MaxHeaderCount <int>] [-MaxPartCount <int>] [-MaxMimeDepth <int>] [-MaxAttachmentBytes <long>] [-MaxTotalAttachmentBytes <long>] [-MaxNestedMessageDepth <int>] [-NoAttachmentContent] [-PreserveRawSource] [-MaxCompoundDirectoryEntries <int>] [-MaxMapiPropertyCount <int>] [-MaxDecodedPropertyBytes <long>] [-MaxTnefAttributeCount <int>] [-MaxAttachmentCount <int>] [<CommonParameters>]
+New-OfficeEmailLoadOptions [-MaxInputBytes <long>] [-MaxHeaderBytes <int>] [-MaxHeaderCount <int>] [-MaxPartCount <int>] [-MaxMimeDepth <int>] [-MaxAttachmentBytes <long>] [-MaxTotalAttachmentBytes <long>] [-MaxNestedMessageDepth <int>] [-NoAttachmentContent] [-PreserveRawSource] [-MaxCompoundDirectoryEntries <int>] [-MaxMapiPropertyCount <int>] [-MaxDecodedPropertyBytes <long>] [-MaxTnefAttributeCount <int>] [-MaxAttachmentCount <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,8 +21,8 @@ Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell p
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
-Get-OfficeEmail -Path .\Message.msg -Options $options -AsResult
+PS> $options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
+Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult
 ```
 
 
@@ -277,7 +277,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailReaderOptions`
+- `OfficeIMO.Email.EmailLoadOptions`
 
 ## RELATED LINKS
 

@@ -21,7 +21,7 @@ Removes a cell from a live notebook.
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf
+$notebook | Remove-OfficeNotebookCell -Index 1 -WhatIf
 ```
 
 
@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Zero-based position of the cell to remove.
+Position of the cell to remove, starting at 1.
 
 ```yaml
 Type: Int32

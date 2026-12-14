@@ -943,8 +943,8 @@ Moves the first section matching the supplied name, with its slides, to a new po
 ### [New-OfficeAccess](New-OfficeAccess.md)
 Creates a native Access database without a provider, seed file or execution.
 
-### [New-OfficeAsciiDocReadOptions](New-OfficeAsciiDocReadOptions.md)
-Creates native AsciiDocParseOptions settings for document operations.
+### [New-OfficeAsciiDocLoadOptions](New-OfficeAsciiDocLoadOptions.md)
+Creates native AsciiDocLoadOptions settings for document operations.
 
 ### [New-OfficeConfluenceSession](New-OfficeConfluenceSession.md)
 Creates an in-memory Confluence Cloud session.
@@ -961,14 +961,14 @@ Creates an immutable document reader with common policies, format options and op
 ### [New-OfficeDocumentReaderOptions](New-OfficeDocumentReaderOptions.md)
 Creates common read, detection, package and folder policies for document readers.
 
-### [New-OfficeEmailMailboxReaderOptions](New-OfficeEmailMailboxReaderOptions.md)
+### [New-OfficeEmailLoadOptions](New-OfficeEmailLoadOptions.md)
+Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.
+
+### [New-OfficeEmailMailboxLoadOptions](New-OfficeEmailMailboxLoadOptions.md)
 Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
 ### [New-OfficeEmailMailboxSaveOptions](New-OfficeEmailMailboxSaveOptions.md)
 Creates deterministic mbox writer settings through ordinary PowerShell parameters.
-
-### [New-OfficeEmailReaderOptions](New-OfficeEmailReaderOptions.md)
-Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.
 
 ### [New-OfficeEmailSaveOptions](New-OfficeEmailSaveOptions.md)
 Creates deterministic email writer settings through ordinary PowerShell parameters.
@@ -1039,11 +1039,11 @@ Creates native HTML/CSS import settings for the HTML-to-Word-to-RTF route.
 ### [New-OfficeHtmlWordOptions](New-OfficeHtmlWordOptions.md)
 Creates native HTML-to-Word options for Convert-OfficeDocument.
 
-### [New-OfficeIWorkReadOptions](New-OfficeIWorkReadOptions.md)
+### [New-OfficeIWorkLoadOptions](New-OfficeIWorkLoadOptions.md)
 Creates native IWorkLoadOptions settings for document operations.
 
-### [New-OfficeLatexReadOptions](New-OfficeLatexReadOptions.md)
-Creates native LatexParseOptions settings for document operations.
+### [New-OfficeLatexLoadOptions](New-OfficeLatexLoadOptions.md)
+Creates native LatexLoadOptions settings for document operations.
 
 ### [New-OfficeMarkdown](New-OfficeMarkdown.md)
 Creates a live Markdown document, or atomically publishes a completed content block.
@@ -1051,14 +1051,14 @@ Creates a live Markdown document, or atomically publishes a completed content bl
 ### [New-OfficeMarkdownHtmlOptions](New-OfficeMarkdownHtmlOptions.md)
 Creates native Markdown HTML document, styling and resource-link settings.
 
+### [New-OfficeMarkdownLoadOptions](New-OfficeMarkdownLoadOptions.md)
+Creates native Markdown dialect, normalization, URL and input-limit settings.
+
 ### [New-OfficeMarkdownPdfOptions](New-OfficeMarkdownPdfOptions.md)
 Creates native Markdown-to-PDF conversion options for Convert-OfficeDocument.
 
 ### [New-OfficeMarkdownPowerPointOptions](New-OfficeMarkdownPowerPointOptions.md)
 Creates native Markdown slide boundaries, speaker-note, front-matter and image policies.
-
-### [New-OfficeMarkdownReaderOptions](New-OfficeMarkdownReaderOptions.md)
-Creates native Markdown dialect, normalization, URL and input-limit settings.
 
 ### [New-OfficeMarkdownRtfOptions](New-OfficeMarkdownRtfOptions.md)
 Creates native MarkdownRtfExportOptions settings for document operations.
@@ -1072,11 +1072,11 @@ Creates a live Jupyter notebook that can be populated and saved without running 
 ### [New-OfficeOcrOptions](New-OfficeOcrOptions.md)
 Creates OCR settings without starting a provider or downloading language data.
 
+### [New-OfficeOneNoteLoadOptions](New-OfficeOneNoteLoadOptions.md)
+Creates native OneNoteLoadOptions settings for document operations.
+
 ### [New-OfficeOneNoteNotebookOptions](New-OfficeOneNoteNotebookOptions.md)
 Creates native OneNoteNotebookReaderOptions settings for document operations.
-
-### [New-OfficeOneNoteReadOptions](New-OfficeOneNoteReadOptions.md)
-Creates native OneNoteLoadOptions settings for document operations.
 
 ### [New-OfficeOpenDocument](New-OfficeOpenDocument.md)
 Creates an ODT, ODS, ODP or ODG model, returning it live or saving a completed content block.
@@ -1108,14 +1108,14 @@ Creates native region limits and invisible-text policy for Get-OfficePdfInteract
 ### [New-OfficePdfLayoutOverlayOptions](New-OfficePdfLayoutOverlayOptions.md)
 Creates native PDF layout-overlay layers, colors and resource limits.
 
+### [New-OfficePdfLoadOptions](New-OfficePdfLoadOptions.md)
+Creates settings for opening and reading PDF files.
+
 ### [New-OfficePdfMergeOptions](New-OfficePdfMergeOptions.md)
 Creates native PDF annotation-flattening and page-normalization settings.
 
 ### [New-OfficePdfPowerPointOptions](New-OfficePdfPowerPointOptions.md)
 Creates discoverable PDF-to-PowerPoint reconstruction settings.
-
-### [New-OfficePdfReadOptions](New-OfficePdfReadOptions.md)
-Creates a detached native PDF read policy and optional OCR-review settings.
 
 ### [New-OfficePdfRedactionArea](New-OfficePdfRedactionArea.md)
 Creates a redaction area for Remove-OfficePdfContent and Get-OfficePdfRedactionPlan -Area.
@@ -1520,7 +1520,7 @@ Changes existing validation rules: their criteria, prompt and error messages.
 Updates cell text or a saved code-cell execution count without running code.
 
 ### [Set-OfficeOpenDocumentCell](Set-OfficeOpenDocumentCell.md)
-Sets a typed zero-based cell value in an OpenDocument spreadsheet.
+Sets a typed cell value in an OpenDocument spreadsheet. Rows and columns count from 1.
 
 ### [Set-OfficePdfAnnotation](Set-OfficePdfAnnotation.md)
 Updates native annotation contents, styling and actions by identity or target URI.

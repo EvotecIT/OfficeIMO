@@ -4,37 +4,38 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeLatexReadOptions
+# New-OfficeMarkdownLoadOptions
 ## SYNOPSIS
-Creates native LatexParseOptions settings for document operations.
+Creates native Markdown dialect, normalization, URL and input-limit settings.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeLatexReadOptions [-Profile <LatexDocumentProfile>] [-MacroExpansion <LatexMacroExpansion>] [-MaximumInputLength <Int32>] [-MaximumInputBytes <Int64>] [-MaximumTokenCount <Int32>] [-MaximumNestingDepth <Int32>] [-MaximumExpansionDepth <Int32>] [-MaximumExpansionLength <Int32>] [-MaximumExpansionInputLength <Int32>] [-MaximumExpansionTokenCount <Int32>] [<CommonParameters>]
+New-OfficeMarkdownLoadOptions [-Profile <MarkdownDialectProfile>] [-BaseUri <string>] [-MaxInputCharacters <Int32>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-DisallowFileUrls] [-AllowDataUrls] [-AllowMailtoUrls] [-AllowProtocolRelativeUrls] [-RestrictUrlSchemes] [-AllowedUrlScheme <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates native LatexParseOptions settings for document operations.
+Creates native Markdown dialect, normalization, URL and input-limit settings.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeLatexReadOptions
+$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000 -DisallowFileUrls
+Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options
 ```
 
 
 ## PARAMETERS
 
-### -MacroExpansion
-MacroExpansion override; omission preserves the native default.
+### -AllowDataUrls
+Allow data URLs.
 
 ```yaml
-Type: LatexMacroExpansion
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: None, SafeSimpleDefinitions
+Possible values:
 
 Required: False
 Position: named
@@ -43,8 +44,88 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionDepth
-MaximumExpansionDepth override; omission preserves the native default.
+### -AllowedUrlScheme
+Allowed URL schemes; supplying this enables the allow-list.
+
+```yaml
+Type: String[]
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AllowMailtoUrls
+Allow mailto links.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AllowProtocolRelativeUrls
+Allow protocol-relative links.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BaseUri
+Base URI for relative links and images.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisallowFileUrls
+Block file URLs.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxInputCharacters
+Maximum input characters accepted by the native reader.
 
 ```yaml
 Type: Int32
@@ -59,110 +140,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionInputLength
-MaximumExpansionInputLength override; omission preserves the native default.
+### -NormalizeInput
+Input normalization preset.
 
 ```yaml
-Type: Int32
+Type: MarkdownInputNormalizationPreset
 Parameter Sets: Default
 Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumExpansionLength
-MaximumExpansionLength override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumExpansionTokenCount
-MaximumExpansionTokenCount override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumInputBytes
-MaximumInputBytes override; omission preserves the native default.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumInputLength
-MaximumInputLength override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumNestingDepth
-MaximumNestingDepth override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTokenCount
-MaximumTokenCount override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: None, IntelligenceXTranscript, IntelligenceXTranscriptStrict, DocsLoose
 
 Required: False
 Position: named
@@ -172,13 +157,29 @@ Accept wildcard characters: False
 ```
 
 ### -Profile
-Profile override; omission preserves the native default.
+Native Markdown dialect profile.
 
 ```yaml
-Type: LatexDocumentProfile
+Type: MarkdownDialectProfile
 Parameter Sets: Default
 Aliases: None
-Possible values: OfficeIMO, PreserveOnly
+Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RestrictUrlSchemes
+Restrict links to the native allow-list.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -196,7 +197,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Latex.LatexParseOptions`
+- `OfficeIMO.Markdown.MarkdownLoadOptions`
 
 ## RELATED LINKS
 

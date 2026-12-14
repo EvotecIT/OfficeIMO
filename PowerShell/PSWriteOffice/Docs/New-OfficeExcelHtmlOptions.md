@@ -37,7 +37,7 @@ Renders the workbook as a visual review page in the Boardroom theme, capped at 5
 ## PARAMETERS
 
 ### -DefaultStyles
-How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.
+How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.
 
 ```yaml
 Type: OfficeHtmlStyleDelivery
@@ -165,7 +165,7 @@ Accept wildcard characters: False
 ```
 
 ### -StylesheetHref
-Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.
+Address of your own stylesheet, used with -DefaultStyles Link.
 
 ```yaml
 Type: String

@@ -4,47 +4,31 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeIWorkReadOptions
+# New-OfficeAsciiDocLoadOptions
 ## SYNOPSIS
-Creates native IWorkLoadOptions settings for document operations.
+Creates native AsciiDocLoadOptions settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeIWorkReadOptions [-NoSourceRecords] [-MaximumPackageBytes <Int64>] [-MaximumEntryCount <Int32>] [-MaximumEntryBytes <Int64>] [-MaximumTotalEntryBytes <Int64>] [-MaximumTableRows <Int32>] [-MaximumTableColumns <Int32>] [-MaximumMaterializedCells <Int32>] [-MaximumProjectedImageBytes <Int64>] [<CommonParameters>]
+New-OfficeAsciiDocLoadOptions [-Profile <AsciiDocDocumentProfile>] [-MaximumInputLength <Int32>] [-MaximumBlockCount <Int32>] [-MaximumInlineNestingDepth <Int32>] [-MaximumInlineNodeCount <Int32>] [-MaximumTableCellCount <Int32>] [-MaximumTableColumnCount <Int32>] [-MaximumTableSpan <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates native IWorkLoadOptions settings for document operations.
+Creates native AsciiDocLoadOptions settings for document operations.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeIWorkReadOptions
+$options = New-OfficeAsciiDocLoadOptions
 ```
 
 
 ## PARAMETERS
 
-### -MaximumEntryBytes
-MaximumEntryBytes override; omission preserves the native default.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumEntryCount
-MaximumEntryCount override; omission preserves the native default.
+### -MaximumBlockCount
+MaximumBlockCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -59,8 +43,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumMaterializedCells
-MaximumMaterializedCells override; omission preserves the native default.
+### -MaximumInlineNestingDepth
+MaximumInlineNestingDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -75,40 +59,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPackageBytes
-MaximumPackageBytes override; omission preserves the native default.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumProjectedImageBytes
-MaximumProjectedImageBytes override; omission preserves the native default.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTableColumns
-MaximumTableColumns override; omission preserves the native default.
+### -MaximumInlineNodeCount
+MaximumInlineNodeCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -123,8 +75,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableRows
-MaximumTableRows override; omission preserves the native default.
+### -MaximumInputLength
+MaximumInputLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -139,11 +91,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalEntryBytes
-MaximumTotalEntryBytes override; omission preserves the native default.
+### -MaximumTableCellCount
+MaximumTableCellCount override; omission preserves the native default.
 
 ```yaml
-Type: Int64
+Type: Int32
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -155,14 +107,46 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoSourceRecords
-NoSourceRecords override; omission preserves the native default.
+### -MaximumTableColumnCount
+MaximumTableColumnCount override; omission preserves the native default.
 
 ```yaml
-Type: SwitchParameter
+Type: Int32
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumTableSpan
+MaximumTableSpan override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Profile
+Profile override; omission preserves the native default.
+
+```yaml
+Type: AsciiDocDocumentProfile
+Parameter Sets: Default
+Aliases: None
+Possible values: OfficeIMO, PreserveOnly
 
 Required: False
 Position: named
@@ -180,7 +164,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.IWork.IWorkLoadOptions`
+- `OfficeIMO.AsciiDoc.AsciiDocLoadOptions`
 
 ## RELATED LINKS
 

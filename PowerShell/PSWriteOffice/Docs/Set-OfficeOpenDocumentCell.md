@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Set-OfficeOpenDocumentCell
 ## SYNOPSIS
-Sets a typed zero-based cell value in an OpenDocument spreadsheet.
+Sets a typed cell value in an OpenDocument spreadsheet. Rows and columns count from 1.
 
 ## SYNTAX
 ### Default (Default)
@@ -21,15 +21,15 @@ Sets a typed zero-based cell value in an OpenDocument spreadsheet.
 
 ### EXAMPLE 1
 ```powershell
-PS> Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Healthy'
-            Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value $true
+PS> Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
+            Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value $true
 ```
 
 
 ## PARAMETERS
 
 ### -Column
-Zero-based column index.
+Column number, starting at 1.
 
 ```yaml
 Type: Int64
@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -Row
-Zero-based row index.
+Row number, starting at 1.
 
 ```yaml
 Type: Int64

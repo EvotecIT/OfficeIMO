@@ -26,7 +26,7 @@ Searches OfficeIMO Visio stencil catalogs.
 
 ### EXAMPLE 1
 ```powershell
-PS> $flow = Get-OfficeVisioStencilCatalog -BuiltIn Flowchart
+PS> $flow = Import-OfficeVisioStencilCatalog -BuiltIn Flowchart
 Find-OfficeVisioStencil -Catalog $flow -Query process -First 5
 ```
 

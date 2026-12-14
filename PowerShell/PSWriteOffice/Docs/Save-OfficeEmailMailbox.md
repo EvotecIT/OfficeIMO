@@ -11,7 +11,7 @@ Saves a native mbox mailbox with output diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-Options <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,7 +22,7 @@ Saves a native mbox mailbox with output diagnostics.
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
-$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -ReportVariable report
+$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 $report.NativeDiagnostics
 ```
 
@@ -58,22 +58,6 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -Options
-Optional mailbox variant, envelope, and output limits.
-
-```yaml
-Type: EmailMailboxSaveOptions
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -116,6 +100,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Optional mailbox variant, envelope, and output limits.
+
+```yaml
+Type: EmailMailboxSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

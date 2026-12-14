@@ -16,7 +16,7 @@ New-OfficeYaml [[-Path] <string>] [-Force] [-WhatIf] [-Confirm] [<CommonParamete
 
 ### Content
 ```powershell
-New-OfficeYaml [-Path] <string> [-Content] <scriptblock> [-Force] [-WriteOptions <YamlSaveOptions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeYaml [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <YamlSaveOptions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -124,11 +124,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Show
-Open the saved result in its registered application after the content block succeeds.
+### -SaveOptions
+Native YAML save settings or a hashtable, used when publishing a block.
 
 ```yaml
-Type: SwitchParameter
+Type: YamlSaveOptions
 Parameter Sets: Content
 Aliases: None
 Possible values:
@@ -140,11 +140,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
-Native YAML save settings or a hashtable, used when publishing a block.
+### -Show
+Open the saved result in its registered application after the content block succeeds.
 
 ```yaml
-Type: YamlSaveOptions
+Type: SwitchParameter
 Parameter Sets: Content
 Aliases: None
 Possible values:

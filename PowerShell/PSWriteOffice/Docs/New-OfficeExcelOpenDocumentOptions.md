@@ -22,7 +22,7 @@ Creates Excel/OpenDocument conversion settings.
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
-ConvertTo-OfficeOpenDocument -Path .\Data.xlsx -OutputPath .\Data.ods -ExcelOptions $options
+Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $options
 ```
 
 

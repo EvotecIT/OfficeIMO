@@ -4,31 +4,47 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeAsciiDocReadOptions
+# New-OfficeLatexLoadOptions
 ## SYNOPSIS
-Creates native AsciiDocParseOptions settings for document operations.
+Creates native LatexLoadOptions settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeAsciiDocReadOptions [-Profile <AsciiDocDocumentProfile>] [-MaximumInputLength <Int32>] [-MaximumBlockCount <Int32>] [-MaximumInlineNestingDepth <Int32>] [-MaximumInlineNodeCount <Int32>] [-MaximumTableCellCount <Int32>] [-MaximumTableColumnCount <Int32>] [-MaximumTableSpan <Int32>] [<CommonParameters>]
+New-OfficeLatexLoadOptions [-Profile <LatexDocumentProfile>] [-MacroExpansion <LatexMacroExpansion>] [-MaximumInputLength <Int32>] [-MaximumInputBytes <Int64>] [-MaximumTokenCount <Int32>] [-MaximumNestingDepth <Int32>] [-MaximumExpansionDepth <Int32>] [-MaximumExpansionLength <Int32>] [-MaximumExpansionInputLength <Int32>] [-MaximumExpansionTokenCount <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates native AsciiDocParseOptions settings for document operations.
+Creates native LatexLoadOptions settings for document operations.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeAsciiDocReadOptions
+$options = New-OfficeLatexLoadOptions
 ```
 
 
 ## PARAMETERS
 
-### -MaximumBlockCount
-MaximumBlockCount override; omission preserves the native default.
+### -MacroExpansion
+MacroExpansion override; omission preserves the native default.
+
+```yaml
+Type: LatexMacroExpansion
+Parameter Sets: Default
+Aliases: None
+Possible values: None, SafeSimpleDefinitions
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumExpansionDepth
+MaximumExpansionDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -43,8 +59,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInlineNestingDepth
-MaximumInlineNestingDepth override; omission preserves the native default.
+### -MaximumExpansionInputLength
+MaximumExpansionInputLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -59,11 +75,43 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInlineNodeCount
-MaximumInlineNodeCount override; omission preserves the native default.
+### -MaximumExpansionLength
+MaximumExpansionLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumExpansionTokenCount
+MaximumExpansionTokenCount override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumInputBytes
+MaximumInputBytes override; omission preserves the native default.
+
+```yaml
+Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -91,8 +139,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableCellCount
-MaximumTableCellCount override; omission preserves the native default.
+### -MaximumNestingDepth
+MaximumNestingDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -107,24 +155,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableColumnCount
-MaximumTableColumnCount override; omission preserves the native default.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTableSpan
-MaximumTableSpan override; omission preserves the native default.
+### -MaximumTokenCount
+MaximumTokenCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -143,7 +175,7 @@ Accept wildcard characters: False
 Profile override; omission preserves the native default.
 
 ```yaml
-Type: AsciiDocDocumentProfile
+Type: LatexDocumentProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: OfficeIMO, PreserveOnly
@@ -164,7 +196,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.AsciiDoc.AsciiDocParseOptions`
+- `OfficeIMO.Latex.LatexLoadOptions`
 
 ## RELATED LINKS
 

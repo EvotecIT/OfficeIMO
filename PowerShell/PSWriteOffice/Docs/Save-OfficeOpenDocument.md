@@ -11,7 +11,7 @@ Saves a native OpenDocument model with entry-level preservation diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeOpenDocument [[-Path] <string>] -Document <OdfDocument> [-Options <OdfSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeOpenDocument [[-Path] <string>] -Document <OdfDocument> [-SaveOptions <OdfSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -60,22 +60,6 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Options
-Optional package save and preservation settings.
-
-```yaml
-Type: OdfSaveOptions
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
 Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
@@ -115,6 +99,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Optional package save and preservation settings.
+
+```yaml
+Type: OdfSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

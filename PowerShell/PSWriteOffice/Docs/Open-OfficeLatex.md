@@ -11,17 +11,17 @@ Parses a LaTeX file or source string into OfficeIMO's native document model.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeLatex [-Path] <string> [-Options <LatexParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex [-Path] <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeLatex -LiteralPath <string> [-Options <LatexParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex -LiteralPath <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeLatex -Text <string> [-Options <LatexParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex -Text <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -81,11 +81,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Optional parser settings.
 
 ```yaml
-Type: LatexParseOptions
+Type: LatexLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

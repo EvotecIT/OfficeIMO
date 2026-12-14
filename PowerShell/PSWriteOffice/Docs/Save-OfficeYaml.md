@@ -11,12 +11,12 @@ Saves a live YAML document and keeps it available.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-WriteOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-SaveOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 The default save is minimal-change: untouched text is copied from the source, in the encoding and byte-order
-mark it was loaded with, and only edited nodes are written anew. WriteOptions with Reformat rewrites the whole
+mark it was loaded with, and only edited nodes are written anew. SaveOptions with Reformat rewrites the whole
 document through the writer.
 
 ## EXAMPLES
@@ -29,7 +29,7 @@ Save-OfficeYaml -Document $document
 
 ### EXAMPLE 2
 ```powershell
-Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru
+Save-OfficeYaml -Document $document -Path ./out/values.yaml -SaveOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru
 ```
 
 
@@ -117,7 +117,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
+### -SaveOptions
 Native save settings or a hashtable of their properties.
 
 ```yaml

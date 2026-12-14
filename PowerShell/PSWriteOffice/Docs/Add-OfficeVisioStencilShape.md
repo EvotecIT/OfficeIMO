@@ -26,8 +26,8 @@ Adds a stencil shape to the current Visio page.
 
 ### EXAMPLE 1
 ```powershell
-PS> OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
-    VisioStencilImport -BuiltIn Flowchart -Name Flow -Default
+PS> New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
+    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
     VisioStencil -Catalog Flow -Stencil process -Key intake -Text 'Intake' -X 1.5 -Y 4
 }
 ```

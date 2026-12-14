@@ -11,7 +11,7 @@ Adds or replaces one member of a ZIP, TAR or 7z archive.
 ## SYNTAX
 ### Value (Default)
 ```powershell
-Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> [-Value] <Object> [-Encoding <string>] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> [-Value] <Object> [-Encoding <Encoding>] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### File
@@ -53,10 +53,10 @@ Accept wildcard characters: False
 ```
 
 ### -Encoding
-The text encoding name for a string value. Defaults to UTF-8 without a byte order mark.
+Text encoding for a string value: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8 without a byte order mark.
 
 ```yaml
-Type: String
+Type: Encoding
 Parameter Sets: Value
 Aliases: None
 Possible values:

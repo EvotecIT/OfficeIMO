@@ -11,7 +11,7 @@ Creates native HTML-to-Markdown import and writer settings without converting or
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-WriteOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
+New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -220,6 +220,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SaveOptions
+Native Markdown writer settings to copy.
+
+```yaml
+Type: MarkdownSaveOptions
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -UnknownBlockHandling
 Block elements without a Markdown form: Preserve their HTML, the default, Drop them, Bypass to keep only their content, or Raise an error.
 
@@ -260,22 +276,6 @@ Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values: -, *, +
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -WriteOptions
-Native Markdown writer settings to copy.
-
-```yaml
-Type: MarkdownSaveOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
 
 Required: False
 Position: named

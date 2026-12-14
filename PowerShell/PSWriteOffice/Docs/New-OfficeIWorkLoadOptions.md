@@ -4,142 +4,165 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficePdfReadOptions
+# New-OfficeIWorkLoadOptions
 ## SYNOPSIS
-Creates a detached native PDF read policy and optional OCR-review settings.
+Creates native IWorkLoadOptions settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfReadOptions [-Profile <PdfReadProfile>] [-Page <OfficePageRange>] [-LayoutOptions <PdfTextLayoutOptions>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-OcrMergeOptions <PdfOcrMergeOptions>] [<CommonParameters>]
+New-OfficeIWorkLoadOptions [-NoSourceRecords] [-MaximumPackageBytes <Int64>] [-MaximumEntryCount <Int32>] [-MaximumEntryBytes <Int64>] [-MaximumTotalEntryBytes <Int64>] [-MaximumTableRows <Int32>] [-MaximumTableColumns <Int32>] [-MaximumMaterializedCells <Int32>] [-MaximumProjectedImageBytes <Int64>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates a detached native PDF read policy and optional OCR-review settings.
+Creates native IWorkLoadOptions settings for document operations.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficePdfReadOptions -LoadOptions ([OfficeIMO.Pdf.PdfLoadOptions]::UntrustedDefaults) -Profile Fast -Page '2-4'
-Read-OfficeDocument -Path ./Report.pdf -Options $options -As Text
-```
-
-
-### EXAMPLE 2
-```powershell
-$ocr = New-OfficeOcrOptions -NoLanguageDownload
-$options = New-OfficePdfReadOptions -OcrMergeOptions @{ MaxPixelsPerPage = 2000000; Dpi = 96 }
-Read-OfficeDocument -Path ./Scan.pdf -Options $options -As Ocr -OcrOptions $ocr
+$options = New-OfficeIWorkLoadOptions
 ```
 
 
 ## PARAMETERS
 
-### -IgnorePermissionRestrictions
-Ignore permission restrictions after successful decryption; explicit false restores enforcement.
+### -MaximumEntryBytes
+MaximumEntryBytes override; omission preserves the native default.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumEntryCount
+MaximumEntryCount override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumMaterializedCells
+MaximumMaterializedCells override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumPackageBytes
+MaximumPackageBytes override; omission preserves the native default.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumProjectedImageBytes
+MaximumProjectedImageBytes override; omission preserves the native default.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumTableColumns
+MaximumTableColumns override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumTableRows
+MaximumTableRows override; omission preserves the native default.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaximumTotalEntryBytes
+MaximumTotalEntryBytes override; omission preserves the native default.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoSourceRecords
+NoSourceRecords override; omission preserves the native default.
 
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LayoutOptions
-Native layout and reading-order settings.
-
-```yaml
-Type: PdfTextLayoutOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LoadOptions
-Complete base policy, including strict parsing and resource ceilings.
-
-```yaml
-Type: PdfLoadOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OcrMergeOptions
-Native OCR-review settings, used by Read-OfficeDocument -As Ocr.
-
-```yaml
-Type: PdfOcrMergeOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Page
-Caller-ordered one-based source pages.
-
-```yaml
-Type: OfficePageRange
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Password
-Password used to open encrypted PDFs; omission preserves the base policy.
-
-```yaml
-Type: SecureString
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Profile
-Semantic reconstruction profile; omission preserves the base policy.
-
-```yaml
-Type: PdfReadProfile
-Parameter Sets: Default
-Aliases: None
-Possible values: Fast, Structured
 
 Required: False
 Position: named
@@ -157,7 +180,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.Pdf.PdfReadOptions`: OCR settings apply to Read-OfficeDocument -As Ocr. The native policies remain available for direct engine calls.
+- `OfficeIMO.IWork.IWorkLoadOptions`
 
 ## RELATED LINKS
 

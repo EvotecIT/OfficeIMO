@@ -21,14 +21,14 @@ Moves a cell within a live notebook while keeping its identity and saved content
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 0
+$notebook | Move-OfficeNotebookCell -Index 3 -DestinationIndex 1
 ```
 
 
 ## PARAMETERS
 
 ### -DestinationIndex
-Zero-based final cell position.
+Final cell position, starting at 1.
 
 ```yaml
 Type: Int32
@@ -60,7 +60,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Original zero-based cell position.
+Current cell position, starting at 1.
 
 ```yaml
 Type: Int32

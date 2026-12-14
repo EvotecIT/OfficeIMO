@@ -11,7 +11,7 @@ Creates bounded email-store reader settings without requiring .NET constructor s
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailStoreReaderOptions [-MaxInputBytes <long>] [-MaxNodeCount <int>] [-MaxBTreeDepth <int>] [-MaxCachedBTreePages <int>] [-MaxFolderCount <int>] [-MaxItemCount <int>] [-MaxPropertiesPerItem <int>] [-MaxDecodedPropertyBytesPerItem <long>] [-MaxAttachmentsPerItem <int>] [-MaxAttachmentBytes <long>] [-MaxTotalAttachmentBytes <long>] [-NoAttachmentContent] [-Password <securestring>] [-PasswordEncoding <string>] [-IncludeAssociatedItems] [-IncludeOrphanedItems] [-MaxNestedMessageDepth <int>] [-MaxArchiveEntries <int>] [-MaxArchiveEntryBytes <long>] [-MaxArchiveDecodedBytes <long>] [-MaxXmlCharactersPerItem <long>] [-MaxMessageBytes <long>] [-MaxDirectoryDepth <int>] [-MaxDirectoryFileCount <int>] [-MaxDecodedTableBytes <long>] [<CommonParameters>]
+New-OfficeEmailStoreReaderOptions [-MaxInputBytes <long>] [-MaxNodeCount <int>] [-MaxBTreeDepth <int>] [-MaxCachedBTreePages <int>] [-MaxFolderCount <int>] [-MaxItemCount <int>] [-MaxPropertiesPerItem <int>] [-MaxDecodedPropertyBytesPerItem <long>] [-MaxAttachmentsPerItem <int>] [-MaxAttachmentBytes <long>] [-MaxTotalAttachmentBytes <long>] [-NoAttachmentContent] [-Password <securestring>] [-PasswordEncoding <Encoding>] [-IncludeAssociatedItems] [-IncludeOrphanedItems] [-MaxNestedMessageDepth <int>] [-MaxArchiveEntries <int>] [-MaxArchiveEntryBytes <long>] [-MaxArchiveDecodedBytes <long>] [-MaxXmlCharactersPerItem <long>] [-MaxMessageBytes <long>] [-MaxDirectoryDepth <int>] [-MaxDirectoryFileCount <int>] [-MaxDecodedTableBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,7 +22,7 @@ Creates bounded email-store reader settings without requiring .NET constructor s
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100
-Get-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult
+Open-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult
 ```
 
 
@@ -413,10 +413,10 @@ Accept wildcard characters: False
 ```
 
 ### -PasswordEncoding
-Encoding name used for the legacy PST password checksum.
+Encoding used for the legacy PST password checksum: a name, a code page number or an Encoding object. Defaults to ASCII.
 
 ```yaml
-Type: String
+Type: Encoding
 Parameter Sets: Options
 Aliases: None
 Possible values:

@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Zero-based cell position. Omit to enumerate the notebook.
+Cell position, starting at 1. Omit to enumerate the notebook.
 
 ```yaml
 Type: Int32

@@ -11,7 +11,7 @@ Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordImage [-Image] <WordImage> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Wrap <WordImageTextWrapping>] [-CropTop <Int32>] [-CropBottom <Int32>] [-CropLeft <Int32>] [-CropRight <Int32>] [-Rotation <Int32>] [-Opacity <Int32>] [-HorizontalFlip] [-VerticalFlip] [-Title <string>] [-Description <string>] [-Hidden] [-PassThru] [<CommonParameters>]
+Set-OfficeWordImage [-Image] <WordImage> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Wrap <WordImageTextWrapping>] [-CropTop <Int32>] [-CropBottom <Int32>] [-CropLeft <Int32>] [-CropRight <Int32>] [-Rotation <Int32>] [-Opacity <Double>] [-HorizontalFlip] [-VerticalFlip] [-Title <string>] [-Description <string>] [-Hidden] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -177,10 +177,10 @@ Accept wildcard characters: False
 ```
 
 ### -Opacity
-Fixed opacity percentage.
+Fixed opacity from 0 (transparent) to 1 (opaque), kept to a whole percent.
 
 ```yaml
-Type: Int32
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:

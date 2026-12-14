@@ -55,8 +55,9 @@ Use Invoke-OfficeNotebook to run trusted PowerShell cells. Each notebook
 runs in one PowerShell session, so later cells can use variables and
 functions defined by earlier cells. By default, the session uses a new
 runspace in the calling PowerShell process. Use -Isolation Process or
--PowerShellPath to start a separate process. Select zero-based indexes with
--CellIndex. Use -IncludeUnspecifiedLanguage for cells without a language.
+-PowerShellPath to start a separate process. Select cells by position,
+starting at 1, with -CellIndex. Use -IncludeUnspecifiedLanguage for cells
+without a language.
 
 The report includes the updated notebook. Use -OutputPath to write its
 saved outputs and execution counts to .ipynb. -StreamOutput emits live

@@ -33,7 +33,7 @@ $notebook | Export-OfficeNotebook -Path ./lab.pdf -IncludeCode:$false -Title 'La
 ### EXAMPLE 2
 ```powershell
 $tableMime = 'application/vnd.dataresource+json'
-$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+$notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
     Where-Object {
         if (-not $_.Data.ContainsKey($tableMime)) { return $false }
         $resource = $_.Data[$tableMime]

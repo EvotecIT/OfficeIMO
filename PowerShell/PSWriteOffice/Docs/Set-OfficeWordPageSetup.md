@@ -151,7 +151,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Optional 0-based section indexes when -Document is used.
+Numbers of the sections to change, starting at 1, when -Document is used.
 
 ```yaml
 Type: Int32[]

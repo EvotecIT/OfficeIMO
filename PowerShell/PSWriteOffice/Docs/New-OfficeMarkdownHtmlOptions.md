@@ -11,7 +11,7 @@ Creates native Markdown HTML document, styling and resource-link settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownHtmlOptions [-ReaderOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-Style <MarkdownHtmlStyle>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
+New-OfficeMarkdownHtmlOptions [-LoadOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-Style <MarkdownHtmlStyle>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -251,14 +251,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -RawHtmlHandling
-Native RawHtmlHandling setting.
+### -LoadOptions
+Native syntax, normalization, URL and input-limit policy, captured independently.
 
 ```yaml
-Type: MarkdownRawHtmlHandling
+Type: MarkdownLoadOptions
 Parameter Sets: Default
 Aliases: None
-Possible values: Allow, Escape, Sanitize, Strip
+Possible values:
 
 Required: False
 Position: named
@@ -267,14 +267,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ReaderOptions
-Native syntax, normalization, URL and input-limit policy, captured independently.
+### -RawHtmlHandling
+Native RawHtmlHandling setting.
 
 ```yaml
-Type: MarkdownLoadOptions
+Type: MarkdownRawHtmlHandling
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: Allow, Escape, Sanitize, Strip
 
 Required: False
 Position: named

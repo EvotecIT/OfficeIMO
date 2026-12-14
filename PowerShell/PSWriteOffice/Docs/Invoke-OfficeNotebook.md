@@ -56,7 +56,7 @@ if ($null -ne $report) {
 
 ### EXAMPLE 3
 ```powershell
-$notebook | Invoke-OfficeNotebook -CellIndex 0, 2 -TimeoutSeconds 15
+$notebook | Invoke-OfficeNotebook -CellIndex 1, 3 -TimeoutSeconds 15
 ```
 
 
@@ -88,7 +88,7 @@ Accept wildcard characters: False
 ```
 
 ### -CellIndex
-Zero-based cell indexes. Selected PowerShell cells run in notebook order.
+Cell positions, starting at 1. Selected PowerShell cells run in notebook order.
 
 ```yaml
 Type: Int32[]

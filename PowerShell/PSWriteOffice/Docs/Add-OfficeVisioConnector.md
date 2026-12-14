@@ -21,7 +21,7 @@ Adds a connector between two Visio shapes.
 
 ### EXAMPLE 1
 ```powershell
-PS> OfficeVisio -Path .\Flow.vsdx {
+PS> New-OfficeVisio -Path .\Flow.vsdx {
     VisioRectangle -Key source -Text 'Source' -X 1 -Y 4
     VisioRectangle -Key target -Text 'Target' -X 4 -Y 4
     VisioConnector -From source -To target -Kind RightAngle -EndArrow Triangle -Label 'sync'

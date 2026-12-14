@@ -4,14 +4,14 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeEmailMailboxReaderOptions
+# New-OfficeEmailMailboxLoadOptions
 ## SYNOPSIS
 Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailMailboxReaderOptions [-MessageOptions <EmailReaderOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxMailboxBytes <long>] [<CommonParameters>]
+New-OfficeEmailMailboxLoadOptions [-MessageOptions <EmailLoadOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxMailboxBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,9 +21,9 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
 ### EXAMPLE 1
 ```powershell
-PS> $messageOptions = New-OfficeEmailReaderOptions -ExcludeAttachmentContent
-$options = New-OfficeEmailMailboxReaderOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-Get-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -AsResult
+PS> $messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
+$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
+Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult
 ```
 
 
@@ -65,7 +65,7 @@ Accept wildcard characters: False
 Bounded policy applied independently to each message.
 
 ```yaml
-Type: EmailReaderOptions
+Type: EmailLoadOptions
 Parameter Sets: Options
 Aliases: None
 Possible values:
@@ -98,11 +98,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Email.EmailReaderOptions`
+- `OfficeIMO.Email.EmailLoadOptions`
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailMailboxReaderOptions`
+- `OfficeIMO.Email.EmailMailboxLoadOptions`
 
 ## RELATED LINKS
 

@@ -11,24 +11,24 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <string>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <Encoding>] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Strings are encoded as UTF-8 unless -Encoding names another encoding. With -LiteralPath, the file is compressed into
--DestinationPath, which is published only when complete.
+-OutputPath, which is published only when complete.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 $bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
-ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard
+ConvertTo-OfficeCompressedData -LiteralPath ./data.json -OutputPath ./data.json.zst -Method Zstandard
 ```
 
 
@@ -41,13 +41,13 @@ $bytes = ConvertTo-OfficeCompressedData -InputObject $json -Method Zstandard -Zs
 
 ### EXAMPLE 3
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
+ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -OutputPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable
+ConvertTo-OfficeCompressedData -LiteralPath ./app.log -OutputPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable
 ```
 
 
@@ -69,27 +69,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -DestinationPath
-The compressed file to create. It must not exist unless -Force is given.
-
-```yaml
-Type: String
-Parameter Sets: File
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Encoding
-The text encoding name for a string. Defaults to UTF-8 without a byte order mark.
+Text encoding for a string: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8 without a byte order mark.
 
 ```yaml
-Type: String
+Type: Encoding
 Parameter Sets: Data
 Aliases: None
 Possible values:
@@ -159,6 +143,22 @@ Aliases: None
 Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputPath
+The compressed file to create. It must not exist unless -Force is given.
+
+```yaml
+Type: String
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False

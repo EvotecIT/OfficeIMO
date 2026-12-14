@@ -11,7 +11,7 @@ Moves the first section matching the supplied name, with its slides, to a new po
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Move-OfficePowerPointSection [-Name] <string> [-Index] <int> [-Document <PowerPointDocument>] [-CaseSensitive] [-PassThru] [<CommonParameters>]
+Move-OfficePowerPointSection [-Name] <string> [-Position] <int> [-Document <PowerPointDocument>] [-CaseSensitive] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,13 +21,13 @@ Moves the first section matching the supplied name, with its slides, to a new po
 
 ### EXAMPLE 1
 ```powershell
-Move-OfficePowerPointSection -Document $deck -Name Summary -Index 0
+Move-OfficePowerPointSection -Document $deck -Name Summary -Position 1
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$section = Move-OfficePowerPointSection -Document $deck -Name Appendix -Index 3 -PassThru
+$section = Move-OfficePowerPointSection -Document $deck -Name Appendix -Position 4 -PassThru
 ```
 
 
@@ -65,22 +65,6 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Index
-Gets or sets the zero-based position the section moves to.
-
-```yaml
-Type: Int32
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: True
-Position: 1
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Name
 Gets or sets the section name.
 
@@ -108,6 +92,22 @@ Possible values:
 
 Required: False
 Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Position
+Gets or sets the position the section moves to, starting at 1.
+
+```yaml
+Type: Int32
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
