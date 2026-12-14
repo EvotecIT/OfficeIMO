@@ -86,10 +86,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 oleCatalog = new LegacyPptWriterOleObjectCatalog();
                 writeOleObjects = false;
             }
-            if (!TryReadPictureBulletCatalog(view, presentation,
+            if (!TryReadPictureBulletCatalog(view, presentation, omitUnsupported: OmitsLoss,
                     out LegacyPptWriterPictureBulletCatalog pictureBullets,
-                    out string? pictureBulletReason)) {
-                throw new NotSupportedException(pictureBulletReason);
+                    out string? pictureBulletReason)
+                || pictureBullets.HasOmissions) {
+                // An omitted picture bullet keeps its paragraph's plain bullet, indent and color.
+                OmitOrRefuse(PptFeature.BulletsAndNumbering, "ppt-write-picture-bullet", pictureBulletReason);
             }
             if (!TryReadPictureCatalog(view, presentation,
                     CreateFontCatalogForWrite(), pictureBullets,

@@ -208,6 +208,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static bool TryReadPictureBulletCatalog(
             LegacyPptPackageView view, PowerPointDocument? liveDocument,
             out LegacyPptWriterPictureBulletCatalog catalog,
+            out string? reason) => TryReadPictureBulletCatalog(view, liveDocument, omitUnsupported: false,
+                out catalog, out reason);
+
+        /// <summary>
+        /// Reads the picture-bullet catalog; with <paramref name="omitUnsupported"/>, a bullet the format can't carry is
+        /// recorded as omitted, so its paragraph keeps a plain bullet, and <paramref name="reason"/> names the first one.
+        /// </summary>
+        internal static bool TryReadPictureBulletCatalog(
+            LegacyPptPackageView view, PowerPointDocument? liveDocument, bool omitUnsupported,
+            out LegacyPptWriterPictureBulletCatalog catalog,
             out string? reason) {
             ArgumentNullException.ThrowIfNull(view);
             if (view.Presentation.IsNone) {
@@ -221,6 +231,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var byHash = new Dictionary<string,
                 List<LegacyPptWriterPictureBulletEntry>>(
                 StringComparer.Ordinal);
+            var omitted = new HashSet<OfficeXmlNode>();
+            string? omissionReason = null;
             foreach (LegacyPptPackageParts.Part part in view.PresentationParts) {
                 LegacyPptPartView ownerPart = part.View;
                 OfficeXmlNode root = part.ReadRoot();
@@ -232,20 +244,27 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             entries, byHash,
                             out LegacyPptWriterPictureBulletEntry? entry,
                             out reason) || entry == null) {
-                        catalog = new LegacyPptWriterPictureBulletCatalog(
-                            entries, byElement, view);
-                        return false;
+                        if (!omitUnsupported) {
+                            catalog = new LegacyPptWriterPictureBulletCatalog(
+                                entries, byElement, view);
+                            return false;
+                        }
+                        omissionReason ??= reason;
+                        omitted.Add(bullet);
+                    } else {
+                        byElement.Add(bullet, entry);
                     }
-                    byElement.Add(bullet, entry);
                     if (liveDocument == null) continue;
                     if (liveRoot.IsNone) liveRoot = PowerPointPartRef.Package(liveDocument, ownerPart.Name).Root;
                     OfficeXmlNode live = FindAtSamePlace(root, bullet, liveRoot);
-                    if (!live.IsNone && !byElement.ContainsKey(live)) byElement.Add(live, entry);
+                    if (live.IsNone) continue;
+                    if (entry == null) omitted.Add(live);
+                    else if (!byElement.ContainsKey(live)) byElement.Add(live, entry);
                 }
             }
             catalog = new LegacyPptWriterPictureBulletCatalog(entries,
-                byElement, view);
-            reason = null;
+                byElement, view, omitted);
+            reason = omissionReason;
             return true;
         }
 
@@ -403,12 +422,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal sealed class LegacyPptWriterPictureBulletCatalog {
             private readonly IReadOnlyDictionary<OfficeXmlNode,
                 LegacyPptWriterPictureBulletEntry> _byElement;
+            private readonly HashSet<OfficeXmlNode> _omitted;
 
             internal LegacyPptWriterPictureBulletCatalog(
                 IEnumerable<LegacyPptWriterPictureBulletEntry> entries,
                 IDictionary<OfficeXmlNode,
                     LegacyPptWriterPictureBulletEntry> byElement,
-                LegacyPptPackageView? view = null) {
+                LegacyPptPackageView? view = null,
+                IEnumerable<OfficeXmlNode>? omitted = null) {
+                _omitted = new HashSet<OfficeXmlNode>(omitted ?? Array.Empty<OfficeXmlNode>());
                 Entries = new ReadOnlyCollection<
                     LegacyPptWriterPictureBulletEntry>(entries.ToArray());
                 _byElement = new ReadOnlyDictionary<OfficeXmlNode,
@@ -429,6 +451,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal IReadOnlyList<LegacyPptWriterPictureBulletEntry>
                 Entries { get; }
+
+            /// <summary>Whether the write left any picture bullet out.</summary>
+            internal bool HasOmissions => _omitted.Count != 0;
+
+            /// <summary>Whether the write left this picture bullet out; its paragraph keeps a plain bullet.</summary>
+            internal bool IsOmitted(OfficeXmlNode bullet) => _omitted.Contains(bullet);
 
             internal bool TryGetIndex(OfficeXmlNode bullet,
                 out ushort index) {
