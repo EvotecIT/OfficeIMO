@@ -533,11 +533,6 @@ OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get ->
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
 abstract OfficeIMO.OfficeOutputOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 abstract OfficeIMO.OfficeOutputOptions.ValidateCore() -> void
-const OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling = 4194304 -> int
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs = 10000 -> int
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels = 50000000 -> long
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels = 500000000 -> long
-const OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes = 33554432 -> long
 const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
 const OfficeIMO.OfficeLimitOwners.Archives = "archives" -> string!
 const OfficeIMO.OfficeLimitOwners.Chm = "chm" -> string!
