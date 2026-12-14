@@ -88,7 +88,7 @@ job. Review the source, output, checkpoint and conversion settings, then choose
 execution. A failed or cancelled load keeps the previous setup.
 
 Studio loads the local source-folder subset of the shared
-`officeimo.conversion.job.v1` contract: PDF output with automatic route selection
+`officeimo.conversion.job.v3` contract: PDF output with automatic route selection
 and no password references. Use the CLI or PowerShell for explicit-file lists,
 other targets, fixed conversion routes or password environment-variable
 references. Saved jobs never contain password values, and advanced settings
