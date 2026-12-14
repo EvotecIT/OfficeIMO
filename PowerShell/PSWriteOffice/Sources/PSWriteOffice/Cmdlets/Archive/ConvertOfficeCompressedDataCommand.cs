@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Text;
 using System.Threading;
 using OfficeIMO.Archives;
 using OfficeIMO.Core.Internal;
@@ -72,9 +73,10 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter, ZstandardDictionaryTransformation]
     public ZstandardDictionary? ZstandardDictionary { get; set; }
 
-    /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
+    /// <summary>Text encoding for a string: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Data")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -95,7 +97,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
                 WriteObject(new FileInfo(destination));
                 return;
             }
-            byte[] bytes = OfficeArchiveCmdletSupport.ToBytes(InputObject, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding));
+            byte[] bytes = OfficeArchiveCmdletSupport.ToBytes(InputObject, Encoding ?? new UTF8Encoding(false));
             using var compressed = new MemoryStream();
             ArchiveCodec.Compress(new MemoryStream(bytes, writable: false), compressed, Method, options, _stop.Token);
             WriteObject(compressed.ToArray(), enumerateCollection: false);
@@ -148,9 +150,10 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Data")]
     public SwitchParameter AsString { get; set; }
 
-    /// <summary>The text encoding name for -AsString. Defaults to UTF-8; a byte order mark selects its own encoding.</summary>
+    /// <summary>Text encoding for -AsString: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8; a byte order mark selects its own encoding.</summary>
     [Parameter(ParameterSetName = "Data")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <summary>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
     /// file. It takes precedence over the one in -Options.</summary>
@@ -187,7 +190,7 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
                     return;
                 }
                 decoded.Position = 0;
-                using var reader = new StreamReader(decoded, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding), detectEncodingFromByteOrderMarks: true);
+                using var reader = new StreamReader(decoded, Encoding ?? new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
                 WriteObject(reader.ReadToEnd());
             } finally {
                 // The caller's options object is restored, so -Method and -ZstandardDictionary never change it.

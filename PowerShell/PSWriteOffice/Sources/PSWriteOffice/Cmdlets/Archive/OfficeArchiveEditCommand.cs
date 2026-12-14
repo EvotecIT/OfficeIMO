@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Text;
 using System.Threading;
 using OfficeIMO.Archives;
 using PSWriteOffice.Foundation;
@@ -69,9 +70,10 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     [Parameter(Mandatory = true, Position = 2, ParameterSetName = "Value"), ValidateNotNull]
     public object Value { get; set; } = string.Empty;
 
-    /// <summary>The text encoding name for a string value. Defaults to UTF-8 without a byte order mark.</summary>
+    /// <summary>Text encoding for a string value: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Value")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <summary>Literal path of a file whose content becomes the member's.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
@@ -87,7 +89,7 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
             string source = OfficePath.ResolveInput(SessionState, Path, literal: true).Single();
             content = ArchiveWriteEntry.File(Entry, () => new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read));
         } else {
-            content = ArchiveWriteEntry.File(Entry, OfficeArchiveCmdletSupport.ToBytes(Value, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding)));
+            content = ArchiveWriteEntry.File(Entry, OfficeArchiveCmdletSupport.ToBytes(Value, Encoding ?? new UTF8Encoding(false)));
         }
         int ordinal = OfficeArchiveCmdletSupport.FindOrdinal(edits.Names, Entry);
         if (ordinal >= 0) edits.Replace(ordinal, content);

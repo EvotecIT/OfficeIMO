@@ -5878,7 +5878,7 @@
             },
             {
               "name": "PasswordEncoding",
-              "type": "string",
+              "type": "Encoding",
               "mandatory": false
             },
             {

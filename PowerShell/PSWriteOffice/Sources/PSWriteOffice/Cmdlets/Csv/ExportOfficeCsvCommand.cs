@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Management.Automation;
 using System.Text;
 using OfficeIMO.Csv;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Csv;
 
@@ -82,8 +83,9 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     [Parameter]
     public CultureInfo? Culture { get; set; }
 
-    /// <summary>Encoding used when writing files.</summary>
+    /// <summary>Encoding used when writing files: a name such as utf8 or unicode, a code page number or an Encoding object.</summary>
     [Parameter]
+    [OfficeEncodingTransformation]
     public Encoding? Encoding { get; set; }
 
     /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</summary>

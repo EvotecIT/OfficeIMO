@@ -12212,7 +12212,7 @@
           "parameters": [
             {
               "name": "Encoding",
-              "type": "string",
+              "type": "Encoding",
               "mandatory": false,
               "pipeline": "none"
             },

@@ -20,9 +20,6 @@ internal static class OfficeArchiveCmdletSupport {
         return found;
     }
 
-    internal static Encoding ResolveEncoding(string? name) =>
-        string.IsNullOrEmpty(name) ? new UTF8Encoding(false) : Encoding.GetEncoding(name);
-
     internal static byte[] ToBytes(object value, Encoding encoding) => value switch {
         byte[] bytes => bytes,
         string text => encoding.GetBytes(text),

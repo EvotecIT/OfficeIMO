@@ -9172,7 +9172,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "Options",
@@ -9404,7 +9404,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "LiteralPath",
@@ -9743,7 +9743,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             }
           ]
         },
@@ -9852,7 +9852,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "ZstandardDictionary",
