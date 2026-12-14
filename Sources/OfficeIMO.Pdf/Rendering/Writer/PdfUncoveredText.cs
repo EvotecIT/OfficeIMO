@@ -23,12 +23,19 @@ internal static class PdfUncoveredText {
         // A base character without its marks or emoji modifiers still says more than a box.
         string baseScalar = element.Substring(0, char.IsSurrogatePair(element, 0) ? 2 : 1);
         if (baseScalar.Length != element.Length) yield return baseScalar;
-        // An unpaired surrogate has no compatibility form and cannot be normalized.
-        string compatibility = OfficeIMO.Drawing.OfficeTextElements.Enumerate(element).Any(static part => char.IsSurrogate(part, 0) && !char.IsSurrogatePair(part, 0))
-            ? element : element.Normalize(NormalizationForm.FormKC);
+        string compatibility = CompatibilityForm(element);
         if (compatibility != element && !compatibility.Any(static character => char.IsWhiteSpace(character) || char.IsControl(character)))
             yield return compatibility;
         foreach (string mark in Marks) yield return mark;
+    }
+
+    private static string CompatibilityForm(string element) {
+        try {
+            return element.Normalize(NormalizationForm.FormKC);
+        } catch (Exception exception) when (exception is PlatformNotSupportedException or ArgumentException) {
+            // An unpaired surrogate has no compatibility form. .NET Framework also refuses noncharacters such as U+10FFFF.
+            return element;
+        }
     }
 
     /// <summary>The finding for one replaced element. It names the source characters, which stay available for extraction.</summary>

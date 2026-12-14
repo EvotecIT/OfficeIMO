@@ -316,7 +316,7 @@ namespace OfficeIMO.Excel {
             SaveConflictPolicy(options, path);
         }
 
-        private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+        private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!ExcelDocumentLoadRouting.HasLegacyXlsExtension(path)) {
                 return false;
             }
@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                CommitPreparedPackageToFile(path, xlsBytes, options);
+                CommitPreparedPackageToFile(path, xlsBytes, options, cancellationToken);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -400,7 +400,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TrySaveNativeLegacyXlsToStream(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+        private bool TrySaveNativeLegacyXlsToStream(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (format != ExcelFileFormat.Xls) {
                 return false;
             }
@@ -420,11 +420,10 @@ namespace OfficeIMO.Excel {
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!directWrite || directDestination == null) {
-                EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                destination.Write(xlsBytes, 0, xlsBytes.Length);
+                WriteFinishedPackage(destination, new ArraySegment<byte>(xlsBytes), options, cancellationToken);
+            } else {
+                try { destination.Flush(); } catch (NotSupportedException) { }
             }
-            try { destination.Flush(); } catch (NotSupportedException) { }
             MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
             AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
@@ -447,8 +446,7 @@ namespace OfficeIMO.Excel {
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-            await WriteFinishedPackageAsync(destination, xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
+            await WriteFinishedPackageAsync(destination, xlsBytes, 0, xlsBytes.Length, options, cancellationToken).ConfigureAwait(false);
             MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
             AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);

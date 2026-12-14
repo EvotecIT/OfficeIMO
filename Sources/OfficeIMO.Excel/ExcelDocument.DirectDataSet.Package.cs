@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
                 allowBackgroundCompression: Execution.AllowsBackgroundProcessing);
             try { writeTarget.Flush(); } catch (NotSupportedException) { }
             if (boundedOrStagedPackage is FileStream stagedPackage) {
-                CommitStagedPackageToStream(stagedPackage, destination, options);
+                CommitStagedPackageToStream(stagedPackage, destination, options, ct);
             } else if (destination.CanSeek) {
                 destination.Seek(0, SeekOrigin.Begin);
             }

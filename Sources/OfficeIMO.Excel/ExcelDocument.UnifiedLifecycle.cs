@@ -122,7 +122,7 @@ public partial class ExcelDocument {
         ExcelFileFormat format = ResolvePathFormat(path);
         if (format == ExcelFileFormat.Xlsx) AlignSpreadsheetDocumentTypeWithFilePath(path);
         using var stage = new MemoryStream();
-        SaveEncrypted(stage, password, format, options);
+        SaveEncrypted(stage, password, format, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await CommitPreparedPackageToFileAsync(path, stage.ToArray(), options, cancellationToken).ConfigureAwait(false);
         FilePath = path;

@@ -44,7 +44,7 @@ public sealed class PdfPlainTextConverterTests {
         var conversion = PdfPlainTextConverter.ToPdfDocumentResult("before \U0010FFFF after");
         using var output = new System.IO.MemoryStream();
         var result = conversion.TrySaveWithEvidence(output);
-        Assert.True(result.Succeeded);
+        Assert.Null(result.Exception);
         OfficeDiagnostic finding = Assert.Single(result.Report.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
         Assert.Equal(OfficeDiagnosticCodes.TextGlyphReplaced, finding.Code);
         Assert.Contains("before \U0010FFFF after", PdfReadDocument.Open(output.ToArray()).ExtractText(), StringComparison.Ordinal);

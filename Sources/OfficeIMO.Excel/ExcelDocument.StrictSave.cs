@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
         /// Writes the workbook through the normal Transitional save, then translates the package to Strict Open XML and
         /// encrypts it when the save has a password. The document state follows the Transitional save.
         /// </summary>
-        private byte[] CreateStrictPackage(ExcelSaveOptions options, string? path, out string? password) {
+        private byte[] CreateStrictPackage(ExcelSaveOptions options, string? path, out string? password, CancellationToken cancellationToken) {
             if (options.Format != ExcelFileFormat.Xlsx || (path != null && (ExcelDocumentLoadRouting.HasLegacyXlsExtension(path)
                     || ExcelDocumentLoadRouting.HasXlsbExtension(path)))) {
                 throw new NotSupportedException("Strict Open XML applies to XLSX-family workbooks; XLS and XLSB have no Strict form.");
@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
             using (var stage = new MemoryStream()) {
                 _stagingStrictSave = true;
                 try {
-                    Save(stage, transitional);
+                    Save(stage, transitional, cancellationToken);
                 } finally {
                     _stagingStrictSave = false;
                 }
@@ -66,27 +66,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void SaveStrictToStream(Stream destination, ExcelSaveOptions options) {
+        private void SaveStrictToStream(Stream destination, ExcelSaveOptions options, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
-            byte[] package = CreateStrictPackage(options, path: null, out string? password);
-            EnsureWithinOutputLimit(package.Length, options);
-            PrepareDestinationStreamForWrite(destination);
-            destination.Write(package, 0, package.Length);
-            try { destination.Flush(); } catch (NotSupportedException) { }
+            byte[] package = CreateStrictPackage(options, path: null, out string? password, cancellationToken);
+            WriteFinishedPackage(destination, new ArraySegment<byte>(package), options, cancellationToken);
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
             if (password != null) DisableImplicitPersistenceAfterEncryptedSave(destination);
         }
 
-        private void SaveStrictToFile(string? filePath, ExcelSaveOptions options) {
+        private void SaveStrictToFile(string? filePath, ExcelSaveOptions options, CancellationToken cancellationToken) {
             BeginSave();
             string path = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
             EnsureDestinationFileWritable(path);
             EnsureDirectoryWritable(path);
             AlignSpreadsheetDocumentTypeWithFilePath(path);
-            byte[] package = CreateStrictPackage(options, path, out string? password);
-            CommitPreparedPackageToFile(path, package, options);
+            byte[] package = CreateStrictPackage(options, path, out string? password, cancellationToken);
+            CommitPreparedPackageToFile(path, package, options, cancellationToken);
             FilePath = path;
             _strictSavedFilePath = Path.GetFullPath(path);
             if (password != null) {

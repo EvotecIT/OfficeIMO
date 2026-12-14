@@ -364,13 +364,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Saves through the owned path into a stream, or returns false having written nothing.</summary>
-        private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options) {
-            if (!TryPrepareDeferredSave(options, null, CancellationToken.None, out byte[] bytes, out int save)) return false;
+        private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                EnsureWithinOutputLimit(bytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                destination.Write(bytes, 0, bytes.Length);
-                try { destination.Flush(); } catch (NotSupportedException) { }
+                WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
             } catch {
                 // The document holds the saved state; the destination does not, so the next save writes it again.
                 MarkPackageDirty();
@@ -384,9 +381,7 @@ namespace OfficeIMO.Excel {
         private async Task<bool> TryWriteDeferredPackageToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                cancellationToken.ThrowIfCancellationRequested();
-                EnsureWithinOutputLimit(bytes.LongLength, options);
-                await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+                await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
             } catch {
                 MarkPackageDirty();
                 throw;
@@ -399,8 +394,7 @@ namespace OfficeIMO.Excel {
         private bool TryWriteDeferredPackageToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                cancellationToken.ThrowIfCancellationRequested();
-                CommitPreparedPackageToFile(path, bytes, options);
+                CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             } catch {
                 MarkPackageDirty();
                 throw;

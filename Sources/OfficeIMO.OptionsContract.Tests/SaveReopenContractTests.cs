@@ -38,19 +38,28 @@ namespace OfficeIMO.OptionsContract.Tests;
 public sealed class SaveReopenContractTests {
     private const string Content = "Reopened";
 
+    private sealed class SavedDocument(string name, byte[] content) : MemoryStream(content) {
+        public string? Password => name.EndsWith("encrypted", StringComparison.Ordinal) ? SaveCancellationContractTests.Password : null;
+
+        public BibliographyFormat Bibliography => name.EndsWith("ris", StringComparison.Ordinal) ? BibliographyFormat.Ris
+            : name.EndsWith("endnote", StringComparison.Ordinal) ? BibliographyFormat.EndNoteXml : BibliographyFormat.BibTex;
+
+        public Stream Csv => name.EndsWith("gzip", StringComparison.Ordinal) ? new GZipStream(this, CompressionMode.Decompress) : this;
+    }
+
     // Reads the saved bytes back through the format's own reader.
-    private static readonly Dictionary<string, Func<MemoryStream, IEnumerable<string?>>> Readers = new(StringComparer.Ordinal) {
+    private static readonly Dictionary<string, Func<SavedDocument, IEnumerable<string?>>> Readers = new(StringComparer.Ordinal) {
         ["Access"] = saved => Use(AccessDocument.Load(saved), database => database.Tables.Select(table => table.Name)),
         ["AsciiDoc"] = saved => new[] { AsciiDocDocument.Load(saved).Document.ToAsciiDoc() },
-        ["Bibliography"] = saved => BibliographyDocument.Load(saved, BibliographyFormat.BibTex).Document.Items.Select(item => item.Title),
-        ["Csv"] = saved => CsvDocument.Load(saved).AsEnumerable().Select(row => row.AsString("Name")),
+        ["Bibliography"] = saved => BibliographyDocument.Load(saved, saved.Bibliography).Document.Items.Select(item => item.Title),
+        ["Csv"] = saved => CsvDocument.Load(saved.Csv).AsEnumerable().Select(row => row.AsString("Name")),
         ["DocBook"] = saved => new[] { DocBookDocument.Load(saved).ToDocBook() },
         ["Email"] = saved => new[] { EmailDocument.Load(saved).Subject },
         ["EmailMailbox"] = saved => EmailMailbox.Load(saved).Messages.Select(message => message.Document.Subject),
         ["Ics"] = saved => new[] { IcsDocument.Load(saved).Serialize() },
         ["VCard"] = saved => new[] { VCardDocument.Load(saved).Serialize() },
         ["Epub"] = saved => EpubDocument.Load(saved).Chapters.Select(chapter => chapter.Text),
-        ["Excel"] = saved => Use(ExcelDocument.Load(saved), workbook => new[] { workbook.Sheets[0].TryGetCellText(1, 1, out string text) ? text : null }),
+        ["Excel"] = saved => Use(ExcelDocument.Load(saved, new ExcelLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].TryGetCellText(1, 1, out string text) ? text : null }),
         ["Keynote"] = saved => IWorkSourceDocument.Load(saved).ReadKeynote().Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Content.PlainText),
         ["Numbers"] = saved => IWorkSourceDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
         ["Pages"] = saved => IWorkSourceDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
@@ -61,18 +70,18 @@ public sealed class SaveReopenContractTests {
         ["OneNote"] = saved => OneNoteSection.Load(saved).Pages.Select(page => page.Title),
         ["Odg"] = saved => Use(OdgDocument.Load(saved), drawing => drawing.Pages.Select(page => page.Name)),
         ["Odp"] = saved => Use(OdpPresentation.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
-        ["Ods"] = saved => Use(OdsDocument.Load(saved), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
-        ["Odt"] = saved => Use(OdtDocument.Load(saved), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
+        ["Ods"] = saved => Use(OdsDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
+        ["Odt"] = saved => Use(OdtDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
         ["Opml"] = saved => OpmlDocument.Load(saved).Outlines.Select(outline => outline.Text),
         ["Pdf"] = saved => new[] { PdfText(saved.ToArray()) },
-        ["PowerPoint"] = saved => Use(PowerPointDocument.Load(saved), deck => deck.Slides[0].TextBoxes.Select(box => box.Text)),
+        ["PowerPoint"] = saved => Use(PowerPointDocument.Load(saved, new PowerPointLoadOptions { Password = saved.Password }), deck => deck.Slides[0].TextBoxes.Select(box => box.Text)),
         ["Project"] = saved => ProjectDocument.Load(saved).AllTasks.Select(task => task.Name),
         // The fixture holds one shape and no text.
         ["Publisher"] = saved => PublisherDocument.Load(saved).Pages[0].Shapes.Select(_ => Content),
         ["Rtf"] = saved => new[] { RtfDocument.Load(saved).Document.Paragraphs[0].ToPlainText() },
         ["Toml"] = saved => new[] { TomlDocument.Load(saved).Root["name"]?.GetValue<string>() },
         ["Visio"] = saved => Use(VisioDocument.Load(saved), document => document.Pages.Select(page => page.Name)),
-        ["Word"] = saved => Use(WordDocument.Load(saved), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
+        ["Word"] = saved => Use(WordDocument.Load(saved, new WordLoadOptions { Password = saved.Password }), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
         ["Xps"] = saved => XpsDocument.Load(saved).Pages.Select(_ => Content),
         ["Yaml"] = saved => new[] { YamlDocument.Load(saved).ToString() }
     };
@@ -81,7 +90,7 @@ public sealed class SaveReopenContractTests {
     [MemberData(nameof(SaveCancellationContractTests.Cases), MemberType = typeof(SaveCancellationContractTests))]
     public async Task ASavedDocumentOpensAgainWithItsContent(string name, bool asynchronous) {
         void Reopen(byte[] saved, string where) =>
-            Assert.True(Readers[name.Split(' ')[0]](new MemoryStream(saved)).Any(HasContent), $"{name} lost its content in {where}");
+            Assert.True(Readers[name.Split(' ')[0]](new SavedDocument(name, saved)).Any(HasContent), $"{name} lost its content in {where}");
 
         foreach (int oldLength in new[] { 0, 3_000_000 }) {
             using var stream = new MemoryStream();
@@ -93,7 +102,7 @@ public sealed class SaveReopenContractTests {
 
         string folder = Directory.CreateTempSubdirectory("officeimo-reopen-").FullName;
         try {
-            string path = Path.Combine(folder, "document" + (SaveCancellationContractTests.Extensions.TryGetValue(name, out string? extension) ? extension : ".out"));
+            string path = Path.Combine(folder, "document" + SaveCancellationContractTests.ExtensionFor(name));
             await SaveCancellationContractTests.Save(name, path, asynchronous, CancellationToken.None);
             Reopen(File.ReadAllBytes(path), "a file");
         } finally { Directory.Delete(folder, true); }

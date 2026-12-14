@@ -40,8 +40,8 @@ namespace OfficeIMO.Excel {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             options = CopyForSave(options);
             ExcelFileFormat format = options?.Format ?? ExcelFileFormat.Xlsx;
-            if (SavesStrict(options)) SaveStrictToStream(stream, options ?? new ExcelSaveOptions());
-            else if (ResolveSavePassword(options) is string password) SaveEncrypted(stream, password, format, options);
+            if (SavesStrict(options)) SaveStrictToStream(stream, options ?? new ExcelSaveOptions(), cancellationToken);
+            else if (ResolveSavePassword(options) is string password) SaveEncrypted(stream, password, format, options, cancellationToken);
             else Save(stream, format, options, cancellationToken);
             signatures.Complete();
             return saved.Report.ToStream(format.ToString().ToUpperInvariant(), SavedSheetCount);
@@ -93,9 +93,8 @@ namespace OfficeIMO.Excel {
         public OfficeConversionReport SaveCopy(string path, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            byte[] bytes = CreateCopyBytes(path, ref options);
-            cancellationToken.ThrowIfCancellationRequested();
-            CommitPreparedPackageToFile(path, bytes, options);
+            byte[] bytes = CreateCopyBytes(path, ref options, cancellationToken);
+            CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             signatures.Complete();
             return saved.Report.ToPath(path, SavedSheetCount);
         }
@@ -108,7 +107,7 @@ namespace OfficeIMO.Excel {
         public async Task<OfficeConversionReport> SaveCopyAsync(string path, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            byte[] bytes = CreateCopyBytes(path, ref options);
+            byte[] bytes = CreateCopyBytes(path, ref options, cancellationToken);
             await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
             return saved.Report.ToPath(path, SavedSheetCount);
@@ -124,7 +123,7 @@ namespace OfficeIMO.Excel {
             return stream.ToArray();
         }
 
-        private byte[] CreateCopyBytes(string path, ref ExcelSaveOptions? options) {
+        private byte[] CreateCopyBytes(string path, ref ExcelSaveOptions? options, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             options = CopyForSave(options);
             SaveConflictPolicy(options, path);
@@ -132,7 +131,7 @@ namespace OfficeIMO.Excel {
             ExcelFileFormat format = GetSaveCopyFormat(path);
             EnsureDestinationFileWritable(path);
             EnsureDirectoryWritable(path);
-            return PrepareSaveCopyBytes(path, format, options);
+            return PrepareSaveCopyBytes(path, format, options, cancellationToken);
         }
 
         /// <summary>Adds the content of the imported file that this workbook doesn't hold, which the save in progress can't write.</summary>

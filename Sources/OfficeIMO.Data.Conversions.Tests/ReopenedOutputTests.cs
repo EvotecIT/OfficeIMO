@@ -12,7 +12,7 @@ public sealed class ReopenedOutputTests {
     private const string Rows = "[{\"name\":\"Ann\",\"score\":1},{\"name\":\"Bob\",\"score\":2}]";
 
     public static IEnumerable<object[]> Formats() =>
-        from source in Enum.GetValues<DataFormat>() from target in Enum.GetValues<DataFormat>() select new object[] { source, target };
+        from source in Enum.GetValues(typeof(DataFormat)).Cast<DataFormat>() from target in Enum.GetValues(typeof(DataFormat)).Cast<DataFormat>() select new object[] { source, target };
 
     [Theory]
     [MemberData(nameof(Formats))]
@@ -22,7 +22,7 @@ public sealed class ReopenedOutputTests {
         foreach (int oldLength in new[] { 0, 1_000_000 })
             AssertRows(ToStream(input, source, target, oldLength), target, $"{source} to {target} over {oldLength} bytes");
 
-        string folder = Directory.CreateTempSubdirectory("officeimo-data-reopen-").FullName;
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-data-reopen-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             string from = Path.Combine(folder, "in" + Extension(source)), to = Path.Combine(folder, "out" + Extension(target));
             File.WriteAllBytes(from, input);

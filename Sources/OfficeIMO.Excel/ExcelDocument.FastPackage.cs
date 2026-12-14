@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
             writeTarget.Flush();
             ValidateStagedFastPackage(writeTarget, options, ct);
             if (boundedOrStagedPackage is FileStream stagedPackage) {
-                CommitStagedPackageToStream(stagedPackage, destination, options);
+                CommitStagedPackageToStream(stagedPackage, destination, options, ct);
             } else {
                 destination.Seek(0, SeekOrigin.Begin);
             }
@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel {
                 ReloadFromBytes(packageBytes, simplePackageContentKnown: true, reusablePackageStream: destination);
                 destination.Seek(0, SeekOrigin.Begin);
             } else if (boundedOrStagedPackage is FileStream stagedPackage) {
-                CommitStagedPackageToStream(stagedPackage, destination, options);
+                CommitStagedPackageToStream(stagedPackage, destination, options, ct);
             } else {
                 destination.Seek(0, SeekOrigin.Begin);
             }

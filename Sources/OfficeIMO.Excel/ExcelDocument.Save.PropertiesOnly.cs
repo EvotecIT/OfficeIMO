@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         private static readonly XNamespace SchemaInstanceNamespace = "http://www.w3.org/2001/XMLSchema-instance";
 
         /// <summary>Copies a loaded package and replaces only its core properties when nothing else changed.</summary>
-        private bool TryWritePropertiesOnlyPackage(Stream destination, ExcelSaveOptions? options) {
+        private bool TryWritePropertiesOnlyPackage(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             byte[]? source = _propertiesOnlySourceBytes;
             if (source == null
                 || options?.FastPackageWriter == false
@@ -38,9 +38,7 @@ namespace OfficeIMO.Excel {
             if (package == null) return false;
 
             ThrowIfPackageMaterializationExceedsLimit(package.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            destination.Write(package, 0, package.Length);
-            try { destination.Flush(); } catch (NotSupportedException) { }
+            WriteFinishedPackage(destination, new ArraySegment<byte>(package), options, cancellationToken);
             MarkPackageClean(package);
             return true;
         }

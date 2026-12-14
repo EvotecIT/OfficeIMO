@@ -33,7 +33,7 @@ namespace OfficeIMO.Core.Internal {
             CopyBytes(destination, new ArraySegment<byte>(bytes), cancellationToken);
         }
 
-        private static void CopyBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken) {
+        internal static void CopyBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken) {
             if (!cancellationToken.CanBeCanceled) {
                 destination.Write(bytes.Array!, bytes.Offset, bytes.Count);
                 return;
@@ -199,7 +199,11 @@ namespace OfficeIMO.Core.Internal {
             }
             if (destination.CanSeek) destination.Position = 0;
             try {
-                writer(destination);
+                if (destination.CanSeek || commitIsNonCancellable || !cancellationToken.CanBeCanceled) writer(destination);
+                else {
+                    using var stoppable = new OfficeLimitedWriteStream(destination, long.MaxValue, leaveOpen: true, cancellationToken: cancellationToken);
+                    writer(stoppable);
+                }
                 if (commitIsNonCancellable) {
                     CompleteDirectWrite(destination);
                     destination.Flush();

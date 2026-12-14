@@ -60,7 +60,11 @@ public sealed class SaveCancellationContractTests {
         ["Opml"] = () => With(OpmlDocument.Create(), outline => outline.AddOutline("Reopened")),
         ["Pdf"] = () => With(PdfDocument.Create(), document => document.Content.Table(new[] { new[] { "Name", "Value" }, new[] { "Reopened", "1" }, new[] { "Other", "2" } })),
         ["PowerPoint"] = () => With(PowerPointDocument.Create(), deck => deck.AddSlide().AddTextBox("Reopened")),
-        ["Project"] = () => With(ProjectDocument.Create(), project => project.Tasks.Add("Reopened")),
+        ["Project"] = () => With(ProjectDocument.Create(), project => {
+            project.Settings.StartDate = new DateTime(2026, 1, 5, 8, 0, 0);
+            project.Settings.Calendar = project.Calendars.AddStandardWorkingWeek("Standard");
+            project.Tasks.Add("Reopened");
+        }),
         ["Publisher"] = () => PublisherDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "native-rectangle.pub")),
         ["Rtf"] = () => RtfWithText(),
         ["Toml"] = () => TomlDocument.Parse("name = \"Reopened\""),
@@ -70,17 +74,107 @@ public sealed class SaveCancellationContractTests {
         ["Yaml"] = () => YamlDocument.Parse("name: Reopened")
     };
 
-    // Formats and protections that are written by their own code.
-    private static readonly Dictionary<string, Func<OfficeOutputOptions>> Variants = new(StringComparer.Ordinal) {
-        ["Access mdb"] = () => new AccessSaveOptions { Format = AccessFileFormat.Mdb },
-        ["Email msg"] = () => new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg },
-        ["Excel xls"] = () => new ExcelSaveOptions { Format = ExcelFileFormat.Xls },
-        ["Excel xlsb"] = () => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb },
-        ["Pdf encrypted"] = () => new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open") },
-        ["Pdf lossy"] = () => new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report },
-        ["PowerPoint ppt"] = () => new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt },
-        ["Word doc"] = () => new WordSaveOptions { Format = WordFileFormat.Doc }
+    internal const string Password = "open";
+
+    /// <summary>A save that runs other writing code than a new document in its default format: other options, or a document opened from a file.</summary>
+    private sealed record Variant(Func<OfficeOutputOptions?> Options, Func<object>? Document = null);
+
+    private static readonly Dictionary<string, Variant> Variants = new(StringComparer.Ordinal) {
+        ["Access mdb"] = new(() => new AccessSaveOptions { Format = AccessFileFormat.Mdb }),
+        ["Access opened"] = new(() => null, () => Opened("Access")),
+        ["Access edited"] = new(() => null, () => Opened("Access", AddTable)),
+        ["Bibliography ris"] = new(() => new BibliographySaveOptions { Format = BibliographyFormat.Ris }),
+        ["Bibliography endnote"] = new(() => new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml }),
+        ["Csv gzip"] = new(() => new CsvSaveOptions { CompressionType = CsvCompressionType.GZip }),
+        ["Email msg"] = new(() => new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }),
+        ["Email tnef"] = new(() => new EmailSaveOptions { Format = EmailFileFormat.Tnef }),
+        ["Email template"] = new(() => new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate }),
+        ["Email raw"] = new(() => new EmailSaveOptions { PreserveRawSource = true }, () => Opened("Email")),
+        ["Excel xls"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xls }),
+        ["Excel xlsb"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }),
+        ["Excel xlsm"] = new(() => null),
+        ["Excel strict"] = new(() => new ExcelSaveOptions { StrictOpenXml = true }),
+        ["Excel strict encrypted"] = new(() => new ExcelSaveOptions { StrictOpenXml = true, Password = Password }),
+        ["Excel encrypted"] = new(() => new ExcelSaveOptions { Password = Password }),
+        ["Excel xls encrypted"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xls, Password = Password }),
+        ["Excel xlsb encrypted"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, Password = Password }),
+        ["Excel validated"] = new(() => new ExcelSaveOptions { ValidatePackage = true }),
+        ["Excel table"] = new(() => null, () => ExcelWithTable()),
+        ["Excel picture"] = new(() => null, () => With((ExcelDocument)Documents["Excel"](), workbook => workbook.Sheets[0].AddImage(3, 3, Pixel))),
+        ["Excel opened"] = new(() => null, () => Opened("Excel")),
+        ["Excel opened encrypted"] = new(() => new ExcelSaveOptions { Password = Password }, () => Opened("Excel")),
+        ["Excel properties"] = new(() => null, () => Opened("Excel", workbook => workbook.Properties.Title = "Changed")),
+        ["Excel edited"] = new(() => null, () => Opened("Excel", EditWorkbook)),
+        ["Excel edited strict"] = new(() => null, () => Opened("Excel", EditWorkbook, new ExcelSaveOptions { StrictOpenXml = true })),
+        ["Excel xls opened"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xls }, () => Opened("Excel", save: new ExcelSaveOptions { Format = ExcelFileFormat.Xls })),
+        ["Excel xls edited"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xls }, () => Opened("Excel", EditWorkbook, new ExcelSaveOptions { Format = ExcelFileFormat.Xls })),
+        ["Excel xlsb opened"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }, () => Opened("Excel", save: new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })),
+        ["Excel xlsb edited"] = new(() => new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }, () => Opened("Excel", EditWorkbook, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })),
+        ["OneNote package"] = new(() => new OneNoteSaveOptions { StorageFormat = OneNoteStorageFormat.FileSynchronizationPackage }),
+        ["Ods encrypted"] = new(() => new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = Password } }),
+        ["Ods 1.3"] = new(() => new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 }),
+        ["Odt encrypted"] = new(() => new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = Password } }),
+        ["Odt opened"] = new(() => new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }, () => Opened("Odt")),
+        ["Pdf encrypted"] = new(() => new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions(Password) }),
+        ["Pdf lossy"] = new(() => new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
+        ["Pdf opened"] = new(() => null, () => Opened("Pdf")),
+        ["Pdf opened encrypted"] = new(() => new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions(Password) }, () => Opened("Pdf")),
+        ["PowerPoint ppt"] = new(() => new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }),
+        ["PowerPoint pot"] = new(() => new PowerPointSaveOptions { Format = PowerPointFileFormat.Pot }),
+        ["PowerPoint pps"] = new(() => new PowerPointSaveOptions { Format = PowerPointFileFormat.Pps }),
+        ["PowerPoint pptm"] = new(() => new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm }),
+        ["PowerPoint encrypted"] = new(() => new PowerPointSaveOptions { Password = Password }),
+        ["PowerPoint ppt encrypted"] = new(() => new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, Password = Password }),
+        ["PowerPoint opened"] = new(() => null, () => Opened("PowerPoint")),
+        ["Project mpp14"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report }),
+        ["Project mpt12"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpt12, LossPolicy = OfficeLossPolicy.Report }),
+        ["Project mpp9"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpp9, LossPolicy = OfficeLossPolicy.Report }),
+        ["Project mpp8"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpp8, LossPolicy = OfficeLossPolicy.Report }),
+        ["Project mpx"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report }),
+        ["Project opened"] = new(() => new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report }, () => Opened("Project", save: new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report })),
+        ["Visio template"] = new(() => new VisioSaveOptions { PackageType = VisioPackageType.Template }),
+        ["Visio opened"] = new(() => null, () => Opened("Visio")),
+        ["Word doc"] = new(() => new WordSaveOptions { Format = WordFileFormat.Doc }),
+        ["Word docm"] = new(() => null),
+        ["Word dotx"] = new(() => null),
+        ["Word encrypted"] = new(() => new WordSaveOptions { Password = Password }),
+        ["Word opened"] = new(() => null, () => Opened("Word")),
+        ["Word doc opened"] = new(() => new WordSaveOptions { Format = WordFileFormat.Doc }, () => Opened("Word", save: new WordSaveOptions { Format = WordFileFormat.Doc }))
     };
+
+    private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    private static object CreateFor(string name) =>
+        Variants.TryGetValue(name, out Variant? variant) && variant.Document != null ? variant.Document() : Documents[name.Split(' ')[0]]();
+
+    private static void AddTable(dynamic database) {
+        using (database.BeginUpdate()) database.Tables.Add("Added").Columns.Add("Name", AccessDataType.ShortText);
+    }
+
+    private static void EditWorkbook(dynamic workbook) => ((ExcelDocument)workbook).Sheets[0].Cell(5, 1).Value("Added");
+
+    private static ExcelDocument ExcelWithTable() {
+        var rows = new System.Data.DataTable("Rows") { Columns = { "Reopened", "Value" } };
+        for (int row = 0; row < 50; row++) rows.Rows.Add("Row " + row, "Value");
+        ExcelDocument workbook = ExcelDocument.Create();
+        workbook.AddSheet("Data").AddTable(rows);
+        return workbook;
+    }
+
+    /// <summary>The document saved, opened again and changed.</summary>
+    private static object Opened(string name, Action<dynamic>? edit = null, OfficeOutputOptions? save = null) {
+        dynamic document = Documents[name]();
+        try {
+            var saved = new MemoryStream();
+            document.Save(saved, (dynamic?)save);
+            saved.Position = 0;
+            System.Reflection.MethodInfo load = ((object)document).GetType().GetMethods().First(method => method is { Name: "Load", IsStatic: true, IsGenericMethod: false }
+                && method.GetParameters() is { Length: > 1 } parameters && parameters[0].ParameterType == typeof(Stream) && parameters.Skip(1).All(parameter => parameter.HasDefaultValue));
+            object opened = load.Invoke(null, load.GetParameters().Select((parameter, index) => index == 0 ? saved : parameter.DefaultValue).ToArray())!;
+            edit?.Invoke((dynamic)opened);
+            return opened;
+        } finally { (document as IDisposable)?.Dispose(); }
+    }
 
     public static IEnumerable<object[]> Cases() =>
         from document in Documents.Keys.Concat(Variants.Keys) from asynchronous in new[] { false, true } select new object[] { document, asynchronous };
@@ -157,12 +251,20 @@ public sealed class SaveCancellationContractTests {
         }
     }
 
-    // Path saves check the extension for these; the others write any file.
-    internal static readonly Dictionary<string, string> Extensions = new(StringComparer.Ordinal) {
-        ["Access"] = ".accdb", ["Access mdb"] = ".mdb", ["Email"] = ".eml", ["Email msg"] = ".msg", ["Epub"] = ".epub", ["Excel"] = ".xlsx", ["Excel xls"] = ".xls",
-        ["Excel xlsb"] = ".xlsb", ["Keynote"] = ".key", ["Numbers"] = ".numbers", ["Pages"] = ".pages", ["PowerPoint"] = ".pptx", ["PowerPoint ppt"] = ".ppt",
-        ["Project"] = ".xml", ["Publisher"] = ".pub", ["Visio"] = ".vsdx", ["Word"] = ".docx", ["Word doc"] = ".doc"
+    // Path saves check the extension for these; the others write any file. A variant without its own entry uses its format's.
+    private static readonly Dictionary<string, string> Extensions = new(StringComparer.Ordinal) {
+        ["Access"] = ".accdb", ["Access mdb"] = ".mdb", ["Email"] = ".eml", ["Email msg"] = ".msg", ["Email tnef"] = ".dat",
+        ["Email template"] = ".oft", ["Epub"] = ".epub", ["Excel"] = ".xlsx", ["Excel xls"] = ".xls", ["Excel xlsb"] = ".xlsb",
+        ["Excel xlsm"] = ".xlsm", ["Keynote"] = ".key", ["Numbers"] = ".numbers", ["Pages"] = ".pages", ["PowerPoint"] = ".pptx", ["PowerPoint ppt"] = ".ppt",
+        ["PowerPoint pot"] = ".pot", ["PowerPoint pps"] = ".pps", ["PowerPoint pptm"] = ".pptm", ["Project"] = ".xml", ["Project mpp14"] = ".mpp",
+        ["Project opened"] = ".mpp", ["Project mpt12"] = ".mpt", ["Project mpp9"] = ".mpp", ["Project mpp8"] = ".mpp", ["Project mpx"] = ".mpx", ["Publisher"] = ".pub",
+        ["Visio"] = ".vsdx", ["Visio template"] = ".vstx", ["Word"] = ".docx", ["Word doc"] = ".doc", ["Word docm"] = ".docm",
+        ["Word dotx"] = ".dotx", ["OneNote package"] = ".one"
     };
+
+    internal static string ExtensionFor(string name) =>
+        Extensions.Where(entry => (name + " ").StartsWith(entry.Key + " ", StringComparison.Ordinal)).OrderByDescending(entry => entry.Key.Length)
+            .Select(entry => entry.Value).FirstOrDefault() ?? ".out";
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -172,8 +274,8 @@ public sealed class SaveCancellationContractTests {
         Assert.True(complete.Length > 1, name + " needs content to exceed a limit");
         OfficeOutputOptions limited = Limited(name, complete.Length / 2);
 
-        async Task Refuse(object target, Func<byte[]> content, byte[] old) {
-            Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => Save(name, target, asynchronous, CancellationToken.None, limited));
+        async Task Refuse(object target, Func<byte[]> content, byte[] old, bool copy = false) {
+            Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => Save(name, target, asynchronous, CancellationToken.None, limited, copy));
             Assert.True(failure is OfficeLimitExceededException { LimitName: "MaxOutputBytes" }, name + " threw " + failure);
             Assert.True(old.AsSpan().SequenceEqual(content()), $"{name} changed the {(target is string ? "file" : "stream")}");
         }
@@ -188,18 +290,19 @@ public sealed class SaveCancellationContractTests {
 
         string folder = Directory.CreateTempSubdirectory("officeimo-limit-").FullName;
         try {
-            string path = Path.Combine(folder, "document" + (Extensions.TryGetValue(name, out string? extension) ? extension : ".out"));
+            string path = Path.Combine(folder, "document" + ExtensionFor(name));
             File.WriteAllBytes(path, old);
             await Refuse(path, () => File.ReadAllBytes(path), old);
+            if (Documents[name.Split(' ')[0]]().GetType().GetMethod("SaveCopy") != null) await Refuse(path, () => File.ReadAllBytes(path), old, copy: true);
             Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(folder)));
         } finally { Directory.Delete(folder, true); }
     }
 
     private static OfficeOutputOptions Limited(string name, long maximumBytes) {
         OfficeOutputOptions options;
-        if (Variants.TryGetValue(name, out Func<OfficeOutputOptions>? variant)) options = variant();
+        if (Variants.TryGetValue(name, out Variant? variant) && variant.Options() is { } selected) options = selected;
         else {
-            object document = Documents[name]();
+            object document = CreateFor(name);
             Type type = document.GetType().GetMethods().Where(method => method.Name == "Save").Select(method => method.GetParameters())
                 .First(parameters => parameters.Length == 3 && parameters[0].ParameterType == typeof(Stream)
                     && typeof(OfficeOutputOptions).IsAssignableFrom(parameters[1].ParameterType))[1].ParameterType;
@@ -217,11 +320,14 @@ public sealed class SaveCancellationContractTests {
         Assert.Empty(SaveContractTests.DocumentTypes().Where(type => !type.IsAbstract && !covered.Contains(type)).Select(type => type.FullName));
     }
 
-    internal static async Task Save(string name, dynamic target, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null) {
-        dynamic document = Documents[name.Split(' ')[0]]();
-        dynamic? options = limited ?? (Variants.TryGetValue(name, out Func<OfficeOutputOptions>? variant) ? variant() : null);
+    internal static async Task Save(string name, dynamic target, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null,
+        bool copy = false) {
+        dynamic document = CreateFor(name);
+        dynamic? options = limited ?? (Variants.TryGetValue(name, out Variant? variant) ? variant.Options() : null);
         try {
-            if (asynchronous) await document.SaveAsync(target, options, token);
+            if (copy && asynchronous) await document.SaveCopyAsync(target, options, token);
+            else if (copy) document.SaveCopy(target, options, token);
+            else if (asynchronous) await document.SaveAsync(target, options, token);
             else document.Save(target, options, token);
         } finally { (document as IDisposable)?.Dispose(); }
     }
