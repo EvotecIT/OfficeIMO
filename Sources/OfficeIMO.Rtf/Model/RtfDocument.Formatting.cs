@@ -113,7 +113,7 @@ public sealed partial class RtfDocument {
             result.HighlightColorIndex ??= style.HighlightColorIndex;
         }
         if (result.UseDefaultCharacterFormatting) {
-            result.FontSize ??= 12;
+            result.FontSize ??= OfficeLength.Points(12);
             result.FontId ??= Settings.DefaultFontId ?? Fonts.FirstOrDefault()?.Id;
             result.ForegroundColorIndex ??= 0;
             result.HighlightColorIndex ??= 0;

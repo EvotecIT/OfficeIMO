@@ -32,11 +32,11 @@ public sealed partial class RtfLegacyNumbering {
     /// <summary>Include previous level numbers, represented by <c>\pnprev</c>.</summary>
     public bool? IncludePreviousLevels { get; set; }
 
-    /// <summary>Minimum distance from margin to body text in twips, represented by <c>\pnindent</c>.</summary>
-    public int? IndentTwips { get; set; }
+    /// <summary>Minimum distance from margin to body text, represented by <c>\pnindent</c>.</summary>
+    public OfficeLength? Indent { get; set; }
 
-    /// <summary>Distance from number text to body text in twips, represented by <c>\pnsp</c>.</summary>
-    public int? SpaceTwips { get; set; }
+    /// <summary>Distance from number text to body text, represented by <c>\pnsp</c>.</summary>
+    public OfficeLength? Space { get; set; }
 
     /// <summary>Starting number represented by <c>\pnstart</c>.</summary>
     public int? StartAt { get; set; }
@@ -47,8 +47,8 @@ public sealed partial class RtfLegacyNumbering {
     /// <summary>Font id for the generated number text, represented by <c>\pnf</c>.</summary>
     public int? FontId { get; set; }
 
-    /// <summary>Font size for generated number text in half-points, represented by <c>\pnfs</c>.</summary>
-    public int? FontSizeHalfPoints { get; set; }
+    /// <summary>Font size for generated number text, represented by <c>\pnfs</c>.</summary>
+    public OfficeLength? FontSize { get; set; }
 
     /// <summary>Foreground color table index for generated number text, represented by <c>\pncf</c>.</summary>
     public int? ForegroundColorIndex { get; set; }

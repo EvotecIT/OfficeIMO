@@ -34,8 +34,8 @@ internal static partial class RtfHtmlReader {
             var rtfObject = new RtfObject(ParseObjectKind(kindValue), DecodeBytes(GetAttribute(token, "data-officeimo-rtf-object-data"))) {
                 ClassName = GetAttribute(token, "data-officeimo-rtf-object-class"),
                 Name = GetAttribute(token, "data-officeimo-rtf-object-name"),
-                Width = ReadIntegerAttribute(token, "data-officeimo-rtf-object-width"),
-                Height = ReadIntegerAttribute(token, "data-officeimo-rtf-object-height"),
+                WidthTwips = ReadIntegerAttribute(token, "data-officeimo-rtf-object-width"),
+                HeightTwips = ReadIntegerAttribute(token, "data-officeimo-rtf-object-height"),
                 ScaleX = ReadIntegerAttribute(token, "data-officeimo-rtf-object-scale-x"),
                 ScaleY = ReadIntegerAttribute(token, "data-officeimo-rtf-object-scale-y")
             };

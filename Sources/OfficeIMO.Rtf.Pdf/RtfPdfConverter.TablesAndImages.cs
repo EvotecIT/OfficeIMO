@@ -73,7 +73,7 @@ internal static partial class RtfPdfConverter {
             return;
         }
 
-        RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth * 20d, options.DefaultImageHeight * 20d);
+        RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
         pdf.Image(imageBytes, layout.VisibleWidthTwips!.Value / 20d, layout.VisibleHeightTwips!.Value / 20d, style: GetImageStyle(image, layout));
     }
 
@@ -93,7 +93,7 @@ internal static partial class RtfPdfConverter {
         }
         if (occurrences.TryGetValue(inlineIndex, out PdfCore.PdfTextRun? prepared)) return prepared;
         if (TryGetRenderableImage(image, options, "HeaderFooter/Paragraph/Image", out byte[] imageBytes)) {
-            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth * 20d, options.DefaultImageHeight * 20d);
+            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
             // Native RTF pictures retain their complete authored frame on exact
             // lines. The DrawingML paragraph-fragment crop is a different carrier.
             var inline = new PdfCore.PdfInlineImage(imageBytes, OfficeLength.Points(layout.VisibleWidthTwips!.Value / 20d),
@@ -186,7 +186,7 @@ internal static partial class RtfPdfConverter {
         foreach (RtfParagraph paragraph in cell.Paragraphs) {
             foreach (IRtfInline inline in paragraph.Inlines) {
                 if (inline is RtfImage image && TryGetRenderableImage(image, options, "TableCell/Image", out byte[] imageBytes)) {
-                    RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth * 20d, options.DefaultImageHeight * 20d);
+                    RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
                     images.Add(new PdfCore.PdfTableCellImage(imageBytes, global::OfficeIMO.OfficeLength.Points(layout.VisibleWidthTwips!.Value / 20d), global::OfficeIMO.OfficeLength.Points(layout.VisibleHeightTwips!.Value / 20d), GetImageStyle(image, layout)));
                 }
             }
@@ -198,7 +198,7 @@ internal static partial class RtfPdfConverter {
     private static bool TryGetRenderableImage(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes) {
         if (!TryGetImagePayload(image, options, source, out imageBytes)) return false;
         try {
-            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth * 20d, options.DefaultImageHeight * 20d);
+            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
             if (!HasNegativeImageCrop(image)) return true;
             var decodeOptions = new OfficeRasterDecodeOptions { CancellationToken = options.CancellationToken };
             if (!OfficeRasterImageDecoder.TryDecode(imageBytes, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {

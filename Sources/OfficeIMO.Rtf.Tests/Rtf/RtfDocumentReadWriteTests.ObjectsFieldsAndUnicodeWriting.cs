@@ -20,8 +20,8 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal("Package", rtfObject.ClassName);
         Assert.Equal("Attachment", rtfObject.Name);
         Assert.Equal(new byte[] { 1, 2, 3, 255 }, rtfObject.Data);
-        Assert.Equal(100, rtfObject.Width);
-        Assert.Equal(200, rtfObject.Height);
+        Assert.Equal(OfficeLength.Points(5), rtfObject.Width);
+        Assert.Equal(OfficeLength.Points(10), rtfObject.Height);
         Assert.Equal(75, rtfObject.ScaleX);
         Assert.Equal(80, rtfObject.ScaleY);
         Assert.Equal("Display", rtfObject.Result.ToPlainText());

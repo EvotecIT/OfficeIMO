@@ -57,8 +57,8 @@ public class RtfNestedTableTests {
         RtfDocument document = CreateNestedDocument();
         RtfTable nested = Assert.Single(Assert.Single(Assert.Single(Assert.IsType<RtfTable>(document.Blocks[0]).Rows).Cells).Blocks.OfType<RtfTable>());
         RtfTableRow secondRow = nested.AddRow();
-        secondRow.AddCell(2400).AddParagraph("Inner C");
-        secondRow.AddCell(4800).AddParagraph("Inner D");
+        secondRow.AddCell(OfficeLength.Points(120)).AddParagraph("Inner C");
+        secondRow.AddCell(OfficeLength.Points(240)).AddParagraph("Inner D");
 
         RtfDocument roundTrip = RtfDocument.Parse(document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value).Document;
         RtfTable roundTripOuter = Assert.IsType<RtfTable>(Assert.Single(roundTrip.Blocks));
@@ -93,7 +93,7 @@ public class RtfNestedTableTests {
         RtfTable levelTwo = outer.Rows[0].Cells[0].AddTable(1, 2);
         levelTwo.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Deep");
         levelTwo.Rows[0].Cells[1].AddParagraph("Beside");
-        levelTwo.AddRow().AddCell(2400).AddParagraph("Next row");
+        levelTwo.AddRow().AddCell(OfficeLength.Points(120)).AddParagraph("Next row");
 
         RtfDocument roundTrip = RtfDocument.Parse(document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value).Document;
         RtfTableCell outerCell = Assert.Single(Assert.Single(Assert.IsType<RtfTable>(Assert.Single(roundTrip.Blocks)).Rows).Cells);

@@ -63,8 +63,8 @@ public class RtfParagraphLayoutTests {
             .AdjustRightIndent()
             .SnapToLineGrid(false)
             .OutlineLevel(2)
-            .ParagraphSpacing(beforeTwips: 120, afterTwips: 240, beforeAuto: true, afterAuto: false)
-            .LineSpacing(360, multiple: false);
+            .ParagraphSpacing(before: OfficeLength.Points(6), after: OfficeLength.Points(12), beforeAuto: true, afterAuto: false)
+            .LineSpacing(RtfLineSpacing.AtLeast(OfficeLength.Points(18)));
         document.AddParagraph("Hyphenate")
             .Pagination(autoHyphenation: true);
         document.AddParagraph("No contextual")
@@ -237,8 +237,8 @@ public class RtfParagraphLayoutTests {
             .AdjustRightIndent()
             .SnapToLineGrid(false)
             .OutlineLevel(3)
-            .ParagraphSpacing(beforeTwips: 180, afterTwips: 300, beforeAuto: false, afterAuto: true)
-            .LineSpacing(480, multiple: true);
+            .ParagraphSpacing(before: OfficeLength.Points(9), after: OfficeLength.Points(15), beforeAuto: false, afterAuto: true)
+            .LineSpacing(RtfLineSpacing.Multiple(2));
 
         using WordDocument word = document.ToWord();
 
@@ -409,10 +409,10 @@ public class RtfParagraphLayoutTests {
     public void Write_And_Read_Paragraph_Frame_Positioning_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Framed").Frame(frame => {
-            frame.Size(widthTwips: 3600, heightTwips: 0)
+            frame.Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
                 .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-                .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+                .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
                 .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
         });

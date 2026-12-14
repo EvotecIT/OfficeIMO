@@ -83,7 +83,7 @@ public static partial class WordRtfConverterExtensions {
             // RTF has no corresponding clear-stop declaration in this model;
             // conversion diagnostics report the unsupported source control.
             if (tabStop.Alignment == WordTabAlignment.Clear) continue;
-            destination.AddTabStop(checked((int)tabStop.Position.ToTwips()), ToRtfTabAlignment(tabStop.Alignment.ToOpenXmlToken()), ToRtfTabLeader(tabStop.Leader.ToOpenXmlToken()));
+            destination.AddTabStop(tabStop.Position, ToRtfTabAlignment(tabStop.Alignment.ToOpenXmlToken()), ToRtfTabLeader(tabStop.Leader.ToOpenXmlToken()));
         }
     }
 

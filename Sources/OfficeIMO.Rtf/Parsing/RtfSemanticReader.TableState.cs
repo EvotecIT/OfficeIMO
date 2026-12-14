@@ -36,7 +36,7 @@ internal static partial class RtfSemanticReader {
                 cell = _currentRow.Cells[_currentCellDefinitionIndex];
                 cell.RightBoundaryTwips = boundaryTwips;
             } else {
-                cell = _currentRow.AddCell(boundaryTwips);
+                cell = _currentRow.AddCell(RtfNativeUnits.FromTwips(boundaryTwips));
             }
 
             _pendingCellProperties.ApplyTo(cell);
@@ -266,14 +266,14 @@ internal static partial class RtfSemanticReader {
             if (border != null) {
                 border.Style = style;
                 // Keep \brdrnone distinct from an untouched or unspecified border after normalization.
-                if (explicitReset) border.Width ??= 0;
+                if (explicitReset) border.WidthTwips ??= 0;
             }
         }
 
         private void ApplyPendingCellBorderWidth(int? widthHalfPoints) {
             RtfTableCellBorder? border = _pendingCellProperties.GetCurrentBorder();
             if (border != null) {
-                border.Width = widthHalfPoints;
+                border.WidthTwips = widthHalfPoints;
             }
         }
 
@@ -311,7 +311,7 @@ internal static partial class RtfSemanticReader {
             RtfTableRowBorder? rowBorder = GetCurrentRowBorder();
             if (rowBorder != null) {
                 rowBorder.Style = ToCellBorderStyle(style);
-                if (explicitTableReset) rowBorder.Width ??= 0;
+                if (explicitTableReset) rowBorder.WidthTwips ??= 0;
                 return;
             }
 
@@ -325,18 +325,18 @@ internal static partial class RtfSemanticReader {
 
             RtfParagraphBorder? paragraphBorder = state.GetCurrentParagraphBorder();
             if (paragraphBorder != null) {
-                paragraphBorder.Width = width;
+                paragraphBorder.WidthTwips = width;
                 return;
             }
 
             if (state.CurrentCharacterBorderActive) {
-                state.CharacterBorder.Width = width;
+                state.CharacterBorder.WidthTwips = width;
                 return;
             }
 
             RtfTableRowBorder? rowBorder = GetCurrentRowBorder();
             if (rowBorder != null) {
-                rowBorder.Width = width;
+                rowBorder.WidthTwips = width;
                 return;
             }
 
@@ -644,7 +644,7 @@ internal static partial class RtfSemanticReader {
                 cell.ShadingPattern = ShadingPattern;
                 cell.VerticalAlignment = VerticalAlignment;
                 cell.TextFlow = TextFlow;
-                cell.PreferredWidth = PreferredWidth;
+                cell.PreferredWidthValue = PreferredWidth;
                 cell.PreferredWidthUnit = PreferredWidthUnit;
                 cell.HideCellMark = HideCellMark;
                 cell.NoWrap = NoWrap;

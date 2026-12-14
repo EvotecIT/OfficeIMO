@@ -414,7 +414,7 @@ internal static partial class RtfSemanticReader {
                 Italic = italic,
                 TextHidden = textHidden,
                 UnderlineStyle = underlineStyle,
-                FontSize = fontSize,
+                FontSizePoints = fontSize,
                 FontId = fontId,
                 ForegroundColorIndex = foregroundColorIndex,
                 HighlightColorIndex = highlightColorIndex,
@@ -520,7 +520,7 @@ internal static partial class RtfSemanticReader {
 
         private static void ApplyStyleBorderWidth(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, int? width) {
             if (!currentBorderSide.HasValue) return;
-            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Width = width;
+            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).WidthTwips = width;
         }
 
         private static void ApplyStyleBorderColor(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, int? colorIndex) {

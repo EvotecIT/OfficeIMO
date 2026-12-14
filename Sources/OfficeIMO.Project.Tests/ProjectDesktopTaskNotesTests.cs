@@ -231,7 +231,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var note = task.ReadRichNotes();
         var paragraph = Assert.Single(note!.Paragraphs);
         Assert.Equal(task.Notes, paragraph.ToPlainText());
-        Assert.All(paragraph.Inlines, inline => Assert.Equal(10d, Assert.IsType<OfficeIMO.Rtf.RtfRun>(inline).FontSize));
+        Assert.All(paragraph.Inlines, inline => Assert.Equal(OfficeLength.Points(10), Assert.IsType<OfficeIMO.Rtf.RtfRun>(inline).FontSize));
         task.Notes = "Second edit";
         using var edited = copy.Clone();
         Assert.Equal("Second edit", edited.Tasks.GetByUid(2).Notes);
@@ -330,7 +330,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var note = OfficeIMO.Rtf.RtfDocument.Create();
         var run = note.AddParagraph().AddText("Maple");
         if (scale) run.CharacterScalePercent = 150;
-        else run.CharacterSpacingTwips = 20;
+        else run.CharacterSpacing = OfficeLength.Points(1);
         project.Tasks.Add("Review").RichNotes(note);
         var options = new ProjectSaveOptions { Format = format };
         Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");

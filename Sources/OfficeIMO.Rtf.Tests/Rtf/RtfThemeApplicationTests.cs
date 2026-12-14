@@ -28,10 +28,10 @@ public sealed class RtfThemeApplicationTests {
         Assert.Equal(2, tables.Length);
         IRtfBlock[] blocks = document.Blocks.ToArray();
         string[] text = document.Paragraphs.Select(paragraph => paragraph.ToPlainText()).ToArray();
-        Assert.Equal(9D, document.ResolveRunFormatting(body, plain).FontSize);
+        Assert.Equal(OfficeLength.Points(9), document.ResolveRunFormatting(body, plain).FontSize);
         string original = document.ToRtf().Value;
         using (RtfDocument faithful = RtfDocument.Parse(original).Document)
-            Assert.Equal(9D, faithful.ResolveRunFormatting(faithful.Paragraphs.Single(paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0), Run(faithful, "PLAIN")).FontSize);
+            Assert.Equal(OfficeLength.Points(9), faithful.ResolveRunFormatting(faithful.Paragraphs.Single(paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0), Run(faithful, "PLAIN")).FontSize);
 
         OfficeTheme theme = CustomTheme();
         Assert.Same(document, document.ApplyTheme(theme));
@@ -57,10 +57,10 @@ public sealed class RtfThemeApplicationTests {
         Assert.Equal("Courier New", Font(document, code));
         Assert.Equal("Symbol", Font(document, symbol));
         Assert.Equal("Arial", Font(document, plain));
-        Assert.Equal(23D, Run(document, "HEADING").FontSize);
-        Assert.Equal(11D, Run(document, "DEEPEST").FontSize);
+        Assert.Equal(OfficeLength.Points(23), Run(document, "HEADING").FontSize);
+        Assert.Equal(OfficeLength.Points(11), Run(document, "DEEPEST").FontSize);
         Assert.Equal(8, document.ResolveParagraphFormatting(document.Paragraphs.Single(paragraph => paragraph.ToPlainText() == "DEEPEST")).OutlineLevel);
-        Assert.Equal(13D, plain.FontSize);
+        Assert.Equal(OfficeLength.Points(13), plain.FontSize);
         Assert.Equal(140, body.SpaceAfterTwips);
         Assert.True(tables[0].Rows[0].RepeatHeader);
         Assert.False(tables[1].Rows[0].RepeatHeader);
@@ -83,7 +83,7 @@ public sealed class RtfThemeApplicationTests {
         Assert.Equal(fonts, document.Fonts.Count);
         Assert.Equal(colors, document.Colors.Count);
         using RtfDocument reopened = RtfDocument.Parse(themed).Document;
-        Assert.Equal(13D, Run(reopened, "PLAIN").FontSize);
+        Assert.Equal(OfficeLength.Points(13), Run(reopened, "PLAIN").FontSize);
         Assert.Equal("Courier New", Font(reopened, Run(reopened, "CODE")));
         Assert.Equal(picture, Assert.Single(reopened.Blocks.OfType<RtfImage>()).Data);
         Assert.Equal(link.Instruction, Assert.Single(reopened.Paragraphs.SelectMany(paragraph => paragraph.Inlines).OfType<RtfField>()).Instruction);

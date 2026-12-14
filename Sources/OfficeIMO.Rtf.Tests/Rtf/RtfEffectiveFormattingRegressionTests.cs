@@ -67,7 +67,7 @@ public class RtfEffectiveFormattingRegressionTests {
             Assert.Equal(0, cleared.ForegroundColorIndex);
             RtfRun plain = document.ResolveRunFormatting(paragraph, paragraph.Runs.Single(run => run.Text == "Default"));
             Assert.False(plain.Bold);
-            Assert.Equal(12, plain.FontSize);
+            Assert.Equal(OfficeLength.Points(12), plain.FontSize);
             Assert.Equal(0, plain.ForegroundColorIndex);
             Assert.Equal(RtfParagraphBorderStyle.Single, document.ResolveParagraphFormatting(paragraph).TopBorder.Style);
             Assert.Equal(RtfParagraphBorderStyle.None, document.ResolveParagraphFormatting(document.Paragraphs[1]).TopBorder.Style);

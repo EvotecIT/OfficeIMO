@@ -167,7 +167,7 @@ public static partial class WordRtfConverterExtensions {
     private static bool TryGetWordImageLayout(RtfImage image, byte[] payload, string fileName, out RtfImageLayout? layout) {
         OfficeImageReader.TryValidateContent(payload, fileName, out OfficeImageInfo? info);
         try {
-            layout = image.ResolveLayout(info?.Width > 0 ? info.Width * 15d : null, info?.Height > 0 ? info.Height * 15d : null);
+            layout = image.ResolveLayoutTwips(info?.Width > 0 ? info.Width * 15d : null, info?.Height > 0 ? info.Height * 15d : null);
             return true;
         } catch (InvalidDataException) {
             layout = null;

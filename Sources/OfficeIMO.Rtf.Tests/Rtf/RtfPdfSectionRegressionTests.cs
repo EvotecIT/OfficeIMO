@@ -138,11 +138,11 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void LaterSectionsUseDocumentDefaultsAndExplicitPortraitWithoutChangingCallerOptions() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(12240, 15840);
-        document.PageSetup.Margins(1440, 1440, 1440, 1440);
+        document.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
+        document.PageSetup.Margins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72));
         RtfSection first = document.AddSection();
         first.PageSetup.Landscape();
-        first.PageSetup.Margins(720, 720, 720, 720);
+        first.PageSetup.Margins(OfficeLength.Points(36), OfficeLength.Points(36), OfficeLength.Points(36), OfficeLength.Points(36));
         first.AddParagraph("Landscape body");
         RtfSection second = document.AddSection();
         second.AddParagraph("Default portrait body");

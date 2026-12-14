@@ -72,7 +72,7 @@ internal static partial class RtfSemanticReader {
                     return true;
                 case "trwWidth":
                     if (_currentRow != null) {
-                        _currentRow.PreferredWidth = control.Parameter;
+                        _currentRow.PreferredWidthValue = control.Parameter;
                     }
 
                     return true;

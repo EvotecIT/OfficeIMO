@@ -19,8 +19,8 @@ public class RtfLosslessEditorPageBordersTests {
         editor.PageBorder(
             RtfPageBorderSide.Top,
             RtfPageBorderStyle.Dotted,
-            width: 8,
-            space: 12,
+            width: OfficeLength.Points(0.4),
+            space: OfficeLength.Points(12),
             colorIndex: 2,
             frame: true);
         editor.RemovePageBorder(RtfPageBorderSide.Bottom);
@@ -37,8 +37,8 @@ public class RtfLosslessEditorPageBordersTests {
         Assert.True(borders.DisplayBehindText);
         Assert.Equal(RtfPageBorderOffset.PageEdge, borders.OffsetFrom);
         Assert.Equal(RtfPageBorderStyle.Dotted, borders.Top.Style);
-        Assert.Equal(8, borders.Top.Width);
-        Assert.Equal(12, borders.Top.Space);
+        Assert.Equal(OfficeLength.Points(0.4), borders.Top.Width);
+        Assert.Equal(OfficeLength.Points(12), borders.Top.Space);
         Assert.Equal(2, borders.Top.ColorIndex);
         Assert.True(borders.Top.Frame);
         Assert.False(borders.Bottom.HasAnyValue);
@@ -58,9 +58,9 @@ public class RtfLosslessEditorPageBordersTests {
             scope: RtfPageBorderScope.FirstPageInSection,
             displayBehindText: false,
             offsetFrom: RtfPageBorderOffset.Text);
-        editor.PageBorder(RtfPageBorderSide.Top, RtfPageBorderStyle.Single, width: 12, space: 24, colorIndex: 1);
-        editor.PageBorder(RtfPageBorderSide.Bottom, RtfPageBorderStyle.Double, width: 18);
-        editor.PageBorder(RtfPageBorderSide.Right, RtfPageBorderStyle.Shadow, width: 10, colorIndex: 3);
+        editor.PageBorder(RtfPageBorderSide.Top, RtfPageBorderStyle.Single, width: OfficeLength.Points(0.6), space: OfficeLength.Points(24), colorIndex: 1);
+        editor.PageBorder(RtfPageBorderSide.Bottom, RtfPageBorderStyle.Double, width: OfficeLength.Points(0.9));
+        editor.PageBorder(RtfPageBorderSide.Right, RtfPageBorderStyle.Shadow, width: OfficeLength.Points(0.5), colorIndex: 3);
 
         const string expected = @"{\rtf1\ansi\pgbrdrhead\pgbrdrfoot\pgbrdropt1\pgbrdrsnap\pgbrdrt\brdrs\brdrw12\brsp24\brdrcf1\pgbrdrb\brdrdb\brdrw18\pgbrdrr\brdrsh\brdrw10\brdrcf3{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());

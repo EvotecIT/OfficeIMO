@@ -26,10 +26,10 @@ public sealed class RtfPdfKerningRegressionTests {
             RtfDocument source = RtfDocument.Create();
             RtfParagraph paragraph = source.AddParagraph();
             if (styleFontSize) {
-                source.AddStyle(1, "Inherited size").FontSize = 13;
+                source.AddStyle(1, "Inherited size").FontSize = OfficeLength.Points(13);
                 paragraph.Style(1);
             }
-            RtfRun run = paragraph.AddText("TA").KerningHalfPoints(threshold);
+            RtfRun run = paragraph.AddText("TA").Kerning(OfficeLength.Points(threshold / 2d));
             Assert.Null(run.FontSize);
             var options = PortableOptions(styleFontSize ? 12 : 13);
 
@@ -94,8 +94,8 @@ public sealed class RtfPdfKerningRegressionTests {
             default:
                 throw new ArgumentOutOfRangeException(nameof(route));
         }
-        RtfRun run = paragraph.AddText("TA").FontSize(12);
-        if (threshold.HasValue) run.KerningHalfPoints(threshold.Value);
+        RtfRun run = paragraph.AddText("TA").FontSize(OfficeLength.Points(12));
+        if (threshold.HasValue) run.Kerning(OfficeLength.Points(threshold.Value / 2d));
         return source;
     }
 

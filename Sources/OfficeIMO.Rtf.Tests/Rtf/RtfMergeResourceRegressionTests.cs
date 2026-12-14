@@ -63,7 +63,7 @@ public class RtfMergeResourceRegressionTests {
         parent.BasedOnStyleId = 0;
         source.AddStyle(6, "Source child").BasedOnStyleId = 5;
         RtfStyle character = source.AddStyle(5, "Source character", RtfStyleKind.Character);
-        character.FontSize = 19;
+        character.FontSize = OfficeLength.Points(19);
         character.Italic = false;
         RtfListLevel level = source.AddListDefinition(100).AddLevel();
         level.StartAt = 4;
@@ -83,7 +83,7 @@ public class RtfMergeResourceRegressionTests {
         RtfRun effective = destination.ResolveRunFormatting(imported, imported.Runs[0]);
         Assert.True(effective.Bold);
         Assert.False(effective.Italic);
-        Assert.Equal(19, effective.FontSize);
+        Assert.Equal(OfficeLength.Points(19), effective.FontSize);
         Assert.Equal(1045, effective.LanguageId);
         Assert.Equal("Consolas", destination.Fonts.Single(item => item.Id == effective.FontId).Name);
         Assert.Equal((byte)255, destination.GetColor(effective.ForegroundColorIndex!.Value)!.Red);
@@ -96,8 +96,8 @@ public class RtfMergeResourceRegressionTests {
         }
         Assert.Equal(6, paragraph.StyleId);
         Assert.Equal(5, paragraph.Runs[0].StyleId);
-        destination.Styles.Single(item => item.Name == "Source character").FontSize = 21;
-        Assert.Equal(19, character.FontSize);
+        destination.Styles.Single(item => item.Name == "Source character").FontSize = OfficeLength.Points(21);
+        Assert.Equal(OfficeLength.Points(19), character.FontSize);
     }
 
     [Fact]

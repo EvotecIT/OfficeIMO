@@ -111,14 +111,14 @@ public sealed class PdfClippedImageImportTests {
     [Fact]
     public void RtfPictureSizeAppliesThePageUserUnit() {
         // /UserUnit 2 makes the 80 x 40 unit placement (and its 40 x 40 unit crop) twice as large in physical points.
-        foreach ((string clip, int widthTwips) in new[] { ("0 0 160 160", 80 * 2 * 20), ("20 30 40 40", 40 * 2 * 20) }) {
+        foreach ((string clip, double width) in new[] { ("0 0 160 160", 80 * 2d), ("20 30 40 40", 40 * 2d) }) {
             PdfDocumentReadResult logical = PdfDocumentReadResult.Load(CreateImagePdf(
                 "q " + clip + " re W n q 80 0 0 40 20 30 cm /Im1 Do Q Q\n", pageEntries: "/UserUnit 2"));
 
             using RtfDocument rtf = logical.ToRtf();
             RtfImage picture = Assert.IsType<RtfImage>(Assert.Single(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines)));
-            Assert.Equal(widthTwips, picture.DesiredWidthTwips);
-            Assert.Equal(40 * 2 * 20, picture.DesiredHeightTwips);
+            Assert.Equal(OfficeLength.Points(width), picture.DesiredWidth);
+            Assert.Equal(OfficeLength.Points(40 * 2), picture.DesiredHeight);
         }
     }
 

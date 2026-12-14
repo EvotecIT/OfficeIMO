@@ -267,8 +267,8 @@ internal static partial class RtfHtmlWriter {
 
         builder.Append(name);
         builder.Append(':');
-        if (border.Width.HasValue) {
-            builder.Append(FormatPoints(border.Width.Value / 20d));
+        if (border.WidthTwips.HasValue) {
+            builder.Append(FormatPoints(border.WidthTwips.Value / 20d));
             builder.Append("pt ");
         }
 
@@ -411,7 +411,7 @@ internal static partial class RtfHtmlWriter {
         RtfImageLayout layout;
         try {
             OfficeImageReader.TryValidateContent(image.Data, null, out OfficeImageInfo? info);
-            layout = image.ResolveLayout(info?.Width > 0 ? info.Width * 15d : null, info?.Height > 0 ? info.Height * 15d : null);
+            layout = image.ResolveLayoutTwips(info?.Width > 0 ? info.Width * 15d : null, info?.Height > 0 ? info.Height * 15d : null);
         } catch (InvalidDataException exception) {
             options.AddDiagnostic("RtfHtmlImageLayoutInvalid", exception.Message, "Image", action: RtfConversionAction.Blocked);
             return;
@@ -588,9 +588,9 @@ internal static partial class RtfHtmlWriter {
             builder.Append(';');
         }
 
-        if (run.FontSize.HasValue) {
+        if (run.FontSizePoints.HasValue) {
             builder.Append("font-size:");
-            builder.Append(FormatPoints(run.FontSize.Value));
+            builder.Append(FormatPoints(run.FontSizePoints.Value));
             builder.Append("pt;");
         }
 

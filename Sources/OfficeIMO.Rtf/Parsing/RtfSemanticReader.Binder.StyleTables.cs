@@ -72,7 +72,7 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trwWidth":
-                    tableRowFormat.PreferredWidth = control.Parameter;
+                    tableRowFormat.PreferredWidthValue = control.Parameter;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trftsWidth":
@@ -468,7 +468,7 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "cellx":
-                    RtfTableCell styleCell = tableRowFormat.AddCell(control.Parameter);
+                    RtfTableCell styleCell = tableRowFormat.AddCell(RtfNativeUnits.FromTwips(control.Parameter));
                     pendingTableCell.ApplyTo(styleCell);
                     pendingTableCell = new PendingTableCellProperties();
                     currentTableRowBorderSide = null;
@@ -507,7 +507,7 @@ internal static partial class RtfSemanticReader {
             RtfTableCellBorder? cellBorder = cell.GetCurrentBorder();
             if (cellBorder != null) {
                 cellBorder.Style = style;
-                if (explicitReset) cellBorder.Width ??= 0;
+                if (explicitReset) cellBorder.WidthTwips ??= 0;
                 return true;
             }
 
@@ -515,20 +515,20 @@ internal static partial class RtfSemanticReader {
 
             RtfTableRowBorder rowBorder = row.GetBorder(rowSide.Value);
             rowBorder.Style = style;
-            if (explicitReset) rowBorder.Width ??= 0;
+            if (explicitReset) rowBorder.WidthTwips ??= 0;
             return true;
         }
 
         private static bool ApplyStyleTableBorderWidth(RtfTableRow row, PendingTableCellProperties cell, RtfTableRowBorderSide? rowSide, int? width) {
             RtfTableCellBorder? cellBorder = cell.GetCurrentBorder();
             if (cellBorder != null) {
-                cellBorder.Width = width;
+                cellBorder.WidthTwips = width;
                 return true;
             }
 
             if (!rowSide.HasValue) return false;
 
-            row.GetBorder(rowSide.Value).Width = width;
+            row.GetBorder(rowSide.Value).WidthTwips = width;
             return true;
         }
 
@@ -677,7 +677,7 @@ internal static partial class RtfSemanticReader {
             CopyStyleTableRowBorder(source.VerticalBorder, destination.VerticalBorder);
 
             foreach (RtfTableCell sourceCell in source.Cells) {
-                RtfTableCell destinationCell = destination.AddCell(sourceCell.RightBoundaryTwips);
+                RtfTableCell destinationCell = destination.AddCell(sourceCell.RightBoundary);
                 CopyStyleTableCellFormat(sourceCell, destinationCell);
             }
         }

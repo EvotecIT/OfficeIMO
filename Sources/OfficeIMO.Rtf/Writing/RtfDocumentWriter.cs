@@ -461,7 +461,7 @@ internal static partial class RtfDocumentWriter {
             RtfParagraphBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
-        AppendOptionalTwips(builder, @"\brdrw", border.Width);
+        AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
     }
 

@@ -13,8 +13,8 @@ public class RtfLosslessEditorPageNumberingTests {
             start: 5,
             restart: true,
             format: RtfPageNumberFormat.LowerRoman,
-            positionXTwips: 720,
-            positionYTwips: 900);
+            positionX: OfficeLength.Points(36),
+            positionY: OfficeLength.Points(45));
 
         const string expected = @"{\rtf1\ansi\pgnstarts5\pgnrestart\pgnx720\pgny900\pgnlcrm{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -39,8 +39,8 @@ public class RtfLosslessEditorPageNumberingTests {
             start: 3,
             restart: false,
             format: RtfPageNumberFormat.UpperLetter,
-            positionXTwips: 360,
-            positionYTwips: 480);
+            positionX: OfficeLength.Points(18),
+            positionY: OfficeLength.Points(24));
 
         const string expected = @"{\rtf1\ansi\pgnstarts3\pgncont\pgnx360\pgny480\pgnucltr{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());

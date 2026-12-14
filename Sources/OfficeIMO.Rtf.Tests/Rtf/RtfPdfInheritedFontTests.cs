@@ -48,7 +48,7 @@ public sealed class RtfPdfInheritedFontTests {
         inherited.AddParagraph("A");
         RtfStyle style = inherited.AddStyle(1, "Empty mono");
         style.FontId = courier;
-        style.FontSize = 24;
+        style.FontSize = OfficeLength.Points(24);
         inherited.AddParagraph().Style(1);
         inherited.AddParagraph("B");
         byte[] source = inherited.ToBytes();
@@ -92,7 +92,7 @@ public sealed class RtfPdfInheritedFontTests {
         RtfDocument withHeader = CreateDocument("paragraph", directFont: false);
         RtfRun header = withHeader.AddHeader().AddParagraph().AddText("HEADER");
         header.FontId = withHeader.Fonts.Single(font => font.Name == "Courier").Id;
-        header.FontSize = 12;
+        header.FontSize = OfficeLength.Points(12);
         plain.AddParagraph("BODYDEFAULT");
         withHeader.AddParagraph("BODYDEFAULT");
 
@@ -138,7 +138,7 @@ public sealed class RtfPdfInheritedFontTests {
                 paragraph = document.AddParagraph();
                 break;
         }
-        RtfRun run = paragraph.AddText(Marker).FontSize(12);
+        RtfRun run = paragraph.AddText(Marker).FontSize(OfficeLength.Points(12));
         if (directFont) {
             run.FontId = courier;
         } else if (owner == "character") {
@@ -159,10 +159,10 @@ public sealed class RtfPdfInheritedFontTests {
     private static RtfDocument CreateTabLeaderDocument(bool directFont) {
         RtfDocument document = CreateFontDocument(out int courier);
         RtfStyle style = document.AddStyle(1, "Control mono");
-        style.FontSize = 12;
+        style.FontSize = OfficeLength.Points(12);
         if (!directFont) style.FontId = courier;
         RtfParagraph paragraph = document.AddParagraph().Style(1);
-        paragraph.AddTabStop(720, RtfTabAlignment.Left, RtfTabLeader.Dots);
+        paragraph.AddTabStop(OfficeLength.Points(36), RtfTabAlignment.Left, RtfTabLeader.Dots);
         RtfRun tab = paragraph.AddText("\t");
         if (directFont) tab.FontId = courier;
         return document;

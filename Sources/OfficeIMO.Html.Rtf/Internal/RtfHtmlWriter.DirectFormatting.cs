@@ -46,7 +46,7 @@ internal static partial class RtfHtmlWriter {
         AddNullableBool(values, "DirectItalic", source.DirectItalic);
         AddNullableBool(values, "DirectHidden", source.DirectHidden);
         AddEnum(values, "DirectUnderlineStyle", source.DirectUnderlineStyle);
-        AddNullableDouble(values, "FontSize", source.FontSize);
+        AddNullableDouble(values, "FontSize", source.FontSizePoints);
         AddNullableInt(values, "FontId", source.FontId);
         AddNullableInt(values, "ForegroundColorIndex", source.ForegroundColorIndex);
         AddNullableInt(values, "HighlightColorIndex", source.HighlightColorIndex);

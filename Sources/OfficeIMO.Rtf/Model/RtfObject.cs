@@ -32,10 +32,10 @@ public sealed partial class RtfObject : IRtfInline, IRtfBlock {
     internal void SetDeferredPayload(RtfPayloadSource source) { _data = null; _deferredPayload = source; }
 
     /// <summary>Object source width in twips or object units when declared by <c>\objw</c>.</summary>
-    public int? Width { get; set; }
+    public OfficeLength? Width { get; set; }
 
     /// <summary>Object source height in twips or object units when declared by <c>\objh</c>.</summary>
-    public int? Height { get; set; }
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Horizontal scale percentage when declared by <c>\objscalex</c>.</summary>
     public int? ScaleX { get; set; }

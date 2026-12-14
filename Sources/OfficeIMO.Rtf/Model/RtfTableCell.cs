@@ -14,8 +14,8 @@ public sealed partial class RtfTableCell {
     /// <summary>Ordered cell blocks, including paragraphs and nested tables.</summary>
     public IReadOnlyList<IRtfBlock> Blocks => _blocks.AsReadOnly();
 
-    /// <summary>Right cell boundary in twips.</summary>
-    public int? RightBoundaryTwips { get; set; }
+    /// <summary>Right cell boundary.</summary>
+    public OfficeLength? RightBoundary { get; set; }
 
     /// <summary>Horizontal merge marker.</summary>
     public RtfTableCellMerge HorizontalMerge { get; set; }
@@ -41,12 +41,16 @@ public sealed partial class RtfTableCell {
     /// <summary>Text flow for cell content.</summary>
     public RtfTableCellTextFlow? TextFlow { get; set; }
 
-    /// <summary>Preferred cell width value carried by <c>\clwWidth</c>.</summary>
-    [PowerForge.Fluent.NoFluent]
-    public int? PreferredWidth { get; set; }
+    /// <summary>Preferred cell width: a length, a percentage or automatic, carried by <c>\clwWidth</c>. Null means not specified.</summary>
+    public RtfTableWidth? PreferredWidth {
+        get => RtfTableWidth.FromNative(PreferredWidthValue, PreferredWidthUnit);
+        set => (PreferredWidthValue, PreferredWidthUnit) = RtfTableWidth.ToNative(value);
+    }
 
-    /// <summary>Preferred cell width unit carried by <c>\clftsWidth</c>.</summary>
-    public RtfTableWidthUnit? PreferredWidthUnit { get; set; }
+    // The width and unit controls as written; a value without a unit is kept for round trips.
+    internal int? PreferredWidthValue { get; set; }
+
+    internal RtfTableWidthUnit? PreferredWidthUnit { get; set; }
 
     /// <summary>Whether the end-of-cell mark is hidden, represented by <c>\clhidemark</c>.</summary>
     public bool HideCellMark { get; set; }
@@ -57,17 +61,17 @@ public sealed partial class RtfTableCell {
     /// <summary>Whether text is compressed to fit within the cell width, represented by <c>\clFitText</c>.</summary>
     public bool FitText { get; set; }
 
-    /// <summary>Top cell padding in twips.</summary>
-    public int? PaddingTopTwips { get; set; }
+    /// <summary>Top cell padding.</summary>
+    public OfficeLength? PaddingTop { get; set; }
 
-    /// <summary>Left cell padding in twips.</summary>
-    public int? PaddingLeftTwips { get; set; }
+    /// <summary>Left cell padding.</summary>
+    public OfficeLength? PaddingLeft { get; set; }
 
-    /// <summary>Bottom cell padding in twips.</summary>
-    public int? PaddingBottomTwips { get; set; }
+    /// <summary>Bottom cell padding.</summary>
+    public OfficeLength? PaddingBottom { get; set; }
 
-    /// <summary>Right cell padding in twips.</summary>
-    public int? PaddingRightTwips { get; set; }
+    /// <summary>Right cell padding.</summary>
+    public OfficeLength? PaddingRight { get; set; }
 
     /// <summary>Top cell border.</summary>
     public RtfTableCellBorder TopBorder { get; private set; } = new RtfTableCellBorder();
@@ -87,13 +91,13 @@ public sealed partial class RtfTableCell {
     /// <summary>Diagonal cell border from top-right to bottom-left.</summary>
     public RtfTableCellBorder TopRightToBottomLeftBorder { get; private set; } = new RtfTableCellBorder();
 
-    /// <summary>Sets cell padding in twips.</summary>
+    /// <summary>Sets cell padding.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableCell SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
-        PaddingTopTwips = topTwips;
-        PaddingLeftTwips = leftTwips;
-        PaddingBottomTwips = bottomTwips;
-        PaddingRightTwips = rightTwips;
+    internal RtfTableCell SetPadding(OfficeLength? top = null, OfficeLength? left = null, OfficeLength? bottom = null, OfficeLength? right = null) {
+        PaddingTop = top;
+        PaddingLeft = left;
+        PaddingBottom = bottom;
+        PaddingRight = right;
         return this;
     }
 
@@ -118,14 +122,6 @@ public sealed partial class RtfTableCell {
     [PowerForge.Fluent.FluentMutator]
     internal RtfTableCell SetTextFlow(RtfTableCellTextFlow? textFlow) {
         TextFlow = textFlow;
-        return this;
-    }
-
-    /// <summary>Sets the preferred cell width.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfTableCell SetPreferredWidth(int? width, RtfTableWidthUnit? unit = null) {
-        PreferredWidth = width;
-        PreferredWidthUnit = unit;
         return this;
     }
 
@@ -170,7 +166,7 @@ public sealed partial class RtfTableCell {
         for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
             RtfTableRow row = table.AddRow();
             for (int columnIndex = 0; columnIndex < columns; columnIndex++) {
-                row.AddCell((columnIndex + 1) * 2400);
+                row.AddCell(RtfNativeUnits.FromTwips((columnIndex + 1) * 2400));
             }
         }
 

@@ -25,7 +25,7 @@ public class RtfHtmlCharacterFormatTests {
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfRun flagged = paragraph.Runs.Single(run => run.Text == "Flag");
         Assert.Equal(RtfParagraphBorderStyle.Single, flagged.CharacterBorder.Style);
-        Assert.Equal(20, flagged.CharacterBorder.Width);
+        Assert.Equal(OfficeLength.Points(1), flagged.CharacterBorder.Width);
         Assert.Equal(1, flagged.CharacterBorder.ColorIndex);
 
         RtfRun sideOnly = paragraph.Runs.Single(run => run.Text == " Side");
@@ -36,7 +36,7 @@ public class RtfHtmlCharacterFormatTests {
 
         RtfRun roundTripFlagged = RtfDocument.Parse(rtf).Document.Paragraphs[0].Runs.Single(run => run.Text == "Flag");
         Assert.Equal(RtfParagraphBorderStyle.Single, roundTripFlagged.CharacterBorder.Style);
-        Assert.Equal(20, roundTripFlagged.CharacterBorder.Width);
+        Assert.Equal(OfficeLength.Points(1), roundTripFlagged.CharacterBorder.Width);
         Assert.Equal(1, roundTripFlagged.CharacterBorder.ColorIndex);
     }
 
@@ -45,7 +45,7 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .CharacterBorder(RtfParagraphBorderStyle.Double, width: 40, colorIndex: dark);
+            .CharacterBorder(RtfParagraphBorderStyle.Double, width: OfficeLength.Points(2), colorIndex: dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -53,7 +53,7 @@ public class RtfHtmlCharacterFormatTests {
 
         RtfRun roundTripFlagged = HtmlConversionDocument.Parse(html).ToRtf().Paragraphs[0].Runs.Single(run => run.Text == "Flag");
         Assert.Equal(RtfParagraphBorderStyle.Double, roundTripFlagged.CharacterBorder.Style);
-        Assert.Equal(40, roundTripFlagged.CharacterBorder.Width);
+        Assert.Equal(OfficeLength.Points(2), roundTripFlagged.CharacterBorder.Width);
         Assert.Equal(1, roundTripFlagged.CharacterBorder.ColorIndex);
     }
 
@@ -212,10 +212,10 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Raised")
-            .CharacterSpacingTwips(40)
+            .CharacterSpacing(OfficeLength.Points(2))
             .CharacterScale(80)
-            .CharacterOffsetHalfPoints(6);
-        paragraph.AddText(" Lowered").CharacterOffsetHalfPoints(-4);
+            .CharacterOffset(OfficeLength.Points(3));
+        paragraph.AddText(" Lowered").CharacterOffset(OfficeLength.Points(-2));
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 

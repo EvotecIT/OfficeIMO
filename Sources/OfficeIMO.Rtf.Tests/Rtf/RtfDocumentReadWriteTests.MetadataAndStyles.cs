@@ -192,7 +192,7 @@ public partial class RtfDocumentReadWriteTests {
                 Assert.Equal(true, style.Bold);
                 Assert.Equal(true, style.Italic);
                 Assert.Equal(RtfUnderlineStyle.Single, style.UnderlineStyle);
-                Assert.Equal(14, style.FontSize);
+                Assert.Equal(OfficeLength.Points(14), style.FontSize);
                 Assert.Equal(1, style.FontId);
                 Assert.Equal(1, style.ForegroundColorIndex);
                 Assert.Equal(2, style.HighlightColorIndex);
@@ -263,10 +263,10 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(5000, style.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.Horizontal, style.ShadingPattern);
         Assert.Equal(RtfParagraphBorderStyle.Single, style.TopBorder.Style);
-        Assert.Equal(12, style.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), style.TopBorder.Width);
         Assert.Equal(1, style.TopBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Double, style.LeftBorder.Style);
-        Assert.Equal(8, style.LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), style.LeftBorder.Width);
         Assert.Equal(2, style.LeftBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Dotted, style.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, style.RightBorder.Style);
@@ -293,7 +293,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(720, row.LeftIndentTwips);
         Assert.Equal(RtfTableAlignment.Center, row.Alignment);
         Assert.Equal(RtfTableWidthUnit.Twips, row.PreferredWidthUnit);
-        Assert.Equal(5000, row.PreferredWidth);
+        Assert.Equal(5000, row.PreferredWidthValue);
         Assert.Equal(1, row.BackgroundColorIndex);
         Assert.Equal(2, row.ShadingForegroundColorIndex);
         Assert.Equal(5, row.ShadingPatternValue);
@@ -310,13 +310,13 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(RtfTableVerticalPosition.Bottom, row.VerticalPosition);
         Assert.Equal(80, row.TextWrapLeftTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, row.TopBorder.Style);
-        Assert.Equal(12, row.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), row.TopBorder.Width);
         Assert.Equal(1, row.TopBorder.ColorIndex);
 
         RtfTableCell cell = Assert.Single(row.Cells);
         Assert.Equal(2400, cell.RightBoundaryTwips);
         Assert.Equal(RtfTableWidthUnit.Twips, cell.PreferredWidthUnit);
-        Assert.Equal(2400, cell.PreferredWidth);
+        Assert.Equal(2400, cell.PreferredWidthValue);
         Assert.Equal(1, cell.BackgroundColorIndex);
         Assert.Equal(2, cell.ShadingForegroundColorIndex);
         Assert.Equal(3750, cell.ShadingPatternPercent);
@@ -326,7 +326,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.True(cell.NoWrap);
         Assert.True(cell.FitText);
         Assert.Equal(RtfTableCellBorderStyle.Double, cell.TopBorder.Style);
-        Assert.Equal(8, cell.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), cell.TopBorder.Width);
         Assert.Equal(2, cell.TopBorder.ColorIndex);
         Assert.Equal(60, cell.PaddingTopTwips);
     }

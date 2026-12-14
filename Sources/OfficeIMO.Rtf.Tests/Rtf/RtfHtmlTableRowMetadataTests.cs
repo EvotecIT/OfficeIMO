@@ -82,18 +82,18 @@ public class RtfHtmlTableRowMetadataTests {
         row.KeepTogether = true;
         row.KeepWithNext = true;
         row.AutoFit(false)
-            .CellGap(240)
-            .LeftIndent(720)
-            .Spacing(topTwips: 10, leftTwips: 20, bottomTwips: 30, rightTwips: 40)
+            .CellGap(OfficeLength.Points(12))
+            .LeftIndent(OfficeLength.Points(36))
+            .Spacing(top: OfficeLength.Points(0.5), left: OfficeLength.Points(1), bottom: OfficeLength.Points(1.5), right: OfficeLength.Points(2))
             .PositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page)
             .Position(RtfTableHorizontalPosition.Center, null, RtfTableVerticalPosition.Bottom, null)
-            .TextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
+            .TextWrapDistances(left: OfficeLength.Points(9.35), right: OfficeLength.Points(9.4), top: OfficeLength.Points(9.45), bottom: OfficeLength.Points(9.5));
         row.NoOverlap = true;
         row.TopBorder.Style = RtfTableCellBorderStyle.Single;
-        row.TopBorder.Width = 12;
+        row.TopBorder.Width = OfficeLength.Points(0.6);
         row.TopBorder.ColorIndex = red;
         row.VerticalBorder.Style = RtfTableCellBorderStyle.Double;
-        row.VerticalBorder.Width = 8;
+        row.VerticalBorder.Width = OfficeLength.Points(0.4);
         row.VerticalBorder.ColorIndex = blue;
         row.Cells[0].AddParagraph("Floating");
 
@@ -127,10 +127,10 @@ public class RtfHtmlTableRowMetadataTests {
         Assert.Equal(189, roundTripRow.TextWrapTopTwips);
         Assert.Equal(190, roundTripRow.TextWrapBottomTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, roundTripRow.TopBorder.Style);
-        Assert.Equal(12, roundTripRow.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), roundTripRow.TopBorder.Width);
         Assert.Equal(red, roundTripRow.TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Double, roundTripRow.VerticalBorder.Style);
-        Assert.Equal(8, roundTripRow.VerticalBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), roundTripRow.VerticalBorder.Width);
         Assert.Equal(blue, roundTripRow.VerticalBorder.ColorIndex);
 
         string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;

@@ -56,11 +56,11 @@ public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     /// </summary>
     public Func<RtfImage, byte[]?>? ImageConverter { get; set; }
 
-    /// <summary>Default image width in PDF points when the RTF image does not carry a desired width.</summary>
-    public double DefaultImageWidth { get; set; } = 144;
+    /// <summary>Image width used when the RTF image declares neither a goal size nor a pixel size. Defaults to 144 points.</summary>
+    public OfficeLength DefaultImageWidth { get; set; } = OfficeLength.Points(144);
 
-    /// <summary>Default image height in PDF points when the RTF image does not carry a desired height.</summary>
-    public double DefaultImageHeight { get; set; } = 96;
+    /// <summary>Image height used when the RTF image declares neither a goal size nor a pixel size. Defaults to 96 points.</summary>
+    public OfficeLength DefaultImageHeight { get; set; } = OfficeLength.Points(96);
 
     /// <summary>
     /// Maximum number of distinct RTF font families allowed to trigger installed-font resolution.
@@ -90,10 +90,10 @@ public sealed class RtfPdfExportOptions : OfficeOutputOptions {
         RejectCulture("RTF to PDF");
         if (Progress != null) throw new ArgumentException("RTF to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if ((Content & ~RtfPdfContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(Content), Content, "Content contains undefined parts.");
-        if (!(DefaultImageWidth > 0) || double.IsInfinity(DefaultImageWidth)) {
+        if (DefaultImageWidth <= OfficeLength.Zero) {
             throw new ArgumentOutOfRangeException(nameof(DefaultImageWidth), "Default image width must be greater than zero.");
         }
-        if (!(DefaultImageHeight > 0) || double.IsInfinity(DefaultImageHeight)) {
+        if (DefaultImageHeight <= OfficeLength.Zero) {
             throw new ArgumentOutOfRangeException(nameof(DefaultImageHeight), "Default image height must be greater than zero.");
         }
         if (MaxSystemFontFamilies < 0) throw new ArgumentOutOfRangeException(nameof(MaxSystemFontFamilies), "The system font family limit cannot be negative.");

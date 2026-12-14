@@ -25,7 +25,8 @@ public sealed class RtfPdfLineSpacingRegressionTests {
             document.AddStyle(2, "Inherited spacing").BasedOnStyleId = baseStyle.Id;
             paragraph.Style(2);
         } else {
-            paragraph.LineSpacing(spacing, multiple);
+            paragraph.LineSpacingTwips = spacing;
+            paragraph.LineSpacingMultiple = multiple;
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open((document.ToPdf(PortableOptions())).ToBytes());
@@ -50,9 +51,8 @@ public sealed class RtfPdfLineSpacingRegressionTests {
     public void DirectSpacingOverridesTheInheritedRuleAndValue() {
         RtfDocument document = CreateMixedFontDocument();
         RtfStyle style = document.AddStyle(1, "Large multiple spacing");
-        style.LineSpacingTwips = 1200;
-        style.LineSpacingMultiple = true;
-        Assert.Single(document.Paragraphs).Style(1).LineSpacing(-360, multiple: false);
+        style.LineSpacing = RtfLineSpacing.Multiple(5);
+        Assert.Single(document.Paragraphs).Style(1).LineSpacing(RtfLineSpacing.Exact(OfficeLength.Points(18)));
 
         double[] baselines = ReadBaselines(document);
 
@@ -66,7 +66,9 @@ public sealed class RtfPdfLineSpacingRegressionTests {
     public void ZeroSpacingRetainsTheUnspecifiedPdfDefault(bool multiple) {
         RtfDocument unspecified = CreateMixedFontDocument();
         RtfDocument zero = CreateMixedFontDocument();
-        Assert.Single(zero.Paragraphs).LineSpacing(0, multiple);
+        RtfParagraph zeroParagraph = Assert.Single(zero.Paragraphs);
+        zeroParagraph.LineSpacingTwips = 0;
+        zeroParagraph.LineSpacingMultiple = multiple;
 
         double[] expected = ReadBaselines(unspecified);
         double[] actual = ReadBaselines(zero);
@@ -79,11 +81,11 @@ public sealed class RtfPdfLineSpacingRegressionTests {
     private static RtfDocument CreateMixedFontDocument() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("A").FontSize(12);
+        paragraph.AddText("A").FontSize(OfficeLength.Points(12));
         paragraph.AddLineBreak();
-        paragraph.AddText("B").FontSize(24);
+        paragraph.AddText("B").FontSize(OfficeLength.Points(24));
         paragraph.AddLineBreak();
-        paragraph.AddText("C").FontSize(12);
+        paragraph.AddText("C").FontSize(OfficeLength.Points(12));
         return document;
     }
 

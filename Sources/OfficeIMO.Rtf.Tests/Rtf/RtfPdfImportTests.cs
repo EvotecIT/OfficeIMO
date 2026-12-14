@@ -26,7 +26,7 @@ public class RtfPdfImportTests {
             .First(run => run.Text.IndexOf("italic blue", StringComparison.Ordinal) >= 0);
 
         Assert.True(red.Bold);
-        Assert.Equal(14D, red.FontSize);
+        Assert.Equal(OfficeLength.Points(14), red.FontSize);
         Assert.NotNull(red.ForegroundColorIndex);
         RtfColor redColor = document.Colors[red.ForegroundColorIndex!.Value - 1];
         Assert.Equal((byte)255, redColor.Red);
@@ -34,7 +34,7 @@ public class RtfPdfImportTests {
         Assert.Equal((byte)0, redColor.Blue);
 
         Assert.True(blue.Italic);
-        Assert.Equal(9D, blue.FontSize);
+        Assert.Equal(OfficeLength.Points(9), blue.FontSize);
         Assert.NotNull(blue.ForegroundColorIndex);
         RtfColor blueColor = document.Colors[blue.ForegroundColorIndex!.Value - 1];
         Assert.Equal((byte)0, blueColor.Red);

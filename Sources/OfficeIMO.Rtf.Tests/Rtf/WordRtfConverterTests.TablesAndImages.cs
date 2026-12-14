@@ -49,9 +49,9 @@ public partial class WordRtfConverterTests {
                 Assert.Equal(1800, rtfTable.Rows[0].Cells[0].RightBoundaryTwips);
                 Assert.Equal(4800, rtfTable.Rows[0].Cells[1].RightBoundaryTwips);
                 Assert.Equal(RtfTableWidthUnit.Twips, rtfTable.Rows[0].Cells[0].PreferredWidthUnit);
-                Assert.Equal(1800, rtfTable.Rows[0].Cells[0].PreferredWidth);
+                Assert.Equal(1800, rtfTable.Rows[0].Cells[0].PreferredWidthValue);
                 Assert.Equal(RtfTableWidthUnit.Twips, rtfTable.Rows[0].Cells[1].PreferredWidthUnit);
-                Assert.Equal(3000, rtfTable.Rows[0].Cells[1].PreferredWidth);
+                Assert.Equal(3000, rtfTable.Rows[0].Cells[1].PreferredWidthValue);
             },
             block => Assert.Equal("After", Assert.IsType<RtfParagraph>(block).ToPlainText()));
         Assert.Contains(@"\trowd", rtf, StringComparison.Ordinal);
@@ -101,16 +101,16 @@ public partial class WordRtfConverterTests {
         rtfDocument.AddParagraph("Before");
         RtfTable table = rtfDocument.AddTable(0, 1);
         RtfTableRow row = table.AddRow();
-        row.CellGap(300);
-        row.LeftIndent(720);
-        RtfTableCell firstCell = row.AddCell(2400);
-        firstCell.PreferredWidth(1800, RtfTableWidthUnit.Twips);
+        row.CellGap(OfficeLength.Points(15));
+        row.LeftIndent(OfficeLength.Points(36));
+        RtfTableCell firstCell = row.AddCell(OfficeLength.Points(120));
+        firstCell.PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(90)));
         firstCell.NoWrap();
         firstCell.FitText();
         RtfParagraph firstParagraph = firstCell.AddParagraph("Left ");
         firstParagraph.AddText("bold").Bold();
-        RtfTableCell secondCell = row.AddCell(4800);
-        secondCell.PreferredWidth(3000, RtfTableWidthUnit.Twips);
+        RtfTableCell secondCell = row.AddCell(OfficeLength.Points(240));
+        secondCell.PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(150)));
         secondCell.AddParagraph("Right");
         rtfDocument.AddParagraph("After");
 
@@ -138,11 +138,11 @@ public partial class WordRtfConverterTests {
                 Assert.Equal(300, roundTripTable.Rows[0].CellGapTwips);
                 Assert.Equal(720, roundTripTable.Rows[0].LeftIndentTwips);
                 Assert.Equal(RtfTableWidthUnit.Twips, roundTripTable.Rows[0].Cells[0].PreferredWidthUnit);
-                Assert.Equal(1800, roundTripTable.Rows[0].Cells[0].PreferredWidth);
+                Assert.Equal(1800, roundTripTable.Rows[0].Cells[0].PreferredWidthValue);
                 Assert.True(roundTripTable.Rows[0].Cells[0].NoWrap);
                 Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
                 Assert.Equal(RtfTableWidthUnit.Twips, roundTripTable.Rows[0].Cells[1].PreferredWidthUnit);
-                Assert.Equal(3000, roundTripTable.Rows[0].Cells[1].PreferredWidth);
+                Assert.Equal(3000, roundTripTable.Rows[0].Cells[1].PreferredWidthValue);
                 Assert.Equal("Left bold", roundTripTable.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
             },
             block => Assert.Equal("After", Assert.IsType<RtfParagraph>(block).ToPlainText()));
@@ -951,9 +951,9 @@ public partial class WordRtfConverterTests {
         Assert.Equal(RtfTableAlignment.Center, rtfTable.Rows[0].Alignment);
         Assert.Equal(RtfTableAlignment.Center, rtfTable.Rows[1].Alignment);
         Assert.Equal(RtfTableWidthUnit.Percent, rtfTable.Rows[0].PreferredWidthUnit);
-        Assert.Equal(4250, rtfTable.Rows[0].PreferredWidth);
+        Assert.Equal(4250, rtfTable.Rows[0].PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, rtfTable.Rows[1].PreferredWidthUnit);
-        Assert.Equal(4250, rtfTable.Rows[1].PreferredWidth);
+        Assert.Equal(4250, rtfTable.Rows[1].PreferredWidthValue);
         Assert.True(rtfTable.Rows[0].RepeatHeader);
         Assert.True(rtfTable.Rows[0].KeepTogether);
         Assert.Equal(640, rtfTable.Rows[0].HeightTwips);
@@ -964,7 +964,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal(RtfTableCellVerticalAlignment.Center, rtfTable.Rows[0].Cells[0].VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeftVertical, rtfTable.Rows[0].Cells[0].TextFlow);
         Assert.Equal(RtfTableWidthUnit.Twips, rtfTable.Rows[0].Cells[0].PreferredWidthUnit);
-        Assert.Equal(1800, rtfTable.Rows[0].Cells[0].PreferredWidth);
+        Assert.Equal(1800, rtfTable.Rows[0].Cells[0].PreferredWidthValue);
         Assert.True(rtfTable.Rows[0].Cells[0].NoWrap);
         Assert.True(rtfTable.Rows[0].Cells[0].FitText);
         Assert.Equal(RtfTableCellVerticalAlignment.Bottom, rtfTable.Rows[1].Cells[2].VerticalAlignment);
@@ -977,16 +977,16 @@ public partial class WordRtfConverterTests {
         Assert.Equal(240, rtfTable.Rows[0].Cells[0].PaddingBottomTwips);
         Assert.Equal(300, rtfTable.Rows[0].Cells[0].PaddingRightTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, rtfTable.Rows[0].Cells[0].TopBorder.Style);
-        Assert.Equal(30, rtfTable.Rows[0].Cells[0].TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(1.5), rtfTable.Rows[0].Cells[0].TopBorder.Width);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopBorder.ColorIndex!.Value)!.ToString());
         Assert.Equal(RtfTableCellBorderStyle.Double, rtfTable.Rows[0].Cells[0].LeftBorder.Style);
-        Assert.Equal(20, rtfTable.Rows[0].Cells[0].LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(1), rtfTable.Rows[0].Cells[0].LeftBorder.Width);
         Assert.Equal("#00AA55", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].LeftBorder.ColorIndex!.Value)!.ToString());
         Assert.Equal(RtfTableCellBorderStyle.Dotted, rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Style);
-        Assert.Equal(15, rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.75), rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Width);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.ColorIndex!.Value)!.ToString());
         Assert.Equal(RtfTableCellBorderStyle.Dashed, rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Style);
-        Assert.Equal(25, rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(1.25), rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Width);
         Assert.Equal("#00AA55", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.ColorIndex!.Value)!.ToString());
         Assert.Contains(@"\trqc", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trftsWidth2\trwWidth4250", rtf, StringComparison.Ordinal);

@@ -25,23 +25,28 @@ public sealed partial class RtfTableRow {
     /// <summary>Optional table row reading order, represented by <c>\ltrrow</c> or <c>\rtlrow</c>.</summary>
     public RtfTableRowDirection? Direction { get; set; }
 
-    /// <summary>Preferred row height in twips.</summary>
-    public int? HeightTwips { get; set; }
+    /// <summary>Preferred row height.</summary>
+    public OfficeLength? Height { get; set; }
 
-    /// <summary>Half of the inter-cell gap in twips represented by <c>\trgaph</c>.</summary>
-    public int? CellGapTwips { get; set; }
+    /// <summary>Half of the inter-cell gap represented by <c>\trgaph</c>.</summary>
+    public OfficeLength? CellGap { get; set; }
 
-    /// <summary>Left row indent in twips represented by <c>\trleft</c>.</summary>
-    public int? LeftIndentTwips { get; set; }
+    /// <summary>Left row indent represented by <c>\trleft</c>.</summary>
+    public OfficeLength? LeftIndent { get; set; }
 
     /// <summary>Optional row alignment represented by <c>\trql</c>, <c>\trqc</c>, or <c>\trqr</c>.</summary>
     public RtfTableAlignment? Alignment { get; set; }
 
-    /// <summary>Preferred table width value carried by <c>\trwWidth</c> for this row definition.</summary>
-    public int? PreferredWidth { get; set; }
+    /// <summary>Preferred table width: a length, a percentage or automatic, carried by <c>\trwWidth</c>. Null means not specified.</summary>
+    public RtfTableWidth? PreferredWidth {
+        get => RtfTableWidth.FromNative(PreferredWidthValue, PreferredWidthUnit);
+        set => (PreferredWidthValue, PreferredWidthUnit) = RtfTableWidth.ToNative(value);
+    }
 
-    /// <summary>Preferred table width unit carried by <c>\trftsWidth</c> for this row definition.</summary>
-    public RtfTableWidthUnit? PreferredWidthUnit { get; set; }
+    // The width and unit controls as written; a value without a unit is kept for round trips.
+    internal int? PreferredWidthValue { get; set; }
+
+    internal RtfTableWidthUnit? PreferredWidthUnit { get; set; }
 
     /// <summary>One-based color table index used for table row background shading.</summary>
     public int? BackgroundColorIndex { get; set; }
@@ -58,29 +63,29 @@ public sealed partial class RtfTableRow {
     /// <summary>Named RTF table row shading pattern.</summary>
     public RtfShadingPattern ShadingPattern { get; set; } = RtfShadingPattern.None;
 
-    /// <summary>Default top cell padding for this row in twips.</summary>
-    public int? PaddingTopTwips { get; set; }
+    /// <summary>Default top cell padding for this row.</summary>
+    public OfficeLength? PaddingTop { get; set; }
 
-    /// <summary>Default left cell padding for this row in twips.</summary>
-    public int? PaddingLeftTwips { get; set; }
+    /// <summary>Default left cell padding for this row.</summary>
+    public OfficeLength? PaddingLeft { get; set; }
 
-    /// <summary>Default bottom cell padding for this row in twips.</summary>
-    public int? PaddingBottomTwips { get; set; }
+    /// <summary>Default bottom cell padding for this row.</summary>
+    public OfficeLength? PaddingBottom { get; set; }
 
-    /// <summary>Default right cell padding for this row in twips.</summary>
-    public int? PaddingRightTwips { get; set; }
+    /// <summary>Default right cell padding for this row.</summary>
+    public OfficeLength? PaddingRight { get; set; }
 
-    /// <summary>Default top cell spacing for this row in twips.</summary>
-    public int? SpacingTopTwips { get; set; }
+    /// <summary>Default top cell spacing for this row.</summary>
+    public OfficeLength? SpacingTop { get; set; }
 
-    /// <summary>Default left cell spacing for this row in twips.</summary>
-    public int? SpacingLeftTwips { get; set; }
+    /// <summary>Default left cell spacing for this row.</summary>
+    public OfficeLength? SpacingLeft { get; set; }
 
-    /// <summary>Default bottom cell spacing for this row in twips.</summary>
-    public int? SpacingBottomTwips { get; set; }
+    /// <summary>Default bottom cell spacing for this row.</summary>
+    public OfficeLength? SpacingBottom { get; set; }
 
-    /// <summary>Default right cell spacing for this row in twips.</summary>
-    public int? SpacingRightTwips { get; set; }
+    /// <summary>Default right cell spacing for this row.</summary>
+    public OfficeLength? SpacingRight { get; set; }
 
     /// <summary>Whether this positioned row should avoid overlapping similar floating tables, represented by <c>\tabsnoovrlp</c>.</summary>
     public bool NoOverlap { get; set; }
@@ -94,26 +99,26 @@ public sealed partial class RtfTableRow {
     /// <summary>Horizontal table placement mode for this row.</summary>
     public RtfTableHorizontalPosition? HorizontalPosition { get; set; }
 
-    /// <summary>Horizontal position value in twips for absolute placement modes.</summary>
-    public int? HorizontalPositionTwips { get; set; }
+    /// <summary>Horizontal position value for absolute placement modes.</summary>
+    public OfficeLength? HorizontalOffset { get; set; }
 
     /// <summary>Vertical table placement mode for this row.</summary>
     public RtfTableVerticalPosition? VerticalPosition { get; set; }
 
-    /// <summary>Vertical position value in twips for absolute placement modes.</summary>
-    public int? VerticalPositionTwips { get; set; }
+    /// <summary>Vertical position value for absolute placement modes.</summary>
+    public OfficeLength? VerticalOffset { get; set; }
 
     /// <summary>Distance between surrounding text and the left edge of a positioned table.</summary>
-    public int? TextWrapLeftTwips { get; set; }
+    public OfficeLength? TextWrapLeft { get; set; }
 
     /// <summary>Distance between surrounding text and the right edge of a positioned table.</summary>
-    public int? TextWrapRightTwips { get; set; }
+    public OfficeLength? TextWrapRight { get; set; }
 
     /// <summary>Distance between surrounding text and the top edge of a positioned table.</summary>
-    public int? TextWrapTopTwips { get; set; }
+    public OfficeLength? TextWrapTop { get; set; }
 
     /// <summary>Distance between surrounding text and the bottom edge of a positioned table.</summary>
-    public int? TextWrapBottomTwips { get; set; }
+    public OfficeLength? TextWrapBottom { get; set; }
 
     /// <summary>Top row border.</summary>
     public RtfTableRowBorder TopBorder { get; private set; } = new RtfTableRowBorder();
@@ -132,20 +137,6 @@ public sealed partial class RtfTableRow {
 
     /// <summary>Vertical inside row border.</summary>
     public RtfTableRowBorder VerticalBorder { get; private set; } = new RtfTableRowBorder();
-
-    /// <summary>Sets the row cell gap in twips.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetCellGap(int? cellGapTwips) {
-        CellGapTwips = cellGapTwips;
-        return this;
-    }
-
-    /// <summary>Sets the row left indent in twips.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetLeftIndent(int? leftIndentTwips) {
-        LeftIndentTwips = leftIndentTwips;
-        return this;
-    }
 
     /// <summary>Sets the row alignment.</summary>
     [PowerForge.Fluent.FluentMutator]
@@ -191,23 +182,23 @@ public sealed partial class RtfTableRow {
         return this;
     }
 
-    /// <summary>Sets default row cell padding in twips.</summary>
+    /// <summary>Sets default row cell padding.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
-        PaddingTopTwips = topTwips;
-        PaddingLeftTwips = leftTwips;
-        PaddingBottomTwips = bottomTwips;
-        PaddingRightTwips = rightTwips;
+    internal RtfTableRow SetPadding(OfficeLength? top = null, OfficeLength? left = null, OfficeLength? bottom = null, OfficeLength? right = null) {
+        PaddingTop = top;
+        PaddingLeft = left;
+        PaddingBottom = bottom;
+        PaddingRight = right;
         return this;
     }
 
-    /// <summary>Sets default row cell spacing in twips.</summary>
+    /// <summary>Sets default row cell spacing.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetSpacing(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
-        SpacingTopTwips = topTwips;
-        SpacingLeftTwips = leftTwips;
-        SpacingBottomTwips = bottomTwips;
-        SpacingRightTwips = rightTwips;
+    internal RtfTableRow SetSpacing(OfficeLength? top = null, OfficeLength? left = null, OfficeLength? bottom = null, OfficeLength? right = null) {
+        SpacingTop = top;
+        SpacingLeft = left;
+        SpacingBottom = bottom;
+        SpacingRight = right;
         return this;
     }
 
@@ -223,30 +214,30 @@ public sealed partial class RtfTableRow {
     [PowerForge.Fluent.FluentMutator]
     internal RtfTableRow SetPosition(
         RtfTableHorizontalPosition? horizontalPosition = null,
-        int? horizontalTwips = null,
+        OfficeLength? horizontalOffset = null,
         RtfTableVerticalPosition? verticalPosition = null,
-        int? verticalTwips = null) {
+        OfficeLength? verticalOffset = null) {
         HorizontalPosition = horizontalPosition;
-        HorizontalPositionTwips = horizontalTwips;
+        HorizontalOffset = horizontalOffset;
         VerticalPosition = verticalPosition;
-        VerticalPositionTwips = verticalTwips;
+        VerticalOffset = verticalOffset;
         return this;
     }
 
-    /// <summary>Sets positioned table row text wrapping distances in twips.</summary>
+    /// <summary>Sets positioned table row text wrapping distances.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetTextWrapDistances(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
-        TextWrapLeftTwips = leftTwips;
-        TextWrapRightTwips = rightTwips;
-        TextWrapTopTwips = topTwips;
-        TextWrapBottomTwips = bottomTwips;
+    internal RtfTableRow SetTextWrapDistances(OfficeLength? left = null, OfficeLength? right = null, OfficeLength? top = null, OfficeLength? bottom = null) {
+        TextWrapLeft = left;
+        TextWrapRight = right;
+        TextWrapTop = top;
+        TextWrapBottom = bottom;
         return this;
     }
 
     /// <summary>Adds a cell.</summary>
-    public RtfTableCell AddCell(int? rightBoundaryTwips = null) {
+    public RtfTableCell AddCell(OfficeLength? rightBoundary = null) {
         var cell = new RtfTableCell {
-            RightBoundaryTwips = rightBoundaryTwips
+            RightBoundary = rightBoundary
         };
         _cells.Add(cell);
         return cell;

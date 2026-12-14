@@ -166,15 +166,15 @@ internal static class RealWorldWorkflowShowcase {
 
         RtfStyle title = document.AddStyle(1, "Title");
         title.Bold = true;
-        title.FontSize = 22;
+        title.FontSize = OfficeLength.Points(22);
         title.ForegroundColorIndex = accent;
-        title.SpaceAfterTwips = 60;
+        title.SpaceAfter = OfficeLength.Points(3);
         RtfStyle heading = document.AddStyle(2, "Heading 1");
         heading.Bold = true;
-        heading.FontSize = 14;
+        heading.FontSize = OfficeLength.Points(14);
         heading.ForegroundColorIndex = accent;
-        heading.SpaceBeforeTwips = 240;
-        heading.SpaceAfterTwips = 80;
+        heading.SpaceBefore = OfficeLength.Points(12);
+        heading.SpaceAfter = OfficeLength.Points(4);
 
         // Footer with a live page number.
         RtfParagraph footer = document.AddFooter().AddParagraph("Change approval memo - CHG-2041 - page ");
@@ -187,7 +187,7 @@ internal static class RealWorldWorkflowShowcase {
 
         // A one-cell shaded table carries the decision.
         RtfTableCell callout = document.AddTable(1, 1).Rows[0].Cells[0];
-        callout.BackgroundColor(calloutFill).Padding(120, 160, 120, 160);
+        callout.BackgroundColor(calloutFill).Padding(OfficeLength.Points(6), OfficeLength.Points(8), OfficeLength.Points(6), OfficeLength.Points(8));
         callout.AddParagraph("Decision requested: approve the certificate rotation for Saturday 02:00-04:00 UTC. " +
             "Backup and rollback are already verified; only the business approval is open.");
         document.AddParagraph("Change details").Style(2);
@@ -340,6 +340,6 @@ internal static class RealWorldWorkflowShowcase {
     private static void AddRtfBullet(RtfDocument document, string text) {
         document.AddParagraph(text)
             .List(kind: RtfListKind.Bullet)
-            .Indentation(leftTwips: 720, firstLineTwips: -360);
+            .Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
     }
 }

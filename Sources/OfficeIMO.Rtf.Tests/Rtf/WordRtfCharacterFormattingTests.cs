@@ -23,7 +23,7 @@ public class WordRtfCharacterFormattingTests {
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("2nd H2O", rtfParagraph.ToPlainText());
-        Assert.Contains(rtfParagraph.Runs, run => run.Text == "2" && run.FontSize == 17.5);
+        Assert.Contains(rtfParagraph.Runs, run => run.Text == "2" && run.FontSize == OfficeLength.Points(17.5));
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "nd" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "2" && run.VerticalPosition == RtfVerticalPosition.Subscript);
 

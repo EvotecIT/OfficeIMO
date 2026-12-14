@@ -9,8 +9,8 @@ internal static partial class RtfHtmlWriter {
         }
 
         builder.Append("border:");
-        if (border.Width.HasValue) {
-            builder.Append(FormatPoints(border.Width.Value / 20d));
+        if (border.WidthTwips.HasValue) {
+            builder.Append(FormatPoints(border.WidthTwips.Value / 20d));
             builder.Append("pt ");
         }
 

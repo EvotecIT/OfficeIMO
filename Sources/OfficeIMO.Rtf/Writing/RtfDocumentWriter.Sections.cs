@@ -176,8 +176,8 @@ internal static partial class RtfDocumentWriter {
             RtfPageBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
-        AppendOptionalTwips(builder, @"\brdrw", border.Width);
-        AppendOptionalTwips(builder, @"\brsp", border.Space);
+        AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
+        AppendOptionalTwips(builder, @"\brsp", border.SpacePoints);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
         if (border.Frame) {
             builder.Append(@"\brdrframe");

@@ -10,8 +10,8 @@ public partial class RtfHtmlConverterTests {
         RtfDocument document = RtfDocument.Create();
         int fontId = document.AddFont("Calibri");
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Za").FontSize(11).FontId = fontId;
-        paragraph.AddText("żółć").FontSize(11).FontId = fontId;
+        paragraph.AddText("Za").FontSize(OfficeLength.Points(11)).FontId = fontId;
+        paragraph.AddText("żółć").FontSize(OfficeLength.Points(11)).FontId = fontId;
 
         string semanticHtml = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
         string roundTripHtml = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
@@ -234,10 +234,10 @@ public partial class RtfHtmlConverterTests {
     public void RtfDocument_ToHtml_Renders_Paragraph_Spacing_And_Line_Height() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Exact")
-            .ParagraphSpacing(beforeTwips: 120, afterTwips: 240)
-            .LineSpacing(360, multiple: false);
+            .ParagraphSpacing(before: OfficeLength.Points(6), after: OfficeLength.Points(12))
+            .LineSpacing(RtfLineSpacing.AtLeast(OfficeLength.Points(18)));
         document.AddParagraph("Multiple")
-            .LineSpacing(360, multiple: true);
+            .LineSpacing(RtfLineSpacing.Multiple(1.5));
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
@@ -268,11 +268,11 @@ public partial class RtfHtmlConverterTests {
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfRun clinical = Assert.Single(paragraph.Runs, run => run.Text == "Clinical");
         Assert.Equal(1, clinical.FontId);
-        Assert.Equal(13.5d, clinical.FontSize);
+        Assert.Equal(OfficeLength.Points(13.5), clinical.FontSize);
 
         RtfRun code = Assert.Single(paragraph.Runs, run => run.Text == " code");
         Assert.Equal(2, code.FontId);
-        Assert.Equal(13.5d, code.FontSize);
+        Assert.Equal(OfficeLength.Points(13.5), code.FontSize);
 
         string rtf = document.ToRtf().Value;
         Assert.Contains(@"{\f1 Times New Roman;}", rtf, StringComparison.Ordinal);
@@ -280,8 +280,8 @@ public partial class RtfHtmlConverterTests {
 
         RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
         RtfParagraph readParagraph = Assert.Single(roundTrip.Paragraphs);
-        Assert.Contains(readParagraph.Runs, run => run.Text == "Clinical" && run.FontId == 1 && run.FontSize == 13.5d);
-        Assert.Contains(readParagraph.Runs, run => run.Text == " code" && run.FontId == 2 && run.FontSize == 13.5d);
+        Assert.Contains(readParagraph.Runs, run => run.Text == "Clinical" && run.FontId == 1 && run.FontSize == OfficeLength.Points(13.5));
+        Assert.Contains(readParagraph.Runs, run => run.Text == " code" && run.FontId == 2 && run.FontSize == OfficeLength.Points(13.5));
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public partial class RtfHtmlConverterTests {
         int fontId = document.AddFont("Times New Roman");
         RtfRun run = document.AddParagraph().AddText("Clinical");
         run.FontId = fontId;
-        run.FontSize = 13.5d;
+        run.FontSize = OfficeLength.Points(13.5);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -362,7 +362,7 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Paragraph_Indentation_Styles() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Indented").Indentation(leftTwips: 720, rightTwips: 360, firstLineTwips: -240);
+        document.AddParagraph("Indented").Indentation(left: OfficeLength.Points(36), right: OfficeLength.Points(18), firstLine: OfficeLength.Points(-12));
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 

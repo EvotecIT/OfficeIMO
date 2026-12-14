@@ -16,7 +16,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfParagraph heading = document.AddParagraph("Heading");
         heading.Style(1).Alignment(RtfTextAlignment.Center);
         RtfParagraph item = document.AddParagraph();
-        item.List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
+        item.List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
         item.AddText("Docs at ");
         item.AddText("OfficeIMO").Style(2).Hyperlink(new Uri("https://github.com/EvotecIT/OfficeIMO"));
 
@@ -273,7 +273,7 @@ public partial class RtfDocumentRichFeatureTests {
         style.Bold = true;
         style.Italic = true;
         style.UnderlineStyle = RtfUnderlineStyle.Double;
-        style.FontSize = 15.5;
+        style.FontSize = OfficeLength.Points(15.5);
         style.FontId = fontId;
         style.ForegroundColorIndex = red;
         style.HighlightColorIndex = yellow;
@@ -289,7 +289,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(true, readStyle.Bold);
         Assert.Equal(true, readStyle.Italic);
         Assert.Equal(RtfUnderlineStyle.Double, readStyle.UnderlineStyle);
-        Assert.Equal(15.5, readStyle.FontSize);
+        Assert.Equal(OfficeLength.Points(15.5), readStyle.FontSize);
         Assert.Equal(fontId, readStyle.FontId);
         Assert.Equal(red, readStyle.ForegroundColorIndex);
         Assert.Equal(yellow, readStyle.HighlightColorIndex);
@@ -314,13 +314,13 @@ public partial class RtfDocumentRichFeatureTests {
         style.OutlineLevel = 3;
         style.ParagraphDirection = RtfTextDirection.LeftToRight;
         style.Frame(frame => frame
-            .Size(widthTwips: 3600, heightTwips: 0)
+            .Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
             .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-            .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-            .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+            .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+            .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
             .DropCap(2, RtfDropCapKind.InText));
         style.Frame.AnchorLocked = true;
-        style.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        style.AddTabStop(OfficeLength.Points(144), RtfTabAlignment.Right, RtfTabLeader.Dots);
         style.LeftIndentTwips = 720;
         style.RightIndentTwips = 360;
         style.FirstLineIndentTwips = -180;
@@ -328,14 +328,13 @@ public partial class RtfDocumentRichFeatureTests {
         style.SpaceAfterTwips = 240;
         style.SpaceBeforeAuto = false;
         style.SpaceAfterAuto = true;
-        style.LineSpacingTwips = 360;
-        style.LineSpacingMultiple = true;
+        style.LineSpacing = RtfLineSpacing.Multiple(1.5);
         style.BackgroundColorIndex = red;
         style.ShadingForegroundColorIndex = blue;
         style.ShadingPatternPercent = 5000;
         style.ShadingPattern = RtfShadingPattern.DarkHorizontal;
-        style.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue)
+        style.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: red)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue)
             .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
             .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
         style.ParagraphAlignment = RtfTextAlignment.Justify;
@@ -394,10 +393,10 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(5000, readStyle.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkHorizontal, readStyle.ShadingPattern);
         Assert.Equal(RtfParagraphBorderStyle.Single, readStyle.TopBorder.Style);
-        Assert.Equal(12, readStyle.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), readStyle.TopBorder.Width);
         Assert.Equal(red, readStyle.TopBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Double, readStyle.LeftBorder.Style);
-        Assert.Equal(8, readStyle.LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), readStyle.LeftBorder.Width);
         Assert.Equal(blue, readStyle.LeftBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Dotted, readStyle.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, readStyle.RightBorder.Style);
@@ -416,33 +415,32 @@ public partial class RtfDocumentRichFeatureTests {
         row.KeepWithNext = true;
         row.AutoFit(false)
             .Direction(RtfTableRowDirection.RightToLeft)
-            .CellGap(120)
-            .LeftIndent(720)
+            .CellGap(OfficeLength.Points(6))
+            .LeftIndent(OfficeLength.Points(36))
             .Alignment(RtfTableAlignment.Center)
             .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
-            .Padding(topTwips: 120, leftTwips: 180)
-            .Spacing(topTwips: 20)
+            .Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9))
+            .Spacing(top: OfficeLength.Points(1))
             .PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
-            .Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
-            .TextWrapDistances(leftTwips: 80);
+            .Position(RtfTableHorizontalPosition.Absolute, horizontalOffset: OfficeLength.Points(72), RtfTableVerticalPosition.Bottom)
+            .TextWrapDistances(left: OfficeLength.Points(4));
         row.HeightTwips = 360;
-        row.PreferredWidthUnit = RtfTableWidthUnit.Twips;
-        row.PreferredWidth = 5000;
+        row.PreferredWidth = RtfTableWidth.Length(OfficeLength.Points(250));
         row.NoOverlap = true;
         row.TopBorder.Style = RtfTableCellBorderStyle.Single;
-        row.TopBorder.Width = 12;
+        row.TopBorder.Width = OfficeLength.Points(0.6);
         row.TopBorder.ColorIndex = red;
 
-        RtfTableCell cell = row.AddCell(2400);
-        cell.PreferredWidth(2400, RtfTableWidthUnit.Twips)
+        RtfTableCell cell = row.AddCell(OfficeLength.Points(120));
+        cell.PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(120)))
             .NoWrap()
             .FitText()
             .Shading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
             .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
-            .Padding(topTwips: 60);
+            .Padding(top: OfficeLength.Points(3));
         cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
-        cell.TopBorder.Width = 8;
+        cell.TopBorder.Width = OfficeLength.Points(0.4);
         cell.TopBorder.ColorIndex = blue;
         document.AddParagraph("Body");
 
@@ -464,7 +462,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(120, readRow.CellGapTwips);
         Assert.Equal(720, readRow.LeftIndentTwips);
         Assert.Equal(RtfTableWidthUnit.Twips, readRow.PreferredWidthUnit);
-        Assert.Equal(5000, readRow.PreferredWidth);
+        Assert.Equal(5000, readRow.PreferredWidthValue);
         Assert.Equal(red, readRow.BackgroundColorIndex);
         Assert.Equal(blue, readRow.ShadingForegroundColorIndex);
         Assert.Equal(5, readRow.ShadingPatternValue);
@@ -482,13 +480,13 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(80, readRow.TextWrapLeftTwips);
         Assert.Equal(RtfTableAlignment.Center, readRow.Alignment);
         Assert.Equal(RtfTableCellBorderStyle.Single, readRow.TopBorder.Style);
-        Assert.Equal(12, readRow.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), readRow.TopBorder.Width);
         Assert.Equal(red, readRow.TopBorder.ColorIndex);
 
         RtfTableCell readCell = Assert.Single(readRow.Cells);
         Assert.Equal(2400, readCell.RightBoundaryTwips);
         Assert.Equal(RtfTableWidthUnit.Twips, readCell.PreferredWidthUnit);
-        Assert.Equal(2400, readCell.PreferredWidth);
+        Assert.Equal(2400, readCell.PreferredWidthValue);
         Assert.True(readCell.NoWrap);
         Assert.True(readCell.FitText);
         Assert.Equal(red, readCell.BackgroundColorIndex);
@@ -498,7 +496,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfTableCellVerticalAlignment.Center, readCell.VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, readCell.TextFlow);
         Assert.Equal(RtfTableCellBorderStyle.Double, readCell.TopBorder.Style);
-        Assert.Equal(8, readCell.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), readCell.TopBorder.Width);
         Assert.Equal(blue, readCell.TopBorder.ColorIndex);
         Assert.Equal(60, readCell.PaddingTopTwips);
     }

@@ -57,7 +57,7 @@ public class RtfFrameLossDiagnosticTests {
     [InlineData("footer")]
     public void EffectiveFrameLossIsReportedByDirectAndBridgeRoutesWithoutChangingSource(string story) {
         RtfDocument source = RtfDocument.Create();
-        source.AddStyle(7, "Positioned").Frame.Size(3600).Position(horizontalTwips: 1440, verticalTwips: 720);
+        source.AddStyle(7, "Positioned").Frame.Size(OfficeLength.Points(180)).Position(horizontalOffset: OfficeLength.Points(72), verticalOffset: OfficeLength.Points(36));
         source.AddParagraph("BODY");
         RtfParagraph framed = AddParagraph(source, story);
         framed.Style(7).AddText("FRAMEDMARKER");

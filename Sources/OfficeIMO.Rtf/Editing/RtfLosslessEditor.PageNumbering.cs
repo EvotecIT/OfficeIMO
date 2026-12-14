@@ -11,11 +11,11 @@ public sealed partial class RtfLosslessEditor {
         int? start = null,
         bool? restart = null,
         RtfPageNumberFormat? format = null,
-        int? positionXTwips = null,
-        int? positionYTwips = null) {
+        OfficeLength? positionX = null,
+        OfficeLength? positionY = null) {
         ValidatePositive(start, nameof(start), "Page number start must be greater than zero.");
-        ValidateNonNegative(positionXTwips, nameof(positionXTwips));
-        ValidateNonNegative(positionYTwips, nameof(positionYTwips));
+        ValidateNonNegative(positionX, nameof(positionX));
+        ValidateNonNegative(positionY, nameof(positionY));
         ValidatePageNumberFormat(format);
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "pgnstarts", start, SingleControlName("pgnstarts"));
@@ -23,8 +23,8 @@ public sealed partial class RtfLosslessEditor {
             root,
             restart.HasValue ? (restart.Value ? "pgnrestart" : "pgncont") : null,
             PageNumberRestartControlNames);
-        root = SetRootControl(root, "pgnx", positionXTwips, SingleControlName("pgnx"));
-        root = SetRootControl(root, "pgny", positionYTwips, SingleControlName("pgny"));
+        root = SetRootControl(root, "pgnx", positionX, SingleControlName("pgnx"));
+        root = SetRootControl(root, "pgny", positionY, SingleControlName("pgny"));
         root = SetRootOptionalParameterlessControl(
             root,
             format.HasValue ? GetPageNumberFormatControlName(format.Value) : null,
@@ -39,7 +39,7 @@ public sealed partial class RtfLosslessEditor {
             return new RtfGroup(root.Position, children);
         }
 
-        return SetRootControl(root, controlName, null, replacedControlNames);
+        return SetRootControl(root, controlName, (int?)null, replacedControlNames);
     }
 
     private static string GetPageNumberFormatControlName(RtfPageNumberFormat format) {

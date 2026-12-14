@@ -9,10 +9,10 @@ public sealed partial class RtfPageBorder {
     public RtfPageBorderStyle Style { get; set; } = RtfPageBorderStyle.None;
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
-    public int? Width { get; set; }
+    public OfficeLength? Width { get; set; }
 
-    /// <summary>Space between the page border and the measured edge, represented by <c>\brsp</c>.</summary>
-    public int? Space { get; set; }
+    /// <summary>Space between the page border and the measured edge, represented by <c>\brsp</c> in whole points.</summary>
+    public OfficeLength? Space { get; set; }
 
     /// <summary>One-based color table index.</summary>
     public int? ColorIndex { get; set; }

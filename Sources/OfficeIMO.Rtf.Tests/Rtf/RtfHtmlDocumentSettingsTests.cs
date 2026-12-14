@@ -12,15 +12,15 @@ public class RtfHtmlDocumentSettingsTests {
             .CharacterSet(RtfDocumentCharacterSet.Ansi, 1250)
             .UnicodeSkipCount(2)
             .DefaultFont(0)
-            .DefaultTabWidth(720)
+            .DefaultTabWidth(OfficeLength.Points(36))
             .DefaultLanguage(1045)
             .DefaultFarEastLanguage(1041)
             .DefaultAlternateLanguage(1033)
             .View(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1)
-            .Hyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360)
+            .Hyphenation(automatic: false, caps: true, consecutiveLimit: 3, zone: OfficeLength.Points(18))
             .Protection(forms: true, revisions: false, annotations: true, readOnly: false)
             .RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
-            .DrawingGrid(horizontalSpacingTwips: 120, verticalSpacingTwips: 180, horizontalOriginTwips: 720, verticalOriginTwips: 900, horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
+            .DrawingGrid(horizontalSpacing: OfficeLength.Points(6), verticalSpacing: OfficeLength.Points(9), horizontalOrigin: OfficeLength.Points(36), verticalOrigin: OfficeLength.Points(45), horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
         document.Settings.WidowOrphanControl = true;
         document.Settings.FacingPages = true;
         document.Settings.MirrorMargins = true;

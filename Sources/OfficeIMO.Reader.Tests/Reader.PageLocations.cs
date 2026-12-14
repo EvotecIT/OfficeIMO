@@ -469,7 +469,7 @@ public sealed class ReaderPageLocationTests {
     public void RtfReader_UsesExplicitBreaksAndSavedPageCountWithoutClaimingOverflowLayout() {
         RtfDocument rtf = RtfDocument.Create();
         rtf.Properties.NumberOfPages = 20;
-        rtf.PageSetup.PaperSize(12240, 15840);
+        rtf.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
         rtf.AddParagraph("First page body.");
         RtfParagraph paragraph = rtf.AddParagraph("Needle on explicit page two.");
         paragraph.PageBreakBefore = true;
@@ -556,7 +556,7 @@ public sealed class ReaderPageLocationTests {
     public void RtfReader_UsesFirstSectionPageDimensions() {
         RtfDocument rtf = RtfDocument.Create();
         RtfSection section = rtf.AddSection();
-        section.PageSetup.PaperSize(10000, 12000);
+        section.PageSetup.PaperSize(OfficeLength.Points(500), OfficeLength.Points(600));
         section.AddParagraph("Section body.");
 
         OfficeDocumentReadResult document = RtfReaderAdapter.ReadDocument(

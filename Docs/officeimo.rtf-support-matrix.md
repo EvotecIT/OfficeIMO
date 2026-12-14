@@ -107,7 +107,7 @@ RTF tab lists replace inherited lists. The Word bridge clears unused tab positio
 
 For non-exact PDF line spacing, selected font programs and resolved run sizes supply usable line metrics where available; otherwise, the shared PDF spacing policy remains in effect. Font substitution can change line heights and page breaks. Exact spacing retains its requested advance.
 
-Direct RTF PDF export disables pair kerning for runs without a positive source threshold. A positive `KerningHalfPoints` threshold is compared with the effective font size, including inherited formatting or the PDF default; kerning applies at or above that size threshold.
+Direct RTF PDF export disables pair kerning for runs without a positive source threshold. A positive `Kerning` threshold is compared with the effective font size, including inherited formatting or the PDF default; kerning applies at or above that size threshold.
 
 Direct RTF PDF export defaults to preserving source spaces unless the caller explicitly selects a whitespace mode. Default table imports preserve a borderless, zero-padding source instead of adding Word/PDF convenience styling; explicit source cell borders and padding retain their supported mapping.
 

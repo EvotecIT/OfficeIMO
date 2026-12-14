@@ -162,8 +162,8 @@ internal static partial class RtfHtmlWriter {
 
     private static void AddPageBorder(Dictionary<string, string> values, string prefix, RtfPageBorder border) {
         AddEnum(values, prefix + ".style", border.Style == RtfPageBorderStyle.None ? (RtfPageBorderStyle?)null : border.Style);
-        AddNullableInt(values, prefix + ".width", border.Width);
-        AddNullableInt(values, prefix + ".space", border.Space);
+        AddNullableInt(values, prefix + ".width", border.WidthTwips);
+        AddNullableInt(values, prefix + ".space", border.SpacePoints);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
         AddBool(values, prefix + ".shadow", border.Shadow);
         AddBool(values, prefix + ".frame", border.Frame);

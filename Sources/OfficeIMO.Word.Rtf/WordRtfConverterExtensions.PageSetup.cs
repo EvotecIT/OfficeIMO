@@ -7,21 +7,21 @@ public static partial class WordRtfConverterExtensions {
         int? width = ToInt32(checked((uint?)(document.PageSetup.Size.Width?.ToTwips())));
         int? height = ToInt32(checked((uint?)(document.PageSetup.Size.Height?.ToTwips())));
         if (width.HasValue && height.HasValue) {
-            rtf.PageSetup.PaperSize(width.Value, height.Value);
+            rtf.PageSetup.PaperSize(RtfNativeUnits.FromTwips(width.Value), RtfNativeUnits.FromTwips(height.Value));
         } else {
             rtf.PageSetup.PaperWidthTwips = width;
             rtf.PageSetup.PaperHeightTwips = height;
         }
 
         rtf.PageSetup.Margins(
-            ToInt32(checked((uint)(document.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()))),
-            ToInt32(checked((uint)(document.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))),
-            checked((int?)(document.PageSetup.Margins.Top?.ToTwips())),
-            checked((int?)(document.PageSetup.Margins.Bottom?.ToTwips())));
-        rtf.PageSetup.Gutter(ToInt32(checked((uint)(document.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), document.RtlGutter);
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(document.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(document.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(checked((int?)(document.PageSetup.Margins.Top?.ToTwips()))),
+            RtfNativeUnits.FromTwips(checked((int?)(document.PageSetup.Margins.Bottom?.ToTwips()))));
+        rtf.PageSetup.Gutter(RtfNativeUnits.FromTwips(ToInt32(checked((uint)(document.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())))), document.RtlGutter);
         rtf.PageSetup.HeaderFooterDistance(
-            ToInt32(checked((uint)(document.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))),
-            ToInt32(checked((uint)(document.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips()))));
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(document.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(document.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())))));
 
         rtf.PageSetup.Landscape(document.PageSetup.Orientation == OfficePageOrientation.Landscape);
         rtf.PageSetup.DifferentFirstPageHeaderFooter(document.PageSetup.DifferentFirstPage);
@@ -178,8 +178,8 @@ public static partial class WordRtfConverterExtensions {
         }
 
         destination.Style = ToRtfPageBorderStyle(source.WVal());
-        destination.Width = WordXml.ParseUInt32(source.WAttr("sz")) is uint size ? ToRtfBorderWidth(size) : null;
-        destination.Space = ToInt32(WordXml.ParseUInt32(source.WAttr("space")));
+        destination.WidthTwips = WordXml.ParseUInt32(source.WAttr("sz")) is uint size ? ToRtfBorderWidth(size) : null;
+        destination.SpacePoints = ToInt32(WordXml.ParseUInt32(source.WAttr("space")));
         destination.Shadow = WordXml.ParseOnOff(source.WAttr("shadow")) ?? false;
         destination.Frame = WordXml.ParseOnOff(source.WAttr("frame")) ?? false;
         if (destination.Shadow && destination.Style == RtfPageBorderStyle.Single) {
@@ -221,12 +221,12 @@ public static partial class WordRtfConverterExtensions {
 
         OfficeXmlNode border = pageBorders.CreateElement(WordXml.W, side);
         border.SetAttribute(WordXml.W, "val", ToWordPageBorderStyle(source.Style).ToOpenXmlToken());
-        if (source.Width.HasValue && source.Width.Value >= 0) {
-            border.SetAttribute(WordXml.W, "sz", ToWordBorderSize(source.Width.Value).ToString(CultureInfo.InvariantCulture));
+        if (source.WidthTwips.HasValue && source.WidthTwips.Value >= 0) {
+            border.SetAttribute(WordXml.W, "sz", ToWordBorderSize(source.WidthTwips.Value).ToString(CultureInfo.InvariantCulture));
         }
 
-        if (source.Space.HasValue && source.Space.Value >= 0) {
-            border.SetAttribute(WordXml.W, "space", ((uint)source.Space.Value).ToString(CultureInfo.InvariantCulture));
+        if (source.SpacePoints.HasValue && source.SpacePoints.Value >= 0) {
+            border.SetAttribute(WordXml.W, "space", ((uint)source.SpacePoints.Value).ToString(CultureInfo.InvariantCulture));
         }
 
         if (source.ColorIndex.HasValue) {

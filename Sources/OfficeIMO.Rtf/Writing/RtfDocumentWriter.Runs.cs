@@ -73,12 +73,12 @@ internal static partial class RtfDocumentWriter {
             state.VerticalPosition = run.VerticalPosition;
         }
 
-        if (run.FontSize.HasValue && !Nullable.Equals(state.FontSize, run.FontSize)) {
-            int halfPoints = (int)Math.Round(run.FontSize.Value * 2d, MidpointRounding.AwayFromZero);
+        if (run.FontSizePoints.HasValue && !Nullable.Equals(state.FontSize, run.FontSizePoints)) {
+            int halfPoints = (int)Math.Round(run.FontSizePoints.Value * 2d, MidpointRounding.AwayFromZero);
             builder.Append(@"\fs");
             builder.Append(halfPoints.ToString(CultureInfo.InvariantCulture));
             builder.Append(' ');
-            state.FontSize = run.FontSize;
+            state.FontSize = run.FontSizePoints;
         }
 
         if (run.FontId.HasValue && state.FontId != run.FontId.Value) {

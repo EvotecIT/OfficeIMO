@@ -353,7 +353,7 @@ internal static partial class RtfSemanticReader {
                 Imprint = state.Imprint,
                 CapsStyle = state.CapsStyle,
                 VerticalPosition = state.VerticalPosition,
-                FontSize = state.FontSize,
+                FontSizePoints = state.FontSize,
                 FontId = state.FontId,
                 ForegroundColorIndex = state.ForegroundColorIndex,
                 HighlightColorIndex = state.HighlightColorIndex,

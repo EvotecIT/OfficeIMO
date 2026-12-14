@@ -37,7 +37,7 @@ public class RtfHtmlStylesheetTests {
         heading.Bold = true;
         heading.Italic = false;
         heading.UnderlineStyle = RtfUnderlineStyle.Double;
-        heading.FontSize = 15.5;
+        heading.FontSize = OfficeLength.Points(15.5);
         heading.FontId = fontId;
         heading.ForegroundColorIndex = red;
         heading.HighlightColorIndex = yellow;
@@ -50,8 +50,7 @@ public class RtfHtmlStylesheetTests {
         heading.SpaceAfterTwips = 240;
         heading.SpaceBeforeAuto = false;
         heading.SpaceAfterAuto = true;
-        heading.LineSpacingTwips = 360;
-        heading.LineSpacingMultiple = true;
+        heading.LineSpacing = RtfLineSpacing.Multiple(1.5);
         heading.BackgroundColorIndex = red;
         heading.ShadingForegroundColorIndex = blue;
         heading.ShadingPatternPercent = 5000;
@@ -66,9 +65,9 @@ public class RtfHtmlStylesheetTests {
         heading.SnapToLineGrid = false;
         heading.WidowControl = false;
         heading.OutlineLevel = 2;
-        heading.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue);
-        heading.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        heading.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: red)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue);
+        heading.AddTabStop(OfficeLength.Points(144), RtfTabAlignment.Right, RtfTabLeader.Dots);
 
         RtfStyle character = document.AddStyle(8, "Clinical Link", RtfStyleKind.Character);
         character.Additive = true;
@@ -112,7 +111,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(true, roundTripHeading.Bold);
         Assert.Equal(false, roundTripHeading.Italic);
         Assert.Equal(RtfUnderlineStyle.Double, roundTripHeading.UnderlineStyle);
-        Assert.Equal(15.5, roundTripHeading.FontSize);
+        Assert.Equal(OfficeLength.Points(15.5), roundTripHeading.FontSize);
         Assert.Equal(fontId, roundTripHeading.FontId);
         Assert.Equal(red, roundTripHeading.ForegroundColorIndex);
         Assert.Equal(yellow, roundTripHeading.HighlightColorIndex);
@@ -142,10 +141,10 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(false, roundTripHeading.WidowControl);
         Assert.Equal(2, roundTripHeading.OutlineLevel);
         Assert.Equal(RtfParagraphBorderStyle.Single, roundTripHeading.TopBorder.Style);
-        Assert.Equal(12, roundTripHeading.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), roundTripHeading.TopBorder.Width);
         Assert.Equal(red, roundTripHeading.TopBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Double, roundTripHeading.LeftBorder.Style);
-        Assert.Equal(8, roundTripHeading.LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), roundTripHeading.LeftBorder.Width);
         Assert.Equal(blue, roundTripHeading.LeftBorder.ColorIndex);
         RtfTabStop tabStop = Assert.Single(roundTripHeading.TabStops);
         Assert.Equal(2880, tabStop.PositionTwips);
@@ -180,42 +179,41 @@ public class RtfHtmlStylesheetTests {
         row.KeepWithNext = true;
         row.AutoFit(false)
             .Direction(RtfTableRowDirection.RightToLeft)
-            .CellGap(120)
-            .LeftIndent(720)
+            .CellGap(OfficeLength.Points(6))
+            .LeftIndent(OfficeLength.Points(36))
             .Alignment(RtfTableAlignment.Center)
             .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
-            .Padding(topTwips: 120, leftTwips: 180, bottomTwips: 60, rightTwips: 90)
-            .Spacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50)
+            .Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9), bottom: OfficeLength.Points(3), right: OfficeLength.Points(4.5))
+            .Spacing(top: OfficeLength.Points(1), left: OfficeLength.Points(1.5), bottom: OfficeLength.Points(2), right: OfficeLength.Points(2.5))
             .PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
-            .Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
-            .TextWrapDistances(leftTwips: 80, rightTwips: 90, topTwips: 100, bottomTwips: 110);
+            .Position(RtfTableHorizontalPosition.Absolute, horizontalOffset: OfficeLength.Points(72), RtfTableVerticalPosition.Bottom)
+            .TextWrapDistances(left: OfficeLength.Points(4), right: OfficeLength.Points(4.5), top: OfficeLength.Points(5), bottom: OfficeLength.Points(5.5));
         row.HeightTwips = 360;
-        row.PreferredWidthUnit = RtfTableWidthUnit.Twips;
-        row.PreferredWidth = 5000;
+        row.PreferredWidth = RtfTableWidth.Length(OfficeLength.Points(250));
         row.NoOverlap = true;
         row.TopBorder.Style = RtfTableCellBorderStyle.Single;
-        row.TopBorder.Width = 12;
+        row.TopBorder.Width = OfficeLength.Points(0.6);
         row.TopBorder.ColorIndex = red;
         row.VerticalBorder.Style = RtfTableCellBorderStyle.Dotted;
-        row.VerticalBorder.Width = 4;
+        row.VerticalBorder.Width = OfficeLength.Points(0.2);
         row.VerticalBorder.ColorIndex = blue;
 
-        RtfTableCell cell = row.AddCell(2400);
-        cell.PreferredWidth(2400, RtfTableWidthUnit.Twips)
+        RtfTableCell cell = row.AddCell(OfficeLength.Points(120));
+        cell.PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(120)))
             .NoWrap()
             .FitText()
             .HideCellMark()
             .Shading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
             .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
-            .Padding(topTwips: 60, leftTwips: 70, bottomTwips: 80, rightTwips: 90);
+            .Padding(top: OfficeLength.Points(3), left: OfficeLength.Points(3.5), bottom: OfficeLength.Points(4), right: OfficeLength.Points(4.5));
         cell.HorizontalMerge = RtfTableCellMerge.First;
         cell.VerticalMerge = RtfTableCellMerge.Continue;
         cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
-        cell.TopBorder.Width = 8;
+        cell.TopBorder.Width = OfficeLength.Points(0.4);
         cell.TopBorder.ColorIndex = blue;
         cell.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dashed;
-        cell.TopLeftToBottomRightBorder.Width = 6;
+        cell.TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         cell.TopLeftToBottomRightBorder.ColorIndex = red;
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
@@ -241,7 +239,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(720, roundTripRow.LeftIndentTwips);
         Assert.Equal(RtfTableAlignment.Center, roundTripRow.Alignment);
         Assert.Equal(RtfTableWidthUnit.Twips, roundTripRow.PreferredWidthUnit);
-        Assert.Equal(5000, roundTripRow.PreferredWidth);
+        Assert.Equal(5000, roundTripRow.PreferredWidthValue);
         Assert.Equal(red, roundTripRow.BackgroundColorIndex);
         Assert.Equal(blue, roundTripRow.ShadingForegroundColorIndex);
         Assert.Equal(5, roundTripRow.ShadingPatternValue);
@@ -266,10 +264,10 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(100, roundTripRow.TextWrapTopTwips);
         Assert.Equal(110, roundTripRow.TextWrapBottomTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, roundTripRow.TopBorder.Style);
-        Assert.Equal(12, roundTripRow.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), roundTripRow.TopBorder.Width);
         Assert.Equal(red, roundTripRow.TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, roundTripRow.VerticalBorder.Style);
-        Assert.Equal(4, roundTripRow.VerticalBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.2), roundTripRow.VerticalBorder.Width);
         Assert.Equal(blue, roundTripRow.VerticalBorder.ColorIndex);
 
         RtfTableCell roundTripCell = Assert.Single(roundTripRow.Cells);
@@ -277,7 +275,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(RtfTableCellMerge.First, roundTripCell.HorizontalMerge);
         Assert.Equal(RtfTableCellMerge.Continue, roundTripCell.VerticalMerge);
         Assert.Equal(RtfTableWidthUnit.Twips, roundTripCell.PreferredWidthUnit);
-        Assert.Equal(2400, roundTripCell.PreferredWidth);
+        Assert.Equal(2400, roundTripCell.PreferredWidthValue);
         Assert.True(roundTripCell.HideCellMark);
         Assert.True(roundTripCell.NoWrap);
         Assert.True(roundTripCell.FitText);
@@ -292,10 +290,10 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(80, roundTripCell.PaddingBottomTwips);
         Assert.Equal(90, roundTripCell.PaddingRightTwips);
         Assert.Equal(RtfTableCellBorderStyle.Double, roundTripCell.TopBorder.Style);
-        Assert.Equal(8, roundTripCell.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), roundTripCell.TopBorder.Width);
         Assert.Equal(blue, roundTripCell.TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, roundTripCell.TopLeftToBottomRightBorder.Style);
-        Assert.Equal(6, roundTripCell.TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.3), roundTripCell.TopLeftToBottomRightBorder.Width);
         Assert.Equal(red, roundTripCell.TopLeftToBottomRightBorder.ColorIndex);
 
         string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;

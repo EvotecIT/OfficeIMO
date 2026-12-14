@@ -16,10 +16,10 @@ public class RtfHtmlTableCellMetadataTests {
         first.RightBoundaryTwips = 1800;
         second.RightBoundaryTwips = 5000;
         first.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
-        first.TopLeftToBottomRightBorder.Width = 6;
+        first.TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         first.TopLeftToBottomRightBorder.ColorIndex = red;
         first.TopRightToBottomLeftBorder.Style = RtfTableCellBorderStyle.Dashed;
-        first.TopRightToBottomLeftBorder.Width = 10;
+        first.TopRightToBottomLeftBorder.Width = OfficeLength.Points(0.5);
         first.TopRightToBottomLeftBorder.ColorIndex = blue;
         first.AddParagraph("Left");
         second.AddParagraph("Right");
@@ -37,10 +37,10 @@ public class RtfHtmlTableCellMetadataTests {
         Assert.Equal(1800, roundTripFirst.RightBoundaryTwips);
         Assert.Equal(5000, roundTripSecond.RightBoundaryTwips);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, roundTripFirst.TopLeftToBottomRightBorder.Style);
-        Assert.Equal(6, roundTripFirst.TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.3), roundTripFirst.TopLeftToBottomRightBorder.Width);
         Assert.Equal(red, roundTripFirst.TopLeftToBottomRightBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, roundTripFirst.TopRightToBottomLeftBorder.Style);
-        Assert.Equal(10, roundTripFirst.TopRightToBottomLeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.5), roundTripFirst.TopRightToBottomLeftBorder.Width);
         Assert.Equal(blue, roundTripFirst.TopRightToBottomLeftBorder.ColorIndex);
 
         string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -62,9 +62,9 @@ public class RtfHtmlTableCellMetadataTests {
         continuation.HorizontalMerge = RtfTableCellMerge.Continue;
         first.RightBoundaryTwips = 1800;
         continuation.RightBoundaryTwips = 4200;
-        continuation.PreferredWidth(2400, RtfTableWidthUnit.Twips).NoWrap().FitText();
+        continuation.PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(120))).NoWrap().FitText();
         continuation.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
-        continuation.TopLeftToBottomRightBorder.Width = 6;
+        continuation.TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         continuation.TopLeftToBottomRightBorder.ColorIndex = red;
         first.AddParagraph("Merged");
         last.AddParagraph("Tail");
@@ -84,12 +84,12 @@ public class RtfHtmlTableCellMetadataTests {
         Assert.Equal(RtfTableCellMerge.Continue, roundTripContinuation.HorizontalMerge);
         Assert.Equal(1800, roundTripFirst.RightBoundaryTwips);
         Assert.Equal(4200, roundTripContinuation.RightBoundaryTwips);
-        Assert.Equal(2400, roundTripContinuation.PreferredWidth);
+        Assert.Equal(2400, roundTripContinuation.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Twips, roundTripContinuation.PreferredWidthUnit);
         Assert.True(roundTripContinuation.NoWrap);
         Assert.True(roundTripContinuation.FitText);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, roundTripContinuation.TopLeftToBottomRightBorder.Style);
-        Assert.Equal(6, roundTripContinuation.TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.3), roundTripContinuation.TopLeftToBottomRightBorder.Width);
         Assert.Equal(red, roundTripContinuation.TopLeftToBottomRightBorder.ColorIndex);
 
         string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;

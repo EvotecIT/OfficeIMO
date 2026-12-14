@@ -102,7 +102,7 @@ public sealed class ConversionNativeOptionsTests {
             using RtfDocument document = RtfDocument.Load(output).Document;
             Assert.Contains(document.Fonts, font => font.Name == "Courier New");
             Assert.Contains(document.Colors, color => color.Red == 0x12 && color.Green == 0x34 && color.Blue == 0x56);
-            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.FontSize == 17);
+            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.FontSize == OfficeLength.Points(17));
             Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("Import marker", StringComparison.Ordinal));
             Assert.Equal("Html", report.Source, ignoreCase: true);
         } finally { Directory.Delete(directory, recursive: true); }

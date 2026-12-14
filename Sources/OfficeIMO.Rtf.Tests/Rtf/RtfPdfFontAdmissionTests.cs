@@ -123,7 +123,7 @@ public sealed class RtfPdfFontAdmissionTests {
         document.Settings.DefaultFont(visible);
         RtfStyle unused = document.AddStyle(7, "Unused paragraph font");
         unused.FontId = document.AddFont(ExcludedFamily);
-        unused.FontSize = 12;
+        unused.FontSize = OfficeLength.Points(12);
         RtfParagraph paragraph = scenario switch {
             "table" => document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(),
             "header" => document.AddHeader().AddParagraph(),
@@ -135,7 +135,7 @@ public sealed class RtfPdfFontAdmissionTests {
         if (scenario != "field-empty") {
             RtfRun run = paragraph.AddText(scenario == "styled-tab" ? "\t" : "VISIBLE");
             run.FontId = visible;
-            run.FontSize = 12;
+            run.FontSize = OfficeLength.Points(12);
         }
         byte[] before = document.ToBytes();
 
@@ -189,7 +189,7 @@ public sealed class RtfPdfFontAdmissionTests {
         document.AddParagraph("BODY");
         RtfStyle unused = document.AddStyle(7, "Image-only paragraph");
         unused.FontId = document.AddFont(ExcludedFamily);
-        unused.FontSize = 12;
+        unused.FontSize = OfficeLength.Points(12);
         RtfParagraph paragraph = (scenario == "footer" ? document.AddFooter() : document.AddHeader())
             .AddParagraph().Style(7);
         if (scenario == "field") paragraph = paragraph.AddField("MERGEFIELD picture").Result.Style(7);

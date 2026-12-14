@@ -162,7 +162,7 @@ public class RtfPdfConverterTests {
         int runFontId = document.AddFont("Arial");
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = runFontId;
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         byte[] sourceBefore = document.ToBytes();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
@@ -198,15 +198,15 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.Properties.Title = "RTF PDF";
         document.Properties.Author = "OfficeIMO";
-        document.PageSetup.PaperSize(11900, 16840);
-        document.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(OfficeLength.Points(595), OfficeLength.Points(842));
+        document.PageSetup.Margins(left: OfficeLength.Points(72), right: OfficeLength.Points(72), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
         int red = document.AddColor(200, 20, 30);
         int mono = document.AddFont("Courier New");
 
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.Alignment(RtfTextAlignment.Center);
         paragraph.AddText("Hello ");
-        paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(16);
+        paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(OfficeLength.Points(16));
         paragraph.AddLineBreak();
         RtfRun monoRun = paragraph.AddText("mono");
         monoRun.FontId = mono;
@@ -469,27 +469,27 @@ public class RtfPdfConverterTests {
         RtfTableRow header = table.Rows[0];
         header.RepeatHeader = true;
         header.BackgroundColor(rowFill);
-        header.Padding(topTwips: 120, leftTwips: 140, bottomTwips: 160, rightTwips: 180);
+        header.Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(7), bottom: OfficeLength.Points(8), right: OfficeLength.Points(9));
         header.TopBorder.Style = RtfTableCellBorderStyle.Single;
-        header.TopBorder.Width = 8;
+        header.TopBorder.Width = OfficeLength.Points(0.4);
         header.TopBorder.ColorIndex = borderBlue;
 
         RtfTableCell styledCell = header.Cells[0];
         styledCell.AddParagraph("Styled");
         styledCell.BackgroundColor(cellFill);
         styledCell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
-        styledCell.Padding(topTwips: 200, leftTwips: 220, bottomTwips: 240, rightTwips: 260);
+        styledCell.Padding(top: OfficeLength.Points(10), left: OfficeLength.Points(11), bottom: OfficeLength.Points(12), right: OfficeLength.Points(13));
         styledCell.TopBorder.Style = RtfTableCellBorderStyle.Single;
-        styledCell.TopBorder.Width = 12;
+        styledCell.TopBorder.Width = OfficeLength.Points(0.6);
         styledCell.TopBorder.ColorIndex = borderBlue;
         styledCell.LeftBorder.Style = RtfTableCellBorderStyle.Double;
-        styledCell.LeftBorder.Width = 8;
+        styledCell.LeftBorder.Width = OfficeLength.Points(0.4);
         styledCell.LeftBorder.ColorIndex = borderGreen;
         styledCell.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
-        styledCell.TopLeftToBottomRightBorder.Width = 6;
+        styledCell.TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         styledCell.TopLeftToBottomRightBorder.ColorIndex = borderBlue;
         styledCell.TopRightToBottomLeftBorder.Style = RtfTableCellBorderStyle.Dashed;
-        styledCell.TopRightToBottomLeftBorder.Width = 10;
+        styledCell.TopRightToBottomLeftBorder.Width = OfficeLength.Points(0.5);
         styledCell.TopRightToBottomLeftBorder.ColorIndex = borderGreen;
         header.Cells[1].AddParagraph("RowFill");
 
@@ -579,18 +579,18 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Applies_Section_PageSetup_To_Pdf_Pages() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(12240, 15840);
-        document.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
+        document.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
+        document.PageSetup.Margins(left: OfficeLength.Points(72), right: OfficeLength.Points(72), top: OfficeLength.Points(72), bottom: OfficeLength.Points(72));
 
         RtfSection first = document.AddSection();
-        first.PageSetup.PaperSize(4800, 6400);
-        first.PageSetup.Margins(leftTwips: 720, topTwips: 720);
+        first.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
+        first.PageSetup.Margins(left: OfficeLength.Points(36), top: OfficeLength.Points(36));
         first.AddParagraph("Small first section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
-        second.PageSetup.PaperSize(4800, 8400);
+        second.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(420));
         second.PageSetup.Landscape();
-        second.PageSetup.Margins(leftTwips: 2880, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        second.PageSetup.Margins(left: OfficeLength.Points(144), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
         second.AddParagraph("Landscape second section");
 
         RtfSection continuous = document.AddSection(RtfSectionBreakKind.Continuous);
@@ -627,9 +627,9 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Document_Page_Border() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(4800, 6400);
+        document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(40).Space(24).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
         document.AddParagraph("Bordered document");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -645,17 +645,17 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Section_Page_Border_Override() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(4800, 6400);
+        document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(40).Space(24).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
 
         RtfSection first = document.AddSection();
         first.AddParagraph("First border section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
-        second.PageSetup.PaperSize(4800, 6400);
-        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(20).Space(12).ColorIndex(blue);
+        second.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
+        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12)).ColorIndex(blue);
         second.AddParagraph("Second border section");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -719,10 +719,10 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Paragraph_Line_Spacing() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(12240, 15840);
-        document.PageSetup.Margins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
+        document.PageSetup.Margins(left: OfficeLength.Points(36), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.LineSpacing(480, multiple: true);
+        paragraph.LineSpacing(RtfLineSpacing.Multiple(2));
         paragraph.AddText("LineOne");
         paragraph.AddLineBreak();
         paragraph.AddText("LineTwo");

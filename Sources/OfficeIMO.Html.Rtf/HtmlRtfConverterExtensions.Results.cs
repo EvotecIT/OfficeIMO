@@ -114,18 +114,18 @@ public static partial class HtmlRtfConverterExtensions {
                 region.Height, twipsPerCssPixel, out bool heightSimplified);
             paragraph.Frame
                 .Size(
-                    nativeWidth,
-                    -nativeHeight)
+                    RtfNativeUnits.FromTwips(nativeWidth),
+                    RtfNativeUnits.FromTwips(-nativeHeight))
                 .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
                 .Position(
                     horizontalPosition < 0
                         ? RtfParagraphFrameHorizontalPosition.NegativeAbsolute
                         : RtfParagraphFrameHorizontalPosition.Absolute,
-                    horizontalPosition,
+                    RtfNativeUnits.FromTwips(horizontalPosition),
                     verticalPosition < 0
                         ? RtfParagraphFrameVerticalPosition.NegativeAbsolute
                         : RtfParagraphFrameVerticalPosition.Absolute,
-                    verticalPosition)
+                    RtfNativeUnits.FromTwips(verticalPosition))
                 .Wrapping(
                     noWrap: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
                     overlayText: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,

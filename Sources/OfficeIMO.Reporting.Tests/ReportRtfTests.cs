@@ -30,14 +30,14 @@ public sealed class ReportRtfTests {
             && diagnostic.LossKind == OfficeConversionLossKind.None);
         artifact.Position = 0;
         var document = RtfDocument.Load(artifact).Document;
-        Assert.Equal(12240, document.PageSetup.PaperWidthTwips);
-        Assert.Equal(15840, document.PageSetup.PaperHeightTwips);
+        Assert.Equal(OfficeLength.Points(612), document.PageSetup.PaperWidth);
+        Assert.Equal(OfficeLength.Points(792), document.PageSetup.PaperHeight);
         Assert.Equal("Arial", Assert.Single(document.Fonts, font => font.Id == document.Settings.DefaultFontId).Name);
 
         var table = Assert.Single(document.Blocks.OfType<RtfTable>());
         var cells = table.Rows.Select(row => Assert.Single(row.Cells)).ToArray();
         Assert.Equal(4, cells.Length);
-        Assert.All(cells, cell => Assert.Equal(4320, cell.RightBoundaryTwips));
+        Assert.All(cells, cell => Assert.Equal(OfficeLength.Points(216), cell.RightBoundary));
         Assert.Equal("North", Assert.Single(Assert.Single(cells[0].Blocks.OfType<RtfParagraph>()).Runs).Text);
         Assert.Equal("South", Assert.Single(Assert.Single(cells[2].Blocks.OfType<RtfParagraph>()).Runs).Text);
         var nested = new[] { cells[1], cells[3] }.Select(cell => Assert.Single(cell.Blocks.OfType<RtfTable>()));
@@ -77,14 +77,14 @@ public sealed class ReportRtfTests {
         Assert.Equal("Zażółć {42}", string.Concat(value.Select(run => run.Text)));
         Assert.All(value, run => {
             Assert.True(run.Bold && run.Underline);
-            Assert.Equal(9, run.FontSize);
+            Assert.Equal(OfficeLength.Points(9), run.FontSize);
             Assert.Equal("Arial", Assert.Single(document.Fonts, font => font.Id == run.FontId).Name);
             Assert.Equal("#FF0000", document.Colors[run.ForegroundColorIndex!.Value - 1].ToString());
             Assert.Equal("#FFFFCC", document.Colors[run.HighlightColorIndex!.Value - 1].ToString());
         });
         var image = Assert.Single(document.Blocks.OfType<RtfImage>());
-        Assert.Equal(640, image.DesiredWidthTwips);
-        Assert.Equal(320, image.DesiredHeightTwips);
+        Assert.Equal(OfficeLength.Points(32), image.DesiredWidth);
+        Assert.Equal(OfficeLength.Points(16), image.DesiredHeight);
         Assert.Equal(png, image.Data);
     }
 
@@ -110,7 +110,7 @@ public sealed class ReportRtfTests {
         var table = Assert.Single(RtfDocument.Load(artifact).Document.Blocks.OfType<RtfTable>());
         Assert.Equal(3, table.Rows.Count);
         Assert.True(table.Rows[0].RepeatHeader);
-        Assert.All(table.Rows, row => Assert.Equal(new int?[] { 880, 2460 }, row.Cells.Select(cell => cell.RightBoundaryTwips)));
+        Assert.All(table.Rows, row => Assert.Equal(new OfficeLength?[] { OfficeLength.Points(44), OfficeLength.Points(123) }, row.Cells.Select(cell => cell.RightBoundary)));
         Assert.Equal(new[] { "Id", "Name", "42", "First", "73", "" }, table.Rows.SelectMany(row => row.Cells)
             .Select(cell => string.Concat(cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Select(run => run.Text))));
     }

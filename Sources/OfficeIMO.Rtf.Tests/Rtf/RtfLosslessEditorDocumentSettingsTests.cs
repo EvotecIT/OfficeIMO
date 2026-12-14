@@ -9,14 +9,14 @@ public class RtfLosslessEditorDocumentSettingsTests {
         const string rtf = @"{\rtf1\ansi\uc2\deftab360\deftab720\deflang1045\deflangfe1041\adeflang1033\viewkind4\viewscale125\viewzk2\viewbksp1\widowctrl\hyphauto0\hyphcaps\hyphconsec3\hyphhotz360\facingp\margmirror\formprot\revprot0\annotprot\readprot0\revisions\revprop3\revbar2\dghspace120\dgvspace180\dghorigin720\dgvorigin900\dghshow2\dgvshow3\dgsnap\dgmargin0\rtldoc{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.DefaultTabWidth(1440);
+        editor.DefaultTabWidth(OfficeLength.Points(72));
         editor.DefaultLanguages(defaultLanguageId: 1033, defaultAlternateLanguageId: 1045);
         editor.DocumentView(kind: 5, zoomKind: 3);
         editor.DocumentLayoutOptions(widowOrphanControl: false, mirrorMargins: true);
-        editor.DocumentHyphenation(automatic: true, caps: false, zoneTwips: 480);
+        editor.DocumentHyphenation(automatic: true, caps: false, zone: OfficeLength.Points(24));
         editor.DocumentProtection(forms: false, revisions: true, readOnly: true);
         editor.RevisionTracking(enabled: false, displayStyle: 4);
-        editor.DrawingGrid(horizontalSpacingTwips: 240, verticalOriginTwips: 960, verticalShow: 4, snapToGrid: false, useMargins: true);
+        editor.DrawingGrid(horizontalSpacing: OfficeLength.Points(12), verticalOrigin: OfficeLength.Points(48), verticalShow: 4, snapToGrid: false, useMargins: true);
         editor.DocumentDirection(RtfTextDirection.LeftToRight);
 
         const string expected = @"{\rtf1\ansi\uc2\deftab1440\deflang1033\adeflang1045\viewkind5\viewzk3\widowctrl0\hyphauto\hyphcaps0\hyphhotz480\margmirror\formprot0\revprot\readprot\revisions0\revprop4\dghspace240\dgvorigin960\dgvshow4\dgsnap0\dgmargin\ltrdoc{\info{\title Keep}}\pard Body \'80\par}";
@@ -65,18 +65,18 @@ public class RtfLosslessEditorDocumentSettingsTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.DefaultTabWidth(720);
+        editor.DefaultTabWidth(OfficeLength.Points(36));
         editor.DefaultLanguages(defaultLanguageId: 1045, defaultFarEastLanguageId: 1041, defaultAlternateLanguageId: 1033);
         editor.DocumentView(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1);
         editor.DocumentLayoutOptions(widowOrphanControl: true, facingPages: true, mirrorMargins: false);
-        editor.DocumentHyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360);
+        editor.DocumentHyphenation(automatic: false, caps: true, consecutiveLimit: 3, zone: OfficeLength.Points(18));
         editor.DocumentProtection(forms: true, revisions: false, annotations: true, readOnly: false);
         editor.RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2);
         editor.DrawingGrid(
-            horizontalSpacingTwips: 120,
-            verticalSpacingTwips: 180,
-            horizontalOriginTwips: 720,
-            verticalOriginTwips: 900,
+            horizontalSpacing: OfficeLength.Points(6),
+            verticalSpacing: OfficeLength.Points(9),
+            horizontalOrigin: OfficeLength.Points(36),
+            verticalOrigin: OfficeLength.Points(45),
             horizontalShow: 2,
             verticalShow: 3,
             snapToGrid: true,

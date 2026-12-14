@@ -90,8 +90,8 @@ public class RtfPdfTableGapTests {
     public void RowAndCellPaddingOverridePositiveGap(bool cellOverride, double expectedLeft) {
         RtfDocument source = ReadTable(gapTwips: 300);
         RtfTableRow row = Assert.Single(source.Blocks.OfType<RtfTable>()).Rows[0];
-        row.Padding(leftTwips: 120);
-        if (cellOverride) row.Cells[0].Padding(leftTwips: 240);
+        row.Padding(left: OfficeLength.Points(6));
+        if (cellOverride) row.Cells[0].Padding(left: OfficeLength.Points(12));
         PdfCore.PdfDocument mapped = source.ToPdf(Options());
         PdfCore.TableBlock table = Assert.Single(mapped.Blocks.OfType<PdfCore.TableBlock>());
         Assert.Equal(expectedLeft, table.Style!.CellPaddings![(0, 0)].Left?.ToPoints());

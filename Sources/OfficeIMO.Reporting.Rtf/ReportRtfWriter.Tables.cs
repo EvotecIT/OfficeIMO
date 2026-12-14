@@ -45,7 +45,7 @@ internal sealed partial class ReportRtfWriter {
         for (int column = 0; column < source.Cells.Count; column++) {
             width += source.ColumnWidths[column];
             int boundary = Twips(width, losses.Location, minimum: previous + 1L);
-            var cell = target.AddCell(boundary);
+            var cell = target.AddCell(FromTwips(boundary));
             WriteBands(source.Cells[column], cell.AddParagraph, cell.AddTable, losses, depth + 1);
             previous = boundary;
         }
@@ -62,7 +62,7 @@ internal sealed partial class ReportRtfWriter {
         int previous = 0;
         foreach (var field in fields) {
             previous = Twips(field.Rectangle.Left + field.Rectangle.Width, location, minimum: previous + 1L);
-            row.AddCell(previous).AddParagraph().AddText(Text(field.FlowLabel!, location)).Bold = true;
+            row.AddCell(FromTwips(previous)).AddParagraph().AddText(Text(field.FlowLabel!, location)).Bold = true;
         }
     }
 
@@ -71,7 +71,7 @@ internal sealed partial class ReportRtfWriter {
         foreach (var field in fields) {
             _token.ThrowIfCancellationRequested();
             previous = Twips(field.Rectangle.Left + field.Rectangle.Width, losses.Location, minimum: previous + 1L);
-            var cell = row.AddCell(previous);
+            var cell = row.AddCell(FromTwips(previous));
             RecordTextLoss(field, losses);
             if (field.ReadingValue.Length != 0) WriteText(field, cell.AddParagraph(), losses.Location, writeLabel: false);
         }

@@ -27,7 +27,7 @@ internal static partial class RtfHtmlWriter {
         }
 
         AddEnum(values, prefix + ".style", border.Style == RtfTableCellBorderStyle.None ? (RtfTableCellBorderStyle?)null : border.Style);
-        AddNullableInt(values, prefix + ".width", border.Width);
+        AddNullableInt(values, prefix + ".width", border.WidthTwips);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
     }
 
@@ -37,7 +37,7 @@ internal static partial class RtfHtmlWriter {
         }
 
         AddEnum(values, prefix + ".style", border.Style == RtfTableCellBorderStyle.None ? (RtfTableCellBorderStyle?)null : border.Style);
-        AddNullableInt(values, prefix + ".width", border.Width);
+        AddNullableInt(values, prefix + ".width", border.WidthTwips);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
     }
 }

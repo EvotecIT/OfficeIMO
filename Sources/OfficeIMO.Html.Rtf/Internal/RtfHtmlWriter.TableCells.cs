@@ -45,7 +45,7 @@ internal static partial class RtfHtmlWriter {
         AddEnum(values, prefix + ".shadingPattern", cell.ShadingPattern == RtfShadingPattern.None ? (RtfShadingPattern?)null : cell.ShadingPattern);
         AddEnum(values, prefix + ".verticalAlignment", cell.VerticalAlignment);
         AddEnum(values, prefix + ".textFlow", cell.TextFlow);
-        AddNullableInt(values, prefix + ".preferredWidth", cell.PreferredWidth);
+        AddNullableInt(values, prefix + ".preferredWidth", cell.PreferredWidthValue);
         AddEnum(values, prefix + ".preferredWidthUnit", cell.PreferredWidthUnit);
         AddBool(values, prefix + ".hideCellMark", cell.HideCellMark);
         AddBool(values, prefix + ".noWrap", cell.NoWrap);
@@ -72,7 +72,7 @@ internal static partial class RtfHtmlWriter {
         AddEnum(values, prefix + ".shadingPattern", cell.ShadingPattern == RtfShadingPattern.None ? (RtfShadingPattern?)null : cell.ShadingPattern);
         AddEnum(values, prefix + ".verticalAlignment", cell.VerticalAlignment);
         AddEnum(values, prefix + ".textFlow", cell.TextFlow);
-        AddNullableInt(values, prefix + ".preferredWidth", cell.PreferredWidth);
+        AddNullableInt(values, prefix + ".preferredWidth", cell.PreferredWidthValue);
         AddEnum(values, prefix + ".preferredWidthUnit", cell.PreferredWidthUnit);
         AddBool(values, prefix + ".hideCellMark", cell.HideCellMark);
         AddBool(values, prefix + ".noWrap", cell.NoWrap);

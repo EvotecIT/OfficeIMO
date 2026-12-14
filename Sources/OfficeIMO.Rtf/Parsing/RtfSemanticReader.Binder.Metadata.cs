@@ -426,11 +426,11 @@ internal static partial class RtfSemanticReader {
                     return ApplyPageBorderStyle(currentPageBorder, RtfPageBorderStyle.None);
                 case "brdrw":
                     if (currentPageBorder == null) return false;
-                    currentPageBorder.Width = control.Parameter;
+                    currentPageBorder.WidthTwips = control.Parameter;
                     return true;
                 case "brsp":
                     if (currentPageBorder == null) return false;
-                    currentPageBorder.Space = control.Parameter;
+                    currentPageBorder.SpacePoints = control.Parameter;
                     return true;
                 case "brdrcf":
                     if (currentPageBorder == null) return false;

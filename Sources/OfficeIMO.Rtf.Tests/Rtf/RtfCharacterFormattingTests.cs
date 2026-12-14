@@ -147,7 +147,7 @@ public class RtfCharacterFormattingTests {
         Assert.Equal(3750, styled.CharacterShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, styled.CharacterShadingPattern);
         Assert.Equal(RtfParagraphBorderStyle.Double, styled.CharacterBorder.Style);
-        Assert.Equal(12, styled.CharacterBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), styled.CharacterBorder.Width);
         Assert.Equal(2, styled.CharacterBorder.ColorIndex);
 
         RtfRun plain = paragraph.Runs.Single(run => run.Text == "Plain");
@@ -166,7 +166,7 @@ public class RtfCharacterFormattingTests {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Styled")
             .CharacterShading(fill, foregroundColorIndex: foreground, patternPercent: 6250, pattern: RtfShadingPattern.DarkDiagonalCross)
-            .CharacterBorder(RtfParagraphBorderStyle.Dashed, width: 14, colorIndex: foreground);
+            .CharacterBorder(RtfParagraphBorderStyle.Dashed, width: OfficeLength.Points(0.7), colorIndex: foreground);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -186,7 +186,7 @@ public class RtfCharacterFormattingTests {
         Assert.Equal(6250, styled.CharacterShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkDiagonalCross, styled.CharacterShadingPattern);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, styled.CharacterBorder.Style);
-        Assert.Equal(14, styled.CharacterBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.7), styled.CharacterBorder.Width);
         Assert.Equal(foreground, styled.CharacterBorder.ColorIndex);
 
         RtfRun plain = readParagraph.Runs.Single(run => run.Text == " Plain");
@@ -225,11 +225,11 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Raised")
-            .CharacterSpacingTwips(40)
+            .CharacterSpacing(OfficeLength.Points(2))
             .CharacterScale(80)
-            .KerningHalfPoints(24)
-            .CharacterOffsetHalfPoints(6);
-        paragraph.AddText(" Lowered").CharacterOffsetHalfPoints(-4);
+            .Kerning(OfficeLength.Points(12))
+            .CharacterOffset(OfficeLength.Points(3));
+        paragraph.AddText(" Lowered").CharacterOffset(OfficeLength.Points(-2));
         paragraph.AddText(" plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -301,10 +301,10 @@ public class RtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
         paragraph.AddText("Styled")
-            .CharacterSpacingTwips(-30)
+            .CharacterSpacing(OfficeLength.Points(-1.5))
             .CharacterScale(120)
-            .KerningHalfPoints(18)
-            .CharacterOffsetHalfPoints(-5);
+            .Kerning(OfficeLength.Points(9))
+            .CharacterOffset(OfficeLength.Points(-2.5));
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();

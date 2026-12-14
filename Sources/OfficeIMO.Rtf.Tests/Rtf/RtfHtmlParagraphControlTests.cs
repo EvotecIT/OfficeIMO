@@ -15,9 +15,9 @@ public class RtfHtmlParagraphControlTests {
             .AdjustRightIndent(true)
             .SnapToLineGrid(false)
             .ParagraphSpacing(beforeAuto: true, afterAuto: false);
-        paragraph.AddTabStop(1440);
-        paragraph.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
-        paragraph.AddTabStop(4320, RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);
+        paragraph.AddTabStop(OfficeLength.Points(72));
+        paragraph.AddTabStop(OfficeLength.Points(144), RtfTabAlignment.Right, RtfTabLeader.Dots);
+        paragraph.AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,

@@ -60,7 +60,7 @@ internal static partial class RtfDocumentWriter {
         }
 
         if (style.FontSize.HasValue) {
-            int halfPoints = (int)Math.Round(style.FontSize.Value * 2d, MidpointRounding.AwayFromZero);
+            int halfPoints = (int)Math.Round(style.FontSizePoints!.Value * 2d, MidpointRounding.AwayFromZero);
             builder.Append(@"\fs");
             builder.Append(halfPoints.ToString(CultureInfo.InvariantCulture));
         }

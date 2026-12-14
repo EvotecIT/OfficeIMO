@@ -84,7 +84,7 @@ internal static partial class RtfHtmlReader {
             style.Italic = ReadBool(values, prefix + ".italic");
             style.TextHidden = ReadBool(values, prefix + ".textHidden");
             style.UnderlineStyle = ReadEnum<RtfUnderlineStyle>(values, prefix + ".underlineStyle");
-            style.FontSize = ReadDouble(values, prefix + ".fontSize");
+            style.FontSizePoints = ReadDouble(values, prefix + ".fontSize");
             style.FontId = ReadInt(values, prefix + ".fontId");
             style.ForegroundColorIndex = ReadInt(values, prefix + ".foregroundColor");
             style.HighlightColorIndex = ReadInt(values, prefix + ".highlightColor");
@@ -147,7 +147,7 @@ internal static partial class RtfHtmlReader {
 
         private static void ApplyBorder(Dictionary<string, string> values, string prefix, RtfParagraphBorder border) {
             border.DirectStyle = ReadEnum<RtfParagraphBorderStyle>(values, prefix + ".style");
-            border.Width = ReadInt(values, prefix + ".width");
+            border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }
 
@@ -161,7 +161,7 @@ internal static partial class RtfHtmlReader {
                 }
 
                 tabStops.Add(new RtfTabStop(
-                    position.Value,
+                    RtfNativeUnits.FromTwips(position.Value),
                     ReadEnum(values, tabPrefix + ".alignment", RtfTabAlignment.Left),
                     ReadEnum(values, tabPrefix + ".leader", RtfTabLeader.None)));
             }

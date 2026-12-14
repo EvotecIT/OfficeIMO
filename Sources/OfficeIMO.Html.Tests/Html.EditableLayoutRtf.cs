@@ -35,8 +35,8 @@ public sealed class HtmlEditableLayoutRtfTests {
             item.Inlines.OfType<RtfImage>().Any());
         RtfImage picture = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
         Assert.Equal(RtfImageFormat.Png, picture.Format);
-        Assert.Equal(360, picture.DesiredWidthTwips);
-        Assert.Equal(270, picture.DesiredHeightTwips);
+        Assert.Equal(OfficeLength.Points(18), picture.DesiredWidth);
+        Assert.Equal(OfficeLength.Points(13.5), picture.DesiredHeight);
         Assert.Contains(@"\pict", result.Value.ToRtf().Value, StringComparison.Ordinal);
     }
 
@@ -110,7 +110,7 @@ public sealed class HtmlEditableLayoutRtfTests {
         RtfParagraph paragraph = Assert.Single(result.Value.Paragraphs, item =>
             item.ToPlainText().Contains("Bounded frame", StringComparison.Ordinal));
 
-        Assert.Equal(int.MaxValue, paragraph.Frame.HorizontalPositionTwips);
+        Assert.Equal(OfficeLength.Emus(int.MaxValue * 635L), paragraph.Frame.HorizontalOffset);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.PlacementSimplified);
     }
@@ -123,8 +123,8 @@ public sealed class HtmlEditableLayoutRtfTests {
         RtfParagraph paragraph = Assert.Single(result.Value.Paragraphs, item =>
             item.ToPlainText().Contains("Bounded size", StringComparison.Ordinal));
 
-        Assert.Equal(int.MaxValue, paragraph.Frame.WidthTwips);
-        Assert.Equal(-int.MaxValue, paragraph.Frame.HeightTwips);
+        Assert.Equal(OfficeLength.Emus(int.MaxValue * 635L), paragraph.Frame.Width);
+        Assert.Equal(OfficeLength.Emus(-int.MaxValue * 635L), paragraph.Frame.Height);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.PlacementSimplified);
     }
@@ -160,10 +160,10 @@ public sealed class HtmlEditableLayoutRtfTests {
         RtfParagraph floating = Assert.Single(reopened.Document.Paragraphs, paragraph =>
             paragraph.ToPlainText().Contains("Editable float", StringComparison.Ordinal));
 
-        Assert.Equal(1200, positioned.Frame.HorizontalPositionTwips);
-        Assert.Equal(1080, positioned.Frame.VerticalPositionTwips);
-        Assert.Equal(3600, positioned.Frame.WidthTwips);
-        Assert.Equal(-1080, positioned.Frame.HeightTwips);
+        Assert.Equal(OfficeLength.Points(60), positioned.Frame.HorizontalOffset);
+        Assert.Equal(OfficeLength.Points(54), positioned.Frame.VerticalOffset);
+        Assert.Equal(OfficeLength.Points(180), positioned.Frame.Width);
+        Assert.Equal(OfficeLength.Points(-54), positioned.Frame.Height);
         Assert.True(positioned.Frame.NoWrap);
         Assert.True(positioned.Frame.OverlayText);
         Assert.False(floating.Frame.NoWrap);

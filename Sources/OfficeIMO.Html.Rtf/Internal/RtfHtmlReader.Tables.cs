@@ -165,7 +165,7 @@ internal static partial class RtfHtmlReader {
         }
 
         private RtfTableCell AddCellAtColumn(int zeroBasedColumn) {
-            return _row!.AddCell((zeroBasedColumn + 1) * 2400);
+            return _row!.AddCell(RtfNativeUnits.FromTwips((zeroBasedColumn + 1) * 2400));
         }
 
         private void AddPendingRowSpanContinuations(bool includeTrailingColumns = false) {
@@ -227,7 +227,7 @@ internal static partial class RtfHtmlReader {
             }
 
             if (style.TableWidth.HasValue) {
-                _row.PreferredWidth = style.TableWidth.Value;
+                _row.PreferredWidthValue = style.TableWidth.Value;
                 _row.PreferredWidthUnit = style.TableWidthUnit;
             }
 
@@ -239,7 +239,7 @@ internal static partial class RtfHtmlReader {
                 style.PaddingLeftTwips.HasValue ||
                 style.PaddingBottomTwips.HasValue ||
                 style.PaddingRightTwips.HasValue) {
-                _row.Padding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
+                _row.Padding(RtfNativeUnits.FromTwips(style.PaddingTopTwips), RtfNativeUnits.FromTwips(style.PaddingLeftTwips), RtfNativeUnits.FromTwips(style.PaddingBottomTwips), RtfNativeUnits.FromTwips(style.PaddingRightTwips));
             }
         }
 
@@ -260,7 +260,7 @@ internal static partial class RtfHtmlReader {
 
             string? width = GetAttribute(token, "width");
             if (!string.IsNullOrWhiteSpace(width) && HtmlStyleDeclarationParser.TryParseTableWidth(width!, out int tableWidth, out RtfTableWidthUnit widthUnit)) {
-                _row.PreferredWidth = tableWidth;
+                _row.PreferredWidthValue = tableWidth;
                 _row.PreferredWidthUnit = widthUnit;
             }
 
@@ -317,7 +317,7 @@ internal static partial class RtfHtmlReader {
             }
 
             if (style.TableWidth.HasValue) {
-                _cell.PreferredWidth = style.TableWidth.Value;
+                _cell.PreferredWidthValue = style.TableWidth.Value;
                 _cell.PreferredWidthUnit = style.TableWidthUnit;
             }
 
@@ -337,7 +337,7 @@ internal static partial class RtfHtmlReader {
                 style.PaddingLeftTwips.HasValue ||
                 style.PaddingBottomTwips.HasValue ||
                 style.PaddingRightTwips.HasValue) {
-                _cell.Padding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
+                _cell.Padding(RtfNativeUnits.FromTwips(style.PaddingTopTwips), RtfNativeUnits.FromTwips(style.PaddingLeftTwips), RtfNativeUnits.FromTwips(style.PaddingBottomTwips), RtfNativeUnits.FromTwips(style.PaddingRightTwips));
             }
 
             ApplyCellBorder(_cell.TopBorder, style.TopBorder);
@@ -368,7 +368,7 @@ internal static partial class RtfHtmlReader {
 
             string? width = GetAttribute(token, "width");
             if (!string.IsNullOrWhiteSpace(width) && HtmlStyleDeclarationParser.TryParseTableWidth(width!, out int tableWidth, out RtfTableWidthUnit widthUnit)) {
-                _cell.PreferredWidth = tableWidth;
+                _cell.PreferredWidthValue = tableWidth;
                 _cell.PreferredWidthUnit = widthUnit;
             }
 
@@ -383,7 +383,7 @@ internal static partial class RtfHtmlReader {
             }
 
             target.Style = source.Style;
-            target.Width = source.Width;
+            target.WidthTwips = source.Width;
             target.ColorIndex = source.Color == null ? null : GetOrAddColorIndex(source.Color);
         }
 

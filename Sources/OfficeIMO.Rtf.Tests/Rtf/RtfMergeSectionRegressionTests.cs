@@ -12,7 +12,7 @@ public class RtfMergeSectionRegressionTests {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(1, "Rich");
         style.Bold = true;
-        style.FontSize = 14;
+        style.FontSize = OfficeLength.Points(14);
         style.HighlightColorIndex = document.AddColor(255, 0, 0);
         style.ParagraphAlignment = RtfTextAlignment.Center;
         style.Priority = 3;

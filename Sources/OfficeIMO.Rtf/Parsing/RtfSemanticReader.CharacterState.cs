@@ -217,7 +217,7 @@ internal static partial class RtfSemanticReader {
             clone.PendingLegacyNumberingAfterReset.CopyFrom(PendingLegacyNumberingAfterReset);
             clone.Frame.CopyFrom(Frame);
             foreach (RtfTabStop tabStop in TabStops) {
-                clone.TabStops.Add(new RtfTabStop(tabStop.PositionTwips, tabStop.Alignment, tabStop.Leader));
+                clone.TabStops.Add(new RtfTabStop(tabStop.Position, tabStop.Alignment, tabStop.Leader));
             }
 
             CopyBorder(TopBorder, clone.TopBorder);
@@ -322,7 +322,7 @@ internal static partial class RtfSemanticReader {
         }
 
         public void AddTabStop(int positionTwips, RtfTabAlignment alignment) {
-            TabStops.Add(new RtfTabStop(positionTwips, alignment, PendingTabLeader));
+            TabStops.Add(new RtfTabStop(RtfNativeUnits.FromTwips(positionTwips), alignment, PendingTabLeader));
             PendingTabAlignment = RtfTabAlignment.Left;
             PendingTabLeader = RtfTabLeader.None;
         }

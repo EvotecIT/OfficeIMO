@@ -70,8 +70,7 @@ public class RtfHtmlLineSpacingRegressionTests {
     public void AuthoredRtf_ToHtml_InheritsStyleLineSpacing_WithoutAddingDirectFormatting() {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(7, "Spaced");
-        style.LineSpacingTwips = 360;
-        style.LineSpacingMultiple = true;
+        style.LineSpacing = RtfLineSpacing.Multiple(1.5);
         RtfParagraph paragraph = document.AddParagraph("Styled text").Style(style.Id);
 
         string html = document.ToHtml();

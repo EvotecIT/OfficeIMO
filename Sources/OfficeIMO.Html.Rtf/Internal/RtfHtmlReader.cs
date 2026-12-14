@@ -373,7 +373,7 @@ internal static partial class RtfHtmlReader {
 
             double? fontSize = ResolveStyleNumber(style => style.FontSizePoints);
             if (fontSize.HasValue) {
-                run.FontSize = fontSize.Value;
+                run.FontSizePoints = fontSize.Value;
             }
 
             ApplyCharacterMetrics(run);
@@ -477,7 +477,7 @@ internal static partial class RtfHtmlReader {
             }
 
             target.Style = MapParagraphBorderStyle(source.Style);
-            target.Width = source.Width;
+            target.WidthTwips = source.Width;
             target.ColorIndex = source.Color == null ? null : GetOrAddColorIndex(source.Color);
         }
 

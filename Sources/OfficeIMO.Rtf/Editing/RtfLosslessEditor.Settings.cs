@@ -11,7 +11,7 @@ public sealed partial class RtfLosslessEditor {
         ValidateCharacterSet(characterSet);
         ValidateNonNegative(ansiCodePage, nameof(ansiCodePage));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, GetCharacterSetControlName(characterSet), null, CharacterSetControlNames);
+        RtfGroup root = SetRootControl(_syntaxTree.Root, GetCharacterSetControlName(characterSet), (int?)null, CharacterSetControlNames);
         root = SetRootControl(root, "ansicpg", ansiCodePage, SingleControlName("ansicpg"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
@@ -334,6 +334,15 @@ public sealed partial class RtfLosslessEditor {
         return new HashSet<string>(StringComparer.Ordinal) {
             controlName
         };
+    }
+
+    private static RtfGroup SetRootControl(RtfGroup root, string controlName, OfficeLength? length, ISet<string> replacedControlNames) =>
+        SetRootControl(root, controlName, RtfNativeUnits.Twips(length), replacedControlNames);
+
+    private static void ValidateNonNegative(OfficeLength? value, string parameterName) {
+        if (value.HasValue && (value.Value < OfficeLength.Zero || value.Value.ToTwips() > int.MaxValue)) {
+            throw new ArgumentOutOfRangeException(parameterName, "RTF document setting must be non-negative and fit RTF's range.");
+        }
     }
 
     private static void ValidateNonNegative(int? value, string parameterName) {

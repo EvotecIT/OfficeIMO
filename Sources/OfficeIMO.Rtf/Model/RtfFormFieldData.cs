@@ -65,8 +65,8 @@ public sealed partial class RtfFormFieldData {
     /// <summary>Maximum text length from <c>\ffmaxlen</c>.</summary>
     public int? MaxLength { get; set; }
 
-    /// <summary>Check-box size in half-points from <c>\ffhps</c>.</summary>
-    public int? CheckBoxSizeHalfPoints { get; set; }
+    /// <summary>Check-box size from <c>\ffhps</c>.</summary>
+    public OfficeLength? CheckBoxSize { get; set; }
 
     /// <summary>Default numeric result from <c>\ffdefres</c>.</summary>
     public int? DefaultResult { get; set; }

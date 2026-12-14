@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Width units used by RTF table preferred-width controls such as <c>\trftsWidth</c>.
 /// </summary>
-public enum RtfTableWidthUnit {
+internal enum RtfTableWidthUnit {
     /// <summary>Automatic width.</summary>
     Auto,
 

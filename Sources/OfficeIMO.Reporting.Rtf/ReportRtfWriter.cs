@@ -95,12 +95,12 @@ internal sealed partial class ReportRtfWriter {
         if ((long)left + right >= width || (long)top + bottom >= height) {
             throw new ReportException("REPORT_RTF_GEOMETRY", location, "The paper has no editable body area at RTF precision.");
         }
-        destination.PaperWidthTwips = width;
-        destination.PaperHeightTwips = height;
-        destination.MarginLeftTwips = left;
-        destination.MarginRightTwips = right;
-        destination.MarginTopTwips = top;
-        destination.MarginBottomTwips = bottom;
+        destination.PaperWidth = FromTwips(width);
+        destination.PaperHeight = FromTwips(height);
+        destination.MarginLeft = FromTwips(left);
+        destination.MarginRight = FromTwips(right);
+        destination.MarginTop = FromTwips(top);
+        destination.MarginBottom = FromTwips(bottom);
         destination.Landscape = width > height;
     }
 
@@ -159,7 +159,7 @@ internal sealed partial class ReportRtfWriter {
 
     private void WriteTextRun(PlacedReportText source, RtfParagraph destination, PlacedReportTextRun part, string location) {
         var run = destination.AddText(Text(part.Text, location));
-        run.FontSize = source.FontSize;
+        run.FontSize = OfficeLength.Points(source.FontSize);
         run.Bold = part.Bold || source.IsFieldHeading;
         run.Italic = source.Appearance.Italic;
         run.Underline = source.Decoration.Underline;
@@ -188,8 +188,8 @@ internal sealed partial class ReportRtfWriter {
         var image = LinkResult(source, destination, losses.Location).AddImage(picture.Format, picture.Bytes);
         image.SourceWidth = picture.Width;
         image.SourceHeight = picture.Height;
-        image.DesiredWidthTwips = Twips(source.Rectangle.Width, losses.Location, minimum: 1);
-        image.DesiredHeightTwips = Twips(source.Rectangle.Height, losses.Location, minimum: 1);
+        image.DesiredWidth = FromTwips(Twips(source.Rectangle.Width, losses.Location, minimum: 1));
+        image.DesiredHeight = FromTwips(Twips(source.Rectangle.Height, losses.Location, minimum: 1));
     }
 
     private Picture PreparePicture(byte[] bytes, string location) {
@@ -226,6 +226,8 @@ internal sealed partial class ReportRtfWriter {
         }
         return colorId;
     }
+
+    private static OfficeLength FromTwips(int twips) => OfficeLength.Emus(twips * 635L);
 
     private static int Twips(double points, string location, long minimum = 0) {
         double twips = Math.Round(points * 20, MidpointRounding.AwayFromZero);

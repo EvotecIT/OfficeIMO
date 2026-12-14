@@ -214,7 +214,7 @@ internal static class PdfRtfConverter {
 
     private static RtfParagraph AddImageParagraph(RtfDocument document, PageImage image) {
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         RtfImage picture = paragraph.AddImage(image.Format, image.Bytes);
         picture.DesiredWidthTwips = Math.Max(1, PointsToTwips(image.Width));
         picture.DesiredHeightTwips = Math.Max(1, PointsToTwips(image.Height));
@@ -269,7 +269,7 @@ internal static class PdfRtfConverter {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.Style(HeadingStyleBaseId + level - 1);
         paragraph.OutlineLevel(level - 1);
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         paragraph.Pagination(keepWithNext: true);
 
         AppendStyledLine(paragraph, heading.Line, runStyles);
@@ -290,16 +290,16 @@ internal static class PdfRtfConverter {
         RtfParagraph paragraph = document.AddParagraph();
         AppendStyledRuns(paragraph, item.Runs, item.Text, runStyles);
         if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + item.TargetPageLabel);
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         paragraph.List(listId, level, kind);
         paragraph.ListText(GetListMarkerText(item.Marker, kind));
-        paragraph.Indentation(leftTwips: 720 + (level * 360), firstLineTwips: -360);
+        paragraph.Indentation(left: OfficeLength.Points(36 + (level * 18)), firstLine: OfficeLength.Points(-18));
         return paragraph;
     }
 
     private static RtfParagraph AddParagraph(RtfDocument document, string text) {
         RtfParagraph paragraph = document.AddParagraph(text);
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         return paragraph;
     }
 
@@ -312,7 +312,7 @@ internal static class PdfRtfConverter {
             if (lineIndex > 0) paragraph.AddText(" ");
             AppendStyledLine(paragraph, source.Lines[lineIndex], runStyles);
         }
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         return paragraph;
     }
 
@@ -322,7 +322,7 @@ internal static class PdfRtfConverter {
         RunStyleCatalog runStyles) {
         RtfParagraph paragraph = document.AddParagraph();
         AppendStyledLine(paragraph, block, runStyles);
-        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         return paragraph;
     }
 
@@ -348,7 +348,7 @@ internal static class PdfRtfConverter {
             RtfRun run = paragraph.AddText(source.Text);
             if (source.IsBold) run.Bold();
             if (source.IsItalic) run.Italic();
-            if (source.FontSize > 0D) run.FontSize(source.FontSize);
+            if (source.FontSize > 0D) run.FontSize(OfficeLength.Points(source.FontSize));
             if (source.Color.HasValue && source.Color.Value.A > 0) {
                 run.ForegroundColor(runStyles.GetColorIndex(source.Color.Value));
             }
@@ -366,7 +366,7 @@ internal static class PdfRtfConverter {
         int widthTwips = PointsToTwips(page.Width);
         int heightTwips = PointsToTwips(page.Height);
         if (widthTwips > 0 && heightTwips > 0) {
-            document.PageSetup.PaperSize(widthTwips, heightTwips);
+            document.PageSetup.PaperSize(RtfNativeUnits.FromTwips(widthTwips), RtfNativeUnits.FromTwips(heightTwips));
         }
     }
 
@@ -379,7 +379,7 @@ internal static class PdfRtfConverter {
     private static void AddHeadingStyle(RtfDocument document, int level, double fontSize) {
         RtfStyle style = document.AddStyle(HeadingStyleBaseId + level - 1, "Heading " + level.ToString(System.Globalization.CultureInfo.InvariantCulture));
         style.Bold = true;
-        style.FontSize = fontSize;
+        style.FontSize = OfficeLength.Points(fontSize);
         style.OutlineLevel = level - 1;
         style.SpaceAfterTwips = 120;
         style.KeepWithNext = true;

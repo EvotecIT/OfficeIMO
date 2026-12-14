@@ -107,9 +107,9 @@ internal static partial class RtfHtmlWriter {
             builder.Append(';');
         }
 
-        if (row.PreferredWidth.HasValue && row.PreferredWidthUnit.HasValue) {
+        if (row.PreferredWidthValue.HasValue && row.PreferredWidthUnit.HasValue) {
             builder.Append("width:");
-            builder.Append(FormatTableWidth(row.PreferredWidth.Value, row.PreferredWidthUnit.Value));
+            builder.Append(FormatTableWidth(row.PreferredWidthValue.Value, row.PreferredWidthUnit.Value));
             builder.Append(';');
         }
 
@@ -245,9 +245,9 @@ internal static partial class RtfHtmlWriter {
 
         AppendTableCellShadingStyle(builder, cell, document);
 
-        if (cell.PreferredWidth.HasValue && cell.PreferredWidthUnit.HasValue) {
+        if (cell.PreferredWidthValue.HasValue && cell.PreferredWidthUnit.HasValue) {
             builder.Append("width:");
-            builder.Append(FormatTableWidth(cell.PreferredWidth.Value, cell.PreferredWidthUnit.Value));
+            builder.Append(FormatTableWidth(cell.PreferredWidthValue.Value, cell.PreferredWidthUnit.Value));
             builder.Append(';');
         }
 
@@ -309,8 +309,8 @@ internal static partial class RtfHtmlWriter {
 
         builder.Append(name);
         builder.Append(':');
-        if (border.Width.HasValue) {
-            builder.Append(FormatPoints(border.Width.Value / 20d));
+        if (border.WidthTwips.HasValue) {
+            builder.Append(FormatPoints(border.WidthTwips.Value / 20d));
             builder.Append("pt ");
         }
 

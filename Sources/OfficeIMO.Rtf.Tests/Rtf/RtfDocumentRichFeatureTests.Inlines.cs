@@ -220,9 +220,9 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Tab_Stops_And_Tab_Text() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddTabStop(1440);
-        paragraph.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
-        paragraph.AddTabStop(4320, RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);
+        paragraph.AddTabStop(OfficeLength.Points(72));
+        paragraph.AddTabStop(OfficeLength.Points(144), RtfTabAlignment.Right, RtfTabLeader.Dots);
+        paragraph.AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);
         paragraph.AddText("Name\tAmount\t12.34");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;

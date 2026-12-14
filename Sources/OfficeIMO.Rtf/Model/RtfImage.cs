@@ -30,11 +30,11 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     /// <summary>Original height in pixels when present.</summary>
     public int? SourceHeight { get; set; }
 
-    /// <summary>Desired width in twips when present.</summary>
-    public int? DesiredWidthTwips { get; set; }
+    /// <summary>Desired width when present.</summary>
+    public OfficeLength? DesiredWidth { get; set; }
 
-    /// <summary>Desired height in twips when present.</summary>
-    public int? DesiredHeightTwips { get; set; }
+    /// <summary>Desired height when present.</summary>
+    public OfficeLength? DesiredHeight { get; set; }
 
     /// <summary>Horizontal picture scale as a percentage. An omitted value means 100.</summary>
     public int? ScaleXPercent { get; set; }
@@ -43,16 +43,16 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     public int? ScaleYPercent { get; set; }
 
     /// <summary>Unscaled twips cropped from the left edge. Negative values add space.</summary>
-    public int? CropLeftTwips { get; set; }
+    public OfficeLength? CropLeft { get; set; }
 
     /// <summary>Unscaled twips cropped from the top edge. Negative values add space.</summary>
-    public int? CropTopTwips { get; set; }
+    public OfficeLength? CropTop { get; set; }
 
     /// <summary>Unscaled twips cropped from the right edge. Negative values add space.</summary>
-    public int? CropRightTwips { get; set; }
+    public OfficeLength? CropRight { get; set; }
 
     /// <summary>Unscaled twips cropped from the bottom edge. Negative values add space.</summary>
-    public int? CropBottomTwips { get; set; }
+    public OfficeLength? CropBottom { get; set; }
 
     /// <summary>Alternative text or description.</summary>
     public string? Description { get; set; }

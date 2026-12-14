@@ -68,12 +68,12 @@ public sealed class RtfPdfWhitespaceRegressionTests {
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(document.AddFont("Courier New"));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("PREFIX ").FontSize(12);
-        paragraph.AddText("END-STYLE-OVERRIDE").FontSize(12);
+        paragraph.AddText("PREFIX ").FontSize(OfficeLength.Points(12));
+        paragraph.AddText("END-STYLE-OVERRIDE").FontSize(OfficeLength.Points(12));
         // 140 pt fits the whole 129.6 pt token on a fresh line, but Word fills the
         // first line up to the last hyphen that fits after the 50.4 pt prefix.
-        document.PageSetup.PaperSize(3600, 4800);
-        document.PageSetup.Margins(400, 400, 400, 400);
+        document.PageSetup.PaperSize(OfficeLength.Points(180), OfficeLength.Points(240));
+        document.PageSetup.Margins(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(20));
 
         var collapsed = ReadLines(document, new PdfCore.PdfCreateOptions { TextWhitespaceMode = PdfCore.PdfTextWhitespaceMode.Collapse });
         Assert.Equal(PdfCore.PdfTextWhitespaceMode.Collapse, collapsed.Mode);
@@ -103,8 +103,8 @@ public sealed class RtfPdfWhitespaceRegressionTests {
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(document.AddFont("Courier New"));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("A" + new string(' ', spaces)).FontSize(12);
-        paragraph.AddText("B").FontSize(24);
+        paragraph.AddText("A" + new string(' ', spaces)).FontSize(OfficeLength.Points(12));
+        paragraph.AddText("B").FontSize(OfficeLength.Points(24));
         return document;
     }
 }

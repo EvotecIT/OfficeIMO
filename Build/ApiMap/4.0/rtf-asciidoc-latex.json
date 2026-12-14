@@ -6,7 +6,8 @@
   "packages": [
     "OfficeIMO.Rtf",
     "OfficeIMO.AsciiDoc",
-    "OfficeIMO.Latex"
+    "OfficeIMO.Latex",
+    "OfficeIMO.Rtf.Pdf"
   ],
   "entries": [
     {
@@ -70,7 +71,7 @@
         {
           "old": "RtfParagraph.SetParagraphSpacing(...)",
           "new": "RtfParagraph.ParagraphSpacing(...)",
-          "note": "`ParagraphSpacing(afterTwips: 120)`"
+          "note": "`ParagraphSpacing(after: OfficeLength.Points(6))`"
         },
         {
           "old": "RtfParagraph.SetList(...)",
@@ -84,12 +85,12 @@
         {
           "old": "RtfTableCell.SetPadding(...)",
           "new": "RtfTableCell.Padding(...)",
-          "note": "`cell.Padding(leftTwips: 108)`"
+          "note": "`cell.Padding(left: OfficeLength.Points(5.4))`"
         },
         {
           "old": "RtfPageSetup.SetMargins(...)",
           "new": "RtfPageSetup.Margins(...)",
-          "note": "`document.PageSetup.Margins(1440, 1440, 1440, 1440)`"
+          "note": "`document.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1))`"
         },
         {
           "old": "RtfPageSetup.SetLandscape()",
@@ -114,7 +115,422 @@
         "RtfLineNumbering.Set",
         "RtfPageBorder.Set"
       ],
-      "replacement": "`RtfLineNumbering.Set(...)` and `RtfPageBorder.Set(...)` are gone. Chain the property methods instead: `section.LineNumbering.CountBy(2).DistanceFromTextTwips(360).StartNumber(10).Restart(RtfLineNumberRestart.EachPage)` and `document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(12).Space(24).ColorIndex(red)`. Unlike `Set(...)`, they leave the values you don't pass unchanged."
+      "replacement": "`RtfLineNumbering.Set(...)` and `RtfPageBorder.Set(...)` are gone. Chain the property methods instead: `section.LineNumbering.CountBy(2).DistanceFromText(OfficeLength.Points(18)).StartNumber(10).Restart(RtfLineNumberRestart.EachPage)` and `document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(0.6)).Space(OfficeLength.Points(24)).ColorIndex(red)`. Unlike `Set(...)`, they leave the values you don't pass unchanged."
+    },
+    {
+      "id": "rtf-lengths",
+      "title": "RTF lengths",
+      "action": "change",
+      "old": [
+        "Twips",
+        "HalfPoints",
+        "LineSpacingMultiple",
+        "PreferredWidthUnit",
+        "RtfTableWidthUnit",
+        "SetLineSpacing",
+        "SetCellGap"
+      ],
+      "new": [
+        "OfficeLength",
+        "RtfLineSpacing",
+        "RtfTableWidth"
+      ],
+      "replacement": "Lengths in the RTF model are `OfficeLength` values with no unit in the name: indents, spacing, margins, paper size, frame and table geometry, padding, column widths, tab stops, border widths, page border spacing, picture sizes and crops, font sizes and character spacing. The methods that took twips or half-points (`Margins`, `PaperSize`, `ParagraphSpacing`, `Indentation`, `Padding`, `AddCell`, `AddColumn`, `AddTabStop`, `FontSize`, `Gutter`, `HeaderFooterDistance`, `Size`, `Spacing`, `TextWrapDistances`, `CharacterBorder`, `Border`, the lossless editor's page and hyphenation setters) take `OfficeLength` with the same parameter names minus the unit. Line spacing is an `RtfLineSpacing` (`AtLeast`, `Exact`, `Multiple`, `Automatic`) in place of `LineSpacingTwips` and `LineSpacingMultiple`, and preferred table and cell widths are an `RtfTableWidth` (`Length`, `Percent`, `Auto`) in place of the value and `RtfTableWidthUnit` pair. `RtfPdfExportOptions.DefaultImageWidth` and `DefaultImageHeight` are `OfficeLength` too. Twips, half-points and page-border points convert exactly, so a document read and written back keeps its values. Picture source sizes, scale percents, shading percents and raw control parameters stay numeric.",
+      "renames": [
+        {
+          "old": "RtfDocumentSettings.DefaultTabWidthTwips",
+          "new": "RtfDocumentSettings.DefaultTabWidth"
+        },
+        {
+          "old": "RtfDocumentSettings.HyphenationZoneTwips",
+          "new": "RtfDocumentSettings.HyphenationZone"
+        },
+        {
+          "old": "RtfDocumentSettings.DrawingGridHorizontalSpacingTwips",
+          "new": "RtfDocumentSettings.DrawingGridHorizontalSpacing"
+        },
+        {
+          "old": "RtfDocumentSettings.DrawingGridVerticalSpacingTwips",
+          "new": "RtfDocumentSettings.DrawingGridVerticalSpacing"
+        },
+        {
+          "old": "RtfDocumentSettings.DrawingGridHorizontalOriginTwips",
+          "new": "RtfDocumentSettings.DrawingGridHorizontalOrigin"
+        },
+        {
+          "old": "RtfDocumentSettings.DrawingGridVerticalOriginTwips",
+          "new": "RtfDocumentSettings.DrawingGridVerticalOrigin"
+        },
+        {
+          "old": "RtfFormFieldData.CheckBoxSizeHalfPoints",
+          "new": "RtfFormFieldData.CheckBoxSize"
+        },
+        {
+          "old": "RtfImage.DesiredWidthTwips",
+          "new": "RtfImage.DesiredWidth"
+        },
+        {
+          "old": "RtfImage.DesiredHeightTwips",
+          "new": "RtfImage.DesiredHeight"
+        },
+        {
+          "old": "RtfImage.CropLeftTwips",
+          "new": "RtfImage.CropLeft"
+        },
+        {
+          "old": "RtfImage.CropTopTwips",
+          "new": "RtfImage.CropTop"
+        },
+        {
+          "old": "RtfImage.CropRightTwips",
+          "new": "RtfImage.CropRight"
+        },
+        {
+          "old": "RtfImage.CropBottomTwips",
+          "new": "RtfImage.CropBottom"
+        },
+        {
+          "old": "RtfLegacyNumbering.IndentTwips",
+          "new": "RtfLegacyNumbering.Indent"
+        },
+        {
+          "old": "RtfLegacyNumbering.SpaceTwips",
+          "new": "RtfLegacyNumbering.Space"
+        },
+        {
+          "old": "RtfLegacyNumbering.FontSizeHalfPoints",
+          "new": "RtfLegacyNumbering.FontSize"
+        },
+        {
+          "old": "RtfLineNumbering.DistanceFromTextTwips",
+          "new": "RtfLineNumbering.DistanceFromText"
+        },
+        {
+          "old": "RtfListLevel.SpaceTwips",
+          "new": "RtfListLevel.Space"
+        },
+        {
+          "old": "RtfListLevel.IndentTwips",
+          "new": "RtfListLevel.Indent"
+        },
+        {
+          "old": "RtfListLevel.LeftIndentTwips",
+          "new": "RtfListLevel.LeftIndent"
+        },
+        {
+          "old": "RtfListLevel.FirstLineIndentTwips",
+          "new": "RtfListLevel.FirstLineIndent"
+        },
+        {
+          "old": "RtfPageSetup.PaperWidthTwips",
+          "new": "RtfPageSetup.PaperWidth"
+        },
+        {
+          "old": "RtfPageSetup.PaperHeightTwips",
+          "new": "RtfPageSetup.PaperHeight"
+        },
+        {
+          "old": "RtfPageSetup.MarginLeftTwips",
+          "new": "RtfPageSetup.MarginLeft"
+        },
+        {
+          "old": "RtfPageSetup.MarginRightTwips",
+          "new": "RtfPageSetup.MarginRight"
+        },
+        {
+          "old": "RtfPageSetup.MarginTopTwips",
+          "new": "RtfPageSetup.MarginTop"
+        },
+        {
+          "old": "RtfPageSetup.MarginBottomTwips",
+          "new": "RtfPageSetup.MarginBottom"
+        },
+        {
+          "old": "RtfPageSetup.GutterWidthTwips",
+          "new": "RtfPageSetup.GutterWidth"
+        },
+        {
+          "old": "RtfPageSetup.HeaderDistanceTwips",
+          "new": "RtfPageSetup.HeaderDistance"
+        },
+        {
+          "old": "RtfPageSetup.FooterDistanceTwips",
+          "new": "RtfPageSetup.FooterDistance"
+        },
+        {
+          "old": "RtfPageSetup.PageNumberPositionXTwips",
+          "new": "RtfPageSetup.PageNumberPositionX"
+        },
+        {
+          "old": "RtfPageSetup.PageNumberPositionYTwips",
+          "new": "RtfPageSetup.PageNumberPositionY"
+        },
+        {
+          "old": "RtfParagraph.LeftIndentTwips",
+          "new": "RtfParagraph.LeftIndent"
+        },
+        {
+          "old": "RtfParagraph.RightIndentTwips",
+          "new": "RtfParagraph.RightIndent"
+        },
+        {
+          "old": "RtfParagraph.FirstLineIndentTwips",
+          "new": "RtfParagraph.FirstLineIndent"
+        },
+        {
+          "old": "RtfParagraph.SpaceBeforeTwips",
+          "new": "RtfParagraph.SpaceBefore"
+        },
+        {
+          "old": "RtfParagraph.SpaceAfterTwips",
+          "new": "RtfParagraph.SpaceAfter"
+        },
+        {
+          "old": "RtfParagraphFrame.WidthTwips",
+          "new": "RtfParagraphFrame.Width"
+        },
+        {
+          "old": "RtfParagraphFrame.HeightTwips",
+          "new": "RtfParagraphFrame.Height"
+        },
+        {
+          "old": "RtfParagraphFrame.HorizontalPositionTwips",
+          "new": "RtfParagraphFrame.HorizontalOffset"
+        },
+        {
+          "old": "RtfParagraphFrame.VerticalPositionTwips",
+          "new": "RtfParagraphFrame.VerticalOffset"
+        },
+        {
+          "old": "RtfParagraphFrame.TextWrapDistanceTwips",
+          "new": "RtfParagraphFrame.TextWrapDistance"
+        },
+        {
+          "old": "RtfParagraphFrame.TextWrapDistanceHorizontalTwips",
+          "new": "RtfParagraphFrame.TextWrapDistanceHorizontal"
+        },
+        {
+          "old": "RtfParagraphFrame.TextWrapDistanceVerticalTwips",
+          "new": "RtfParagraphFrame.TextWrapDistanceVertical"
+        },
+        {
+          "old": "RtfRun.CharacterSpacingTwips",
+          "new": "RtfRun.CharacterSpacing"
+        },
+        {
+          "old": "RtfRun.KerningHalfPoints",
+          "new": "RtfRun.Kerning"
+        },
+        {
+          "old": "RtfRun.CharacterOffsetHalfPoints",
+          "new": "RtfRun.CharacterOffset"
+        },
+        {
+          "old": "RtfSection.ColumnSpaceTwips",
+          "new": "RtfSection.ColumnSpace"
+        },
+        {
+          "old": "RtfSectionColumn.WidthTwips",
+          "new": "RtfSectionColumn.Width"
+        },
+        {
+          "old": "RtfSectionColumn.SpaceAfterTwips",
+          "new": "RtfSectionColumn.SpaceAfter"
+        },
+        {
+          "old": "RtfStyle.LeftIndentTwips",
+          "new": "RtfStyle.LeftIndent"
+        },
+        {
+          "old": "RtfStyle.RightIndentTwips",
+          "new": "RtfStyle.RightIndent"
+        },
+        {
+          "old": "RtfStyle.FirstLineIndentTwips",
+          "new": "RtfStyle.FirstLineIndent"
+        },
+        {
+          "old": "RtfStyle.SpaceBeforeTwips",
+          "new": "RtfStyle.SpaceBefore"
+        },
+        {
+          "old": "RtfStyle.SpaceAfterTwips",
+          "new": "RtfStyle.SpaceAfter"
+        },
+        {
+          "old": "RtfTableCell.RightBoundaryTwips",
+          "new": "RtfTableCell.RightBoundary"
+        },
+        {
+          "old": "RtfTableCell.PaddingTopTwips",
+          "new": "RtfTableCell.PaddingTop"
+        },
+        {
+          "old": "RtfTableCell.PaddingLeftTwips",
+          "new": "RtfTableCell.PaddingLeft"
+        },
+        {
+          "old": "RtfTableCell.PaddingBottomTwips",
+          "new": "RtfTableCell.PaddingBottom"
+        },
+        {
+          "old": "RtfTableCell.PaddingRightTwips",
+          "new": "RtfTableCell.PaddingRight"
+        },
+        {
+          "old": "RtfTableRow.HeightTwips",
+          "new": "RtfTableRow.Height"
+        },
+        {
+          "old": "RtfTableRow.CellGapTwips",
+          "new": "RtfTableRow.CellGap"
+        },
+        {
+          "old": "RtfTableRow.LeftIndentTwips",
+          "new": "RtfTableRow.LeftIndent"
+        },
+        {
+          "old": "RtfTableRow.PaddingTopTwips",
+          "new": "RtfTableRow.PaddingTop"
+        },
+        {
+          "old": "RtfTableRow.PaddingLeftTwips",
+          "new": "RtfTableRow.PaddingLeft"
+        },
+        {
+          "old": "RtfTableRow.PaddingBottomTwips",
+          "new": "RtfTableRow.PaddingBottom"
+        },
+        {
+          "old": "RtfTableRow.PaddingRightTwips",
+          "new": "RtfTableRow.PaddingRight"
+        },
+        {
+          "old": "RtfTableRow.SpacingTopTwips",
+          "new": "RtfTableRow.SpacingTop"
+        },
+        {
+          "old": "RtfTableRow.SpacingLeftTwips",
+          "new": "RtfTableRow.SpacingLeft"
+        },
+        {
+          "old": "RtfTableRow.SpacingBottomTwips",
+          "new": "RtfTableRow.SpacingBottom"
+        },
+        {
+          "old": "RtfTableRow.SpacingRightTwips",
+          "new": "RtfTableRow.SpacingRight"
+        },
+        {
+          "old": "RtfTableRow.HorizontalPositionTwips",
+          "new": "RtfTableRow.HorizontalOffset"
+        },
+        {
+          "old": "RtfTableRow.VerticalPositionTwips",
+          "new": "RtfTableRow.VerticalOffset"
+        },
+        {
+          "old": "RtfTableRow.TextWrapLeftTwips",
+          "new": "RtfTableRow.TextWrapLeft"
+        },
+        {
+          "old": "RtfTableRow.TextWrapRightTwips",
+          "new": "RtfTableRow.TextWrapRight"
+        },
+        {
+          "old": "RtfTableRow.TextWrapTopTwips",
+          "new": "RtfTableRow.TextWrapTop"
+        },
+        {
+          "old": "RtfTableRow.TextWrapBottomTwips",
+          "new": "RtfTableRow.TextWrapBottom"
+        },
+        {
+          "old": "RtfParagraph.LineSpacingTwips",
+          "new": "RtfParagraph.LineSpacing",
+          "note": "`RtfLineSpacing.Exact(OfficeLength.Points(24))`"
+        },
+        {
+          "old": "RtfParagraph.LineSpacingMultiple",
+          "new": "RtfParagraph.LineSpacing",
+          "note": "`RtfLineSpacing.Multiple(1.5)`"
+        },
+        {
+          "old": "RtfStyle.LineSpacingTwips",
+          "new": "RtfStyle.LineSpacing"
+        },
+        {
+          "old": "RtfStyle.LineSpacingMultiple",
+          "new": "RtfStyle.LineSpacing"
+        },
+        {
+          "old": "RtfParagraph.LineSpacing(lineSpacingTwips, multiple)",
+          "new": "RtfParagraph.LineSpacing = RtfLineSpacing..."
+        },
+        {
+          "old": "RtfTableRow.PreferredWidthUnit",
+          "new": "RtfTableRow.PreferredWidth",
+          "note": "`RtfTableWidth.Percent(100)`"
+        },
+        {
+          "old": "RtfTableCell.PreferredWidthUnit",
+          "new": "RtfTableCell.PreferredWidth",
+          "note": "`RtfTableWidth.Length(OfficeLength.Inches(2))`"
+        },
+        {
+          "old": "RtfTableRow.CellGap(cellGapTwips)",
+          "new": "RtfTableRow.CellGap = ..."
+        },
+        {
+          "old": "RtfTableRow.LeftIndent(leftIndentTwips)",
+          "new": "RtfTableRow.LeftIndent = ..."
+        },
+        {
+          "old": "RtfTableCell.PreferredWidth(value, unit)",
+          "new": "RtfTableCell.PreferredWidth = RtfTableWidth..."
+        },
+        {
+          "old": "RtfRun.CharacterSpacingTwips(...)",
+          "new": "RtfRun.CharacterSpacing(OfficeLength)"
+        },
+        {
+          "old": "RtfRun.KerningHalfPoints(...)",
+          "new": "RtfRun.Kerning(OfficeLength)"
+        },
+        {
+          "old": "RtfRun.CharacterOffsetHalfPoints(...)",
+          "new": "RtfRun.CharacterOffset(OfficeLength)"
+        },
+        {
+          "old": "RtfParagraphFrame.Position(..., horizontalPositionTwips, ..., verticalPositionTwips)",
+          "new": "RtfParagraphFrame.Position(..., horizontalOffset, ..., verticalOffset)"
+        },
+        {
+          "old": "RtfImage.ResolveLayout(fallbackWidthTwips, fallbackHeightTwips)",
+          "new": "RtfImage.ResolveLayout(fallbackWidth, fallbackHeight)"
+        },
+        {
+          "old": "RtfImageLayout.WidthTwips",
+          "new": "RtfImageLayout.Width"
+        },
+        {
+          "old": "RtfImageLayout.HeightTwips",
+          "new": "RtfImageLayout.Height"
+        },
+        {
+          "old": "RtfImageLayout.VisibleWidthTwips",
+          "new": "RtfImageLayout.VisibleWidth"
+        },
+        {
+          "old": "RtfImageLayout.VisibleHeightTwips",
+          "new": "RtfImageLayout.VisibleHeight"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.LeftIndentTwips = 720;\nparagraph.LineSpacing(480, false);\nparagraph.AddText(\"Total\").FontSize(12).KerningHalfPoints(24);\nrow.AddCell(2880);\ndocument.PageSetup.Margins(1440, 1440, 1440, 1440);",
+        "after": "paragraph.LeftIndent = OfficeLength.Inches(0.5);\nparagraph.LineSpacing = RtfLineSpacing.AtLeast(OfficeLength.Points(24));\nparagraph.AddText(\"Total\").FontSize(OfficeLength.Points(12)).Kerning(OfficeLength.Points(12));\nrow.AddCell(OfficeLength.Inches(2));\ndocument.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));"
+      }
     },
     {
       "id": "rtf-asciidoc-and-latex-reading",

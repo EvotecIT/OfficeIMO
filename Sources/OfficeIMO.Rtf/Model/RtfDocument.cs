@@ -204,7 +204,7 @@ public sealed partial class RtfDocument {
         for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
             RtfTableRow row = table.AddRow();
             for (int columnIndex = 0; columnIndex < columns; columnIndex++) {
-                row.AddCell((columnIndex + 1) * defaultColumnWidthTwips);
+                row.AddCell(RtfNativeUnits.FromTwips((columnIndex + 1) * defaultColumnWidthTwips));
             }
         }
 

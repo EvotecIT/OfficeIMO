@@ -7,10 +7,10 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes the root default tab width while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetDefaultTabWidth(int? twips) {
-        ValidateNonNegative(twips, nameof(twips));
+    internal void SetDefaultTabWidth(OfficeLength? width) {
+        ValidateNonNegative(width, nameof(width));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "deftab", twips, SingleControlName("deftab"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "deftab", width, SingleControlName("deftab"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -61,14 +61,14 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes root document hyphenation controls while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetDocumentHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
+    internal void SetDocumentHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, OfficeLength? zone = null) {
         ValidateNonNegative(consecutiveLimit, nameof(consecutiveLimit));
-        ValidateNonNegative(zoneTwips, nameof(zoneTwips));
+        ValidateNonNegative(zone, nameof(zone));
 
         RtfGroup root = SetRootOptionalToggleControl(_syntaxTree.Root, "hyphauto", automatic);
         root = SetRootOptionalToggleControl(root, "hyphcaps", caps);
         root = SetRootControl(root, "hyphconsec", consecutiveLimit, SingleControlName("hyphconsec"));
-        root = SetRootControl(root, "hyphhotz", zoneTwips, SingleControlName("hyphhotz"));
+        root = SetRootControl(root, "hyphhotz", zone, SingleControlName("hyphhotz"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -103,25 +103,25 @@ public sealed partial class RtfLosslessEditor {
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
     internal void SetDrawingGrid(
-        int? horizontalSpacingTwips = null,
-        int? verticalSpacingTwips = null,
-        int? horizontalOriginTwips = null,
-        int? verticalOriginTwips = null,
+        OfficeLength? horizontalSpacing = null,
+        OfficeLength? verticalSpacing = null,
+        OfficeLength? horizontalOrigin = null,
+        OfficeLength? verticalOrigin = null,
         int? horizontalShow = null,
         int? verticalShow = null,
         bool? snapToGrid = null,
         bool? useMargins = null) {
-        ValidateNonNegative(horizontalSpacingTwips, nameof(horizontalSpacingTwips));
-        ValidateNonNegative(verticalSpacingTwips, nameof(verticalSpacingTwips));
-        ValidateNonNegative(horizontalOriginTwips, nameof(horizontalOriginTwips));
-        ValidateNonNegative(verticalOriginTwips, nameof(verticalOriginTwips));
+        ValidateNonNegative(horizontalSpacing, nameof(horizontalSpacing));
+        ValidateNonNegative(verticalSpacing, nameof(verticalSpacing));
+        ValidateNonNegative(horizontalOrigin, nameof(horizontalOrigin));
+        ValidateNonNegative(verticalOrigin, nameof(verticalOrigin));
         ValidateNonNegative(horizontalShow, nameof(horizontalShow));
         ValidateNonNegative(verticalShow, nameof(verticalShow));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "dghspace", horizontalSpacingTwips, SingleControlName("dghspace"));
-        root = SetRootControl(root, "dgvspace", verticalSpacingTwips, SingleControlName("dgvspace"));
-        root = SetRootControl(root, "dghorigin", horizontalOriginTwips, SingleControlName("dghorigin"));
-        root = SetRootControl(root, "dgvorigin", verticalOriginTwips, SingleControlName("dgvorigin"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "dghspace", horizontalSpacing, SingleControlName("dghspace"));
+        root = SetRootControl(root, "dgvspace", verticalSpacing, SingleControlName("dgvspace"));
+        root = SetRootControl(root, "dghorigin", horizontalOrigin, SingleControlName("dghorigin"));
+        root = SetRootControl(root, "dgvorigin", verticalOrigin, SingleControlName("dgvorigin"));
         root = SetRootControl(root, "dghshow", horizontalShow, SingleControlName("dghshow"));
         root = SetRootControl(root, "dgvshow", verticalShow, SingleControlName("dgvshow"));
         root = SetRootOptionalToggleControl(root, "dgsnap", snapToGrid);
@@ -143,7 +143,7 @@ public sealed partial class RtfLosslessEditor {
 
         RtfGroup root = controlName == null
             ? RemoveRootDirectionalControls(_syntaxTree.Root)
-            : SetRootControl(_syntaxTree.Root, controlName, null, DirectionControlNames);
+            : SetRootControl(_syntaxTree.Root, controlName, (int?)null, DirectionControlNames);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 

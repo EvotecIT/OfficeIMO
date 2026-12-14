@@ -21,9 +21,9 @@ public class RtfWordBorderWidthTests {
 
         RtfDocument rtf = word.ToRtf();
 
-        Assert.Equal(30, rtf.PageSetup.PageBorders.Top.Width);
-        Assert.Equal(15, rtf.Paragraphs.First(candidate => candidate.ToPlainText() == "Boxed").TopBorder.Width);
-        Assert.Equal(10, rtf.Blocks.OfType<RtfTable>().Single().Rows[0].Cells[0].TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(1.5), rtf.PageSetup.PageBorders.Top.Width);
+        Assert.Equal(OfficeLength.Points(0.75), rtf.Paragraphs.First(candidate => candidate.ToPlainText() == "Boxed").TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.5), rtf.Blocks.OfType<RtfTable>().Single().Rows[0].Cells[0].TopBorder.Width);
 
         using WordDocument roundTrip = RtfDocument.Parse(word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value).Document.ToWord();
         Assert.Equal(OfficeLength.Points(1.5), roundTrip.Borders.TopSize);

@@ -126,8 +126,8 @@ Describe 'Secondary format native binding and authoring' {
             $rtf | Should -Match '\\strike'
             $rtf | Should -Match 'HYPERLINK'
             $options = New-OfficeRtfPdfOptions -DefaultImageWidth 1in -DefaultImageHeight 25.4mm
-            $options.DefaultImageWidth | Should -Be 72
-            $options.DefaultImageHeight | Should -Be 72
+            $options.DefaultImageWidth.ToPoints() | Should -Be 72
+            $options.DefaultImageHeight.ToPoints() | Should -Be 72
             { New-OfficeRtfPdfOptions -DefaultImageWidth 0pt -ErrorAction Stop } | Should -Throw '*positive*'
         } finally { Close-OfficeRtf -Document $document }
     }

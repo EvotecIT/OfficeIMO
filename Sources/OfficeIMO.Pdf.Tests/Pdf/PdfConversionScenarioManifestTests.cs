@@ -2236,8 +2236,8 @@ public sealed class PdfConversionScenarioManifestTests {
         document.Properties.Author = "OfficeIMO";
         document.Properties.Subject = "RTF PDF semantic proof";
         document.Properties.Keywords = "rtf,pdf,roundtrip";
-        document.PageSetup.PaperSize(7200, 7200);
-        document.PageSetup.Margins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(OfficeLength.Points(360), OfficeLength.Points(360));
+        document.PageSetup.Margins(left: OfficeLength.Points(36), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
 
         int accentColor = document.AddColor(68, 114, 196);
         document.AddParagraph("RTF PDF Roundtrip Gate").Style(1);
@@ -2247,7 +2247,7 @@ public sealed class PdfConversionScenarioManifestTests {
         rich.AddText("bold").Bold().ForegroundColor(accentColor);
         rich.AddText(" and plain text.");
 
-        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
+        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
 
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
