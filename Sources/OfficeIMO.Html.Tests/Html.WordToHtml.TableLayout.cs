@@ -69,6 +69,50 @@ namespace OfficeIMO.Tests {
                 tables.Select(_ => _.GetAttribute("style")!.Split(';')[0]).ToArray());
         }
 
+        [Fact]
+        public void Test_WordToHtml_RowKeepsItsHeight() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(3, 1);
+            table.Rows[0].MinimumHeight = OfficeLength.Points(20);
+            table.Rows[1].Height = OfficeLength.Points(30);
+
+            Assert.Equal(
+                new[] { "height:20pt", "height:30pt", null },
+                SingleTable(document).QuerySelectorAll("tr").Select(_ => _.GetAttribute("style")).ToArray());
+        }
+
+        // Cells had the browser's default padding instead of Word's cell margins.
+        [Fact]
+        public void Test_WordToHtml_CellPaddingIsWordsCellMargin() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 3);
+            table.StyleDetails!.MarginDefaultTop = OfficeLength.Points(2);
+            table.StyleDetails.MarginDefaultLeft = OfficeLength.Points(10);
+            table.Rows[0].Cells[2].MarginLeft = OfficeLength.Points(15);
+            table.Rows[0].Cells[2].MarginBottom = OfficeLength.Points(0);
+            using WordDocument plain = WordDocument.Create();
+            plain.AddTable(1, 1);
+
+            Assert.Equal("padding:0 5.4pt 0 5.4pt", CellPadding(Assert.Single(SingleTable(plain).QuerySelectorAll("td"))));
+            Assert.Equal(
+                new[] { "padding:2pt 5.4pt 0 10pt", "padding:2pt 5.4pt 0 10pt", "padding:2pt 5.4pt 0 15pt" },
+                SingleTable(document).QuerySelectorAll("td").Select(CellPadding).ToArray());
+
+            static string CellPadding(IElement cell) =>
+                Assert.Single(cell.GetAttribute("style")!.Split(';'), _ => _.StartsWith("padding:", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Test_WordToHtml_CellMarginRoundTrips() {
+            using WordDocument document = WordDocument.Create();
+            document.AddTable(1, 1).Rows[0].Cells[0].MarginLeft = OfficeLength.Points(15);
+
+            using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml()).ToWord(new HtmlWordExportOptions());
+
+            WordTableCell cell = Assert.Single(Assert.Single(roundTrip.Tables).Rows[0].Cells);
+            Assert.Equal(OfficeLength.Points(15), cell.MarginLeft);
+        }
+
         private static IElement SingleTable(WordDocument document) =>
             Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("table"));
     }

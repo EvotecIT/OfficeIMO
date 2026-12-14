@@ -4,6 +4,32 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 internal static partial class WordRunFormatting {
+    /// <summary>
+    /// Resolves one side of a cell's margin in twentieths of a point: the cell's own margin, else the table's
+    /// default cell margin, else its table style's, else Word's default of 108 at the sides and none above
+    /// and below. <paramref name="side"/> is top, bottom, left or right; left and right also read start and end.
+    /// </summary>
+    internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) {
+        string? logical = side switch { "left" => "start", "right" => "end", _ => null };
+        if (Read(cell.Node().WChild("tcPr").WChild("tcMar")) is int own) return own;
+        OfficeXmlNode tableProperties = table.Node().WChild("tblPr");
+        if (Read(tableProperties.WChild("tblCellMar")) is int direct) return direct;
+        foreach (OfficeXmlNode style in GetStyleChain(GetStylesRoot(table.Document), tableProperties.WChild("tblStyle").WVal(), "table")) {
+            if (Read(style.WChild("tblPr").WChild("tblCellMar")) is int inherited) return inherited;
+        }
+        return side is "left" or "right" ? 108 : 0;
+
+        int? Read(OfficeXmlNode margins) {
+            OfficeXmlNode margin = margins.WChild(side);
+            if (margin.IsNone && logical != null) margin = margins.WChild(logical);
+            if (margin.IsNone) return null;
+            string? type = margin.WAttr("type");
+            if (type == "nil") return 0;
+            if (type is not (null or "dxa")) return null;
+            return Math.Max(0, margin.WInt32("w") ?? 0);
+        }
+    }
+
     /// <summary>Resolves direct and inherited table shading, including explicit no-fill.</summary>
     internal static OfficeXmlNode ResolveTableShading(WordTable table) {
         OfficeXmlNode properties = table.Node().WChild("tblPr");

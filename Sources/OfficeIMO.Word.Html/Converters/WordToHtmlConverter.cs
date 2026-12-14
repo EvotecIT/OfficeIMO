@@ -1151,6 +1151,8 @@ namespace OfficeIMO.Word.Html {
             // The section being written, whose text column sizes its tables.
             WordSection? currentSection = null;
 
+            string FormatPadding(int twips) => twips == 0 ? "0" : FormatTwips(twips);
+
             // gridBefore and gridAfter leave grid columns at the start or end of a row with no cell,
             // and Word draws them blank. HTML places a row's cells from the first column, so without
             // a cell for them the row's cells line up with the wrong columns of the rows around it.
@@ -1264,6 +1266,12 @@ namespace OfficeIMO.Word.Html {
                     bool isFooterRow = hasFooterRow && r == table.Rows.Count - 1;
                     OfficeXmlNode rowNode = row.RowNode;
                     OfficeXmlNode rowProperties = rowNode.WChild("trPr");
+                    // An "at least" or exact row height; a table row's CSS height is a minimum, as Word's
+                    // at-least rule is. An exact row that holds more is not clipped.
+                    OfficeXmlNode rowHeight = rowProperties.WChild("trHeight");
+                    if (rowHeight.WInt32("val") is int rowHeightTwips && rowHeightTwips > 0 && rowHeight.WAttr("hRule") != "auto") {
+                        SetOutputAttribute(tr, "style", $"height:{FormatTwips(rowHeightTwips)}", "TableRow:height");
+                    }
                     AppendSkippedGridColumns(tr, WordTableXml.GridBefore(rowNode), rowProperties.WChild("wBefore"));
                     for (int c = 0; c < row.Cells.Count; c++) {
                         var cell = row.Cells[c];
@@ -1307,6 +1315,10 @@ namespace OfficeIMO.Word.Html {
                             }
                             cellStyles.Add($"vertical-align:{vAlign}");
                         }
+                        // Word's cell margins, not the browser's default padding.
+                        cellStyles.Add("padding:" + string.Join(" ",
+                            new[] { "top", "right", "bottom", "left" }.Select(_ =>
+                                FormatPadding(WordConverterNodes.ResolveTableCellMarginTwips(cell, table, _)))));
                         OfficeXmlNode cellShading = WordConverterNodes.ResolveTableCellShading(cell);
                         if (cellShading.Exists) {
                             string? cellFill = WordConverterNodes.ResolveShadingFillColorHex(cellShading, cell.Document);
