@@ -206,10 +206,12 @@ internal static partial class PdfWriter {
                 if (unboundedRunningFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
-            void AdvanceInitialTablePage(bool preserveEmptyPage) {
+            void AdvanceInitialTablePage(bool preserveEmptyPage) => AdvanceInitialTableFrame(preserveEmptyPage, physical: false);
+            // An explicit row break moves to the next page, not the next column.
+            void AdvanceInitialTableFrame(bool preserveEmptyPage, bool physical) {
                 FlushPairedBorders();
                 QueueColumnBalanceRemainder(tb, blockList, blockIndex);
-                NewPage(preserveEmptyPage: preserveEmptyPage);
+                NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: physical);
                 tableFrameHasBodyContent = false;
                 ReflowTableForCurrentFrame();
                 xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
@@ -257,8 +259,18 @@ internal static partial class PdfWriter {
             double ContinuationKeepHeight() => tableContentHeight +
                 (style.Position == null ? style.SpacingAfter.ToPoints() + GetClosingContainerPadding() : 0D);
             double KeepHeight() => tableSpacingBefore + ContinuationKeepHeight();
+            // Rows that start a new page. A later one splits the table, so it can neither stay whole nor move whole
+            // with the next block.
+            int[] rowPageBreaks = isRunningContent || style.RowPageBreakBefore == null ? Array.Empty<int>()
+                : Enumerable.Range(0, tb.Rows.Count).Where(_ => GetTableRowPageBreakBefore(style, _)).ToArray();
+            bool splitsAtRowBreak = rowPageBreaks.Any(_ => _ > 0);
+            // A later body row that starts a new page ends the fragment, so the rows after this one cannot all share
+            // its page.
+            bool BreaksAfter(int rowIndex) => rowPageBreaks.Any(_ => _ > rowIndex && _ < footerStartRowIndex);
+            // The final body rows are kept with the footer rows below them, so a break at a footer row ends that group too.
+            bool SplitsFinalRows(int rowIndex) => rowPageBreaks.Any(_ => _ > rowIndex);
             void AdmitKeptTableFrame() {
-                if (!style.KeepTogether) return;
+                if (!style.KeepTogether || splitsAtRowBreak) return;
                 void AdvanceKeptTable(bool preserve) { AdvanceInitialTablePage(preserve); tableSpacingBefore = 0D; }
                 MovePastShortTableFrames(ContinuationKeepHeight, AdvanceKeptTable);
                 // Judge a kept table by its destination frame, where spacing before no longer
@@ -270,14 +282,20 @@ internal static partial class PdfWriter {
                 if (KeepHeight() > maxContentHeight + .001D)
                     throw new ArgumentException("Table height exceeds the available page content height.");
             }
-            void NewInitialTablePage() {
-                AdvanceInitialTablePage(preserveEmptyPage: false);
+            void NewInitialTablePage(bool physical = false) {
+                AdvanceInitialTableFrame(preserveEmptyPage: false, physical);
                 tableSpacingBefore = 0D;
                 // Every unpainted normal move must preserve the whole kept table,
                 // even when KeepWithNext or another prepaint rule caused it.
                 if (style.Position == null) AdmitKeptTableFrame();
             }
-            if (style.KeepTogether) {
+            // A first row that starts a new page takes the whole table there, unless nothing is above it on the page
+            // yet. The top of a later column still has the earlier columns above it.
+            if (logicalTopBoundary && !skipInitialHeaderRows && !isRunningContent && GetTableRowPageBreakBefore(style, 0) &&
+                ((style.Position == null ? y : flowYBeforeTable) < GetCurrentFramePageStartY() - 0.001D ||
+                    activeColumnFlow is { ColumnIndex: > 0 }))
+                NewInitialTablePage(physical: true);
+            if (style.KeepTogether && !splitsAtRowBreak) {
                 AdmitKeptTableFrame();
                 double keepHeight = KeepHeight();
 
@@ -300,7 +318,7 @@ internal static partial class PdfWriter {
             }
 
             double keepFinalRowsWithNextHeight = 0D;
-            if (style.KeepWithNext && nextBlock != null && style.Position == null) {
+            if (style.KeepWithNext && nextBlock != null && style.Position == null && !splitsAtRowBreak) {
                 double tableHeight = tableSpacingBefore + tableContentHeight + (style.Position == null ? style.SpacingAfter.ToPoints() : 0D);
                 bool restoresFlow = RestoresMeasuredTableFlow(style, tableHeight, y - TableBottom());
                 double nextHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
@@ -340,7 +358,7 @@ internal static partial class PdfWriter {
                 }
             }
 
-            if (style.KeepWithNext && nextBlock != null && style.Position != null) {
+            if (style.KeepWithNext && nextBlock != null && style.Position != null && !splitsAtRowBreak) {
                 double anchoredY = y;
                 double keepHeight;
                 try {
@@ -354,6 +372,9 @@ internal static partial class PdfWriter {
             int minimumFirstPageBodyRows = Math.Min(
                 style.MinimumBodyRowsOnFirstPage,
                 Math.Max(0, footerStartRowIndex - headerRowCount));
+            if (splitsAtRowBreak)
+                minimumFirstPageBodyRows = Math.Max(0,
+                    GetTableRowsBeforePageBreak(style, 0, headerRowCount + minimumFirstPageBodyRows) - headerRowCount);
             bool keepHeaderWithFragment = KeepsRepeatedHeaderWithFirstBodyFragment(style, tb.Rows.Count);
             if (!skipInitialHeaderRows && (minimumFirstPageBodyRows > 0 || keepHeaderWithFragment)) {
                 int firstPageRowCount = headerRowCount + minimumFirstPageBodyRows;
@@ -553,7 +574,8 @@ internal static partial class PdfWriter {
                 if (pageSummary == null || pageSummary.PageFooterRows.Length == 0 || !pageSummary.IsBodyRow(rowIndex)) return;
                 double available = y - TableBaseBottom();
                 bool counted = pageSummary.IsCounted(rowIndex);
-                if (!HasPageFootnotes && keepFinalRowsWithNextHeight <= 0D) {
+                // A later body row that starts a new page ends this fragment, so it is not the final one.
+                if (!HasPageFootnotes && keepFinalRowsWithNextHeight <= 0D && !BreaksAfter(rowIndex)) {
                     // When the rest of the table and its closing footer fit here, this is the final fragment.
                     double bodyRemainder = remainingRowHeights[rowIndex] - remainingRowHeights[footerStartRowIndex];
                     if (bodyRemainder <= available + .001D) {
@@ -611,9 +633,12 @@ internal static partial class PdfWriter {
                 pairedBorders.Clear();
             }
 
+            // With physical, the first advance goes to the next page rather than the next column, as an explicit
+            // row break needs.
             void NewTablePage(int rowIndex, int startLine = 0, bool requireWholeRow = false, bool continuingSpanTail = false,
-                bool preserveEmptyPage = false, bool admitRunningFrame = true) {
-                void AdvanceTableFrame(bool preserve) {
+                bool preserveEmptyPage = false, bool admitRunningFrame = true, bool physical = false) {
+                void AdvanceTableFrame(bool preserve) => AdvanceTableFrameTo(preserve, forcePhysicalPage: false);
+                void AdvanceTableFrameTo(bool preserve, bool forcePhysicalPage) {
                     int? fragmentTable = spanFlow.ActiveCells.Any(span => span.Height > .001D) ? EnsureTableStructureElement() : tableStructureElementIndex;
                     FlushTableSpanFragments(tb, style, spanFlow, preparedRows, colPixel, colGapPx, rowGapPx, xOrigin, fragmentTable, ref pairedBorders,
                         cornerRadius: tableCornerRadius, fullFrameHeight: Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary: logicalTopBoundary, logicalBottomBoundary: logicalBottomBoundary,
@@ -627,7 +652,7 @@ internal static partial class PdfWriter {
                             MaximumContinuationHeight(), scope.Options.BalanceTableRowLines,
                             rowIndex, startLine), tb, blockList, blockIndex);
                     }
-                    NewPage(preserveEmptyPage: preserve);
+                    NewPage(preserveEmptyPage: preserve, forcePhysicalPage: forcePhysicalPage);
                     tableFrameHasBodyContent = false;
                     PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex);
                     bool paddingChanged = !ReferenceEquals(style, continuationStyle);
@@ -669,7 +694,7 @@ internal static partial class PdfWriter {
                         viewportRowGroups[rowIndex] >= rowIndex;
                     return GetRequiredSegmentHeight(rowIndex, startLine, wholeRowRequired);
                 }
-                AdvanceTableFrame(preserveEmptyPage);
+                AdvanceTableFrameTo(preserveEmptyPage, physical);
                 // Admit only mandatory body content. Repeated headers and a
                 // whole splittable row remain optional if this frame is shorter.
                 // An outer row admission owns its own cycle search when present.
@@ -733,7 +758,7 @@ internal static partial class PdfWriter {
             bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
                 if (viewportRowGroups[rowIndex] >= rowIndex && !StartsTableViewportRowGroup(viewportRowGroups, rowIndex)) return false;
                 int minimumBodyRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
-                if (minimumBodyRows <= 0 || footerStartRowIndex - rowIndex != minimumBodyRows) {
+                if (minimumBodyRows <= 0 || footerStartRowIndex - rowIndex != minimumBodyRows || SplitsFinalRows(rowIndex)) {
                     return false;
                 }
 
@@ -896,6 +921,12 @@ internal static partial class PdfWriter {
                 }
                 ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
                 UpdateSummaryReserve(rowIndex);
+                // A later row that starts a new page moves there, unless only repeated headers are above it on the
+                // page. The top of a later column still has the earlier columns above it.
+                if ((rowIndex > 0 || !logicalTopBoundary) && !isRunningContent &&
+                    (tableFrameHasBodyContent || activeColumnFlow is { ColumnIndex: > 0 }) &&
+                    GetTableRowPageBreakBefore(style, rowIndex))
+                    NewTablePage(rowIndex, requireWholeRow: true, physical: true);
                 if (viewportRowGroups[rowIndex] >= rowIndex)
                     MovePastShortTableFrames(() => GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx),
                         preserve => NewTablePage(rowIndex, requireWholeRow: true, preserveEmptyPage: preserve, admitRunningFrame: false));
@@ -960,7 +991,7 @@ internal static partial class PdfWriter {
                     throw new ArgumentException("A cell viewport's complete visible row span cannot fit in the current page frame.");
 
                 int finalBodyMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
-                if (finalBodyMinimum > 0 && footerStartRowIndex - rowIndex == finalBodyMinimum) {
+                if (finalBodyMinimum > 0 && footerStartRowIndex - rowIndex == finalBodyMinimum && !SplitsFinalRows(rowIndex)) {
                     double GroupHeight() => remainingRowHeights[rowIndex] + GetClosingTextPadding(style.SpacingAfter.ToPoints());
                     bool GroupFits() => TryReserveTableGroup(rowIndex, tb.Rows.Count - rowIndex, y, y - GroupHeight(), commit: false);
                     if (GroupHeight() <= maxContentHeight + .001D && !GroupFits() &&

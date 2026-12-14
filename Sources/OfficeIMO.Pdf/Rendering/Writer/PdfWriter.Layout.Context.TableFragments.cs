@@ -36,9 +36,12 @@ internal static partial class PdfWriter {
             public bool Continues => Next.Row < Geometry.Table.Rows.Count;
         }
 
-        /// <summary>Fits physical rows using the body table's row, paragraph and flexible-span primitives. Preview is inert.</summary>
+        /// <summary>
+        /// Fits physical rows using the body table's row, paragraph and flexible-span primitives. Preview is inert.
+        /// With <paramref name="honorsRowPageBreaks"/>, a row that starts a new page ends the fragment before it.
+        /// </summary>
         private TableFragmentPlan? PlanTableFragment(PreparedTableGeometry prepared, TableFlowCursor? position,
-            double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D) {
+            double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D, bool honorsRowPageBreaks = false) {
             TableBlock table = prepared.Table;
             PdfTableStyle style = position == null ? prepared.Style
                 : PrepareTableBorderContinuation(table, prepared.Style, position.Row);
@@ -61,8 +64,12 @@ internal static partial class PdfWriter {
             IReadOnlyDictionary<int, CellFlowCursor>? cellsPosition = start.Cells;
             double before = initial ? style.SpacingBefore.ToPoints() : 0D, used = before;
             double gap = prepared.Gap;
+            // A row that starts a new page ends the fragment, so no whole-row group reaches past it and the table
+            // cannot stay whole.
+            int GroupRows(int from, int count) => honorsRowPageBreaks ? GetTableRowsBeforePageBreak(style, from, count) : count;
             bool keepWhole = style.KeepTogether && style.SpacingBefore.ToPoints() +
-                GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D;
+                GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D &&
+                GroupRows(0, table.Rows.Count) == table.Rows.Count;
             if (keepWhole) minimumOnly = false;
             int repeated = !initial && row >= style.HeaderRowCount ? GetTableRepeatHeaderRowCount(style) : 0;
             double repeatedHeight = 0D;
@@ -95,12 +102,15 @@ internal static partial class PdfWriter {
                 if (slices.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Table flow exceeded the 100,000-fragment limit.");
                 double room = available - used;
                 if (room <= .001D) break;
+                // A row that starts a new page ends the fragment, unless only repeated headers are above it.
+                if (honorsRowPageBreaks && line == 0 && !tail && cellsPosition == null && slices.Count > contentStart &&
+                    GetTableRowPageBreakBefore(style, row)) break;
                 if (geometry.CellFlows.ContainsKey(row)) {
-                    int firstRows = initial && row == 0 ? Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count)) : 0;
+                    int firstRows = initial && row == 0 ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
                     if (firstRows > 0 && firstHeight <= textFrameHeight + .001D && firstHeight > room + .001D) break;
                     int lastRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows) {
+                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows && GroupRows(row, table.Rows.Count - row) == table.Rows.Count - row) {
                         double lastHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (lastHeight <= textFrameHeight + .001D && lastHeight > room + .001D) break;
                     }
@@ -137,10 +147,10 @@ internal static partial class PdfWriter {
                     if (row == table.Rows.Count - 1 && height + style.SpacingAfter.ToPoints() + finalOutset > room + .001D)
                         room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
                     int minimumRows = initial && row == 0
-                        ? Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count)) : 0;
+                        ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double groupHeight = GetTableRowsHeight(rows.Heights, row, minimumRows, gap);
                     int finalMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum) {
+                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum && GroupRows(row, table.Rows.Count - row) == table.Rows.Count - row) {
                         double finalHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (finalHeight <= textFrameHeight + .001D && finalHeight > room + .001D) break;
                     }

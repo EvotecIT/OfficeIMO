@@ -11,12 +11,34 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
             if (block == null) return;
-            // A first row that starts a new page takes the whole table there. Headers, footers and notes have no pages to break.
+            // Headers, footers and notes have no pages to break.
             if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
+                // A first row that starts a new page takes the whole table there.
                 IReadOnlyList<WordTableRow> rows = table.Rows;
                 if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
+                ApplyNativeTableRowPageBreaks(table, block);
             }
             pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+        }
+
+        /// <summary>
+        /// Starts each later row whose first paragraph has page-break-before on a new page, repeating header rows
+        /// there as Word does. Positioned tables are left as they are: Word moves their rows too, but its page count
+        /// for them is not yet understood.
+        /// </summary>
+        private static void ApplyNativeTableRowPageBreaks(WordTable table, PdfCore.TableBlock block) {
+            if (block.Style is not { Position: null } style) return;
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            int count = Math.Min(rows.Count, block.Cells.Count);
+            bool[]? breaks = null;
+            for (int index = 1; index < count; index++) {
+                if (!StartsNativeTableRowOnNewPage(rows[index])) continue;
+                // Breaks set by the caller's table style stay.
+                breaks ??= Enumerable.Range(0, Math.Max(count, style.RowPageBreakBefore?.Count ?? 0))
+                    .Select(row => PdfCore.PdfWriter.GetTableRowPageBreakBefore(style, row)).ToArray();
+                breaks[index] = true;
+            }
+            if (breaks != null) style.RowPageBreakBefore = breaks;
         }
 
         /// <summary>
