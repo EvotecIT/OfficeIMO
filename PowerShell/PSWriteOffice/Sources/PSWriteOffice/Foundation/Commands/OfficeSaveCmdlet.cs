@@ -10,7 +10,7 @@ namespace PSWriteOffice.Foundation;
 /// </summary>
 public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     private const int MaximumNamedLosses = 5;
-    private readonly List<OfficeConversionReport> _reports = new();
+    private readonly List<OfficeConversionReport?> _reports = new();
 
     /// <summary>
     /// Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
@@ -31,8 +31,7 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     /// <param name="saved">Runs after a successful save, before the file is returned.</param>
     protected void SaveDocument(string destination, string action, Func<OfficeConversionReport> save, Action? saved = null) {
         if (!ShouldProcess(destination, action)) return;
-        // A save that fails has no report, and the variable must not show the one of an earlier command.
-        if (ReportVariable != null && _reports.Count == 0) SessionState.PSVariable.Set(ReportVariable, null);
+        int stored = _reports.Count;
         try {
             OfficeConversionReport report = save();
             StoreReport(report);
@@ -45,7 +44,12 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
                 + (GetType().GetProperty("AllowLoss") == null ? "" : " Use -AllowLoss to save without it, or -ReportVariable to inspect the full report."),
                 refused.Report, refused), destination);
             return;
-        } catch (Exception error) { SaveFailed(error, destination); return; }
+        } catch (Exception error) {
+            // A save that fails without a report keeps its place in the pipeline order as $null.
+            if (_reports.Count == stored) StoreReport(null);
+            SaveFailed(error, destination);
+            return;
+        }
         // Outside the try: an error of the next command in the pipeline is not a failed save.
         if (PassThru.IsPresent) WriteObject(new FileInfo(destination));
     }
@@ -57,7 +61,7 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     private protected static void Rethrow(Exception error) => ExceptionDispatchInfo.Capture(error).Throw();
 
     /// <summary>Adds a report to the variable the caller named.</summary>
-    private protected void StoreReport(OfficeConversionReport report) {
+    private protected void StoreReport(OfficeConversionReport? report) {
         if (ReportVariable == null) return;
         _reports.Add(report);
         SessionState.PSVariable.Set(ReportVariable, _reports.Count == 1 ? report : _reports.ToArray());

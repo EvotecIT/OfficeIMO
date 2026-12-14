@@ -96,6 +96,18 @@ Describe 'Save-Office commands' {
         $report | Should -BeNullOrEmpty
     }
 
+    It 'keep the pipeline position of a save that fails without a report' {
+        $first = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'One' -PassThru
+        $large = New-OfficeMarkdown | Add-OfficeMarkdownParagraph ('Far more than the limit allows. ' * 10) -PassThru
+        $third = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'Three' -PassThru
+        $first, $large, $third | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'mixed.md') -SaveOptions @{ MaxOutputBytes = 100 } -ReportVariable reports -ErrorAction SilentlyContinue -ErrorVariable failed
+        $failed | Should -HaveCount 1
+        $reports | Should -HaveCount 3
+        $reports[0] | Should -Not -BeNullOrEmpty
+        $reports[1] | Should -BeNullOrEmpty
+        $reports[2] | Should -Not -BeNullOrEmpty
+    }
+
     It 'not report a failed save when the next command stops the pipeline' {
         $path = Join-Path $TestDrive 'stopped.md'
         $document = New-OfficeMarkdown
