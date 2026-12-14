@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
                     remove.MaxOutputBytes = 1;
                     Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(remove)).LimitName);
                     Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ExportFlatOpc(remove)).LimitName);
-                    Assert.Throws<IOException>(() => document.Save(new MemoryStream(), remove));
+                    Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(new MemoryStream(), remove)).LimitName);
                     remove.MaxOutputBytes = long.MaxValue;
                     break;
                 case "encrypted":
