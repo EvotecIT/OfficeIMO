@@ -1608,6 +1608,27 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(declarations, _ => _.StartsWith("height:", StringComparison.Ordinal));
         }
 
+        // In print and on narrow screens a section is as tall as its content, so the shell's reset has to win
+        // over the section's inline page-tall minimum.
+        [Fact]
+        public void Test_WordToHtml_SectionMetadata_ShellLetsSectionsShrinkInPrintAndOnNarrowScreens() {
+            using var doc = WordDocument.Create();
+            doc.AddParagraph("Only section");
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            options.IncludeSectionMetadata = true;
+
+            var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));
+            var sheet = new AngleSharp.Css.Parser.CssParser().ParseStyleSheet(
+                string.Concat(page.QuerySelectorAll("style").Select(_ => _.TextContent)));
+
+            var resets = sheet.Rules.OfType<AngleSharp.Css.Dom.ICssMediaRule>()
+                .SelectMany(media => media.Rules.OfType<AngleSharp.Css.Dom.ICssStyleRule>()
+                    .Where(rule => rule.SelectorText == "body.officeimo-html .word-section")
+                    .Select(rule => media.ConditionText + " => " + rule.Style.GetPropertyValue("min-height") + " " + rule.Style.GetPropertyPriority("min-height")))
+                .ToArray();
+            Assert.Equal(new[] { "screen and (max-width: 700px) => 0 important", "print => 0 important" }, resets);
+        }
+
         [Fact]
         public void Test_WordToHtml_SectionMetadata_RoundTripsWithoutExtraInitialSectionUnderStrictCss() {
             using var doc = WordDocument.Create();
