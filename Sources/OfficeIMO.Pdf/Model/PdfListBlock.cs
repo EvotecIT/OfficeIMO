@@ -6,12 +6,12 @@ namespace OfficeIMO.Pdf;
 internal abstract class PdfListBlock : IPdfBlock {
     protected PdfListBlock(
         System.Collections.Generic.IEnumerable<string> items,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         global::OfficeIMO.OfficeColor? color,
         PdfListStyle? style,
         string validationName) {
         Guard.NotNull(items, nameof(items));
-        align = Guard.ParagraphAlign(align, nameof(align), validationName);
+        alignment = Guard.ParagraphAlign(alignment, nameof(alignment), validationName);
 
         var richItems = new System.Collections.Generic.List<PdfListItem>();
         foreach (string? item in items) {
@@ -20,7 +20,7 @@ internal abstract class PdfListBlock : IPdfBlock {
             }
         }
 
-        Align = align;
+        Alignment = alignment;
         Color = color;
         Style = style?.Clone();
         RichItems = richItems.AsReadOnly();
@@ -30,12 +30,12 @@ internal abstract class PdfListBlock : IPdfBlock {
 
     protected PdfListBlock(
         System.Collections.Generic.IEnumerable<PdfListItem> items,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         global::OfficeIMO.OfficeColor? color,
         PdfListStyle? style,
         string validationName) {
         Guard.NotNull(items, nameof(items));
-        align = Guard.ParagraphAlign(align, nameof(align), validationName);
+        alignment = Guard.ParagraphAlign(alignment, nameof(alignment), validationName);
 
         var richItems = new System.Collections.Generic.List<PdfListItem>();
         bool hasCustomMarkers = false;
@@ -48,7 +48,7 @@ internal abstract class PdfListBlock : IPdfBlock {
             }
         }
 
-        Align = align;
+        Alignment = alignment;
         Color = color;
         Style = style?.Clone();
         RichItems = richItems.AsReadOnly();
@@ -62,7 +62,7 @@ internal abstract class PdfListBlock : IPdfBlock {
 
     internal bool HasCustomMarkers { get; }
 
-    public OfficeAlignment Align { get; }
+    public OfficeAlignment Alignment { get; }
 
     public global::OfficeIMO.OfficeColor? Color { get; }
 
@@ -80,7 +80,7 @@ internal abstract class PdfListBlock : IPdfBlock {
         RichItems[itemIndex].Marker ?? GetDefaultMarker(itemIndex);
 
     internal OfficeAlignment GetMarkerAlign(PdfListStyle? style) =>
-        style?.MarkerAlign ?? (IsNumbered ? OfficeAlignment.Right : OfficeAlignment.Left);
+        style?.MarkerAlignment ?? (IsNumbered ? OfficeAlignment.Right : OfficeAlignment.Left);
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<string> CreateTextSnapshot(
         System.Collections.Generic.List<PdfListItem> items) {

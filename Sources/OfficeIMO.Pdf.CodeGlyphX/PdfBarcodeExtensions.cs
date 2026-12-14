@@ -9,24 +9,24 @@ public static class PdfBarcodeExtensions {
     /// <param name="content">Content flow that receives the code.</param>
     /// <param name="payload">Text, URL or other data to encode.</param>
     /// <param name="configure">Optional size, colors, error correction and alternative text.</param>
-    /// <param name="align">Horizontal alignment in the flow; left when omitted.</param>
+    /// <param name="alignment">Horizontal alignment in the flow; left when omitted.</param>
     /// <returns>The same content builder, for further composition.</returns>
     public static PdfContentBuilder AddQrCode(this PdfContentBuilder content, string payload, Action<OfficeBarcodeOptions>? configure = null,
-        OfficeAlignment? align = null) =>
-        content.AddBarcode(SymbolFormat.QrCode, payload, configure, align);
+        OfficeAlignment? alignment = null) =>
+        content.AddBarcode(SymbolFormat.QrCode, payload, configure, alignment);
 
     /// <summary>Adds a barcode of any CodeGlyphX symbology at the current flow position.</summary>
     /// <param name="content">Content flow that receives the code.</param>
     /// <param name="format">Symbology, such as <see cref="SymbolFormat.Code128"/>, <see cref="SymbolFormat.Ean"/> or <see cref="SymbolFormat.DataMatrix"/>.</param>
     /// <param name="payload">Data to encode; the symbology decides which characters are valid.</param>
     /// <param name="configure">Optional size, colors, quiet zone, human-readable text and alternative text.</param>
-    /// <param name="align">Horizontal alignment in the flow; left when omitted.</param>
+    /// <param name="alignment">Horizontal alignment in the flow; left when omitted.</param>
     /// <returns>The same content builder, for further composition.</returns>
     public static PdfContentBuilder AddBarcode(this PdfContentBuilder content, SymbolFormat format, string payload,
-        Action<OfficeBarcodeOptions>? configure = null, OfficeAlignment? align = null) {
+        Action<OfficeBarcodeOptions>? configure = null, OfficeAlignment? alignment = null) {
         if (content == null) throw new ArgumentNullException(nameof(content));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
-        return content.Drawing(rendering.ToDrawing(), align, style: new PdfDrawingStyle { AlternativeText = rendering.AlternativeText });
+        return content.Drawing(rendering.ToDrawing(), alignment, style: new PdfDrawingStyle { AlternativeText = rendering.AlternativeText });
     }
 
     /// <summary>Draws a QR code with its top-left corner at a page position.</summary>

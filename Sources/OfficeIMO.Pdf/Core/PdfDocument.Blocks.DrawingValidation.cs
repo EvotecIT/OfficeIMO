@@ -9,7 +9,7 @@ public sealed partial class PdfDocument {
 
     internal static void ValidateImageStyleForBox(PdfImageStyle style, double width, double height, string clipPathParamName) {
         Guard.NotNull(style, nameof(style));
-        Guard.LeftCenterRightAlign(style.Align, nameof(style.Align), "Image");
+        Guard.LeftCenterRightAlign(style.Alignment, nameof(style.Alignment), "Image");
         ValidateImageFit(style.Fit, nameof(style.Fit));
         ValidateClipPathInside(style.ClipPath, width, height, clipPathParamName, "Clip paths must fit inside the image width and height.");
         if (style.SpacingBefore.ToPoints() < 0 || double.IsNaN(style.SpacingBefore.ToPoints()) || double.IsInfinity(style.SpacingBefore.ToPoints())) {
@@ -23,7 +23,7 @@ public sealed partial class PdfDocument {
 
     internal static void ValidateDrawingStyle(PdfDrawingStyle style, string objectName) {
         Guard.NotNull(style, nameof(style));
-        Guard.LeftCenterRightAlign(style.Align, nameof(style.Align), objectName);
+        Guard.LeftCenterRightAlign(style.Alignment, nameof(style.Alignment), objectName);
         if (style.SpacingBefore.ToPoints() < 0 || double.IsNaN(style.SpacingBefore.ToPoints()) || double.IsInfinity(style.SpacingBefore.ToPoints())) {
             throw new System.ArgumentException(objectName + " spacing before must be a non-negative finite value.", nameof(style));
         }

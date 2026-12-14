@@ -12,7 +12,7 @@ public sealed class PdfTableCellFitTextTests {
     public void FitTextEndsTheLastPaintedLetterAtTheCellEdge(string text) {
         PdfTableCell Cell(string value, bool fitText, OfficeIMO.OfficeAlignment? align = null) {
             var runs = new[] { PdfTextRun.Create(value) };
-            return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, align: align, fitText: fitText) });
+            return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, alignment: align, fitText: fitText) });
         }
 
         var table = new PdfTableStyle {

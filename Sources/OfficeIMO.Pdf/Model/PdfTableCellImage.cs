@@ -84,7 +84,7 @@ public sealed class PdfTableCellImage {
 
     internal ImageBlock ToImageBlock(OfficeAlignment fallbackAlign) {
         PdfImageStyle style = Style?.Clone() ?? new PdfImageStyle {
-            Align = fallbackAlign
+            Alignment = fallbackAlign
         };
         return new ImageBlock(
             _data,

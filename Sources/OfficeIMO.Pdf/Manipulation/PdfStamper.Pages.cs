@@ -527,7 +527,7 @@ internal static partial class PdfStamper {
         return array;
     }
 
-    private static double AlignHorizontal(double x, double available, double actual, OfficeAlignment align) => align switch {
+    private static double AlignHorizontal(double x, double available, double actual, OfficeAlignment alignment) => alignment switch {
         OfficeAlignment.Center => x + (available - actual) / 2D,
         OfficeAlignment.Right => x + available - actual,
         _ => x

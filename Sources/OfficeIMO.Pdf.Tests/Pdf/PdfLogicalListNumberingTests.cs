@@ -29,7 +29,7 @@ public class PdfLogicalListNumberingTests {
         var indented = new PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Zero };
         var numbers = new PdfListStyle {
             SpacingBefore = global::OfficeIMO.OfficeLength.Zero,
-            MarkerAlign = OfficeAlignment.Right,
+            MarkerAlignment = OfficeAlignment.Right,
             MarkerWidth = global::OfficeIMO.OfficeLength.Points(36)
         };
         var document = PdfDocument.Create();

@@ -174,7 +174,7 @@ namespace OfficeIMO.Word.Pdf {
                 BorderColor = null,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 TextColor = null,
-                Align = GetNativeVmlTextAlign(document, element),
+                Alignment = GetNativeVmlTextAlign(document, element),
                 VerticalAlign = GetNativeVmlVerticalAlign(element),
                 FontSize = global::OfficeIMO.OfficeLength.Points(GetNativeVmlDefaultFontSize(runs)),
                 LineHeight = global::OfficeIMO.OfficeLength.Points(GetNativeVmlDefaultFontSize(runs) * 1.2D)

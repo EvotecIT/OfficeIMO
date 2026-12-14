@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
                 ApplyNativeTableRowPageBreaks(table, block);
             }
-            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Alignment, block.Style);
         }
 
         /// <summary>

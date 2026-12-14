@@ -159,10 +159,10 @@ internal static partial class PdfWriter {
         double y,
         PdfCreateOptions opts,
         double? lineBoxWidth = null,
-        OfficeAlignment align = OfficeAlignment.Left) {
+        OfficeAlignment alignment = OfficeAlignment.Left) {
         var lines = BuildPageTextLineRuns(runs);
         double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize);
-        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, align);
+        AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment);
 
         var content = new ContentStreamBuilder(sb)
             .BeginText()
@@ -177,9 +177,9 @@ internal static partial class PdfWriter {
             RichSeg[] segments = BuildPageTextSegments(line, baseFont, fontSize, opts);
             if (lineBoxWidth.HasValue) {
                 double lineWidth = MeasurePageTextLineRuns(line, segments);
-                if (align == OfficeAlignment.Center) {
+                if (alignment == OfficeAlignment.Center) {
                     dx = Math.Max(0D, (lineBoxWidth.Value - lineWidth) / 2D);
-                } else if (align == OfficeAlignment.Right) {
+                } else if (alignment == OfficeAlignment.Right) {
                     dx = Math.Max(0D, lineBoxWidth.Value - lineWidth);
                 }
             }

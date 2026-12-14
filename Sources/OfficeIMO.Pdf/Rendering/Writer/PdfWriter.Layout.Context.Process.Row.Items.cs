@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
                     double leading = GetHeadingLeading(headingStyle, size);
                     global::OfficeIMO.OfficeColor? headingColor = hb2.Color ?? headingStyle?.Color;
                     System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(hb2, headingStyle, headingColor);
-                    var wrap = WrapRichHeadingRuns(headingRuns, columnWidth, size, ChooseNormal(currentOpts.DefaultFont), leading, null, DefaultParagraphTabStopWidth, currentOpts, headingStyle, hb2.Align, cancellationToken: cancellationToken);
+                    var wrap = WrapRichHeadingRuns(headingRuns, columnWidth, size, ChooseNormal(currentOpts.DefaultFont), leading, null, DefaultParagraphTabStopWidth, currentOpts, headingStyle, hb2.Alignment, cancellationToken: cancellationToken);
                     items.Add(new ColHead {
                         Block = hb2,
                         Runs = headingRuns,
@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
                     double size = paragraphStyle?.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
                     double leading = GetParagraphLeading(paragraphStyle, size);
                     var textFrame = GetParagraphTextFrame(paragraphStyle, 0, columnWidth);
-                    var wrap = WrapRichRunsCoreWithFirstLineOrigin(rpb2.Runs, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb2.Align), cancellationToken: cancellationToken);
+                    var wrap = WrapRichRunsCoreWithFirstLineOrigin(rpb2.Runs, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb2.Alignment), cancellationToken: cancellationToken);
                     items.Add(new ColPar { Block = rpb2, Lines = wrap.Lines, Heights = wrap.LineHeights, Leading = leading, Size = size, XOffset = textFrame.X, TextWidth = textFrame.Width, FirstLineXOffset = textFrame.FirstLineX, FirstLineTextWidth = textFrame.FirstLineWidth });
                 } else if (cb is PdfListBlock list) {
                     PreparedListLayout prepared = PrepareListLayout(
@@ -76,10 +76,10 @@ internal static partial class PdfWriter {
                             MarkerColor = prepared.Style?.MarkerColor ?? listColor,
                             MarkerXOffset = markerPlacement.X,
                             MarkerWidth = markerPlacement.Width,
-                            MarkerAlign = markerPlacement.Align,
+                            MarkerAlignment = markerPlacement.Align,
                             TextXOffset = prepared.ListLeftIndent + prepared.MarkerWidth + prepared.MarkerGap,
                             TextWidth = prepared.AlignmentWidth,
-                            TextAlign = list.Align,
+                            TextAlignment = list.Alignment,
                             TextStyle = prepared.TextStyle,
                             Color = listColor,
                             Leading = prepared.Leading,
@@ -473,9 +473,9 @@ internal static partial class PdfWriter {
         };
 
         private static OfficeAlignment GetAnnotationAlign(IPdfBlock block) => block switch {
-            TextAnnotationBlock annotation => annotation.Align,
-            FreeTextAnnotationBlock annotation => annotation.Align,
-            HighlightAnnotationBlock annotation => annotation.Align,
+            TextAnnotationBlock annotation => annotation.Alignment,
+            FreeTextAnnotationBlock annotation => annotation.Alignment,
+            HighlightAnnotationBlock annotation => annotation.Alignment,
             _ => throw new ArgumentException("Unsupported annotation block.", nameof(block))
         };
 

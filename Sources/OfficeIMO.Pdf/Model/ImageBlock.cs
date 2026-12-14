@@ -13,7 +13,7 @@ internal sealed class ImageBlock : IPdfBlock {
     public PdfImageStyle? Style { get; }
     public string? LinkUri { get; }
     public string? LinkContents { get; }
-    public OfficeAlignment Align => (Style ?? new PdfImageStyle()).Align;
+    public OfficeAlignment Alignment => (Style ?? new PdfImageStyle()).Alignment;
     public OfficeClipPath? ClipPath => Style?.ClipPath;
     public OfficeImageFit Fit => (Style ?? new PdfImageStyle()).Fit;
     public string? AltText => Style?.AltText;
@@ -43,9 +43,9 @@ internal sealed class ImageBlock : IPdfBlock {
         LinkContents = linkUri == null ? null : linkContents ?? "Image";
     }
 
-    public ImageBlock(byte[] data, double width, double height, OfficeAlignment align, OfficeImageInfo info, OfficeClipPath? clipPath = null, OfficeImageFit fit = OfficeImageFit.Stretch, string? linkUri = null, string? linkContents = null)
+    public ImageBlock(byte[] data, double width, double height, OfficeAlignment alignment, OfficeImageInfo info, OfficeClipPath? clipPath = null, OfficeImageFit fit = OfficeImageFit.Stretch, string? linkUri = null, string? linkContents = null)
         : this(data, width, height, info, new PdfImageStyle {
-            Align = align,
+            Alignment = alignment,
             ClipPath = clipPath,
             Fit = fit
         }, linkUri, linkContents) {

@@ -27,7 +27,7 @@ internal static partial class PdfWriter {
         double padBottom = GetTableCellPaddingBottom(tableStyle);
         double columnGap = GetTableCellSpacing(tableStyle);
         double columnTableRowGap = columnGap;
-        double xTable = ResolveTableX(tbColumn.Align, tableStyle, xCol, wCol, table.Width);
+        double xTable = ResolveTableX(tbColumn.Alignment, tableStyle, xCol, wCol, table.Width);
         double tableCornerRadius = ResolveTableCornerRadius(
             tableStyle.CornerRadius.ToPoints(),
             table.Width,
@@ -128,7 +128,7 @@ internal static partial class PdfWriter {
             pageDirty = true;
             int? captionMarkedContentId = RegisterTextStructureElement("Caption", EnsureTableStructureElement());
             MarkRichFonts(table.CaptionRuns);
-            WriteRichParagraph(sb, new RichParagraphBlock(table.CaptionRuns, tableStyle.CaptionAlign, tableStyle.CaptionColor), table.CaptionLines, table.CaptionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, state.Y), captionSize, table.CaptionLeading, currentPage!.Annotations, xTable, table.Width, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+            WriteRichParagraph(sb, new RichParagraphBlock(table.CaptionRuns, tableStyle.CaptionAlignment, tableStyle.CaptionColor), table.CaptionLines, table.CaptionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, state.Y), captionSize, table.CaptionLeading, currentPage!.Annotations, xTable, table.Width, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
             state.Y -= table.CaptionHeight;
             state.Remaining -= table.CaptionHeight;
             state.Consumed += table.CaptionHeight;

@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
             IReadOnlyList<PdfTextRun> runs = ProjectTableCellInlineImages(paragraph.Runs, rotation);
             if (ReferenceEquals(runs, paragraph.Runs)) continue;
             projected ??= new List<PdfTableCellParagraph>(paragraphs);
-            projected[i] = new PdfTableCellParagraph(runs, paragraph.SpacingAfter, paragraph.Align, paragraph.SpacingBefore,
+            projected[i] = new PdfTableCellParagraph(runs, paragraph.SpacingAfter, paragraph.Alignment, paragraph.SpacingBefore,
                 paragraph.LeftIndent, paragraph.RightIndent, paragraph.FirstLineIndent, paragraph.LineHeight,
                 paragraph.DefaultTabStopWidth, paragraph.TabStops, paragraph.FontSize, paragraph.LineSpacing,
                 paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,

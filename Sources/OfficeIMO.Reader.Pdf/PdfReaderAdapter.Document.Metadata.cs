@@ -514,7 +514,7 @@ internal static partial class PdfReaderAdapter {
         AddAttribute(attributes, "richContentsPlainText", annotation.RichContentsPlainText);
         AddAttribute(attributes, "effectiveFontSize", annotation.EffectiveFontSize);
         AddAttribute(attributes, "effectiveTextColor", annotation.EffectiveTextColor.HasValue ? FormatPdfColor(annotation.EffectiveTextColor.Value) : null);
-        AddAttribute(attributes, "effectiveTextAlign", annotation.EffectiveTextAlign?.ToString());
+        AddAttribute(attributes, "effectiveTextAlign", annotation.EffectiveTextAlignment?.ToString());
         if (annotation.IsTextMarkup) {
             // Text-markup annotations record their author in /T and mark page text through /QuadPoints.
             AddAttribute(attributes, "author", annotation.Title);

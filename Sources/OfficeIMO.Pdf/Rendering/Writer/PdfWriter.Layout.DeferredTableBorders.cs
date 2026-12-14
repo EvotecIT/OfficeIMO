@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
         PdfTableStyle contextStyle = sourceStyle.Clone();
         contextStyle.CellBorders = RemapSource(sourceStyle.CellBorders);
         contextStyle.CellPaddings = RemapSource(sourceStyle.CellPaddings);
-        var contextTable = new TableBlock(rows, table.Align, contextStyle);
+        var contextTable = new TableBlock(rows, table.Alignment, contextStyle);
         PdfTableStyle context = PreparePairedTableBorders(contextTable, contextStyle);
         PdfTableStyle prepared = table.Style.Clone();
         prepared.CellBorders = SelectLocal(context.CellBorders);

@@ -367,3 +367,16 @@ No call returns these types any more. A conversion returns the `PdfDocument` and
 | --- | --- | --- |
 | `result.Save(path, failOnLoss: true)` | `document.SaveAsPdf(path, options)` | With `LossPolicy = OfficeLossPolicy.Fail` on the options. |
 | `result.ConversionReports` | `report.Diagnostics` |  |
+
+## PDF alignment properties and arguments
+
+PDF names horizontal alignment `Alignment`, as `PdfParagraph.Alignment` already did. The `Align` properties of `PdfImageStyle`, `PdfDrawingStyle`, `PdfPanelStyle`, `PdfCanvasTextBoxStyle`, `PdfTableOptions`, `PdfTextStampOptions`, `PdfHeaderFooterImage` and `PdfHeaderFooterShape` are `Alignment`, the fluent style methods follow, and every `OfficeAlignment align` argument is `alignment`, so a named argument reads `alignment: OfficeAlignment.Center`. The builder verb `Align(...)` keeps its name. `Markdown.Pdf`'s `MarkdownPdfFigureStyle.CaptionAlign` and the `Pdf.CodeGlyphX` barcode methods follow the same names.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Align` | `Alignment` | Style, option and model properties. |
+| `align:` | `alignment:` | Named arguments. |
+| `PdfTableStyle.CaptionAlign` | `PdfTableStyle.CaptionAlignment` |  |
+| `MarkdownPdfFigureStyle.CaptionAlign` | `MarkdownPdfFigureStyle.CaptionAlignment` |  |
+| `PdfListStyle.MarkerAlign` | `PdfListStyle.MarkerAlignment` |  |
+| `PdfAnnotation.EffectiveTextAlign` | `PdfAnnotation.EffectiveTextAlignment` |  |

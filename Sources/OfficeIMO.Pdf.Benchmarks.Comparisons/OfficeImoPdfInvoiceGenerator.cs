@@ -24,7 +24,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         scenario.LogoBytes,
                         global::OfficeIMO.OfficeLength.Points(180D),
                         global::OfficeIMO.OfficeLength.Points(42D),
-                        align: null,
+                        alignment: null,
                         clipPath: null,
                         fit: OfficeImageFit.Contain,
                         spacingBefore: null,

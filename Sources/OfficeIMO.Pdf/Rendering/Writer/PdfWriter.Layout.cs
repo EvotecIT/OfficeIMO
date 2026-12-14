@@ -38,10 +38,10 @@ internal static partial class PdfWriter {
         public global::OfficeIMO.OfficeColor? MarkerColor;
         public double MarkerXOffset;
         public double MarkerWidth;
-        public OfficeAlignment MarkerAlign;
+        public OfficeAlignment MarkerAlignment;
         public double TextXOffset;
         public double TextWidth;
-        public OfficeAlignment TextAlign;
+        public OfficeAlignment TextAlignment;
         public PdfParagraphStyle? TextStyle;
         public global::OfficeIMO.OfficeColor? Color;
         public double Leading;

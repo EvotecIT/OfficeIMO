@@ -203,7 +203,7 @@ public partial class PdfDocumentVisualQualityTests {
                 .Table(new[] {
                     new[] { "A", "B" },
                     new[] { "1", "2" }
-                }, align: (OfficeAlignment)99)
+                }, alignment: (OfficeAlignment)99)
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", invalidTableAlignException.Message, StringComparison.Ordinal);
@@ -213,7 +213,7 @@ public partial class PdfDocumentVisualQualityTests {
                 .Table(new[] {
                     new[] { "A", "B" },
                     new[] { "1", "2" }
-                }, align: OfficeAlignment.Justify)
+                }, alignment: OfficeAlignment.Justify)
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", unsupportedTableAlignException.Message, StringComparison.Ordinal);
@@ -227,7 +227,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Item().Table(new[] {
                                     new[] { "A", "B" },
                                     new[] { "1", "2" }
-                                }, align: (OfficeAlignment)99)))))
+                                }, alignment: (OfficeAlignment)99)))))
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", composeTableAlignException.Message, StringComparison.Ordinal);
@@ -236,7 +236,7 @@ public partial class PdfDocumentVisualQualityTests {
         invalidCaptionAlign.Caption = "Caption";
 
         var invalidCaptionAlignException = Assert.Throws<ArgumentException>(() =>
-            invalidCaptionAlign.CaptionAlign = (OfficeAlignment)99);
+            invalidCaptionAlign.CaptionAlignment = (OfficeAlignment)99);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", invalidCaptionAlignException.Message, StringComparison.Ordinal);
 
@@ -244,7 +244,7 @@ public partial class PdfDocumentVisualQualityTests {
         unsupportedCaptionAlign.Caption = "Caption";
 
         var unsupportedCaptionAlignException = Assert.Throws<ArgumentException>(() =>
-            unsupportedCaptionAlign.CaptionAlign = OfficeAlignment.Justify);
+            unsupportedCaptionAlign.CaptionAlignment = OfficeAlignment.Justify);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", unsupportedCaptionAlignException.Message, StringComparison.Ordinal);
 

@@ -17,20 +17,20 @@ public sealed class PdfHeaderFooterImage {
     }
 
     /// <summary>Creates a header/footer image.</summary>
-    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment align = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null)
-        : this(data, width, height, align, new PdfImageStyle { Fit = fit, AltText = alternativeText }) {
+    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null)
+        : this(data, width, height, alignment, new PdfImageStyle { Fit = fit, AltText = alternativeText }) {
     }
 
     /// <summary>Creates a header/footer image with source crop, rotation, mirrors and alternate text from a reusable style.</summary>
     /// <remarks>The style is copied; the explicit alignment controls the image's position in its running-story group.</remarks>
-    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment align, PdfImageStyle style) {
+    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment, PdfImageStyle style) {
         Guard.NotNullOrEmpty(data, nameof(data));
         Guard.NotNull(style, nameof(style));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        align = Guard.LeftCenterRightAlign(align, nameof(align), "PDF header/footer image");
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "PDF header/footer image");
         _style = style.Clone();
-        _style.Align = align;
+        _style.Alignment = alignment;
         PdfDocument.ValidateImageStyleForBox(_style, width.ToPoints(), height.ToPoints(), nameof(style));
 
         PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageKeepingSvg(data);
@@ -41,7 +41,7 @@ public sealed class PdfHeaderFooterImage {
         _svgDrawing = prepared.SvgDrawing;
         Width = width;
         Height = height;
-        Align = align;
+        Alignment = alignment;
         Fit = _style.Fit;
         Info = prepared.Info;
         AlternativeText = _style.AltText;
@@ -57,7 +57,7 @@ public sealed class PdfHeaderFooterImage {
     public global::OfficeIMO.OfficeLength Height { get; }
 
     /// <summary>Horizontal placement inside the page content width.</summary>
-    public OfficeAlignment Align { get; }
+    public OfficeAlignment Alignment { get; }
 
     /// <summary>Image fit behavior inside the requested image box.</summary>
     public OfficeImageFit Fit { get; }
@@ -75,7 +75,7 @@ public sealed class PdfHeaderFooterImage {
         _style = source._style.Clone();
         Width = source.Width;
         Height = source.Height;
-        Align = source.Align;
+        Alignment = source.Alignment;
         Fit = source.Fit;
         Info = source.Info;
         AlternativeText = source.AlternativeText;

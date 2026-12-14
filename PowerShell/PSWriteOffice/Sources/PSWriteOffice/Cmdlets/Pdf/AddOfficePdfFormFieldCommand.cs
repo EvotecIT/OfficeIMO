@@ -116,7 +116,7 @@ public sealed class AddOfficePdfFormFieldCommand : PSCmdlet
             switch (Type)
             {
                 case OfficePdfFormFieldType.CheckBox:
-                    content.CheckBox(Name, Checked.IsPresent, Size, align: Alignment, checkedValueName: CheckedValue);
+                    content.CheckBox(Name, Checked.IsPresent, Size, alignment: Alignment, checkedValueName: CheckedValue);
                     break;
                 case OfficePdfFormFieldType.Choice:
                     content.ChoiceField(Name, Option, scalarValue, Width, Height, Alignment, fontSize: Size, isComboBox: !ListBox);
@@ -125,7 +125,7 @@ public sealed class AddOfficePdfFormFieldCommand : PSCmdlet
                     content.MultiSelectChoiceField(Name, Option, Value, Width, Height, Alignment, fontSize: Size);
                     break;
                 case OfficePdfFormFieldType.RadioButton:
-                    content.RadioButtonGroup(Name, Option, scalarValue, align: Alignment);
+                    content.RadioButtonGroup(Name, Option, scalarValue, alignment: Alignment);
                     break;
                 default:
                     content.TextField(Name, Width, Height, scalarValue ?? string.Empty, Alignment, fontSize: Size);

@@ -14,11 +14,11 @@ internal static partial class PdfWriter {
         layout.Lines.Count == 1 &&
         layout.Lines[0].Count > 0;
 
-    private static void RenderTableCellInlineCheckBox(LayoutResult.Page page, TableCellLayout cell, OfficeAlignment align, System.Collections.Generic.IReadOnlyList<RichSeg> line, double textX, double innerWidth, double baselineY) {
+    private static void RenderTableCellInlineCheckBox(LayoutResult.Page page, TableCellLayout cell, OfficeAlignment alignment, System.Collections.Generic.IReadOnlyList<RichSeg> line, double textX, double innerWidth, double baselineY) {
         PdfTableCellCheckBox checkBox = cell.CheckBoxes[0];
         double size = checkBox.Size.ToPoints();
         double lineWidth = MeasureRichLineWidth(line);
-        double lineX = align switch {
+        double lineX = alignment switch {
             OfficeAlignment.Center => textX + System.Math.Max(0D, (innerWidth - lineWidth) / 2D),
             OfficeAlignment.Right => textX + System.Math.Max(0D, innerWidth - lineWidth),
             _ => textX
@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
     private static void RenderTableCellObjects(
         LayoutResult.Page page,
         TableCellLayout cell,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         double textX,
         double innerWidth,
         double topY,
@@ -56,15 +56,15 @@ internal static partial class PdfWriter {
                 yCursor -= TableCellCheckBoxGap;
             }
 
-            OfficeAlignment imageAlign = image.Style?.Align ?? MapTableCellAlignment(align);
+            OfficeAlignment imageAlign = image.Style?.Alignment ?? MapTableCellAlignment(alignment);
             ImageBlock block = image.ToImageBlock(imageAlign);
             PdfImageStyle imageStyle = block.Style ?? new PdfImageStyle {
-                Align = imageAlign
+                Alignment = imageAlign
             };
             PdfDocument.ValidateImageStyleForBox(imageStyle, block.Width, block.Height, nameof(image.Style));
             PdfDocument.ValidateImageFitDimensions(block.Info, imageStyle.Fit, nameof(image.Style));
             var imageBox = ResolveTableCellImageBox(image, innerWidth);
-            double x = imageStyle.Align switch {
+            double x = imageStyle.Alignment switch {
                 OfficeAlignment.Center => textX + System.Math.Max(0D, (innerWidth - imageBox.Width) / 2D),
                 OfficeAlignment.Right => textX + System.Math.Max(0D, innerWidth - imageBox.Width),
                 _ => textX
@@ -93,7 +93,7 @@ internal static partial class PdfWriter {
             }
 
             double size = checkBox.Size.ToPoints();
-            double x = align switch {
+            double x = alignment switch {
                 OfficeAlignment.Center => textX + (innerWidth - size) / 2D,
                 OfficeAlignment.Right => textX + innerWidth - size,
                 _ => textX
@@ -121,7 +121,7 @@ internal static partial class PdfWriter {
             }
 
             double width = System.Math.Min(formField.Width.ToPoints(), innerWidth);
-            double x = align switch {
+            double x = alignment switch {
                 OfficeAlignment.Center => textX + (innerWidth - width) / 2D,
                 OfficeAlignment.Right => textX + innerWidth - width,
                 _ => textX
@@ -308,7 +308,7 @@ internal static partial class PdfWriter {
         clipWidth = clipRight - clipX;
     }
 
-    private static OfficeAlignment MapTableCellAlignment(OfficeAlignment align) => align switch {
+    private static OfficeAlignment MapTableCellAlignment(OfficeAlignment alignment) => alignment switch {
         OfficeAlignment.Center => OfficeAlignment.Center,
         OfficeAlignment.Right => OfficeAlignment.Right,
         _ => OfficeAlignment.Left

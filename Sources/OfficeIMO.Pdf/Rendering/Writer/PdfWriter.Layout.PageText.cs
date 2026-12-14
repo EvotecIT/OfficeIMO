@@ -247,16 +247,16 @@ internal static partial class PdfWriter {
         ValidatePageTextRichZoneLayouts(opts, layouts, isHeader);
         return layouts;
 
-        void Add(OfficeAlignment align, System.Collections.Generic.IReadOnlyList<PdfFooterSegment>? segments) {
+        void Add(OfficeAlignment alignment, System.Collections.Generic.IReadOnlyList<PdfFooterSegment>? segments) {
             if (segments == null || segments.Count == 0) return;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRunsFromSegments(segments, page, pages, documentPages, font, fontSize, color, opts, fontFamily);
             double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
             GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, MeasureHeaderFooterImagesWidth(images, align), MeasureHeaderFooterShapesWidth(shapes, align));
-            double x = align == OfficeAlignment.Center
+            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, MeasureHeaderFooterImagesWidth(images, alignment), MeasureHeaderFooterShapesWidth(shapes, alignment));
+            double x = alignment == OfficeAlignment.Center
                 ? contentLeft + ((contentWidth - occupiedWidth) / 2D)
-                : align == OfficeAlignment.Right ? contentLeft + contentWidth - occupiedWidth : contentLeft;
-            layouts.Add(new PageTextRichZoneLayout(runs, x, textWidth, align, textBottom, textTop - textBottom));
+                : alignment == OfficeAlignment.Right ? contentLeft + contentWidth - occupiedWidth : contentLeft;
+            layouts.Add(new PageTextRichZoneLayout(runs, x, textWidth, alignment, textBottom, textTop - textBottom));
         }
     }
 
@@ -353,14 +353,14 @@ internal static partial class PdfWriter {
         string source = isHeader ? "Header" : "Footer";
         var layouts = new System.Collections.Generic.List<HeaderFooterGroupLayout>(3);
 
-        foreach (OfficeAlignment align in new[] { OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right }) {
+        foreach (OfficeAlignment alignment in new[] { OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right }) {
             if (!TryGetHeaderFooterGroupVisibleHorizontalBounds(
                     options,
                     variantPage,
                     page,
                     pages,
                     documentPages,
-                    align,
+                    alignment,
                     isHeader,
                     out double visibleLeft,
                     out double visibleRight)) {
@@ -402,21 +402,21 @@ internal static partial class PdfWriter {
         int page,
         int pages,
         int documentPages,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         bool isHeader,
         out double visibleLeft,
         out double visibleRight) {
-        double textWidth = MeasureHeaderFooterTextWidth(options, variantPage, page, pages, documentPages, align, isHeader);
+        double textWidth = MeasureHeaderFooterTextWidth(options, variantPage, page, pages, documentPages, alignment, isHeader);
         System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images = isHeader
             ? options.GetHeaderImagesForPage(variantPage)
             : options.GetFooterImagesForPage(variantPage);
         System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes = isHeader
             ? options.GetHeaderShapesForPage(variantPage)
             : options.GetFooterShapesForPage(variantPage);
-        double imagesWidth = MeasureHeaderFooterImagesWidth(images, align);
-        double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, align);
+        double imagesWidth = MeasureHeaderFooterImagesWidth(images, alignment);
+        double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, alignment);
         double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-        double groupX = AlignHeaderFooterGroup(options, groupWidth, align);
+        double groupX = AlignHeaderFooterGroup(options, groupWidth, alignment);
         visibleLeft = double.PositiveInfinity;
         visibleRight = double.NegativeInfinity;
 
@@ -426,7 +426,7 @@ internal static partial class PdfWriter {
 
         double imageConsumedWidth = 0D;
         foreach (PdfHeaderFooterImage image in images) {
-            if (image.Align != align) {
+            if (image.Alignment != alignment) {
                 continue;
             }
 
@@ -446,7 +446,7 @@ internal static partial class PdfWriter {
 
         double shapeConsumedWidth = 0D;
         foreach (PdfHeaderFooterShape headerFooterShape in shapes) {
-            if (headerFooterShape.Align != align) {
+            if (headerFooterShape.Alignment != alignment) {
                 continue;
             }
 
@@ -483,7 +483,7 @@ internal static partial class PdfWriter {
         int page,
         int pages,
         int documentPages,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         bool isHeader) {
         // A rich story can retain a backup projection without painting that text.
         // Match the serializer's active-text decision before measuring zone bounds.
@@ -493,12 +493,12 @@ internal static partial class PdfWriter {
         double fontSize = isHeader ? opts.HeaderFontSize.ToPoints() : opts.FooterFontSize.ToPoints();
         var zones = isHeader ? opts.GetHeaderZonesForPage(variantPage) : opts.GetFooterZonesForPage(variantPage);
         PdfPageTextZoneSegments? zoneSegments = isHeader ? opts.GetHeaderZoneSegmentsForPage(variantPage) : opts.GetFooterZoneSegmentsForPage(variantPage);
-        System.Collections.Generic.List<PdfFooterSegment>? alignedZoneSegments = align switch {
+        System.Collections.Generic.List<PdfFooterSegment>? alignedZoneSegments = alignment switch {
             OfficeAlignment.Center => zoneSegments?.Center,
             OfficeAlignment.Right => zoneSegments?.Right,
             _ => zoneSegments?.Left
         };
-        string? text = align switch {
+        string? text = alignment switch {
             OfficeAlignment.Center => zones.Center,
             OfficeAlignment.Right => zones.Right,
             _ => zones.Left
@@ -511,7 +511,7 @@ internal static partial class PdfWriter {
             text = FormatPageText(text!, page, pages, documentPages, opts.PageNumberStyle);
         } else if ((isHeader ? opts.HasHeaderTextContentForPage(variantPage) : opts.HasFooterTextContentForPage(variantPage)) &&
                    !HasPageTextZones(zones) &&
-                   align == (isHeader ? opts.HeaderAlign : opts.FooterAlign)) {
+                   alignment == (isHeader ? opts.HeaderAlign : opts.FooterAlign)) {
             var segments = isHeader ? opts.GetHeaderSegmentsForPage(variantPage) : opts.GetFooterSegmentsForPage(variantPage);
             if (segments != null && segments.Count > 0) {
                 runs = BuildPageTextRunsFromSegments(

@@ -44,7 +44,7 @@ internal static partial class PdfWriter {
             PdfTableStyle placement = tableStyle.Clone();
             placement.LeftIndent = global::OfficeIMO.OfficeLength.Points(container.FrameTableIndent);
             placement.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(container.FrameTableHorizontalOffset);
-            return (ResolveTableX(table.Align, placement, parentLeft, parentWidth, outerWidth), outerWidth, contentWidth);
+            return (ResolveTableX(table.Alignment, placement, parentLeft, parentWidth, outerWidth), outerWidth, contentWidth);
         }
 
         private static double ResolveContainerTableFrameBottom(ContainerRenderScope scope, double bottom, bool continues) {

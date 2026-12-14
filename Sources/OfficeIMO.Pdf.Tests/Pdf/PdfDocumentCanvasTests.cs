@@ -1082,7 +1082,7 @@ public class PdfDocumentCanvasTests {
                 PaddingY = global::OfficeIMO.OfficeLength.Points(6D),
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                 TextColor = global::OfficeIMO.OfficeColor.FromRgb(20, 40, 70),
-                Align = OfficeAlignment.Center
+                Alignment = OfficeAlignment.Center
             }))
             .ToBytes();
 

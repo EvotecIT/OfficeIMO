@@ -65,27 +65,27 @@ public sealed partial class PdfFooterBuilder {
     public PdfFooterBuilder Image(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? alternativeText) =>
         Image(data, width, height, OfficeAlignment.Left, OfficeImageFit.Stretch, alternativeText);
     /// <summary>Adds an image to the running footer.</summary>
-    public PdfFooterBuilder Image(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment align = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
-        Image(new PdfHeaderFooterImage(data, width, height, align, fit, alternativeText));
+    public PdfFooterBuilder Image(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
+        Image(new PdfHeaderFooterImage(data, width, height, alignment, fit, alternativeText));
     /// <summary>Adds a meaningful image to the page-1-only footer with alternate text.</summary>
     public PdfFooterBuilder FirstPageImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? alternativeText) =>
         FirstPageImage(data, width, height, OfficeAlignment.Left, OfficeImageFit.Stretch, alternativeText);
     /// <summary>Adds an image to the page-1-only footer.</summary>
-    public PdfFooterBuilder FirstPageImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment align = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
-        FirstPageImage(new PdfHeaderFooterImage(data, width, height, align, fit, alternativeText));
+    public PdfFooterBuilder FirstPageImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
+        FirstPageImage(new PdfHeaderFooterImage(data, width, height, alignment, fit, alternativeText));
     /// <summary>Adds a meaningful image to the even-page-only footer with alternate text.</summary>
     public PdfFooterBuilder EvenPagesImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? alternativeText) =>
         EvenPagesImage(data, width, height, OfficeAlignment.Left, OfficeImageFit.Stretch, alternativeText);
     /// <summary>Adds an image to the even-page-only footer.</summary>
-    public PdfFooterBuilder EvenPagesImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment align = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
-        EvenPagesImage(new PdfHeaderFooterImage(data, width, height, align, fit, alternativeText));
+    public PdfFooterBuilder EvenPagesImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null) =>
+        EvenPagesImage(new PdfHeaderFooterImage(data, width, height, alignment, fit, alternativeText));
 
     /// <summary>Adds a shape to the running footer.</summary>
-    public PdfFooterBuilder Shape(OfficeShape shape, OfficeAlignment align = OfficeAlignment.Left) { Running.AddShape(new PdfHeaderFooterShape(shape, align)); return this; }
+    public PdfFooterBuilder Shape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Left) { Running.AddShape(new PdfHeaderFooterShape(shape, alignment)); return this; }
     /// <summary>Adds a shape to the page-1-only footer.</summary>
-    public PdfFooterBuilder FirstPageShape(OfficeShape shape, OfficeAlignment align = OfficeAlignment.Left) { FirstPage.AddShape(new PdfHeaderFooterShape(shape, align)); return this; }
+    public PdfFooterBuilder FirstPageShape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Left) { FirstPage.AddShape(new PdfHeaderFooterShape(shape, alignment)); return this; }
     /// <summary>Adds a shape to the even-page-only footer.</summary>
-    public PdfFooterBuilder EvenPagesShape(OfficeShape shape, OfficeAlignment align = OfficeAlignment.Left) { EvenPages.AddShape(new PdfHeaderFooterShape(shape, align)); return this; }
+    public PdfFooterBuilder EvenPagesShape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Left) { EvenPages.AddShape(new PdfHeaderFooterShape(shape, alignment)); return this; }
 
     /// <summary>Renders a literal footer text format. Supports {page} and {pages}.</summary>
     public PdfFooterBuilder Text(string format) { Running.SetText(format); return this; }

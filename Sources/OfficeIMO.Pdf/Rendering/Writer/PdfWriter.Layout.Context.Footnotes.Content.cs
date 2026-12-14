@@ -61,7 +61,7 @@ internal static partial class PdfWriter {
                         break;
                     case TableBlock { Style.BorderFrame: not null } framedTable:
                         PdfTableStyle framedStyle = ResolveContainedTableWidth(framedTable.Style!, frameWidth);
-                        var capturedTable = new TableBlock(framedTable.Cells.Select(row => row.ToArray()), framedTable.Align, framedStyle);
+                        var capturedTable = new TableBlock(framedTable.Cells.Select(row => row.ToArray()), framedTable.Alignment, framedStyle);
                         keepWithNext = AppendFootnotePanel(new ContainerBlock(capturedTable), frameX, frameWidth, panels, units);
                         break;
                     case TableBlock table:
@@ -116,7 +116,7 @@ internal static partial class PdfWriter {
             if (unit.Block is BookmarkBlock bookmark) AddNamedDestination(bookmark, top);
             if (unit.Block is ImageBlock image) {
                 PdfImageStyle style = ResolveImageStyle(image, currentOpts);
-                double left = GetAlignedObjectX((originX ?? currentOpts.MarginLeft.ToPoints()) + unit.FrameX, unit.FrameWidth, unit.Width, style.Align);
+                double left = GetAlignedObjectX((originX ?? currentOpts.MarginLeft.ToPoints()) + unit.FrameX, unit.FrameWidth, unit.Width, style.Alignment);
                 PageImage placed = CreatePageImage(image, style, left, top - unit.Advance, unit.Width, unit.Advance);
                 currentPage!.Images.Add(placed);
                 AddImageLinkAnnotation(image, style, placed, left, top - unit.Advance, unit.Width, unit.Advance);

@@ -134,7 +134,7 @@ internal static partial class PdfAnnotationFlattener {
         IReadOnlyList<double>? borderDashPattern = TryReadBorderDashPattern(objects, annotation);
         PdfFormFieldBorderStyle borderStyle = TryReadBorderStyle(objects, annotation);
         global::OfficeIMO.OfficeColor? fillColor = TryReadColor(objects, annotation, "IC");
-        OfficeAlignment textAlign = TryReadFreeTextAlignment(objects, annotation, defaultStyle.TextAlign);
+        OfficeAlignment textAlign = TryReadFreeTextAlignment(objects, annotation, defaultStyle.TextAlignment);
         IReadOnlyList<PdfAnnotationPathPoint> calloutLine = TryReadFreeTextCalloutLine(objects, annotation, x, y, width, height);
         string? calloutLineEnding = TryReadFreeTextCalloutLineEnding(objects, annotation);
         double[]? rectangleDifferences = TryReadFreeTextRectangleDifferences(objects, annotation, width, height);

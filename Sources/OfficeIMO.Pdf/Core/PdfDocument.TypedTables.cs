@@ -19,8 +19,8 @@ public sealed partial class PdfDocument {
         if (options?.Name != null)
             throw new NotSupportedException("PDF tables have no native name. Use OfficeTableOptions.Caption for visible caption text.");
         var pdfOptions = options as PdfTableOptions;
-        OfficeAlignment align = pdfOptions?.Align ?? OfficeAlignment.Left;
-        align = Guard.LeftCenterRightAlign(align, nameof(options), "Table");
+        OfficeAlignment alignment = pdfOptions?.Alignment ?? OfficeAlignment.Left;
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(options), "Table");
         var projectionOptions = pdfOptions?.Projection?.CreateProjectionSnapshot() ?? new ObjectFlattenerOptions();
         ObjectDataHelpers.ConfigureTableProjection(projectionOptions, options);
         bool headers = options?.IncludeHeaders ?? true;
@@ -60,7 +60,7 @@ public sealed partial class PdfDocument {
             }
             effectiveStyle.Alignments = alignments;
         }
-        return AddTable(output, align, effectiveStyle);
+        return AddTable(output, alignment, effectiveStyle);
 
         void AddRow(Dictionary<string, object?> row, string? expandedPath, object? expandedValue) {
             if (dataRows >= projectionOptions.MaxRows || ((long)dataRows + 1 + (headers ? 1 : 0)) * paths.Count > projectionOptions.MaxCells)

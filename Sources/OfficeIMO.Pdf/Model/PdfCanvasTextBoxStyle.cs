@@ -177,10 +177,10 @@ public sealed class PdfCanvasTextBoxStyle {
     public global::OfficeIMO.OfficeColor? TextColor { get; set; }
 
     /// <summary>Text alignment inside the text box.</summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.ParagraphAlign(value, nameof(Align), "Canvas text box");
+            value = Guard.ParagraphAlign(value, nameof(Alignment), "Canvas text box");
             _align = value;
         }
     }
@@ -259,7 +259,7 @@ public sealed class PdfCanvasTextBoxStyle {
             PaddingTop = PaddingTop,
             PaddingBottom = PaddingBottom,
             TextColor = TextColor,
-            Align = Align,
+            Alignment = Alignment,
             VerticalAlign = VerticalAlign,
             FontSize = FontSize,
             LineHeight = LineHeight,

@@ -111,7 +111,7 @@ public static partial class MarkdownPdfConverterExtensions {
         if (options.PaginateFigures && !string.IsNullOrWhiteSpace(caption)) imageStyle.KeepWithNext = true;
         string? normalizedLinkContents = linkUri == null || string.IsNullOrWhiteSpace(linkContents) ? null : linkContents;
 
-        pdf.Image(preparedBytes, width, height, align: null, clipPath: null, fit: null, spacingBefore: null, spacingAfter: null, style: imageStyle, linkUri: linkUri, linkContents: normalizedLinkContents);
+        pdf.Image(preparedBytes, width, height, alignment: null, clipPath: null, fit: null, spacingBefore: null, spacingAfter: null, style: imageStyle, linkUri: linkUri, linkContents: normalizedLinkContents);
         RenderCaption(pdf, caption, figureStyle);
     }
 
@@ -203,7 +203,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         pdf.Paragraph(builder => {
             builder.AddText(caption!.Trim()).Italic().Color(figureStyle.CaptionColorSnapshot).FontSize(figureStyle.CaptionFontSizeSnapshot);
-        }, align: figureStyle.CaptionAlignSnapshot, color: figureStyle.CaptionColorSnapshot, style: new PdfCore.PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2) });
+        }, alignment: figureStyle.CaptionAlignSnapshot, color: figureStyle.CaptionColorSnapshot, style: new PdfCore.PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2) });
     }
 
     private static bool TryReadImageBytes(string path, MarkdownPdfExportOptions options, out byte[] bytes, out string sourceName, out string warningCode, out string warningMessage) {

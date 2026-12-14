@@ -134,7 +134,7 @@ internal static partial class PdfWriter {
         style.ItemSpacing ??= defaults.ItemSpacing;
         style.Color ??= defaults.Color;
         style.MarkerColor ??= defaults.MarkerColor;
-        style.MarkerAlign ??= defaults.MarkerAlign;
+        style.MarkerAlignment ??= defaults.MarkerAlignment;
         if (style.MarkerFont == null && style.MarkerFontFamily == null) {
             style.MarkerFont = defaults.MarkerFont;
             style.MarkerFontFamily = defaults.MarkerFontFamily;
@@ -158,7 +158,7 @@ internal static partial class PdfWriter {
 
     private static double GetListMarkerWidth(PdfListStyle? style, double estimatedWidth) {
         if (style?.MarkerAlignsAtIndent == true) {
-            estimatedWidth *= style.MarkerAlign switch {
+            estimatedWidth *= style.MarkerAlignment switch {
                 OfficeAlignment.Right => 0D,
                 OfficeAlignment.Center => 0.5D,
                 _ => 1D
@@ -198,11 +198,11 @@ internal static partial class PdfWriter {
     }
 
     private static OfficeAlignment GetBulletMarkerAlign(PdfListStyle? style) {
-        return style?.MarkerAlign ?? OfficeAlignment.Left;
+        return style?.MarkerAlignment ?? OfficeAlignment.Left;
     }
 
     private static OfficeAlignment GetNumberedMarkerAlign(PdfListStyle? style) {
-        return style?.MarkerAlign ?? OfficeAlignment.Right;
+        return style?.MarkerAlignment ?? OfficeAlignment.Right;
     }
 
     private static double GetListItemSpacing(PdfListStyle? style, double leading) {

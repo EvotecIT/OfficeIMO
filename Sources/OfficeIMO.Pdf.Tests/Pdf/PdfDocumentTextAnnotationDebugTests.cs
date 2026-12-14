@@ -19,7 +19,7 @@ public partial class PdfDocumentVisualQualityTests {
                 "Review flow anchor",
                 width: 24,
                 height: 24,
-                align: OfficeAlignment.Right,
+                alignment: OfficeAlignment.Right,
                 icon: PdfTextAnnotationIcon.Key,
                 color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0D, 0D),
                 open: true)
@@ -477,7 +477,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(0.2D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().R, 3);
         Assert.Equal(0.4D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0.6D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().B, 3);
-        Assert.Equal(OfficeAlignment.Right, annotation.EffectiveTextAlign);
+        Assert.Equal(OfficeAlignment.Right, annotation.EffectiveTextAlignment);
     }
 
     [Fact]
@@ -493,7 +493,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(0.4D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().R, 3);
         Assert.Equal(0D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0.4D, annotation.EffectiveTextColor.Value.ToNormalizedRgb().B, 3);
-        Assert.Null(annotation.EffectiveTextAlign);
+        Assert.Null(annotation.EffectiveTextAlignment);
     }
 
     [Fact]
@@ -878,16 +878,16 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Throws<ArgumentNullException>(() => PdfDocument.Create().TextAnnotation(null!));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextAnnotation(" "));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().TextAnnotation("note", width: 0));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextAnnotation("note", align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextAnnotation("note", alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().TextAnnotation("note", icon: (PdfTextAnnotationIcon)999));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 0, 20));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, fontSize: 0));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, textAlign: OfficeAlignment.Justify));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, padding: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, lineHeight: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().HighlightAnnotation("note", 0, 20));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().HighlightAnnotation("note", 120, 20, align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().HighlightAnnotation("note", 120, 20, alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().Canvas(canvas => canvas.TextAnnotation(" ", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10))));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.TextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), width: global::OfficeIMO.OfficeLength.Points(0))));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation(" ", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20))));

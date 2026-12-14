@@ -152,7 +152,7 @@ internal static partial class RtfPdfConverter {
         return new PdfCore.PdfTableCellParagraph(
             runs,
             spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),
-            align: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
+            alignment: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
             spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.ToPoints() ?? 0D),
             leftIndent: global::OfficeIMO.OfficeLength.Points(style?.LeftIndent.ToPoints() ?? 0D),
             rightIndent: global::OfficeIMO.OfficeLength.Points(style?.RightIndent.ToPoints() ?? 0D),

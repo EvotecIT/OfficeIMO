@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
                 y -= spacingBefore;
             }
 
-            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Width, block.Align);
+            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Width, block.Alignment);
             AddFormFieldAnnotation(new FormFieldAnnotation {
                 X1 = x,
                 Y1 = y - block.Height,
@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
                 y -= spacingBefore;
             }
 
-            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Size, block.Align);
+            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Size, block.Alignment);
             AddFormFieldAnnotation(new FormFieldAnnotation {
                 X1 = x,
                 Y1 = y - block.Size,
@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
                 y -= spacingBefore;
             }
 
-            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Width, block.Align);
+            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, block.Width, block.Alignment);
             AddFormFieldAnnotation(new FormFieldAnnotation {
                 X1 = x,
                 Y1 = y - block.Height,
@@ -96,7 +96,7 @@ internal static partial class PdfWriter {
                 y -= spacingBefore;
             }
 
-            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, groupWidth, block.Align);
+            double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, groupWidth, block.Alignment);
             AddFormFieldAnnotation(new FormFieldAnnotation {
                 X1 = x,
                 Y1 = y - height,
@@ -197,18 +197,18 @@ internal static partial class PdfWriter {
 
         private static OfficeAlignment GetFormFieldAlign(IPdfBlock block) {
             if (block is TextFieldBlock textField) {
-                return textField.Align;
+                return textField.Alignment;
             }
 
             if (block is CheckBoxBlock checkBox) {
-                return checkBox.Align;
+                return checkBox.Alignment;
             }
 
             if (block is RadioButtonGroupBlock radioButtonGroup) {
-                return radioButtonGroup.Align;
+                return radioButtonGroup.Alignment;
             }
 
-            return ((ChoiceFieldBlock)block).Align;
+            return ((ChoiceFieldBlock)block).Alignment;
         }
 
         private void AddFormFieldAnnotation(IPdfBlock block, double x, double topY) {

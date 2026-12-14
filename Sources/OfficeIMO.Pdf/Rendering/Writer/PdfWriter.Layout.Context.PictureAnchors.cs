@@ -139,7 +139,7 @@ internal static partial class PdfWriter {
                     textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
                     style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing,
                     textWhitespaceMode: style?.TextWhitespaceMode,
-                    wordJustificationMode: style?.WordCompressionMode(paragraph.Align),
+                    wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment),
                     rowLayout: rowLayout, cancellationToken: cancellationToken));
         }
 
@@ -149,12 +149,12 @@ internal static partial class PdfWriter {
             double frameX, double frameWidth, double fontSize, double leading, double top) {
             if (!HasAnchoredPictures(style?.AnchoredCanvas) && !HasPictureExclusions)
                 return WrapRichHeadingRuns(runs, frameWidth, fontSize, ChooseNormal(currentOpts.DefaultFont),
-                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Align,
+                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment,
                     cancellationToken: cancellationToken);
             return WrapPictureText(heading, style?.AnchoredCanvas,
                 (frameX, frameWidth, frameX, frameWidth), fontSize, top, null,
                 rowLayout => WrapRichHeadingRuns(runs, frameWidth, fontSize, ChooseNormal(currentOpts.DefaultFont),
-                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Align, rowLayout,
+                    leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment, rowLayout,
                     cancellationToken));
         }
 

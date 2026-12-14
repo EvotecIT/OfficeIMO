@@ -75,7 +75,7 @@ internal static partial class PdfWriter {
             }
 
             double lineWidth = MeasureRichLineWidth(line, pageOptions);
-            double textX = ResolveFreeTextAppearanceLineX(annotation.TextAlign, annotation.Padding, availableWidth, lineWidth);
+            double textX = ResolveFreeTextAppearanceLineX(annotation.TextAlignment, annotation.Padding, availableWidth, lineWidth);
             AppendFreeTextAppearanceLine(
                 sb,
                 line,

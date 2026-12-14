@@ -56,7 +56,7 @@ namespace OfficeIMO.Word.Pdf {
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
                 ClipSpacingAfterAtFrameEnd = true,
                 KeepWithNext = paragraphStyle.KeepWithNext,
-                Align = ResolveNativeParagraphAlign(paragraph, allowJustify: false)
+                Alignment = ResolveNativeParagraphAlign(paragraph, allowJustify: false)
             };
 
             if (hasParagraphBorder) {

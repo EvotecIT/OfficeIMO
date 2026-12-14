@@ -17,10 +17,10 @@ public sealed class PdfImageStyle {
     private string? _alternativeText;
 
     /// <summary>Image alignment within the current content frame.</summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Align), "Image");
+            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Image");
             _align = value;
         }
     }
@@ -103,7 +103,7 @@ public sealed class PdfImageStyle {
     /// <summary>Creates a copy of this image style.</summary>
     public PdfImageStyle Clone() {
         return new PdfImageStyle {
-            Align = Align,
+            Alignment = Alignment,
             Fit = Fit,
             ClipPath = _clipPath,
             SourceCrop = _sourceCrop,

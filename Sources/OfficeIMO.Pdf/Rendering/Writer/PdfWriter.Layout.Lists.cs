@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                 EstimateSimpleTextWidthForOptions("WW", baseFont, size, currentOpts));
             double alignmentWidth = System.Math.Max(0D, rawTextWidth);
             double itemSpacing = GetListItemSpacing(style, leading);
-            PdfJustificationMode? wordJustificationMode = GetListWordJustificationMode(style, block.Align);
+            PdfJustificationMode? wordJustificationMode = GetListWordJustificationMode(style, block.Alignment);
             var items = new System.Collections.Generic.List<PreparedListItem>(block.RichItems.Count);
             for (int itemIndex = 0; itemIndex < block.RichItems.Count; itemIndex++) {
                 PdfListItem item = block.RichItems[itemIndex];
@@ -137,7 +137,7 @@ internal static partial class PdfWriter {
                 double firstLineWidth = textLayout.Lines.Count > 0
                     ? MeasureRichLineWidth(textLayout.Lines[0], currentOpts)
                     : 0D;
-                double firstLineOffset = block.Align switch {
+                double firstLineOffset = block.Alignment switch {
                     OfficeAlignment.Center => System.Math.Max(0D, (alignmentWidth - firstLineWidth) / 2D),
                     OfficeAlignment.Right => System.Math.Max(0D, alignmentWidth - firstLineWidth),
                     _ => 0D
@@ -172,13 +172,13 @@ internal static partial class PdfWriter {
         private (double X, double Width, OfficeAlignment Align) GetListMarkerPlacement(
             PreparedListLayout prepared, PreparedListItem item) {
             double x = prepared.ListLeftIndent + item.FirstLineOffset;
-            OfficeAlignment align = prepared.Block.GetMarkerAlign(prepared.Style);
+            OfficeAlignment alignment = prepared.Block.GetMarkerAlign(prepared.Style);
             if (prepared.Style?.MarkerAlignsAtIndent != true)
-                return (x, prepared.MarkerWidth, align);
+                return (x, prepared.MarkerWidth, alignment);
 
             double width = item.MarkerFallback?.Width ?? EstimateSimpleTextWidthForOptions(item.Marker, prepared.MarkerFont,
                 prepared.MarkerNamedFont, prepared.MarkerSize, currentOpts, prepared.Style?.MarkerFeatureSettings);
-            x -= align switch {
+            x -= alignment switch {
                 OfficeAlignment.Right => width,
                 OfficeAlignment.Center => width / 2D,
                 _ => 0D
@@ -201,8 +201,8 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Word justification also chooses line breaks, so list text wraps with the policy it paints with.</summary>
-        private static PdfJustificationMode? GetListWordJustificationMode(PdfListStyle? style, OfficeAlignment align) =>
-            style?.UseWordJustificationSpacing == true && style.CompressJustifiedWordSpaces && align == OfficeAlignment.Justify ? style.JustificationMode : null;
+        private static PdfJustificationMode? GetListWordJustificationMode(PdfListStyle? style, OfficeAlignment alignment) =>
+            style?.UseWordJustificationSpacing == true && style.CompressJustifiedWordSpaces && alignment == OfficeAlignment.Justify ? style.JustificationMode : null;
 
         /// <summary>The document paragraph default with the list's justification policy, so list text justifies like a paragraph.</summary>
         private static PdfParagraphStyle? CreateListTextStyle(PdfListStyle? style, PdfCreateOptions options) {

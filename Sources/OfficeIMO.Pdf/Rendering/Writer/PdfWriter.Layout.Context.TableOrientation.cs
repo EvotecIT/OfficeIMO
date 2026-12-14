@@ -55,7 +55,7 @@ internal static partial class PdfWriter {
                 localTransform: diagnosticTurn.Then(diagnosticTransform ?? OfficeTransform.Identity),
                 secondClip: new TableCellContentFrame(0D, frame.Width, frame.Height, frame.Width));
             OmitInvisibleTableCellViewportLines(lines, heights, alignments, offsets, widths,
-                paragraph.Align, firstBaseline, left, width, clipX, clipBottom, inkClip.Height, inkClip.Width,
+                paragraph.Alignment, firstBaseline, left, width, clipX, clipBottom, inkClip.Height, inkClip.Width,
                 leading, fontSize, currentOpts, font);
             OfficeTransform transform = clockwise
                 ? new OfficeTransform(0D, -1D, 1D, 0D, frame.Left, frame.Top)
@@ -74,7 +74,7 @@ internal static partial class PdfWriter {
                         lineWidths: widths, baselineFont: font,
                         barClipFrame: new TableCellContentFrame(clipX, clipBottom + inkClip.Width, inkClip.Height, inkClip.Width), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                     if (includeCellObjects && objectsHeight > 0D)
-                        RenderTableCellObjects(currentPage!, cell, MapCellAlignment(paragraph.Align), left, width,
+                        RenderTableCellObjects(currentPage!, cell, MapCellAlignment(paragraph.Alignment), left, width,
                             frame.Width - top - offset - (string.IsNullOrEmpty(cell.Text) ? 0D : textHeight + TableCellCheckBoxGap),
                             pageImage => WriteTableCellViewportImage(pageImage, null));
                 });
@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
                 inkClip.Width, inkClip.Height, imagesOnly: true);
         }
 
-        private static OfficeAlignment MapCellAlignment(OfficeAlignment align) => align switch {
+        private static OfficeAlignment MapCellAlignment(OfficeAlignment alignment) => alignment switch {
             OfficeAlignment.Center => OfficeAlignment.Center,
             OfficeAlignment.Right => OfficeAlignment.Right,
             _ => OfficeAlignment.Left

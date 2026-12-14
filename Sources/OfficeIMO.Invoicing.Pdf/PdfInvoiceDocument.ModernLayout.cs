@@ -12,7 +12,7 @@ public sealed partial class PdfInvoiceDocument {
                             _layout.LogoBytesSnapshot,
                             global::OfficeIMO.OfficeLength.Points(_layout.LogoWidth),
                             global::OfficeIMO.OfficeLength.Points(_layout.LogoHeight),
-                            align: OfficeAlignment.Left,
+                            alignment: OfficeAlignment.Left,
                             clipPath: null,
                             fit: _layout.LogoFit,
                             spacingBefore: null,

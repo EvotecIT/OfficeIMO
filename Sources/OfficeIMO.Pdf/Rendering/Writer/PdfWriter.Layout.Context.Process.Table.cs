@@ -101,7 +101,7 @@ internal static partial class PdfWriter {
                 remainingRowHeights[row] = rowHeights[row] +
                     GetTableRowGapAfter(row, rowHeights.Length, rowGapPx) + remainingRowHeights[row + 1];
             double tableCornerRadius = initialGeometry.CornerRadius;
-            double xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+            double xOrigin = ResolveTableX(tb.Alignment, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
             if (style.Position is { } horizontalPosition) xOrigin = PositionTableX(horizontalPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
 
             // Space kept free under the current body row for the page footer rows of a table with page summaries.
@@ -214,7 +214,7 @@ internal static partial class PdfWriter {
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: physical);
                 tableFrameHasBodyContent = false;
                 ReflowTableForCurrentFrame();
-                xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+                xOrigin = ResolveTableX(tb.Alignment, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
                 if (style.Position is { } position) {
                     flowYBeforeTable = y;
                     pageBeforeTable = currentPage;
@@ -470,7 +470,7 @@ internal static partial class PdfWriter {
                 MarkRichFonts(captionRuns);
                 if (style!.Position == null) RecordFlowPlacement(y);
                 else ResolveFloatingBookmarks(y);
-                WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlign, style.CaptionColor), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlignment, style.CaptionColor), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 if (style.Position is { } captionPosition)
                     ReserveFloatingTable(captionPosition, xOrigin, y, tableWidth, captionHeight + style.CaptionSpacingAfter.ToPoints(), tb, style);
                 y -= captionHeight + style.CaptionSpacingAfter.ToPoints();
@@ -667,7 +667,7 @@ internal static partial class PdfWriter {
                         pageSummary.PendingContinuation = continuation;
                         repeatHeaderHeight += continuation.Height + rowGapPx;
                     }
-                    xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+                    xOrigin = ResolveTableX(tb.Alignment, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
                     if (style.Position is { } continuationPosition) {
                         flowYBeforeTable = y;
                         pageBeforeTable = currentPage;

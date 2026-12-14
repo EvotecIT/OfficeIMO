@@ -14,30 +14,30 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds a shared OfficeIMO.Drawing shape at the current flow position.</summary>
-    internal PdfDocument Shape(OfficeShape shape, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
-        AddBlock(CreateShapeBlock(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents));
+    internal PdfDocument Shape(OfficeShape shape, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+        AddBlock(CreateShapeBlock(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
         return this;
     }
 
     /// <summary>Adds a shared OfficeIMO.Drawing scene at the current flow position.</summary>
-    internal PdfDocument Drawing(OfficeDrawing drawing, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
-        AddBlock(CreateDrawingBlock(drawing, align, spacingBefore, spacingAfter, style, linkUri, linkContents));
+    internal PdfDocument Drawing(OfficeDrawing drawing, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+        AddBlock(CreateDrawingBlock(drawing, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
         return this;
     }
 
     /// <summary>Adds a flow line using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument Line(double x1, double y1, double x2, double y2, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument Line(double x1, double y1, double x2, double y2, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.Line(x1, y1, x2, y2);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
         shape.StrokeDashStyle = strokeDashStyle;
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a flow rectangle using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument Rectangle(double width, double height, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument Rectangle(double width, double height, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.Rectangle(width, height);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
@@ -45,11 +45,11 @@ public sealed partial class PdfDocument {
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
         shape.FillColor = fillColor;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a flow rounded rectangle using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument RoundedRectangle(double width, double height, double cornerRadius, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument RoundedRectangle(double width, double height, double cornerRadius, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.RoundedRectangle(width, height, cornerRadius);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
@@ -57,11 +57,11 @@ public sealed partial class PdfDocument {
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
         shape.FillColor = fillColor;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a flow ellipse using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument Ellipse(double width, double height, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument Ellipse(double width, double height, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.Ellipse(width, height);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
@@ -69,11 +69,11 @@ public sealed partial class PdfDocument {
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
         shape.FillColor = fillColor;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a flow polygon using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument Polygon(System.Collections.Generic.IEnumerable<OfficePoint> points, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument Polygon(System.Collections.Generic.IEnumerable<OfficePoint> points, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.Polygon(points);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
@@ -81,11 +81,11 @@ public sealed partial class PdfDocument {
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
         shape.FillColor = fillColor;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a flow path using the shared OfficeIMO.Drawing shape descriptor.</summary>
-    internal PdfDocument Path(System.Collections.Generic.IEnumerable<OfficePathCommand> commands, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal PdfDocument Path(System.Collections.Generic.IEnumerable<OfficePathCommand> commands, global::OfficeIMO.OfficeColor? strokeColor = null, double strokeWidth = 1, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, OfficeStrokeDashStyle strokeDashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineCap? strokeLineCap = null, OfficeStrokeLineJoin? strokeLineJoin = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         var shape = OfficeShape.Path(commands);
         shape.StrokeColor = (strokeColor ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D));
         shape.StrokeWidth = strokeWidth;
@@ -93,7 +93,7 @@ public sealed partial class PdfDocument {
         shape.StrokeLineCap = strokeLineCap;
         shape.StrokeLineJoin = strokeLineJoin;
         shape.FillColor = fillColor;
-        return Shape(shape, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
+        return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Appends a meaningful image from supported image bytes with alternative text.</summary>
@@ -104,7 +104,7 @@ public sealed partial class PdfDocument {
     /// <param name="imageBytes">Supported image bytes.</param>
     /// <param name="width">Image frame width.</param>
     /// <param name="height">Image frame height.</param>
-    /// <param name="align">Image alignment inside the content width.</param>
+    /// <param name="alignment">Image alignment inside the content width.</param>
     /// <param name="clipPath">Optional local clipping path applied before drawing the image.</param>
     /// <param name="fit">Image fitting mode inside the frame.</param>
     /// <param name="spacingBefore">Top spacing, inherited from the current default image style when omitted.</param>
@@ -113,12 +113,12 @@ public sealed partial class PdfDocument {
     /// <param name="linkUri">Optional absolute URI or catalog-base-relative URI for an image link annotation.</param>
     /// <param name="linkContents">Optional link annotation contents metadata.</param>
     /// <param name="altText">Optional alternative text for a meaningful image.</param>
-    public PdfImage AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? align = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) =>
-        AddImageCore(imageBytes, width.ToPoints(), height.ToPoints(), align, clipPath, fit, spacingBefore?.ToPoints(), spacingAfter?.ToPoints(), style, linkUri, linkContents, altText);
+    public PdfImage AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) =>
+        AddImageCore(imageBytes, width.ToPoints(), height.ToPoints(), alignment, clipPath, fit, spacingBefore?.ToPoints(), spacingAfter?.ToPoints(), style, linkUri, linkContents, altText);
 
     // Chaining forms used by adapters and tests that compose a document in one expression.
-    internal PdfDocument Image(byte[] jpegBytes, double width, double height, OfficeAlignment? align = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, double? spacingBefore = null, double? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) {
-        AddImageCore(jpegBytes, width, height, align, clipPath, fit, spacingBefore, spacingAfter, style, linkUri, linkContents, altText: null);
+    internal PdfDocument Image(byte[] jpegBytes, double width, double height, OfficeAlignment? alignment = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, double? spacingBefore = null, double? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) {
+        AddImageCore(jpegBytes, width, height, alignment, clipPath, fit, spacingBefore, spacingAfter, style, linkUri, linkContents, altText: null);
         return this;
     }
 
@@ -127,17 +127,17 @@ public sealed partial class PdfDocument {
         return this;
     }
 
-    internal PdfDocument Image(byte[] jpegBytes, double width, double height, OfficeAlignment? align, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText) {
-        AddImageCore(jpegBytes, width, height, align, clipPath, fit, spacingBefore, spacingAfter, style, linkUri, linkContents, altText);
+    internal PdfDocument Image(byte[] jpegBytes, double width, double height, OfficeAlignment? alignment, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText) {
+        AddImageCore(jpegBytes, width, height, alignment, clipPath, fit, spacingBefore, spacingAfter, style, linkUri, linkContents, altText);
         return this;
     }
 
-    private PdfImage AddImageCore(byte[] imageBytes, double width, double height, OfficeAlignment? align, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText) {
+    private PdfImage AddImageCore(byte[] imageBytes, double width, double height, OfficeAlignment? alignment, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText) {
         Guard.NotNullOrEmpty(imageBytes, nameof(imageBytes));
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.OptionalUriAction(linkUri, nameof(linkUri));
-        PdfImageStyle? imageStyle = CreateImageStyle(align, clipPath, fit, spacingBefore, spacingAfter, style, altText);
+        PdfImageStyle? imageStyle = CreateImageStyle(alignment, clipPath, fit, spacingBefore, spacingAfter, style, altText);
         if (imageStyle != null) {
             ValidateImageStyleForBox(imageStyle, width, height, nameof(clipPath));
         }
@@ -161,9 +161,9 @@ public sealed partial class PdfDocument {
         return new PdfImage(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), imageStyle?.AltText);
     }
 
-    internal static ShapeBlock CreateShapeBlock(OfficeShape shape, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+    internal static ShapeBlock CreateShapeBlock(OfficeShape shape, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         ValidateShapeDescriptor(shape, linkUri);
-        PdfDrawingStyle? drawingStyle = CreateDrawingStyle(align, spacingBefore, spacingAfter, style, "Shape");
+        PdfDrawingStyle? drawingStyle = CreateDrawingStyle(alignment, spacingBefore, spacingAfter, style, "Shape");
         if (drawingStyle != null) {
             ValidateDrawingStyle(drawingStyle, "Shape");
         }
@@ -281,14 +281,14 @@ public sealed partial class PdfDocument {
         return ruleStyle;
     }
 
-    internal static PdfImageStyle? CreateImageStyle(OfficeAlignment? align, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? altText = null) {
-        if (!align.HasValue && clipPath == null && !fit.HasValue && !spacingBefore.HasValue && !spacingAfter.HasValue && style == null && altText == null) {
+    internal static PdfImageStyle? CreateImageStyle(OfficeAlignment? alignment, OfficeClipPath? clipPath, OfficeImageFit? fit, double? spacingBefore, double? spacingAfter, PdfImageStyle? style, string? altText = null) {
+        if (!alignment.HasValue && clipPath == null && !fit.HasValue && !spacingBefore.HasValue && !spacingAfter.HasValue && style == null && altText == null) {
             return null;
         }
 
         var imageStyle = style?.Clone() ?? new PdfImageStyle();
-        if (align.HasValue) {
-            imageStyle.Align = align.Value;
+        if (alignment.HasValue) {
+            imageStyle.Alignment = alignment.Value;
         }
 
         if (clipPath != null) {
@@ -315,15 +315,15 @@ public sealed partial class PdfDocument {
         return imageStyle;
     }
 
-    internal static PdfDrawingStyle? CreateDrawingStyle(OfficeAlignment? align, double? spacingBefore, double? spacingAfter, PdfDrawingStyle? style, string objectName = "Drawing") {
-        if (!align.HasValue && !spacingBefore.HasValue && !spacingAfter.HasValue && style == null) {
+    internal static PdfDrawingStyle? CreateDrawingStyle(OfficeAlignment? alignment, double? spacingBefore, double? spacingAfter, PdfDrawingStyle? style, string objectName = "Drawing") {
+        if (!alignment.HasValue && !spacingBefore.HasValue && !spacingAfter.HasValue && style == null) {
             return null;
         }
 
         var drawingStyle = style?.Clone() ?? new PdfDrawingStyle();
-        if (align.HasValue) {
-            Guard.LeftCenterRightAlign(align.Value, nameof(align), objectName);
-            drawingStyle.Align = align.Value;
+        if (alignment.HasValue) {
+            Guard.LeftCenterRightAlign(alignment.Value, nameof(alignment), objectName);
+            drawingStyle.Alignment = alignment.Value;
         }
 
         if (spacingBefore.HasValue) {
@@ -345,12 +345,12 @@ public sealed partial class PdfDocument {
         return drawingStyle;
     }
 
-    internal static DrawingBlock CreateDrawingBlock(OfficeDrawing drawing, OfficeAlignment? align = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, bool allowClippedOverflow = false) {
-        return CreateDrawingBlock(drawing, align, spacingBefore, spacingAfter, style, linkUri, linkContents, allowClippedOverflow, useDrawingSnapshot: false);
+    internal static DrawingBlock CreateDrawingBlock(OfficeDrawing drawing, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, bool allowClippedOverflow = false) {
+        return CreateDrawingBlock(drawing, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents, allowClippedOverflow, useDrawingSnapshot: false);
     }
 
     /// <summary>Validates a scene before retaining its private immutable snapshot or creating a detached copy.</summary>
-    internal static DrawingBlock CreateDrawingBlock(OfficeDrawing drawing, OfficeAlignment? align, double? spacingBefore, double? spacingAfter, PdfDrawingStyle? style, string? linkUri, string? linkContents, bool allowClippedOverflow, bool useDrawingSnapshot) {
+    internal static DrawingBlock CreateDrawingBlock(OfficeDrawing drawing, OfficeAlignment? alignment, double? spacingBefore, double? spacingAfter, PdfDrawingStyle? style, string? linkUri, string? linkContents, bool allowClippedOverflow, bool useDrawingSnapshot) {
         Guard.NotNull(drawing, nameof(drawing));
         Guard.Positive(drawing.Width, nameof(drawing.Width));
         Guard.Positive(drawing.Height, nameof(drawing.Height));
@@ -398,7 +398,7 @@ public sealed partial class PdfDocument {
             }
         }
 
-        PdfDrawingStyle? drawingStyle = CreateDrawingStyle(align, spacingBefore, spacingAfter, style, "Drawing");
+        PdfDrawingStyle? drawingStyle = CreateDrawingStyle(alignment, spacingBefore, spacingAfter, style, "Drawing");
         if (drawingStyle != null) {
             ValidateDrawingStyle(drawingStyle, "Drawing");
         }

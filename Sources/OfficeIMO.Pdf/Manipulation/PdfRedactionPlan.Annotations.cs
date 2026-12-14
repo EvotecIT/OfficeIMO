@@ -78,8 +78,8 @@ public sealed partial class PdfRedactionPlan {
             AppendIdentityString(identity, annotation.RichContentsPlainText);
             AppendIdentityNullableNumber(identity, annotation.EffectiveFontSize);
             AppendIdentityPdfColor(identity, annotation.EffectiveTextColor);
-            identity.Append(':').Append(annotation.EffectiveTextAlign.HasValue
-                ? ((int)annotation.EffectiveTextAlign.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            identity.Append(':').Append(annotation.EffectiveTextAlignment.HasValue
+                ? ((int)annotation.EffectiveTextAlignment.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : "null");
             AppendIdentityNullableNumber(identity, annotation.Opacity);
             AppendIdentityNullableNumber(identity, annotation.BorderWidth);

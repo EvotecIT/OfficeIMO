@@ -25,11 +25,11 @@ public partial class PdfDocumentVisualQualityTests {
             if (rowColumn) {
                 document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
                     row.PercentColumn(100, column => {
-                        column.Table(new[] { new[] { "Floating" } }, align: OfficeAlignment.Right, style: style);
+                        column.Table(new[] { new[] { "Floating" } }, alignment: OfficeAlignment.Right, style: style);
                         column.Paragraph(paragraph => paragraph.AddText("Following"));
                     })))));
             } else {
-                document.Table(new[] { new[] { "Floating" } }, align: OfficeAlignment.Right, style: style);
+                document.Table(new[] { new[] { "Floating" } }, alignment: OfficeAlignment.Right, style: style);
                 document.Paragraph(paragraph => paragraph.AddText("Following"));
             }
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
@@ -232,7 +232,7 @@ public partial class PdfDocumentVisualQualityTests {
         PdfTextRun[] label = { PdfTextRun.Create("Total Award Percent:") };
         PdfTableCell[][] rows = {
             new[] {
-                new PdfTableCell(label, new[] { new PdfTableCellParagraph(label, align: OfficeAlignment.Right) }, noWrap: true),
+                new PdfTableCell(label, new[] { new PdfTableCellParagraph(label, alignment: OfficeAlignment.Right) }, noWrap: true),
                 PdfTableCell.TextCell("6.00%")
             }
         };

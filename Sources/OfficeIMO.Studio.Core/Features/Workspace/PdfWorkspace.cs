@@ -357,7 +357,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
                     global::OfficeIMO.OfficeLength.Points(18D),
                     fontSize: global::OfficeIMO.OfficeLength.Points(10D),
                     color: global::OfficeIMO.OfficeColor.FromRgb(71, 84, 103),
-                    align: OfficeAlignment.Center),
+                    alignment: OfficeAlignment.Center),
                 new PdfCanvasStampOptions()).ToBytes(),
             cancellationToken,
             progress);

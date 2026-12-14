@@ -46,7 +46,7 @@ public sealed class MarkdownPdfFigureStyle {
     }
 
     /// <summary>Caption paragraph alignment.</summary>
-    public global::OfficeIMO.OfficeAlignment CaptionAlign {
+    public global::OfficeIMO.OfficeAlignment CaptionAlignment {
         get => _captionAlign;
         set {
             if (value != global::OfficeIMO.OfficeAlignment.Left && value != global::OfficeIMO.OfficeAlignment.Center && value != global::OfficeIMO.OfficeAlignment.Right) {
@@ -70,7 +70,7 @@ public sealed class MarkdownPdfFigureStyle {
         DrawingStyle = _drawingStyle,
         CaptionColor = _captionColor,
         CaptionFontSize = _captionFontSize,
-        CaptionAlign = _captionAlign,
+        CaptionAlignment = _captionAlign,
         PlaceholderColor = _placeholderColor
     };
 
@@ -88,7 +88,7 @@ public sealed class MarkdownPdfFigureStyle {
         CaptionColor = global::OfficeIMO.OfficeColor.FromRgb(71, 85, 105),
         PlaceholderColor = global::OfficeIMO.OfficeColor.FromRgb(100, 116, 139),
         CaptionFontSize = global::OfficeIMO.OfficeLength.Points(9D),
-        CaptionAlign = global::OfficeIMO.OfficeAlignment.Center
+        CaptionAlignment = global::OfficeIMO.OfficeAlignment.Center
     };
 
     internal static MarkdownPdfFigureStyle Framed(
@@ -112,11 +112,11 @@ public sealed class MarkdownPdfFigureStyle {
             CaptionColor = caption,
             PlaceholderColor = placeholder,
             CaptionFontSize = global::OfficeIMO.OfficeLength.Points(9D),
-            CaptionAlign = global::OfficeIMO.OfficeAlignment.Center
+            CaptionAlignment = global::OfficeIMO.OfficeAlignment.Center
         };
 
     private static PdfCore.PdfImageStyle CreateDefaultImageStyle() => new PdfCore.PdfImageStyle {
-        Align = global::OfficeIMO.OfficeAlignment.Center,
+        Alignment = global::OfficeIMO.OfficeAlignment.Center,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(4),
         ScaleDownToFit = true,
@@ -124,7 +124,7 @@ public sealed class MarkdownPdfFigureStyle {
     };
 
     private static PdfCore.PdfDrawingStyle CreateDefaultDrawingStyle() => new PdfCore.PdfDrawingStyle {
-        Align = global::OfficeIMO.OfficeAlignment.Center,
+        Alignment = global::OfficeIMO.OfficeAlignment.Center,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(4),
         KeepWithNext = true

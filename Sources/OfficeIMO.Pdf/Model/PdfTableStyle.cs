@@ -549,10 +549,10 @@ public sealed partial class PdfTableStyle {
     /// <summary>Optional alternate text attached to the tagged PDF table structure. This is not rendered visibly.</summary>
     public string? AlternativeText { get; set; }
     /// <summary>Caption alignment inside the rendered table width.</summary>
-    public OfficeAlignment CaptionAlign {
+    public OfficeAlignment CaptionAlignment {
         get => _captionAlign;
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(CaptionAlign), "Table caption");
+            value = Guard.LeftCenterRightAlign(value, nameof(CaptionAlignment), "Table caption");
             _captionAlign = value;
         }
     }
@@ -764,7 +764,7 @@ public sealed partial class PdfTableStyle {
             PageContinuationSpacingBefore = PageContinuationSpacingBefore,
             Caption = Caption,
             AlternativeText = AlternativeText,
-            CaptionAlign = CaptionAlign,
+            CaptionAlignment = CaptionAlignment,
             CaptionColor = CaptionColor,
             CaptionFontSize = CaptionFontSize,
             CaptionSpacingAfter = CaptionSpacingAfter,

@@ -7,7 +7,7 @@ internal sealed class DrawingBlock : IPdfBlock {
     public PdfDrawingStyle? Style { get; }
     public string? LinkUri { get; }
     public string? LinkContents { get; }
-    public OfficeAlignment Align => (Style ?? new PdfDrawingStyle()).Align;
+    public OfficeAlignment Alignment => (Style ?? new PdfDrawingStyle()).Alignment;
     public double SpacingBefore => (Style ?? new PdfDrawingStyle()).SpacingBefore.ToPoints();
     public double SpacingAfter => (Style ?? new PdfDrawingStyle()).SpacingAfter.ToPoints();
     public string? AlternativeText => Style?.AlternativeText;

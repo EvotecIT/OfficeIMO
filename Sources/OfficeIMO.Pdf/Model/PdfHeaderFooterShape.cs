@@ -9,11 +9,11 @@ public sealed class PdfHeaderFooterShape {
     private readonly ShapeBlock _block;
 
     /// <summary>Creates a header/footer shape.</summary>
-    public PdfHeaderFooterShape(OfficeShape shape, OfficeAlignment align = OfficeAlignment.Left) {
+    public PdfHeaderFooterShape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Left) {
         Guard.NotNull(shape, nameof(shape));
-        align = Guard.LeftCenterRightAlign(align, nameof(align), "PDF header/footer shape");
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "PDF header/footer shape");
 
-        _block = PdfDocument.CreateShapeBlock(shape, align, 0D, 0D);
+        _block = PdfDocument.CreateShapeBlock(shape, alignment, 0D, 0D);
     }
 
     /// <summary>Shape width in PDF points.</summary>
@@ -23,7 +23,7 @@ public sealed class PdfHeaderFooterShape {
     public global::OfficeIMO.OfficeLength Height => global::OfficeIMO.OfficeLength.Points(_block.Shape.Height);
 
     /// <summary>Horizontal placement inside the page content width.</summary>
-    public OfficeAlignment Align => _block.Align;
+    public OfficeAlignment Alignment => _block.Alignment;
 
     /// <summary>Returns a copy of the shape payload.</summary>
     public OfficeShape Shape => _block.Shape.Clone();

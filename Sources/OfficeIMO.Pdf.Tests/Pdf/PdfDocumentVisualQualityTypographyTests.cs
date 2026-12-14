@@ -161,8 +161,8 @@ public partial class PdfDocumentVisualQualityTests {
         var cell = new PdfTableCell(
             firstRuns.Concat(secondRuns),
             new[] {
-                new PdfTableCellParagraph(firstRuns, align: OfficeAlignment.Justify),
-                new PdfTableCellParagraph(secondRuns, align: OfficeAlignment.Justify)
+                new PdfTableCellParagraph(firstRuns, alignment: OfficeAlignment.Justify),
+                new PdfTableCellParagraph(secondRuns, alignment: OfficeAlignment.Justify)
             });
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) })
             .Table(new[] { new[] { cell } }, style: PdfTableStyles.Minimal())

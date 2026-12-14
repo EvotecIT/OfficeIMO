@@ -92,7 +92,7 @@ internal static partial class PdfWriter {
             scaledParagraphs.Add(new PdfTableCellParagraph(
                 ScaleTableRunsForShrink(paragraph.Runs, runFontSizeScale, minimumShrinkFontSize),
                 paragraph.SpacingAfter,
-                paragraph.Align,
+                paragraph.Alignment,
                 paragraph.SpacingBefore,
                 paragraph.LeftIndent,
                 paragraph.RightIndent,
@@ -148,7 +148,7 @@ internal static partial class PdfWriter {
                 options,
                 paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
-                wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Align ?? OfficeAlignment.Left),
+                wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Alignment ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);
             if (wrap.Lines.Count == 0) {
                 wrap.Lines.Add(new System.Collections.Generic.List<RichSeg>());
@@ -176,12 +176,12 @@ internal static partial class PdfWriter {
             lineHeights.AddRange(wrap.LineHeights);
             lineBoxHeights.AddRange(wrap.LineHeights);
             for (int lineIndex = firstNewLineIndex; lineIndex < lines.Count; lineIndex++) {
-                lineAlignments.Add(paragraph.Align);
+                lineAlignments.Add(paragraph.Alignment);
                 bool firstParagraphLine = lineIndex == firstNewLineIndex;
                 lineXOffsets.Add(firstParagraphLine ? alignmentFrame.FirstLineX : alignmentFrame.X);
                 lineWidths.Add(firstParagraphLine ? alignmentFrame.FirstLineWidth : alignmentFrame.Width);
                 // Only a justified line reads the policy, so other lines keep their segments.
-                if (paragraph.Align != OfficeAlignment.Justify) continue;
+                if (paragraph.Alignment != OfficeAlignment.Justify) continue;
                 List<RichSeg> line = lines[lineIndex];
                 var justification = new RichLineJustificationPolicy(paragraphStyle,
                     lineIndex == firstNewLineIndex + wrap.Lines.Count - 1, line.Any(segment => segment.EndsWithHardBreak));

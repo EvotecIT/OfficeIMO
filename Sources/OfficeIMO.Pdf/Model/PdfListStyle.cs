@@ -104,11 +104,11 @@ public sealed class PdfListStyle {
     /// <summary>Optional list marker color. When null the marker uses the list block color or list text color.</summary>
     public global::OfficeIMO.OfficeColor? MarkerColor { get; set; }
     /// <summary>Optional horizontal alignment of the marker inside the marker column. When null, bullets use left alignment and numbered lists use right alignment.</summary>
-    public OfficeAlignment? MarkerAlign {
+    public OfficeAlignment? MarkerAlignment {
         get => _markerAlign;
         set {
             if (value.HasValue) {
-                value = Guard.LeftCenterRightAlign(value.Value, nameof(MarkerAlign), "List marker");
+                value = Guard.LeftCenterRightAlign(value.Value, nameof(MarkerAlignment), "List marker");
             }
 
             _markerAlign = value;
@@ -190,7 +190,7 @@ public sealed class PdfListStyle {
             ItemSpacing = ItemSpacing,
             Color = Color,
             MarkerColor = MarkerColor,
-            MarkerAlign = MarkerAlign,
+            MarkerAlignment = MarkerAlignment,
             MarkerFont = MarkerFont,
             MarkerFontFamily = MarkerFontFamily,
             MarkerFontSize = MarkerFontSize,

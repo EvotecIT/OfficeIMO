@@ -77,7 +77,7 @@ public static partial class WordPdfConverterExtensions {
                 // A drop cap moves to the next page with its paragraph.
                 if (IsNativeDropCapFrame(frame)) blockStyle.KeepWithNext = true;
             }
-            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Alignment, block.Style);
         }
         if (collapseFlow != null && collapseState is { } state) {
             if (!notBeside) {

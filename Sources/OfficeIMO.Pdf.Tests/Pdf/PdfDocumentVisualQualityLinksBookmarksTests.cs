@@ -148,7 +148,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] bytes = PdfDocument.Create(options)
-            .Rectangle(40, 20, align: OfficeAlignment.Center, linkUri: "https://evotec.xyz/rectangle", linkContents: "Rectangle metadata")
+            .Rectangle(40, 20, alignment: OfficeAlignment.Center, linkUri: "https://evotec.xyz/rectangle", linkContents: "Rectangle metadata")
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -176,9 +176,9 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => content
-                        .Item(item => item.Rectangle(global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20), align: OfficeAlignment.Center, linkUri: "https://evotec.xyz/item-rectangle", linkContents: "Item rectangle"))
+                        .Item(item => item.Rectangle(global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20), alignment: OfficeAlignment.Center, linkUri: "https://evotec.xyz/item-rectangle", linkContents: "Item rectangle"))
                         .Item(item => item.Element(element => element.Content(nested =>
-                            nested.Ellipse(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(18), align: OfficeAlignment.Right, spacingBefore: global::OfficeIMO.OfficeLength.Points(4), linkUri: "https://evotec.xyz/element-ellipse", linkContents: "Element ellipse")))))))
+                            nested.Ellipse(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(18), alignment: OfficeAlignment.Right, spacingBefore: global::OfficeIMO.OfficeLength.Points(4), linkUri: "https://evotec.xyz/element-ellipse", linkContents: "Element ellipse")))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -240,8 +240,8 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .Rectangle(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(18), align: OfficeAlignment.Right, linkUri: "https://evotec.xyz/column-rectangle", linkContents: "Column rectangle")
-                                .Ellipse(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(18), align: OfficeAlignment.Right, spacingBefore: global::OfficeIMO.OfficeLength.Points(4), linkUri: "https://evotec.xyz/column-ellipse", linkContents: "Column ellipse"))))))
+                                .Rectangle(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(18), alignment: OfficeAlignment.Right, linkUri: "https://evotec.xyz/column-rectangle", linkContents: "Column rectangle")
+                                .Ellipse(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(18), alignment: OfficeAlignment.Right, spacingBefore: global::OfficeIMO.OfficeLength.Points(4), linkUri: "https://evotec.xyz/column-ellipse", linkContents: "Column ellipse"))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);

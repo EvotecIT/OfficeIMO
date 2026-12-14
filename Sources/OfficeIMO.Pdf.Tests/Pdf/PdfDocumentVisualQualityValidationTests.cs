@@ -148,7 +148,7 @@ public partial class PdfDocumentVisualQualityTests {
             PdfDocument.Create()
                 .PanelParagraph(p => p.AddText("Invalid panel box"), new PdfPanelStyle {
                     MaxWidth = global::OfficeIMO.OfficeLength.Points(120),
-                    Align = (OfficeAlignment)99
+                    Alignment = (OfficeAlignment)99
                 })
                 .ToBytes());
 
@@ -158,7 +158,7 @@ public partial class PdfDocumentVisualQualityTests {
             PdfDocument.Create()
                 .PanelParagraph(p => p.AddText("Unsupported panel box"), new PdfPanelStyle {
                     MaxWidth = global::OfficeIMO.OfficeLength.Points(120),
-                    Align = OfficeAlignment.Justify
+                    Alignment = OfficeAlignment.Justify
                 })
                 .ToBytes());
 
@@ -197,26 +197,26 @@ public partial class PdfDocumentVisualQualityTests {
 
         var panelAlignException = Assert.Throws<ArgumentException>(() =>
             new PdfPanelStyle {
-                Align = (OfficeAlignment)99
+                Alignment = (OfficeAlignment)99
             });
 
         Assert.Contains("Panel box alignment must be Left, Center, Right, Start, or End.", panelAlignException.Message, StringComparison.Ordinal);
 
         var panelJustifyException = Assert.Throws<ArgumentException>(() =>
             new PdfPanelStyle {
-                Align = OfficeAlignment.Justify
+                Alignment = OfficeAlignment.Justify
             });
 
         Assert.Contains("Panel box alignment must be Left, Center, Right, Start, or End.", panelJustifyException.Message, StringComparison.Ordinal);
 
         var captionStyle = PdfTableStyles.Minimal();
         var captionAlignException = Assert.Throws<ArgumentException>(() =>
-            captionStyle.CaptionAlign = (OfficeAlignment)99);
+            captionStyle.CaptionAlignment = (OfficeAlignment)99);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", captionAlignException.Message, StringComparison.Ordinal);
 
         var captionJustifyException = Assert.Throws<ArgumentException>(() =>
-            captionStyle.CaptionAlign = OfficeAlignment.Justify);
+            captionStyle.CaptionAlignment = OfficeAlignment.Justify);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", captionJustifyException.Message, StringComparison.Ordinal);
     }

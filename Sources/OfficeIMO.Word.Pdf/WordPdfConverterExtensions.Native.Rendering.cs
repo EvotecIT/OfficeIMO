@@ -1134,7 +1134,7 @@ namespace OfficeIMO.Word.Pdf {
                 PaddingX = global::OfficeIMO.OfficeLength.Points(6D),
                 PaddingY = global::OfficeIMO.OfficeLength.Points(4D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
-                Align = MapNativeTextBoxBoxAlign(textBox.HorizontalAlignment)
+                Alignment = MapNativeTextBoxBoxAlign(textBox.HorizontalAlignment)
             };
 
             double maxWidth = textBox.Width.ToPoints();

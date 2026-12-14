@@ -4,7 +4,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         /// <summary>Validates the table contract before preparing geometry for either body or note flow.</summary>
         private static void ValidateFlowTable(TableBlock tb, PdfTableStyle style, int cols) {
-            if (!IsValidPdfAlign(tb.Align)) {
+            if (!IsValidPdfAlign(tb.Alignment)) {
                 throw new ArgumentException("Table alignment must be Left, Center, or Right.");
             }
             if (style.Alignments != null) {
@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
                     }
                 }
             }
-            if (!IsValidPdfAlign(style.CaptionAlign)) {
+            if (!IsValidPdfAlign(style.CaptionAlignment)) {
                 throw new ArgumentException("Table caption alignment must be Left, Center, or Right.");
             }
             if (style.BorderWidth.ToPoints() < 0 || double.IsNaN(style.BorderWidth.ToPoints()) || double.IsInfinity(style.BorderWidth.ToPoints())) {

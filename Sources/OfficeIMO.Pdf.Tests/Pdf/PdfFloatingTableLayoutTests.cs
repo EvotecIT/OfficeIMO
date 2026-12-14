@@ -686,7 +686,7 @@ public class PdfFloatingTableLayoutTests {
     public void NestedTablesDistinguishPageMarginAndFlowAnchors(PdfTableAnchor anchor, double expected) {
         var table = Floating(); table.Position = new PdfTablePosition(horizontalAnchor: anchor);
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Panel(panel => panel.Table(new[] { new[] { "nested" } }, style: table),
-            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(200), Align = OfficeAlignment.Right, PaddingX = global::OfficeIMO.OfficeLength.Points(10), PaddingY = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = false }).ToBytes());
+            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(200), Alignment = OfficeAlignment.Right, PaddingX = global::OfficeIMO.OfficeLength.Points(10), PaddingY = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = false }).ToBytes());
         Assert.Equal(expected, pdf.GetPage(1).GetWords().Single(word => word.Text == "nested").BoundingBox.Left, 1);
     }
 

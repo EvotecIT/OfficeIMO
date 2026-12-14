@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Pdf {
                     PaddingX = global::OfficeIMO.OfficeLength.Points(8),
                     PaddingY = global::OfficeIMO.OfficeLength.Points(6),
                     MaxWidth = global::OfficeIMO.OfficeLength.Points(380),
-                    Align = OfficeAlignment.Center
+                    Alignment = OfficeAlignment.Center
                 })))
                 .Save(path2);
 

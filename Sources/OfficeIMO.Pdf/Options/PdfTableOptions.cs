@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTableOptions : OfficeTableOptions {
     /// <summary>Gets or sets the table placement alignment.</summary>
-    public OfficeAlignment Align { get; set; } = OfficeAlignment.Left;
+    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
     /// <summary>Gets or sets the native style, copied before common table options are applied.</summary>
     public PdfTableStyle? Style { get; set; }
     /// <summary>Gets or sets nested paths, collection expansion and materialization limits. Common table options take precedence.</summary>
