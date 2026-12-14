@@ -66,7 +66,7 @@ namespace OfficeIMO.Core.Internal {
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
             CancellationToken writing = WhileWriting(destination, cancellationToken);
-            PrepareDestination(destination);
+            PrepareDestination(destination, bytes.Count);
             CopyBytes(destination, bytes, writing);
             destination.Flush();
             writing.ThrowIfCancellationRequested();
@@ -80,7 +80,7 @@ namespace OfficeIMO.Core.Internal {
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
             CancellationToken writing = WhileWriting(destination, cancellationToken);
-            PrepareDestination(destination);
+            PrepareDestination(destination, RemainingLength(source));
             var buffer = new byte[BoundedCopySize];
             for (int read; (read = source.Read(buffer, 0, buffer.Length)) > 0;) {
                 destination.Write(buffer, 0, read);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Core.Internal {
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
             CancellationToken writing = WhileWriting(destination, cancellationToken);
-            PrepareDestination(destination);
+            PrepareDestination(destination, RemainingLength(source));
             await source.CopyToAsync(destination, BoundedCopySize, writing).ConfigureAwait(false);
             await destination.FlushAsync(writing).ConfigureAwait(false);
             RewindDestination(destination);
@@ -158,7 +158,7 @@ namespace OfficeIMO.Core.Internal {
             CancellationToken writing = WhileWriting(destination, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             beforeWrite?.Invoke();
-            PrepareDestination(destination);
+            PrepareDestination(destination, bytes.Length);
             // Bounded writes let a destination that ignores the token still stop between them.
             int chunkSize = writing.CanBeCanceled ? BoundedCopySize : Math.Max(1, bytes.Length);
             for (int offset = 0; offset < bytes.Length; offset += chunkSize) {
@@ -274,11 +274,16 @@ namespace OfficeIMO.Core.Internal {
             }
         }
 
-        private static void PrepareDestination(Stream destination) {
+        // Sizing the stream to the new length first means a stream that can't hold it, such as a MemoryStream over a
+        // fixed array, refuses before any old byte is lost. The new bytes then overwrite the whole content.
+        private static void PrepareDestination(Stream destination, long? length = null) {
             if (!destination.CanSeek) return;
+            destination.SetLength(length ?? 0);
             destination.Position = 0;
-            destination.SetLength(0);
         }
+
+        private static long? RemainingLength(Stream source) =>
+            source.CanSeek ? Math.Max(0, source.Length - source.Position) : null;
 
         private static void CompleteDirectWrite(Stream destination) {
             if (!destination.CanSeek) return;
