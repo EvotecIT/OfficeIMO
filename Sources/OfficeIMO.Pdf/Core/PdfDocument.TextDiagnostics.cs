@@ -101,12 +101,12 @@ public sealed partial class PdfDocument {
             return false;
         }
 
-        _options.AddTextDiagnostics(diagnostics);
         if (_options.SubstituteUncoveredText && diagnostics.All(IsSubstitutableTextDiagnostic)) {
-            // Layout draws these characters with a substitute; the report keeps each one as a finding.
+            // Layout paints these characters with a replacement and reports each of them.
             exception = null;
             return false;
         }
+        _options.AddTextDiagnostics(diagnostics);
         exception = new PdfTextEncodingPreflightException(diagnostics);
         return true;
     }

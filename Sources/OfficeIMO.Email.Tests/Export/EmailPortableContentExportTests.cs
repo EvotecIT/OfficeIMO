@@ -52,9 +52,9 @@ public sealed class EmailPortableContentExportTests {
             Assert.Equal("keep", Assert.Single(export.Document.Cards).GetFirstProperty("X-PRIVATE-EXT")!.Value);
         }
         document.Subject = "changed";
-        InvalidOperationException stopped = isCalendar
-            ? Assert.Throws<InvalidOperationException>(() => EmailPortableContentExport.ToCalendar(document))
-            : Assert.Throws<InvalidOperationException>(() => EmailPortableContentExport.ToVCard(document));
+        OfficeConversionException stopped = isCalendar
+            ? Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(document))
+            : Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToVCard(document));
         Assert.Contains("EMAIL_MIME_SEMANTIC_CONTENT_CHANGED", stopped.Message);
         var warn = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report };
         IReadOnlyList<EmailDiagnostic> diagnostics = isCalendar
@@ -68,7 +68,7 @@ public sealed class EmailPortableContentExportTests {
     public void ReportsOpaqueStateAndRejectsWrongKindsOversizedExportsAndCancellation() {
         var contact = Contact("Ada", "/o=directory/cn=Ada");
         contact.Contact!.Email1.AddressType = "EX";
-        Assert.Contains("EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY", Assert.Throws<InvalidOperationException>(
+        Assert.Contains("EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY", Assert.Throws<OfficeConversionException>(
             () => EmailPortableContentExport.ToVCard(contact)).Message);
         Assert.Contains(EmailPortableContentExport.ToVCard(contact,
             new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics,

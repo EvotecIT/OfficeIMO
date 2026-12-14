@@ -222,6 +222,8 @@ Every document type saves the same way: `Save` and `SaveAsync` take nothing, a p
 - A lambda passed where both `Action` and `Func` overloads exist can bind to the `Func` one, because the save has a result. In PowerShell, `$document.Save()` now writes the report to the pipeline; assign it, as in `$null = $document.Save()`, or use the `Save-Office…` command.
 - A conversion that saves a Word, Excel, PowerPoint or OpenDocument file applies its own `LossPolicy` and `MaxOutputBytes` to that file too. Its report also lists what the file type can't hold, such as content a `.doc` drops.
 - `SaveAsExcel` on a markup document follows the loss, file conflict and size settings of `MarkupExcelExportOptions`. Pass `saveOptions` to set them for the Excel file yourself.
+- Project XML to MPP conversion writes a file with reported loss under `LossPolicy = Report`, the default of `OfficeConversionOptions`; it used to refuse. Set `Fail` to keep refusing.
+- PDF to HTML throws `OfficeLimitExceededException` at `MaxOutputCharacters`, instead of `InvalidOperationException`.
 
 | Before | After |
 | --- | --- |

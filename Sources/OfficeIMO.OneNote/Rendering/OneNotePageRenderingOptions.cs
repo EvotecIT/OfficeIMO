@@ -69,12 +69,6 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// </summary>
     internal OneNoteImageSubstitution? ImageSubstitution { get; set; }
 
-    /// <summary>
-    /// Lets an output adapter replace characters its writer cannot render in the given font,
-    /// such as the visual PDF route when no installed font covers a glyph.
-    /// </summary>
-    internal Func<string, OfficeFontInfo, string>? TextSubstitution { get; set; }
-
     internal bool Includes(OneNotePageContent content) => (Content & content) == content;
 
     /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
@@ -93,7 +87,6 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
         clone.Ink = Ink.Clone();
         clone.Math = Math.Clone();
         clone.ImageSubstitution = ImageSubstitution;
-        clone.TextSubstitution = TextSubstitution;
         return clone;
     }
 

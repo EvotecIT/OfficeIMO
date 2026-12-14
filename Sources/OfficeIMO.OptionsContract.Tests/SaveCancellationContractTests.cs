@@ -33,41 +33,41 @@ namespace OfficeIMO.OptionsContract.Tests;
 /// A stream that can't seek gets nothing more after the write during which the save was canceled.
 /// </summary>
 public sealed class SaveCancellationContractTests {
-    private static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
-        ["Access"] = () => AccessDocument.Create(),
-        ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nText").Document,
-        ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Title}}", BibliographyFormat.BibTex).Document,
-        ["Csv"] = () => CsvDocument.Parse("Name,Value\nOne,1\n"),
-        ["DocBook"] = () => DocBookDocument.CreateArticle(),
-        ["Email"] = () => new EmailDocument { Subject = "Subject" },
-        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = "Subject" }))),
-        ["Ics"] = () => new IcsDocument(),
-        ["VCard"] = () => new VCardDocument(),
-        ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Text</p>")),
-        ["Excel"] = () => With(ExcelDocument.Create(), workbook => workbook.AddSheet("Data").SetHyperlink(1, 1, "https://example.com", "Text")),
-        ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide()),
-        ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetNumber(1, 1, 24))),
-        ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Text")),
-        ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Text"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
-        ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Text\\end{document}").Document,
-        ["Markdown"] = () => MarkdownDocument.Parse("# Title"),
-        ["Mhtml"] = () => new MhtmlDocument("<p>Text</p>"),
-        ["OneNote"] = () => OneNoteSection.Create(),
-        ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage()),
-        ["Odp"] = () => OdpPresentation.Create(),
-        ["Ods"] = () => OdsDocument.Create(),
-        ["Odt"] = () => OdtDocument.Create(),
-        ["Opml"] = () => OpmlDocument.Create(),
-        ["Pdf"] = () => With(PdfDocument.Create(), document => document.Content.Paragraph(paragraph => paragraph.AddText("Text"))),
-        ["PowerPoint"] = () => PowerPointDocument.Create(),
-        ["Project"] = () => ProjectDocument.Create(),
+    internal static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
+        ["Access"] = () => With(AccessDocument.Create(), database => database.Tables.Add("Reopened").Columns.Add("Name", AccessDataType.ShortText)),
+        ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened").Document,
+        ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", BibliographyFormat.BibTex).Document,
+        ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),
+        ["DocBook"] = () => With(DocBookDocument.CreateArticle(), article => article.AddParagraph("Reopened")),
+        ["Email"] = () => new EmailDocument { Subject = "Reopened" },
+        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
+        ["Ics"] = () => With(new IcsDocument(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
+        ["VCard"] = () => With(new VCardDocument(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
+        ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
+        ["Excel"] = () => With(ExcelDocument.Create(), workbook => workbook.AddSheet("Data").SetHyperlink(1, 1, "https://example.com", "Reopened")),
+        ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide().AddText("Reopened", 40, 40, 400, 60)),
+        ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "Reopened"))),
+        ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Reopened")),
+        ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Reopened"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
+        ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}").Document,
+        ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),
+        ["Mhtml"] = () => new MhtmlDocument("<p>Reopened</p>"),
+        ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),
+        ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage("Reopened")),
+        ["Odp"] = () => With(OdpPresentation.Create(), deck => deck.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Reopened")),
+        ["Ods"] = () => With(OdsDocument.Create(), workbook => workbook.AddSheet("Data").Cell(0, 0).Text("Reopened")),
+        ["Odt"] = () => With(OdtDocument.Create(), document => document.AddParagraph("Reopened")),
+        ["Opml"] = () => With(OpmlDocument.Create(), outline => outline.AddOutline("Reopened")),
+        ["Pdf"] = () => With(PdfDocument.Create(), document => document.Content.Table(new[] { new[] { "Name", "Value" }, new[] { "Reopened", "1" }, new[] { "Other", "2" } })),
+        ["PowerPoint"] = () => With(PowerPointDocument.Create(), deck => deck.AddSlide().AddTextBox("Reopened")),
+        ["Project"] = () => With(ProjectDocument.Create(), project => project.Tasks.Add("Reopened")),
         ["Publisher"] = () => PublisherDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "native-rectangle.pub")),
         ["Rtf"] = () => RtfWithText(),
-        ["Toml"] = () => TomlDocument.Parse("name = 1"),
-        ["Visio"] = () => With(VisioDocument.Create(), document => document.AddPage("Page")),
+        ["Toml"] = () => TomlDocument.Parse("name = \"Reopened\""),
+        ["Visio"] = () => With(VisioDocument.Create(), document => document.AddPage("Reopened").AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Shape")),
         ["Word"] = () => WordWithText(),
         ["Xps"] = () => With(XpsDocument.Create(), document => document.AddPage()),
-        ["Yaml"] = () => YamlDocument.Parse("name: 1")
+        ["Yaml"] = () => YamlDocument.Parse("name: Reopened")
     };
 
     // Formats and protections that are written by their own code.
@@ -114,13 +114,13 @@ public sealed class SaveCancellationContractTests {
 
     private static WordDocument WordWithText() {
         WordDocument document = WordDocument.Create();
-        document.AddParagraph("Text");
+        document.AddParagraph("Reopened");
         return document;
     }
 
     private static RtfDocument RtfWithText() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Text");
+        document.AddParagraph("Reopened");
         return document;
     }
 
@@ -158,7 +158,7 @@ public sealed class SaveCancellationContractTests {
     }
 
     // Path saves check the extension for these; the others write any file.
-    private static readonly Dictionary<string, string> Extensions = new(StringComparer.Ordinal) {
+    internal static readonly Dictionary<string, string> Extensions = new(StringComparer.Ordinal) {
         ["Access"] = ".accdb", ["Access mdb"] = ".mdb", ["Email"] = ".eml", ["Email msg"] = ".msg", ["Epub"] = ".epub", ["Excel"] = ".xlsx", ["Excel xls"] = ".xls",
         ["Excel xlsb"] = ".xlsb", ["Keynote"] = ".key", ["Numbers"] = ".numbers", ["Pages"] = ".pages", ["PowerPoint"] = ".pptx", ["PowerPoint ppt"] = ".ppt",
         ["Project"] = ".xml", ["Publisher"] = ".pub", ["Visio"] = ".vsdx", ["Word"] = ".docx", ["Word doc"] = ".doc"
@@ -217,7 +217,7 @@ public sealed class SaveCancellationContractTests {
         Assert.Empty(SaveContractTests.DocumentTypes().Where(type => !type.IsAbstract && !covered.Contains(type)).Select(type => type.FullName));
     }
 
-    private static async Task Save(string name, dynamic target, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null) {
+    internal static async Task Save(string name, dynamic target, bool asynchronous, CancellationToken token, OfficeOutputOptions? limited = null) {
         dynamic document = Documents[name.Split(' ')[0]]();
         dynamic? options = limited ?? (Variants.TryGetValue(name, out Func<OfficeOutputOptions>? variant) ? variant() : null);
         try {

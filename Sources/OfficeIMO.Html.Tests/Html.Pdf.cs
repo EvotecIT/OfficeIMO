@@ -204,9 +204,9 @@ public sealed class HtmlPdfTests {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         options.MaxOutputCharacters = 128;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf()).ToHtmlResult(options));
-
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("128-character output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }
@@ -223,9 +223,9 @@ public sealed class HtmlPdfTests {
         PdfHtmlExportOptions options = new PdfHtmlExportOptions();
         options.MaxOutputCharacters = 250_000;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options));
-
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("character output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }
@@ -274,9 +274,10 @@ public sealed class HtmlPdfTests {
         bounded.DocumentOutput.NewLine = "\r\n";
         bounded.MaxOutputCharacters = expected.Length - 1;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToHtmlResult(bounded));
 
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }

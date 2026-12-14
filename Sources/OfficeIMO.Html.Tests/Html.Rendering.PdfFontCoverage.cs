@@ -24,7 +24,7 @@ public sealed class HtmlPdfFontCoverageTests {
 
         Assert.Contains("A−B", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Output.Report.Warnings,
-            item => item.Code == HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced);
+            item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced);
         Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
         Assert.Contains("U+2212", warning.Message, StringComparison.Ordinal);
         Assert.Equal(html, document.SourceHtml);
@@ -95,7 +95,7 @@ public sealed class HtmlPdfFontCoverageTests {
 
         HtmlPdfRenderRequestResult result = RenderWithWebFont(ManagedTextShapingTestAssets.CreateBitmapOnlyColorFont(emoji), text);
 
-        Assert.Contains(result.Output.Report.Warnings, item => item.Code == HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced
+        Assert.Contains(result.Output.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced
             && item.Message.Contains("U+1F600", StringComparison.Ordinal));
         Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
@@ -131,7 +131,7 @@ public sealed class HtmlPdfFontCoverageTests {
     public void HtmlPdf_JoinedSequenceKeepsTheFontLigatureWithoutReplacement(string text) {
         HtmlPdfRenderRequestResult result = RenderWithWebFont(ManagedTextShapingTestAssets.CreateEmojiSequenceFont(), text);
 
-        Assert.DoesNotContain(result.Output.Report.Warnings, item => item.Code == HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced);
+        Assert.DoesNotContain(result.Output.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced);
         Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 

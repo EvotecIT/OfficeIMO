@@ -5,6 +5,9 @@ namespace OfficeIMO.Csv;
 
 public sealed partial class CsvRowWriter
 {
+    /// <summary>Rows read from data readers so far.</summary>
+    internal long ReaderRows { get; private set; }
+
     /// <summary>
     /// Writes all rows from an <see cref="IDataReader"/> using the reader field names as CSV columns.
     /// </summary>
@@ -115,6 +118,7 @@ public sealed partial class CsvRowWriter
                 {
                     break;
                 }
+                ReaderRows++;
                 cancellationToken.ThrowIfCancellationRequested();
                 bool haveValues = useBufferedValues && TryGetReaderValues(reader, rowValues);
                 if (!haveValues)

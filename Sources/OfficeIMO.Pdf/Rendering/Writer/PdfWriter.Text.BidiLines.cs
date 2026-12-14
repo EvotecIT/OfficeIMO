@@ -238,7 +238,7 @@ internal static partial class PdfWriter {
             if (segment.InlineElement != null || segment.Uri != null || segment.DestinationName != null ||
                 segment.PreservesPaintedGlyphs) return null;
             if (segment.LeadingSpace) text.Append(' ', segment.LeadingSpaceCount);
-            text.Append(segment.Text);
+            text.Append(segment.SourceText ?? segment.Text);
         }
         if (segments.Any(segment => segment.EndsWithTextSeparator)) text.Append(' ');
         return text.Length == 0 ? null : WithoutOptionalBreaks(text.ToString());

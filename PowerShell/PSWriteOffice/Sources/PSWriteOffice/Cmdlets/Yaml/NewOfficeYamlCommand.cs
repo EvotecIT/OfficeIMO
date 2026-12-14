@@ -31,6 +31,6 @@ public sealed class NewOfficeYamlCommand : OfficeNewLifecycleCmdlet<YamlDocument
     protected override void ProcessRecord() {
         RunDocument(Path, isNew: true, Force.IsPresent,
             path => path == null ? YamlDocument.Create() : YamlDocument.Create(path),
-            (document, path, _) => { document.Save(path, WriteOptions); return null; });
+            (document, path, _) => document.Save(path, WriteOptions), saveOptions: WriteOptions);
     }
 }

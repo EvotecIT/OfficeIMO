@@ -110,9 +110,10 @@ public static class ExcelSheetCsvExtensions {
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionFailures.Run(report, () => CsvDocument.WriteDataReader(path, reader,
+        OfficeConversionReport written = report;
+        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(path, reader,
             SaveOptions(resolved.CsvSave ?? CsvProfiles.CreateDefaultSaveOptions(path), resolved.HeaderRow), cancellationToken));
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        return OfficeConversionOutput.WithPath(report.WithAddedDiagnostics(written.Diagnostics), Path.GetFullPath(path));
     }
 
     /// <summary>Streams the worksheet's values as CSV to a stream, left open.</summary>
@@ -123,9 +124,10 @@ public static class ExcelSheetCsvExtensions {
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionFailures.Run(report, () => CsvDocument.WriteDataReader(stream, reader,
+        OfficeConversionReport written = report;
+        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(stream, reader,
             SaveOptions(resolved.CsvSave, resolved.HeaderRow), leaveOpen: true, cancellationToken: cancellationToken));
-        return report;
+        return report.WithAddedDiagnostics(written.Diagnostics);
     }
 
     /// <summary>Streams the worksheet's values to a CSV file on a worker thread.</summary>

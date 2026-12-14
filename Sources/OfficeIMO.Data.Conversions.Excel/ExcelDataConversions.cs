@@ -214,8 +214,10 @@ public static partial class ExcelDataConversions {
     internal static OfficeConversionReport Write(DataConversionPublishing.ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options) {
         if (output == null) throw new ArgumentNullException(nameof(output));
         var context = new DataConversionContext(options);
-        using var rows = new StructuredDataReader(open, documents, context, text: false, owned: null);
-        return WriteRows(rows, DataConversionEngine.Limit(output, context.Options), DataFormats.Name(source));
+        return DataConversionEngine.Write(output, context.Options, context.CancellationToken, limited => {
+            using var rows = new StructuredDataReader(open, documents, context, text: false, owned: null);
+            return WriteRows(rows, limited, DataFormats.Name(source));
+        });
     }
 
     internal static OfficeConversionReport WriteRows(StructuredDataReader rows, Stream output, string source, bool headers = true) {

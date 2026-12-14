@@ -690,6 +690,18 @@
         "before": "var options = PdfHtmlExportOptions.CreateSemanticProfile(OfficeVisualThemeKind.TechnicalDocument);\noptions.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;",
         "after": "var options = new PdfHtmlExportOptions {\n    Style = OfficeVisualThemeKind.TechnicalDocument,\n    ImageExportMode = OfficeImageExportMode.Placeholder\n};"
       }
+    },
+    {
+      "id": "html-pdf-replaced-glyph-code",
+      "title": "Code for a character no font covers",
+      "action": "move",
+      "old": [
+        "HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced"
+      ],
+      "new": [
+        "OfficeDiagnosticCodes.TextGlyphReplaced"
+      ],
+      "replacement": "Compare with `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`) instead of `HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced` (`HtmlPdfUnavailableTextGlyphReplaced`). Every conversion to PDF reports this code. Private-use icon glyphs keep `HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted`."
     }
   ]
 }

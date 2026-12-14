@@ -34,9 +34,7 @@ public static partial class PdfHtmlConverterExtensions {
         } catch (Exception exception) when (
             options.MaxOutputCharacters.HasValue &&
             IsOutputBuilderCapacityException(exception)) {
-            throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while it was being rendered.",
-                exception);
+            throw OutputLimit(options, "it was being rendered", exception);
         }
         ReportProfileFidelity(document, pages, options);
         return new PdfHtmlConversionResult(html, BuildExportSummary(document, pages, options, document.SourcePageCount), options.Report);

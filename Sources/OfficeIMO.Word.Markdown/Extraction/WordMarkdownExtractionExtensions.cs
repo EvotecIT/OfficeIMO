@@ -12,6 +12,8 @@ public static class WordMarkdownExtractionExtensions {
     /// </summary>
     /// <remarks>
     /// This method is dependency-free and deterministic.
+    /// <see cref="OfficeOutputOptions.OnReport"/> receives the report once the last chunk has been read,
+    /// and <see cref="OfficeLossPolicy.Fail"/> then throws if content was left out.
     /// Chunks are best-effort capped by <see cref="WordMarkdownChunkingOptions.MaxChars"/> and only split between blocks.
     /// </remarks>
     public static IEnumerable<WordMarkdownChunk> ExtractMarkdownChunks(
@@ -21,7 +23,9 @@ public static class WordMarkdownExtractionExtensions {
         string? sourcePath = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
+        var timer = Stopwatch.StartNew();
         markdownOptions = WordMarkdownExportOptions.CreateEffective(markdownOptions);
+        List<WordMarkdownConversionDiagnostic> diagnostics = WordMarkdownConverterExtensions.CollectDiagnostics(markdownOptions);
         chunking ??= new WordMarkdownChunkingOptions();
 
         if (chunking.MaxChars < 256) chunking.MaxChars = 256;
@@ -126,6 +130,9 @@ public static class WordMarkdownExtractionExtensions {
                 current.ToString().TrimEnd(),
                 warnings.Count > 0 ? warnings.ToArray() : null);
         }
+        OfficeConversionReport report = WordMarkdownConverterExtensions.CreateReport(new WordMarkdownConversionReport(diagnostics), "Word", "Markdown", timer.Elapsed);
+        markdownOptions.OnReport?.Invoke(report);
+        if (markdownOptions.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
 
     // Converts one section element, or returns null for a run wrapper that its paragraph's first

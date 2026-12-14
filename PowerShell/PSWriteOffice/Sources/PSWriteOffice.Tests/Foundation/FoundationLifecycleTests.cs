@@ -17,7 +17,7 @@ public sealed class FoundationLifecycleTests : IDisposable {
         if (existing) File.WriteAllText(Output, "original");
         FoundationDocument? document = null;
         var expected = new InvalidOperationException("authoring failure");
-        Exception actual = Assert.Throws<InvalidOperationException>(() => OfficeContentLifecycle.Run(Output, true, !existing, false,
+        Exception actual = Assert.Throws<InvalidOperationException>(() => OfficeContentLifecycle.Run(Output, true, existing ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail, false,
             stage => { File.WriteAllText(stage, "partial"); return document = new FoundationDocument(); },
             _ => throw expected, FoundationSave.Save));
         Assert.Same(expected, actual);
@@ -29,7 +29,7 @@ public sealed class FoundationLifecycleTests : IDisposable {
     [Fact]
     public void OpenBlockFailurePreservesInput() {
         File.WriteAllText(Output, "original");
-        Assert.Throws<InvalidOperationException>(() => OfficeContentLifecycle.Run(Output, false, false, false,
+        Assert.Throws<InvalidOperationException>(() => OfficeContentLifecycle.Run(Output, false, OfficeFileConflictPolicy.Replace, false,
             p => new FoundationDocument { Text = File.ReadAllText(p) }, _ => throw new InvalidOperationException("failed"), FoundationSave.Save));
         Assert.Equal("original", File.ReadAllText(Output));
     }
@@ -37,7 +37,7 @@ public sealed class FoundationLifecycleTests : IDisposable {
     [InlineData(false)][InlineData(true)]
     public void NativeLossRequiresAllowLoss(bool allowLoss) {
         FoundationDocument? document = null;
-        Action operation = () => OfficeContentLifecycle.Run(Output, true, true, allowLoss,
+        Action operation = () => OfficeContentLifecycle.Run(Output, true, OfficeFileConflictPolicy.Fail, allowLoss,
             _ => document = new FoundationDocument(), d => { d.Text = "saved"; d.Loss = true; }, FoundationSave.Save);
         if (allowLoss) { operation(); Assert.Equal("saved", File.ReadAllText(Output)); }
         else { Assert.Throws<OfficeConversionException>(operation); Assert.False(File.Exists(Output)); }
@@ -46,15 +46,26 @@ public sealed class FoundationLifecycleTests : IDisposable {
     }
     [Fact]
     public void DestinationCreatedDuringBlockIsNotClobbered() {
-        Assert.Throws<IOException>(() => OfficeContentLifecycle.Run(Output, true, true, false,
+        Assert.Throws<IOException>(() => OfficeContentLifecycle.Run(Output, true, OfficeFileConflictPolicy.Fail, false,
             _ => new FoundationDocument(), d => { d.Text = "new"; File.WriteAllText(Output, "other writer"); }, FoundationSave.Save));
         Assert.Equal("other writer", File.ReadAllText(Output));
         Assert.Single(Directory.GetFiles(_root));
     }
     [Fact]
+    public void RenameKeepsTheExistingFileAndReturnsTheWrittenPathAndReport() {
+        File.WriteAllText(Output, "original");
+        OfficeContentSave saved = OfficeContentLifecycle.Run(Output, false, OfficeFileConflictPolicy.Rename, true,
+            _ => new FoundationDocument(), d => { d.Text = "edited"; d.Loss = true; }, FoundationSave.Save);
+        Assert.Equal("original", File.ReadAllText(Output));
+        Assert.NotEqual(Output, saved.File.FullName);
+        Assert.Equal("edited", File.ReadAllText(saved.File.FullName));
+        Assert.Equal(saved.File.FullName, saved.Report!.OutputPath);
+        Assert.True(saved.Report.HasLoss);
+    }
+    [Fact]
     public void CancellationBeforePublicationRemovesStaging() {
         using var stop = new CancellationTokenSource();
-        Assert.Throws<OperationCanceledException>(() => OfficeContentLifecycle.Run(Output, true, true, false,
+        Assert.Throws<OperationCanceledException>(() => OfficeContentLifecycle.Run(Output, true, OfficeFileConflictPolicy.Fail, false,
             stage => { File.WriteAllText(stage, "partial"); return new FoundationDocument(); }, _ => stop.Cancel(), FoundationSave.Save, stop.Token));
         Assert.Empty(Directory.GetFiles(_root));
     }

@@ -10,9 +10,11 @@ internal static class DataConversionPublishing {
         Stream output, DataConversionOptions? options) {
         if (output == null) throw new ArgumentNullException(nameof(output));
         var context = new DataConversionContext(DataConversionEngine.Normalize(options, target));
-        using DataEventReader reader = open(context);
-        using DataEventWriter writer = DataConversionEngine.CreateWriter(DataConversionEngine.Limit(output, context.Options), target, context, documents, source);
-        return DataConversionEngine.Run(reader, writer, context, DataFormats.Name(source), DataFormats.Name(target));
+        return DataConversionEngine.Write(output, context.Options, context.CancellationToken, limited => {
+            using DataEventReader reader = open(context);
+            using DataEventWriter writer = DataConversionEngine.CreateWriter(limited, target, context, documents, source);
+            return DataConversionEngine.Run(reader, writer, context, DataFormats.Name(source), DataFormats.Name(target));
+        });
     }
 
     public static OfficeConversionReport Save(ReaderFactory open, long? documents, DataFormat source, DataFormat target,
@@ -23,8 +25,10 @@ internal static class DataConversionPublishing {
     public static OfficeConversionReport SaveCsv(ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options, bool tsv) {
         if (output == null) throw new ArgumentNullException(nameof(output));
         var context = new DataConversionContext(options);
-        using var rows = new StructuredDataReader(open, documents, context, text: true, owned: null);
-        return CsvTableOutput.Write(rows, DataConversionEngine.Limit(output, context.Options), DataFormats.Name(source), tsv);
+        return DataConversionEngine.Write(output, context.Options, context.CancellationToken, limited => {
+            using var rows = new StructuredDataReader(open, documents, context, text: true, owned: null);
+            return CsvTableOutput.Write(rows, limited, DataFormats.Name(source), tsv);
+        });
     }
 
     public static OfficeConversionReport SaveCsv(ReaderFactory open, long? documents, DataFormat source, string path, DataConversionOptions? options, bool tsv) =>

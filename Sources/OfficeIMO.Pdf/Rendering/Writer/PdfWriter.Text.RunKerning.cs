@@ -107,6 +107,7 @@ internal static partial class PdfWriter {
             bool compatible = _options != null
             && left.InlineElement == null && right.InlineElement == null
             && !left.PreservesPaintedGlyphs && !right.PreservesPaintedGlyphs
+            && left.SourceText == null && right.SourceText == null
             && !left.EndsWithHardBreak && !left.EndsWithTextSeparator && !right.LeadingSpace && !right.LeadingIsTab
             && left.Text.Length > 0 && right.Text.Length > 0
             && !char.IsWhiteSpace(left.Text, left.Text.Length - 1) && !char.IsWhiteSpace(right.Text, 0)
@@ -287,6 +288,6 @@ internal static partial class PdfWriter {
             ResolveFontForRun(run, baseFont), (run.FontSize?.ToPoints()) ?? fontSize, run.Baseline, 0D, namedFont: named,
             featureSettings: run.FeatureSettings, textDirection: run.TextDirection,
             horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()),
-            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
+            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
     }
 }

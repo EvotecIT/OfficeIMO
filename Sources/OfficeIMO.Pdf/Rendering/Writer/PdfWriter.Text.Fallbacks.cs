@@ -225,39 +225,52 @@ internal static partial class PdfWriter {
             return plannedRuns;
         }
 
-        if (substituteUncovered && options?.SubstituteUncoveredText == true &&
-            SubstituteUncoveredRunText(run, baseFont, options) is { } substituted) {
-            return ResolveRunFallbackExpansion(substituted, baseFont, options) ?? new[] { substituted };
+        if (substituteUncovered && options?.SubstituteUncoveredText == true && run.SourceText == null &&
+            ReplaceUncoveredRunText(run, baseFont, options) is { } replaced) {
+            var resolved = new System.Collections.Generic.List<PdfTextRun>(replaced.Count);
+            foreach (PdfTextRun part in replaced) {
+                resolved.AddRange(ResolveRunFallbackExpansion(part, baseFont, options, substituteUncovered: false) ?? new[] { part });
+            }
+            return resolved;
         }
 
         return null;
     }
 
-    // Text elements that neither the run's font nor a fallback covers are drawn as their covered compatibility
-    // form or a missing-glyph mark (left out when even '?' has no glyph), as Word draws a box for a character
-    // no font has, and each substitution is reported. Returns null when every element is covered.
-    private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
+    // Text elements that neither the run's font nor a fallback covers are painted as a simpler glyph or a
+    // missing-glyph mark, as Word draws a box for a character no font has. Each becomes a run of its own that
+    // keeps the source text for extraction, and is reported. Returns null when every element is covered.
+    private static System.Collections.Generic.List<PdfTextRun>? ReplaceUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
         string text = run.Text ?? string.Empty;
-        var builder = new System.Text.StringBuilder(text.Length);
-        bool changed = false;
+        System.Collections.Generic.List<PdfTextRun>? runs = null;
+        var replacements = new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal);
+        int covered = 0;
+        int position = 0;
         foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
-            if (element.All(IsFallbackLayoutSeparator) || IsCovered(element)) {
-                builder.Append(element);
-                continue;
+            int start = position;
+            position += element.Length;
+            if (element.All(IsFallbackLayoutSeparator)) continue;
+            if (!replacements.TryGetValue(element, out string? replacement)) {
+                replacement = IsCovered(element) ? null : PdfUncoveredText.ChooseReplacement(element, IsCovered);
+                replacements.Add(element, replacement);
+                if (replacement != null) {
+                    options.AddLayoutDiagnostic(OfficeDiagnosticCodes.TextGlyphReplaced, "text",
+                        PdfUncoveredText.DescribeReplacement(element), PdfLayoutDiagnosticKind.SimplifiedContent);
+                }
             }
-            string compatibility = element.Normalize(System.Text.NormalizationForm.FormKC);
-            string replacement = !string.Equals(compatibility, element, StringComparison.Ordinal) && IsCovered(compatibility)
-                ? compatibility
-                : IsCovered(MissingGlyphMark) ? MissingGlyphMark : IsCovered("?") ? "?" : string.Empty;
-            builder.Append(replacement);
-            if (string.Equals(replacement, element, StringComparison.Ordinal)) continue;
-            changed = true;
-            options.AddLayoutDiagnostic("uncovered-text-substituted", "text",
-                "No available font covers " + DescribeTextElement(element) + (replacement.Length == 0
-                    ? "; it is left out." : "; it is drawn as " + DescribeTextElement(replacement) + "."),
-                PdfLayoutDiagnosticKind.SimplifiedContent);
+            if (replacement == null) continue;
+            runs ??= new System.Collections.Generic.List<PdfTextRun>();
+            if (start > covered) runs.Add(run.WithText(text.Substring(covered, start - covered)));
+            covered = position;
+            // A compatibility form can have several characters; the first carries the source text for all of them.
+            string source = element;
+            foreach (string painted in OfficeIMO.Drawing.OfficeTextElements.Enumerate(replacement)) {
+                runs.Add(run.WithReplacedText(painted, source));
+                source = string.Empty;
+            }
         }
-        return changed ? run.WithText(builder.ToString()) : null;
+        if (runs != null && covered < text.Length) runs.Add(run.WithText(text.Substring(covered)));
+        return runs;
 
         // Covered means the run's font writes the text, or the fallbacks expand it into runs that can be written,
         // which also requires a free font resource for a slot-based fallback.
@@ -268,11 +281,6 @@ internal static partial class PdfWriter {
                 && parts.All(part => part.InlineElement != null || CanWriteRunWithSelectedFont(part, baseFont, options, allowLayoutControls: true));
         }
     }
-
-    private const string MissingGlyphMark = "\u25A1";
-
-    private static string DescribeTextElement(string element) =>
-        "U+" + (char.IsSurrogatePair(element, 0) ? char.ConvertToUtf32(element, 0) : element[0]).ToString("X4", System.Globalization.CultureInfo.InvariantCulture) + " '" + element + "'";
 
     private static bool TryPlanFallbackRunsPreservingSelectedFont(
         PdfTextRun run,

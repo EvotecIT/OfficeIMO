@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "*"
+  ],
+  "description": "Every conversion to PDF treats a character that no available font can draw the same way: the PDF shows a simpler form or an empty box, search and copy still return the original character, and the report lists it as a loss with the code `text-glyph-replaced`. RTF, PowerPoint, Excel, Markdown, plain text and document model conversions no longer fail on it. Plain text and document model conversions also use installed fallback fonts, so Polish, Greek or Cyrillic text converts.",
+  "breaking": [
+    "html/html-pdf-replaced-glyph-code"
+  ]
+}

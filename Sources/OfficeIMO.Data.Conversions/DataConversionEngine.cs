@@ -4,14 +4,18 @@ namespace OfficeIMO.Data.Conversions;
 
 /// <summary>Opens sources and sinks by format and runs one conversion.</summary>
 internal static class DataConversionEngine {
-    /// <summary>Converts a stream between two hub formats. The output stream receives the result as it is produced.</summary>
+    /// <summary>Converts a stream between two hub formats.</summary>
     public static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
         DataConversionOptions? options, CancellationToken cancellationToken = default) {
         if (input == null) throw new ArgumentNullException(nameof(input));
         if (output == null) throw new ArgumentNullException(nameof(output));
         var context = new DataConversionContext(Normalize(options, target), cancellationToken);
         DataConversionOptions effective = context.Options;
-        output = Limit(output, effective);
+        return Write(output, effective, cancellationToken, limited => Convert(input, source, limited, target, effective, context, cancellationToken));
+    }
+
+    private static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
+        DataConversionOptions effective, DataConversionContext context, CancellationToken cancellationToken) {
         Stream? spooled = null;
         try {
             if (DataFormats.IsTable(target) && DataFormats.IsTable(source)) {
@@ -69,8 +73,8 @@ internal static class DataConversionEngine {
 
         using OfficeIMO.Csv.CsvDataReader reader = OfficeIMO.Csv.CsvDocument.OpenReader(input, read, cancellationToken: context.CancellationToken);
         CheckColumns(reader.FieldCount, context);
-        OfficeIMO.Csv.CsvDocument.WriteDataReader(output, reader, save, leaveOpen: true, context.CancellationToken);
-        return context.CreateReport(source, target);
+        OfficeConversionReport written = OfficeIMO.Csv.CsvDocument.WriteDataReader(output, reader, save, leaveOpen: true, context.CancellationToken);
+        return context.CreateReport(source, target).WithAddedDiagnostics(written.Diagnostics);
     }
 
     /// <summary>Fails a table wider than <see cref="DataConversionOptions.MaxColumns"/>.</summary>
@@ -91,9 +95,21 @@ internal static class DataConversionEngine {
         return options ?? new DataConversionOptions();
     }
 
-    /// <summary>Stops the output at <see cref="OfficeOutputOptions.MaxOutputBytes"/> while it is written.</summary>
-    internal static Stream Limit(Stream output, DataConversionOptions options) =>
-        new OfficeLimitedWriteStream(output, options.MaxOutputBytes, leaveOpen: true, seekable: true);
+    /// <summary>
+    /// Writes one conversion to a stream, up to <see cref="OfficeOutputOptions.MaxOutputBytes"/>. A seekable stream holds only
+    /// the new output, or its old content when the conversion fails.
+    /// </summary>
+    internal static OfficeConversionReport Write(Stream output, DataConversionOptions options, CancellationToken cancellationToken,
+        Func<Stream, OfficeConversionReport> convert) {
+        OfficeConversionReport? report = null;
+        OfficeStreamWriter.Write(output, destination => {
+            using var limited = new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen: true, seekable: true);
+            report = convert(limited);
+            // A workbook provider rewinds a stream it has filled; the output ends where the stream does.
+            if (destination.CanSeek) destination.Position = destination.Length;
+        }, cancellationToken);
+        return report!;
+    }
 
     internal static OfficeConversionReport Run(DataEventReader reader, DataEventWriter writer, DataConversionContext context, string source, string target) {
         context.Source = reader;

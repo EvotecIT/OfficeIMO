@@ -121,9 +121,8 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
         RunDocument(Path, isNew: true, force: Force.IsPresent,
             path => CreateDocument(path, options),
             (document, path, allowLoss) => {
-                document.Save(path, PowerPointDocumentService.NativeSaveOptions(allowLoss, Password,
+                return document.Save(path, PowerPointDocumentService.NativeSaveOptions(allowLoss, Password,
                     MyInvocation.BoundParameters.ContainsKey(nameof(Password))));
-                return null;
             });
     }
 

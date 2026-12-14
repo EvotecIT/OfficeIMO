@@ -49,8 +49,7 @@ public sealed class OpenOfficeEpubCommand : OfficeLifecycleCmdlet<EpubPublicatio
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             RunDocument(source, isNew: false, force: false, path => EpubPublication.Load(path!),
                 (document, path, allowLoss) => {
-                    document.Save(path, new EpubSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
-                    return null;
+                    return document.Save(path, new EpubSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
                 });
         }
     }

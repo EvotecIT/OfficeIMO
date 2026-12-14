@@ -109,7 +109,8 @@ internal static partial class ExcelDocumentService
         return ExcelDocument.LoadAsync(uri, options, cancellationToken);
     }
 
-    public static void SaveDocument(ExcelDocument document, bool show, string? filePath, string? password = null, ExcelSaveOptions? saveOptions = null) {
+    /// <summary>Saves and closes the workbook and returns the report, which names the written file.</summary>
+    public static OfficeConversionReport SaveDocument(ExcelDocument document, bool show, string? filePath, string? password = null, ExcelSaveOptions? saveOptions = null) {
         ArgumentNullException.ThrowIfNull(document);
         EnsureExplicitPersistence(document);
         string? target = filePath ?? GetAssociatedPath(document);
@@ -117,10 +118,12 @@ internal static partial class ExcelDocumentService
         target = Path.GetFullPath(target!);
         var options = saveOptions?.Clone() ?? new ExcelSaveOptions();
         if (!string.IsNullOrEmpty(password)) options.Password = password;
-        document.Save(target, options);
+        OfficeConversionReport report = document.Save(target, options);
+        target = report.OutputPath ?? target;
         UpdateSaveAssociation(document, target);
         CloseDocument(document);
         if (show) FileOpenService.Open(target);
+        return report;
     }
 
     public static ExcelSaveOptions? CreateSaveOptions(

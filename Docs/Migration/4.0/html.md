@@ -338,3 +338,7 @@ var options = new PdfHtmlExportOptions {
     ImageExportMode = OfficeImageExportMode.Placeholder
 };
 ```
+
+## Code for a character no font covers
+
+Compare with `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`) instead of `HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced` (`HtmlPdfUnavailableTextGlyphReplaced`). Every conversion to PDF reports this code. Private-use icon glyphs keep `HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted`.

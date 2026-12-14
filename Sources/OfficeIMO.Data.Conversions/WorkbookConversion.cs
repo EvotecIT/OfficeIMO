@@ -6,10 +6,14 @@ namespace OfficeIMO.Data.Conversions;
 
 /// <summary>Conversions with a workbook on either side, through the providers in <see cref="DataConversionOptions.Formats"/>.</summary>
 internal static class WorkbookConversion {
-    public static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
+    public static OfficeConversionReport ConvertTo(Stream input, DataFormat source, Stream output, DataFormat target,
         DataConversionOptions? requested, CancellationToken cancellationToken) {
         DataConversionOptions options = DataConversionOptions.CreateEffective(requested);
-        output = DataConversionEngine.Limit(output, options);
+        return DataConversionEngine.Write(output, options, cancellationToken, limited => Convert(input, source, limited, target, options, cancellationToken));
+    }
+
+    private static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
+        DataConversionOptions options, CancellationToken cancellationToken) {
         OfficeTableFormat? reader = DataFormats.IsWorkbook(source) ? Provider(options, source) : null;
         OfficeTableFormat? writer = DataFormats.IsWorkbook(target) ? Provider(options, target) : null;
         Stream? spooled = null;
@@ -100,13 +104,14 @@ internal static class WorkbookConversion {
         // CSV and TSV hold one sheet: the requested one, or the first.
         if (names.Count == 0) throw RequestInvalid("The workbook has no worksheets.", sourceName, targetName);
         CsvSaveOptions save = context.Options.CreateCsvSave(target == DataFormat.Tsv);
+        OfficeConversionReport written;
         using (DbDataReader rows = reader.OpenReader(input, id,
                    new OfficeTableReadRequest { Table = sheet ?? names[0], Range = context.Options.Range, HasHeaderRow = save.IncludeHeader }, cancellationToken)) {
             DataConversionEngine.CheckColumns(rows.FieldCount, context);
-            CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, cancellationToken);
+            written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, cancellationToken);
         }
 
-        return context.CreateReport(sourceName, targetName);
+        return context.CreateReport(sourceName, targetName).WithAddedDiagnostics(written.Diagnostics);
     }
 
     private static OfficeConversionReport ToWorkbook(Stream input, DataFormat source, Stream output, DataFormat target,

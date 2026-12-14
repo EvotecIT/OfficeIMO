@@ -273,6 +273,8 @@ internal static partial class HtmlPdfRenderedConverter {
         var conversionReport = new PdfCore.PdfConversionReport();
         string? structurePrefix = sectionOrder == null ? null : "section-" + sectionOrder.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":";
         PdfCore.PdfCreateOptions documentOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
+        // The HTML renderer replaces uncovered text itself and keeps the source text for extraction.
+        documentOptions.SubstituteUncoveredText = false;
         documentOptions.MaxGeneratedOutputBytes = options.PdfOutputByteLimit;
         documentOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
         documentOptions.UseContentStreamCompressionByDefault();

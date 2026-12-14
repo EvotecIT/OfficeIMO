@@ -50,7 +50,6 @@ public sealed class NewOfficeEpubCommand : OfficeNewLifecycleCmdlet<EpubPublicat
             return publication;
         },
         (document, path, allowLoss) => {
-            document.Save(path, new EpubSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
-            return null;
+            return document.Save(path, new EpubSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
         });
 }

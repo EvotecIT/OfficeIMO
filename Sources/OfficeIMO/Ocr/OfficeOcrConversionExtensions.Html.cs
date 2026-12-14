@@ -55,7 +55,7 @@ public static partial class OfficeOcrConversionExtensions {
         PdfHtmlConversionResult result = ReadOcrHtml(source, effective, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(result.Value), effective.DocumentOutput, effective, cancellationToken);
+        report = OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(result.Value), effective.DocumentOutput, effective, cancellationToken);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -67,7 +67,7 @@ public static partial class OfficeOcrConversionExtensions {
         PdfHtmlConversionResult result = await Task.Run(() => ReadOcrHtml(source, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveHtmlAsync(report, path, OfficeConversionOutput.Text(result.Value), effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveHtmlAsync(report, path, OfficeConversionOutput.Text(result.Value), effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -79,7 +79,7 @@ public static partial class OfficeOcrConversionExtensions {
         PdfHtmlConversionResult result = ReadOcrHtml(source, effective, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(result.Value), effective, cancellationToken);
+        report = OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(result.Value), effective, cancellationToken);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -91,7 +91,7 @@ public static partial class OfficeOcrConversionExtensions {
         PdfHtmlConversionResult result = await Task.Run(() => ReadOcrHtml(source, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(result.Value), effective, cancellationToken).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(result.Value), effective, cancellationToken).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 }

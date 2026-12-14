@@ -72,8 +72,7 @@ public sealed class OpenOfficeWordCommand : OfficeLifecycleCmdlet<WordDocument> 
                 path => WordDocumentService.LoadDocument(path!, ReadOnly.IsPresent, autoSave: false,
                     Password.ToPlainText()),
                 (document, path, allowLoss) => {
-                    document.Save(path, WordDocumentService.NativeSaveOptions(allowLoss, null, passwordBound: false));
-                    return null;
+                    return document.Save(path, WordDocumentService.NativeSaveOptions(allowLoss, null, passwordBound: false));
                 });
         }
     }

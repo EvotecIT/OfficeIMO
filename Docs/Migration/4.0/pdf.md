@@ -289,7 +289,7 @@ PdfPageRenderResult page = pdf.Render.Pages(options)[0];
 
 - `PdfSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
 - `ToBytes` and `Save` check `MaxOutputBytes`; `Culture` and `Progress` are rejected.
-- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`.
+- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`. `SaveAsPdfA` to a path follows `FileConflict`, `Rename` included, and reports the written path.
 - `PdfLogicalTableTextExportOptions` is internal; no public method took it.
 
 ```csharp
@@ -302,7 +302,7 @@ pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
 ## Conversion settings on `PdfCreateOptions`
 
-Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`.
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
 
 ## PDF limit names
 

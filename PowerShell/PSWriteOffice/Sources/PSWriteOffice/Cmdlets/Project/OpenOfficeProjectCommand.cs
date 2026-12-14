@@ -54,7 +54,7 @@ public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocu
             RunDocument(path, false, false, source => ProjectDocument.Load(source!, new ProjectLoadOptions {
                 AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
                 PersistenceMode = DocumentPersistenceMode.Explicit, MaxInputBytes = MaxInputBytes
-            }), (document, destination, allowLoss) => { document.Save(destination, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }); return null; });
+            }), (document, destination, allowLoss) => document.Save(destination, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
     /// <inheritdoc />
     protected override void InvokeContent(ProjectDocument document) {

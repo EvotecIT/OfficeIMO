@@ -53,9 +53,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
     }
 
     private OfficeConversionOptions CaptureInputFormat() {
-        object? value = Options is { Length: 1 } ? Options[0] : null;
-        while (value is PSObject wrapped && !ReferenceEquals(value, wrapped.BaseObject)) value = wrapped.BaseObject;
-        var result = value is OfficeConversionOptions options ? options.Clone() : new OfficeConversionOptions();
+        OfficeConversionOptions result = CompleteOptions?.Clone() ?? new OfficeConversionOptions();
         if (OfficeFormatSelection.Parse(From) is { } from) {
             result.SourceFormat = from.Family;
             result.SourceExtension = from.PhysicalExtension;

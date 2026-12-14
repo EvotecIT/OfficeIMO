@@ -43,6 +43,11 @@ public sealed partial class PdfCreateOptions {
     /// The settings a conversion from another format works on: a copy of <paramref name="options"/>, or new settings when it
     /// is null. Page styling is neutral unless <see cref="Theme"/> is set, so every source format gets the same default.
     /// </summary>
-    internal static PdfCreateOptions CreateConversionSnapshot(PdfCreateOptions? options) =>
-        options == null ? CreateNeutralOptions() : options.CreateDocumentSnapshot(useThemeDefaults: options.Theme != null);
+    internal static PdfCreateOptions CreateConversionSnapshot(PdfCreateOptions? options) {
+        PdfCreateOptions snapshot = options == null ? CreateNeutralOptions() : options.CreateDocumentSnapshot(useThemeDefaults: options.Theme != null);
+        // A source document is converted with a visible mark for a character no font covers, and the report names it.
+        // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
+        snapshot.SubstituteUncoveredText = snapshot.TextFallbacks != PdfTextFallbackFeatures.None;
+        return snapshot;
+    }
 }

@@ -21,7 +21,7 @@ public sealed class HtmlImageFontCoverageTests {
         HtmlPdfRenderRequestResult pdf = document.ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
-        Assert.Contains(pdf.Output.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced
+        Assert.Contains(pdf.Output.Report.Warnings, warning => warning.Code == OfficeDiagnosticCodes.TextGlyphReplaced
             && warning.Message.Contains("U+072B", StringComparison.Ordinal));
         Assert.NotEmpty(document.ToImage(options).Bytes);
         Assert.Equal(html, document.SourceHtml);

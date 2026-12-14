@@ -42,6 +42,27 @@ public sealed class OutputSettingsTests : IDisposable {
         Assert.Equal(2, Directory.GetFiles(_directory).Length);
     }
 
+    [Theory]
+    [InlineData(DataFormat.Csv, "a\r\n1\r\n")]
+    [InlineData(DataFormat.Yaml, "- a: 1\n")]
+    public void StreamOutput_ReplacesTheOldContentOnlyWhenTheConversionSucceeds(DataFormat target, string expected) {
+        using var output = new MemoryStream();
+        output.Write(new byte[500], 0, 500);
+        byte[] before = output.ToArray();
+
+        Assert.Throws<OfficeLimitExceededException>(() => Convert(new DataConversionOptions { MaxOutputBytes = 2 }));
+        Assert.Equal(before, output.ToArray());
+
+        Convert(null);
+        Assert.Equal(expected, System.Text.Encoding.UTF8.GetString(output.ToArray()));
+        Assert.Equal(0, output.Position);
+
+        void Convert(DataConversionOptions? options) {
+            using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("[{\"a\":1}]"));
+            DataConversion.Convert(input, DataFormat.Json, output, target, options);
+        }
+    }
+
     [Fact]
     public void InvalidSettings_AreRejectedBeforeTheTargetIsTouched() {
         string input = Write("in.json", "[{\"a\":1}]"), output = Path.Combine(_directory, "out.csv");

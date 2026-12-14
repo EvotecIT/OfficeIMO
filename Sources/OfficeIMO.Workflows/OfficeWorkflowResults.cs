@@ -107,7 +107,9 @@ public sealed class OfficeWorkflowResult : IOfficeResult {
         OfficeWorkflowOutputRecovery? recovery = null,
         OfficeIMO.Pdf.PdfSignatureValidationReport? signatureReport = null,
         OfficeWorkflowConversionEvidence? conversionEvidence = null,
-        string? outputSha256 = null) {
+        string? outputSha256 = null,
+        Exception? failure = null) {
+        Failure = failure;
         RequestId = requestId;
         Operation = operation;
         Status = status;
@@ -125,6 +127,8 @@ public sealed class OfficeWorkflowResult : IOfficeResult {
         ConversionEvidence = conversionEvidence;
     }
 
+    /// <summary>What stopped a failed workflow, so a conversion that reports failure by throwing keeps the cause.</summary>
+    internal Exception? Failure { get; }
     /// <summary>Caller-provided request identifier.</summary>
     public string RequestId { get; }
     /// <summary>Executed operation.</summary>

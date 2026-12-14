@@ -30,7 +30,8 @@ namespace OfficeIMO;
 /// The shared settings apply to the whole conversion, in addition to any adapter settings below: <see cref="OfficeLossPolicy.Fail"/>
 /// rejects reported loss before the destination is written, <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the output and
 /// <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file. A file conversion often picks its own
-/// output name, so an existing file is refused unless you choose otherwise. Set a culture on the adapter that formats values; the
+/// output name, so an existing file is refused unless you choose otherwise. MSG to EML and TNEF to MSG conversions refuse an item
+/// the target has no form for, such as an Outlook note in EML, with either loss policy; save it with OfficeIMO.Email to accept that. Set a culture on the adapter that formats values; the
 /// router reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed partial class OfficeConversionOptions : OfficeOutputOptions {

@@ -64,8 +64,7 @@ public sealed class OpenOfficePowerPointCommand : OfficeLifecycleCmdlet<PowerPoi
                 (document, path, allowLoss) => {
                     // The source password belongs to Load; omitting a save override
                     // keeps the native document's existing encryption policy.
-                    document.Save(path, PowerPointDocumentService.NativeSaveOptions(allowLoss, null, passwordBound: false));
-                    return null;
+                    return document.Save(path, PowerPointDocumentService.NativeSaveOptions(allowLoss, null, passwordBound: false));
                 });
         }
     }

@@ -56,9 +56,13 @@ public sealed class HostConversionRouteTests {
             await Assert.ThrowsAsync<AgentUsageException>(() => service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: "9"));
             plan.Settings.ExternallyEdited = true;
             plan.Save(source);
-            var rejected = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
-            Assert.False(rejected.Workflow?.Succeeded);
+            int refused = await OfficeImoToolApp.RunAsync(["convert", source, agent, "--force", "--project-format", generation, "--require-no-loss"],
+                Stream.Null, Stream.Null, TextWriter.Null);
+            Assert.NotEqual((int)OfficeImoToolExitCode.Success, refused);
             Assert.Equal(original, File.ReadAllBytes(agent));
+            var accepted = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
+            Assert.True(accepted.Workflow?.Succeeded, accepted.Workflow?.Summary);
+            Assert.Contains(accepted.Workflow!.Diagnostics, finding => finding.LossKind != OfficeConversionLossKind.None);
         } finally { Directory.Delete(directory, true); }
     }
 

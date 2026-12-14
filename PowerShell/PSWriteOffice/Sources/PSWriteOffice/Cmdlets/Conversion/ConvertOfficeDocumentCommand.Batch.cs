@@ -107,7 +107,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             : OfficePath.ResolveOutput(SessionState, CheckpointPath, directory: false);
         if (RetryFailed && checkpoint == null)
             throw new PSArgumentException("RetryFailed requires Resume, CheckpointPath or a saved checkpoint job.");
-        if (checkpoint != null && AutoRename)
+        if (checkpoint != null && FileConflict == OfficeFileConflictPolicy.Rename)
             throw new PSArgumentException("Checkpointed batches retain their exact output names and cannot use AutoRename.");
         var batch = new OfficeBatchOptions {
             Name = JobName,

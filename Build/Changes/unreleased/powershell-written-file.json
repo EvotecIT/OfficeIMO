@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "Content blocks of `New-Office…` and `Open-Office…` follow `FileConflict` in their save options, return and open the renamed file under `Rename`, and warn about content left out with `-AllowLoss`. `Convert-OfficeDocument` follows the `FileConflict` of an `OfficeConversionOptions` object."
+}

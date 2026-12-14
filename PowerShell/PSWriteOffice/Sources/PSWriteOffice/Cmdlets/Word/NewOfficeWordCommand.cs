@@ -48,9 +48,8 @@ public sealed class NewOfficeWordCommand : OfficeNewLifecycleCmdlet<WordDocument
         RunDocument(Path, isNew: true, force: Force.IsPresent,
             path => WordDocumentService.RegisterDocument(path == null ? WordDocument.Create(options) : WordDocument.Create(path, options)),
             (document, path, allowLoss) => {
-                document.Save(path, WordDocumentService.NativeSaveOptions(allowLoss, Password,
+                return document.Save(path, WordDocumentService.NativeSaveOptions(allowLoss, Password,
                     MyInvocation.BoundParameters.ContainsKey(nameof(Password))));
-                return null;
             });
     }
 

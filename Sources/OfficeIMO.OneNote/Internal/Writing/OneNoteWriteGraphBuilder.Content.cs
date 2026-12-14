@@ -282,7 +282,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
 
     private OneNoteExtendedGuid BuildFileData(OneNoteWriteObjectSpace space, OneNoteBinaryElement element, bool picture) {
         if (element.Payload == null) throw new OneNoteFormatException("ONENOTE_WRITE_MISSING_PAYLOAD", element.Kind + " content has no binary payload.");
-        byte[] payload = element.Payload.ToArray(_maxPayloadBytes);
+        byte[] payload = element.Payload.ToOutputArray(_maxPayloadBytes);
         Guid dataId = GuidOrNew(element.PayloadFileDataId);
         string extension = element.PayloadFileExtension ?? Path.GetExtension(element.FileName ?? string.Empty);
         OneNoteWriteProperty[] properties = {

@@ -269,6 +269,9 @@ Every `Save-Office…` command writes nothing by default, returns the saved file
 - `Save-OfficeAccess -AsReport` is gone. `-Assess` still checks without saving.
 - A save that would lose content is refused, and the error names what would be lost. `-AllowLoss` saves anyway and writes a warning. It is new on the AsciiDoc, LaTeX, Email, EmailMailbox, OpenDocument, Visio and YAML commands, and `Save-OfficeOpenDocument -FailOnLoss` is gone because refusing is the default.
 - `Save-OfficeRtf` and `Save-OfficeToml` have no `-AllowLoss`. `Save-OfficeRtf` is the one command that saves even when content is left out, and names it in a warning, because RTF from other programs often holds parts OfficeIMO does not model.
+- `Save-Office…` commands take `Replace` and `Fail` for `FileConflict` and refuse `Rename`.
+- `New-Office…` and `Open-Office…` with a content block follow `FileConflict` in `-SaveOptions` or `-WriteOptions`, `Rename` included, and warn about content left out with `-AllowLoss`.
+- `Convert-OfficeDocument` follows `FileConflict` of an `OfficeConversionOptions` object passed to `-Options`, whose default is `Fail`. `-NoClobber` and `-AutoRename` still override it, and without such an object an existing file is replaced.
 
 | Before | After |
 | --- | --- |

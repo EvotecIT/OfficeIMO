@@ -391,7 +391,7 @@ public sealed class ConverterTests {
     }
 
     [Fact]
-    public void VisualPdfMarksAGlyphNoFontCoversAndKeepsTheRestSearchable() {
+    public void VisualPdfMarksAGlyphNoFontCoversAndKeepsItSearchable() {
         // U+0378 is unassigned, so no installed font on any host has a glyph for it.
         var section = new OneNoteSection { Name = "Uncovered" };
         var page = new OneNotePage { Title = "Glyphs", PageSize = OneNotePageSize.IndexCard };
@@ -402,11 +402,9 @@ public sealed class ConverterTests {
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
         string text = System.Text.RegularExpressions.Regex.Replace(loaded.ExtractText(), @"\s+", " ");
 
-        PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "ONENOTE_PDF_GLYPH_SUBSTITUTED");
+        PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced);
         Assert.Contains("U+0378", warning.Message, StringComparison.Ordinal);
-        Assert.Contains("Covered words", text, StringComparison.Ordinal);
-        Assert.Contains("stay searchable", text, StringComparison.Ordinal);
-        Assert.DoesNotContain('͸', text);
+        Assert.Contains("Covered words \u0378 stay searchable", text, StringComparison.Ordinal);
     }
 
     [Fact]

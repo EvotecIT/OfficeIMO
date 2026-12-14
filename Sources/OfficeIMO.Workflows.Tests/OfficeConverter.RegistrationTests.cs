@@ -62,4 +62,71 @@ public sealed class OfficeConverterRegistrationTests {
             Assert.Equal(0, rejected.Summary.Reused);
         } finally { Directory.Delete(root, true); }
     }
+
+    // The routes run through the converter itself, the workflow runner and the PDF to HTML renderer.
+    [Theory]
+    [InlineData(OfficeDocumentFormat.Rtf, OfficeDocumentFormat.Pdf)]
+    [InlineData(OfficeDocumentFormat.Pdf, OfficeDocumentFormat.Html)]
+    public async Task AnOversizedOutputNamesTheLimitThatStoppedIt(OfficeDocumentFormat source, OfficeDocumentFormat target) {
+        OfficeWorkflow.RegisterConversions();
+        var rtf = OfficeIMO.Rtf.RtfDocument.Create();
+        rtf.AddParagraph("Limited output");
+        byte[] input = source == OfficeDocumentFormat.Rtf ? rtf.ToBytes() : OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToPdf(rtf).ToBytes();
+        using var output = new MemoryStream();
+
+        Exception? error = await Record.ExceptionAsync(() => OfficeConverter.ConvertAsync(new MemoryStream(input), source, output, target,
+            new OfficeConversionOptions { MaxOutputBytes = 50 }));
+
+        while (error is not null and not OfficeLimitExceededException) error = error.InnerException;
+        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(error).LimitName);
+        Assert.Equal(0, output.Length);
+    }
+
+    // U+0378 is unassigned, so no font covers it. Whatever the source is, the PDF paints a mark, keeps the text and reports a loss.
+    [Theory]
+    [InlineData(".txt", null)]
+    [InlineData(".md", null)]
+    [InlineData(".html", "<p>Before \u0378 after</p>")]
+    [InlineData(".adoc", null)]
+    [InlineData(".tex", "\\documentclass{article}\\begin{document}Before \u0378 after\\end{document}")]
+    [InlineData(".rtf", "{\\rtf1\\ansi Before \\u888? after}")]
+    [InlineData(".eml", "Subject: Test\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nBefore \u0378 after\r\n")]
+    [InlineData(".ipynb", "{\"cells\":[{\"cell_type\":\"markdown\",\"metadata\":{},\"source\":\"Before \u0378 after\"}],\"metadata\":{},\"nbformat\":4,\"nbformat_minor\":4}")]
+    [InlineData(".docx", null)]
+    [InlineData(".doc", null)]
+    [InlineData(".odt", null)]
+    [InlineData(".xlsx", null)]
+    [InlineData(".ods", null)]
+    [InlineData(".pptx", null)]
+    [InlineData(".odp", null)]
+    public async Task EveryPdfExportTreatsACharacterNoFontCoversTheSame(string extension, string? text) {
+        OfficeWorkflow.RegisterConversions();
+        string folder = Directory.CreateTempSubdirectory("officeimo-uncovered-").FullName;
+        try {
+            string source = Path.Combine(folder, "source" + extension), target = Path.Combine(folder, "target.pdf");
+            if (extension is ".docx" or ".doc" or ".odt" or ".xlsx" or ".ods" or ".pptx" or ".odp") {
+                string seed = Path.Combine(folder, extension is ".xlsx" or ".ods" ? "seed.csv" : "seed.md");
+                File.WriteAllText(seed, "Before \u0378 after\n");
+                string? through = extension switch { ".doc" or ".odt" => ".docx", ".ods" => ".xlsx", ".odp" => ".pptx", _ => null };
+                if (through != null) {
+                    await OfficeConverter.ConvertAsync(seed, Path.Combine(folder, "through" + through));
+                    seed = Path.Combine(folder, "through" + through);
+                }
+                await OfficeConverter.ConvertAsync(seed, source);
+            } else File.WriteAllText(source, text ?? "Before \u0378 after\n");
+
+            OfficeConversionReport report = await OfficeConverter.ConvertAsync(source, target);
+
+            OfficeDiagnostic finding = Assert.Single(report.Diagnostics, item => item.Message.Contains("U+0378", StringComparison.Ordinal));
+            Assert.Equal(OfficeDiagnosticCodes.TextGlyphReplaced, finding.Code);
+            Assert.Equal(OfficeConversionLossKind.Approximation, finding.LossKind);
+            using (PdfDocument saved = PdfDocument.Load(target))
+                Assert.Contains("\u0378", saved.ExtractText(), StringComparison.Ordinal);
+
+            File.WriteAllText(target, "keep");
+            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(source, target,
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.Equal("keep", File.ReadAllText(target));
+        } finally { Directory.Delete(folder, true); }
+    }
 }

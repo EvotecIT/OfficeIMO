@@ -196,6 +196,16 @@ internal sealed class PdfTextShowCommand {
         FontMetricScale = fontMetricScale;
     }
 
+    /// <summary>What the document says where this command paints a replacement; it is written as ActualText around the whole command.</summary>
+    internal string? SourceText { get; private set; }
+
+    internal PdfTextShowCommand WithSourceText(string? sourceText) {
+        if (sourceText == null) return this;
+        var copy = (PdfTextShowCommand)MemberwiseClone();
+        copy.SourceText = sourceText;
+        return copy;
+    }
+
     /// <summary>Scalar bidi output uses isolated directional shows to avoid reader double-reordering.</summary>
     internal bool IsScalarBidi { get; }
     internal IReadOnlyList<PdfGlyphInfo>? LogicalGlyphs { get; }

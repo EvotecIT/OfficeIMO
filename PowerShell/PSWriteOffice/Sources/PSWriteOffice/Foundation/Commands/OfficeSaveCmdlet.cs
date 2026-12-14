@@ -34,8 +34,7 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
         try {
             OfficeConversionReport report = save();
             StoreReport(report);
-            if (report.HasLoss) WriteWarning("Saved '" + destination + "' without some content. " + Losses(report)
-                + " Use -ReportVariable to keep the full report.");
+            if (report.HasLoss) WriteWarning(LossWarning(destination, report) + " Use -ReportVariable to keep the full report.");
             saved?.Invoke();
             if (PassThru.IsPresent) WriteObject(new FileInfo(destination));
         } catch (PipelineStoppedException) { throw; }
@@ -59,6 +58,9 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
         _reports.Add(report);
         SessionState.PSVariable.Set(ReportVariable, _reports.Count == 1 ? report : _reports.ToArray());
     }
+
+    /// <summary>Names the content a completed save left out.</summary>
+    internal static string LossWarning(string path, OfficeConversionReport report) => "Saved '" + path + "' without some content. " + Losses(report);
 
     private static string Losses(OfficeConversionReport report) {
         string[] messages = report.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)

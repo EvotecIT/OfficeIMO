@@ -352,8 +352,9 @@ public class RtfPdfImportTests {
                 new PdfRtfExportOptions { FileConflict = global::OfficeIMO.OfficeFileConflictPolicy.Fail }));
             Assert.IsType<IOException>(conflict.InnerException);
             Assert.Equal(written, new FileInfo(path).Length);
-            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => logical.SaveAsRtf(new MemoryStream(),
-                new PdfRtfExportOptions { MaxOutputBytes = 16 })).LimitName);
+            Exception? tooLarge = Assert.Throws<global::OfficeIMO.OfficeConversionException>(() => logical.SaveAsRtf(new MemoryStream(),
+                new PdfRtfExportOptions { MaxOutputBytes = 16 })).InnerException;
+            Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(tooLarge).LimitName);
         } finally {
             Directory.Delete(folder, recursive: true);
         }

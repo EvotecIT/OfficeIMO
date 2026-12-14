@@ -6,7 +6,6 @@ namespace OfficeIMO.OneNote.Pdf;
 
 internal static class OneNoteVisualPdfRenderer {
     internal const string ImageRasterizedCode = "ONENOTE_PDF_IMAGE_RASTERIZED";
-    internal const string GlyphSubstitutedCode = "ONENOTE_PDF_GLYPH_SUBSTITUTED";
 
     internal static PdfCore.PdfDocumentConversionResult Render(
         string sourceName,
@@ -23,7 +22,7 @@ internal static class OneNoteVisualPdfRenderer {
         pdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
         pdfOptions.UseContentStreamCompressionByDefault();
         var report = new PdfCore.PdfConversionReport();
-        List<PageSnapshot> snapshots = CreateSnapshots(pages, effective, textSubstitution: null, cancellationToken);
+        List<PageSnapshot> snapshots = CreateSnapshots(pages, effective, cancellationToken);
         var fonts = new OfficeFontFaceCollection();
         foreach (PageSnapshot snapshot in snapshots) fonts.AddRange(snapshot.Drawing.Fonts);
 
@@ -35,23 +34,7 @@ internal static class OneNoteVisualPdfRenderer {
             textShapingLanguage: effective.PageRendering.TextShapingLanguage), OfficeRenderingProfileApplyMode.Overlay);
         pdfOptions.UseDrawingTextFonts(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken);
 
-        // A character no installed font covers would fail the PDF text preflight. Lay the pages out again
-        // with those characters replaced by a covered compatibility form or a visible missing-glyph mark.
-        var substitutions = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        if (pdfOptions.HasUncoveredDrawingText(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken)) {
-            snapshots = CreateSnapshots(pages, effective, (text, font) => pdfOptions.SubstituteUncoveredDrawingText(
-                text, font.FamilyName, font.IsBold, font.IsItalic, (original, replacement) => substitutions[original] = replacement), cancellationToken);
-        }
         foreach (PageSnapshot snapshot in snapshots) AddDiagnostics(snapshot.Reference, snapshot.Diagnostics, report);
-        if (substitutions.Count > 0) {
-            report.Add(new PdfCore.PdfConversionWarning(
-                "OfficeIMO.OneNote.Pdf",
-                GlyphSubstitutedCode,
-                sourceName,
-                "No available font covers " + string.Join(", ", substitutions.Select(pair => Describe(pair.Key) + " (drawn as " + Describe(pair.Value) + ")")) +
-                ". Install or configure a font with these glyphs to keep them.",
-                PdfCore.PdfConversionWarningSeverity.Warning));
-        }
         List<OfficeDrawing> drawings = snapshots.Select(snapshot => snapshot.Drawing).ToList();
         pdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.OneNote.Pdf");
         // A theme on the PDF options is opt-in; without one the pages stay neutral.
@@ -90,7 +73,6 @@ internal static class OneNoteVisualPdfRenderer {
     private static List<PageSnapshot> CreateSnapshots(
         IReadOnlyList<OneNotePageReference> pages,
         OneNotePdfExportOptions effective,
-        Func<string, OfficeFontInfo, string>? textSubstitution,
         CancellationToken cancellationToken) {
         var snapshots = new List<PageSnapshot>(pages.Count);
         foreach (OneNotePageReference reference in pages) {
@@ -100,22 +82,11 @@ internal static class OneNoteVisualPdfRenderer {
             OneNotePageRenderingOptions pageRendering = effective.PageRendering.Clone();
             pageRendering.ImageSubstitution = (byte[] bytes, string? contentType, out byte[] substitute, out string substituteContentType) =>
                 TryEmbedUnsupportedImageAsPng(bytes, contentType, pageRendering, diagnostics, source, cancellationToken, out substitute, out substituteContentType);
-            pageRendering.TextSubstitution = textSubstitution;
             OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(reference.Page, pageRendering);
             diagnostics.InsertRange(0, snapshot.Diagnostics);
             snapshots.Add(new PageSnapshot(reference, snapshot.Drawing, diagnostics));
         }
         return snapshots;
-    }
-
-    private static string Describe(string text) {
-        var builder = new System.Text.StringBuilder();
-        for (int index = 0; index < text.Length; index++) {
-            int scalar = char.IsHighSurrogate(text[index]) && index + 1 < text.Length ? char.ConvertToUtf32(text[index], text[++index]) : text[index];
-            if (builder.Length > 0) builder.Append(' ');
-            builder.Append("U+").Append(scalar.ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
-        }
-        return builder.ToString();
     }
 
     // The PDF writer embeds JPEG and PNG directly and normalizes formats its own decoder reads.

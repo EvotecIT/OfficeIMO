@@ -10401,6 +10401,14 @@
       ]
     },
     {
+      "oldCode": "text-glyph-replaced",
+      "catalogCode": "text-glyph-replaced",
+      "member": "TextGlyphReplaced",
+      "origins": [
+        "Sources/OfficeIMO.Pdf/Model/PdfTextEncodingDiagnostic.cs:249"
+      ]
+    },
+    {
       "oldCode": "unsupported-text-glyph",
       "catalogCode": "unsupported-text-glyph",
       "member": "UnsupportedTextGlyph",

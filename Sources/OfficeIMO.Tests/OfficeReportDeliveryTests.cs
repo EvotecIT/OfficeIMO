@@ -65,7 +65,16 @@ public sealed class OfficeReportDeliveryTests {
             () => book.Sheets[0].ToImageAsync(new ExcelImageExportOptions { OnReport = reports.Add }).GetAwaiter().GetResult(),
             () => word.ToImages(_ => { }, new WordImageExportOptions { OnReport = reports.Add }),
             () => word.AddHtml("<p>Added</p>", new HtmlWordExportOptions { OnReport = reports.Add }),
-            () => word.ExportFlatOpc(new WordSaveOptions { OnReport = reports.Add })
+            () => word.ExportFlatOpc(new WordSaveOptions { OnReport = reports.Add }),
+            () => { foreach (var _ in OfficeIMO.Word.Markdown.WordMarkdownExtractionExtensions.ExtractMarkdownChunks(word, new() { OnReport = reports.Add })) { } },
+            () => {
+                using var writer = ExcelDocument.CreateWriter(new MemoryStream(), new ExcelWriterOptions { OnReport = reports.Add });
+                writer.WriteTable("Data", new[] { new { Id = 1 } });
+            },
+            () => {
+                using var writer = WordDocument.CreateWriter(new MemoryStream(), new WordWriterOptions { OnReport = reports.Add });
+                writer.Complete();
+            }
         };
 
         Assert.All(calls, call => {

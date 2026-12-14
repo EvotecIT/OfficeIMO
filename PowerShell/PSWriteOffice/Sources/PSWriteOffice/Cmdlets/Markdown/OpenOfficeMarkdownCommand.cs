@@ -75,7 +75,7 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             RunDocument(source, isNew: false, force: false, path => MarkdownDocument.Load(path!, reader),
-                (document, path, _) => { document.Save(path, writer); return null; });
+                (document, path, _) => document.Save(path, writer), saveOptions: writer);
         }
     }
     /// <inheritdoc />

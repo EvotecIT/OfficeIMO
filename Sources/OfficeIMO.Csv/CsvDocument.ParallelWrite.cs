@@ -12,7 +12,7 @@ public sealed partial class CsvDocument
     /// <param name="options">Optional CSV serialization settings.</param>
     /// <param name="parallelOptions">Optional worker and batch limits.</param>
     /// <param name="cancellationToken">Token observed while reading, formatting, and writing rows.</param>
-    public static void WriteDataReaderParallel(
+    public static OfficeConversionReport WriteDataReaderParallel(
         TextWriter writer,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -22,12 +22,9 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(reader);
         options = CsvSaveOptions.Snapshot(options);
-        if (options.Append || options.RefusesExistingFile)
-        {
-            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
-        }
+        RejectTextWriterOptions(options);
 
-        WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken);
+        return ReportWrite(options, null, tracked: false, () => WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken));
     }
 
     /// <summary>
@@ -38,7 +35,7 @@ public sealed partial class CsvDocument
     /// <param name="options">Optional CSV serialization settings.</param>
     /// <param name="parallelOptions">Optional worker and batch limits.</param>
     /// <param name="cancellationToken">Token observed while reading, formatting, and writing rows.</param>
-    public static void WriteDataReaderParallel(
+    public static OfficeConversionReport WriteDataReaderParallel(
         string path,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -49,10 +46,8 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(reader);
         options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         cancellationToken.ThrowIfCancellationRequested();
-        WritePath(
-            path,
-            options,
-            writer => WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken));
+        return ReportWrite(options, path, tracked: true,
+            () => WritePath(path, options, writer => WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken)));
     }
 
     /// <summary>
@@ -64,7 +59,7 @@ public sealed partial class CsvDocument
     /// <param name="parallelOptions">Optional worker and batch limits.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
     /// <param name="cancellationToken">Token observed while reading, formatting, and writing rows.</param>
-    public static void WriteDataReaderParallel(
+    public static OfficeConversionReport WriteDataReaderParallel(
         Stream destination,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -81,11 +76,14 @@ public sealed partial class CsvDocument
             throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
-        using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
-        WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken);
+        return ReportWrite(options, null, tracked: true, () =>
+        {
+            using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
+            return WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken);
+        });
     }
 
-    private static void WriteDataReaderParallelCore(
+    private static long WriteDataReaderParallelCore(
         TextWriter writer,
         IDataReader reader,
         CsvSaveOptions options,
@@ -94,5 +92,6 @@ public sealed partial class CsvDocument
     {
         using var rowWriter = new CsvRowWriter(writer, options, leaveOpen: true);
         rowWriter.WriteDataReaderParallel(reader, parallelOptions, cancellationToken);
+        return rowWriter.ReaderRows;
     }
 }

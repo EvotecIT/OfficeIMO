@@ -270,12 +270,12 @@ public sealed class NotebookWriterTests {
         notebook.Sections.Add(first);
         notebook.Sections.Add(second);
 
-        IOException exception = Assert.Throws<IOException>(() => OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
             MaxOutputBytes = firstSectionBytes + 32,
             ValidateRoundTrip = false
         }));
 
-        Assert.Contains("limit", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
         Assert.False(opened);
     }
 

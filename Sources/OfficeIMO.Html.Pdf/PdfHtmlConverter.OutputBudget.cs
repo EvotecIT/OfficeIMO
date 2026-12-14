@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Html.Pdf;
 
@@ -38,8 +39,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
         if (options.MaxOutputCharacters.HasValue &&
             normalizedLength > options.MaxOutputCharacters.Value) {
-            throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while requested newlines were being rendered.");
+            throw OutputLimit(options, "requested newlines were being rendered");
         }
         if (sourceLength != value.Length) value.Length = sourceLength;
         if (changed) {
@@ -66,8 +66,7 @@ public static partial class PdfHtmlConverterExtensions {
         retainedHtmlCharacters = checked(retainedHtmlCharacters + item.Html.Length);
         if (options.MaxOutputCharacters.HasValue &&
             retainedHtmlCharacters > options.MaxOutputCharacters.Value) {
-            throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while page items were being rendered.");
+            throw OutputLimit(options, "page items were being rendered");
         }
 
         items.Add(item);
@@ -118,9 +117,12 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
+    private static OfficeLimitExceededException OutputLimit(PdfHtmlExportOptions options, string stage, Exception? innerException = null) =>
+        OfficeOutputLimit.Create($"Generated HTML exceeded the configured {options.MaxOutputCharacters!.Value:N0}-character output limit while {stage}.",
+            options.MaxOutputCharacters, innerException: innerException, limitName: nameof(PdfHtmlExportOptions.MaxOutputCharacters));
+
     private static void ThrowPageItemLimit(PdfHtmlExportOptions options) {
-        throw new InvalidOperationException(
-            $"Generated HTML exceeded the configured {options.MaxOutputCharacters!.Value:N0}-character output limit while page items were being rendered.");
+        throw OutputLimit(options, "page items were being rendered");
     }
 
     private sealed class PdfHtmlOutputCapacityException : Exception {

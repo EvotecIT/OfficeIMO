@@ -21,20 +21,16 @@ public sealed partial class CsvDocument
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
-        var saved = new OfficeSaveReport("CSV");
-        options = ResolveSaveOptions(options, path);
-        CsvEncodingLoss? loss = CsvEncodingLoss.Track(options);
-        long rows = 0;
-        CsvSaveOptions effective = options;
-        WritePath(path, effective, writer =>
+        CsvSaveOptions effective = ResolveSaveOptions(options, path);
+        OfficeConversionReport report = ReportWrite(effective, path, tracked: true, () => WritePath(path, effective, writer =>
         {
-            rows = CsvWriter.Write(writer, this, effective);
+            long rows = CsvWriter.Write(writer, this, effective);
             // Appended rows are already in the file, so only a save that replaces it can still be canceled.
             if (!effective.Append) cancellationToken.ThrowIfCancellationRequested();
-        });
+            return rows;
+        }));
         FilePath = Path.GetFullPath(path);
-        if (loss?.Occurred == true) saved.Add(OfficeOutputBytes.EncodingLoss(options.Encoding!, "CSV"));
-        return saved.ToPath(path, rows);
+        return report;
     }
 
     /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
@@ -114,7 +110,26 @@ public sealed partial class CsvDocument
         return stream.ToArray();
     }
 
-    private static void WritePath(string path, CsvSaveOptions options, Action<TextWriter> write)
+    /// <summary>Runs one write and reports its rows and the characters an encoding the writer chose could not represent.</summary>
+    private static OfficeConversionReport ReportWrite(CsvSaveOptions options, string? path, bool tracked, Func<long> write)
+    {
+        var saved = new OfficeSaveReport("CSV");
+        CsvEncodingLoss? loss = tracked ? CsvEncodingLoss.Track(options) : null;
+        long rows = write();
+        if (loss?.Occurred == true) saved.Add(OfficeOutputBytes.EncodingLoss(options.Encoding!, "CSV"));
+        return path == null ? saved.ToStream("CSV", rows) : saved.ToPath(path, rows);
+    }
+
+    /// <summary>Refuses the settings a caller's text writer leaves no place for: it has no file, and it counts no bytes.</summary>
+    private static void RejectTextWriterOptions(CsvSaveOptions options)
+    {
+        if (options.Append || options.RefusesExistingFile)
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
+        if (options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes)
+            throw new ArgumentException("MaxOutputBytes applies to path and stream writes; a text writer does not count bytes.", nameof(options));
+    }
+
+    private static long WritePath(string path, CsvSaveOptions options, Func<TextWriter, long> write)
     {
         string fullPath = Path.GetFullPath(path);
         CsvQuotingTextWriter.ValidateDialect(options);
@@ -133,17 +148,17 @@ public sealed partial class CsvDocument
         if (options.Append)
         {
             using var appendWriter = CsvFile.CreateTextWriter(fullPath, options, append: true, bufferSize: FileBufferSize);
-            write(appendWriter);
-            return;
+            return write(appendWriter);
         }
 
         string temporaryPath = OfficeFileCommit.CreateTemporaryPath(fullPath);
         try
         {
+            long rows;
             using (var writer = CsvFile.CreateTextWriterForCompressionPath(
                        temporaryPath, fullPath, options, FileBufferSize))
             {
-                write(writer);
+                rows = write(writer);
             }
 
             OfficeFileCommit.CommitTemporaryFile(
@@ -153,6 +168,7 @@ public sealed partial class CsvDocument
                     ? OfficeFileCommit.ConflictPolicy.FailIfExists
                     : OfficeFileCommit.ConflictPolicy.Replace);
             temporaryPath = string.Empty;
+            return rows;
         }
         finally
         {

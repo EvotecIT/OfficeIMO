@@ -212,6 +212,26 @@ public class CsvSaveApiTests
     }
 
     [Fact]
+    public void RowWriters_ReportRowsAndReplacedCharacters()
+    {
+        using var table = new System.Data.DataTable();
+        table.Columns.Add("Name", typeof(string));
+        table.Rows.Add("Za\u017c\u00f3\u0142\u0107");
+        table.Rows.Add("Plain");
+        var options = new CsvSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report };
+        using var stream = new MemoryStream();
+        using System.Data.IDataReader reader = table.CreateDataReader();
+
+        OfficeConversionReport report = CsvDocument.WriteDataReader(stream, reader, options);
+
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.True(report.HasLoss);
+        Assert.False(CsvDocument.WriteDataTable(new MemoryStream(), table).HasLoss);
+        // A TextWriter has no file or byte count these settings could act on.
+        Assert.Throws<ArgumentException>(() => CsvDocument.WriteDataTable(new StringWriter(), table, new CsvSaveOptions { MaxOutputBytes = 10 }));
+    }
+
+    [Fact]
     public async Task SaveAsync_Path_Infers_GZip_Compression()
     {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Async." + Guid.NewGuid().ToString("N") + ".csv.gz");

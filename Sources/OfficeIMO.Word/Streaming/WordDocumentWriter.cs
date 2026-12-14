@@ -28,6 +28,8 @@ public sealed partial class WordDocumentWriter : IDisposable {
     private bool _completed;
     private bool _disposed;
     private int _busy;
+    private readonly Action<OfficeConversionReport>? _onReport;
+    private readonly OfficeSaveReport _saving = new("Word");
 
     internal WordDocumentWriter(Stream destination, WordWriterOptions options, bool leaveOpen,
         OfficeFileCommit.ConflictPolicy conflict, string? finalPath = null, string? temporaryPath = null) {
@@ -39,6 +41,7 @@ public sealed partial class WordDocumentWriter : IDisposable {
         _conflict = conflict;
         _compression = options.CompressionLevel;
         _maximumResources = options.MaxResources;
+        _onReport = options.OnReport;
         _archive = new OfficeOpcStreamingArchive(_output);
         try {
             _body = _archive.OpenXml(MainPart, _compression);
@@ -80,6 +83,7 @@ public sealed partial class WordDocumentWriter : IDisposable {
         } finally {
             ExitWrite();
         }
+        _onReport?.Invoke(_finalPath != null ? _saving.ToPath(_finalPath, 1) : _saving.ToStream("Docx", 1));
     }
 
     /// <summary>Closes the writer. An incomplete staged file is discarded.</summary>

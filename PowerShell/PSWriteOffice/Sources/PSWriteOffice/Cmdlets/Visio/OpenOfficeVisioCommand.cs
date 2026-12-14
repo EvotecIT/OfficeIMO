@@ -45,7 +45,7 @@ public sealed class OpenOfficeVisioCommand : OfficeLifecycleCmdlet<VisioDocument
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath"))
-            RunDocument(path, false, false, source => VisioDocument.Load(source!), (document, destination, allowLoss) => { document.Save(destination, new VisioSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }); return null; });
+            RunDocument(path, false, false, source => VisioDocument.Load(source!), (document, destination, allowLoss) => document.Save(destination, new VisioSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
     /// <inheritdoc />
     protected override void InvokeContent(VisioDocument document) {

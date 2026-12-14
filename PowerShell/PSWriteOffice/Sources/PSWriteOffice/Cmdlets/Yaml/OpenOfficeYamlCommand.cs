@@ -91,7 +91,7 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
             try {
                 RunDocument(source, isNew: false, force: false,
                     path => YamlDocument.Load(path!, options),
-                    (document, path, _) => { document.Save(path, WriteOptions); return null; });
+                    (document, path, _) => document.Save(path, WriteOptions), saveOptions: WriteOptions);
             } catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
                 WriteError(OfficeYamlDocuments.Error(error, source));
             }

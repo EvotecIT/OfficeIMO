@@ -85,6 +85,10 @@ public static partial class AccessReportExtensions {
         var create = new PdfCreateOptions {
             TextKerning = false, MaxGeneratedPages = settings.MaxPages, MaxGeneratedOutputBytes = settings.MaxOutputBytes
         }.RegisterFontFamily(PdfStandardFont.Helvetica, font);
+        // As in every export to PDF, a character the font lacks becomes a visible mark and a finding.
+        create.SubstituteUncoveredText = true;
+        var report = new PdfConversionReport();
+        create.ReportDiagnosticsTo(report, "Access");
         var zero = OfficeLength.Zero;
         var document = PdfDocument.Create(create);
         try {
@@ -96,7 +100,7 @@ public static partial class AccessReportExtensions {
                         .Canvas(canvas => canvas.Drawing(drawing, zero, zero, width, height)));
                 }
             });
-            return new PdfDocumentConversionResult(document, new PdfConversionReport());
+            return new PdfDocumentConversionResult(document, report);
         } catch {
             document.Dispose();
             throw;

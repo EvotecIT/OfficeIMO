@@ -97,6 +97,7 @@ document.Save("mail.eml", new EmailSaveOptions {
 - Every export now fails on loss by default: a message that would lose content is not written, and an mbox file or converted mailbox with a loss is not published. Set `LossPolicy` to `Report` for the earlier behaviour. `EmailStoreMboxExportFidelityPolicy` is gone.
 - Existing files are replaced by default. Set `FileConflict` to `Fail` to keep them, which was the default before.
 - `MaxOutputBytes` limits the whole export and `Progress` reports each message. There is no item limit by default (was 100,000).
+- `ToCalendar`, `ToCalendars`, `ToVCard` and `ToVCards` return their report as `Report`, and a blocked export throws `OfficeConversionException` instead of `InvalidOperationException`.
 
 | Before | After |
 | --- | --- |

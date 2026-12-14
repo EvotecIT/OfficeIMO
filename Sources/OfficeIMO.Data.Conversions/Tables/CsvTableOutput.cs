@@ -22,17 +22,18 @@ internal static class CsvTableOutput {
 
         CsvSaveOptions save = context.Options.CreateCsvSave(tsv);
         if (rows.IsPositional) save.IncludeHeader = false;
+        IReadOnlyList<OfficeDiagnostic> written = Array.Empty<OfficeDiagnostic>();
 #if NET8_0_OR_GREATER
         if (rows.HasUtf8Cells) {
             WriteUtf8(rows, output, save);
         } else {
-            CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken);
+            written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken).Diagnostics;
         }
 #else
-        CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken);
+        written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken).Diagnostics;
 #endif
         context.ThrowIfLossNotAllowed(source, target);
-        return context.CreateReport(source, target);
+        return context.CreateReport(source, target).WithAddedDiagnostics(written);
     }
 
 #if NET8_0_OR_GREATER

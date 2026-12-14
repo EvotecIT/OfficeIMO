@@ -451,6 +451,13 @@ internal sealed partial class ContentStreamBuilder {
             throw new ArgumentOutOfRangeException(nameof(fontSize), "PDF text font size must be positive and finite.");
         }
 
+        if (command.SourceText is { } sourceText && !suppressActualText) {
+            _sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(sourceText)).Append(" >> BDC\n");
+            ShowText(command, fontSize, currentTextRise, suppressActualText: true);
+            _sb.Append("EMC\n");
+            return this;
+        }
+
         SyncTextState();
         int renderingMode = _textRenderingMode;
         bool paintArt = TryQueueColorGlyphArt(command, fontSize, currentTextRise);

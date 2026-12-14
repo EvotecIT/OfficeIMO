@@ -70,7 +70,7 @@ public static partial class OfficeWorkflow {
                             new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Error, result.Summary,
                                 format: Id, lossKind: OfficeConversionLossKind.Failure)
                         }));
-                    throw new OfficeConversionException(result.Summary, report);
+                    throw new OfficeConversionException(result.Summary, report, result.Failure);
                 }
                 if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
                 using var output = OfficeConversionInputReader.OpenLocalRead(outputPath);

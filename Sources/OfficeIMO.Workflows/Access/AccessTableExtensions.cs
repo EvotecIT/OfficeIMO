@@ -44,14 +44,14 @@ public static class AccessTableExtensions {
         var settings = Effective(options);
         var timer = Stopwatch.StartNew();
         using AccessDataReader reader = OpenScalarReader(table, settings, cancellationToken, out _);
-        CsvDocument.WriteDataReader(path, reader, new CsvSaveOptions {
+        OfficeConversionReport written = CsvDocument.WriteDataReader(path, reader, new CsvSaveOptions {
             DateTimeFormat = "O",
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
             FileConflict = settings.FileConflict,
             MaxOutputBytes = settings.MaxOutputBytes
         }, cancellationToken);
         return Report(table, "Csv", path, timer,
-            "CSV renders null and empty text as blank fields. Formula-like text is escaped with a leading apostrophe.");
+            "CSV renders null and empty text as blank fields. Formula-like text is escaped with a leading apostrophe.").WithAddedDiagnostics(written.Diagnostics);
     }
 
     /// <summary>Saves the rows of one table as an Excel workbook with a single Data sheet.</summary>

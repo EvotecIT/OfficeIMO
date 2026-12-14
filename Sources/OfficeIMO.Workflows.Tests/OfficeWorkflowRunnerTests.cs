@@ -692,7 +692,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
-        Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
+        Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
         Assert.Contains("being rendered", result.Summary, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }

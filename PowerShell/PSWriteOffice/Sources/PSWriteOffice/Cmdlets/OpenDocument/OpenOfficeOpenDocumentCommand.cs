@@ -91,8 +91,7 @@ public sealed class OpenOfficeOpenDocumentCommand : OfficeLifecycleCmdlet<OdfDoc
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath"))
             RunDocument(path, false, false, source => OdfDocument.Load(source!, BuildOptions()),
                 (document, destination, allowLoss) => {
-                    document.Save(destination, new OdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
-                    return null;
+                    return document.Save(destination, new OdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
                 });
     }
     /// <inheritdoc />

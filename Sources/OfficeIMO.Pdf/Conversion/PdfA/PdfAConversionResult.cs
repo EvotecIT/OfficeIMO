@@ -13,6 +13,8 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
 
     internal long Length => _pdf?.LongLength ?? 0L;
 
+    internal byte[] Bytes => _pdf ?? throw new PdfAConversionException(Report);
+
     /// <summary>Gets whether conversion produced a file. When <see langword="false"/>, <see cref="PdfAConversionReport.Violations"/> lists every reason.</summary>
     public bool Succeeded => _pdf is not null;
 

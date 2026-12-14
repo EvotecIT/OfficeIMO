@@ -77,10 +77,17 @@ public sealed class OneNoteBinaryPayload {
     }
 
     /// <summary>Materializes a defensive copy of the payload with a caller-provided size bound.</summary>
-    public byte[] ToArray(long maxBytes) {
+    public byte[] ToArray(long maxBytes) =>
+        ToArray(maxBytes, static () => new IOException("The OneNote payload exceeds the requested materialization limit."));
+
+    /// <summary>Copies the payload for a writer, whose limit is the size of its output.</summary>
+    internal byte[] ToOutputArray(long maxOutputBytes) =>
+        ToArray(maxOutputBytes, () => OfficeIMO.Core.Internal.OfficeOutputLimit.Create("A OneNote payload exceeds MaxOutputBytes.", maxOutputBytes));
+
+    private byte[] ToArray(long maxBytes, Func<Exception> exceeded) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, 1);
         if (Length.HasValue && Length.Value > maxBytes) {
-            throw new IOException("The OneNote payload exceeds the requested materialization limit.");
+            throw exceeded();
         }
 
         if (_bytes != null) {
@@ -97,7 +104,7 @@ public sealed class OneNoteBinaryPayload {
                 int read = stream.Read(buffer, 0, buffer.Length);
                 if (read <= 0) break;
                 total += read;
-                if (total > maxBytes) throw new IOException("The OneNote payload exceeds the requested materialization limit.");
+                if (total > maxBytes) throw exceeded();
                 output.Write(buffer, 0, read);
             }
             return output.ToArray();

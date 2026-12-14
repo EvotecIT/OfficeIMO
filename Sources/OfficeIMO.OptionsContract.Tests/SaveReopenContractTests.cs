@@ -1,0 +1,141 @@
+using System.IO.Compression;
+using System.Reflection;
+using System.Text;
+using OfficeIMO.Access;
+using OfficeIMO.AsciiDoc;
+using OfficeIMO.Bibliography;
+using OfficeIMO.Csv;
+using OfficeIMO.DocBook;
+using OfficeIMO.Drawing;
+using OfficeIMO.Email;
+using OfficeIMO.Epub;
+using OfficeIMO.Excel;
+using OfficeIMO.IWork;
+using OfficeIMO.Jupyter;
+using OfficeIMO.Latex;
+using OfficeIMO.Markdown;
+using OfficeIMO.Mhtml;
+using OfficeIMO.OneNote;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.Opml;
+using OfficeIMO.Pdf;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.Project;
+using OfficeIMO.Publisher;
+using OfficeIMO.Rtf;
+using OfficeIMO.Toml;
+using OfficeIMO.Visio;
+using OfficeIMO.Word;
+using OfficeIMO.Xps;
+using OfficeIMO.Yaml;
+
+namespace OfficeIMO.OptionsContract.Tests;
+
+/// <summary>
+/// A successful save leaves a document that opens again with its content, whether it went to a file, an empty stream or a
+/// stream that held more before. Every document of the cancellation tests holds the text "Reopened" for this.
+/// </summary>
+public sealed class SaveReopenContractTests {
+    private const string Content = "Reopened";
+
+    // Reads the saved bytes back through the format's own reader.
+    private static readonly Dictionary<string, Func<MemoryStream, IEnumerable<string?>>> Readers = new(StringComparer.Ordinal) {
+        ["Access"] = saved => Use(AccessDocument.Load(saved), database => database.Tables.Select(table => table.Name)),
+        ["AsciiDoc"] = saved => new[] { AsciiDocDocument.Load(saved).Document.ToAsciiDoc() },
+        ["Bibliography"] = saved => BibliographyDocument.Load(saved, BibliographyFormat.BibTex).Document.Items.Select(item => item.Title),
+        ["Csv"] = saved => CsvDocument.Load(saved).AsEnumerable().Select(row => row.AsString("Name")),
+        ["DocBook"] = saved => new[] { DocBookDocument.Load(saved).ToDocBook() },
+        ["Email"] = saved => new[] { EmailDocument.Load(saved).Subject },
+        ["EmailMailbox"] = saved => EmailMailbox.Load(saved).Messages.Select(message => message.Document.Subject),
+        ["Ics"] = saved => new[] { IcsDocument.Load(saved).Serialize() },
+        ["VCard"] = saved => new[] { VCardDocument.Load(saved).Serialize() },
+        ["Epub"] = saved => EpubDocument.Load(saved).Chapters.Select(chapter => chapter.Text),
+        ["Excel"] = saved => Use(ExcelDocument.Load(saved), workbook => new[] { workbook.Sheets[0].TryGetCellText(1, 1, out string text) ? text : null }),
+        ["Keynote"] = saved => IWorkSourceDocument.Load(saved).ReadKeynote().Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Content.PlainText),
+        ["Numbers"] = saved => IWorkSourceDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
+        ["Pages"] = saved => IWorkSourceDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
+        ["Jupyter"] = saved => JupyterDocument.Load(saved).Cells.Select(cell => cell.Source),
+        ["Latex"] = saved => new[] { LatexDocument.Load(saved).Document.ToLatex() },
+        ["Markdown"] = saved => new[] { MarkdownDocument.Load(saved).ToMarkdown() },
+        ["Mhtml"] = saved => new[] { MhtmlDocument.Load(saved).Html },
+        ["OneNote"] = saved => OneNoteSection.Load(saved).Pages.Select(page => page.Title),
+        ["Odg"] = saved => Use(OdgDocument.Load(saved), drawing => drawing.Pages.Select(page => page.Name)),
+        ["Odp"] = saved => Use(OdpPresentation.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
+        ["Ods"] = saved => Use(OdsDocument.Load(saved), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
+        ["Odt"] = saved => Use(OdtDocument.Load(saved), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
+        ["Opml"] = saved => OpmlDocument.Load(saved).Outlines.Select(outline => outline.Text),
+        ["Pdf"] = saved => new[] { PdfText(saved.ToArray()) },
+        ["PowerPoint"] = saved => Use(PowerPointDocument.Load(saved), deck => deck.Slides[0].TextBoxes.Select(box => box.Text)),
+        ["Project"] = saved => ProjectDocument.Load(saved).AllTasks.Select(task => task.Name),
+        // The fixture holds one shape and no text.
+        ["Publisher"] = saved => PublisherDocument.Load(saved).Pages[0].Shapes.Select(_ => Content),
+        ["Rtf"] = saved => new[] { RtfDocument.Load(saved).Document.Paragraphs[0].ToPlainText() },
+        ["Toml"] = saved => new[] { TomlDocument.Load(saved).Root["name"]?.GetValue<string>() },
+        ["Visio"] = saved => Use(VisioDocument.Load(saved), document => document.Pages.Select(page => page.Name)),
+        ["Word"] = saved => Use(WordDocument.Load(saved), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
+        ["Xps"] = saved => XpsDocument.Load(saved).Pages.Select(_ => Content),
+        ["Yaml"] = saved => new[] { YamlDocument.Load(saved).ToString() }
+    };
+
+    [Theory]
+    [MemberData(nameof(SaveCancellationContractTests.Cases), MemberType = typeof(SaveCancellationContractTests))]
+    public async Task ASavedDocumentOpensAgainWithItsContent(string name, bool asynchronous) {
+        void Reopen(byte[] saved, string where) =>
+            Assert.True(Readers[name.Split(' ')[0]](new MemoryStream(saved)).Any(HasContent), $"{name} lost its content in {where}");
+
+        foreach (int oldLength in new[] { 0, 3_000_000 }) {
+            using var stream = new MemoryStream();
+            stream.Write(new byte[oldLength], 0, oldLength);
+            stream.Position = 0;
+            await SaveCancellationContractTests.Save(name, stream, asynchronous, CancellationToken.None);
+            Reopen(stream.ToArray(), oldLength == 0 ? "an empty stream" : "a stream that held more before");
+        }
+
+        string folder = Directory.CreateTempSubdirectory("officeimo-reopen-").FullName;
+        try {
+            string path = Path.Combine(folder, "document" + (SaveCancellationContractTests.Extensions.TryGetValue(name, out string? extension) ? extension : ".out"));
+            await SaveCancellationContractTests.Save(name, path, asynchronous, CancellationToken.None);
+            Reopen(File.ReadAllBytes(path), "a file");
+        } finally { Directory.Delete(folder, true); }
+    }
+
+    [Theory]
+    [MemberData(nameof(SaveCancellationContractTests.Conversions), MemberType = typeof(SaveCancellationContractTests))]
+    public async Task AConvertedDocumentHasItsContent(string name, string conversion, MethodInfo method) {
+        foreach (int oldLength in new[] { 0, 3_000_000 }) {
+            using var stream = new MemoryStream();
+            stream.Write(new byte[oldLength], 0, oldLength);
+            stream.Position = 0;
+            object document = SaveCancellationContractTests.Documents[name]();
+            try {
+                object?[] arguments = method.GetParameters().Select(parameter => parameter.DefaultValue).ToArray();
+                (arguments[0], arguments[1], arguments[^1]) = (document, stream, CancellationToken.None);
+                if (method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, arguments, null) is Task task) await task;
+            } finally { (document as IDisposable)?.Dispose(); }
+            if (OfficeRasterImageDecoder.TryDecode(stream.ToArray(), out OfficeRasterImage? image)) {
+                Assert.True(image!.GetPixels().Distinct().Skip(1).Any(), $"{name} {conversion} painted nothing");
+                continue;
+            }
+            // These documents have a shape or an empty page but no text to find; the output still has to open.
+            string text = OutputText(stream.ToArray());
+            Assert.True(name is "Publisher" or "Xps" or "Odg" or "Visio" || HasContent(text), $"{name} {conversion} lost its content: {text}");
+        }
+    }
+
+    /// <summary>The text of a converted file, told from its first bytes: a PDF, a ZIP package or text.</summary>
+    private static string OutputText(byte[] output) {
+        Assert.NotEmpty(output);
+        if (output.AsSpan().StartsWith("%PDF"u8)) return PdfText(output);
+        if (!output.AsSpan().StartsWith("PK"u8)) return Encoding.UTF8.GetString(output);
+        using var package = new ZipArchive(new MemoryStream(output), ZipArchiveMode.Read);
+        return string.Concat(package.Entries.Select(entry => { using var reader = new StreamReader(entry.Open()); return reader.ReadToEnd(); }));
+    }
+
+    private static string PdfText(byte[] pdf) => PdfDocument.Load(pdf, new PdfLoadOptions { Password = "open" }).ExtractText();
+
+    private static bool HasContent(string? text) => text?.Contains(Content, StringComparison.Ordinal) == true;
+
+    private static IEnumerable<string?> Use<T>(T document, Func<T, IEnumerable<string?>> read) where T : IDisposable {
+        using (document) return read(document).ToArray();
+    }
+}

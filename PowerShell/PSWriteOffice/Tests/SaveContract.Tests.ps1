@@ -1,4 +1,5 @@
 ﻿BeforeAll {
+    . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
     $ModuleManifest = if ($env:PSWRITEOFFICE_MODULE_MANIFEST) {
         $env:PSWRITEOFFICE_MODULE_MANIFEST
     } else {
@@ -46,6 +47,18 @@ Describe 'Save-Office commands' {
         $file.FullName | Should -Be $path
         $report.OutputPath | Should -Be $path
         $report.HasLoss | Should -BeFalse
+    }
+
+    It 'refuse FileConflict Rename and keep the existing file' {
+        $path = Join-Path $TestDrive 'existing.xlsx'
+        Set-Content -LiteralPath $path -Value 'keep' -NoNewline
+        $workbook = New-OfficeExcel
+        try {
+            $null = $workbook.AddSheet('Data')
+            { $workbook | Save-OfficeExcel -Path $path -SaveOptions @{ FileConflict = 'Rename' } -ErrorAction Stop } | Should -Throw '*Rename*'
+        } finally { $workbook.Dispose() }
+        Get-Content -LiteralPath $path -Raw | Should -Be 'keep'
+        @(Get-ChildItem -LiteralPath $TestDrive -Filter 'existing*') | Should -HaveCount 1
     }
 
     It 'set the variable of the calling script module and leave the global scope alone' {
@@ -108,5 +121,79 @@ Describe 'Save-Office commands' {
             @($warnings).Count | Should -Be ([int] $real)
         }
         "$warnings" | Should -BeLike "*'scaps'*(2 times)*-ReportVariable*"
+    }
+}
+
+Describe 'New-Office and Open-Office content blocks' {
+    BeforeAll {
+        $edits = @{
+            Excel    = @{ Extension = '.xlsx'; Parameter = 'SaveOptions'; Create = { param($Path) New-OfficeExcel $Path { Add-OfficeExcelSheet -Name 'Data' } } }
+            Markdown = @{ Extension = '.md'; Parameter = 'WriteOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value '# Title' } }
+            Yaml     = @{ Extension = '.yaml'; Parameter = 'WriteOptions'; Create = { param($Path) Set-Content -LiteralPath $Path -Value 'a: 1' } }
+        }
+    }
+
+    It 'follow FileConflict when <Format> is saved' -ForEach @{ Format = 'Excel' }, @{ Format = 'Markdown' }, @{ Format = 'Yaml' } {
+        $edit = $edits[$Format]
+        $path = Join-Path $TestDrive ('source' + $edit.Extension)
+        & $edit.Create $path
+        $before = (Get-FileHash -LiteralPath $path).Hash
+        $command = "Open-Office$Format"
+
+        $options = @{ $edit.Parameter = @{ FileConflict = 'Rename' } }
+        $file = & $command $path -Content { } -PassThru @options
+        (Get-FileHash -LiteralPath $path).Hash | Should -Be $before
+        $file.FullName | Should -Not -Be $path
+        $file.Exists | Should -BeTrue
+
+        $file = & "New-Office$Format" $path -Content { } -PassThru @options
+        (Get-FileHash -LiteralPath $path).Hash | Should -Be $before
+        $file.FullName | Should -Not -Be $path
+        $file.Exists | Should -BeTrue
+
+        $options = @{ $edit.Parameter = @{ FileConflict = 'Fail' } }
+        { & $command $path -Content { } @options -ErrorAction Stop } | Should -Throw
+        (Get-FileHash -LiteralPath $path).Hash | Should -Be $before
+    }
+}
+
+Describe 'Convert-OfficeDocument' {
+    It 'follows FileConflict from a complete options object unless a switch decides' {
+        $source = Join-Path $TestDrive 'convert.md'
+        $target = Join-Path $TestDrive 'convert.html'
+        Set-Content -LiteralPath $source -Value '# Title'
+        Set-Content -LiteralPath $target -Value 'keep' -NoNewline
+        $options = [Activator]::CreateInstance((Get-TestPSWriteOfficeType -AssemblyName OfficeIMO -TypeName OfficeIMO.OfficeConversionOptions -CommandName Convert-OfficeDocument))
+
+        $options.FileConflict = 'Rename'
+        $report = Convert-OfficeDocument -Path $source -OutputPath $target -Options $options
+        Get-Content -LiteralPath $target -Raw | Should -Be 'keep'
+        $report.OutputPath | Should -Not -Be $target
+        Test-Path -LiteralPath $report.OutputPath | Should -BeTrue
+
+        $options.FileConflict = 'Fail'
+        { Convert-OfficeDocument -Path $source -OutputPath $target -Options $options -ErrorAction Stop } | Should -Throw
+        Get-Content -LiteralPath $target -Raw | Should -Be 'keep'
+
+        $options.FileConflict = 'Replace'
+        (Convert-OfficeDocument -Path $source -OutputPath $target -Options $options -AutoRename).OutputPath | Should -Not -Be $target
+        Get-Content -LiteralPath $target -Raw | Should -Be 'keep'
+
+        $null = Convert-OfficeDocument -Path $source -OutputPath $target
+        Get-Content -LiteralPath $target -Raw | Should -Match 'Title'
+    }
+
+    It 'reports a character no font covers in the PDF it returns, and -FailOnLoss keeps the old file' {
+        $source = Join-Path $TestDrive 'uncovered.md'
+        $target = Join-Path $TestDrive 'uncovered.pdf'
+        [IO.File]::WriteAllText($source, "Before $([char]0x0378) after")
+
+        $report = Convert-OfficeDocument -Path $source -OutputPath $target
+        $report.HasLoss | Should -BeTrue
+        $report.Diagnostics.Code | Should -Contain 'text-glyph-replaced'
+
+        Set-Content -LiteralPath $target -Value 'keep' -NoNewline
+        { Convert-OfficeDocument -Path $source -OutputPath $target -FailOnLoss -ErrorAction Stop } | Should -Throw
+        Get-Content -LiteralPath $target -Raw | Should -Be 'keep'
     }
 }

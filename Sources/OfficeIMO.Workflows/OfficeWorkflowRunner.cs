@@ -234,7 +234,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 diagnostics,
                 healthReport: artifact?.HealthReport,
                 signatureReport: artifact?.SignatureReport,
-                conversionEvidence: failedConversionEvidence);
+                conversionEvidence: failedConversionEvidence,
+                failure: failure);
         } finally {
             artifact?.OutputStream?.Dispose();
             if (stagingPath is not null) TryDelete(stagingPath);

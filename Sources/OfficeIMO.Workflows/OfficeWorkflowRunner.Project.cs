@@ -44,7 +44,7 @@ public sealed partial class OfficeWorkflowRunner {
             project.Settings.CurrencyCode ??= code.ToUpperInvariant();
         }
         long maximum = request.Limits.MaximumOutputBytes;
-        bool strict = nativeTarget || request.UnifiedConversionOptions?.LossPolicy == OfficeLossPolicy.Fail;
+        bool strict = request.UnifiedConversionOptions?.LossPolicy == OfficeLossPolicy.Fail;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
         if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")
             return ExportStoredReport(project, request.Route.Id, strict, maximum, token);
@@ -60,7 +60,7 @@ public sealed partial class OfficeWorkflowRunner {
         var options = new ProjectSaveOptions {
             Format = target,
             MaxOutputBytes = Math.Min(maximum, int.MaxValue),
-            LossPolicy = nativeTarget ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+            LossPolicy = strict ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
         };
         var assessment = project.AssessSave(options, token);
         var evidence = new OfficeConversionReport(format.ToString(), options.Format.ToString(),

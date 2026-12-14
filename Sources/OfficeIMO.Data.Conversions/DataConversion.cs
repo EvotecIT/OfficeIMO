@@ -20,7 +20,7 @@ public static class DataConversion {
     /// <summary>Converts <paramref name="input"/> in <paramref name="source"/> format to <paramref name="target"/> format.</summary>
     /// <param name="input">The data to read, from its current position.</param>
     /// <param name="source">The format of <paramref name="input"/>.</param>
-    /// <param name="output">Receives the converted data as it is produced; left open.</param>
+    /// <param name="output">Receives the converted data; left open. A seekable stream ends up with only that data, or keeps its old content when the conversion fails.</param>
     /// <param name="target">The format to write.</param>
     /// <param name="options">Mapping and per-format settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the conversion.</param>
@@ -35,7 +35,7 @@ public static class DataConversion {
         if (input == null) throw new ArgumentNullException(nameof(input));
         if (output == null) throw new ArgumentNullException(nameof(output));
         if (DataFormats.IsWorkbook(source) || DataFormats.IsWorkbook(target))
-            return WorkbookConversion.Convert(input, source, output, target, options, cancellationToken);
+            return WorkbookConversion.ConvertTo(input, source, output, target, options, cancellationToken);
         return DataConversionEngine.Convert(input, source, output, target, options, cancellationToken);
     }
 

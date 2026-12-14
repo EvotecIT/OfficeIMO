@@ -279,8 +279,17 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
         else await ConvertBatchAsync();
     }
 
+    // The switches decide; without them a complete OfficeConversionOptions object keeps its own policy.
     private OfficeFileConflictPolicy FileConflict => NoClobber ? OfficeFileConflictPolicy.Fail :
-        AutoRename ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace;
+        AutoRename ? OfficeFileConflictPolicy.Rename : CompleteOptions?.FileConflict ?? OfficeFileConflictPolicy.Replace;
+
+    private OfficeConversionOptions? CompleteOptions {
+        get {
+            object? value = Options is { Length: 1 } ? Options[0] : null;
+            while (value is PSObject wrapped && !ReferenceEquals(value, wrapped.BaseObject)) value = wrapped.BaseObject;
+            return value as OfficeConversionOptions;
+        }
+    }
 
     private void SetSummary(object value) {
         if (!string.IsNullOrWhiteSpace(SummaryVariable)) SessionState.PSVariable.Set(SummaryVariable, value);

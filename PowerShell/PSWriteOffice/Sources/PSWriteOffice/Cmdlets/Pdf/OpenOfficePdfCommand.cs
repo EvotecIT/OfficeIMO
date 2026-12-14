@@ -117,8 +117,7 @@ public sealed class OpenOfficePdfCommand : OfficeLifecycleCmdlet<PdfDocument> {
         RunDocument(OutputPath ?? input, isNew: false, force: false,
             path => PdfDocument.Load(path!, options),
             (document, path, allowLoss) => {
-                document.Save(path, new PdfSaveOptions { LossPolicy = allowLoss ? OfficeIMO.OfficeLossPolicy.Report : OfficeIMO.OfficeLossPolicy.Fail });
-                return null;
+                return document.Save(path, new PdfSaveOptions { LossPolicy = allowLoss ? OfficeIMO.OfficeLossPolicy.Report : OfficeIMO.OfficeLossPolicy.Fail });
             }, sourcePath: input);
     }
 }

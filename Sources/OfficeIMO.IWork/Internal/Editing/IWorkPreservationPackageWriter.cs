@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Saves captured physical entry payloads and explicitly supported same-length native mutations.</summary>
@@ -12,7 +14,7 @@ internal static class IWorkPreservationPackageWriter {
         long inputLength = 0;
         foreach (IWorkPackageEntry entry in source.ContainerEntries) {
             token.ThrowIfCancellationRequested(); inputLength += entry.Length;
-            if (inputLength > limits.MaxPackageBytes) throw new InvalidDataException("The native save input-entry limit was exceeded.");
+            if (inputLength > limits.MaxPackageBytes) throw OfficeOutputLimit.Create("The package entries a native save keeps exceed MaxOutputBytes.", limits.MaxPackageBytes, inputLength);
             entries.Add(entry.Path, entry.Bytes);
         }
         var paths = edits.Keys.Select(record => record.EntryPath).Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal).ToArray();

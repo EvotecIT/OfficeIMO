@@ -77,7 +77,7 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
             try {
                 RunDocument(source, isNew: false, force: false,
                     path => TomlDocument.Load(path!, options),
-                    (document, path, _) => { document.Save(path); return null; });
+                    (document, path, _) => document.Save(path));
             } catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
                 WriteError(OfficeTomlDocuments.Error(error, source));
             }

@@ -40,12 +40,14 @@ public sealed class PdfPlainTextConverterTests {
     }
 
     [Fact]
-    public void MissingUnicodeGlyphsFailTheSaveInsteadOfPublishingReplacementText() {
-        var conversion = PdfPlainTextConverter.ToPdfDocumentResult("漢字");
+    public void ACharacterNoFontCoversIsReportedAsReplaced() {
+        var conversion = PdfPlainTextConverter.ToPdfDocumentResult("before \U0010FFFF after");
         using var output = new System.IO.MemoryStream();
         var result = conversion.TrySaveWithEvidence(output);
-        Assert.False(result.Succeeded);
-        Assert.True(result.Report.HasLoss);
+        Assert.True(result.Succeeded);
+        OfficeDiagnostic finding = Assert.Single(result.Report.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
+        Assert.Equal(OfficeDiagnosticCodes.TextGlyphReplaced, finding.Code);
+        Assert.Contains("before \U0010FFFF after", PdfReadDocument.Open(output.ToArray()).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]

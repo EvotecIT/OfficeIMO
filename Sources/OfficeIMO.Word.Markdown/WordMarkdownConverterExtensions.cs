@@ -41,10 +41,8 @@ namespace OfficeIMO.Word.Markdown {
             return effectiveOptions;
         }
 
-        private static WordToMarkdownResult ConvertToMarkdownResult(
-            WordDocument document,
-            WordMarkdownExportOptions effectiveOptions,
-            CancellationToken cancellationToken = default) {
+        /// <summary>Routes everything a conversion with these settings reports into one list.</summary>
+        internal static List<WordMarkdownConversionDiagnostic> CollectDiagnostics(WordMarkdownExportOptions effectiveOptions) {
             var diagnostics = new List<WordMarkdownConversionDiagnostic>();
             var typedMessages = new HashSet<string>(StringComparer.Ordinal);
             Action<WordMarkdownConversionDiagnostic>? callerDiagnostic = effectiveOptions.DiagnosticSink;
@@ -56,7 +54,14 @@ namespace OfficeIMO.Word.Markdown {
                     diagnostics.Add(new WordMarkdownConversionDiagnostic(
                         OfficeDiagnosticCodes.WordToMarkdownWarning, message, OfficeConversionLossKind.Approximation));
             };
+            return diagnostics;
+        }
 
+        private static WordToMarkdownResult ConvertToMarkdownResult(
+            WordDocument document,
+            WordMarkdownExportOptions effectiveOptions,
+            CancellationToken cancellationToken = default) {
+            List<WordMarkdownConversionDiagnostic> diagnostics = CollectDiagnostics(effectiveOptions);
             MarkdownDocument value = new WordToMarkdownConverter().ConvertToDocument(document, effectiveOptions, cancellationToken);
             return new WordToMarkdownResult(value, new WordMarkdownConversionReport(diagnostics));
         }

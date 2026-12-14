@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Bounded collection exports that retain source calendar scopes and separate contact cards.</summary>
@@ -7,15 +9,16 @@ public static class EmailPortableContentCollection {
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
         var combined = new IcsDocument(); combined.Calendars.Clear();
         var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
-        bool retained = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
+        (bool retained, int count) = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
             var item = EmailPortableContentExport.ToCalendar(document, itemPolicy, cancellationToken);
             foreach (ContentLineComponent calendar in item.Document.Calendars) combined.Calendars.Add(calendar);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
         byte[] bytes = combined.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
-        return new EmailPortableContentExportResult<IcsDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
+        return new EmailPortableContentExportResult<IcsDocument>(combined, bytes, retained, diagnostics.AsReadOnly(), "iCalendar", count, timer.Elapsed);
     }
 
     /// <summary>Exports selected contacts into one ordered VCF stream without deduplicating or replacing any source.</summary>
@@ -23,18 +26,19 @@ public static class EmailPortableContentCollection {
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
         var combined = new VCardDocument(); combined.Cards.Clear();
         var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
-        bool retained = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
+        (bool retained, int count) = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
             var item = EmailPortableContentExport.ToVCard(document, itemPolicy, cancellationToken);
             foreach (ContentLineComponent card in item.Document.Cards) combined.Cards.Add(card);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
         byte[] bytes = combined.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
-        return new EmailPortableContentExportResult<VCardDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
+        return new EmailPortableContentExportResult<VCardDocument>(combined, bytes, retained, diagnostics.AsReadOnly(), "vCard", count, timer.Elapsed);
     }
 
-    private static bool Collect(IEnumerable<EmailDocument> documents, EmailPortableContentExportOptions policy, int maxItems,
+    private static (bool Retained, int Count) Collect(IEnumerable<EmailDocument> documents, EmailPortableContentExportOptions policy, int maxItems,
         List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken,
         Func<EmailDocument, EmailPortableContentExportOptions, (long Bytes, bool Retained, IReadOnlyList<EmailDiagnostic> Diagnostics)> project) {
         ArgumentNullException.ThrowIfNull(documents);
@@ -54,6 +58,6 @@ public static class EmailPortableContentCollection {
             policy.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, completedBytes: bytes));
         }
         if (count == 0) throw new ArgumentException("At least one portable item is required.", nameof(documents));
-        return retained;
+        return (retained, count);
     }
 }

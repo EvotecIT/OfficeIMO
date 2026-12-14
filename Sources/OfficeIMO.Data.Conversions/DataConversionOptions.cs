@@ -7,8 +7,8 @@ namespace OfficeIMO.Data.Conversions;
 /// route, because the routes share one mapping. Format options pass through to each format's own reader and writer.
 /// </summary>
 /// <remarks>
-/// Output is written as it is produced. With <see cref="OfficeLossPolicy.Fail"/>, or past <see cref="OfficeOutputOptions.MaxOutputBytes"/>,
-/// a file conversion leaves the target unchanged, while a stream may already hold part of the output.
+/// With <see cref="OfficeLossPolicy.Fail"/>, or past <see cref="OfficeOutputOptions.MaxOutputBytes"/>, a conversion leaves a file or a
+/// seekable stream unchanged. A stream that can't seek receives the output as it is produced, so it may already hold part of it.
 /// <see cref="OfficeOutputOptions.Culture"/> reads and writes CSV numbers and dates; null is the invariant culture. The conversions
 /// report no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>

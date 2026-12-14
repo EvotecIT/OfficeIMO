@@ -131,11 +131,10 @@ public sealed class NewOfficeExcelCommand : OfficeNewLifecycleCmdlet<ExcelDocume
             } catch { document.Dispose(); throw; }
         }, (document, path, allowLoss) => {
             if (!document.HasWorksheets) document.AddSheet("Sheet1");
-            document.Save(path, ExcelDocumentService.NativeSaveOptions(SaveOptions,
+            return document.Save(path, ExcelDocumentService.NativeSaveOptions(SaveOptions,
                 MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? allowLoss : (bool?)null,
                 Password, MyInvocation.BoundParameters.ContainsKey(nameof(Password))));
-            return null;
-        });
+        }, saveOptions: SaveOptions);
     }
 
     /// <inheritdoc />

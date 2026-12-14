@@ -40,7 +40,7 @@ internal static partial class OneNotePageRenderer {
             var titleFont = new OfficeFontInfo(effective.DefaultFont.FamilyName, 17D, OfficeFontStyle.Bold);
             string titleText = OneNoteTextNormalizer.Normalize(page.Title);
             drawing.AddText(
-                effective.TextSubstitution?.Invoke(titleText, titleFont) ?? titleText,
+                titleText,
                 Clamp(marginLeft, 0D, Math.Max(0D, width - 1D)),
                 Clamp(flowY, 0D, Math.Max(0D, height - 1D)),
                 Math.Max(1D, Math.Min(bodyWidth, width - marginLeft)),
