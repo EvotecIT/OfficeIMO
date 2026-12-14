@@ -69,19 +69,16 @@ internal static partial class RtfHtmlWriter {
         builder.Append("<meta charset=\"utf-8\">");
         builder.Append(newline);
         builder.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-        if (options.IncludeMetadata) {
-            string? title = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.Title
-                : !string.IsNullOrWhiteSpace(document.Properties.Title) ? document.Properties.Title
-                : options.DocumentOutput.TitleFallback;
-            if (!string.IsNullOrWhiteSpace(title)) {
-                builder.Append(newline);
-                builder.Append("<title>");
-                builder.Append(Encode(title!));
-                builder.Append("</title>");
-            }
-
-            AppendDocumentMetadata(builder, document, newline);
+        string? title = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.Title
+            : options.IncludeMetadata && !string.IsNullOrWhiteSpace(document.Properties.Title) ? document.Properties.Title
+            : options.DocumentOutput.TitleFallback;
+        if (!string.IsNullOrWhiteSpace(title)) {
+            builder.Append(newline);
+            builder.Append("<title>");
+            builder.Append(Encode(title!));
+            builder.Append("</title>");
         }
+        if (options.IncludeMetadata) AppendDocumentMetadata(builder, document, newline);
 
         if (options.IncludeRoundTripMetadata) {
             AppendHeaderFooterMetadata(builder, document, options, newline);

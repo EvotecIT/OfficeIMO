@@ -43,6 +43,25 @@ public class RtfHtmlMetadataTests {
     }
 
     [Fact]
+    public void RtfDocument_ToHtml_Without_Metadata_Keeps_Caller_Title_Only() {
+        RtfDocument document = RtfDocument.Create();
+        document.Properties.Title = "Clinical note";
+        document.Properties.Author = "Alice";
+        document.AddParagraph("Body");
+        RtfHtmlExportOptions Options(string? title) => new() {
+            IncludeMetadata = false, DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = title }
+        };
+
+        string withTitle = document.ToHtml(Options("Review"));
+        string withoutTitle = document.ToHtml(Options(null));
+
+        Assert.Contains("<title>Review</title>", withTitle, StringComparison.Ordinal);
+        Assert.DoesNotContain("Alice", withTitle, StringComparison.Ordinal);
+        Assert.DoesNotContain("<title>", withoutTitle, StringComparison.Ordinal);
+        Assert.DoesNotContain("Clinical note", withoutTitle, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Html_ToRtfDocument_Does_Not_Treat_Head_Text_As_Body() {
         const string html = "<!doctype html><html><head><title>Clinical note</title><meta name=\"author\" content=\"Alice\"><meta name=\"keywords\" content=\"patient,rtf\"><meta name=\"description\" content=\"Summary\"></head><body><p>Body</p></body></html>";
 

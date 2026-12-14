@@ -45,7 +45,10 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
     public OfficeTheme? Theme { get; set; }
 
-    /// <summary>Includes document metadata when a full HTML document is requested.</summary>
+    /// <summary>
+    /// Includes the RTF document properties, its title among them, when a full HTML document is requested.
+    /// A title set in <see cref="DocumentOutput"/> is written either way.
+    /// </summary>
     public bool IncludeMetadata { get; set; } = true;
 
     /// <summary>

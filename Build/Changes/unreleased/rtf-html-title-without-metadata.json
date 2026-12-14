@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Html.Rtf"
+  ],
+  "description": "RTF to HTML writes the title set in `DocumentOutput.Title` or `TitleFallback` when `IncludeMetadata` is off; only the RTF document's own properties are left out."
+}
