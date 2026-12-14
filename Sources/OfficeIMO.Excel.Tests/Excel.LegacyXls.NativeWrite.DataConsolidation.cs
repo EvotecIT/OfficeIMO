@@ -445,7 +445,7 @@ namespace OfficeIMO.Tests {
                         Function = DataConsolidateFunctionValues.Sum
                     });
                 });
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(exception.Message.Contains("data consolidation source reference payload lengths outside BIFF8 limits", StringComparison.OrdinalIgnoreCase), exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

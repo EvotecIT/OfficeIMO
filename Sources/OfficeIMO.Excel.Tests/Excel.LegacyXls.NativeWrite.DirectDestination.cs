@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             destination.Write(sentinel, 0, sentinel.Length);
             destination.Position = 2;
 
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
 
             Assert.Equal(sentinel, destination.ToArray());

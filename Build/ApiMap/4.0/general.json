@@ -814,6 +814,23 @@
         "before": "const long limit = OfficeOutputOptions.DefaultMaxOutputBytes;",
         "after": "long limit = OfficeOutputOptions.DefaultMaxOutputBytes;"
       }
+    },
+    {
+      "id": "binary-save-refusals-are-conversion-exceptions",
+      "title": "Binary DOC and XLS saves refuse content with `OfficeConversionException`",
+      "action": "behavior",
+      "old": [
+        "NotSupportedException"
+      ],
+      "new": [
+        "OfficeConversionException"
+      ],
+      "replacement": "A save to .doc or .xls that meets content the binary format can't hold now throws `OfficeConversionException` instead of `NotSupportedException`, under every `LossPolicy`: these writers can't leave content out yet, so `Report` refuses too and nothing is written. The exception's `Report` has one error diagnostic with the writer's message, and the original `NotSupportedException` is its `InnerException`. `NotSupportedException` remains for saves the format can't produce at all, such as Word 6/95 sources, early BIFF workbooks, records past the format's size limits and workbooks over 2 GiB. Binary .ppt saves leave such content out under `Report` and refuse it with `OfficeConversionException` by default.",
+      "example": {
+        "language": "csharp",
+        "before": "try {\n    document.Save(\"report.doc\");\n} catch (NotSupportedException ex) {\n    Console.WriteLine(ex.Message);\n}",
+        "after": "try {\n    document.Save(\"report.doc\");\n} catch (OfficeConversionException ex) {\n    foreach (OfficeDiagnostic diagnostic in ex.Report.Diagnostics) Console.WriteLine(diagnostic.Message);\n}"
+      }
     }
   ]
 }

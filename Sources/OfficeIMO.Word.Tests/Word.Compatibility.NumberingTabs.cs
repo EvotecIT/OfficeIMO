@@ -47,7 +47,7 @@ public partial class Word {
         document.AddParagraph("Retained content");
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = false;
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("DoNotUseIndentAsNumberingTabStop=false", error.Message);
         using WordDocument docx = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Docx })));
         Assert.False(docx.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop);

@@ -4523,9 +4523,9 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Unsupported");
                 configure(document, sheet);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {
@@ -4551,9 +4551,9 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original,
                     package => edit(package, GetWorksheetPartByName(package, "Unsupported")));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

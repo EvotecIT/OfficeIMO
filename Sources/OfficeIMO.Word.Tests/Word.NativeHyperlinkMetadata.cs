@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 paragraph.Hyperlink!.Tooltip = "Line1" + boundary + "Line2";
             }
             byte[] docx = source.ToBytes();
-            NotSupportedException error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             Assert.Contains("line breaks", error.Message, StringComparison.Ordinal);
             using var expected = new ZipArchive(new MemoryStream(docx), ZipArchiveMode.Read);
             using var actual = new ZipArchive(new MemoryStream(source.ToBytes()), ZipArchiveMode.Read);

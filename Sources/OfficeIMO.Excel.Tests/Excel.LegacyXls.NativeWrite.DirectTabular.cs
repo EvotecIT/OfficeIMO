@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 customXmlPart.FeedData(stream);
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
 
             Assert.Contains("custom XML parts", exception.Message, StringComparison.Ordinal);

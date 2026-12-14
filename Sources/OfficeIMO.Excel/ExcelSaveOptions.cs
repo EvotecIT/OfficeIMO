@@ -8,7 +8,8 @@ namespace OfficeIMO.Excel {
     /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
     /// when the file type can't keep content of an imported XLS or XLSB file. <see cref="OfficeLossPolicy.Report"/> writes it anyway
     /// and lists the loss in the returned <see cref="OfficeConversionReport"/>. A save to XLS always refuses features that format
-    /// doesn't have, and a save to XLSX or XLTX always refuses macros.
+    /// doesn't have, with <see cref="OfficeConversionException"/> even under <see cref="OfficeLossPolicy.Report"/>: the XLS writer
+    /// can't leave content out yet, so nothing is written. A save to XLSX or XLTX always refuses macros.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written workbook. Excel saves report no progress and write culture-invariant values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.

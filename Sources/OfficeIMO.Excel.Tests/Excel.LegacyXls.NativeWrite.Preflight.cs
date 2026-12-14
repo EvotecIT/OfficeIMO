@@ -2174,9 +2174,9 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
             try {
                 using ExcelDocument document = Load(configure, edit);
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

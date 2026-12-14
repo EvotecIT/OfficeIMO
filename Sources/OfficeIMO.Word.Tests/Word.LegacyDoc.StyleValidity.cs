@@ -77,7 +77,7 @@ public partial class Word {
         destination.Write(original, 0, original.Length);
         destination.Position = 2;
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             document.Save(destination, new WordSaveOptions { Format = WordFileFormat.Doc }));
 
         Assert.Contains("highlight is not permitted in DOC styles", exception.Message);

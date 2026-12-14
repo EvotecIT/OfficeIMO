@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel.Tests {
                 }
 
                 using var document = ExcelDocument.Load(path);
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                     document.Save(converted, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
                 Assert.Contains("date value", exception.Message, StringComparison.Ordinal);
             } finally {

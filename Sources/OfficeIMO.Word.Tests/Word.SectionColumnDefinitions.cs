@@ -111,7 +111,7 @@ public partial class Word {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Invalid native column count");
             document.Sections[0].ColumnCount = 45;
-            Assert.Throws<NotSupportedException>(() => document.Save(path));
+            Assert.Throws<OfficeConversionException>(() => document.Save(path));
             Assert.False(File.Exists(path));
         } finally {
             DeleteIfExists(path);
@@ -154,7 +154,7 @@ public partial class Word {
                 new WordSectionColumn(OfficeLength.Points(width / 20D), OfficeLength.Points(gap / 20D)),
                 new WordSectionColumn(OfficeLength.Points(200))
             };
-            Assert.Throws<NotSupportedException>(() => document.Save(path));
+            Assert.Throws<OfficeConversionException>(() => document.Save(path));
             Assert.False(File.Exists(path));
         } finally {
             DeleteIfExists(path);
@@ -245,7 +245,7 @@ public partial class Word {
             document.AddParagraph("Invalid native equal-column gap");
             document.Sections[0].ColumnCount = 2;
             document.Sections[0].ColumnsSpace = OfficeLength.Points(twips / 20D);
-            Assert.Throws<NotSupportedException>(() => document.Save(path));
+            Assert.Throws<OfficeConversionException>(() => document.Save(path));
             Assert.False(File.Exists(path));
         } finally { DeleteIfExists(path); }
     }

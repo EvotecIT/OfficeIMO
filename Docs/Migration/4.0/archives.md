@@ -162,7 +162,7 @@ ArchiveCodec.Compress(source, destination, ArchiveCompression.GZip, new ArchiveC
 
 ## Archive errors
 
-Corrupt or unsafe archive data raises `ArchiveCorruptionException` (an `IOException`) from every read, verification and extraction call. Catch it instead of `InvalidDataException`. Its `Format`, `Offset` and `Expected` are null when the decoder doesn't know them. Writer input checks (unsafe names, sizes) still raise `InvalidDataException`.
+Corrupt or unsafe archive data raises `OfficeInvalidFileException` (an `IOException`) from every read, verification and extraction call. Catch it instead of `InvalidDataException`. Its `Offset` is null when the decoder doesn't know it. An encrypted ZIP entry in a format that cannot be read raises `NotSupportedException`. Writer input checks (unsafe names, sizes) still raise `InvalidDataException`.
 
 ## Extraction restores directories and times
 

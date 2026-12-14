@@ -6,7 +6,9 @@ namespace OfficeIMO.Word {
     /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
     /// when the file type can't carry all of the document, such as macros in a DOCX file, exact colors in a DOC file or
     /// legacy-only content of an imported DOC file. <see cref="OfficeLossPolicy.Report"/> writes it anyway and lists the loss in the
-    /// returned <see cref="OfficeConversionReport"/>.
+    /// returned <see cref="OfficeConversionReport"/>. The DOC writer can't leave content out yet: content outside what it can
+    /// write, such as table gap shading, refuses a DOC save with <see cref="OfficeConversionException"/> even under
+    /// <see cref="OfficeLossPolicy.Report"/>, and nothing is written.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written document. Word saves report no progress and format no culture-dependent values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
@@ -26,6 +28,8 @@ namespace OfficeIMO.Word {
         internal bool AcceptsLoss => LossPolicy == OfficeLossPolicy.Report;
 
         /// <summary>Physical DOCX or DOC format for streams and byte output. Paths select their native format by extension.</summary>
+        /// <remarks>A DOC save refuses content the format can't hold with <see cref="OfficeConversionException"/> under every
+        /// <see cref="OfficeOutputOptions.LossPolicy"/>; it can't leave that content out yet.</remarks>
         public WordFileFormat Format { get; set; } = WordFileFormat.Docx;
 
         private string? _password;

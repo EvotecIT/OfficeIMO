@@ -31,6 +31,6 @@ public partial class Word {
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["1Table"] = table });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
         Assert.Contains(reopened.LegacyDocUnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Numbering);
-        Assert.Throws<NotSupportedException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 }

@@ -52,6 +52,12 @@ namespace OfficeIMO.Word {
                     bytes.LongLength,
                     "legacy-doc-write-supported",
                     "The document is inside OfficeIMO's tested native DOC writer subset.");
+            } catch (OfficeConversionException exception) when (exception.InnerException is NotSupportedException refusal) {
+                return new DocWriteAssessment(
+                    false,
+                    null,
+                    "legacy-doc-write-unsupported",
+                    refusal.Message);
             } catch (NotSupportedException exception) {
                 return new DocWriteAssessment(
                     false,

@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
                         stylesheet.Save();
                     });
 
-                    NotSupportedException exception = Assert.Throws<NotSupportedException>(() => edited.Save(xlsOutputPath));
+                    OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => edited.Save(xlsOutputPath));
                     Assert.Contains("custom table styles", exception.Message, StringComparison.OrdinalIgnoreCase);
                 }
 

@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
                 links.InnerXml += "<![CDATA[Opaque hyperlink metadata]]>";
             });
 
-            var error = Assert.Throws<NotSupportedException>(() =>
+            var error = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
             Assert.Contains("hyperlink collection metadata", error.Message, StringComparison.Ordinal);
         }

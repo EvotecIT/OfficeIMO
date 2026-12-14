@@ -72,7 +72,7 @@ public partial class ExcelDocument {
                 PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                 EnsureLegacyXlsSaveDoesNotDropImportedContent(options, preserveLinkedVbaProject: true);
             }
-            byte[] legacy = LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options);
+            byte[] legacy = RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options));
             ThrowIfPackageMaterializationExceedsLimit(legacy.LongLength, options);
             return new PreparedEncryptedBinaryWorkbook(legacy, PrepareNativeLegacyXlsAdoption(legacy, cancellationToken, password), null);
         }

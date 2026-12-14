@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
                     rule.GetFirstChild<OpenXmlFormula>()!.Text = formula;
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => edited.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => edited.Save(xlsOutputPath));
                 Assert.Contains("conditional formatting formula token payload lengths outside BIFF8 limits", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

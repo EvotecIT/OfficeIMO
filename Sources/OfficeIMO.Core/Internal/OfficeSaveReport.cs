@@ -31,7 +31,8 @@ internal sealed class OfficeSaveReport {
     }
 
     /// <summary>The refusal of a save whose caller has already found the loss, with everything collected so far.</summary>
-    internal OfficeConversionException Refused(string message) => new(message, Complete(_format, null, 0));
+    internal OfficeConversionException Refused(string message, Exception? innerException = null) =>
+        new(message, Complete(_format, null, 0), innerException);
 
     /// <summary>The report of a completed save to a path. The target is the file type its extension names.</summary>
     internal OfficeConversionReport ToPath(string path, long itemsWritten) {

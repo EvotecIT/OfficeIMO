@@ -34,7 +34,7 @@ public partial class Word {
         if (endnote) WordPartXml.EditEndnotes(document, notes => UseNoteStyle(notes.Elements<Endnote>().Single(item => item.Id?.Value > 0)));
         else WordPartXml.EditFootnotes(document, notes => UseNoteStyle(notes.Elements<Footnote>().Single(item => item.Id?.Value > 0)));
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(WordFileFormat.Doc));
         Assert.Contains("note paragraph style chains", exception.Message);
     }
 

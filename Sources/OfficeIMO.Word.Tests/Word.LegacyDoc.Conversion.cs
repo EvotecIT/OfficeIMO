@@ -64,10 +64,10 @@ namespace OfficeIMO.Tests {
                 properties.Append(borders);
             });
 
-            NotSupportedException failure = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
 
-            Assert.Equal("Native DOC saving does not support section page border display 'everyOtherPage'.", failure.Message);
+            Assert.Equal("Native DOC saving does not support section page border display 'everyOtherPage'.", Assert.Single(failure.Report.Diagnostics).Message);
         }
 
         [Fact]
@@ -79,12 +79,12 @@ namespace OfficeIMO.Tests {
             document.AutoUpdateToc = true;
 
             DocWriteAssessment assessment = document.AssessLegacyDocWrite();
-            NotSupportedException saveFailure = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException saveFailure = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
 
             Assert.False(assessment.IsSupported);
             Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);
-            Assert.Equal(saveFailure.Message, assessment.Message);
+            Assert.Equal(Assert.Single(saveFailure.Report.Diagnostics).Message, assessment.Message);
         }
 
         [Fact]

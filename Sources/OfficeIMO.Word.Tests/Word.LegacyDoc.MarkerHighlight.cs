@@ -50,7 +50,7 @@ public partial class Word {
         Assert.Equal("12.", markers[migrated.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);
         Assert.Equal("13.", markers[migrated.Paragraphs.First(paragraph => paragraph.Text == "Second")].Marker);
         Assert.Empty(migrated.ValidateDocument());
-        Assert.Throws<NotSupportedException>(() => migrated.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => migrated.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 
     [Theory]
@@ -68,7 +68,7 @@ public partial class Word {
         destination.Write(original, 0, original.Length);
         destination.Position = 2;
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             source.Save(destination, new WordSaveOptions { Format = WordFileFormat.Doc }));
 
         Assert.Contains("highlight in numbering symbol properties", exception.Message);

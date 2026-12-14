@@ -84,7 +84,7 @@ public partial class Word {
         source.AddParagraph("Preserved content");
         source.CompatibilitySettings.CompatibilityMode = mode;
         source.CompatibilitySettings.SplitPageBreakAndParagraphMark = false;
-        var error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        var error = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("Save as DOCX", error.Message);
         using WordDocument docx = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Docx })));
         Assert.False(docx.CompatibilitySettings.SplitPageBreakAndParagraphMark);

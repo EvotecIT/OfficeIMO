@@ -29,6 +29,10 @@ public abstract class OfficeOutputOptions {
     /// What happens when the output cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/> writes the output and
     /// lists the loss in the result's diagnostics; <see cref="OfficeLossPolicy.Fail"/> throws instead.
     /// </summary>
+    /// <remarks>
+    /// The binary Word (.doc) and Excel (.xls) writers can't leave content out yet: content they can't hold refuses the save with
+    /// <see cref="OfficeConversionException"/> under either policy, and nothing is written.
+    /// </remarks>
     public OfficeLossPolicy LossPolicy { get; set; }
 
     /// <summary>What a path save does when the destination file already exists. Defaults to <see cref="OfficeFileConflictPolicy.Replace"/>.</summary>

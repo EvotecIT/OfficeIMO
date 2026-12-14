@@ -112,7 +112,7 @@ public partial class Word {
         RunFonts fonts = NativeMajorThemeFonts();
         fonts.HighAnsiTheme = ThemeFontValues.MinorHighAnsi;
         paragraph.EditRun(runXml => runXml.RunProperties = new RunProperties(fonts));
-        Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 
     [Theory]

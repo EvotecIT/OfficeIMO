@@ -2545,7 +2545,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument document = WordDocument.Load(new MemoryStream(docBytes));
 
                 Assert.Contains(document.LegacyDocUnsupportedFeatures, item => item.Kind == DocUnsupportedFeatureKind.Section);
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
                 Assert.Contains("doc-multiple-sections-present", exception.Message);
                 Assert.False(File.Exists(docPath));
             } finally {
@@ -2578,7 +2578,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A1 second", row.Cells[0].Paragraphs[1].Text);
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => result.Document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => result.Document.Save(docPath));
                 Assert.Contains("doc-multiple-sections-present", exception.Message);
                 Assert.False(File.Exists(docPath));
             } finally {
@@ -2933,7 +2933,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(document.LegacyDocImportDiagnostics, diagnostic => diagnostic.Code == "doc-macros-present");
                 Assert.DoesNotContain(document.LegacyDocImportDiagnostics, diagnostic => diagnostic.Code == "doc-ole-objects-present");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("native doc saving is blocked", exception.Message.ToLowerInvariant());
                 Assert.Contains("LegacyDocCompoundFeatures", exception.Message);
@@ -3673,7 +3673,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddHyperLink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
                 WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, h => h.AppendChild(new Run(new FootnoteReference { Id = 1 })));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("footnote and endnote references", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -3694,7 +3694,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.HasMacros);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("macro", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7310,7 +7310,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditStyles(document, styles => styles.Append(style));
                 document.AddParagraph("Unsupported custom style").StyleId(styleId);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7737,7 +7737,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyles.Heading1);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7894,7 +7894,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
                 document.AddParagraph("Unsupported inherited built-in style").StyleId(customStyleId);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -8474,7 +8474,7 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Width = null;
                 table.Rows[0].Cells[0].AddParagraph("Too wide", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table grid column widths", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -9981,7 +9981,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table look", exception.Message.ToLowerInvariant());
                 Assert.Contains("hexadecimal", exception.Message.ToLowerInvariant());
@@ -10015,7 +10015,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table look", exception.Message.ToLowerInvariant());
                 Assert.Contains("0x0800", exception.Message);
@@ -10176,7 +10176,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 string message = exception.Message.ToLowerInvariant();
                 Assert.Contains("conditional row formatting", message);
@@ -10211,7 +10211,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("conditional row formatting", exception.Message.ToLowerInvariant());
                 Assert.Contains("gridAfter", exception.Message);
@@ -10443,7 +10443,7 @@ namespace OfficeIMO.Tests {
                 table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = childStyleId });
                 table.Rows[0].Cells[0].AddParagraph("Inherited spacing", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table cell spacing", exception.Message.ToLowerInvariant());
                 Assert.Contains("dxa", exception.Message.ToLowerInvariant());
@@ -10471,7 +10471,7 @@ namespace OfficeIMO.Tests {
                 table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("cell spacing", exception.Message.ToLowerInvariant());
                 Assert.Contains("dxa", exception.Message.ToLowerInvariant());
@@ -10592,7 +10592,7 @@ namespace OfficeIMO.Tests {
                 WordTable deepNestedTable = nestedTable.Rows[0].Cells[0].AddTable(1, 1, WordTableStyle.TableGrid);
                 deepNestedTable.Rows[0].Cells[0].AddParagraph("Deep", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("depth 2", exception.Message, StringComparison.Ordinal);
                 Assert.False(File.Exists(docPath));
@@ -10652,7 +10652,7 @@ namespace OfficeIMO.Tests {
                     t.InsertAfter(new BookmarkEnd { Id = "61" }, rows[1]);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("zero-length", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10675,7 +10675,7 @@ namespace OfficeIMO.Tests {
                     t.InsertAfter(new BookmarkEnd { Id = "62" }, rows[0]);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("row-level table bookmarks", exception.Message);
                 Assert.Contains("bookmarkEnd", exception.Message);
@@ -10857,7 +10857,7 @@ namespace OfficeIMO.Tests {
                         }));
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Unsupported paragraph property: sectPr", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -10879,7 +10879,7 @@ namespace OfficeIMO.Tests {
                     r.RunProperties.FontSizeComplexScript = new FontSizeComplexScript { Val = "30" };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("font size", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10903,7 +10903,7 @@ namespace OfficeIMO.Tests {
                     };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("single font family", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10927,7 +10927,7 @@ namespace OfficeIMO.Tests {
                     };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("bold", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10949,7 +10949,7 @@ namespace OfficeIMO.Tests {
                     r.RunProperties.SmallCaps = new SmallCaps();
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("small-caps", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11144,7 +11144,7 @@ namespace OfficeIMO.Tests {
                     });
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("tracked move", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11291,7 +11291,7 @@ namespace OfficeIMO.Tests {
                 WordComment comment = Assert.Single(document.Comments);
                 comment.AddReply("Reviewer", "RV", "Reply comment");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("threaded replies", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11310,7 +11310,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddComment("OfficeIMO", "OI", "Resolved comment");
                 Assert.Single(document.Comments).MarkResolved();
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("resolved-state", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11334,7 +11334,7 @@ namespace OfficeIMO.Tests {
                 AddCommentMarkers(paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1], "103");
                 AddCommentMarkers(paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1], "104");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("comments", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11426,7 +11426,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Floating picture")
                     .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("inline pictures", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11553,7 +11553,7 @@ namespace OfficeIMO.Tests {
                     "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", "/word/charts/chart1.xml",
                     Encoding.UTF8.GetBytes(new Charts.ChartSpace(new Charts.Chart()).OuterXml));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Charts", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -11573,7 +11573,7 @@ namespace OfficeIMO.Tests {
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package",
                     "application/octet-stream", "/word/embeddings/package.bin", new byte[] { 1, 2, 3, 4 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Embedded objects and packages", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -11889,7 +11889,7 @@ namespace OfficeIMO.Tests {
                                 new Run(new Text("Unsupported cell section"))))));
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Table cell content controls cannot contain section properties", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12190,7 +12190,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Unsupported endnote restart");
                 document.Sections[0].AddEndnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("endnote numbering restart for each page", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12208,7 +12208,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Unsupported page number format");
                 document.Sections[0].AddPageNumbering(1, WordNumberFormat.Bullet);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("page number format", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12294,7 +12294,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateSimpleDocWithDataStream("Blocked")));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("imported from a legacy DOC", exception.Message);
                 Assert.Contains("doc-binary-data-stream-present", exception.Message);
@@ -12336,7 +12336,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateUnicodeDocWithInvalidMergedTableCellDefinition()));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("imported from a legacy DOC", exception.Message);
                 Assert.Contains("doc-merged-table-cells-present", exception.Message);
@@ -12351,7 +12351,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateSimpleDocWithDataStream("Blocked")));
             using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(output,new OfficeIMO.Word.WordSaveOptions{Format=WordFileFormat.Doc}));
 
             Assert.Contains("imported from a legacy DOC", exception.Message);
@@ -12410,7 +12410,7 @@ namespace OfficeIMO.Tests {
                 feature => feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             using var blockedOutput = new MemoryStream(new byte[] { 9, 8, 7 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(blockedOutput,new OfficeIMO.Word.WordSaveOptions{                    LossPolicy = OfficeLossPolicy.Report
 ,Format=WordFileFormat.Doc}));
 

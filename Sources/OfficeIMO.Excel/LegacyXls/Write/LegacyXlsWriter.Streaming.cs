@@ -69,7 +69,7 @@ internal static partial class LegacyXlsWriter {
             // double, which on .NET Framework allocates a second full-size array on every save.
             long estimate = _strings.EstimatedSerializedBytes;
             long capacity = 16_384L + estimate + estimate / 1_024L + 8_192L;
-            if (capacity > int.MaxValue) throw new NotSupportedException("The native XLS workbook exceeds 2 GiB.");
+            if (capacity > int.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("The native XLS workbook exceeds 2 GiB.");
             using var globals = new DirectTabularWorkbookStream((int)capacity);
             var boundSheets = new List<long>(_sheets.Count);
             byte[] tabIds = new byte[_names.Count * 2];
@@ -94,7 +94,7 @@ internal static partial class LegacyXlsWriter {
             ExcelDocument.PrepareDestinationStreamForWrite(destination);
             Stream target = destination is OfficeLimitedWriteStream limited ? limited.Inner : destination;
             if (target.GetType() == typeof(MemoryStream) && ((MemoryStream)target).Capacity < length) {
-                if (length > int.MaxValue) throw new NotSupportedException("A compound file returned as a byte array cannot exceed 2 GiB.");
+                if (length > int.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("A compound file returned as a byte array cannot exceed 2 GiB.");
                 ((MemoryStream)target).Capacity = checked((int)length);
             }
             OfficeCompoundFileWriter.Write(destination, layout, rootClassId: null);

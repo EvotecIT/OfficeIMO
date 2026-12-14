@@ -129,7 +129,8 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(ReplaceInWorksheet(xlsx, anchor, replacement)));
 
-        Assert.Throws<NotSupportedException>(() => reloaded.ToBytes(format));
+        Exception refusal = Assert.ThrowsAny<Exception>(() => reloaded.ToBytes(format));
+        Assert.IsType(format == ExcelFileFormat.Xls ? typeof(OfficeConversionException) : typeof(NotSupportedException), refusal);
     }
 
     private static byte[] ReplaceInWorksheet(byte[] xlsx, string anchor, string replacement) {
