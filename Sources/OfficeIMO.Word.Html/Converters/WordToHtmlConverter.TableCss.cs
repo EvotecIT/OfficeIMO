@@ -160,9 +160,18 @@ namespace OfficeIMO.Word.Html {
 
                 var gridColumns = GetGridColumnWidths(table);
                 var firstRow = table.Rows[0];
+                // The first row's cell widths are column widths only when each of its cells takes
+                // one grid column and no column is left without a cell.
+                OfficeXmlNode firstRowNode = firstRow.RowNode;
+                if (WordTableXml.GridBefore(firstRowNode) > 0 || WordTableXml.GridAfter(firstRowNode) > 0) {
+                    return gridColumns;
+                }
                 var columns = new List<WordTableWidth?>();
                 foreach (var cell in firstRow.Cells) {
                     if (cell.HorizontalMerge == WordCellMerge.Continue || cell.VerticalMerge == WordCellMerge.Continue) {
+                        return gridColumns;
+                    }
+                    if (cell.ColumnSpan > 1) {
                         return gridColumns;
                     }
                     if (cell.HorizontalMerge == WordCellMerge.Restart || cell.VerticalMerge == WordCellMerge.Restart) {
@@ -180,6 +189,45 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 return gridColumns;
+            }
+
+            // A browser sizes a column from the cells that take that column alone. A column that only
+            // sits inside wider cells, or where a row skips columns, gets a share of those cells that
+            // the browser guesses, so rows whose cells end at different columns stop lining up. The
+            // table's grid then sets each column's width, when it has a usable width for every column.
+            static bool ColumnsNeedTableGrid(WordTable table) {
+                OfficeXmlNode tableNode = table.TableNode;
+                int gridColumnCount = 0;
+                foreach (OfficeXmlNode gridColumn in tableNode.WChild("tblGrid").WElements("gridCol")) {
+                    if (gridColumn.WInt32("w") is not > 0) {
+                        return false;
+                    }
+                    gridColumnCount++;
+                }
+                if (gridColumnCount == 0) {
+                    return false;
+                }
+
+                var columnHasOwnCell = new bool[gridColumnCount];
+                foreach (OfficeXmlNode row in WordTableXml.Rows(tableNode)) {
+                    long column = WordTableXml.GridBefore(row);
+                    foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+                        int span = WordTableXml.GridSpan(cell);
+                        if (span == 1 &&
+                            cell.WChild("tcPr").WChild("hMerge").IsNone &&
+                            column >= 0 &&
+                            column < gridColumnCount) {
+                            columnHasOwnCell[column] = true;
+                        }
+                        column += span;
+                    }
+                    if (column + WordTableXml.GridAfter(row) > gridColumnCount) {
+                        // The grid doesn't describe this row's columns.
+                        return false;
+                    }
+                }
+
+                return Array.IndexOf(columnHasOwnCell, false) >= 0;
             }
 
             List<WordTableWidth?> GetGridColumnWidths(WordTable table) {
