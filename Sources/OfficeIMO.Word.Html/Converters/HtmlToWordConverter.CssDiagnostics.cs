@@ -159,11 +159,11 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName) {
-            // A floating picture's margins are its wrap distances, and display:block its top-and-bottom wrapping.
-            if (elementName == "img" &&
-                (propertyName.Equals("display", StringComparison.OrdinalIgnoreCase) ||
-                 IsPhysicalMarginProperty(propertyName))) {
-                return true;
+            // display:block is a picture's top-and-bottom wrapping (other values are checked with the value),
+            // and a floating or block picture's margins are its wrap distances.
+            if (elementName == "img") {
+                if (propertyName.Equals("display", StringComparison.OrdinalIgnoreCase)) return true;
+                if (IsPhysicalMarginProperty(propertyName)) return IsWrappedPicture(element);
             }
 
             if (_blockSpacingCssDiagnosticProperties.Contains(propertyName)) {
@@ -256,6 +256,13 @@ namespace OfficeIMO.Word.Html {
 
             var lower = value.ToLowerInvariant();
             switch (propertyName.ToLowerInvariant()) {
+                case "display" when elementName == "img":
+                    // A picture is in the line, or on a line of its own as top-and-bottom wrapping.
+                    if (lower is "inline" or "block") {
+                        return false;
+                    }
+                    reason = $"Unsupported display value '{value}' on a picture.";
+                    return true;
                 case "max-width":
                     if (lower is "100%" or "none") {
                         return false;
@@ -536,6 +543,16 @@ namespace OfficeIMO.Word.Html {
         private static bool IsBlockSpacingElement(string elementName) =>
             IsBlockFrameElement(elementName) ||
             elementName is "li" or "caption" or "figcaption";
+
+        private static bool IsWrappedPicture(IElement picture) {
+            string? style = picture.GetAttribute("style");
+            if (TryGetInlineProperty(style, "float", out string floatValue) &&
+                floatValue.Trim().ToLowerInvariant() is "left" or "right") {
+                return true;
+            }
+            return TryGetInlineProperty(style, "display", out string display) &&
+                string.Equals(display.Trim(), "block", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static bool IsPhysicalMarginProperty(string propertyName) =>
             propertyName is "margin" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left";

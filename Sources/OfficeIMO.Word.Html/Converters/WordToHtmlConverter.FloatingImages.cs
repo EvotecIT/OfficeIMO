@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.Html {
         /// top-and-bottom wrapping puts the picture on its own line. Pictures behind or in front of the text
         /// stay in the text flow.
         /// </summary>
-        private static void ApplyFloatingImageLayout(IElement element, WordImage image, WordDocument document) {
+        private static void ApplyFloatingImageLayout(IDocument owner, IElement element, WordImage image, WordDocument document) {
             OfficeXmlNode anchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone) return;
 
@@ -25,22 +25,22 @@ namespace OfficeIMO.Word.Html {
             }
 
             var styles = new List<string>();
-            string top = FormatEmusAsPixels(anchor.Int64Attribute("distT"));
-            string bottom = FormatEmusAsPixels(anchor.Int64Attribute("distB"));
+            // A distance on the square, tight or through wrap element overrides the anchor's.
+            OfficeXmlNode wrapElement = GetSideWrapElement(anchor);
+            string top = FormatEmusAsPixels(Distance("distT"));
+            string bottom = FormatEmusAsPixels(Distance("distB"));
             switch (wrap) {
                 case WordImageTextWrapping.Square:
                 case WordImageTextWrapping.Tight:
                 case WordImageTextWrapping.Through:
-                    string? side = GetFloatSide(anchor, image, document);
+                    string? side = GetFloatSide(anchor, wrapElement, image, document);
                     if (side == null) {
                         AddBlockLayout(styles, "center", top, bottom);
                         break;
                     }
                     styles.Add("float:" + side);
                     // The text runs past the side away from the page edge, so only that side keeps its distance.
-                    string facing = side == "left"
-                        ? FormatEmusAsPixels(anchor.Int64Attribute("distR"))
-                        : FormatEmusAsPixels(anchor.Int64Attribute("distL"));
+                    string facing = FormatEmusAsPixels(Distance(side == "left" ? "distR" : "distL"));
                     styles.Add(side == "left"
                         ? $"margin:{top} {facing} {bottom} 0"
                         : $"margin:{top} 0 {bottom} {facing}");
@@ -52,7 +52,20 @@ namespace OfficeIMO.Word.Html {
                     return;
             }
 
-            SetOutputAttribute(element, "style", string.Join(";", styles), "Image:float");
+            // Inline SVG markup is parsed into its own document, so the output document is passed explicitly.
+            string? ownStyle = element.GetAttribute("style");
+            string layout = string.Join(";", styles);
+            SetOutputAttribute(owner, element, "style",
+                string.IsNullOrWhiteSpace(ownStyle) ? layout : ownStyle!.TrimEnd(' ', ';') + ";" + layout, "Image:float");
+
+            long? Distance(string name) => wrapElement.Int64Attribute(name) ?? anchor.Int64Attribute(name);
+        }
+
+        private static OfficeXmlNode GetSideWrapElement(OfficeXmlNode anchor) {
+            OfficeXmlNode wrapElement = anchor.Child(WordXml.Wp, "wrapSquare");
+            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapTight");
+            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapThrough");
+            return wrapElement;
         }
 
         private static void AddBlockLayout(List<string> styles, string? alignment, string top, string bottom) {
@@ -66,10 +79,7 @@ namespace OfficeIMO.Word.Html {
 
         // Word wraps text on both sides of a picture centred between them, which CSS cannot draw, so a
         // centred picture gets a line of its own (null).
-        private static string? GetFloatSide(OfficeXmlNode anchor, WordImage image, WordDocument document) {
-            OfficeXmlNode wrapElement = anchor.Child(WordXml.Wp, "wrapSquare");
-            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapTight");
-            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapThrough");
+        private static string? GetFloatSide(OfficeXmlNode anchor, OfficeXmlNode wrapElement, WordImage image, WordDocument document) {
             switch (wrapElement.Attribute("wrapText")) {
                 case "left":
                     return "right";

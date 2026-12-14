@@ -365,8 +365,9 @@ namespace OfficeIMO.Word.Html {
             // A margin the HTML leaves out keeps Word's default distance for the new anchor.
             void SetDistance(string name, string? value) {
                 if (string.IsNullOrWhiteSpace(value) || IsAutoMargin(value)) return;
-                double pixels = TryParsePixelValue(value) ?? 0D;
-                anchor.SetAttribute(name, ((long)Math.Round(pixels * 9525D, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture));
+                // Any CSS length, in Word's 635 EMUs a twip; a value that is not a length keeps the default.
+                if (!TryConvertToTwip(ParseInlineDeclaration($"margin-left:{value}").GetProperty("margin-left")?.RawValue, out int twips)) return;
+                anchor.SetAttribute(name, (Math.Max(0, twips) * 635L).ToString(CultureInfo.InvariantCulture));
             }
         }
 

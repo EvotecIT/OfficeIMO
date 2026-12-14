@@ -114,6 +114,62 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(conversion.Report.Diagnostics, _ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal));
         }
 
+        // A distance on the wrap element overrides the anchor's.
+        [Fact]
+        public void Test_WordToHtml_WrapElementDistanceOverridesTheAnchors() {
+            using WordDocument document = WordDocument.Create();
+            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.Square);
+            AlignPicture(image, "left");
+            image.ImageDrawingNode.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapSquare").SetAttribute("distR", "381000");
+
+            Assert.Equal("float:left;margin:9.6px 40px 9.6px 0", SinglePicture(document).GetAttribute("style"));
+        }
+
+        // An inline SVG is parsed into a document of its own; a floating one made the export throw.
+        [Fact]
+        public void Test_WordToHtml_FloatingInlineSvgFloatsToItsSide() {
+            using WordDocument document = WordDocument.Create();
+            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>";
+            using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg))) {
+                document.AddParagraph("Text beside the picture.").AddImage(stream, "picture.svg",
+                    OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36),
+                    options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+            }
+            AlignPicture(document.Images.Last(), "left");
+
+            string html = document.ToHtml(new WordHtmlExportOptions { EmbedImagesAsBase64 = true });
+
+            IElement picture = Assert.Single(new HtmlParser().ParseDocument(html).QuerySelectorAll("svg"));
+            Assert.StartsWith("float:left;", picture.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData("margin-right:1in", "914400")]
+        [InlineData("margin-right:9pt", "114300")]
+        [InlineData("margin-right:12px", "114300")]
+        public void Test_HtmlToWord_FloatedPictureMarginIsItsWrapDistance(string margin, string distance) {
+            using WordDocument document = HtmlConversionDocument.Parse(TestPicture("float:left;" + margin)).ToWord(new HtmlWordExportOptions());
+
+            Assert.Equal(distance, Assert.Single(document.Images).ImageDrawingNode.Child(WordXml.Wp, "anchor").Attribute("distR"));
+        }
+
+        // Margins on a picture in the line, and display values other than inline and block, have no Word equivalent.
+        [Theory]
+        [InlineData("margin:4px", true)]
+        [InlineData("display:none", true)]
+        [InlineData("float:left;margin:4px", false)]
+        [InlineData("display:block;margin:4px auto", false)]
+        public void Test_HtmlToWord_UnmappedPictureLayoutIsReported(string style, bool reported) {
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(TestPicture(style)).ConvertToWordWithEvidence(new HtmlWordExportOptions());
+            using WordDocument document = conversion.Value;
+
+            Assert.Equal(reported, conversion.Report.Diagnostics.Any(_ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal)));
+        }
+
+        private static string TestPicture(string style) =>
+            "<p><img style=\"" + style + "\" width=\"48\" height=\"36\" src=\"data:image/png;base64," +
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\">Text</p>";
+
         private static WordImage AddFloatingPicture(WordDocument document, WordImageTextWrapping wrapping) {
             byte[] pixels = Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
