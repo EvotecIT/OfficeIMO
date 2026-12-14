@@ -3976,7 +3976,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Index",
+              "name": "Position",
               "type": "int",
               "mandatory": true,
               "position": 1,
@@ -4001,12 +4001,12 @@
         {
           "title": "Make a section the first one",
           "description": "Moves the Summary section and its slides to the start of the deck.",
-          "code": "Move-OfficePowerPointSection -Document $deck -Name 'Summary' -Index 0"
+          "code": "Move-OfficePowerPointSection -Document $deck -Name 'Summary' -Position 1"
         },
         {
           "title": "Move a section while editing a deck",
           "description": "Moves a section inside an Open-OfficePowerPoint block, which saves the deck when it ends.",
-          "code": "Open-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx {\n    Move-OfficePowerPointSection -Name 'Appendix' -Index 3\n}"
+          "code": "Open-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx {\n    Move-OfficePowerPointSection -Name 'Appendix' -Position 4\n}"
         }
       ],
       "notes": "Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used."

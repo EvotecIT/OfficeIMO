@@ -25,7 +25,7 @@ public sealed class TabularCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, sheetsExit);
             Assert.Equal("Orders", sheets.Trim());
 
-            (int schemaExit, string schema, _) = await RunAsync("tabular", "schema", odsPath, "--sheet-index", "0");
+            (int schemaExit, string schema, _) = await RunAsync("tabular", "schema", odsPath, "--sheet-index", "1");
             Assert.Equal((int)OfficeImoToolExitCode.Success, schemaExit);
             Assert.Contains("0\tId\t", schema, StringComparison.Ordinal);
 

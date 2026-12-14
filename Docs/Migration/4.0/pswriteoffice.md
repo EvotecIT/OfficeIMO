@@ -290,6 +290,18 @@ $message | Save-OfficeEmail -Path ./message.eml -ReportVariable report
 
 Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it.
 
+## Positions in commands count from 1
+
+Rows, columns, list items, notebook cells, sections and list levels count from 1 in every command. Add one to the numbers you pass; 0 is refused. C# collections keep their usual zero-based indexes.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Set-OfficeOpenDocumentCell -Row 0 -Column 0` | `Set-OfficeOpenDocumentCell -Row 1 -Column 1` |  |
+| `Move-OfficePowerPointSection -Index` | `Move-OfficePowerPointSection -Position` | Counts from 1. |
+| `Set-OfficePowerPointLayoutPlaceholder -Level 0` | `Set-OfficePowerPointLayoutPlaceholder -Level 1` | Levels run from 1 to 9. |
+| `Add-OfficeMarkdownTaskList -Completed 0` | `Add-OfficeMarkdownTaskList -Completed 1` |  |
+| `Get-OfficeNotebookCell -Index 0` | `Get-OfficeNotebookCell -Index 1` | The same for `Remove-` and `Move-OfficeNotebookCell`, `Get-OfficeNotebookOutput -Index` and `Invoke-OfficeNotebook -CellIndex`. Execution results carry `CellNumber`, the number these parameters take. |
+
 ## `Set-OfficeWordImage -Opacity`
 
 Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused.

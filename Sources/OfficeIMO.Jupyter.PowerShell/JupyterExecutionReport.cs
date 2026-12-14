@@ -26,8 +26,11 @@ public sealed class JupyterCellExecutionResult {
         OutputTruncated = outputTruncated;
     }
 
-    /// <summary>Gets the zero-based position of the cell in the notebook.</summary>
+    /// <summary>Gets the zero-based position of the cell in <see cref="JupyterDocument.Cells"/>.</summary>
     public int CellIndex { get; }
+
+    /// <summary>Gets the position of the cell counted from 1, as the PowerShell commands take it.</summary>
+    public int CellNumber => CellIndex + 1;
 
     /// <summary>Gets the cell's notebook identifier.</summary>
     public string CellId { get; }
@@ -53,6 +56,9 @@ public sealed class JupyterExecutionEvent {
 
     /// <summary>Gets the zero-based position of the cell producing output.</summary>
     public int CellIndex { get; }
+
+    /// <summary>Gets the position of the cell producing output counted from 1, as the PowerShell commands take it.</summary>
+    public int CellNumber => CellIndex + 1;
 
     /// <summary>Gets the notebook identifier of the cell producing output.</summary>
     public string CellId { get; }

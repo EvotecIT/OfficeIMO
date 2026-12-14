@@ -66,8 +66,8 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     /// <summary>Gets or sets the native underline style; None removes underlining.</summary>
     [Parameter]
     public PowerPointUnderlineStyle? Underline { get; set; }
-    /// <summary>Gets or sets the zero-based paragraph indentation level.</summary>
-    [Parameter, ValidateRange(0, 8)]
+    /// <summary>Gets or sets the paragraph list level, 1 to 9; 1 is the top level.</summary>
+    [Parameter, ValidateRange(1, 9)]
     public int? Level { get; set; }
     /// <summary>Gets or sets a single bullet character, exclusive with Numbering.</summary>
     [Parameter, ValidateLength(1, 1)]
@@ -139,7 +139,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 || Underline.HasValue || Level.HasValue || BulletChar != null || Numbering.HasValue;
             if (hasStyle) {
                 document.SetLayoutPlaceholderTextStyle(layout.MasterIndex, layout.LayoutIndex, Type, style, Index,
-                    Level, BulletChar?[0], Numbering);
+                    Level - 1, BulletChar?[0], Numbering);
             }
             if (PassThru) WriteObject(box);
         } catch (ArgumentException error) { InvalidArgument(error, document); }

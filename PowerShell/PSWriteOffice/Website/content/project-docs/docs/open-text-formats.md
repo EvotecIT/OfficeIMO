@@ -44,10 +44,10 @@ New-OfficeOpenDocument -Kind Text -Path .\Report.odt -Content {
 
 New-OfficeOpenDocument -Kind Spreadsheet -Path .\Status.ods -Content {
     Add-OfficeOpenDocumentSheet -Name Services -Content {
-        Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Service'
-        Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Healthy'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Directory'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value $true
+        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Service'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Healthy'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Directory'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value $true
     }
 }
 ```

@@ -101,7 +101,7 @@ Console.WriteLine(document.ToMarkdown());
 New-OfficeMarkdown -Path .\Plan.md {
     Add-OfficeMarkdownList -Items 'Cross-platform', 'No dependencies', 'Fluent API'
     Add-OfficeMarkdownList -Items 'Build', 'Test', 'Publish' -Numbered
-    Add-OfficeMarkdownTaskList -Items 'Packages published', 'Change approved' -Completed 0
+    Add-OfficeMarkdownTaskList -Items 'Packages published', 'Change approved' -Completed 1
     Add-OfficeMarkdownDefinitionList -Definition @{ API = 'Application Programming Interface'; SDK = 'Software Development Kit' }
 }
 ```

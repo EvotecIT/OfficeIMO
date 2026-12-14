@@ -89,7 +89,7 @@ New-OfficeOpenDocument -Path ./report.odt {
 
 ## Create an ODS spreadsheet
 
-Cells are zero-based and typed: `Text`, `Number`, `Decimal`, `Boolean`, `Date` and `Percentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
+Cells are typed. In C#, rows and columns count from 0; in PowerShell they count from 1. `Text`, `Number`, `Decimal`, `Boolean`, `Date` and `Percentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
 
 ### C#
 
@@ -120,10 +120,10 @@ workbook.Save("budget.ods");
 ```powershell
 New-OfficeOpenDocument -Path ./budget.ods {
     Add-OfficeOpenDocumentSheet -Name 'Budget' -Content {
-        Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Item'
-        Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Amount'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Hosting'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 1200
+        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Item'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Amount'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Hosting'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value 1200
     }
 }
 ```

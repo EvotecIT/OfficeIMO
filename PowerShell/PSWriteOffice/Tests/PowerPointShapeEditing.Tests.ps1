@@ -451,7 +451,7 @@ Describe 'PowerPointShapeEditing workflows' {
             Add-OfficePowerPointSection -Document $deck -Name 'Body' -Slide 2 | Out-Null
             Add-OfficePowerPointSection -Document $deck -Name 'End' -Slide 3 | Out-Null
 
-            $moved = Move-OfficePowerPointSection -Document $deck -Name 'End' -Index 0 -PassThru
+            $moved = Move-OfficePowerPointSection -Document $deck -Name 'End' -Position 1 -PassThru
             $moved.SlideIndices | Should -Be @(0)
             (Get-OfficePowerPointSection -Document $deck).Name | Should -Be @('End', 'Intro', 'Body')
 

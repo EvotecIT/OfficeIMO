@@ -660,6 +660,49 @@
       "replacement": "Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it."
     },
     {
+      "id": "powershell-positions-from-one",
+      "title": "Positions in commands count from 1",
+      "action": "behavior",
+      "old": [
+        "Set-OfficeOpenDocumentCell -Row 0 -Column 0",
+        "Move-OfficePowerPointSection -Index 0",
+        "Add-OfficeMarkdownTaskList -Completed 0",
+        "Move-OfficeNotebookCell -Index 2 -DestinationIndex 0"
+      ],
+      "new": [
+        "Set-OfficeOpenDocumentCell -Row 1 -Column 1",
+        "Move-OfficePowerPointSection -Position 1",
+        "Add-OfficeMarkdownTaskList -Completed 1",
+        "Move-OfficeNotebookCell -Index 3 -DestinationIndex 1"
+      ],
+      "replacement": "Rows, columns, list items, notebook cells, sections and list levels count from 1 in every command. Add one to the numbers you pass; 0 is refused. C# collections keep their usual zero-based indexes.",
+      "renames": [
+        {
+          "old": "Set-OfficeOpenDocumentCell -Row 0 -Column 0",
+          "new": "Set-OfficeOpenDocumentCell -Row 1 -Column 1"
+        },
+        {
+          "old": "Move-OfficePowerPointSection -Index",
+          "new": "Move-OfficePowerPointSection -Position",
+          "note": "Counts from 1."
+        },
+        {
+          "old": "Set-OfficePowerPointLayoutPlaceholder -Level 0",
+          "new": "Set-OfficePowerPointLayoutPlaceholder -Level 1",
+          "note": "Levels run from 1 to 9."
+        },
+        {
+          "old": "Add-OfficeMarkdownTaskList -Completed 0",
+          "new": "Add-OfficeMarkdownTaskList -Completed 1"
+        },
+        {
+          "old": "Get-OfficeNotebookCell -Index 0",
+          "new": "Get-OfficeNotebookCell -Index 1",
+          "note": "The same for `Remove-` and `Move-OfficeNotebookCell`, `Get-OfficeNotebookOutput -Index` and `Invoke-OfficeNotebook -CellIndex`. Execution results carry `CellNumber`, the number these parameters take."
+        }
+      ]
+    },
+    {
       "id": "word-image-opacity",
       "title": "`Set-OfficeWordImage -Opacity`",
       "action": "behavior",

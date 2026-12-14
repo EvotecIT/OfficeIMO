@@ -222,7 +222,7 @@ try {
 ```
 
 Run trusted PowerShell code cells with `Invoke-OfficeNotebook`. Cells share
-one session per notebook. Use `-CellIndex` to select zero-based indexes,
+one session per notebook. Use `-CellIndex` to select cells by position, starting at 1,
 `-TimeoutSeconds` to set a per-cell limit, and `-OutputPath` to write the
 executed notebook with its new saved outputs and execution counts.
 

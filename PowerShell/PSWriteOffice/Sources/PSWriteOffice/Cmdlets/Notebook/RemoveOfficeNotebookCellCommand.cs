@@ -5,7 +5,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 
 /// <summary>Removes a cell from a live notebook.</summary>
 /// <example><summary>Preview removal of the first cell.</summary><code>
-/// $notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf
+/// $notebook | Remove-OfficeNotebookCell -Index 1 -WhatIf
 /// </code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficeNotebookCell", SupportsShouldProcess = true)]
 [OutputType(typeof(JupyterDocument))]
@@ -14,8 +14,8 @@ public sealed class RemoveOfficeNotebookCellCommand : PSCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public JupyterDocument Document { get; set; } = null!;
 
-    /// <summary>Zero-based position of the cell to remove.</summary>
-    [Parameter(Mandatory = true, Position = 0), ValidateRange(0, int.MaxValue)]
+    /// <summary>Position of the cell to remove, starting at 1.</summary>
+    [Parameter(Mandatory = true, Position = 0), ValidateRange(1, int.MaxValue)]
     public int Index { get; set; }
 
     /// <summary>Return the updated document.</summary>
@@ -24,9 +24,9 @@ public sealed class RemoveOfficeNotebookCellCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        JupyterCell cell = Document.Cells[Index];
+        JupyterCell cell = NotebookPosition.Get(Document.Cells, Index, nameof(Index), "cell");
         if (!ShouldProcess(cell.Id, "Remove notebook cell")) return;
-        Document.RemoveCell(Index);
+        Document.RemoveCell(Index - 1);
         if (PassThru) WriteObject(Document);
     }
 }

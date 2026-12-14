@@ -424,6 +424,18 @@
       "replacement": "Leave the format out and the output extension selects it; it used to default to Markdown whatever the extension was. A format that does not fit the extension is refused. `json` from a YAML, TOML, XML, CSV, TSV, JSONL or XLSX source now writes the data, as `officeimo convert` does. Ask for `reader-json` to get the Reader document."
     },
     {
+      "id": "tabular-sheet-index",
+      "title": "`officeimo tabular --sheet-index`",
+      "action": "behavior",
+      "old": [
+        "officeimo tabular schema sales.xlsx --sheet-index 0"
+      ],
+      "new": [
+        "officeimo tabular schema sales.xlsx --sheet-index 1"
+      ],
+      "replacement": "Sheets count from 1. Add one to the number you pass; 0 is refused."
+    },
+    {
       "id": "batch-checkpoint-schema",
       "title": "Batch checkpoint schema",
       "action": "behavior",

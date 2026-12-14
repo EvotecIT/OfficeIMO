@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// </code></example>
 /// <example><summary>Export the first saved inline table with rows from the third cell.</summary><code>
 /// $tableMime = 'application/vnd.dataresource+json'
-/// $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+/// $notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
 ///     Where-Object {
 ///         if (-not $_.Data.ContainsKey($tableMime)) { return $false }
 ///         $resource = $_.Data[$tableMime]

@@ -280,7 +280,7 @@ Describe 'Markdown cmdlets' {
             MarkdownTableOfContents -Title 'Contents' -Placement Top -MinLevel 2 -MaxLevel 3
             MarkdownHeading -Level 1 -Text 'Operations Report'
             MarkdownHeading -Level 2 -Text 'Checklist'
-            MarkdownTaskList -Items 'Draft', 'Review', 'Ship' -Completed 1
+            MarkdownTaskList -Items 'Draft', 'Review', 'Ship' -Completed 2
             MarkdownHeading -Level 2 -Text 'Glossary'
             MarkdownDefinitionList -Definition @{
                 SLA = 'Service level agreement'
@@ -307,7 +307,7 @@ Describe 'Markdown cmdlets' {
         $doc |
             Add-OfficeMarkdownFrontMatter -InputObject @{ title = 'Doc pipeline' } -PassThru |
             Add-OfficeMarkdownHeading -Level 1 -Text 'Doc pipeline' -PassThru |
-            Add-OfficeMarkdownTaskList -Items 'Alpha', 'Beta' -Completed 0 -PassThru |
+            Add-OfficeMarkdownTaskList -Items 'Alpha', 'Beta' -Completed 1 -PassThru |
             Add-OfficeMarkdownDefinitionList -Definition @{ API = 'Application programming interface' } -PassThru |
             Add-OfficeMarkdownDetails -Summary 'More' { MarkdownParagraph -Text 'Nested block' } |
             Out-Null

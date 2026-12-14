@@ -151,10 +151,10 @@ Describe 'Expanded OfficeIMO support' {
         $spreadsheetPath = Join-Path $TestDrive 'authored.ods'
         New-OfficeOpenDocument -Kind Spreadsheet -Path $spreadsheetPath -Content {
             Add-OfficeOpenDocumentSheet -Name 'Services' -Content {
-                Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Service'
-                Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Healthy'
-                Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Directory'
-                Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value $true
+                Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Service'
+                Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Healthy'
+                Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Directory'
+                Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value $true
             }
         }
         $spreadsheet = Open-OfficeOpenDocument -Path $spreadsheetPath
@@ -172,12 +172,12 @@ Describe 'Expanded OfficeIMO support' {
 
         $objectSpreadsheet = New-OfficeOpenDocument -Kind Spreadsheet
         $sheet = $objectSpreadsheet | Add-OfficeOpenDocumentSheet -Name 'Object' -PassThru
-        $cell = $sheet | Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 42 -PassThru
+        $cell = $sheet | Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 42 -PassThru
         $cell.Value.AsDouble() | Should -Be 42
 
         $numericValues = @([sbyte]-7, [uint16]8, [uint32]9, [uint64]10)
         for ($column = 0; $column -lt $numericValues.Count; $column++) {
-            $numericCell = $sheet | Set-OfficeOpenDocumentCell -Row 1 -Column $column -Value $numericValues[$column] -PassThru
+            $numericCell = $sheet | Set-OfficeOpenDocumentCell -Row 2 -Column ($column + 1) -Value $numericValues[$column] -PassThru
             $numericCell.Value.AsDouble() | Should -Be ([double]$numericValues[$column])
         }
     }
