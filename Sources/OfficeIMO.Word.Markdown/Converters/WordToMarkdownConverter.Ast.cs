@@ -822,9 +822,9 @@ namespace OfficeIMO.Word.Markdown {
                 return false;
             }
 
-            foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
                 if (text == null) {
-                    AppendImageOrFootnote(segment, image, footnoteId, options);
+                    AppendImageOrNote(segment, image, note, options);
                     continue;
                 }
 
@@ -1075,9 +1075,9 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
                 if (text != null) AppendRunText(text);
-                else AppendImageOrFootnote(sequence, image, footnoteId, options);
+                else AppendImageOrNote(sequence, image, note, options);
             }
 
             void AppendRunText(string text) {
@@ -1086,10 +1086,14 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private void AppendImageOrFootnote(InlineSequence sequence, WordImage? image, long? footnoteId, WordMarkdownExportOptions options) {
+        private void AppendImageOrNote(InlineSequence sequence, WordImage? image, WordNoteMark? note, WordMarkdownExportOptions options) {
             if (image != null) sequence.AddRaw(CreateImageInline(image, options));
-            else if (footnoteId is long id) sequence.FootnoteRef(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            else if (note is { } reference) sequence.FootnoteRef(NoteLabel(reference.Id, reference.IsEndnote));
         }
+
+        /// <summary>The Markdown label of a note. Endnote labels carry a prefix, so they never clash with footnote numbers.</summary>
+        internal static string NoteLabel(long id, bool endnote) =>
+            (endnote ? "endnote-" : string.Empty) + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private void AppendEquationArtifact(
             InlineSequence sequence,
@@ -1106,7 +1110,13 @@ namespace OfficeIMO.Word.Markdown {
 
             if (artifact.IsW("footnoteReference") &&
                 sourceRun.FootNote?.ReferenceId is long footnoteId) {
-                sequence.FootnoteRef(footnoteId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                sequence.FootnoteRef(NoteLabel(footnoteId, endnote: false));
+                return;
+            }
+
+            if (artifact.IsW("endnoteReference") &&
+                sourceRun.EndNote?.ReferenceId is long endnoteId) {
+                sequence.FootnoteRef(NoteLabel(endnoteId, endnote: true));
                 return;
             }
 
@@ -1835,13 +1845,16 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private void AppendFootnotes(WordDocument document, MarkdownDocument markdown, WordMarkdownExportOptions options) {
-            foreach (var footnote in document.FootNotes.OrderBy(fn => fn.ReferenceId)) {
-                if (!footnote.ReferenceId.HasValue) {
+            IEnumerable<(long? Id, IReadOnlyList<WordParagraph>? Paragraphs, bool Endnote)> notes =
+                document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
+                    .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
+            foreach ((long? id, IReadOnlyList<WordParagraph>? paragraphs, bool endnote) in notes) {
+                if (!id.HasValue) {
                     continue;
                 }
 
                 var blocks = new List<IMarkdownBlock>();
-                foreach (var paragraph in footnote.Paragraphs ?? Enumerable.Empty<WordParagraph>()) {
+                foreach (var paragraph in paragraphs ?? Enumerable.Empty<WordParagraph>()) {
                     bool hasRuns = false;
                     try {
                         hasRuns = paragraph.GetRuns().Any();
@@ -1864,7 +1877,7 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                string label = footnote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string label = NoteLabel(id.Value, endnote);
                 string text = string.Join("\n\n", blocks.Select(block => block.RenderMarkdown()));
                 markdown.Add(new FootnoteDefinitionBlock(label, text, blocks, syntaxChildren: null));
             }

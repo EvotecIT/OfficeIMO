@@ -9,38 +9,39 @@ public partial class WordParagraph {
     // The text projection supplies offsets that include page/column markers and retains source order at equal offsets.
     internal IReadOnlyList<(int Offset, WordImage Image)> GetPositionedImages() {
         var result = new List<(int Offset, WordImage Image)>();
-        ObservePositionedContent((offset, image) => result.Add((offset, image)), observeFootnote: null);
+        ObservePositionedContent((offset, image) => result.Add((offset, image)), observeNote: null);
         return result;
     }
 
     /// <summary>
-    /// The text, pictures and footnote references of the run in their order. Each item holds one of them. The text a custom
-    /// footnote mark consists of belongs to its reference and is left out.
+    /// The text, pictures and footnote and endnote references of the run in their order. Each item holds one of them. The text
+    /// a custom note mark consists of belongs to its reference and is left out.
     /// </summary>
-    internal IReadOnlyList<(string? Text, WordImage? Image, long? FootnoteId)> GetOrderedContent() {
+    internal IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> GetOrderedContent() {
         string text = Text;
-        var marks = new List<(int Offset, WordImage? Image, long? FootnoteId, bool CustomMark)>();
+        var marks = new List<(int Offset, WordImage? Image, WordNoteMark? Note, bool CustomMark)>();
         ObservePositionedContent((offset, image) => marks.Add((offset, image, null, false)),
-            (offset, id, customMark) => marks.Add((offset, null, id, customMark)));
-        var result = new List<(string? Text, WordImage? Image, long? FootnoteId)>();
+            (offset, note, customMark) => marks.Add((offset, null, note, customMark)));
+        var result = new List<(string? Text, WordImage? Image, WordNoteMark? Note)>();
         int start = 0;
-        foreach ((int offset, WordImage? image, long? footnoteId, bool customMark) in marks) {
+        foreach ((int offset, WordImage? image, WordNoteMark? note, bool customMark) in marks) {
             if (offset > start) result.Add((text.Substring(start, offset - start), null, null));
             start = Math.Max(start, offset);
-            result.Add((null, image, footnoteId));
+            result.Add((null, image, note));
             if (customMark) return result;
         }
         if (start < text.Length) result.Add((text.Substring(start), null, null));
         return result;
     }
 
-    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, long, bool>? observeFootnote) {
+    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, WordNoteMark, bool>? observeNote) {
         OfficeXmlNode content = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
         if (content.IsNone) return;
         var images = new Dictionary<OfficeXmlNode, WordImage>();
         foreach (WordImage image in EnumerateImages()) images[image.OccurrenceNode] = image;
-        bool hasFootnote = observeFootnote != null && content.ModelDescendants("footnoteReference").Any();
-        if (images.Count == 0 && !hasFootnote) return;
+        bool hasNote = observeNote != null
+            && (content.ModelDescendants("footnoteReference").Any() || content.ModelDescendants("endnoteReference").Any());
+        if (images.Count == 0 && !hasNote) return;
 
         if (VisibleRunSourceChildren is { } sourceChildren && content != InlineRunNode) {
             var mapped = new Dictionary<OfficeXmlNode, WordImage>();
@@ -56,9 +57,21 @@ public partial class WordParagraph {
 
         AppendVisibleText(new StringBuilder(), content, observeElement: (element, offset) => {
             if (images.TryGetValue(element, out WordImage? image)) observeImage(offset, image);
-            if (hasFootnote && element.Is(W, "footnoteReference") &&
+            if (hasNote && (element.Is(W, "footnoteReference") || element.Is(W, "endnoteReference")) &&
                 long.TryParse(element.Attribute(W, "id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id))
-                observeFootnote!(offset, id, WordXml.ParseBoolean(element.WAttr("customMarkFollows")) == true);
+                observeNote!(offset, new WordNoteMark(id, element.LocalName == "endnoteReference"),
+                    WordXml.ParseBoolean(element.WAttr("customMarkFollows")) == true);
         });
     }
+}
+
+/// <summary>A footnote or endnote reference in a run, by the note's id.</summary>
+internal readonly struct WordNoteMark {
+    internal WordNoteMark(long id, bool isEndnote) {
+        Id = id;
+        IsEndnote = isEndnote;
+    }
+
+    internal long Id { get; }
+    internal bool IsEndnote { get; }
 }

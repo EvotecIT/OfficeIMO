@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Markdown;
 using Xunit;
@@ -192,6 +193,28 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
 
         Assert.Matches(@"Noted\[\^\d+\]\s", markdown);
         Assert.DoesNotContain("MARK", markdown, StringComparison.Ordinal);
+    }
+
+    /// <summary>Footnotes and endnotes number themselves separately, so the same id must still give two notes.</summary>
+    [Fact]
+    public void EndnotesAreWrittenBesideFootnotesWithoutSharingLabels() {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("First").AddFootNote("First footnote");
+        WordFootNote footnote = word.AddParagraph("Foot").AddFootNote("Footnote text");
+        WordEndNote endnote = word.AddParagraph("End").AddEndNote("Endnote text");
+        word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddText("Cell").AddEndNote("Cell endnote");
+        Assert.Equal(footnote.ReferenceId, endnote.ReferenceId);
+
+        string markdown = word.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
+        string foot = footnote.ReferenceId!.Value.ToString(CultureInfo.InvariantCulture);
+        string end = "endnote-" + endnote.ReferenceId!.Value.ToString(CultureInfo.InvariantCulture);
+
+        Assert.Contains("Foot[^" + foot + "]", markdown, StringComparison.Ordinal);
+        Assert.Contains("End[^" + end + "]", markdown, StringComparison.Ordinal);
+        Assert.Matches(@"\| Cell\[\^endnote-\d+\] \|", markdown);
+        Assert.Contains("[^" + foot + "]: Footnote text", markdown, StringComparison.Ordinal);
+        Assert.Contains("[^" + end + "]: Endnote text", markdown, StringComparison.Ordinal);
+        Assert.Contains("Cell endnote", markdown, StringComparison.Ordinal);
     }
 
     /// <summary>Loads the document with other content in its runs, which the writer would have split into several runs.</summary>

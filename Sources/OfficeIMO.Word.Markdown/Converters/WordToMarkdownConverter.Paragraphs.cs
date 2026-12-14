@@ -100,9 +100,9 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                foreach ((string? text, WordImage? image, long? footnoteId) in run.GetOrderedContent()) {
+                foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
                     if (image != null) sb.Append(RenderImage(image, options));
-                    if (footnoteId != null) sb.Append($"[^{footnoteId}]");
+                    if (note is { } reference) sb.Append("[^").Append(NoteLabel(reference.Id, reference.IsEndnote)).Append(']');
                     if (text == null) continue;
                     string[] lines = textBreaks ? text.Split('\n') : new[] { text };
                     for (int line = 0; line < lines.Length; line++) {
@@ -166,8 +166,7 @@ namespace OfficeIMO.Word.Markdown {
             return text;
         }
 
-        internal string RenderFootnote(WordFootNote footNote, WordMarkdownExportOptions options) {
-            var paragraphs = footNote.Paragraphs;
+        internal string RenderNote(IReadOnlyList<WordParagraph>? paragraphs, WordMarkdownExportOptions options) {
             if (paragraphs == null || paragraphs.Count == 0) return string.Empty;
             var sb = new StringBuilder();
             for (int i = 0; i < paragraphs.Count; i++) {

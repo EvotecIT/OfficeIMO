@@ -89,17 +89,19 @@ public static class WordMarkdownExtractionExtensions {
         }
 
         // Footnotes as a final block (same as converter, but chunk-aware).
-        if (chunking.IncludeFootnotes && document.FootNotes.Count > 0) {
+        if (chunking.IncludeFootnotes && (document.FootNotes.Count > 0 || document.EndNotes.Count > 0)) {
             cancellationToken.ThrowIfCancellationRequested();
             var sb = new StringBuilder();
             sb.AppendLine("## Footnotes");
             sb.AppendLine();
-            foreach (var footnote in document.FootNotes.OrderBy(fn => fn.ReferenceId)) {
+            var notes = document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: false))
+                .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: true)));
+            foreach (var note in notes) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (footnote.ReferenceId.HasValue) {
-                    sb.Append("[^").Append(footnote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("]: ");
+                if (note.Id.HasValue) {
+                    sb.Append("[^").Append(WordToMarkdownConverter.NoteLabel(note.Id.Value, note.Endnote)).Append("]: ");
                     using (conversionState.Enter()) {
-                        sb.AppendLine(converter.RenderFootnote(footnote, markdownOptions));
+                        sb.AppendLine(converter.RenderNote(note.Paragraphs, markdownOptions));
                     }
                 }
             }
