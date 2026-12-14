@@ -66,4 +66,48 @@ public sealed class PdfRunSpacingTableSizingTests {
         Assert.InRange(letters.Max(letter => letter.BoundingBox.Right) - letters.Min(letter => letter.BoundingBox.Left),
             0D, 100.02D + Math.Max(0D, -tracking));
     }
+
+    // Superscript is set in whole half points, so it is not a fixed fraction of its run's size: at 12pt
+    // these ten Courier glyphs are set at 8pt and take 48pt, more than each cell, and must shrink. In
+    // the 46pt cell the 7.5pt step fits at any size just under 12pt, and an explicit size must still
+    // shrink by enough to be scaled rather than kept. In the 44pt cell the size that fits lies just
+    // under 11.25pt, where the 7.5pt step starts, and an explicit size stored in whole EMUs must not
+    // round onto that step.
+    [Theory]
+    [InlineData(false, 44D)]
+    [InlineData(false, 45D)]
+    [InlineData(false, 46D)]
+    [InlineData(true, 44D)]
+    [InlineData(true, 45D)]
+    [InlineData(true, 46D)]
+    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize(bool explicitSize, double cellWidth) =>
+        AssertSuperscriptFitsShrunkCell(explicitSize, cellWidth);
+
+    // The largest size that fits always lies just under one of superscript's half-point steps, so any
+    // difference between the measured and the laid out size shows at some width.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableShrinkingFitsSuperscriptAtEveryCellWidth(bool explicitSize) {
+        for (int halfPoints = 60; halfPoints <= 120; halfPoints++) {
+            AssertSuperscriptFitsShrunkCell(explicitSize, halfPoints / 2D);
+        }
+    }
+
+    private static void AssertSuperscriptFitsShrunkCell(bool explicitSize, double cellWidth) {
+        var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
+        global::OfficeIMO.OfficeLength? runSize = explicitSize ? global::OfficeIMO.OfficeLength.Points(12D) : null;
+        byte[] bytes = PdfDocument.Create(options).Table(new[] {
+            new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Superscript("MMMMMMMMMM", fontSize: runSize) }) }
+        }, style: new PdfTableStyle {
+            FontSize = global::OfficeIMO.OfficeLength.Points(12D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(cellWidth) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+        }).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("MMMMMMMMMM", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Equal(letters[0].StartBaseLine.Y, letter.StartBaseLine.Y, 3));
+        double advance = letters[9].StartBaseLine.X - letters[0].StartBaseLine.X + letters[9].FontSize * 0.6D;
+        Assert.InRange(advance, 0D, cellWidth + 0.02D);
+    }
 }

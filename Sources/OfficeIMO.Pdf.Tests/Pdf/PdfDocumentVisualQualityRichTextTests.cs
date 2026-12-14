@@ -219,9 +219,12 @@ public partial class PdfDocumentVisualQualityTests {
 
         string content = PdfTestContentText.ReadDecoded(bytes);
         Assert.Contains("/URI (https://example.com/sup)", content);
-        Assert.Contains("4.9 Ts", content);
+        // 14pt superscript is set at 9pt and raised 4.5pt: two thirds and a third, rounded down to whole
+        // half points. Subscript is set at 0.65 of the size.
+        Assert.Contains("4.5 Ts", content);
         Assert.Contains("-2.52 Ts", content);
         Assert.Contains("0 Ts", content);
+        Assert.Contains("/F1 9 Tf", content);
         Assert.Contains("/F1 9.1 Tf", content);
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
