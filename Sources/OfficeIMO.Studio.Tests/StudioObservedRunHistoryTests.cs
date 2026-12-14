@@ -43,7 +43,7 @@ public sealed class StudioObservedRunHistoryTests {
             StudioApplicationServices? observingServices = null;
             MainWindow? window = null;
             try {
-                await guard.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await guard.Started.Task.WaitAsync(TimeSpan.FromMinutes(2));
                 services.Jobs.RefreshRunReports();
                 Assert.Same(owningRecord, Assert.Single(services.Jobs.Entries));
                 Assert.True(owningRecord.IsActive); Assert.True(owningRecord.CanCancel);

@@ -53,7 +53,7 @@ public sealed class StudioActiveCloseTests {
                 }
                 firstPermit.Dispose();
                 secondPermit.Dispose();
-                await running.WaitAsync(TimeSpan.FromSeconds(15));
+                await running.WaitAsync(TimeSpan.FromMinutes(2));
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                 Assert.False(conversion.IsBusy);
                 Assert.Equal(choice == "KeepOpen", window.IsVisible);
@@ -112,7 +112,7 @@ public sealed class StudioActiveCloseTests {
                 Assert.True(secondTab.Document.DocumentHealth.IsBusy);
 
                 permit.Dispose(); secondPermit.Dispose();
-                await run.WaitAsync(TimeSpan.FromSeconds(10));
+                await run.WaitAsync(TimeSpan.FromMinutes(2));
                 Assert.Equal(1, services.Jobs.Entries.Count(entry => entry.Status == "Completed"));
                 Assert.Equal(0, services.Jobs.Entries.Count(entry => entry.Status == "Cancelled"));
             } finally {
@@ -148,7 +148,8 @@ public sealed class StudioActiveCloseTests {
                     conversion.Jobs.Add(new ConversionJobViewModel(source, route));
                 }
                 running = conversion.RunQueueCommand.ExecuteAsync(null);
-                await guard.Reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                // Real conversions run here, and a cold runner can take a minute: the long waits only guard against a hang.
+                await guard.Reached.Task.WaitAsync(TimeSpan.FromMinutes(2));
                 string committed = Path.Combine(root, "committed.pdf");
                 byte[] bytes = File.ReadAllBytes(committed);
                 var dialog = new ActiveOperationsDialog([document], services.Localizer);
@@ -157,7 +158,7 @@ public sealed class StudioActiveCloseTests {
                 Assert.True(document.CanCancelOperation);
                 Assert.False(closing.IsCompleted);
                 guard.Release.TrySetResult();
-                await running.WaitAsync(TimeSpan.FromSeconds(10));
+                await running.WaitAsync(TimeSpan.FromMinutes(2));
                 Assert.True(await closing.WaitAsync(TimeSpan.FromSeconds(5)));
                 Assert.False(document.CanCancelOperation);
                 Assert.Equal(bytes, File.ReadAllBytes(committed));

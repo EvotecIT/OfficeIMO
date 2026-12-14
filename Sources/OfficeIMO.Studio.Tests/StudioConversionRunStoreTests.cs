@@ -91,8 +91,8 @@ public sealed class StudioConversionRunStoreTests {
             ReportPath = reportPath, PublicationGuard = guard, RetainReport = () => history.ConversionRuns.CanRetainReport
         });
         try {
-            // Allow the cold PDF conversion to reach the controlled publication boundary.
-            await guard.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            // A first PDF conversion on a cold runner can take a minute; this only guards against a hang.
+            await guard.Started.Task.WaitAsync(TimeSpan.FromMinutes(2));
             Assert.Equal(OfficeBatchRunState.Running, Assert.Single(history.ConversionRuns.ReadLatest().Entries).Report.State);
             Assert.True(history.ConversionRuns.ClearFinished());
             Assert.True(File.Exists(reportPath));
