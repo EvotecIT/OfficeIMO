@@ -264,7 +264,10 @@ internal static partial class PdfWriter {
     private static double MeasurePreparedTableTextLineWidth(TableTextLineWidthMeasurement line, double fontSize, double runFontSizeScale, double minimumShrinkFontSize) {
         if (line.LayoutWidth != null) return line.LayoutWidth(fontSize, runFontSizeScale, minimumShrinkFontSize);
         double width = 0D;
-        double minimumExplicitFontSize = minimumShrinkFontSize > 0D ? minimumShrinkFontSize : 0.001D;
+        // ScaleTableRunsForShrink paints runs as authored when the scale is within 0.1% of 1, so they
+        // are measured that way too. Otherwise a search could settle just under a superscript's
+        // half-point step, on a size that fits but that painting then ignores.
+        bool asAuthored = runFontSizeScale >= 0.999D;
         for (int runIndex = 0; runIndex < line.Runs.Length; runIndex++) {
             TableRunWidthMeasurement run = line.Runs[runIndex];
             if (run.Inline) {
@@ -272,14 +275,15 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            if (runFontSizeScale >= 0.999D) {
+            if (asAuthored) {
                 width += run.HorizontalOffset;
             }
-            double effectiveFontSize = run.ExplicitFontSize.HasValue
-                ? run.ExplicitFontSize.Value <= minimumExplicitFontSize
-                    ? run.ExplicitFontSize.Value
-                    : Math.Max(minimumExplicitFontSize, run.ExplicitFontSize.Value * runFontSizeScale)
-                : fontSize;
+            double effectiveFontSize = fontSize;
+            if (run.ExplicitFontSize is double explicitFontSize) {
+                effectiveFontSize = asAuthored
+                    ? explicitFontSize
+                    : ScaleTableFontSizeForShrink(explicitFontSize, runFontSizeScale, minimumShrinkFontSize).GetValueOrDefault();
+            }
             double paintedFontSize = EffectiveRichFontSize(effectiveFontSize, run.Baseline);
             double trackingWidth = run.Command is { } command
                 ? GetIntrinsicGlyphTrackingAdvance(command, paintedFontSize)

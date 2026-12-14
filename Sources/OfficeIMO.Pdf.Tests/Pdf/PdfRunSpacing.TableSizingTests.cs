@@ -68,21 +68,28 @@ public sealed class PdfRunSpacingTableSizingTests {
     }
 
     // Superscript is set in whole half points, so it is not a fixed fraction of its run's size: at 12pt
-    // these ten Courier glyphs are set at 8pt and take 48pt, more than the 45pt cell, and must shrink.
-    [Fact]
-    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize() {
+    // these ten Courier glyphs are set at 8pt and take 48pt, more than either cell, and must shrink. In
+    // the 46pt cell the 7.5pt step fits at any size just under 12pt, and an explicit size must still
+    // shrink by enough to be scaled rather than kept.
+    [Theory]
+    [InlineData(false, 45D)]
+    [InlineData(false, 46D)]
+    [InlineData(true, 45D)]
+    [InlineData(true, 46D)]
+    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize(bool explicitSize, double cellWidth) {
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
+        global::OfficeIMO.OfficeLength? runSize = explicitSize ? global::OfficeIMO.OfficeLength.Points(12D) : null;
         byte[] bytes = PdfDocument.Create(options).Table(new[] {
-            new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Superscript("MMMMMMMMMM") }) }
+            new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Superscript("MMMMMMMMMM", fontSize: runSize) }) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(cellWidth) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
         }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal("MMMMMMMMMM", string.Concat(letters.Select(letter => letter.Value)));
         Assert.All(letters, letter => Assert.Equal(letters[0].StartBaseLine.Y, letter.StartBaseLine.Y, 3));
         double advance = letters[9].StartBaseLine.X - letters[0].StartBaseLine.X + letters[9].FontSize * 0.6D;
-        Assert.InRange(advance, 0D, 45.02D);
+        Assert.InRange(advance, 0D, cellWidth + 0.02D);
     }
 }
