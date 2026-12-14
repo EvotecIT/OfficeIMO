@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF conversion no longer fails on a footnote or endnote paragraph whose style sets page break before. Word ignores the setting inside notes, so the paragraph now stays with the rest of its note."
+}
