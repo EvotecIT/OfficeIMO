@@ -6,12 +6,14 @@ internal sealed record FamilyOverride(string Old, string? Package, string New, s
 internal sealed record PropertyRename(string Receiver, string? Package, string Old, string New, string Reason);
 internal sealed record Retirement(string Receiver, string Member, string Replacement, string Reason);
 internal sealed record DecisionRule(string Receiver, string[] Members, string Code, string Proposal, string Reason);
+internal sealed record PackageExclusion(string Package, string Reason);
 
-/// <summary>The reviewable classification inputs: package scope, #3344 family overrides and verb lists.</summary>
+/// <summary>The reviewable classification inputs: package scope and its exclusions, #3344 family overrides and verb lists.</summary>
 internal sealed record LedgerConfig(
     string Issue,
     string[] Frameworks,
     string[] Packages,
+    PackageExclusion[] Exclusions,
     FamilyOverride[] Families,
     PropertyRename[] PropertyRenames,
     Retirement[] Retire,

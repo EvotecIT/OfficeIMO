@@ -1,0 +1,8 @@
+{
+  "package": "OfficeIMO.Reader.Project",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Project.OfficeDocumentReaderBuilderProjectExtensions.AddProjectHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Project.OfficeDocumentReaderBuilderProjectExtensions","kind":"extension","member":"AddProjectHandler","signature":"static AddProjectHandler(this OfficeDocumentReaderBuilder builder, bool replaceExisting = false)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Project/OfficeDocumentReaderBuilderProjectExtensions.cs:9"}
+  ]
+}

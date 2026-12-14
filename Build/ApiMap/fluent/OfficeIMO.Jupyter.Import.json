@@ -1,0 +1,12 @@
+{
+  "package": "OfficeIMO.Jupyter.Import",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Jupyter.Import.JupyterImportOptions.#ctor","receiver":"OfficeIMO.Jupyter.Import.JupyterImportOptions","kind":"constructor","member":".ctor","signature":"JupyterImportOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Jupyter.Import.JupyterImportOptions.DeepnoteNotebookId","receiver":"OfficeIMO.Jupyter.Import.JupyterImportOptions","kind":"property","member":"DeepnoteNotebookId","signature":"DeepnoteNotebookId { get; set; }","returns":"string?","treatment":"generate","proposed":"DeepnoteNotebookId(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Jupyter.Import/JupyterImportOptions.cs:15"},
+    {"id":"P:OfficeIMO.Jupyter.Import.JupyterImportOptions.Limits","receiver":"OfficeIMO.Jupyter.Import.JupyterImportOptions","kind":"property","member":"Limits","signature":"Limits { get; set; }","returns":"JupyterLoadOptions","treatment":"generate","proposed":"Limits(JupyterLoadOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Jupyter.Import/JupyterImportOptions.cs:6"},
+    {"id":"P:OfficeIMO.Jupyter.Import.JupyterImportOptions.PairedNotebook","receiver":"OfficeIMO.Jupyter.Import.JupyterImportOptions","kind":"property","member":"PairedNotebook","signature":"PairedNotebook { get; set; }","returns":"JupyterDocument?","treatment":"generate","proposed":"PairedNotebook(JupyterDocument? value)","powerForge":"generated","source":"Sources/OfficeIMO.Jupyter.Import/JupyterImportOptions.cs:12"},
+    {"id":"P:OfficeIMO.Jupyter.Import.JupyterImportOptions.ScriptLanguage","receiver":"OfficeIMO.Jupyter.Import.JupyterImportOptions","kind":"property","member":"ScriptLanguage","signature":"ScriptLanguage { get; set; }","returns":"string?","treatment":"generate","proposed":"ScriptLanguage(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Jupyter.Import/JupyterImportOptions.cs:9"}
+  ]
+}

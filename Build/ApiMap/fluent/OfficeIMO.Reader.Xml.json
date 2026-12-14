@@ -1,0 +1,14 @@
+{
+  "package": "OfficeIMO.Reader.Xml",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Xml.OfficeDocumentReaderBuilderXmlExtensions.AddXmlHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Xml.XmlReadOptions,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Xml.OfficeDocumentReaderBuilderXmlExtensions","kind":"extension","member":"AddXmlHandler","signature":"static AddXmlHandler(this OfficeDocumentReaderBuilder builder, XmlReadOptions? xmlOptions = null, bool replaceExisting = true)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Xml/OfficeDocumentReaderBuilderXmlExtensions.cs:15"},
+    {"id":"M:OfficeIMO.Reader.Xml.XmlReadOptions.#ctor","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"constructor","member":".ctor","signature":"XmlReadOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Reader.Xml.XmlReadOptions.ChunkRows","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"property","member":"ChunkRows","signature":"ChunkRows { get; set; }","returns":"int","treatment":"generate","proposed":"ChunkRows(int value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Xml/XmlReadOptions.cs:10"},
+    {"id":"P:OfficeIMO.Reader.Xml.XmlReadOptions.IncludeMarkdown","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"property","member":"IncludeMarkdown","signature":"IncludeMarkdown { get; set; }","returns":"bool","treatment":"generate","proposed":"IncludeMarkdown(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Xml/XmlReadOptions.cs:24"},
+    {"id":"P:OfficeIMO.Reader.Xml.XmlReadOptions.MaxDepth","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"property","member":"MaxDepth","signature":"MaxDepth { get; set; }","returns":"int","treatment":"generate","proposed":"MaxDepth(int value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Xml/XmlReadOptions.cs:13"},
+    {"id":"P:OfficeIMO.Reader.Xml.XmlReadOptions.MaxNodes","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"property","member":"MaxNodes","signature":"MaxNodes { get; set; }","returns":"int","treatment":"generate","proposed":"MaxNodes(int value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Xml/XmlReadOptions.cs:16"},
+    {"id":"P:OfficeIMO.Reader.Xml.XmlReadOptions.MaxScalarLength","receiver":"OfficeIMO.Reader.Xml.XmlReadOptions","kind":"property","member":"MaxScalarLength","signature":"MaxScalarLength { get; set; }","returns":"int","treatment":"generate","proposed":"MaxScalarLength(int value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Xml/XmlReadOptions.cs:19"}
+  ]
+}

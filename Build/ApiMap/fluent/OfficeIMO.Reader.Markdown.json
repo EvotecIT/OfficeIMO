@@ -1,0 +1,11 @@
+{
+  "package": "OfficeIMO.Reader.Markdown",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.#ctor","receiver":"OfficeIMO.Reader.Markdown.ReaderMarkdownOptions","kind":"constructor","member":".ctor","signature":"ReaderMarkdownOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.ChunkByHeadings","receiver":"OfficeIMO.Reader.Markdown.ReaderMarkdownOptions","kind":"property","member":"ChunkByHeadings","signature":"ChunkByHeadings { get; set; }","returns":"bool","treatment":"generate","proposed":"ChunkByHeadings(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Markdown/ReaderMarkdownOptions.cs:8"},
+    {"id":"P:OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.ParserOptions","receiver":"OfficeIMO.Reader.Markdown.ReaderMarkdownOptions","kind":"property","member":"ParserOptions","signature":"ParserOptions { get; set; }","returns":"MarkdownLoadOptions?","treatment":"generate","proposed":"ParserOptions(MarkdownLoadOptions? value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Markdown/ReaderMarkdownOptions.cs:14"},
+    {"id":"M:OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions.AddMarkdownHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Markdown.ReaderMarkdownOptions,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions","kind":"extension","member":"AddMarkdownHandler","signature":"static AddMarkdownHandler(this OfficeDocumentReaderBuilder builder, ReaderMarkdownOptions? options = null, bool replaceExisting = false)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Markdown/OfficeDocumentReaderBuilderMarkdownExtensions.cs:12"}
+  ]
+}

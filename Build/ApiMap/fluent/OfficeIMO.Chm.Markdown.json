@@ -1,0 +1,11 @@
+{
+  "package": "OfficeIMO.Chm.Markdown",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Chm.ChmMarkdownExportOptions.#ctor","receiver":"OfficeIMO.Chm.ChmMarkdownExportOptions","kind":"constructor","member":".ctor","signature":"ChmMarkdownExportOptions()","treatment":"keep-lifecycle"},
+    {"id":"M:OfficeIMO.Chm.ChmMarkdownExportOptions.Clone","receiver":"OfficeIMO.Chm.ChmMarkdownExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"ChmMarkdownExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Chm.Markdown/ChmMarkdownExportOptions.cs:28"},
+    {"id":"P:OfficeIMO.Chm.ChmMarkdownExportOptions.ConversionOptions","receiver":"OfficeIMO.Chm.ChmMarkdownExportOptions","kind":"property","member":"ConversionOptions","signature":"ConversionOptions { get; set; }","returns":"ChmConversionOptions","treatment":"generate","proposed":"ConversionOptions(ChmConversionOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Markdown/ChmMarkdownExportOptions.cs:16"},
+    {"id":"P:OfficeIMO.Chm.ChmMarkdownExportOptions.MarkdownOptions","receiver":"OfficeIMO.Chm.ChmMarkdownExportOptions","kind":"property","member":"MarkdownOptions","signature":"MarkdownOptions { get; set; }","returns":"HtmlMarkdownExportOptions","treatment":"generate","proposed":"MarkdownOptions(HtmlMarkdownExportOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Markdown/ChmMarkdownExportOptions.cs:22"}
+  ]
+}

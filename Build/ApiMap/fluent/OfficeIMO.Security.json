@@ -1,0 +1,11 @@
+{
+  "package": "OfficeIMO.Security",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Security.CertificateRevocationFetcherOptions.#ctor","receiver":"OfficeIMO.Security.CertificateRevocationFetcherOptions","kind":"constructor","member":".ctor","signature":"CertificateRevocationFetcherOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Security.CertificateRevocationFetcherOptions.AllowPrivateNetworkAddresses","receiver":"OfficeIMO.Security.CertificateRevocationFetcherOptions","kind":"property","member":"AllowPrivateNetworkAddresses","signature":"AllowPrivateNetworkAddresses { get; set; }","returns":"bool","treatment":"generate","proposed":"AllowPrivateNetworkAddresses(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Security/CertificateRevocationFetcher.cs:25"},
+    {"id":"P:OfficeIMO.Security.CertificateRevocationFetcherOptions.MaxResponseBytes","receiver":"OfficeIMO.Security.CertificateRevocationFetcherOptions","kind":"property","member":"MaxResponseBytes","signature":"MaxResponseBytes { get; set; }","returns":"long","treatment":"generate","proposed":"MaxResponseBytes(long value)","powerForge":"generated","source":"Sources/OfficeIMO.Security/CertificateRevocationFetcher.cs:19"},
+    {"id":"P:OfficeIMO.Security.CertificateRevocationFetcherOptions.Timeout","receiver":"OfficeIMO.Security.CertificateRevocationFetcherOptions","kind":"property","member":"Timeout","signature":"Timeout { get; set; }","returns":"TimeSpan","treatment":"generate","proposed":"Timeout(TimeSpan value)","powerForge":"generated","source":"Sources/OfficeIMO.Security/CertificateRevocationFetcher.cs:16"}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "package": "OfficeIMO.MarkdownRenderer.Wpf",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.#ctor(System.Uri)","receiver":"OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs","kind":"constructor","member":".ctor","signature":"MarkdownViewNavigationEventArgs(Uri uri)","treatment":"keep-lifecycle","frameworks":["net10.0"],"source":"Sources/OfficeIMO.MarkdownRenderer.Wpf/Common/MarkdownViewNavigationEventArgs.cs:10"},
+    {"id":"P:OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.Handled","receiver":"OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs","kind":"property","member":"Handled","signature":"Handled { get; set; }","returns":"bool","treatment":"generate","proposed":"Handled(bool value = true)","powerForge":"generated","frameworks":["net10.0"],"source":"Sources/OfficeIMO.MarkdownRenderer.Wpf/Common/MarkdownViewNavigationEventArgs.cs:22"},
+    {"id":"P:OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.Uri","receiver":"OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs","kind":"property","member":"Uri","signature":"Uri { get; }","returns":"Uri","treatment":"keep-selector","frameworks":["net10.0"],"source":"Sources/OfficeIMO.MarkdownRenderer.Wpf/Common/MarkdownViewNavigationEventArgs.cs:17"}
+  ]
+}

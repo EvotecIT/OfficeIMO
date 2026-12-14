@@ -1,0 +1,11 @@
+{
+  "package": "OfficeIMO.Chm.Pdf",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Chm.ChmPdfExportOptions.#ctor","receiver":"OfficeIMO.Chm.ChmPdfExportOptions","kind":"constructor","member":".ctor","signature":"ChmPdfExportOptions()","treatment":"keep-lifecycle"},
+    {"id":"M:OfficeIMO.Chm.ChmPdfExportOptions.Clone","receiver":"OfficeIMO.Chm.ChmPdfExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"ChmPdfExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Chm.Pdf/ChmPdfExportOptions.cs:33"},
+    {"id":"P:OfficeIMO.Chm.ChmPdfExportOptions.ConversionOptions","receiver":"OfficeIMO.Chm.ChmPdfExportOptions","kind":"property","member":"ConversionOptions","signature":"ConversionOptions { get; set; }","returns":"ChmConversionOptions","treatment":"generate","proposed":"ConversionOptions(ChmConversionOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Pdf/ChmPdfExportOptions.cs:17"},
+    {"id":"P:OfficeIMO.Chm.ChmPdfExportOptions.HtmlPdfOptions","receiver":"OfficeIMO.Chm.ChmPdfExportOptions","kind":"property","member":"HtmlPdfOptions","signature":"HtmlPdfOptions { get; set; }","returns":"HtmlPdfExportOptions","treatment":"generate","proposed":"HtmlPdfOptions(HtmlPdfExportOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Pdf/ChmPdfExportOptions.cs:27"}
+  ]
+}
