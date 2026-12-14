@@ -214,7 +214,7 @@ The cmdlets follow the new HTML options, and HTML from Excel, PowerPoint, Word a
 
 - `-Style` picks the built-in look, `-Shell Fragment` writes a fragment, and `-DefaultStyles None|Inline|Link|ExternalFile` with `-StylesheetHref` chooses how styles reach the page.
 - `New-OfficePowerPointHtmlOptions`: `-Heading Omit` and `-SlideHeadings Omit` replace the `-No…` switches. `New-OfficeExcelHtmlOptions` has `-Heading` and `-SheetHeadings`.
-- `New-OfficeWordHtmlOptions` and `New-OfficeRtfHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.
+- `New-OfficeWordHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.
 - `New-OfficePdfHtmlOptions -TitleFallback` applies only when the PDF has no title; `-Title` replaces the PDF's title.
 
 | Before | After |
@@ -385,4 +385,18 @@ Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object SheetName, Kind, In
 
 # After
 Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object Sheet, Type, Position
+```
+
+## `New-OfficeRtfHtmlOptions` settings
+
+`New-OfficeRtfHtmlOptions` returns `RtfHtmlExportOptions`, the settings the RTF-to-HTML conversion reads. It used to return Word HTML settings, which `Convert-OfficeDocument` rejected for an RTF file. `-Font`, `-NoFontStyles`, `-NoListStyles`, `-IncludeParagraphClasses` and `-IncludeRunClasses` have no RTF equivalent and are gone; choose the look with `-Style` and `-Theme`. Images are left out and reported unless `-ImageExportMode` is `Embedded` or `Auto`, and `Files` is not accepted.
+
+```powershell
+# Before
+$options = New-OfficeRtfHtmlOptions -Font 'Segoe UI' -IncludeParagraphClasses
+Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Options $options
+
+# After
+$options = New-OfficeRtfHtmlOptions -Theme Modern -DefaultStyles ExternalFile
+Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Options $options
 ```
