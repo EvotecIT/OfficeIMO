@@ -381,7 +381,7 @@ public sealed class RtfNaturalFontLineBoxTests {
         Letter[] second = Markers(actual, "A", "B");
 
         for (int index = 0; index < first.Length; index++) {
-            Assert.Equal(15.6D, second[index].FontSize, 3);
+            Assert.Equal(16D, second[index].FontSize, 3);
             Assert.Equal(first[index].StartBaseLine.Y, second[index].StartBaseLine.Y, 3);
         }
         Assert.True(second[0].StartBaseLine.Y > second[1].StartBaseLine.Y);

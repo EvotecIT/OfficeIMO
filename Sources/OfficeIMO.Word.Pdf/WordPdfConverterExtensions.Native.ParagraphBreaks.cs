@@ -30,7 +30,7 @@ public static partial class WordPdfConverterExtensions {
             RecordNativeParagraphBarTabDiagnostics(paragraph, options, "body paragraph",
                 omitted: before == null && after == null);
         }
-        if (HasNativePageBreakBefore(paragraph)) RenderNativePageBreakBefore(pdf, paragraph);
+        if (HasNativePageBreakBefore(paragraph)) RenderNativePageBreakBefore(pdf, paragraph, nativeDefaults);
         OfficeXmlNode source = paragraph.Node();
         if (source.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);

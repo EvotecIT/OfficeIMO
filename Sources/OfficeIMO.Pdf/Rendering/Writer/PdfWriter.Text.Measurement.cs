@@ -31,14 +31,34 @@ internal static partial class PdfWriter {
     private static double MeasureRichText(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, PdfCreateOptions? options = null) =>
         EstimateSimpleTextWidthForOptions(text, font, namedFont, fontSize, options);
 
-    private static double EffectiveRichFontSize(double fontSize, PdfTextBaseline baseline) =>
-        baseline == PdfTextBaseline.Normal ? fontSize : fontSize * 0.65;
+    private static double EffectiveRichFontSize(double fontSize, PdfTextBaseline baseline) {
+        if (baseline == PdfTextBaseline.Normal) {
+            return fontSize;
+        }
+
+        if (baseline == PdfTextBaseline.Superscript) {
+            double twoThirds = fontSize * 2D / 3D;
+            double rounded = WholeHalfPoints(twoThirds);
+            // Below Word's 1pt minimum the half-point step would leave no size at all.
+            if (rounded > 0) {
+                return rounded;
+            }
+
+            return twoThirds;
+        }
+
+        return fontSize * 0.65;
+    }
 
     private static double TextRiseForBaseline(double fontSize, PdfTextBaseline baseline) => baseline switch {
-        PdfTextBaseline.Superscript => fontSize * 0.35,
+        PdfTextBaseline.Superscript => WholeHalfPoints(fontSize / 3D),
         PdfTextBaseline.Subscript => -fontSize * 0.18,
         _ => 0
     };
+
+    // Word sets superscript text in whole half points: two thirds of the run's size, raised by a
+    // third of it, each rounded down (a 10pt run is set at 6.5pt and raised 3pt).
+    private static double WholeHalfPoints(double points) => Math.Floor(points * 2D + 1e-9) / 2D;
 
     private static double MeasureRichText(string text, PdfStandardFont font, double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options = null) =>
         EstimateSimpleTextWidthForOptions(text, font, EffectiveRichFontSize(fontSize, baseline), options);
