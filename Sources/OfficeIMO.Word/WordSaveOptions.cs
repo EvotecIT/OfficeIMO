@@ -7,7 +7,9 @@ namespace OfficeIMO.Word {
     /// when the file type can't carry all of the document, such as macros in a DOCX file, exact colors, floating pictures,
     /// charts or formatting a DOC file has no place for, or legacy-only content of an imported DOC file. The refusal's report
     /// lists every such item. <see cref="OfficeLossPolicy.Report"/> writes the file anyway, approximating or leaving out
-    /// that content, and lists each loss once in the returned <see cref="OfficeConversionReport"/>. A DOC save still throws
+    /// that content, and lists each loss once in the returned <see cref="OfficeConversionReport"/>. A document setting a DOC file
+    /// can't express, such as a compatibility option, leaves nothing to omit, so it refuses with
+    /// <see cref="OfficeConversionException"/> under either policy. A DOC save still throws
     /// <see cref="NotSupportedException"/> when no DOC file can hold the document at all, such as a Word 6/95 source or more
     /// bookmarks than the format can number.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>

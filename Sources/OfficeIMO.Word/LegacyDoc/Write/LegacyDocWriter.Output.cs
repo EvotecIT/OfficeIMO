@@ -26,7 +26,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 approximations = palette.Diagnostics;
             } catch (NotSupportedException exception) when (omitUnsupported && !OfficeBinaryWriteRefusal.IsUnwritable(exception)) {
                 var omissions = new LegacyDocWriteOmissions();
-                bytes = omissions.Write(document, options, isTemplate, out sectionCount, out approximations);
+                try {
+                    bytes = omissions.Write(document, options, isTemplate, out sectionCount, out approximations);
+                } catch (NotSupportedException refusal) when (!OfficeBinaryWriteRefusal.IsUnwritable(refusal)) {
+                    throw RefuseContentThatCantBeLeftOut(document, omissions.Findings, refusal, timer.Elapsed);
+                }
                 omitted = omissions.Findings;
             }
 
@@ -37,6 +41,28 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             report.ThrowIfLoss();
             return bytes;
         }
+
+        /// <summary>
+        /// The refusal for content the writer can't encode and has no element to leave out, such as a document setting
+        /// the format can't express. It refuses under every loss policy, and its report also lists what the save found
+        /// it could leave out before it.
+        /// </summary>
+        private static OfficeConversionException RefuseContentThatCantBeLeftOut(WordDocument document,
+            IReadOnlyList<OfficeDiagnostic> omitted, NotSupportedException refusal, TimeSpan elapsed) {
+            var failure = new OfficeDiagnostic(UnwritableContentCode, OfficeDiagnosticSeverity.Error, refusal.Message,
+                format: "Doc", lossKind: OfficeConversionLossKind.Failure);
+            var report = new OfficeConversionReport(document.FilePath ?? "Word", "Doc", elapsed: elapsed,
+                diagnostics: new[] { failure }.Concat(omitted));
+            string others = omitted.Count > 0
+                ? $" The binary DOC format also can't hold {omitted.Count} other kind(s) of content in it; the report lists them."
+                : string.Empty;
+            return new OfficeConversionException(refusal.Message + others
+                + " Nothing was written: the DOC writer can't leave this content out, even with LossPolicy set to Report.",
+                report, refusal);
+        }
+
+        /// <summary>The diagnostic code of content a DOC save can't encode and can't leave out.</summary>
+        internal const string UnwritableContentCode = "doc-write-unsupported-content";
 
         private static string DescribeRefusal(IReadOnlyList<OfficeDiagnostic> omitted) =>
             $"The binary DOC format can't hold {omitted.Count} kind(s) of content in this document, so nothing was saved. "

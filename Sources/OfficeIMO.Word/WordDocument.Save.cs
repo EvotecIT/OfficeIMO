@@ -110,7 +110,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>; the exception's report lists every such item, and the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, the document has a setting a DOC file can't express; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(string path, WordSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             return SaveFileCore(path, options, cancellationToken);
@@ -218,7 +218,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>; the exception's report lists every such item, and the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, the document has a setting a DOC file can't express; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(Stream stream, WordSaveOptions? options = null, CancellationToken cancellationToken = default) =>
             Save(stream, options?.Format ?? WordFileFormat.Docx, options, cancellationToken);
 

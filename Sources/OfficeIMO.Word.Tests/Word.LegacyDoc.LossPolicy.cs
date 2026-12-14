@@ -145,6 +145,28 @@ public partial class Word {
         Assert.Contains(reopened.Document.Paragraphs, paragraph => paragraph.Text == "Imported text");
     }
 
+    // A document setting the format can't express has no element to leave out, so even Report refuses, and the
+    // refusal still lists what the save could have left out.
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public void LegacyDoc_SettingTheFormatCannotExpressRefusesUnderEveryPolicy(OfficeLossPolicy lossPolicy) {
+        using WordDocument document = CreateDocumentWithContentDocCannotHold();
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2013;
+        document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = false;
+        byte[] existing = { 1, 2, 3 };
+        using var stream = new MemoryStream(existing.ToArray());
+
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
+            document.Save(stream, new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = lossPolicy }));
+
+        Assert.Equal(existing, stream.ToArray());
+        Assert.IsType<NotSupportedException>(refusal.InnerException);
+        OfficeDiagnostic failure = Assert.Single(refusal.Report.Diagnostics, finding => finding.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Contains("DoNotUseIndentAsNumberingTabStop=false", failure.Message);
+        Assert.Equal(3, refusal.Report.Diagnostics.Count(finding => finding.Code == DocOmittedContentCode));
+    }
+
     [Fact]
     public void LegacyDoc_ReportPolicyKeepsFieldResultTextWhenTheFieldCannotBeWritten() {
         using WordDocument document = WordDocument.Create();

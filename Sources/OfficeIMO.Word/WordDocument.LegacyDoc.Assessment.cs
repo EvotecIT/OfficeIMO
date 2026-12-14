@@ -58,6 +58,15 @@ namespace OfficeIMO.Word {
                     null,
                     "legacy-doc-write-unsupported",
                     refusal.Message);
+            } catch (OfficeConversionException exception) when (exception.Report.Diagnostics.Any(static finding => finding.LossKind != OfficeConversionLossKind.None)) {
+                // The refusal lists what the DOC file can't hold; the assessment names those items, not the summary.
+                return new DocWriteAssessment(
+                    false,
+                    null,
+                    "legacy-doc-write-unsupported",
+                    string.Join(" ", exception.Report.Diagnostics
+                        .Where(static finding => finding.LossKind != OfficeConversionLossKind.None)
+                        .Select(static finding => finding.Message)));
             } catch (NotSupportedException exception) {
                 return new DocWriteAssessment(
                     false,
