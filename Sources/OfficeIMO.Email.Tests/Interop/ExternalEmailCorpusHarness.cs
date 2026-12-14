@@ -114,7 +114,7 @@ internal static class ExternalEmailCorpusHarness {
     internal static bool ValidateMalformedMimeArtifact(string path) {
         using MimeMessage oracle = MimeMessage.Load(path);
         using EmailReadResult read = new EmailDocumentReader(
-            new EmailReaderOptions(preserveRawSource: true)).ReadDocument(path);
+            new EmailLoadOptions(preserveRawSource: true)).ReadDocument(path);
         Check(read.Document.Format == EmailFileFormat.Eml,
             "OfficeIMO did not classify the malformed artifact as EML.");
         Check(EqualText(NormalizeOracleText(oracle.Subject), read.Document.Subject),
@@ -283,8 +283,8 @@ internal static class ExternalEmailCorpusHarness {
 
     private static bool ValidateMbox(string path) {
         int oracleCount = CountMimeKitMbox(path);
-        var messageOptions = new EmailReaderOptions(preserveRawSource: true);
-        var entries = new EmailMailboxReader(new EmailMailboxReaderOptions(messageOptions))
+        var messageOptions = new EmailLoadOptions(preserveRawSource: true);
+        var entries = new EmailMailboxReader(new EmailMailboxLoadOptions(messageOptions))
             .ReadEntries(path).ToArray();
         EmailDiagnostic[] unexpected = entries.SelectMany(entry => entry.Diagnostics)
             .Where(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error &&

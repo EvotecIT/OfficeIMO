@@ -11,13 +11,13 @@ public sealed class EmailParentOnlyReaderContractsTests {
     public async Task MailboxSpecificMessageLimitSurvivesDirectMessageDefaults(bool asynchronous) {
         byte[] mailbox = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\nSubject: bounded\n\n" + new string('x', 100));
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MailboxOptions = new EmailMailboxReaderOptions(new EmailReaderOptions(maxInputBytes: 32))
+            MailboxOptions = new EmailMailboxLoadOptions(new EmailLoadOptions(maxInputBytes: 32))
         }).Build();
         using var source = new MemoryStream(mailbox);
         OfficeLimitExceededException exception = asynchronous
             ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(source, "mail.mbox"))
             : Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, "mail.mbox"));
-        Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), exception.LimitName);
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class EmailParentOnlyReaderContractsTests {
                 EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.EmbeddedItems) };
             // The nested store handler keeps its defaults; exclusion belongs to the parent projection.
             var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-                MessageOptions = new EmailReaderOptions(includeEmbeddedMessages: false)
+                MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: false)
             }).AddEmailStoreHandler().Build();
             using (var source = new MemoryStream(payload)) AssertParentOnly(reader.ReadDocument(source, "parent.eml").Chunks);
             using (var source = new MemoryStream(payload)) AssertParentOnly((await reader.ReadDocumentAsync(source, "parent.eml")).Chunks);

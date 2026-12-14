@@ -129,7 +129,7 @@ public sealed class ReaderLatexModularTests {
     [InlineData(false, false)]
     public void PreservationOnlyReaderRetainsOrDiagnosesWholeSource(bool blocks, bool preserve) {
         const string source = "\\usepackage{custom}\n\\newcommand{\\greet}{Hello}\n\\begin{document}\n\\greet World\n\\end{document}\nTRAILER";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
         ReaderChunk[] chunks = LatexReaderAdapter.Read(document, readerOptions: new ReaderOptions { MaxChars = 32 },
             latexOptions: new ReaderLatexOptions { ChunkByBlock = blocks, MarkdownOptions = new LatexMarkdownExportOptions {
                 IncludePreambleAsFrontMatter = false, UnsupportedContent = preserve ? OfficeIMO.OfficeUnsupportedContentMode.Keep : OfficeIMO.OfficeUnsupportedContentMode.Omit
@@ -336,7 +336,7 @@ public sealed class ReaderLatexModularTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         stream.Position = 5;
         Assert.Throws<IOException>(() => LatexReaderAdapter.Read(stream, readerOptions: new ReaderOptions { MaxInputBytes = readerLimit },
-            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexParseOptions { MaxInputBytes = nativeLimit } }).ToArray());
+            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputBytes = nativeLimit } }).ToArray());
         Assert.Equal(5, stream.Position);
         Assert.True(stream.CanRead);
     }
@@ -377,7 +377,7 @@ public sealed class ReaderLatexModularTests {
     public void NativeParserLimitExceptionsRetainTheirType() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         Assert.Throws<InvalidDataException>(() => LatexReaderAdapter.Read(stream,
-            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexParseOptions { MaxInputLength = 8 } }).ToArray());
+            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputLength = 8 } }).ToArray());
         Assert.Equal(0, stream.Position);
     }
 
@@ -593,7 +593,7 @@ public sealed class ReaderLatexModularTests {
 
     [Fact]
     public void RegistrationSnapshotsEveryNativeLimitAndCustomOpaqueEnvironment() {
-        var parse = new LatexParseOptions {
+        var parse = new LatexLoadOptions {
             MaxInputBytes = 8, MaxExpansionInputLength = 123, MaxExpansionTokenCount = 7
         };
         parse.VerbatimEnvironmentNames.Add("opaque");

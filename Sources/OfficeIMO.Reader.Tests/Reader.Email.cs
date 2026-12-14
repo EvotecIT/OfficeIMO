@@ -194,7 +194,7 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void DefaultEmailSnapshotLimitRejectsOversizedSeekableStreamsBeforeReading() {
-        using var stream = new LengthOnlySeekableStream(EmailReaderOptions.Default.MaxInputBytes + 1);
+        using var stream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
 
         IOException exception = Assert.Throws<IOException>(() =>
             OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(stream, "oversized.eml"));
@@ -205,8 +205,8 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void OversizedUnknownSeekableStreamsFallBackWithoutEmailProbeFailure() {
-        using var chunkStream = new LengthOnlySeekableStream(EmailReaderOptions.Default.MaxInputBytes + 1);
-        using var documentStream = new LengthOnlySeekableStream(EmailReaderOptions.Default.MaxInputBytes + 1);
+        using var chunkStream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
+        using var documentStream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
 
         ReaderChunk[] chunks = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(chunkStream, "oversized.bin").ToArray();
         OfficeDocumentReadResult document = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(documentStream, "oversized.bin");

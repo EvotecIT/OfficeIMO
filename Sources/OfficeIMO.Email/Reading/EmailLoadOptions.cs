@@ -1,12 +1,12 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Immutable resource and preservation policy for <see cref="EmailDocumentReader"/>.</summary>
-public sealed class EmailReaderOptions {
+public sealed class EmailLoadOptions {
     /// <summary>Default bounded reader policy.</summary>
-    public static EmailReaderOptions Default { get; } = new EmailReaderOptions();
+    public static EmailLoadOptions Default { get; } = new EmailLoadOptions();
 
     /// <summary>Creates reader options.</summary>
-    public EmailReaderOptions(
+    public EmailLoadOptions(
         long maxInputBytes = 256L * 1024L * 1024L,
         int maxHeaderBytes = 1024 * 1024,
         int maxHeaderCount = 10000,

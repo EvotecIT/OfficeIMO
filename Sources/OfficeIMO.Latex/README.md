@@ -21,11 +21,11 @@ Named profiles make semantic assumptions explicit and testable:
 ```csharp
 LatexDocument semantic = LatexDocument.Parse(
     source,
-    LatexParseOptions.CreateProfile(LatexDocumentProfile.OfficeIMO)).Document;
+    LatexLoadOptions.CreateProfile(LatexDocumentProfile.OfficeIMO)).Document;
 
 LatexDocument preserved = LatexDocument.Parse(
     source,
-    LatexParseOptions.CreateProfile(LatexDocumentProfile.PreserveOnly)).Document;
+    LatexLoadOptions.CreateProfile(LatexDocumentProfile.PreserveOnly)).Document;
 ```
 
 `OfficeIMO` binds the typed document semantics described below. `PreserveOnly` retains the structural syntax tree without profile-specific headings, paragraphs, lists, figures, tables, citations, references, labels, theorems, footnotes, or macro-definition projections. Both profiles remain lossless and non-executing.
@@ -41,7 +41,7 @@ document.Footnotes[0].Content = "Updated note.";
 string updated = document.ToLatex();
 ```
 
-`\verb` and verbatim-like environments are opaque tokenizer nodes: braces, percent signs, commands, and environment-looking text inside them are never reparsed as LaTeX structure. The default set includes `verbatim`, `Verbatim`, `lstlisting`, `minted`, and `comment`; add producer-specific names through `LatexParseOptions.VerbatimEnvironmentNames`. Unterminated opaque constructs produce structural diagnostics.
+`\verb` and verbatim-like environments are opaque tokenizer nodes: braces, percent signs, commands, and environment-looking text inside them are never reparsed as LaTeX structure. The default set includes `verbatim`, `Verbatim`, `lstlisting`, `minted`, and `comment`; add producer-specific names through `LatexLoadOptions.VerbatimEnvironmentNames`. Unterminated opaque constructs produce structural diagnostics.
 
 Stream and file loading is bounded by `MaxInputBytes` and `MaxInputLength`; token count and nesting depth are bounded separately. Parse, tokenization, and load APIs cooperate with cancellation; the synchronous stream load result also accepts a cancellation token. Parse options and opaque environment names are snapshotted so later caller changes do not alter an existing document. UTF-8 output is emitted without an unexpected byte-order mark.
 
@@ -50,7 +50,7 @@ Simple document-local macros can be expanded only when explicitly enabled:
 ```csharp
 LatexDocument document = LatexDocument.Parse(
     source,
-    new LatexParseOptions {
+    new LatexLoadOptions {
         MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
     }).Document;
 

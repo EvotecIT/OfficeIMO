@@ -11,7 +11,7 @@ public static partial class OfficeConverter {
             "email-tnef-msg" => (EmailFileFormat.Tnef, EmailFileFormat.OutlookMsg),
             _ => throw new ArgumentOutOfRangeException(nameof(routeId))
         };
-        var reader = new EmailDocumentReader(new EmailReaderOptions(maxInputBytes: settings.MaxInputBytes));
+        var reader = new EmailDocumentReader(new EmailLoadOptions(maxInputBytes: settings.MaxInputBytes));
         using EmailReadResult read = await reader.ReadDocumentAsync(input, settings.SourceName, token).ConfigureAwait(false);
         var diagnostics = read.Diagnostics.Select(ToOfficeEmailDiagnostic).ToList();
         if (read.Document.Format != expectedSource || read.HasErrors) {

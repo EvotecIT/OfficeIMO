@@ -6087,7 +6087,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.AsciiDoc.AsciiDocParseOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6116,7 +6116,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.AsciiDoc.AsciiDocParseOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6140,7 +6140,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.AsciiDoc.AsciiDocParseOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6244,7 +6244,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates the parse options for Open-OfficeAsciiDoc.",
-      "outputType": "OfficeIMO.AsciiDoc.AsciiDocParseOptions",
+      "outputType": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -6337,7 +6337,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Latex.LatexParseOptions",
+              "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6366,7 +6366,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Latex.LatexParseOptions",
+              "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6390,7 +6390,7 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Latex.LatexParseOptions",
+              "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6494,7 +6494,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates the parse options for Open-OfficeLatex.",
-      "outputType": "OfficeIMO.Latex.LatexParseOptions",
+      "outputType": "OfficeIMO.Latex.LatexLoadOptions",
       "parameterSets": [
         {
           "name": "Default",

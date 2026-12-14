@@ -13,7 +13,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
     public OfficeIMO.Excel.Html.HtmlExcelExportOptions? HtmlExcel { get; set; }
 
     /// <summary>AsciiDoc parsing limits and native profile.</summary>
-    public OfficeIMO.AsciiDoc.AsciiDocParseOptions? AsciiDocLoad { get; set; }
+    public OfficeIMO.AsciiDoc.AsciiDocLoadOptions? AsciiDocLoad { get; set; }
 
     /// <summary>AsciiDoc to Markdown mapping and loss policy.</summary>
     public OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? AsciiDocMarkdown { get; set; }
@@ -22,7 +22,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
     public OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? MarkdownAsciiDoc { get; set; }
 
     /// <summary>LaTeX parsing and bounded macro settings.</summary>
-    public OfficeIMO.Latex.LatexParseOptions? LatexLoad { get; set; }
+    public OfficeIMO.Latex.LatexLoadOptions? LatexLoad { get; set; }
 
     /// <summary>LaTeX to Markdown mapping and loss policy.</summary>
     public OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? LatexMarkdown { get; set; }

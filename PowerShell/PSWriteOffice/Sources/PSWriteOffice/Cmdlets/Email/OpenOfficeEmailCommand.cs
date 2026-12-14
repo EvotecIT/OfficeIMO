@@ -29,7 +29,7 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
 
     /// <summary>Optional format detection, compound-file, MIME, attachment, and size limits.</summary>
     [Parameter]
-    public EmailReaderOptions? Options { get; set; }
+    public EmailLoadOptions? Options { get; set; }
 
     /// <summary>Optional Apple Mail EMLX envelope, metadata, attachment, and size limits.</summary>
     [Parameter]
@@ -69,13 +69,13 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
             throw new PSArgumentException("-StoreOptions is supported only for Apple Mail .emlx artifacts.", nameof(StoreOptions));
         }
 
-        var result = new EmailDocumentReader(Options ?? EmailReaderOptions.Default).ReadDocument(input);
+        var result = new EmailDocumentReader(Options ?? EmailLoadOptions.Default).ReadDocument(input);
         WriteObject(AsResult.IsPresent ? result : result.Document);
     }
 
     private EmailStoreReaderOptions CreateStoreOptions()
     {
-        var options = Options ?? EmailReaderOptions.Default;
+        var options = Options ?? EmailLoadOptions.Default;
         return new EmailStoreReaderOptions(
             maxInputBytes: options.MaxInputBytes,
             maxItemCount: 1,

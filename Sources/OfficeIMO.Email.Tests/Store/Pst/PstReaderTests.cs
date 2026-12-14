@@ -188,7 +188,7 @@ public sealed class PstReaderTests {
     public void StoreProjectionOptionsPreserveSelectiveDecodedPropertyLimit() {
         var storeOptions = new EmailStoreReaderOptions(maxDecodedPropertyBytesPerItem: 4_096);
 
-        EmailReaderOptions projectionOptions = EmailStoreMessageReader.CreateOptions(
+        EmailLoadOptions projectionOptions = EmailStoreMessageReader.CreateOptions(
             storeOptions,
             includeAttachmentContent: false,
             maxDecodedPropertyBytes: 128);

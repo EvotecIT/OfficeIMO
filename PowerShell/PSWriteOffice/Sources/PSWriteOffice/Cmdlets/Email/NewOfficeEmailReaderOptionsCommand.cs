@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// Get-OfficeEmail -Path .\Message.msg -Options $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailReaderOptions", DefaultParameterSetName = "Options")]
-[OutputType(typeof(EmailReaderOptions))]
+[OutputType(typeof(EmailLoadOptions))]
 public sealed class NewOfficeEmailReaderOptionsCommand : PSCmdlet {
     /// <summary>Maximum artifact size accepted by the reader.</summary>
     [Parameter(ParameterSetName = "Options")] [ValidateRange(1, long.MaxValue)] public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
@@ -45,7 +45,7 @@ public sealed class NewOfficeEmailReaderOptionsCommand : PSCmdlet {
     [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxAttachmentCount { get; set; } = 10000;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailReaderOptions(
+    protected override void ProcessRecord() => WriteObject(new EmailLoadOptions(
         MaxInputBytes,
         MaxHeaderBytes,
         MaxHeaderCount,

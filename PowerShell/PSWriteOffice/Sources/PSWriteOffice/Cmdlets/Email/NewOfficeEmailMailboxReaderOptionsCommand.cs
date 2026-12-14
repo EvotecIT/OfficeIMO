@@ -12,10 +12,10 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// Get-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxReaderOptions", DefaultParameterSetName = "Options")]
-[OutputType(typeof(EmailMailboxReaderOptions))]
+[OutputType(typeof(EmailMailboxLoadOptions))]
 public sealed class NewOfficeEmailMailboxReaderOptionsCommand : PSCmdlet {
     /// <summary>Bounded policy applied independently to each message.</summary>
-    [Parameter(ValueFromPipeline = true, ParameterSetName = "Options")] public EmailReaderOptions? MessageOptions { get; set; }
+    [Parameter(ValueFromPipeline = true, ParameterSetName = "Options")] public EmailLoadOptions? MessageOptions { get; set; }
     /// <summary>Escaping convention to decode.</summary>
     [Parameter] public MboxVariant Variant { get; set; } = MboxVariant.Auto;
     /// <summary>Maximum messages in one mailbox.</summary>
@@ -24,7 +24,7 @@ public sealed class NewOfficeEmailMailboxReaderOptionsCommand : PSCmdlet {
     [Parameter] [ValidateRange(1, long.MaxValue)] public long MaxMailboxBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailMailboxReaderOptions(
+    protected override void ProcessRecord() => WriteObject(new EmailMailboxLoadOptions(
         MaxMailboxBytes,
         MessageOptions,
         Variant,

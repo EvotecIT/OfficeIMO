@@ -4,7 +4,7 @@ namespace OfficeIMO.Email;
 /// <summary>Writes deterministic mboxo or mboxrd mailbox aggregates.</summary>
 public sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
-        new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
+        new EmailMailboxLoadOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
     private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -225,8 +225,8 @@ public sealed class EmailMailboxWriter {
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
-            long maximum = EmailReaderOptions.Default.MaxInputBytes;
-            if (decodedFrameBytes > maximum) throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
+            long maximum = EmailLoadOptions.Default.MaxInputBytes;
+            if (decodedFrameBytes > maximum) throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), decodedFrameBytes, maximum);
         }
         using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +
                    (leadingHeaders?.Length ?? 0)))) {

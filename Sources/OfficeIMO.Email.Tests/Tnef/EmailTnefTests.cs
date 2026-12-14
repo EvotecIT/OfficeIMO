@@ -15,7 +15,7 @@ public sealed class EmailTnefTests {
         message.Attachments.Add(new EmailAttachment { FileName = "data.bin", Content = expected, Length = expected.Length });
         byte[] original = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef);
         byte[] input = (byte[])original.Clone();
-        var reader = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true));
+        var reader = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true));
         using var stream = new MemoryStream(input, writable: false) { Position = 2 };
         using EmailReadResult result = route switch {
             "array" => reader.ReadDocument(input),
@@ -210,7 +210,7 @@ public sealed class EmailTnefTests {
 
         Assert.Contains(damaged.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_CHECKSUM_MISMATCH");
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailReaderOptions(maxTnefAttributeCount: 1)).ReadDocument(bytes));
+            new EmailLoadOptions(maxTnefAttributeCount: 1)).ReadDocument(bytes));
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public sealed class EmailTnefTests {
         }
 
         EmailReadResult result = new EmailDocumentReader(
-            new EmailReaderOptions(maxDecodedPropertyBytes: 16)).ReadDocument(stream.ToArray());
+            new EmailLoadOptions(maxDecodedPropertyBytes: 16)).ReadDocument(stream.ToArray());
 
         Assert.Equal(EmailFileFormat.Tnef, result.Document.Format);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_MAPI_PREFLIGHT_INVALID" &&
@@ -254,7 +254,7 @@ public sealed class EmailTnefTests {
         var source = new[] { new MapiProperty(0x66AB, MapiPropertyType.String8, "日本") };
         var diagnostics = new List<EmailDiagnostic>();
         byte[] bytes = TnefMapiCodec.WriteProperties(source, 932, diagnostics, "tnef/mapi");
-        var state = new MsgParserState(EmailReaderOptions.Default, diagnostics, CancellationToken.None);
+        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, CancellationToken.None);
 
         MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 932, state, "tnef/mapi"));
 
@@ -268,7 +268,7 @@ public sealed class EmailTnefTests {
         var source = new MapiProperty(0x66AB, MapiPropertyType.String8, "replacement") { RawData = raw };
         var diagnostics = new List<EmailDiagnostic>();
         byte[] bytes = TnefMapiCodec.WriteProperties(new[] { source }, 1252, diagnostics, "tnef/mapi");
-        var state = new MsgParserState(EmailReaderOptions.Default, diagnostics, CancellationToken.None);
+        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, CancellationToken.None);
 
         MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi"));
 
@@ -284,7 +284,7 @@ public sealed class EmailTnefTests {
         var diagnostics = new List<EmailDiagnostic>();
 
         byte[] bytes = TnefMapiCodec.WriteProperties(new[] { source }, 1252, diagnostics, "tnef/mapi");
-        var state = new MsgParserState(EmailReaderOptions.Default, diagnostics, CancellationToken.None);
+        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, CancellationToken.None);
         MapiProperty parsed = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi"));
 
         Assert.Equal("UnicodeName", parsed.Name!.Name);
@@ -319,14 +319,14 @@ public sealed class EmailTnefTests {
         parent.Attachments.Add(new EmailAttachment { FileName = "child.dat", EmbeddedDocument = child });
         byte[] source = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Tnef);
 
-        EmailReadResult limited = new EmailDocumentReader(new EmailReaderOptions(maxNestedMessageDepth: 0)).ReadDocument(source);
+        EmailReadResult limited = new EmailDocumentReader(new EmailLoadOptions(maxNestedMessageDepth: 0)).ReadDocument(source);
         EmailAttachment opaque = Assert.Single(limited.Document.Attachments);
         Assert.Null(opaque.EmbeddedDocument);
         Assert.NotNull(opaque.Content);
         Assert.True(opaque.Length > 0);
         Assert.Contains(limited.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_NESTED_MESSAGE_LIMIT");
 
-        EmailAttachment metadataOnly = Assert.Single(new EmailDocumentReader(new EmailReaderOptions(
+        EmailAttachment metadataOnly = Assert.Single(new EmailDocumentReader(new EmailLoadOptions(
             maxNestedMessageDepth: 0, includeAttachmentContent: false)).ReadDocument(source).Document.Attachments);
         Assert.Null(metadataOnly.Content);
         Assert.True(metadataOnly.Length > 0);
@@ -404,7 +404,7 @@ public sealed class EmailTnefTests {
         };
         var diagnostics = new List<EmailDiagnostic>();
         byte[] bytes = TnefMapiCodec.WriteProperties(source, 1252, diagnostics, "tnef/mapi");
-        var state = new MsgParserState(EmailReaderOptions.Default, diagnostics, CancellationToken.None);
+        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, CancellationToken.None);
 
         List<MapiProperty> properties = TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi");
 
@@ -420,16 +420,16 @@ public sealed class EmailTnefTests {
         byte[] bytes = CreateTnefWithMapiAttachment(payload);
 
         EmailDocument document = new EmailDocumentReader(
-            new EmailReaderOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
+            new EmailLoadOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
 
         EmailAttachment attachment = Assert.Single(document.Attachments);
         Assert.Null(attachment.Content);
         Assert.Equal(payload.Length, attachment.Length);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(
+            new EmailDocumentReader(new EmailLoadOptions(
                 maxAttachmentBytes: payload.Length - 1,
                 includeAttachmentContent: false)).ReadDocument(bytes));
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.Equal(payload.Length, exception.Actual);
     }
 
@@ -480,7 +480,7 @@ public sealed class EmailTnefTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
 
         EmailReadResult result = new EmailDocumentReader(
-            new EmailReaderOptions(maxCompoundDirectoryEntries: 1)).ReadDocument(bytes);
+            new EmailLoadOptions(maxCompoundDirectoryEntries: 1)).ReadDocument(bytes);
 
         EmailAttachment parsed = Assert.Single(result.Document.Attachments);
         Assert.Empty(parsed.StructuredStorageStreams);
@@ -489,14 +489,14 @@ public sealed class EmailTnefTests {
         Assert.Contains(result.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_TNEF_COMPOUND_ATTACHMENT_INVALID");
 
-        EmailAttachment metadataOnly = Assert.Single(new EmailDocumentReader(new EmailReaderOptions(
+        EmailAttachment metadataOnly = Assert.Single(new EmailDocumentReader(new EmailLoadOptions(
             includeAttachmentContent: false, maxCompoundDirectoryEntries: 1)).ReadDocument(bytes).Document.Attachments);
         Assert.Null(metadataOnly.Content);
         Assert.True(metadataOnly.Length > 0);
 
         byte[] rewritten = new EmailDocumentWriter().ToBytes(result.Document, EmailFileFormat.Tnef);
         EmailAttachment reparsed = Assert.Single(new EmailDocumentReader(
-            new EmailReaderOptions(maxCompoundDirectoryEntries: 1)).ReadDocument(rewritten).Document.Attachments);
+            new EmailLoadOptions(maxCompoundDirectoryEntries: 1)).ReadDocument(rewritten).Document.Attachments);
         Assert.Equal(parsed.Content, reparsed.Content);
     }
 
@@ -509,9 +509,9 @@ public sealed class EmailTnefTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
+            new EmailDocumentReader(new EmailLoadOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.True(exception.Actual > 512);
     }
 

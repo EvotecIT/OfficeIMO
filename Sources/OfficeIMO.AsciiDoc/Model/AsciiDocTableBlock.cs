@@ -15,7 +15,7 @@ public enum AsciiDocTableFormat {
 /// <summary>Typed source-backed AsciiDoc table.</summary>
 public sealed class AsciiDocTableBlock : AsciiDocDelimitedBlock {
     private AsciiDocTable _table;
-    private AsciiDocParseOptions _tableOptions = new AsciiDocParseOptions();
+    private AsciiDocLoadOptions _tableOptions = new AsciiDocLoadOptions();
     internal AsciiDocTableBlock(
         AsciiDocSyntaxNode syntax,
         string delimiter,
@@ -48,7 +48,7 @@ public sealed class AsciiDocTableBlock : AsciiDocDelimitedBlock {
         }
     }
 
-    internal override void SetBodyOptions(AsciiDocParseOptions options) {
+    internal override void SetBodyOptions(AsciiDocLoadOptions options) {
         _tableOptions = options.Copy();
         base.SetBodyOptions(options);
         foreach (AsciiDocTableCell cell in Table.Cells) cell.SetBodyOptions(options);
@@ -156,7 +156,7 @@ public sealed class AsciiDocTableCell {
     private bool _isModified;
     private AsciiDocDocument? _body;
     private AsciiDocInlineSequence? _inlines;
-    private AsciiDocParseOptions _bodyOptions = new AsciiDocParseOptions();
+    private AsciiDocLoadOptions _bodyOptions = new AsciiDocLoadOptions();
 
     internal AsciiDocTableCell(
         AsciiDocSyntaxNode syntax,
@@ -244,7 +244,7 @@ public sealed class AsciiDocTableCell {
         if (Style != 'a' || Format != AsciiDocTableFormat.Psv) return null;
         return _body ??= AsciiDocDocument.Parse(_content, _bodyOptions, cancellationToken).Document;
     }
-    internal void SetBodyOptions(AsciiDocParseOptions options) => _bodyOptions = options.Copy();
+    internal void SetBodyOptions(AsciiDocLoadOptions options) => _bodyOptions = options.Copy();
 
     internal AsciiDocTableFormat Format { get; }
     internal string Separator { get; }

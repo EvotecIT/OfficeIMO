@@ -116,7 +116,7 @@ public sealed class MsgMalformedInputTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailDocument result = new EmailDocumentReader(new EmailReaderOptions(includeAttachmentContent: false))
+        EmailDocument result = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false))
             .ReadDocument(bytes).Document;
 
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Protection.Kind);

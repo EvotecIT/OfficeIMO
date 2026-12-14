@@ -199,7 +199,7 @@ await message.SaveAsync(
 Use `EmailDocumentReader` when the host needs custom limits, raw-source preservation, or structured diagnostics:
 
 ```csharp
-var options = new EmailReaderOptions(
+var options = new EmailLoadOptions(
     maxInputBytes: 64L * 1024L * 1024L,
     maxAttachmentBytes: 32L * 1024L * 1024L,
     includeAttachmentContent: true);
@@ -271,7 +271,7 @@ another message or artifact model.
 ### Edit an EML subject while preserving the original message
 
 ```csharp
-EmailDocument message = EmailDocument.Load("archive.eml", new EmailReaderOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("archive.eml", new EmailLoadOptions(preserveRawSource: true));
 message.Subject = "Revised archive summary";
 EmailWriteResult edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
@@ -603,7 +603,7 @@ a document without its original bytes is reported as not verifiable.
 ```csharp
 using OfficeIMO.Security;
 
-EmailDocument message = EmailDocument.Load("received.eml", new EmailReaderOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions(preserveRawSource: true));
 var keys = new EmailDkimStaticKeyResolver()
     .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq...");
 
@@ -1016,7 +1016,7 @@ verify signatures, follow linked attachments or change the source.
 
 ## Resource limits
 
-`EmailReaderOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
+`EmailLoadOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
 
 Use `includeAttachmentContent: false` when only attachment metadata is needed. Parsing still validates the source
 structure, but ordinary decoded attachment payloads are not retained in the result model. Calendar and vCard parts

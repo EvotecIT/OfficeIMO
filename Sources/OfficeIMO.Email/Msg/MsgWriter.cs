@@ -372,7 +372,7 @@ internal static partial class MsgWriter {
         diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_EMBEDDED_MESSAGE_REPROJECTED",
             "Opaque embedded TNEF content was projected while writing MSG storage.",
             EmailDiagnosticSeverity.Warning, location));
-        return TnefReader.Read(nested, EmailReaderOptions.Default, diagnostics, CancellationToken.None);
+        return TnefReader.Read(nested, EmailLoadOptions.Default, diagnostics, CancellationToken.None);
     }
 
     private sealed class AttachmentContentRegistration : IDisposable {

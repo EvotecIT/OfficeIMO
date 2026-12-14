@@ -84,7 +84,7 @@ public sealed class LatexTechnicalSemanticsTests {
 
     [Fact]
     public void SimpleMacroDefinitions_AreClassifiedAndExpandedOnlyWhenExplicitlyEnabled() {
-        var options = new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions };
+        var options = new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions };
         LatexDocument document = LatexDocument.Parse(TechnicalDocument, options).Document;
 
         LatexMacroDefinition safe = Assert.Single(document.MacroDefinitions, definition => definition.Name == "term");
@@ -112,7 +112,7 @@ public sealed class LatexTechnicalSemanticsTests {
     [Fact]
     public void CyclicSafeMacros_AreDiagnosedAndBounded() {
         const string source = "\\newcommand{\\a}{\\b}\\newcommand{\\b}{\\a}";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions {
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
         }).Document;
 

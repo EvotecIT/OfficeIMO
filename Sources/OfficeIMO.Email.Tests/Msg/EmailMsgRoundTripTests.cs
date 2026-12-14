@@ -218,7 +218,7 @@ public sealed class EmailMsgRoundTripTests {
         source.Attachments.Add(new EmailAttachment { FileName = "a.bin", Content = new byte[] { 1, 2, 3 }, Length = 3 });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailDocument parsed = new EmailDocumentReader(new EmailReaderOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
+        EmailDocument parsed = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
 
         EmailAttachment attachment = Assert.Single(parsed.Attachments);
         Assert.Equal(3, attachment.Length);
@@ -235,7 +235,7 @@ public sealed class EmailMsgRoundTripTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         EmailDocument parsed = new EmailDocumentReader(
-            new EmailReaderOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
+            new EmailLoadOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
 
         EmailAttachment result = Assert.Single(parsed.Attachments);
         Assert.Equal(4, result.Length);
@@ -362,7 +362,7 @@ public sealed class EmailMsgRoundTripTests {
         parent.Attachments.Add(new EmailAttachment { FileName = "child.msg", EmbeddedDocument = child });
         byte[] source = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.OutlookMsg);
 
-        EmailReadResult limited = new EmailDocumentReader(new EmailReaderOptions(maxNestedMessageDepth: 0)).ReadDocument(source);
+        EmailReadResult limited = new EmailDocumentReader(new EmailLoadOptions(maxNestedMessageDepth: 0)).ReadDocument(source);
         EmailAttachment opaque = Assert.Single(limited.Document.Attachments);
         Assert.Null(opaque.EmbeddedDocument);
         Assert.NotEmpty(opaque.StructuredStorageStreams);

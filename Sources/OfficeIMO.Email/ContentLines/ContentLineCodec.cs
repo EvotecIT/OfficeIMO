@@ -8,7 +8,7 @@ internal enum ContentLineParameterEncoding {
 }
 
 internal static class ContentLineCodec {
-    internal static IReadOnlyList<ContentLineComponent> Parse(byte[] bytes, ContentLineReaderOptions options,
+    internal static IReadOnlyList<ContentLineComponent> Parse(byte[] bytes, ContentLineLoadOptions options,
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(options);
@@ -17,7 +17,7 @@ internal static class ContentLineCodec {
         return Parse(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters);
     }
 
-    internal static IReadOnlyList<ContentLineComponent> Parse(string text, ContentLineReaderOptions options,
+    internal static IReadOnlyList<ContentLineComponent> Parse(string text, ContentLineLoadOptions options,
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
@@ -86,7 +86,7 @@ internal static class ContentLineCodec {
         return bytes;
     }
 
-    private static IEnumerable<string> Unfold(string text, ContentLineReaderOptions options) {
+    private static IEnumerable<string> Unfold(string text, ContentLineLoadOptions options) {
         using (IEnumerator<string> physicalLines = EnumeratePhysicalLines(text).GetEnumerator()) {
             if (!physicalLines.MoveNext()) yield break;
             string physical = physicalLines.Current;

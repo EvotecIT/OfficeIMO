@@ -367,6 +367,30 @@
         "before": "document.Save(path, new RtfSaveOptions { DefaultFontName = \"Arial\" }, Encoding.Unicode);",
         "after": "document.Save(path, new RtfSaveOptions { FontFamily = \"Arial\", Encoding = Encoding.Unicode });"
       }
+    },
+    {
+      "id": "asciidoc-latex-load-options",
+      "title": "AsciiDoc and LaTeX load options",
+      "action": "rename",
+      "old": [
+        "AsciiDocParseOptions",
+        "LatexParseOptions"
+      ],
+      "new": [
+        "AsciiDocLoadOptions",
+        "LatexLoadOptions"
+      ],
+      "replacement": "`AsciiDocParseOptions` → `AsciiDocLoadOptions` and `LatexParseOptions` → `LatexLoadOptions`, for `Load` and `Parse`. The members, defaults and limits are unchanged.",
+      "renames": [
+        {
+          "old": "AsciiDocParseOptions",
+          "new": "AsciiDocLoadOptions"
+        },
+        {
+          "old": "LatexParseOptions",
+          "new": "LatexLoadOptions"
+        }
+      ]
     }
   ]
 }

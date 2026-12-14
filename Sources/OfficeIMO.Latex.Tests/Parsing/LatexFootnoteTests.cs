@@ -26,7 +26,7 @@ public sealed class LatexFootnoteTests {
     public void Definition_body_and_preserve_only_do_not_create_active_footnotes() {
         const string source = @"\newcommand{\saved}{\footnote{Inert}}\begin{document}Body\footnote{Visible}\end{document}";
         Assert.Equal("Visible", Assert.Single(LatexDocument.Parse(source).Document.Footnotes).Content);
-        LatexDocument preserved = LatexDocument.Parse(source, LatexParseOptions.CreateProfile(LatexDocumentProfile.PreserveOnly)).Document;
+        LatexDocument preserved = LatexDocument.Parse(source, LatexLoadOptions.CreateProfile(LatexDocumentProfile.PreserveOnly)).Document;
         Assert.Empty(preserved.Footnotes);
         Assert.Equal(source, preserved.ToLatex());
     }

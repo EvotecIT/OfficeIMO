@@ -20,14 +20,14 @@ public sealed partial class LatexDocument {
     private readonly IReadOnlyList<LatexTheorem> _theorems;
     private readonly IReadOnlyList<LatexFootnote> _footnotes;
     private readonly IReadOnlyList<LatexMacroDefinition> _macroDefinitions;
-    private readonly LatexParseOptions _options;
+    private readonly LatexLoadOptions _options;
 
     internal LatexDocument(
         LatexSourceText source,
         LatexSyntaxTree syntaxTree,
         LatexTokenCollection tokens,
         IReadOnlyList<LatexDiagnostic> diagnostics,
-        LatexParseOptions options,
+        LatexLoadOptions options,
         CancellationToken cancellationToken) {
         Source = source;
         SyntaxTree = syntaxTree;
@@ -113,11 +113,11 @@ public sealed partial class LatexDocument {
         IsModified ? Parse(ToLatex(), _options, cancellationToken).Document : this;
 
     /// <summary>Parses LaTeX source into the typed document model with syntax and recovery diagnostics, without executing it.</summary>
-    public static LatexParseResult Parse(string source, LatexParseOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static LatexParseResult Parse(string source, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         LatexParser.Parse(source, options, cancellationToken);
 
     /// <summary>Loads decoded text with syntax and recovery diagnostics using Unicode BOM detection when no encoding is specified.</summary>
-    public static LatexParseResult Load(string path, LatexParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static LatexParseResult Load(string path, LatexLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         LatexParseResult result = Load(stream, options, encoding, cancellationToken);
@@ -139,7 +139,7 @@ public sealed partial class LatexDocument {
     /// <summary>Explicitly expands structurally safe simple definitions when enabled by parse options.</summary>
     public LatexMacroExpansionResult ExpandSimpleMacros(string value) {
         if (_options.MacroExpansion != LatexMacroExpansion.SafeSimpleDefinitions) {
-            throw new InvalidOperationException("Safe simple macro expansion was not enabled in LatexParseOptions.");
+            throw new InvalidOperationException("Safe simple macro expansion was not enabled in LatexLoadOptions.");
         }
         return LatexSimpleMacroExpander.Expand(value, GetCurrentView().MacroDefinitions, _options.MaxExpansionDepth,
             _options.MaxExpansionLength, _options.MaxExpansionInputLength,

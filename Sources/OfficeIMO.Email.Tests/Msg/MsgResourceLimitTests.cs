@@ -15,9 +15,9 @@ public sealed class MsgResourceLimitTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
+            new EmailDocumentReader(new EmailLoadOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.Equal(1000, exception.Actual);
     }
 
@@ -33,9 +33,9 @@ public sealed class MsgResourceLimitTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 1024)).ReadDocument(bytes));
+            new EmailDocumentReader(new EmailLoadOptions(maxAttachmentBytes: 1024)).ReadDocument(bytes));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.True(exception.Actual > 1024);
     }
 
@@ -51,11 +51,11 @@ public sealed class MsgResourceLimitTests {
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(
+            new EmailDocumentReader(new EmailLoadOptions(
                 maxAttachmentBytes: 4000,
                 maxTotalAttachmentBytes: 5000)).ReadDocument(bytes));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxTotalAttachmentBytes), exception.LimitName);
         Assert.Equal(6000, exception.Actual);
     }
 
@@ -69,7 +69,7 @@ public sealed class MsgResourceLimitTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailReadResult result = new EmailDocumentReader(new EmailReaderOptions(
+        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
             maxAttachmentBytes: 2 * 1024 * 1024,
             maxTotalAttachmentBytes: 2 * 1024 * 1024,
             maxDecodedPropertyBytes: 64 * 1024)).ReadDocument(bytes);

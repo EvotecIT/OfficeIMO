@@ -1446,7 +1446,7 @@ OfficeIMO.Workflows.EmailEvidenceOptions.MaxPdfPages.get -> int
 OfficeIMO.Workflows.EmailEvidenceOptions.MaxPdfPages.set -> void
 OfficeIMO.Workflows.EmailEvidenceOptions.MaxReportCharacters.get -> int
 OfficeIMO.Workflows.EmailEvidenceOptions.MaxReportCharacters.set -> void
-OfficeIMO.Workflows.EmailEvidenceOptions.ReaderOptions.get -> OfficeIMO.Email.EmailReaderOptions!
+OfficeIMO.Workflows.EmailEvidenceOptions.ReaderOptions.get -> OfficeIMO.Email.EmailLoadOptions!
 OfficeIMO.Workflows.EmailEvidenceOptions.ReaderOptions.set -> void
 OfficeIMO.Workflows.EmailEvidenceOptionsFluent
 OfficeIMO.Workflows.EmailEvidenceResult
@@ -2386,7 +2386,7 @@ OfficeIMO.Workflows.OfficeWorkflowRoute.TargetExtension.get -> string!
 OfficeIMO.Workflows.OfficeWorkflowRoute.TextFormatting.get -> OfficeIMO.OfficeConversionTextFormattingKind
 OfficeIMO.Workflows.OfficeWorkflowRoute.TextFormattingContract.get -> string!
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions
-OfficeIMO.Workflows.OfficeWorkflowRouteOptions.AsciiDocLoad.get -> OfficeIMO.AsciiDoc.AsciiDocParseOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.AsciiDocLoad.get -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.AsciiDocLoad.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.AsciiDocMarkdown.get -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.AsciiDocMarkdown.set -> void
@@ -2416,7 +2416,7 @@ OfficeIMO.Workflows.OfficeWorkflowRouteOptions.HtmlRtf.get -> OfficeIMO.Html.Htm
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.HtmlRtf.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.HtmlRtfImport.get -> OfficeIMO.Word.Html.HtmlWordExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.HtmlRtfImport.set -> void
-OfficeIMO.Workflows.OfficeWorkflowRouteOptions.LatexLoad.get -> OfficeIMO.Latex.LatexParseOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.LatexLoad.get -> OfficeIMO.Latex.LatexLoadOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.LatexLoad.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.LatexMarkdown.get -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.LatexMarkdown.set -> void
@@ -3671,7 +3671,7 @@ static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.MaxMessages(this OfficeIMO
 static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.MaxOutputBytes(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, long value) -> OfficeIMO.Workflows.EmailEvidenceOptions!
 static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.MaxPdfPages(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, int value) -> OfficeIMO.Workflows.EmailEvidenceOptions!
 static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.MaxReportCharacters(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, int value) -> OfficeIMO.Workflows.EmailEvidenceOptions!
-static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, OfficeIMO.Email.EmailReaderOptions! value) -> OfficeIMO.Workflows.EmailEvidenceOptions!
+static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, OfficeIMO.Email.EmailLoadOptions! value) -> OfficeIMO.Workflows.EmailEvidenceOptions!
 static OfficeIMO.Workflows.EmailEvidenceThreadLink.operator !=(OfficeIMO.Workflows.EmailEvidenceThreadLink? left, OfficeIMO.Workflows.EmailEvidenceThreadLink? right) -> bool
 static OfficeIMO.Workflows.EmailEvidenceThreadLink.operator ==(OfficeIMO.Workflows.EmailEvidenceThreadLink? left, OfficeIMO.Workflows.EmailEvidenceThreadLink? right) -> bool
 static OfficeIMO.Workflows.EmailEvidenceWorkflow.Create(string! sourcePath, OfficeIMO.Workflows.EmailEvidenceOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.EmailEvidenceResult!
@@ -3909,8 +3909,8 @@ static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ScanCleanup(this OfficeIM
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ScanCleanup(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Workflows.OfficeScanCleanupOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.WordImageOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Word.WordImageOptimizationOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.WordImageOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Word.WordImageOptimizationOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.AsciiDoc.AsciiDocParseOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocParseOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocLoadOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocMarkdown(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocMarkdown(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.AsciiDocPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
@@ -3937,8 +3937,8 @@ static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.HtmlRtf(this OfficeI
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.HtmlRtf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Html.HtmlRtfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.HtmlRtfImport(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Word.Html.HtmlWordExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.HtmlRtfImport(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Word.Html.HtmlWordExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Latex.LatexParseOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Latex.LatexParseOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Latex.LatexLoadOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Latex.LatexLoadOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexMarkdown(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexMarkdown(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.LatexPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!

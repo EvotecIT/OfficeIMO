@@ -38,7 +38,7 @@ public sealed class EmailStoreMailboxMigrationTests {
             StringComparison.Ordinal);
         Assert.Equal(0L, new FileInfo(Path.Combine(published + ".sbd", EmptyFolderName)).Length);
 
-        EmailDocument[] reopened = new EmailMailboxReader(new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd))
+        EmailDocument[] reopened = new EmailMailboxReader(new EmailMailboxLoadOptions(variant: MboxVariant.Mboxrd))
             .ReadEntries(published).Select(entry => entry.Entry.Document).ToArray();
         Assert.Equal(new[] { "First", "Second" }, reopened.Select(document => document.Subject));
         string firstStatus = Assert.Single(reopened[0].Headers, header =>

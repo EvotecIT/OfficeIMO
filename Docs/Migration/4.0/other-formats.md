@@ -443,3 +443,11 @@ notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
     LossPolicy = OfficeLossPolicy.Fail
 });
 ```
+
+## `BibliographyLoadOptions`
+
+`BibliographyReadOptions` → `BibliographyLoadOptions`. The members, defaults and limits are unchanged.
+
+| Before | After |
+| --- | --- |
+| `BibliographyReadOptions` | `BibliographyLoadOptions` |

@@ -44,7 +44,7 @@ internal static partial class EmailArtifactReaderAdapter {
         string extension = Path.GetExtension(logicalName).ToLowerInvariant();
         OfficeDocumentReadResult result;
         if (selectedContentLineKind.HasValue || IsCalendar(extension) || IsVCard(extension)) {
-            ContentLineReaderOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
+            ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
             bool vcard = selectedContentLineKind.HasValue ? selectedContentLineKind == ReaderInputKind.VCard : IsVCard(extension);
             string text = vcard
                 ? (await VCardDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false)).Serialize()

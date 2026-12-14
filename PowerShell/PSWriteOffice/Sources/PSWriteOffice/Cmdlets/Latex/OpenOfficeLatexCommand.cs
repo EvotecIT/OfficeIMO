@@ -29,7 +29,7 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
 
     /// <summary>Optional parser settings.</summary>
     [Parameter]
-    public LatexParseOptions? Options { get; set; }
+    public LatexLoadOptions? Options { get; set; }
 
     /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
     [Parameter]

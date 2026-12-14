@@ -234,11 +234,11 @@ public static class LatexSimpleMacroExpander {
         return output.ToString();
     }
 
-    private static LatexParseOptions CreateTokenizerOptions(
+    private static LatexLoadOptions CreateTokenizerOptions(
         int maximumInputLength,
         int maximumTokenCount,
         IEnumerable<string> verbatimEnvironmentNames) {
-        var options = new LatexParseOptions {
+        var options = new LatexLoadOptions {
             MaxInputLength = maximumInputLength,
             MaxTokenCount = maximumTokenCount
         };

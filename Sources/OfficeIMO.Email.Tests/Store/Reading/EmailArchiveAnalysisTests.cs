@@ -54,7 +54,7 @@ public sealed class EmailArchiveAnalysisTests {
         var source = new EmailDocument { Subject = "parent" }; source.Body.Text = "parent";
         source.Attachments.Add(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, format);
-        var parent = new EmailDocumentReader(new EmailReaderOptions(includeAttachmentContent: false,
+        var parent = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false,
             includeEmbeddedMessages: false)).ReadDocument(bytes).Document;
         var attachment = Assert.Single(parent.Attachments);
         Assert.Null(attachment.EmbeddedDocument); Assert.Null(attachment.Content);

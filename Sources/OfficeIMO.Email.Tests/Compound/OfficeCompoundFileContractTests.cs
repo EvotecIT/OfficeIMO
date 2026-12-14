@@ -243,7 +243,7 @@ public sealed class OfficeCompoundFileContractTests {
         });
         int directoryOffset = checked(((int)ReadUInt32(compound, 48) + 1) * 512);
         WriteUInt64(compound, directoryOffset + 120, 2048);
-        var readerOptions = new EmailReaderOptions(
+        var readerOptions = new EmailLoadOptions(
             maxInputBytes: 8192,
             maxCompoundDirectoryEntries: 32,
             maxDecodedPropertyBytes: 1,
@@ -306,7 +306,7 @@ public sealed class OfficeCompoundFileContractTests {
             new OfficeCompoundStream("One", new byte[400]),
             new OfficeCompoundStream("Two", new byte[400])
         });
-        var readerOptions = new EmailReaderOptions(maxAttachmentBytes: 600);
+        var readerOptions = new EmailLoadOptions(maxAttachmentBytes: 600);
         OfficeCompoundReadOptions compoundOptions =
             EmailCompoundReadPolicy.CreateForAttachment(readerOptions, existingTotalAttachmentBytes: 0);
 
@@ -314,7 +314,7 @@ public sealed class OfficeCompoundFileContractTests {
             Assert.Throws<OfficeCompoundStreamLimitExceededException>(() =>
                 OfficeCompoundFileReader.TryRead(compound, compoundOptions, out _, out _));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.Equal(800, exception.ActualValue);
     }
 

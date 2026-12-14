@@ -148,8 +148,8 @@ public static class EmailPortableContentExport {
         return new EmailPortableContentExportResult<VCardDocument>(cards, bytes, retained, diagnostics.AsReadOnly(), "vCard", 1, timer.Elapsed);
     }
 
-    private static ContentLineReaderOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
-        new ContentLineReaderOptions(maxInputBytes: generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3));
+    private static ContentLineLoadOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
+        new ContentLineLoadOptions(maxInputBytes: generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3));
 
     private static IEnumerable<(EmailAttachmentTextResult Text, EmailAttachment Attachment)> ReadSemanticSources(EmailDocument document, bool calendar,
         EmailPortableContentExportOptions policy, CancellationToken cancellationToken) {

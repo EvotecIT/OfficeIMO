@@ -143,9 +143,9 @@ public sealed class MsgSerializationRegressionTests {
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxTnefAttributeCount: 1)).ReadDocument(msg));
+            new EmailDocumentReader(new EmailLoadOptions(maxTnefAttributeCount: 1)).ReadDocument(msg));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxTnefAttributeCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxTnefAttributeCount), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 

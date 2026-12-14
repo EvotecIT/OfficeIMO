@@ -29,7 +29,7 @@
 | Original encoding and BOM | Unsupported | The engine's fidelity contract is decoded character source, not byte-for-byte file encoding. |
 | TeX execution | Unsupported | Parsing never invokes TeX, a shell, an external process, or package code. |
 | `PreserveOnly` profile | Semantic structure only | Tokens, syntax, commands, environments, and math remain available, while OfficeIMO headings, paragraphs, lists, figures, tables, references, theorems, footnotes, and macro semantics are deliberately not bound. |
-| Named profile factory | Semantic | `LatexParseOptions.CreateProfile` rejects unknown profiles and keeps macro expansion disabled until the caller explicitly selects `SafeSimpleDefinitions`. |
+| Named profile factory | Semantic | `LatexLoadOptions.CreateProfile` rejects unknown profiles and keeps macro expansion disabled until the caller explicitly selects `SafeSimpleDefinitions`. |
 
 ## OfficeIMO document profile
 

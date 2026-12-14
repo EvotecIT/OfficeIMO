@@ -16,7 +16,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
 #endif
         XElement element = new XElement("extra", Enumerable.Range(0, nodes).Select(static _ => new XElement("x")));
         var items = new List<BibliographyItem>();
-        var limits = new BibliographyLimitGuard(new BibliographyReadOptions { MaxValueLength = 1024 });
+        var limits = new BibliographyLimitGuard(new BibliographyLoadOptions { MaxValueLength = 1024 });
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
         Assert.Throws<BibliographyLimitException>(() => { EndNoteXmlCodec.SerializeBoundedElement(element, items, limits); });
 #else
@@ -32,7 +32,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
     public void EndNote_retained_element_serialization_observes_cancellation_between_nodes() {
         XElement element = new XElement("extra", Enumerable.Range(0, 500_000).Select(static _ => new XElement("x")));
         var items = new List<BibliographyItem>();
-        var limits = new BibliographyLimitGuard(new BibliographyReadOptions { MaxValueLength = 8 * 1024 * 1024 });
+        var limits = new BibliographyLimitGuard(new BibliographyLoadOptions { MaxValueLength = 8 * 1024 * 1024 });
 
         BibliographyCancellationTest.AssertObserved(token =>
             EndNoteXmlCodec.SerializeBoundedElement(element, items, limits, token));
@@ -42,7 +42,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
     public void CSL_retained_escaped_native_JSON_observes_cancellation_during_canonical_write() {
         string escapedValue = string.Concat(Enumerable.Repeat("\\u0061", 4 * 1024 * 1024));
         string source = "[{\"id\":\"x\",\"type\":\"book\",\"custom\":\"" + escapedValue + "\",\"title\":\"Before\"}]";
-        var options = new BibliographyReadOptions { MaxInputCharacters = source.Length + 1, MaxValueLength = 4 * 1024 * 1024 + 1 };
+        var options = new BibliographyLoadOptions { MaxInputCharacters = source.Length + 1, MaxValueLength = 4 * 1024 * 1024 + 1 };
         BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options).Document;
         document.Items[0].Title = "After";
 

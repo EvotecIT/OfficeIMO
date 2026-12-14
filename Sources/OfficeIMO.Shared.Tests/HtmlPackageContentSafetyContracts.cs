@@ -594,7 +594,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_ParentOnlyPolicySurvivesContentSafetyOptionIntersection() {
         byte[] input = BuildMhtmlWithProtectedNestedMessage();
         var report = MhtmlDocument.InspectContentSafety(input,
-            mimeOptions: new EmailReaderOptions(maxNestedMessageDepth: 0, includeEmbeddedMessages: false));
+            mimeOptions: new EmailLoadOptions(maxNestedMessageDepth: 0, includeEmbeddedMessages: false));
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("Nested payload preservation", StringComparison.Ordinal));
     }
 

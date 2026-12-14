@@ -1,7 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>Bounded bibliography parsing options.</summary>
-public sealed class BibliographyReadOptions {
+public sealed class BibliographyLoadOptions {
     /// <summary>Maximum encoded input bytes. Defaults to 64 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum decoded UTF-16 characters. Defaults to 64 MiB.</summary>

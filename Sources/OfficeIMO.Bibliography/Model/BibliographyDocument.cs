@@ -59,11 +59,11 @@ public sealed partial class BibliographyDocument {
     internal bool IsModifiedWithCancellation(CancellationToken cancellationToken) => !string.Equals(_baselineFingerprint, BibliographyFingerprint.Create(this, cancellationToken), StringComparison.Ordinal);
 
     /// <summary>Parses bibliography text using an explicit format.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyReadOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         BibliographyReader.Parse(source, format, options, null, cancellationToken);
 
     /// <summary>Parses bibliography text after bounded content detection.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyReadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static BibliographyReadResult Parse(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         return Parse(source, BibliographyFormatDetector.Detect(source, options, cancellationToken), options, cancellationToken);
     }

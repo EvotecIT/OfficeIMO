@@ -23,7 +23,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
     public void CSL_non_item_root_array_elements_count_toward_the_value_limit(string value) {
         string source = "[" + value + "," + value + "]";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, new BibliographyReadOptions {
+        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, new BibliographyLoadOptions {
             MaxValueCount = 1
         });
 

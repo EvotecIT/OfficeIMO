@@ -3,9 +3,9 @@ using System.Xml;
 namespace OfficeIMO.Bibliography;
 
 internal static class BibliographyReader {
-    internal static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyReadOptions? options, byte[]? originalBytes, CancellationToken cancellationToken) {
+    internal static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options, byte[]? originalBytes, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new BibliographyReadOptions();
+        options ??= new BibliographyLoadOptions();
         options.Validate();
         if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();
@@ -52,12 +52,12 @@ internal static class BibliographyReader {
 }
 
 internal sealed class BibliographyLimitGuard {
-    private readonly BibliographyReadOptions _options;
+    private readonly BibliographyLoadOptions _options;
     private int _items;
     private int _values;
     private long _expandedCharacters;
 
-    internal BibliographyLimitGuard(BibliographyReadOptions options) => _options = options;
+    internal BibliographyLimitGuard(BibliographyLoadOptions options) => _options = options;
 
     internal void AddItem(IList<BibliographyItem> partial, int offset) {
         _items++;
@@ -103,7 +103,7 @@ internal sealed class BibliographyDiagnosticGuard {
     private readonly int _maximumCount;
     private readonly IList<BibliographyItem> _partialItems;
 
-    internal BibliographyDiagnosticGuard(BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyItem> partialItems) {
+    internal BibliographyDiagnosticGuard(BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyItem> partialItems) {
         _maximumCount = options.MaxDiagnosticCount;
         _diagnostics = diagnostics;
         _partialItems = partialItems;
@@ -153,9 +153,9 @@ internal static class BibliographyFormatDetector {
         }
     }
 
-    internal static BibliographyFormat Detect(string source, BibliographyReadOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static BibliographyFormat Detect(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new BibliographyReadOptions();
+        options ??= new BibliographyLoadOptions();
         options.Validate();
         if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();

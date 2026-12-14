@@ -29,7 +29,7 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
 
     /// <summary>Optional parser settings.</summary>
     [Parameter]
-    public AsciiDocParseOptions? Options { get; set; }
+    public AsciiDocLoadOptions? Options { get; set; }
 
     /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
     [Parameter]

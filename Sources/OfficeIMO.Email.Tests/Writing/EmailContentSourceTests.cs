@@ -326,7 +326,7 @@ public sealed class EmailContentSourceTests {
             ForceCollection();
             long before = GC.GetTotalMemory(forceFullCollection: false);
 #endif
-            using EmailReadResult result = new EmailDocumentReader(new EmailReaderOptions(
+            using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
                 maxInputBytes: 32L * 1024 * 1024,
                 maxAttachmentBytes: 24L * 1024 * 1024,
                 maxTotalAttachmentBytes: 24L * 1024 * 1024)).ReadDocument(path, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles);

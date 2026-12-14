@@ -6,8 +6,8 @@ public sealed partial class LatexDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
     /// <summary>Loads a caller-owned stream with byte and character limits and cooperative cancellation.</summary>
-    public static LatexParseResult Load(Stream stream, LatexParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new LatexParseOptions()).Clone();
+    public static LatexParseResult Load(Stream stream, LatexLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+        options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
@@ -18,7 +18,7 @@ public sealed partial class LatexDocument {
     /// <summary>Asynchronously loads a LaTeX file with syntax and recovery diagnostics.</summary>
     public static async Task<LatexParseResult> LoadAsync(
         string path,
-        LatexParseOptions? options = null,
+        LatexLoadOptions? options = null,
         Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -31,10 +31,10 @@ public sealed partial class LatexDocument {
     /// <summary>Asynchronously loads a LaTeX stream with syntax and recovery diagnostics.</summary>
     public static async Task<LatexParseResult> LoadAsync(
         Stream stream,
-        LatexParseOptions? options = null,
+        LatexLoadOptions? options = null,
         Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
-        options = (options ?? new LatexParseOptions()).Clone();
+        options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(
@@ -46,7 +46,7 @@ public sealed partial class LatexDocument {
         return Parse(source, options, cancellationToken);
     }
 
-    private static string Decode(byte[] bytes, Encoding? requestedEncoding, LatexParseOptions options) {
+    private static string Decode(byte[] bytes, Encoding? requestedEncoding, LatexLoadOptions options) {
         int offset;
         Encoding encoding;
         if (requestedEncoding == null) {

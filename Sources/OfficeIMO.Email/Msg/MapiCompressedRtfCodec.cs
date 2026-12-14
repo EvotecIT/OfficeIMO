@@ -31,7 +31,7 @@ internal static class MapiCompressedRtfCodec {
             return false;
         }
         if (rawSize > int.MaxValue || rawSize > maximumOutputBytes) {
-            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxDecodedPropertyBytes),
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxDecodedPropertyBytes),
                 rawSize, maximumOutputBytes);
         }
 

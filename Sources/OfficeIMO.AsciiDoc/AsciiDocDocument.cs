@@ -46,14 +46,14 @@ public sealed partial class AsciiDocDocument {
     internal bool IsStructureModified => _structureWasModified;
 
     /// <summary>Parses an AsciiDoc string into the typed document model with syntax and recovery diagnostics.</summary>
-    public static AsciiDocParseResult Parse(string source, AsciiDocParseOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+    public static AsciiDocParseResult Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
         AsciiDocParser.Parse(source, options, cancellationToken);
 
     /// <summary>
     /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics, using the selected encoding or Unicode BOM detection with a UTF-8 default.
     /// Retains decoded characters and line endings, not original encoding or BOM bytes.
     /// </summary>
-    public static AsciiDocParseResult Load(string path, AsciiDocParseOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocParseResult Load(string path, AsciiDocLoadOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);

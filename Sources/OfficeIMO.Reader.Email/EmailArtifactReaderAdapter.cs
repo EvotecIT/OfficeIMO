@@ -5,15 +5,15 @@ namespace OfficeIMO.Reader.Email;
 internal static partial class EmailArtifactReaderAdapter {
     internal static ReaderEmailOptions Clone(ReaderEmailOptions? source) {
         EmailConcealedTextPolicy concealedPolicy = source?.ConcealedTextPolicy ?? EmailConcealedTextPolicy.Preserve;
-        EmailReaderOptions message = CloneMessage(source?.MessageOptions ?? EmailReaderOptions.Default,
+        EmailLoadOptions message = CloneMessage(source?.MessageOptions ?? EmailLoadOptions.Default,
             source?.IncludeAttachmentContent ?? true);
-        EmailMailboxReaderOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxReaderOptions.Default;
-        EmailMailboxReaderOptions mailbox = new EmailMailboxReaderOptions(
+        EmailMailboxLoadOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxLoadOptions.Default;
+        EmailMailboxLoadOptions mailbox = new EmailMailboxLoadOptions(
             mailboxSource.MaxMailboxBytes,
             CloneMessage(mailboxSource.MessageOptions, source?.IncludeAttachmentContent ?? true),
             mailboxSource.Variant,
             mailboxSource.MaxMessageCount);
-        ContentLineReaderOptions lines = CloneContentLines(source?.ContentLineOptions ?? ContentLineReaderOptions.Default);
+        ContentLineLoadOptions lines = CloneContentLines(source?.ContentLineOptions ?? ContentLineLoadOptions.Default);
         return new ReaderEmailOptions {
             ConcealedTextPolicy = concealedPolicy,
             MessageOptions = message,
@@ -76,7 +76,7 @@ internal static partial class EmailArtifactReaderAdapter {
         ReadContentLines(stream, string.IsNullOrWhiteSpace(sourceName) ? "contact.vcf" : sourceName!, ".vcf", readerOptions, options, cancellationToken);
 
     private static OfficeDocumentReadResult ReadContentLines(Stream stream, string sourceName, string extension, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {
-        ContentLineReaderOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
+        ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions);
         string text;
         ReaderInputKind kind;
         string capability;
@@ -110,35 +110,35 @@ internal static partial class EmailArtifactReaderAdapter {
         }
     }
 
-    private static EmailReaderOptions EffectiveMessageOptions(ReaderEmailOptions options, ReaderOptions readerOptions) =>
-        EffectiveMessageOptions(options.MessageOptions ?? EmailReaderOptions.Default, options.IncludeAttachmentContent, readerOptions);
+    private static EmailLoadOptions EffectiveMessageOptions(ReaderEmailOptions options, ReaderOptions readerOptions) =>
+        EffectiveMessageOptions(options.MessageOptions ?? EmailLoadOptions.Default, options.IncludeAttachmentContent, readerOptions);
 
-    private static EmailReaderOptions EffectiveMessageOptions(EmailReaderOptions source, bool includeAttachmentContent, ReaderOptions readerOptions) {
+    private static EmailLoadOptions EffectiveMessageOptions(EmailLoadOptions source, bool includeAttachmentContent, ReaderOptions readerOptions) {
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
         return CloneMessage(source, includeAttachmentContent, max);
     }
 
-    private static EmailMailboxReaderOptions EffectiveMailboxOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
-        EmailMailboxReaderOptions source = options.MailboxOptions ?? EmailMailboxReaderOptions.Default;
+    private static EmailMailboxLoadOptions EffectiveMailboxOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
+        EmailMailboxLoadOptions source = options.MailboxOptions ?? EmailMailboxLoadOptions.Default;
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxMailboxBytes, readerOptions.MaxInputBytes.Value) : source.MaxMailboxBytes;
-        return new EmailMailboxReaderOptions(max,
+        return new EmailMailboxLoadOptions(max,
             EffectiveMessageOptions(source.MessageOptions, options.IncludeAttachmentContent, readerOptions), source.Variant, source.MaxMessageCount);
     }
 
-    private static ContentLineReaderOptions EffectiveContentLineOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
-        ContentLineReaderOptions source = options.ContentLineOptions ?? ContentLineReaderOptions.Default;
+    private static ContentLineLoadOptions EffectiveContentLineOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
+        ContentLineLoadOptions source = options.ContentLineOptions ?? ContentLineLoadOptions.Default;
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
-        return new ContentLineReaderOptions(max, source.MaxUnfoldedLineBytes, source.MaxComponents, source.MaxProperties, source.MaxNestingDepth, source.Encoding);
+        return new ContentLineLoadOptions(max, source.MaxUnfoldedLineBytes, source.MaxComponents, source.MaxProperties, source.MaxNestingDepth, source.Encoding);
     }
 
-    private static EmailReaderOptions CloneMessage(EmailReaderOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailReaderOptions(
+    private static EmailLoadOptions CloneMessage(EmailLoadOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailLoadOptions(
         maxInputBytes ?? source.MaxInputBytes, source.MaxHeaderBytes, source.MaxHeaderCount, source.MaxPartCount,
         source.MaxMimeDepth, source.MaxAttachmentBytes, source.MaxTotalAttachmentBytes, source.MaxNestedMessageDepth,
         includeAttachmentContent, source.PreserveRawSource, source.MaxCompoundDirectoryEntries, source.MaxMapiPropertyCount,
         source.MaxDecodedPropertyBytes, source.MaxTnefAttributeCount, source.MaxAttachmentCount,
         source.IncludeEmbeddedMessages);
 
-    private static ContentLineReaderOptions CloneContentLines(ContentLineReaderOptions source) => new ContentLineReaderOptions(
+    private static ContentLineLoadOptions CloneContentLines(ContentLineLoadOptions source) => new ContentLineLoadOptions(
         source.MaxInputBytes, source.MaxUnfoldedLineBytes, source.MaxComponents, source.MaxProperties,
         source.MaxNestingDepth, source.Encoding);
 

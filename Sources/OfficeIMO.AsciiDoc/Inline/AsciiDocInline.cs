@@ -47,9 +47,9 @@ public sealed class AsciiDocInlineSequence {
     }
 
     /// <summary>Parses standalone AsciiDoc inline source without interpreting it as block syntax.</summary>
-    public static AsciiDocInlineSequence Parse(string source, AsciiDocParseOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocInlineSequence Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new AsciiDocParseOptions();
+        options ??= new AsciiDocLoadOptions();
         AsciiDocParser.ValidateOptions(source, options);
         cancellationToken.ThrowIfCancellationRequested();
         var factory = new AsciiDocSyntaxFactory(new AsciiDocSourceText(source, cancellationToken), cancellationToken, options);

@@ -21,7 +21,7 @@ internal sealed class EmailMessageSource {
     }
     internal EmailDataOpenResult Open(bool content, CancellationToken token) {
         EmailDataOpenResult data = EmailDataArtifact.Open(Path,
-            new EmailDataOpenOptions(email: new EmailReaderOptions(includeAttachmentContent: content,
+            new EmailDataOpenOptions(email: new EmailLoadOptions(includeAttachmentContent: content,
                 includeEmbeddedMessages: content), useStreamingEmailReader: content), token);
         if (data.Email?.HasErrors == true) {
             string errors = string.Join("; ", data.Email.Diagnostics.Where(d => d.Severity == EmailDiagnosticSeverity.Error)

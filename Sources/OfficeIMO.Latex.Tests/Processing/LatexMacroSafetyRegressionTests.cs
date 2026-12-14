@@ -4,7 +4,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     [Fact]
     public void RenewCommand_ReplacesEarlierDocumentLocalDefinitionInSourceOrder() {
         const string source = "\\newcommand{\\term}{old}\\renewcommand{\\term}{new}";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions {
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
         }).Document;
 
@@ -36,7 +36,7 @@ public sealed class LatexMacroSafetyRegressionTests {
             "\\newcommand{\\wrapper}{\\unsafe}\n" +
             "\\begin{document}\\wrapper\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions {
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
         }).Document;
 
@@ -58,7 +58,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void MacroArgumentsUseTokenStructureSoCommentBracesCannotCloseTheGroup() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\foo}[1]{#1}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("\\foo{a% }\nb}");
 
@@ -70,7 +70,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void MacroNamesInsideCommentsAndVerbatimRemainOpaque() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\foo}[1]{<#1>}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("% \\foo{comment}\n\\verb|\\foo{verbatim}| \\foo{live}");
 
@@ -80,7 +80,7 @@ public sealed class LatexMacroSafetyRegressionTests {
 
     [Fact]
     public void DocumentMacroExpansionRetainsConfiguredOpaqueEnvironments() {
-        var options = new LatexParseOptions {
+        var options = new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
         };
         options.VerbatimEnvironmentNames.Add("codeblock");
@@ -98,7 +98,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void ContractingMacroUsesIndependentInputAndOutputBudgets() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\shorten}[1]{x}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         string invocation = "\\shorten{" + new string('a', 80) + "}";
 
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
@@ -122,7 +122,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void InputBudgetAppliesOnlyToTheAuthoredInvocation() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\x}{hello}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
 
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
             "\\x",
@@ -153,7 +153,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void SafeExpansionUsesAnAggregateTokenBudgetIndependentOfTheInputCharacterLimit() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\shorten}[1]{x}",
-            new LatexParseOptions {
+            new LatexLoadOptions {
                 MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions,
                 MaxExpansionInputLength = 4096,
                 MaxExpansionTokenCount = 32
@@ -170,7 +170,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void EmptyMacroBodiesRemainValidUnderTheAggregateTokenBudget() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\empty}{}",
-            new LatexParseOptions {
+            new LatexLoadOptions {
                 MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions,
                 MaxExpansionTokenCount = 4
             }).Document;

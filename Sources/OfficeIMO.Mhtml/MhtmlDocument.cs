@@ -139,35 +139,35 @@ public sealed partial class MhtmlDocument {
     public IReadOnlyList<EmailDiagnostic> MimeDiagnostics => _mimeDiagnostics;
 
     /// <summary>Loads an MHTML archive from a file.</summary>
-    public static MhtmlDocument Load(string path, EmailReaderOptions? mimeOptions = null,
+    public static MhtmlDocument Load(string path, EmailLoadOptions? mimeOptions = null,
         HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
+        EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocument(path, cancellationToken);
         return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
     }
 
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
-    public static MhtmlDocument Load(Stream stream, EmailReaderOptions? mimeOptions = null,
+    public static MhtmlDocument Load(Stream stream, EmailLoadOptions? mimeOptions = null,
         HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
-        EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
+        EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocument(stream, cancellationToken);
         return new MhtmlDocument(result, null, htmlOptions);
     }
 
     /// <summary>Asynchronously loads an MHTML archive from a file.</summary>
-    public static async Task<MhtmlDocument> LoadAsync(string path, EmailReaderOptions? mimeOptions = null,
+    public static async Task<MhtmlDocument> LoadAsync(string path, EmailLoadOptions? mimeOptions = null,
         HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
     }
 
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
-    public static async Task<MhtmlDocument> LoadAsync(Stream stream, EmailReaderOptions? mimeOptions = null,
+    public static async Task<MhtmlDocument> LoadAsync(Stream stream, EmailLoadOptions? mimeOptions = null,
         HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
-        EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, null, htmlOptions);
     }

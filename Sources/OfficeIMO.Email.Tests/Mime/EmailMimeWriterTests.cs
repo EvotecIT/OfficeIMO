@@ -42,7 +42,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void PreservedSourceWritingIsExplicitAndVerbatim() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: raw\n\nbody\n");
-        EmailReaderOptions readerOptions = new EmailReaderOptions(preserveRawSource: true);
+        EmailLoadOptions readerOptions = new EmailLoadOptions(preserveRawSource: true);
         EmailDocument document = new EmailDocumentReader(readerOptions).ReadDocument(source).Document;
         EmailDocumentWriter writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
@@ -54,7 +54,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void PreservedSourceWritingRegeneratesAfterModelEdits() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: original\r\n\r\noriginal body\r\n");
-        EmailDocument document = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true))
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true))
             .ReadDocument(source).Document;
         document.Subject = "edited";
         document.Body.Text = "edited body";

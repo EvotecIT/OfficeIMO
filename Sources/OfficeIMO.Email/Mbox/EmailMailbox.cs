@@ -40,24 +40,24 @@ public sealed class EmailMailbox {
     public string? FilePath { get; internal set; }
 
     /// <summary>Loads an mbox mailbox from a file.</summary>
-    public static EmailMailbox Load(string path, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).Read(path, cancellationToken), path);
+    public static EmailMailbox Load(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(path, cancellationToken), path);
 
     /// <summary>Loads an mbox mailbox from memory.</summary>
-    public static EmailMailbox Load(byte[] bytes, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).Read(bytes, cancellationToken));
+    public static EmailMailbox Load(byte[] bytes, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(bytes, cancellationToken));
 
     /// <summary>Loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
-    public static EmailMailbox Load(Stream stream, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).Read(stream, cancellationToken));
+    public static EmailMailbox Load(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(stream, cancellationToken));
 
     /// <summary>Asynchronously loads an mbox mailbox from a file.</summary>
-    public static async Task<EmailMailbox> LoadAsync(string path, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).ReadAsync(path, cancellationToken).ConfigureAwait(false), path);
+    public static async Task<EmailMailbox> LoadAsync(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).ReadAsync(path, cancellationToken).ConfigureAwait(false), path);
 
     /// <summary>Asynchronously loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
-    public static async Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).ReadAsync(stream, cancellationToken).ConfigureAwait(false));
+    public static async Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).ReadAsync(stream, cancellationToken).ConfigureAwait(false));
 
     /// <summary>Saves the mailbox back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>

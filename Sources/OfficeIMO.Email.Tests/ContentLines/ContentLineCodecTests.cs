@@ -67,7 +67,7 @@ public sealed class ContentLineCodecTests {
         source.Append("\r\nEND:VCARD\r\n");
 
         VCardDocument document = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 1024 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 1024 * 1024,
                 maxUnfoldedLineBytes: 256 * 1024));
 
         Assert.Equal(100_005, document.Cards[0].GetFirstProperty("FN")?.Value.Length);
@@ -80,7 +80,7 @@ public sealed class ContentLineCodecTests {
         source.Append("\r\n end\":display name\r\nEND:VCARD\r\n");
 
         ContentLineProperty formattedName = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 256 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 256 * 1024,
                 maxUnfoldedLineBytes: 128 * 1024)).Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal("display name", formattedName.Value);
@@ -95,7 +95,7 @@ public sealed class ContentLineCodecTests {
         source.Append("display name\r\nEND:VCARD\r\n");
 
         ContentLineProperty formattedName = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 256 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 256 * 1024,
                 maxUnfoldedLineBytes: 64 * 1024)).Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal("start" + new string('x', 25_000) + "display name", formattedName.Value);
@@ -124,7 +124,7 @@ public sealed class ContentLineCodecTests {
             "=\r\n" + continuationPrefix + "b\r\nEND:VCARD\r\n";
 
         ContentLineProperty formattedName = VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxUnfoldedLineBytes: 64))
+            new ContentLineLoadOptions(maxUnfoldedLineBytes: 64))
             .Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal(value + "b", formattedName.Value);
@@ -215,9 +215,9 @@ public sealed class ContentLineCodecTests {
         const string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Long display name\r\nEND:VCARD\r\n";
 
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxInputBytes: 8)));
+            new ContentLineLoadOptions(maxInputBytes: 8)));
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxUnfoldedLineBytes: 8)));
+            new ContentLineLoadOptions(maxUnfoldedLineBytes: 8)));
     }
 
     [Fact]
@@ -231,11 +231,11 @@ public sealed class ContentLineCodecTests {
 
     [Fact]
     public void ReaderRejectsNestingLimitsBeyondTheTraversableModelDepth() {
-        ContentLineReaderOptions supported = new ContentLineReaderOptions(maxNestingDepth: 256);
+        ContentLineLoadOptions supported = new ContentLineLoadOptions(maxNestingDepth: 256);
 
         Assert.Equal(256, supported.MaxNestingDepth);
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ContentLineReaderOptions(maxNestingDepth: 257));
+            new ContentLineLoadOptions(maxNestingDepth: 257));
     }
 
     [Fact]

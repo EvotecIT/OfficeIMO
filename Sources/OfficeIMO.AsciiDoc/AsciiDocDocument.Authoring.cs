@@ -5,13 +5,13 @@ public sealed partial class AsciiDocDocument {
     public static AsciiDocDocument Create() => Parse(string.Empty).Document;
 
     /// <summary>Appends parsed AsciiDoc blocks, including their metadata and source trivia.</summary>
-    public AsciiDocDocument Add(string source, AsciiDocParseOptions? options = null) {
+    public AsciiDocDocument Add(string source, AsciiDocLoadOptions? options = null) {
         Insert(Blocks.Count, source, options);
         return this;
     }
 
     /// <summary>Inserts parsed AsciiDoc blocks at a zero-based source-block index.</summary>
-    public IReadOnlyList<AsciiDocBlock> Insert(int index, string source, AsciiDocParseOptions? options = null) {
+    public IReadOnlyList<AsciiDocBlock> Insert(int index, string source, AsciiDocLoadOptions? options = null) {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Blocks.Count);
         EnsureInsertionBoundary(index);

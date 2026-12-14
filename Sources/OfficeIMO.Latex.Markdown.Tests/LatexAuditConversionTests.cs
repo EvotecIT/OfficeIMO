@@ -56,7 +56,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData(true)]
     public void PlainAndPreservationOnlySourcesProduceDiagnosedFallback(bool preserveOnly) {
         string source = preserveOnly ? Wrap("IMPORTANT CONTENT") : "IMPORTANT CONTENT";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions {
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             Profile = preserveOnly ? LatexDocumentProfile.PreserveOnly : LatexDocumentProfile.OfficeIMO
         }).Document;
         var result = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
@@ -257,7 +257,7 @@ public sealed class LatexAuditConversionTests {
     public void PreservationOnlyFallbackIncludesPreambleAndTrailerAndReportsWholeSourceOmission() {
         const string source = "\\documentclass{article}\n\\usepackage{custom}\n\\newcommand{\\greet}{Hello}\n" +
             "\\begin{document}\n\\greet World\n\\end{document}\nTRAILER";
-        LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
+        LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
         var preserved = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false });
         Assert.Equal(source, Assert.Single(preserved.Blocks.OfType<CodeBlock>()).Content);
         var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
@@ -277,7 +277,7 @@ public sealed class LatexAuditConversionTests {
     [InlineData(true)]
     public void PreservationOnlyFallbackKeepsOuterWhitespaceWithOrWithoutDocumentBody(bool body) {
         string source = " \n" + (body ? "\\begin{document}Body\\end{document}" : "\\newcommand{\\greet}{Hello}") + "\n ";
-        MarkdownDocument result = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document
+        MarkdownDocument result = LatexDocument.Parse(source, new LatexLoadOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document
             .ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false });
         Assert.Equal(source, Assert.Single(result.Blocks.OfType<CodeBlock>()).Content);
     }

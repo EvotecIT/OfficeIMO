@@ -146,3 +146,12 @@ document.Save(path, new RtfSaveOptions { DefaultFontName = "Arial" }, Encoding.U
 // After
 document.Save(path, new RtfSaveOptions { FontFamily = "Arial", Encoding = Encoding.Unicode });
 ```
+
+## AsciiDoc and LaTeX load options
+
+`AsciiDocParseOptions` → `AsciiDocLoadOptions` and `LatexParseOptions` → `LatexLoadOptions`, for `Load` and `Parse`. The members, defaults and limits are unchanged.
+
+| Before | After |
+| --- | --- |
+| `AsciiDocParseOptions` | `AsciiDocLoadOptions` |
+| `LatexParseOptions` | `LatexLoadOptions` |

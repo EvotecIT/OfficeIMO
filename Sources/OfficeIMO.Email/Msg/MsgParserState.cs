@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 internal sealed class MsgParserState {
-    internal MsgParserState(EmailReaderOptions options, IList<EmailDiagnostic> diagnostics,
+    internal MsgParserState(EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
         Options = options;
         Diagnostics = diagnostics;
@@ -9,7 +9,7 @@ internal sealed class MsgParserState {
         Budget = budget ?? new EmailProcessingBudget(options);
     }
 
-    internal EmailReaderOptions Options { get; }
+    internal EmailLoadOptions Options { get; }
 
     internal IList<EmailDiagnostic> Diagnostics { get; }
 

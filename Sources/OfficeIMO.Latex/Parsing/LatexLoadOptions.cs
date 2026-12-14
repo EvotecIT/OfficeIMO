@@ -17,16 +17,16 @@ public enum LatexMacroExpansion {
 }
 
 /// <summary>Options for dependency-free LaTeX parsing.</summary>
-public sealed class LatexParseOptions {
+public sealed class LatexLoadOptions {
     private HashSet<string> _verbatimEnvironmentNames = new HashSet<string>(StringComparer.Ordinal) {
         "verbatim", "verbatim*", "Verbatim", "lstlisting", "minted", "comment"
     };
 
     /// <summary>Creates bounded parsing options for the requested named profile.</summary>
-    public static LatexParseOptions CreateProfile(LatexDocumentProfile profile) =>
+    public static LatexLoadOptions CreateProfile(LatexDocumentProfile profile) =>
         profile switch {
-            LatexDocumentProfile.OfficeIMO => new LatexParseOptions(),
-            LatexDocumentProfile.PreserveOnly => new LatexParseOptions {
+            LatexDocumentProfile.OfficeIMO => new LatexLoadOptions(),
+            LatexDocumentProfile.PreserveOnly => new LatexLoadOptions {
                 Profile = LatexDocumentProfile.PreserveOnly
             },
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unknown LaTeX document profile.")
@@ -64,8 +64,8 @@ public sealed class LatexParseOptions {
     /// <summary>Maximum tokens consumed across one explicit safe macro expansion.</summary>
     public int MaxExpansionTokenCount { get; set; } = 2_000_000;
 
-    internal LatexParseOptions Clone() {
-        var copy = (LatexParseOptions)MemberwiseClone();
+    internal LatexLoadOptions Clone() {
+        var copy = (LatexLoadOptions)MemberwiseClone();
         // The opaque environment set is mutable and must belong to the snapshot.
         copy._verbatimEnvironmentNames = new HashSet<string>(_verbatimEnvironmentNames, StringComparer.Ordinal);
         return copy;

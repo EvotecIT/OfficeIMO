@@ -7,7 +7,7 @@ internal static class CslJsonCodec {
     private const int JsonWriterMaximumDepth = 128;
     internal static JsonDocumentOptions NativeJsonDocumentOptions => new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = NativeJsonMaximumDepth };
 
-    internal static IList<BibliographyItem> Parse(string source, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, out bool singleObjectRoot, CancellationToken cancellationToken) {
+    internal static IList<BibliographyItem> Parse(string source, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, out bool singleObjectRoot, CancellationToken cancellationToken) {
         var items = new List<BibliographyItem>();
         singleObjectRoot = false;
         var limits = new BibliographyLimitGuard(options);
@@ -550,7 +550,7 @@ internal static class CslJsonCodec {
 
     private static bool IsTypedDateProperty(string name) => CslVocabulary.TryDate(name, out _);
 
-    private static JsonDocument ParseDocument(string source, BibliographyReadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
+    private static JsonDocument ParseDocument(string source, BibliographyLoadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
         const int ChunkCharacters = 4096;
         using var stream = new MemoryStream(Math.Min(source.Length, 1024 * 1024));
         var encoder = new UTF8Encoding(false, true).GetEncoder();
@@ -581,7 +581,7 @@ internal static class CslJsonCodec {
         return JsonDocument.ParseAsync(stream, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = options.MaxNestingDepth }, cancellationToken).GetAwaiter().GetResult();
     }
 
-    private static void ValidateBeforeMaterialization(byte[] sourceBytes, int sourceOffset, int sourceLength, BibliographyReadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
+    private static void ValidateBeforeMaterialization(byte[] sourceBytes, int sourceOffset, int sourceLength, BibliographyLoadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
         int utf16BaseOffset = 0;
         if (sourceLength >= 3 && sourceBytes[sourceOffset] == 0xEF && sourceBytes[sourceOffset + 1] == 0xBB && sourceBytes[sourceOffset + 2] == 0xBF) {
             sourceOffset += 3;

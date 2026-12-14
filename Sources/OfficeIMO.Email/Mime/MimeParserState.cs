@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 internal sealed class MimeParserState {
     private readonly HashSet<(int Offset, int Count)> _lookaheadEntities = new();
-    internal MimeParserState(EmailReaderOptions options, IList<EmailDiagnostic> diagnostics,
+    internal MimeParserState(EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
         Options = options;
         Diagnostics = diagnostics;
@@ -10,7 +10,7 @@ internal sealed class MimeParserState {
         Budget = budget ?? new EmailProcessingBudget(options);
     }
 
-    internal EmailReaderOptions Options { get; }
+    internal EmailLoadOptions Options { get; }
 
     internal IList<EmailDiagnostic> Diagnostics { get; }
 
@@ -39,7 +39,7 @@ internal sealed class MimeParserState {
         ThrowIfCancellationRequested();
         if (!_lookaheadEntities.Add((bodyOffset, bodyCount))) return;
         if (_lookaheadEntities.Count > Options.MaxPartCount) {
-            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount),
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
                 _lookaheadEntities.Count, Options.MaxPartCount);
         }
     }

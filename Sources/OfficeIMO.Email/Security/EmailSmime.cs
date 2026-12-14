@@ -10,7 +10,7 @@ public static partial class EmailSmime {
         EmailDocument document,
         IOfficeSecurityProvider securityProvider,
         CmsVerificationOptions? options = null,
-        EmailReaderOptions? contentReaderOptions = null) {
+        EmailLoadOptions? contentReaderOptions = null) {
 #if NETSTANDARD2_0 || NET472
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(securityProvider);
@@ -112,7 +112,7 @@ public static partial class EmailSmime {
         X509Certificate2 recipientCertificate,
         IOfficeSecurityProvider securityProvider,
         CmsEnvelopeOptions? options = null,
-        EmailReaderOptions? contentReaderOptions = null) {
+        EmailLoadOptions? contentReaderOptions = null) {
 #if NETSTANDARD2_0 || NET472
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(recipientCertificate);
@@ -178,7 +178,7 @@ public static partial class EmailSmime {
         IOfficeSecurityProvider securityProvider,
         CmsEnvelopeOptions? envelopeOptions = null,
         CmsVerificationOptions? verificationOptions = null,
-        EmailReaderOptions? contentReaderOptions = null) {
+        EmailLoadOptions? contentReaderOptions = null) {
 #if NETSTANDARD2_0 || NET472
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(recipientCertificate);
@@ -267,12 +267,12 @@ public static partial class EmailSmime {
 
     private static EmailDocument? TryParseContent(
         byte[]? content,
-        EmailReaderOptions? readerOptions,
+        EmailLoadOptions? readerOptions,
         List<EmailDiagnostic> diagnostics,
         string location) {
         if (content == null || content.Length == 0) return null;
         try {
-            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailReaderOptions.Default).ReadDocument(content);
+            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailLoadOptions.Default).ReadDocument(content);
             foreach (EmailDiagnostic diagnostic in read.Diagnostics) diagnostics.Add(diagnostic);
             return read.Document;
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {

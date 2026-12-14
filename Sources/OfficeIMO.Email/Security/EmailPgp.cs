@@ -26,7 +26,7 @@ public static class EmailPgp {
         IOfficeOpenPgpProvider provider,
         OfficeOpenPgpKeySet keys,
         OfficeOpenPgpOptions? options = null,
-        EmailReaderOptions? contentReaderOptions = null) {
+        EmailLoadOptions? contentReaderOptions = null) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(keys);
@@ -86,7 +86,7 @@ public static class EmailPgp {
         IOfficeOpenPgpProvider provider,
         OfficeOpenPgpKeySet keys,
         OfficeOpenPgpOptions? options = null,
-        EmailReaderOptions? contentReaderOptions = null) {
+        EmailLoadOptions? contentReaderOptions = null) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(keys);
@@ -118,7 +118,7 @@ public static class EmailPgp {
                 return new EmailPgpDecryptionResult(provider.Name, kind, inline, result, null, null, null, null, diagnostics);
             }
 
-            EmailReaderOptions readerOptions = contentReaderOptions ?? new EmailReaderOptions(preserveRawSource: true);
+            EmailLoadOptions readerOptions = contentReaderOptions ?? new EmailLoadOptions(preserveRawSource: true);
             EmailDocument? content = TryParse(result.Content, readerOptions, diagnostics, "message/protection/decrypted-content");
             EmailPgpVerificationResult? nested = content?.Protection.Kind == EmailProtectionKind.PgpMimeClearSigned
                 ? Verify(content, provider, keys, options, contentReaderOptions)
@@ -159,11 +159,11 @@ public static class EmailPgp {
     private static EmailDiagnostic Error(string code, string message) =>
         new EmailDiagnostic(code, message, EmailDiagnosticSeverity.Error, "message/protection");
 
-    private static EmailDocument? TryParse(byte[]? content, EmailReaderOptions? readerOptions, List<EmailDiagnostic> diagnostics,
+    private static EmailDocument? TryParse(byte[]? content, EmailLoadOptions? readerOptions, List<EmailDiagnostic> diagnostics,
         string location) {
         if (content == null || content.Length == 0) return null;
         try {
-            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailReaderOptions.Default).ReadDocument(content);
+            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailLoadOptions.Default).ReadDocument(content);
             foreach (EmailDiagnostic diagnostic in read.Diagnostics) diagnostics.Add(diagnostic);
             return read.Document;
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {

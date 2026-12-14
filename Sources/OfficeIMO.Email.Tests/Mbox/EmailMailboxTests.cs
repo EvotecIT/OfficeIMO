@@ -67,8 +67,8 @@ public sealed class EmailMailboxTests {
             ">From escaped separator\n>>From originally quoted\n" +
             "From second@example.com Fri Jul 10 13:00:00 2026\n" +
             "From: second@example.com\nSubject: Second\nContent-Type: text/plain; charset=utf-8\n\nsecond body\n";
-        var messageOptions = new EmailReaderOptions(preserveRawSource: true);
-        var reader = new EmailMailboxReader(new EmailMailboxReaderOptions(messageOptions));
+        var messageOptions = new EmailLoadOptions(preserveRawSource: true);
+        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions(messageOptions));
 
         EmailMailboxReadResult result = reader.Read(Encoding.UTF8.GetBytes(source));
 
@@ -103,7 +103,7 @@ public sealed class EmailMailboxTests {
         Assert.True(stream.CanRead);
         Assert.Equal(7, stream.Position);
         Assert.Throws<OfficeLimitExceededException>(() => new EmailMailboxReader(
-            new EmailMailboxReaderOptions(maxMessageCount: 1)).Read(source));
+            new EmailMailboxLoadOptions(maxMessageCount: 1)).Read(source));
         stream.Dispose();
     }
 
@@ -115,9 +115,9 @@ public sealed class EmailMailboxTests {
             "From c@example.com Fri Jul 10 14:00:00 2026\nSubject: C\n\nC\n");
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailMailboxReader(new EmailMailboxReaderOptions(maxMessageCount: 1)).Read(source));
+            new EmailMailboxReader(new EmailMailboxLoadOptions(maxMessageCount: 1)).Read(source));
 
-        Assert.Equal(nameof(EmailMailboxReaderOptions.MaxMessageCount), exception.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMessageCount), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 
@@ -255,8 +255,8 @@ public sealed class EmailMailboxTests {
         byte[] source = Encoding.ASCII.GetBytes(
             "From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\n1234567890\n" +
             "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\n1234567890\n");
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: 200,
-            messageOptions: new EmailReaderOptions(maxInputBytes: 80));
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: 200,
+            messageOptions: new EmailLoadOptions(maxInputBytes: 80));
 
         EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(options)
             .ReadEntries(new MemoryStream(source)).ToArray();
@@ -268,7 +268,7 @@ public sealed class EmailMailboxTests {
     public async Task AggregateReadersReportTheAggregateMailboxLimit() {
         byte[] source = Encoding.ASCII.GetBytes(
             "From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\n1234567890\n");
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: 20);
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: 20);
         var reader = new EmailMailboxReader(options);
 
         OfficeLimitExceededException synchronous = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -276,8 +276,8 @@ public sealed class EmailMailboxTests {
         OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             reader.ReadAsync(new MemoryStream(source)));
 
-        Assert.Equal(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), synchronous.LimitName);
-        Assert.Equal(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), asynchronous.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), synchronous.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), asynchronous.LimitName);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed class EmailMailboxTests {
     [Fact]
     public void HeaderlessMboxEntryReportsFallbackMimeBudgetUsage() {
         byte[] message = Encoding.ASCII.GetBytes("plain headerless body\n");
-        var options = new EmailReaderOptions();
+        var options = new EmailLoadOptions();
         EmailReadResult result = EmailMailboxReader.ReadEntryMessage(
             new EmailDocumentReader(options), message, options, CancellationToken.None);
 
@@ -334,8 +334,8 @@ public sealed class EmailMailboxTests {
         byte[] source = Encoding.ASCII.GetBytes(
             "From sender@example.com Fri Jul 10 12:00:00 2026\nSubject: oversized\n\n" +
             new string('x', 100) + "\n");
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: source.Length + 10,
-            messageOptions: new EmailReaderOptions(maxInputBytes: 64));
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: source.Length + 10,
+            messageOptions: new EmailLoadOptions(maxInputBytes: 64));
         var reader = new EmailMailboxReader(options);
 
         OfficeLimitExceededException synchronous = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -343,22 +343,22 @@ public sealed class EmailMailboxTests {
         OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             reader.ReadAsync(new MemoryStream(source)));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), synchronous.LimitName);
-        Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), asynchronous.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), synchronous.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), asynchronous.LimitName);
     }
 
     [Fact]
     public void StopsReadingAnOversizedUnterminatedMboxLineAtTheMessageLimit() {
         byte[] source = Encoding.ASCII.GetBytes(
             "From sender@example.com Fri Jul 10 12:00:00 2026\n" + new string('x', 10000));
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: source.Length + 10,
-            messageOptions: new EmailReaderOptions(maxInputBytes: 64));
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: source.Length + 10,
+            messageOptions: new EmailLoadOptions(maxInputBytes: 64));
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailMailboxReader(options).ReadEntries(stream).ToArray());
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), exception.LimitName);
         Assert.True(stream.BytesRead < 200);
     }
 
@@ -366,27 +366,27 @@ public sealed class EmailMailboxTests {
     public void StopsReadingAnOversizedFromPrefixedMboxLineAtTheMessageLimit() {
         byte[] source = Encoding.ASCII.GetBytes(
             "From sender@example.com Fri Jul 10 12:00:00 2026\nFrom " + new string('x', 10000));
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: source.Length + 10,
-            messageOptions: new EmailReaderOptions(maxInputBytes: 64));
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: source.Length + 10,
+            messageOptions: new EmailLoadOptions(maxInputBytes: 64));
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailMailboxReader(options).ReadEntries(stream).ToArray());
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), exception.LimitName);
         Assert.True(stream.BytesRead < 200);
     }
 
     [Fact]
     public void StopsReadingAnOversizedUnterminatedMboxLineAtTheMailboxLimit() {
         byte[] source = Encoding.ASCII.GetBytes(new string('x', 10000));
-        var options = new EmailMailboxReaderOptions(maxMailboxBytes: 64);
+        var options = new EmailMailboxLoadOptions(maxMailboxBytes: 64);
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailMailboxReader(options).ReadEntries(stream).ToArray());
 
-        Assert.Equal(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), exception.LimitName);
         Assert.True(stream.BytesRead < 200);
     }
 

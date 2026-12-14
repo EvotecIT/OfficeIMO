@@ -28,7 +28,7 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
 
     /// <summary>Optional mailbox variant and input limits.</summary>
     [Parameter]
-    public EmailMailboxReaderOptions? Options { get; set; }
+    public EmailMailboxLoadOptions? Options { get; set; }
 
     /// <summary>Return the mailbox read result with diagnostics.</summary>
     [Parameter]
@@ -39,7 +39,7 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var result = new EmailMailboxReader(Options ?? EmailMailboxReaderOptions.Default).Read(
+        var result = new EmailMailboxReader(Options ?? EmailMailboxLoadOptions.Default).Read(
             inputPath);
         WriteObject(AsResult.IsPresent ? result : result.Mailbox);
     }

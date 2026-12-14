@@ -378,7 +378,7 @@ public sealed partial class DbxStoreReaderTests {
         }
 
         var parentOnly = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MessageOptions = new EmailReaderOptions(includeEmbeddedMessages: false)
+            MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: false)
         }).AddEmailStoreHandler().Build();
         using var restricted = new MemoryStream(bytes);
         IReadOnlyList<ReaderChunk> chunks = parentOnly.ReadDocument(restricted, "parent.eml").Chunks;

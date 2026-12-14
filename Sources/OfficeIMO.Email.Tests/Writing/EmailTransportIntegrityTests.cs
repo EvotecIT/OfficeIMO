@@ -63,7 +63,7 @@ public sealed class EmailTransportIntegrityTests {
     [Fact]
     public void UnchangedRawSourceKeepsTransportEvidenceExactlyAndMutationBlocksReuse() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: Original\r\nDKIM-Signature: v=1; bh=AAAA; b=BBBB\r\nContent-Length: 4\r\nContent-Type: text/plain\r\n\r\nbody");
-        using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source);
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
         Assert.Equal(source, writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result));

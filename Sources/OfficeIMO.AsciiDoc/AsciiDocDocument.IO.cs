@@ -6,8 +6,8 @@ public sealed partial class AsciiDocDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
     /// <summary>Loads bounded text and returns recovery diagnostics with cooperative cancellation.</summary>
-    public static AsciiDocParseResult Load(Stream stream, AsciiDocParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        options ??= new AsciiDocParseOptions();
+    public static AsciiDocParseResult Load(Stream stream, AsciiDocLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+        options ??= new AsciiDocLoadOptions();
         AsciiDocParser.ValidateOptions(string.Empty, options);
         return Parse(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, encoding, cancellationToken), options, cancellationToken);
     }
@@ -15,7 +15,7 @@ public sealed partial class AsciiDocDocument {
     /// <summary>Asynchronously loads an AsciiDoc file with syntax and recovery diagnostics.</summary>
     public static async Task<AsciiDocParseResult> LoadAsync(
         string path,
-        AsciiDocParseOptions? options = null,
+        AsciiDocLoadOptions? options = null,
         Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -29,10 +29,10 @@ public sealed partial class AsciiDocDocument {
     /// <summary>Asynchronously loads an AsciiDoc stream with syntax and recovery diagnostics.</summary>
     public static async Task<AsciiDocParseResult> LoadAsync(
         Stream stream,
-        AsciiDocParseOptions? options = null,
+        AsciiDocLoadOptions? options = null,
         Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
-        options ??= new AsciiDocParseOptions();
+        options ??= new AsciiDocLoadOptions();
         AsciiDocParser.ValidateOptions(string.Empty, options);
         string text = await OfficeTextReader.ReadAllTextAsync(stream, options.MaxInputLength, encoding, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();

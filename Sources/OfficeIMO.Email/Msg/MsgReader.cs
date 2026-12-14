@@ -12,7 +12,7 @@ internal static class MsgReader {
             file.Entries.Where(entry => entry.IsStorage).Select(entry => entry.Path),
             StringComparer.OrdinalIgnoreCase));
 
-    internal static bool TryRead(byte[] data, EmailReaderOptions options, IList<EmailDiagnostic> diagnostics,
+    internal static bool TryRead(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, out EmailDocument document, EmailProcessingBudget? budget = null) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeCompoundReadOptions compoundOptions = EmailCompoundReadPolicy.Create(options);
@@ -36,7 +36,7 @@ internal static class MsgReader {
         return TryRead(compound, options, diagnostics, cancellationToken, null, out document, budget);
     }
 
-    internal static bool TryRead(OfficeCompoundFile compound, EmailReaderOptions options,
+    internal static bool TryRead(OfficeCompoundFile compound, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken,
         IReadOnlyDictionary<string, IEmailContentSource>? externalContent,
         out EmailDocument document, EmailProcessingBudget? budget = null) {

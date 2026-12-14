@@ -176,7 +176,7 @@ Read into temporary files when attachment content should not stay in memory. Dis
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailReaderOptions(
+var options = new EmailLoadOptions(
     maxInputBytes: 64L * 1024 * 1024,
     maxAttachmentBytes: 32L * 1024 * 1024);
 

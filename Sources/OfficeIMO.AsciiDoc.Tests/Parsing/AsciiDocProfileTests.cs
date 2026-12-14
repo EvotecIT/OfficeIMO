@@ -9,7 +9,7 @@ public sealed class AsciiDocProfileTests {
 
         AsciiDocDocument document = AsciiDocDocument.Parse(
             source,
-            AsciiDocParseOptions.CreateProfile(profile)).Document;
+            AsciiDocLoadOptions.CreateProfile(profile)).Document;
 
         Assert.Equal(profile, document.Profile);
         Assert.Equal(source, document.ToAsciiDoc());
@@ -35,11 +35,11 @@ public sealed class AsciiDocProfileTests {
     [Fact]
     public void UnknownProfilesAreRejected() {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            AsciiDocParseOptions.CreateProfile((AsciiDocDocumentProfile)999));
+            AsciiDocLoadOptions.CreateProfile((AsciiDocDocumentProfile)999));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             AsciiDocProcessorOptions.CreateProfile((AsciiDocDocumentProfile)999));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            AsciiDocDocument.Parse("= Invalid profile", new AsciiDocParseOptions {
+            AsciiDocDocument.Parse("= Invalid profile", new AsciiDocLoadOptions {
                 Profile = (AsciiDocDocumentProfile)999
             }));
     }

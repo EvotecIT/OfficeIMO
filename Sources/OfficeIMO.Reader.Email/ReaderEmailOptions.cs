@@ -8,13 +8,13 @@ public sealed class ReaderEmailOptions {
     /// <summary>Controls concealed HTML in derived Reader content. Selected bodies are inspected under either policy.</summary>
     public EmailConcealedTextPolicy ConcealedTextPolicy { get; set; }
     /// <summary>Bounded policy for EML, MSG/OFT, and TNEF artifacts. Disabling embedded messages also omits nested mail attachment text projection.</summary>
-    public EmailReaderOptions? MessageOptions { get; set; }
+    public EmailLoadOptions? MessageOptions { get; set; }
 
     /// <summary>Bounded policy for Mbox and MBX mailboxes.</summary>
-    public EmailMailboxReaderOptions? MailboxOptions { get; set; }
+    public EmailMailboxLoadOptions? MailboxOptions { get; set; }
 
     /// <summary>Bounded policy for standalone iCalendar and vCard streams.</summary>
-    public ContentLineReaderOptions? ContentLineOptions { get; set; }
+    public ContentLineLoadOptions? ContentLineOptions { get; set; }
 
     /// <summary>Retains decoded attachment payloads in Reader assets.</summary>
     public bool IncludeAttachmentContent { get; set; } = true;

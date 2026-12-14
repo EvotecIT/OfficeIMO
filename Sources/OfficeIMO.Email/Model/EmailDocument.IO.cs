@@ -9,18 +9,18 @@ public sealed partial class EmailDocument {
     /// Loads one EML, MSG, OFT, or TNEF artifact with the default bounded policy.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
     /// </summary>
-    public static EmailDocument Load(string filePath, EmailReaderOptions? options = null,
+    public static EmailDocument Load(string filePath, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailReaderOptions.Default)
+        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
             .ReadDocument(filePath, cancellationToken), filePath);
 
     /// <summary>
     /// Loads one EML, MSG, or TNEF artifact from memory. Use a source-name reader overload when bytes represent OFT.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
     /// </summary>
-    public static EmailDocument Load(byte[] data, EmailReaderOptions? options = null,
+    public static EmailDocument Load(byte[] data, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailReaderOptions.Default)
+        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
             .ReadDocument(data, cancellationToken));
 
     /// <summary>
@@ -28,15 +28,15 @@ public sealed partial class EmailDocument {
     /// and restored to their original position; non-seekable streams are read forward from their current position.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
     /// </summary>
-    public static EmailDocument Load(Stream stream, EmailReaderOptions? options = null,
+    public static EmailDocument Load(Stream stream, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailReaderOptions.Default)
+        GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
             .ReadDocument(stream, cancellationToken));
 
     /// <summary>Asynchronously loads one EML, MSG, or TNEF artifact with the default bounded policy.</summary>
-    public static async Task<EmailDocument> LoadAsync(string filePath, EmailReaderOptions? options = null,
+    public static async Task<EmailDocument> LoadAsync(string filePath, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        EmailReadResult result = await new EmailDocumentReader(options ?? EmailReaderOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(options ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(filePath, cancellationToken).ConfigureAwait(false);
         return GetDocumentOrThrow(result, filePath);
     }
@@ -45,9 +45,9 @@ public sealed partial class EmailDocument {
     /// Asynchronously loads an artifact without closing the stream. Seekable streams are read from the beginning
     /// and restored to their original position; non-seekable streams are read forward.
     /// </summary>
-    public static async Task<EmailDocument> LoadAsync(Stream stream, EmailReaderOptions? options = null,
+    public static async Task<EmailDocument> LoadAsync(Stream stream, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        EmailReadResult result = await new EmailDocumentReader(options ?? EmailReaderOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(options ?? EmailLoadOptions.Default)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return GetDocumentOrThrow(result);
     }

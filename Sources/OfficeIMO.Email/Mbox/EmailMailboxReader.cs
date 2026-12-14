@@ -2,18 +2,18 @@ namespace OfficeIMO.Email;
 
 /// <summary>Reads mboxo and mboxrd mailbox aggregates.</summary>
 public sealed class EmailMailboxReader {
-    private readonly EmailMailboxReaderOptions _options;
+    private readonly EmailMailboxLoadOptions _options;
 
     /// <summary>Creates a reader with the default policy.</summary>
-    public EmailMailboxReader() : this(EmailMailboxReaderOptions.Default) { }
+    public EmailMailboxReader() : this(EmailMailboxLoadOptions.Default) { }
 
     /// <summary>Creates a reader with an immutable policy.</summary>
-    public EmailMailboxReader(EmailMailboxReaderOptions options) {
+    public EmailMailboxReader(EmailMailboxLoadOptions options) {
         _options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
     /// <summary>Reader policy used by this instance.</summary>
-    public EmailMailboxReaderOptions Options => _options;
+    public EmailMailboxLoadOptions Options => _options;
 
     /// <summary>Reads a mailbox file.</summary>
     public EmailMailboxReadResult Read(string filePath, CancellationToken cancellationToken = default) {
@@ -26,7 +26,7 @@ public sealed class EmailMailboxReader {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > _options.MaxMailboxBytes) {
-            throw EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), data.LongLength,
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), data.LongLength,
                 _options.MaxMailboxBytes);
         }
         return Parse(data, cancellationToken);
@@ -40,7 +40,7 @@ public sealed class EmailMailboxReader {
         byte[] data;
         try {
             data = EmailByteReader.ReadAll(stream, _options.MaxMailboxBytes, cancellationToken);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
         }
         return Parse(data, cancellationToken);
@@ -64,7 +64,7 @@ public sealed class EmailMailboxReader {
         try {
             data = await EmailByteReader.ReadAllAsync(stream, _options.MaxMailboxBytes, cancellationToken)
                 .ConfigureAwait(false);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
         }
         return Parse(data, cancellationToken);
@@ -92,7 +92,7 @@ public sealed class EmailMailboxReader {
     }
 
     private static OfficeLimitExceededException CreateMailboxLimitException(OfficeLimitExceededException exception) =>
-        EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMailboxBytes),
+        EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
             exception.Actual, exception.Limit);
 
     private EmailMailboxReadResult Parse(byte[] data, CancellationToken cancellationToken) {
@@ -148,7 +148,7 @@ public sealed class EmailMailboxReader {
                 result.Add(new Envelope(firstLine && lineStart == 3 ? 0 : lineStart,
                     SkipLineEnding(data, lineEnd), raw, sender, date));
                 if (result.Count > maximumMessages) {
-                    throw EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMessageCount),
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
                         result.Count, maximumMessages);
                 }
             }
@@ -221,7 +221,7 @@ public sealed class EmailMailboxReader {
     }
 
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, Stream messageStream,
-        EmailReaderOptions options, CancellationToken cancellationToken) {
+        EmailLoadOptions options, CancellationToken cancellationToken) {
         EmailReadResult result = reader.ReadDocument(messageStream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "indexed.eml", cancellationToken);
         if (!RequiresHeaderlessFallback(result)) {
             MboxReceivedTime.ApplyFromHeaders(result.Document);
@@ -239,7 +239,7 @@ public sealed class EmailMailboxReader {
         result.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_FORMAT_UNKNOWN");
 
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, byte[] messageBytes,
-        EmailReaderOptions options, CancellationToken cancellationToken) {
+        EmailLoadOptions options, CancellationToken cancellationToken) {
         EmailReadResult result = reader.ReadDocument(messageBytes, cancellationToken);
         if (!RequiresHeaderlessFallback(result)) {
             MboxReceivedTime.ApplyFromHeaders(result.Document);

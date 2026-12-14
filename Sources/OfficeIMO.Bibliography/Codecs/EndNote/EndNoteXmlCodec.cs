@@ -11,7 +11,7 @@ internal static class EndNoteXmlCodec {
         "rec-number", "ref-type", "contributors", "titles", "periodical", "pages", "volume", "number", "edition", "publisher", "pub-location", "abstract", "language", "dates", "isbn", "electronic-resource-num", "accession-num", "urls", "keywords", "notes"
     }, StringComparer.OrdinalIgnoreCase);
 
-    internal static IList<BibliographyItem> Parse(string source, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, out bool recordsRoot, out string? rootElementName, out string? recordsElementName, CancellationToken cancellationToken) {
+    internal static IList<BibliographyItem> Parse(string source, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, out bool recordsRoot, out string? rootElementName, out string? recordsElementName, CancellationToken cancellationToken) {
         var items = new List<BibliographyItem>();
         recordsRoot = false;
         rootElementName = null;

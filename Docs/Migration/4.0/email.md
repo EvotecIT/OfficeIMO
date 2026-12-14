@@ -152,3 +152,13 @@ source.ExportToPst("mail.pst", new EmailStorePstConversionOptions {
 ## `WriteEntries` and `EmailHtmlContent.WriteTo` replace a stream's content
 
 Both methods now follow the rule of every other save: a stream that can seek holds only the new content afterwards and is rewound to the start. They used to write at the current position and leave anything behind it. Pass all entries in one `WriteEntries` call; a second call replaces the first mailbox. When `WriteEntries` stops early, such a stream keeps its old content, and a stream that cannot seek keeps the entries already written.
+
+## Email, mailbox, iCalendar and vCard load options
+
+Options passed to `Load` are named `…LoadOptions` in every package: `EmailReaderOptions` → `EmailLoadOptions`, `EmailMailboxReaderOptions` → `EmailMailboxLoadOptions` and `ContentLineReaderOptions` (iCalendar and vCard) → `ContentLineLoadOptions`. The members, defaults and limits are unchanged.
+
+| Before | After |
+| --- | --- |
+| `EmailReaderOptions` | `EmailLoadOptions` |
+| `EmailMailboxReaderOptions` | `EmailMailboxLoadOptions` |
+| `ContentLineReaderOptions` | `ContentLineLoadOptions` |

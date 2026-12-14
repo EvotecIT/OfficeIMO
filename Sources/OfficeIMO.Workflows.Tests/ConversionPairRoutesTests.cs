@@ -215,7 +215,7 @@ public sealed class ConversionPairRoutesTests {
         var original = new OfficeWorkflowRouteOptions {
             WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail },
             RtfLoad = new RtfLoadOptions(),
-            AsciiDocLoad = new AsciiDocParseOptions { MaxTableCellCount = 11 }
+            AsciiDocLoad = new AsciiDocLoadOptions { MaxTableCellCount = 11 }
         };
         OfficeWorkflowRouteOptions odf = original.ForRoute("docx-odt");
         Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument!.LossPolicy);

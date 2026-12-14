@@ -74,7 +74,7 @@ public sealed class OutlookTemplateTests {
     public void PreservedTemplateSourceCanBeReemittedByteForByte() {
         var source = new EmailDocument { Subject = "Preserved template" };
         byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate });
-        var reader = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true));
+        var reader = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true));
 
         EmailDocument document = reader.ReadDocument(bytes, "preserved.oft").Document;
         byte[] preserved = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true })

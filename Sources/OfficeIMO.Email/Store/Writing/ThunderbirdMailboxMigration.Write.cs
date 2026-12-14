@@ -18,7 +18,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             IncludeBccHeader = true,
-            MaxOutputBytes = EmailReaderOptions.Default.MaxInputBytes,
+            MaxOutputBytes = EmailLoadOptions.Default.MaxInputBytes,
             RequirePortableMailboxAddresses = true
         };
         var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {

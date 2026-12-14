@@ -33,7 +33,7 @@ public static partial class OfficeConverter {
     private static async Task<OfficeConversionReport> ConvertEmailPdfAsync(Stream source, Stream destination,
         OfficeConversionOptions options, CancellationToken token) {
         OfficeIMO.Email.EmailDocument message = OfficeIMO.Email.EmailDocument.Load(source,
-            new OfficeIMO.Email.EmailReaderOptions(maxInputBytes: options.MaxInputBytes), token);
+            new OfficeIMO.Email.EmailLoadOptions(maxInputBytes: options.MaxInputBytes), token);
         OfficeIMO.Email.EmailPdfExportOptions rendering = options.EmailPdf?.Clone() ?? new();
         if (options.LossPolicy == OfficeLossPolicy.Fail) rendering.LossPolicy = OfficeLossPolicy.Fail;
         return await OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdfAsync(message, destination, rendering, token).ConfigureAwait(false);

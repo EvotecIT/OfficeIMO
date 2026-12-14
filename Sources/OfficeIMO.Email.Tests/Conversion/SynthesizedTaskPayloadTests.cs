@@ -11,7 +11,7 @@ public sealed class SynthesizedTaskPayloadTests {
             EmailDocument leaf;
             string code;
             if (kind == "Protected") {
-                leaf = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
+                leaf = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
                     "Subject: Protected\r\nContent-Type: application/pkcs7-mime; smime-type=enveloped-data\r\n" +
                     "Content-Transfer-Encoding: base64\r\n\r\nAQID\r\n")).Document;
                 Assert.True(leaf.Protection.IsProtected);

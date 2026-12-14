@@ -18,7 +18,7 @@ public sealed class EmailEvidenceWorkflowTests {
         using var session = EmailStoreSession.Open(scope.Root);
         var exceeded = Assert.Throws<ArgumentException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Key,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
-                ReaderOptions = new EmailReaderOptions(maxDecodedPropertyBytes: 10) }));
+                ReaderOptions = new EmailLoadOptions(maxDecodedPropertyBytes: 10) }));
         Assert.Contains("MaxSourceChars", exceeded.Message);
     }
 

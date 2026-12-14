@@ -10,7 +10,7 @@ public sealed partial class MhtmlDocument {
     public static OfficeContentSafetyReport InspectContentSafety(
         byte[] archiveBytes,
         OfficeContentSafetyOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(archiveBytes);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
@@ -23,7 +23,7 @@ public sealed partial class MhtmlDocument {
     public static OfficeContentSafetyReport InspectContentSafety(
         string filePath,
         OfficeContentSafetyOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
@@ -35,7 +35,7 @@ public sealed partial class MhtmlDocument {
         byte[] archiveBytes,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(archiveBytes);
         ArgumentNullException.ThrowIfNull(selection);
@@ -80,7 +80,7 @@ public sealed partial class MhtmlDocument {
         string outputPath,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
@@ -95,9 +95,9 @@ public sealed partial class MhtmlDocument {
     private static MhtmlDocument LoadForContentSafety(
         byte[] archiveBytes,
         OfficeContentSafetyOptions options,
-        EmailReaderOptions? mimeOptions,
+        EmailLoadOptions? mimeOptions,
         CancellationToken cancellationToken) {
-        EmailReaderOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailReaderOptions.Default, options);
+        EmailLoadOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailLoadOptions.Default, options);
         using var stream = new MemoryStream(archiveBytes, writable: false);
         MhtmlDocument document = Load(stream, readerOptions, cancellationToken: cancellationToken);
         if (document._mimeDocument.Body.HtmlMimeHeaders.Any(header => IsActiveContentSecurityPolicyHeader(header.Name))) {
@@ -175,8 +175,8 @@ public sealed partial class MhtmlDocument {
         return renderOptions;
     }
 
-    private static EmailReaderOptions IntersectReaderOptions(EmailReaderOptions source, OfficeContentSafetyOptions safety) =>
-        new EmailReaderOptions(
+    private static EmailLoadOptions IntersectReaderOptions(EmailLoadOptions source, OfficeContentSafetyOptions safety) =>
+        new EmailLoadOptions(
             maxInputBytes: Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
             maxHeaderBytes: source.MaxHeaderBytes,
             maxHeaderCount: source.MaxHeaderCount,

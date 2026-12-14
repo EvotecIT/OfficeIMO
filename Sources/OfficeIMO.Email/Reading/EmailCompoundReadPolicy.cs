@@ -4,7 +4,7 @@ namespace OfficeIMO.Email;
 
 /// <summary>Maps bounded email-reader policy to the shared compound-file reader.</summary>
 internal static class EmailCompoundReadPolicy {
-    internal static OfficeCompoundReadOptions Create(EmailReaderOptions options) {
+    internal static OfficeCompoundReadOptions Create(EmailLoadOptions options) {
         var attachmentTotals = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         long totalAttachmentBytes = 0;
         long totalPropertyBytes = 0;
@@ -20,7 +20,7 @@ internal static class EmailCompoundReadPolicy {
                     totalPropertyBytes = checked(totalPropertyBytes + size);
                     if (totalPropertyBytes > options.MaxDecodedPropertyBytes) {
                         throw new OfficeCompoundStreamLimitExceededException(
-                            nameof(EmailReaderOptions.MaxDecodedPropertyBytes), totalPropertyBytes,
+                            nameof(EmailLoadOptions.MaxDecodedPropertyBytes), totalPropertyBytes,
                             options.MaxDecodedPropertyBytes);
                     }
                     return;
@@ -30,19 +30,19 @@ internal static class EmailCompoundReadPolicy {
                     : 0) + size);
                 if (attachmentBytes > options.MaxAttachmentBytes) {
                     throw new OfficeCompoundStreamLimitExceededException(
-                        nameof(EmailReaderOptions.MaxAttachmentBytes), attachmentBytes, options.MaxAttachmentBytes);
+                        nameof(EmailLoadOptions.MaxAttachmentBytes), attachmentBytes, options.MaxAttachmentBytes);
                 }
                 totalAttachmentBytes = checked(totalAttachmentBytes + size);
                 if (totalAttachmentBytes > options.MaxTotalAttachmentBytes) {
                     throw new OfficeCompoundStreamLimitExceededException(
-                        nameof(EmailReaderOptions.MaxTotalAttachmentBytes), totalAttachmentBytes,
+                        nameof(EmailLoadOptions.MaxTotalAttachmentBytes), totalAttachmentBytes,
                         options.MaxTotalAttachmentBytes);
                 }
                 attachmentTotals[attachmentPath] = attachmentBytes;
             });
     }
 
-    internal static OfficeCompoundReadOptions CreateForAttachment(EmailReaderOptions options,
+    internal static OfficeCompoundReadOptions CreateForAttachment(EmailLoadOptions options,
         long existingTotalAttachmentBytes) {
         long attachmentBytes = 0;
         return new OfficeCompoundReadOptions(
@@ -56,19 +56,19 @@ internal static class EmailCompoundReadPolicy {
                 attachmentBytes = checked(attachmentBytes + size);
                 if (attachmentBytes > options.MaxAttachmentBytes) {
                     throw new OfficeCompoundStreamLimitExceededException(
-                        nameof(EmailReaderOptions.MaxAttachmentBytes), attachmentBytes,
+                        nameof(EmailLoadOptions.MaxAttachmentBytes), attachmentBytes,
                         options.MaxAttachmentBytes);
                 }
                 long total = checked(existingTotalAttachmentBytes + attachmentBytes);
                 if (total > options.MaxTotalAttachmentBytes) {
                     throw new OfficeCompoundStreamLimitExceededException(
-                        nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
+                        nameof(EmailLoadOptions.MaxTotalAttachmentBytes), total,
                         options.MaxTotalAttachmentBytes);
                 }
             });
     }
 
-    private static long GetCompoundByteLimit(EmailReaderOptions options, long propertyBytes,
+    private static long GetCompoundByteLimit(EmailLoadOptions options, long propertyBytes,
         long attachmentBytes) {
         long paddingBytes = SaturatingMultiply(options.MaxCompoundDirectoryEntries, 63);
         long decodedBytes = SaturatingAdd(propertyBytes, attachmentBytes);

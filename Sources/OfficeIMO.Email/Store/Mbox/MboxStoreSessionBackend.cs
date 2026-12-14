@@ -200,9 +200,9 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         }
     }
 
-    private EmailMailboxReaderOptions CreateMailboxOptions(
-        EmailReaderOptions messageOptions, int maximumMessages) =>
-        new EmailMailboxReaderOptions(
+    private EmailMailboxLoadOptions CreateMailboxOptions(
+        EmailLoadOptions messageOptions, int maximumMessages) =>
+        new EmailMailboxLoadOptions(
             _options.MaxInputBytes, messageOptions, MboxVariant.Auto, maximumMessages);
 
     private MboxItem GetItem(EmailStoreItemReference reference) {
@@ -252,17 +252,17 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
     }
 
     private static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
-        string name = exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMailboxBytes)
+        string name = exception.LimitName == nameof(EmailMailboxLoadOptions.MaxMailboxBytes)
             ? nameof(EmailStoreReaderOptions.MaxInputBytes)
-            : exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMessageCount)
+            : exception.LimitName == nameof(EmailMailboxLoadOptions.MaxMessageCount)
                 ? nameof(EmailStoreReaderOptions.MaxItemCount)
-                : exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)
+                : exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)
                     ? nameof(EmailStoreReaderOptions.MaxMessageBytes)
-                    : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentBytes)
+                    : exception.LimitName == nameof(EmailLoadOptions.MaxAttachmentBytes)
                         ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
-                        : exception.LimitName == nameof(EmailReaderOptions.MaxTotalAttachmentBytes)
+                        : exception.LimitName == nameof(EmailLoadOptions.MaxTotalAttachmentBytes)
                             ? nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes)
-                            : exception.LimitName == nameof(EmailReaderOptions.MaxDecodedPropertyBytes)
+                            : exception.LimitName == nameof(EmailLoadOptions.MaxDecodedPropertyBytes)
                                 ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)
                             : exception.LimitName;
         return EmailStoreLimit.Exceeded(name, exception.Actual, exception.Limit);

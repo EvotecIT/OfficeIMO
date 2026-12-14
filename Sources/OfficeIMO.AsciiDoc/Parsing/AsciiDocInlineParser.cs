@@ -2,14 +2,14 @@ namespace OfficeIMO.AsciiDoc;
 
 internal sealed class AsciiDocInlineParser {
     private readonly AsciiDocSyntaxFactory _factory;
-    private readonly AsciiDocParseOptions _options;
+    private readonly AsciiDocLoadOptions _options;
     private readonly System.Threading.CancellationToken _cancellationToken;
     private int _nodeCount;
     private int _failedMacroNameStart = -1;
     private int _failedMacroNameEnd;
     private Dictionary<string, (int Start, int End)>? _failedTokenSearches;
 
-    internal AsciiDocInlineParser(AsciiDocSyntaxFactory factory, AsciiDocParseOptions options, System.Threading.CancellationToken cancellationToken = default) {
+    internal AsciiDocInlineParser(AsciiDocSyntaxFactory factory, AsciiDocLoadOptions options, System.Threading.CancellationToken cancellationToken = default) {
         _factory = factory;
         _options = options;
         _cancellationToken = cancellationToken;

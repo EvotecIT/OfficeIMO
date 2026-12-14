@@ -1,12 +1,12 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Bounded parser policy shared by first-class iCalendar and vCard readers.</summary>
-public sealed class ContentLineReaderOptions {
+public sealed class ContentLineLoadOptions {
     /// <summary>Default bounded reader policy.</summary>
-    public static ContentLineReaderOptions Default { get; } = new ContentLineReaderOptions();
+    public static ContentLineLoadOptions Default { get; } = new ContentLineLoadOptions();
 
     /// <summary>Creates a bounded content-line reader policy.</summary>
-    public ContentLineReaderOptions(long maxInputBytes = 16L * 1024L * 1024L,
+    public ContentLineLoadOptions(long maxInputBytes = 16L * 1024L * 1024L,
         int maxUnfoldedLineBytes = 1024 * 1024, int maxComponents = 100000,
         int maxProperties = 1000000, int maxNestingDepth = 32, Encoding? encoding = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInputBytes);

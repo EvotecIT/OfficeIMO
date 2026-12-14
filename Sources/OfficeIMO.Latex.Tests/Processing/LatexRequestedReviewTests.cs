@@ -4,7 +4,7 @@ public sealed class LatexRequestedReviewTests {
     [Fact]
     public void SafeMacroMayContainAnExplicitNavigationLink() {
         var document = LatexDocument.Parse(@"\newcommand{\jump}{\hyperref[target]{Visible}}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         Assert.True(Assert.Single(document.MacroDefinitions).IsSafe);
         Assert.Equal(@"\hyperref[target]{Visible}", document.ExpandSimpleMacros(@"\jump").Value);
     }
@@ -15,14 +15,14 @@ public sealed class LatexRequestedReviewTests {
     [InlineData("{A% ]\nB}")]
     public void OptionalMacroArgumentsRetainBraceProtectedBrackets(string argument) {
         var document = LatexDocument.Parse(@"\newcommand{\f}[1][D]{<#1>}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         Assert.Equal("<" + argument + ">", document.ExpandSimpleMacros("\\f[" + argument + "]").Value);
     }
 
     [Fact]
     public void MacroExpansionRebindsEditedDefaultsAndTransitiveSafety() {
         var document = LatexDocument.Parse(@"\newcommand{\term}[1][old]{#1}\newcommand{\wrapper}{\term}",
-            new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
         document.MacroDefinitions[0].Command.Arguments.Single(argument => argument.IsOptional && argument.Content == "old").Content = "new";
         Assert.Equal("new", document.ExpandSimpleMacros(@"\wrapper").Value);
         document.MacroDefinitions[0].Command.GetRequiredArgument(1)!.Content = @"\input{private}";

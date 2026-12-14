@@ -4,7 +4,7 @@ namespace OfficeIMO.Email;
 
 internal static class EmailByteReader {
     internal static byte[] ReadAll(Stream stream, long maximumBytes, CancellationToken cancellationToken) {
-        return ReadAll(stream, maximumBytes, nameof(EmailReaderOptions.MaxInputBytes), cancellationToken);
+        return ReadAll(stream, maximumBytes, nameof(EmailLoadOptions.MaxInputBytes), cancellationToken);
     }
 
     internal static byte[] ReadAll(Stream stream, long maximumBytes, string limitName,
@@ -17,7 +17,7 @@ internal static class EmailByteReader {
     }
 
     internal static async Task<byte[]> ReadAllAsync(Stream stream, long maximumBytes, CancellationToken cancellationToken) {
-        return await ReadAllAsync(stream, maximumBytes, nameof(EmailReaderOptions.MaxInputBytes), cancellationToken)
+        return await ReadAllAsync(stream, maximumBytes, nameof(EmailLoadOptions.MaxInputBytes), cancellationToken)
             .ConfigureAwait(false);
     }
 

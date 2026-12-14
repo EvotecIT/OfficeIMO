@@ -90,14 +90,14 @@ public sealed class EmailStreamingSafetyTests {
             "--officeimo\r\nContent-Type: application/octet-stream; name=large.bin\r\n" +
             "Content-Disposition: attachment; filename=large.bin\r\n\r\n0123456789ABCDEF\r\n" +
             "--officeimo--\r\n");
-        var reader = new EmailDocumentReader(new EmailReaderOptions(
+        var reader = new EmailDocumentReader(new EmailLoadOptions(
             maxAttachmentBytes: 8,
             maxAttachmentCount: 1));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "semantic.eml"));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentCount), exception.LimitName);
     }
 
     [Fact]
@@ -112,14 +112,14 @@ public sealed class EmailStreamingSafetyTests {
             "--outer\r\nContent-Type: application/octet-stream; name=large.bin\r\n" +
             "Content-Disposition: attachment; filename=large.bin\r\n\r\n0123456789ABCDEF\r\n" +
             "--outer--\r\n");
-        var reader = new EmailDocumentReader(new EmailReaderOptions(
+        var reader = new EmailDocumentReader(new EmailLoadOptions(
             maxAttachmentBytes: 8,
             maxAttachmentCount: 1));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "nested.eml"));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentCount), exception.LimitName);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class EmailStreamingSafetyTests {
         byte[] malformed = new byte[512];
         new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }.CopyTo(malformed, 0);
 
-        using EmailReadResult result = new EmailDocumentReader(new EmailReaderOptions(
+        using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
             maxInputBytes: 1024,
             maxCompoundDirectoryEntries: 16)).ReadDocument(
                 new MemoryStream(malformed, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "malformed.msg");

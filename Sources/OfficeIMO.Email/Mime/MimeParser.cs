@@ -7,7 +7,7 @@ internal static partial class MimeParser {
     internal const string RelatedRootTypeMismatchDiagnosticCode = "EMAIL_MIME_RELATED_ROOT_TYPE_MISMATCH";
     internal const string EmptyBoundaryDiagnosticCode = "EMAIL_MIME_BOUNDARY_EMPTY";
     internal const string BoundaryNotClosedDiagnosticCode = "EMAIL_MIME_BOUNDARY_NOT_CLOSED";
-    internal static EmailDocument Parse(byte[] data, EmailReaderOptions options, IList<EmailDiagnostic> diagnostics,
+    internal static EmailDocument Parse(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
         MimeParserState state = new MimeParserState(options, diagnostics, cancellationToken, budget);
         return ParseMessage(data, 0, data.Length, state, 0, "message");
@@ -45,7 +45,7 @@ internal static partial class MimeParser {
         bool isRelatedSibling = false, bool isDefaultRelatedRoot = false,
         EmailProtectionKind inheritedBodyProtection = EmailProtectionKind.None) {
         if (mimeDepth > state.Options.MaxMimeDepth) {
-            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
         }
         state.CountPart();
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, state.Diagnostics, location);
@@ -516,7 +516,7 @@ internal static partial class MimeParser {
         string defaultContentType) {
         if (mimeDepth > state.Options.MaxMimeDepth) {
             throw EmailLimit.Exceeded(
-                nameof(EmailReaderOptions.MaxMimeDepth),
+                nameof(EmailLoadOptions.MaxMimeDepth),
                 mimeDepth,
                 state.Options.MaxMimeDepth);
         }

@@ -37,35 +37,35 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Parses an iCalendar stream from text.</summary>
-    public static IcsDocument Parse(string text, ContentLineReaderOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(text, options ?? ContentLineReaderOptions.Default,
+    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null) =>
+        FromComponents(ContentLineCodec.Parse(text, options ?? ContentLineLoadOptions.Default,
             decodeRfc6868Parameters: false));
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
-    public static IcsDocument Load(byte[] bytes, ContentLineReaderOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineReaderOptions.Default,
+    public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null) =>
+        FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
             decodeRfc6868Parameters: false));
 
     /// <summary>Loads an iCalendar file.</summary>
-    public static IcsDocument Load(string filePath, ContentLineReaderOptions? options = null,
+    public static IcsDocument Load(string filePath, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
+        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
         IcsDocument document = Load(ContentLineDocumentIO.Read(filePath, effective, cancellationToken), effective);
         document.FilePath = Path.GetFullPath(filePath);
         return document;
     }
 
     /// <summary>Loads from a caller-owned stream without closing it.</summary>
-    public static IcsDocument Load(Stream stream, ContentLineReaderOptions? options = null,
+    public static IcsDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
+        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
         return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
     }
 
     /// <summary>Asynchronously loads an iCalendar file.</summary>
-    public static async Task<IcsDocument> LoadAsync(string filePath, ContentLineReaderOptions? options = null,
+    public static async Task<IcsDocument> LoadAsync(string filePath, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
+        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
         IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(filePath, effective, cancellationToken)
             .ConfigureAwait(false), effective);
         document.FilePath = Path.GetFullPath(filePath);
@@ -73,9 +73,9 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Asynchronously loads from a caller-owned stream without closing it.</summary>
-    public static async Task<IcsDocument> LoadAsync(Stream stream, ContentLineReaderOptions? options = null,
+    public static async Task<IcsDocument> LoadAsync(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
+        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
             .ConfigureAwait(false), effective);
     }

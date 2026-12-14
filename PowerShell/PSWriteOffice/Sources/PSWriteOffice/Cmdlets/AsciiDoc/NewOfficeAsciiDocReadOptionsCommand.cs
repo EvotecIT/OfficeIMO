@@ -4,10 +4,10 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.AsciiDoc;
 
-/// <summary>Creates native AsciiDocParseOptions settings for document operations.</summary>
+/// <summary>Creates native AsciiDocLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeAsciiDocReadOptions</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeAsciiDocReadOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(OfficeIMO.AsciiDoc.AsciiDocParseOptions))]
+[OutputType(typeof(OfficeIMO.AsciiDoc.AsciiDocLoadOptions))]
 public sealed class NewOfficeAsciiDocReadOptionsCommand : OfficeCmdlet {
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public AsciiDocDocumentProfile? Profile { get; set; }
@@ -27,7 +27,7 @@ public sealed class NewOfficeAsciiDocReadOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")] public int? MaximumTableSpan { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new OfficeIMO.AsciiDoc.AsciiDocParseOptions();
+        var options = new OfficeIMO.AsciiDoc.AsciiDocLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
         if (MaximumInputLength != null) options.MaxInputLength = MaximumInputLength.Value;
         if (MaximumBlockCount != null) options.MaxBlockCount = MaximumBlockCount.Value;

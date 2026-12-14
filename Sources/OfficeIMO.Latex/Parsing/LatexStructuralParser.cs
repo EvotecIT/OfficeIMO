@@ -3,7 +3,7 @@ namespace OfficeIMO.Latex;
 internal sealed partial class LatexStructuralParser {
     private readonly LatexSourceText _source;
     private readonly IReadOnlyList<LatexTokenView> _tokens;
-    private readonly LatexParseOptions _options;
+    private readonly LatexLoadOptions _options;
     private readonly List<LatexDiagnostic> _diagnostics;
     private readonly CancellationToken _cancellationToken;
     private int _index;
@@ -12,7 +12,7 @@ internal sealed partial class LatexStructuralParser {
     internal LatexStructuralParser(
         LatexSourceText source,
         IReadOnlyList<LatexTokenView> tokens,
-        LatexParseOptions options,
+        LatexLoadOptions options,
         List<LatexDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         _source = source;

@@ -5150,9 +5150,9 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailReaderOptions",
+              "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailReaderOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5182,9 +5182,9 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailReaderOptions",
+              "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailReaderOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5243,9 +5243,9 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxReaderOptions",
+              "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5269,9 +5269,9 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxReaderOptions",
+              "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5699,7 +5699,7 @@
       "status": "existing",
       "synopsis": "Creates per-message read limits and attachment policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailReaderOptions"
+        "OfficeIMO.Email.EmailLoadOptions"
       ],
       "parameterSets": [
         {
@@ -6025,7 +6025,7 @@
       "status": "existing",
       "synopsis": "Creates mailbox read limits around a per-message policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailMailboxReaderOptions"
+        "OfficeIMO.Email.EmailMailboxLoadOptions"
       ],
       "parameterSets": [
         {
@@ -6034,7 +6034,7 @@
           "parameters": [
             {
               "name": "MessageOptions",
-              "type": "EmailReaderOptions",
+              "type": "EmailLoadOptions",
               "mandatory": false,
               "pipeline": "value"
             },

@@ -9,9 +9,9 @@ public enum AsciiDocDocumentProfile {
 }
 
 /// <summary>Options controlling lossless AsciiDoc parsing.</summary>
-public sealed class AsciiDocParseOptions {
+public sealed class AsciiDocLoadOptions {
     /// <summary>Creates parsing options for the requested named profile.</summary>
-    public static AsciiDocParseOptions CreateProfile(AsciiDocDocumentProfile profile) =>
+    public static AsciiDocLoadOptions CreateProfile(AsciiDocDocumentProfile profile) =>
         profile switch {
             AsciiDocDocumentProfile.OfficeIMO => CreateOfficeIMOProfile(),
             AsciiDocDocumentProfile.PreserveOnly => CreatePreserveOnlyProfile(),
@@ -19,10 +19,10 @@ public sealed class AsciiDocParseOptions {
         };
 
     /// <summary>Creates the OfficeIMO interoperability profile.</summary>
-    public static AsciiDocParseOptions CreateOfficeIMOProfile() => new AsciiDocParseOptions();
+    public static AsciiDocLoadOptions CreateOfficeIMOProfile() => new AsciiDocLoadOptions();
 
     /// <summary>Creates the source-preserving profile.</summary>
-    public static AsciiDocParseOptions CreatePreserveOnlyProfile() => new AsciiDocParseOptions {
+    public static AsciiDocLoadOptions CreatePreserveOnlyProfile() => new AsciiDocLoadOptions {
         Profile = AsciiDocDocumentProfile.PreserveOnly
     };
 
@@ -51,5 +51,5 @@ public sealed class AsciiDocParseOptions {
     /// <summary>Maximum row or column span in one cell. Defaults to 10,000.</summary>
     public int MaxTableSpan { get; set; } = 10_000;
 
-    internal AsciiDocParseOptions Copy() => (AsciiDocParseOptions)MemberwiseClone();
+    internal AsciiDocLoadOptions Copy() => (AsciiDocLoadOptions)MemberwiseClone();
 }

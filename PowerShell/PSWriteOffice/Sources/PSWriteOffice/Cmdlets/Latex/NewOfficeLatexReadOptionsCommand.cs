@@ -4,10 +4,10 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Latex;
 
-/// <summary>Creates native LatexParseOptions settings for document operations.</summary>
+/// <summary>Creates native LatexLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeLatexReadOptions</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeLatexReadOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(OfficeIMO.Latex.LatexParseOptions))]
+[OutputType(typeof(OfficeIMO.Latex.LatexLoadOptions))]
 public sealed class NewOfficeLatexReadOptionsCommand : OfficeCmdlet {
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public LatexDocumentProfile? Profile { get; set; }
@@ -31,7 +31,7 @@ public sealed class NewOfficeLatexReadOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")] public int? MaximumExpansionTokenCount { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new OfficeIMO.Latex.LatexParseOptions();
+        var options = new OfficeIMO.Latex.LatexLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
         if (MacroExpansion != null) options.MacroExpansion = MacroExpansion.Value;
         if (MaximumInputLength != null) options.MaxInputLength = MaximumInputLength.Value;
