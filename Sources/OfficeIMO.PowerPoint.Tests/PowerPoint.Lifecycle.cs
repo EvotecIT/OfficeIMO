@@ -93,6 +93,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ReadOnlyToBytesDeliversOneReportPerCall() {
+            byte[] source;
+            using (PowerPointDocument created = PowerPointDocument.Create()) {
+                created.AddSlide().AddRectangle(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(100), OfficeLength.Points(50))
+                    .SetGlow(OfficeColor.Parse("4472C4"), OfficeLength.Points(4));
+                source = created.ToBytes();
+            }
+            using var input = new MemoryStream(source);
+            using PowerPointDocument readOnly = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            var reports = new List<OfficeConversionReport>();
+
+            readOnly.ToBytes(new PowerPointSaveOptions { OnReport = reports.Add });
+            Assert.False(Assert.Single(reports).HasLoss);
+
+            reports.Clear();
+            readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+            Assert.True(Assert.Single(reports).HasLoss);
+
+            reports.Clear();
+            Assert.Throws<OfficeConversionException>(() => readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, OnReport = reports.Add }));
+            Assert.True(Assert.Single(reports).HasLoss);
+        }
+
+        [Fact]
         public async Task ReadOnlySnapshotsDoNotEnableSavingToFilesOrStreams() {
             const string password = "synthetic-readonly-snapshot-password";
             using var stream = new MemoryStream();

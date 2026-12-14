@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
@@ -310,7 +311,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     soundCatalog ?? new LegacyPptWriterSoundCatalog(),
                     out LegacyPptWriterTransition? transition,
                     out string? reason)) {
-                throw new NotSupportedException(reason);
+                OmitOrRefuse(PptFeature.Transitions, "ppt-write-transition", reason);
+                transition = null;
             }
             PatchSlideShowInfoPayload(record, slide.Hidden, transition);
             return record;
@@ -331,7 +333,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     soundCatalog ?? new LegacyPptWriterSoundCatalog(),
                     out LegacyPptWriterTransition? transition,
                     out string? reason)) {
-                throw new NotSupportedException(reason);
+                OmitOrRefuse(PptFeature.Transitions, "ppt-write-transition", reason);
+                transition = null;
             }
             var payload = new byte[16];
             PatchSlideShowInfoPayload(payload, slide.Hidden, transition,

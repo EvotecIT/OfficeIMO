@@ -73,30 +73,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ReadOnlyToBytesDeliversOneReportPerCall() {
-            byte[] source;
-            using (PowerPointDocument created = PowerPointDocument.Create()) {
-                created.AddSlide().AddTitle("Read-only macro source");
-                created.VbaProject(CreateVbaTestProject("ReadOnlyModule", "Sub ReadOnlyMacro()\nEnd Sub"));
-                source = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
-            }
-            using var input = new MemoryStream(source);
-            using PowerPointDocument readOnly = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            var reports = new List<OfficeConversionReport>();
-
-            readOnly.ToBytes(new PowerPointSaveOptions { OnReport = reports.Add });
-            Assert.False(Assert.Single(reports).HasLoss);
-
-            reports.Clear();
-            readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
-            Assert.True(Assert.Single(reports).HasLoss);
-
-            reports.Clear();
-            Assert.Throws<OfficeConversionException>(() => readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx, OnReport = reports.Add }));
-            Assert.True(Assert.Single(reports).HasLoss);
-        }
-
-        [Fact]
         public void MacroStreamsNeedAMacroEnabledFormatOrAcceptedLoss() {
             byte[] project = CreateVbaTestProject("StreamModule",
                 "Sub StreamMacro()\nEnd Sub");

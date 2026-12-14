@@ -16,5 +16,8 @@ namespace OfficeIMO.PowerPoint {
             LegacyPptWritePreflight.ThrowIfBlocked(preflight, options);
             _saveReport.Add(preflight.Diagnostics);
         }
+
+        /// <summary>Adds loss the writer found after the preflight to the report of this save.</summary>
+        internal void AddLegacyPptLoss(PptWritePreflightReport loss) => _saveReport.Add(loss.Diagnostics);
     }
 }

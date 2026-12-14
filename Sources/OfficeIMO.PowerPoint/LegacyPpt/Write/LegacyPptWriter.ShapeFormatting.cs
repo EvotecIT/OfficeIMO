@@ -1,6 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using System.Globalization;
 using System.Text;
@@ -210,8 +211,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         internal static bool TryReadShapeVisualStyle(OfficeXmlNode element,
             out IReadOnlyList<LegacyPptWriterFoptProperty> properties,
+            out string? reason) =>
+            TryReadShapeVisualStyle(element, omitUnsupported: false, out properties, out reason);
+
+        /// <summary>
+        /// Reads the classic OfficeArt fill, outline and shadow. With <paramref name="omitUnsupported"/> each part without a
+        /// mapping is left out and the rest is still written; the caller has reported that loss.
+        /// </summary>
+        private static bool TryReadShapeVisualStyle(OfficeXmlNode element, bool omitUnsupported,
+            out IReadOnlyList<LegacyPptWriterFoptProperty> properties,
             out string? reason) {
-            if (!element.Child(LegacyPptXml.P, "style").IsNone) {
+            if (!omitUnsupported && !element.Child(LegacyPptXml.P, "style").IsNone) {
                 properties = Array.Empty<LegacyPptWriterFoptProperty>();
                 reason = "Theme-referenced shape styles must be resolved before binary PowerPoint writing.";
                 return false;
@@ -224,7 +234,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 : default;
             if (!shapeProperties.IsNone
                 && !TryReadShapeProperties(shapeProperties, result,
-                    out reason)) {
+                    omitUnsupported, out reason)) {
                 properties = Array.Empty<LegacyPptWriterFoptProperty>();
                 return false;
             }
@@ -236,7 +246,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TryReadShapeProperties(
             OfficeXmlNode source,
             ICollection<LegacyPptWriterFoptProperty> properties,
+            bool omitUnsupported,
             out string? reason) {
+            if (omitUnsupported) {
+                ReadShapePropertiesOmittingLoss(source, properties);
+                reason = null;
+                return true;
+            }
             foreach (OfficeXmlNode child in source.Children()) {
                 if (child.Is(LegacyPptXml.A, "xfrm")
                     || child.Is(LegacyPptXml.A, "prstGeom")
@@ -293,6 +309,39 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             reason = null;
             return true;
+        }
+
+        // Writes each fill, outline and shadow that has a classic mapping and leaves out the rest.
+        private static void ReadShapePropertiesOmittingLoss(OfficeXmlNode source,
+            ICollection<LegacyPptWriterFoptProperty> properties) {
+            List<OfficeXmlNode> fills = FillChildren(source);
+            if (fills.Count == 1) {
+                if (fills[0].Is(LegacyPptXml.A, "noFill")) {
+                    if (!HasAttributes(fills[0]) && !HasChildren(fills[0])) {
+                        properties.Add(new LegacyPptWriterFoptProperty(0x01BF, 0x00100000U));
+                    }
+                } else if (TryReadRgbFill(fills[0], out OfficeColor fillColor, out int? fillAlpha, out _)) {
+                    properties.Add(new LegacyPptWriterFoptProperty(0x0180, 0U));
+                    properties.Add(new LegacyPptWriterFoptProperty(0x0181, PackOfficeArtColor(fillColor)));
+                    if (fillAlpha.HasValue) {
+                        properties.Add(new LegacyPptWriterFoptProperty(0x0182, ToOfficeArtOpacity(fillAlpha.Value)));
+                    }
+                    properties.Add(new LegacyPptWriterFoptProperty(0x01BF, 0x00100010U));
+                }
+            }
+            AddMappedPart(source.Child(LegacyPptXml.A, "ln"), properties, TryReadOutline);
+            AddMappedPart(source.Child(LegacyPptXml.A, "effectLst"), properties, TryReadShapeEffects);
+        }
+
+        private delegate bool ShapePartReader(OfficeXmlNode part,
+            ICollection<LegacyPptWriterFoptProperty> properties, out string? reason);
+
+        private static void AddMappedPart(OfficeXmlNode part,
+            ICollection<LegacyPptWriterFoptProperty> properties, ShapePartReader read) {
+            if (part.IsNone) return;
+            var mapped = new List<LegacyPptWriterFoptProperty>();
+            if (!read(part, mapped, out _)) return;
+            foreach (LegacyPptWriterFoptProperty property in mapped) properties.Add(property);
         }
 
         private static List<OfficeXmlNode> FillChildren(OfficeXmlNode parent) {
@@ -622,12 +671,35 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadShapeFormatting(shape,
                     out LegacyPptWriterShapeFormatting formatting,
                     out string? reason)) {
-                throw new NotSupportedException(reason);
+                OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
+                formatting = ReadShapeFormattingOmittingLoss(shape);
             }
             foreach (LegacyPptWriterFoptProperty property in
                      formatting.Properties) {
                 properties.Add(property);
             }
+        }
+
+        // Every formatting family that maps, for a save that accepted losing the rest.
+        private static LegacyPptWriterShapeFormatting ReadShapeFormattingOmittingLoss(PowerPointShape shape) {
+            if (!TryReadShapeTransform(shape, out LegacyPptWriterShapeFormatting transform, out _)) {
+                transform = LegacyPptWriterShapeFormatting.Empty;
+            }
+            var properties = transform.Properties.ToList();
+            TryReadShapeVisualStyle(ShapeXml(shape), omitUnsupported: true,
+                out IReadOnlyList<LegacyPptWriterFoptProperty> visual, out _);
+            properties.AddRange(visual);
+            if (TryReadShapeMetadataForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
+                properties.AddRange(metadata);
+            }
+            if (TryReadShapeVisibilityForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> visibility, out _)) {
+                properties.AddRange(visibility);
+            }
+            if (shape is PowerPointTextBox textBox
+                && TryReadTextFrameForWrite(textBox, out IReadOnlyList<LegacyPptWriterFoptProperty> frame, out _)) {
+                properties.AddRange(frame);
+            }
+            return new LegacyPptWriterShapeFormatting(properties, transform.FspFlags);
         }
 
         private static void AddShapeTransformProperties(
@@ -636,7 +708,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadShapeTransform(shape,
                     out LegacyPptWriterShapeFormatting formatting,
                     out string? reason)) {
-                throw new NotSupportedException(reason);
+                OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
+                formatting = LegacyPptWriterShapeFormatting.Empty;
             }
             foreach (LegacyPptWriterFoptProperty property in
                      formatting.Properties) {
@@ -665,7 +738,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!TryReadShapeGeometry(shape, officeArtShapeType.Value,
                         out IReadOnlyList<LegacyPptWriterFoptProperty> geometry,
                         out string? reason)) {
-                    throw new NotSupportedException(reason);
+                    OmitOrRefuse(PptFeature.AutoShapes, "ppt-write-shape-geometry", reason);
+                    geometry = Array.Empty<LegacyPptWriterFoptProperty>();
                 }
                 properties.AddRange(geometry);
             }
@@ -676,7 +750,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadShapeTransform(shape,
                     out LegacyPptWriterShapeFormatting formatting,
                     out string? reason)) {
-                throw new NotSupportedException(reason);
+                OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
+                formatting = LegacyPptWriterShapeFormatting.Empty;
             }
             return formatting.FspFlags;
         }

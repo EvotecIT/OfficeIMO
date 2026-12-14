@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(presentation);
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation);
             PptWritePreflightReport preflight = LegacyPptWritePreflight.Analyze(view, presentation);
-            presentation.AcceptLegacyPptLoss(preflight, options);
+            using LegacyPptWriteLoss loss = LegacyPptWriteLoss.Begin(presentation, preflight, options);
             if (!TryReadAllClassicComments(view, presentation,
                     out IReadOnlyDictionary<string, IReadOnlyList<LegacyPptWriterComment>> commentsBySlide,
                     out _)) {
@@ -56,26 +56,35 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadCustomShows(view, presentation,
                     out LegacyPptWriterCustomShowCatalog customShows,
                     out string? customShowReason)) {
-                throw new NotSupportedException(customShowReason);
+                OmitOrRefuse(PptFeature.CustomShows, "ppt-write-custom-show", customShowReason);
+                customShows = new LegacyPptWriterCustomShowCatalog();
             }
             var soundCatalog = new LegacyPptWriterSoundCatalog();
             if (!TryReadInteractions(view, presentation.Slides, soundCatalog,
                     out LegacyPptWriterInteractionCatalog interactionCatalog,
                     out string? interactionReason)) {
-                throw new NotSupportedException(interactionReason);
+                OmitOrRefuse(PptFeature.Hyperlinks, "ppt-write-interaction", interactionReason);
+                soundCatalog = new LegacyPptWriterSoundCatalog();
+                interactionCatalog = new LegacyPptWriterInteractionCatalog(soundCatalog);
             }
             uint firstExternalObjectId = checked((uint)
                 interactionCatalog.Hyperlinks.Count + 1U);
+            bool writeMedia = true;
             if (!TryReadMedia(view, presentation.Slides, firstExternalObjectId,
                     soundCatalog, out LegacyPptWriterMediaCatalog mediaCatalog,
                     out string? mediaReason)) {
-                throw new NotSupportedException(mediaReason);
+                OmitOrRefuse(PptFeature.Media, "ppt-write-media", mediaReason);
+                mediaCatalog = new LegacyPptWriterMediaCatalog(firstExternalObjectId);
+                writeMedia = false;
             }
+            bool writeOleObjects = true;
             if (!TryReadOleObjects(view, presentation.Slides,
                     mediaCatalog.NextObjectId,
                     out LegacyPptWriterOleObjectCatalog oleCatalog,
                     out string? oleReason)) {
-                throw new NotSupportedException(oleReason);
+                OmitOrRefuse(PptFeature.EmbeddedOle, "ppt-write-ole", oleReason);
+                oleCatalog = new LegacyPptWriterOleObjectCatalog();
+                writeOleObjects = false;
             }
             if (!TryReadPictureBulletCatalog(view, presentation,
                     out LegacyPptWriterPictureBulletCatalog pictureBullets,
@@ -84,8 +93,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (!TryReadPictureCatalog(view, presentation,
                     CreateFontCatalogForWrite(), pictureBullets,
-                    convertUnsupportedTables: options?.ConversionLossPolicy
-                        == OfficeConversionLossPolicy.Allow,
+                    convertUnsupportedTables: OmitsLoss,
+                    omitUnsupported: OmitsLoss,
                     out LegacyPptWriterPictureCatalog pictureCatalog,
                     out _, out string? pictureReason)) {
                 throw new NotSupportedException(pictureReason);
@@ -93,11 +102,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadClassicAnimations(view, presentation.Slides, soundCatalog,
                     out LegacyPptWriterAnimationCatalog animationCatalog,
                     out string? animationReason)) {
-                throw new NotSupportedException(animationReason);
+                OmitOrRefuse(PptFeature.Animations, "ppt-write-timing", animationReason);
+                animationCatalog = new LegacyPptWriterAnimationCatalog(
+                    new Dictionary<string, LegacyPptWriterAnimation>(StringComparer.Ordinal));
             }
             if (!TryReadVbaProject(view, out byte[]? vbaProjectBytes,
                     out string? vbaReason)) {
-                throw new NotSupportedException(vbaReason);
+                OmitOrRefuse(PptFeature.VbaProjects, "ppt-write-vba", vbaReason);
+                vbaProjectBytes = null;
             }
 
             LegacyPptWriterTemplate template = Template.Value;
@@ -138,7 +150,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             for (int index = 0; index < presentation.Slides.Count; index++) {
                 PowerPointSlide slide = presentation.Slides[index];
                 IReadOnlyList<PowerPointShape> supportedShapes = ReadSlideShapesForWrite(
-                    slide, out _).Where(shape => IsSupportedShape(shape,
+                    slide, out _).Where(shape => !pictureCatalog.IsOmitted(shape)
+                        && (writeMedia || shape is not PowerPointMedia)
+                        && (writeOleObjects || shape is not PowerPointOleObject)
+                        && IsSupportedShape(shape,
                         includeOleObjects: true,
                         includeMedia: true,
                         includePictures: true,
@@ -201,7 +216,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!LegacyPptPropertySetCodec.TryCreateFreshStreams(presentation,
                     out IReadOnlyList<OfficeCompoundStream> propertyStreams,
                     out string? propertyReason)) {
-                throw new NotSupportedException(propertyReason);
+                OmitOrRefuse(PptFeature.CustomProperties, "ppt-write-document-property", propertyReason);
+                propertyStreams = Array.Empty<OfficeCompoundStream>();
             }
             streams.AddRange(propertyStreams);
             return OfficeCompoundFileWriter.Write(streams, PowerPointClassId);

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -54,7 +55,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     if (!TryReadBackground(presentation, source,
                             out LegacyPptWriterBackground? background,
                             out string? backgroundReason)) {
-                        throw new NotSupportedException(backgroundReason);
+                        OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", backgroundReason);
+                        background = null;
                     }
                     IReadOnlyList<PowerPointShape> sourceShapes =
                         ReadMasterShapesForWrite(presentation, source, out _);
@@ -86,7 +88,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!notesMasterPart.IsNone
                 && !TryReadBackground(presentation, notesMasterPart, out notesBackground,
                     out string? notesBackgroundReason)) {
-                throw new NotSupportedException(notesBackgroundReason);
+                OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", notesBackgroundReason);
+                notesBackground = null;
             }
             IReadOnlyList<PowerPointShape>? notesShapes = notesMasterPart.IsNone
                 ? null
@@ -116,7 +119,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!TryReadBackground(presentation, handoutMasterPart,
                         out LegacyPptWriterBackground? handoutBackground,
                         out string? handoutBackgroundReason)) {
-                    throw new NotSupportedException(handoutBackgroundReason);
+                    OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", handoutBackgroundReason);
+                    handoutBackground = null;
                 }
                 IReadOnlyList<PowerPointShape> handoutShapes =
                     ReadMasterShapesForWrite(presentation, handoutMasterPart, out _)

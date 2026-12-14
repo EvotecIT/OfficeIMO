@@ -2,5 +2,5 @@
   "pr": 4512,
   "kind": "fixed",
   "packages": ["OfficeIMO.PowerPoint"],
-  "description": "Saving a PowerPoint copy to another stream no longer changes the password the next Save() uses. Save() back to a stream opened from a .ppt, .pot or .pps file keeps the binary format when the options don't set Format. ToBytes on a read-only presentation calls OnReport once instead of twice."
+  "description": "Saving a PowerPoint copy to another stream no longer changes the password the next Save() uses. Save() back to a stream opened from a .ppt, .pot or .pps file keeps the binary format when the options don't set Format. ToBytes on a read-only presentation calls OnReport once instead of twice. Binary .ppt saves with LossPolicy set to Report now leave out transitions, shape effects, outlines, backgrounds, pictures, hyperlinks, media, embedded objects, animations, custom shows, VBA and document properties that the format can't hold and list them in the report, instead of throwing NotSupportedException; the default policy refuses such a save with OfficeConversionException."
 }
