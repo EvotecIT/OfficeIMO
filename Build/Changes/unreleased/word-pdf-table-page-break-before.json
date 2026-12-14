@@ -4,5 +4,6 @@
   "packages": [
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Word to PDF conversion starts a table on a new page when the first paragraph of its first row's first cell has page break before, set directly, by its style, or inside a content control, as Word does. The table no longer stays on the previous page with an empty page after it."
+  "description": "Word to PDF conversion starts a table on a new page when the first paragraph of its first row's first cell has page break before, set directly, by its style, or inside a content control, as Word does. The table no longer stays on the previous page with an empty page after it.",
+  "pr": 4515
 }
