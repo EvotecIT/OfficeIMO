@@ -12,6 +12,7 @@ HtmlTinkerX owns browser lifecycle, navigation, waits, credentials, cookies, ori
 
 ```csharp
 using HtmlTinkerX;
+using OfficeIMO;
 using OfficeIMO.Html.Pdf.Browser;
 using OfficeIMO.Pdf;
 
@@ -25,8 +26,9 @@ var request = new HtmlBrowserPdfRequest(
     HtmlBrowserPdfSource.FromUrl("https://example.com"),
     pdfOptions: new HtmlBrowserPdfOptions(tagged: false));
 
-PdfDocumentConversionResult result =
+OfficeConversionResult<PdfDocument, HtmlBrowserPdfCaptureReport> result =
     await renderer.ToPdfAsync(request);
+HtmlBrowserPdfCaptureReport capture = result.Report;
 
 PdfDocumentPreflight preflight = result.Value.Analyze().Preflight;
 PdfMutationPlan stamping = result.Value.PlanMutation(
@@ -36,7 +38,7 @@ string text = result.Value.Read().Text;
 
 Use `tagged: false` when later full-rewrite operations are important. Use `tagged: true` when Chromium-generated accessibility structure is required. In both cases, treat `PdfDocument.Analyze().Preflight` and `PdfDocument.PlanMutation(...)` as authoritative: a valid, readable PDF can still have operation-specific rewrite blockers.
 
-Browser capture is a separate contract from the OfficeIMO converters: it drives an external browser process and returns the captured `PdfDocumentConversionResult` instead of the `ToPdf`/`SaveAsPdf` converter shape. The bridge never falls back from managed rendering to Chromium automatically. Browser capture executes page code and may access network resources, so callers must opt in and configure HtmlTinkerX security policy explicitly.
+`ToPdfAsync` returns the PDF document with an `HtmlBrowserPdfCaptureReport`: blocked requests and browser warnings count as loss, `NativeDiagnostics` carries the HtmlTinkerX capture details, and `ThrowIfLoss()` refuses an incomplete capture. `ToPdf` on an existing capture returns only the document. The bridge never falls back from managed rendering to Chromium automatically. Browser capture executes page code and may access network resources, so callers must opt in and configure HtmlTinkerX security policy explicitly.
 
 ## Provisioning and deployment
 

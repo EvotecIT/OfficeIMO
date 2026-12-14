@@ -975,7 +975,7 @@ _Dependency footprint:_ only OfficeIMO HTML, PDF, and Drawing packages; no brows
 
 - [x] Explicit Chromium capture for live websites, JavaScript-rendered pages, and browser layout
 - [x] HtmlTinkerX lifecycle, navigation, readiness, authentication, and network-policy ownership
-- [x] Standard `PdfDocumentConversionResult` output with browser diagnostics and the usual OfficeIMO extraction, inspection, preflight, and mutation APIs
+- [x] Standard `PdfDocument` output with a typed browser capture report and the usual OfficeIMO extraction, inspection, preflight, and mutation APIs
 
 _Dependency footprint:_ OfficeIMO Core and PDF plus HtmlTinkerX. This optional package does not change the managed `OfficeIMO.Html.Pdf` dependency graph.
 
