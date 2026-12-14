@@ -132,9 +132,9 @@ namespace OfficeIMO.Examples.Word {
                     IgnoreWhitespace = true
                 });
 
-            File.WriteAllText(Path.Combine(scenarioPath, "comparison-report.md"), WordComparisonReportWriter.ToMarkdown(result), Encoding.UTF8);
-            File.WriteAllText(Path.Combine(scenarioPath, "comparison-report.json"), WordComparisonReportWriter.ToJson(result), Encoding.UTF8);
-            File.WriteAllText(Path.Combine(scenarioPath, "comparison-summary.txt"), WordComparisonReportWriter.ToTextSummary(result), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(scenarioPath, "comparison-report.md"), result.ToMarkdown(), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(scenarioPath, "comparison-report.json"), result.ToJson(), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(scenarioPath, "comparison-summary.txt"), result.ToTextSummary(), Encoding.UTF8);
 
             WordDocumentComparer.Compare(
                 sourcePath,

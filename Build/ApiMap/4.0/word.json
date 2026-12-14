@@ -215,6 +215,26 @@
       }
     },
     {
+      "id": "word-comparison-report-writer",
+      "title": "`WordComparisonReportWriter`",
+      "action": "internalize",
+      "replacement": "`WordComparisonReportWriter` repeated the methods of the comparison result and is internal now.",
+      "renames": [
+        {
+          "old": "WordComparisonReportWriter.ToJson(result)",
+          "new": "result.ToJson()"
+        },
+        {
+          "old": "WordComparisonReportWriter.ToMarkdown(result)",
+          "new": "result.ToMarkdown()"
+        },
+        {
+          "old": "WordComparisonReportWriter.ToTextSummary(result)",
+          "new": "result.ToTextSummary()"
+        }
+      ]
+    },
+    {
       "id": "word-comparison-redlines-mark-words",
       "title": "Word comparison redlines mark words",
       "action": "behavior",

@@ -1,14 +1,14 @@
 namespace OfficeIMO.Word {
     /// <summary>
-    /// Writes deterministic report formats for <see cref="WordComparisonResult"/> without coupling callers to the comparer.
+    /// Writes the report formats of <see cref="WordComparisonResult"/>.
     /// </summary>
-    public static class WordComparisonReportWriter {
+    internal static class WordComparisonReportWriter {
         /// <summary>
         /// Serializes a comparison result to deterministic JSON.
         /// </summary>
         /// <param name="result">Comparison result to serialize.</param>
         /// <returns>JSON report text with stable property order.</returns>
-        public static string ToJson(WordComparisonResult result) {
+        internal static string ToJson(WordComparisonResult result) {
             ArgumentNullException.ThrowIfNull(result);
 
             var builder = new StringBuilder();
@@ -31,7 +31,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="result">Comparison result to render.</param>
         /// <returns>Markdown report text.</returns>
-        public static string ToMarkdown(WordComparisonResult result) {
+        internal static string ToMarkdown(WordComparisonResult result) {
             ArgumentNullException.ThrowIfNull(result);
 
             var builder = new StringBuilder();
@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="result">Comparison result to summarize.</param>
         /// <returns>Single-line summary text.</returns>
-        public static string ToTextSummary(WordComparisonResult result) {
+        internal static string ToTextSummary(WordComparisonResult result) {
             ArgumentNullException.ThrowIfNull(result);
 
             if (result.Findings.Count == 0) {

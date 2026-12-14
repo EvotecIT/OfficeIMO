@@ -93,6 +93,16 @@ WordComparisonResult result = WordDocumentComparer.Compare("before.docx", "after
     new WordComparisonOptions { RevisionAuthor = "Legal" });
 ```
 
+## `WordComparisonReportWriter`
+
+`WordComparisonReportWriter` repeated the methods of the comparison result and is internal now.
+
+| Before | After |
+| --- | --- |
+| `WordComparisonReportWriter.ToJson(result)` | `result.ToJson()` |
+| `WordComparisonReportWriter.ToMarkdown(result)` | `result.ToMarkdown()` |
+| `WordComparisonReportWriter.ToTextSummary(result)` | `result.ToTextSummary()` |
+
 ## Word comparison redlines mark words
 
 In the tracked-changes output of `WordDocumentComparer.Compare`, a changed paragraph marks only the changed words, with the formatting of their runs, and formatting-only changes become run property revisions. Paragraphs the word diff can't split (fields, hyperlinks, math) keep their runs, hyperlinks and fields on both sides. A paragraph moved elsewhere is written as a tracked move (`w:moveFrom`/`w:moveTo`); set `WordComparisonOptions.DetectMoves = false` (`-NoMoves`) for a deletion and an insertion. The tracked-changes document no longer gets a "Tracked Review Changes" section at the end: hyperlink changes are tracked in place, and comment, revision, bookmark, list, field and shape findings stay in `WordComparisonResult.Findings` with the `redline-report-only-findings` (or `redline-shape-in-place-text-fallback`) limitation. Code that read a whole paragraph's old or new text from one `w:del` or `w:ins`, or the appended section, should read `WordComparisonFinding.SourceText` and `TargetText` instead.
