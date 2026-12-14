@@ -1588,9 +1588,24 @@ namespace OfficeIMO.Tests {
             Assert.Contains("data-margin-top-twips=\"1440\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("padding:96px 72px 48px 72px", html, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("box-sizing", html, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("min-height", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("break-before:page", html, StringComparison.OrdinalIgnoreCase);
             Assert.True(html.IndexOf("First section", StringComparison.OrdinalIgnoreCase) < html.IndexOf("Second section", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // A fixed height let a section holding more than a page of content spill over the next section
+        // in a desktop browser.
+        [Fact]
+        public void Test_WordToHtml_SectionMetadata_SectionIsAtLeastAPageTall() {
+            using var doc = WordDocument.Create();
+            doc.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            doc.AddParagraph("Only section");
+
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true });
+
+            var section = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html).QuerySelector("section.word-section")!;
+            var declarations = section.GetAttribute("style")!.Split(';');
+            Assert.Contains("min-height:1056px", declarations);
+            Assert.DoesNotContain(declarations, _ => _.StartsWith("height:", StringComparison.Ordinal));
         }
 
         [Fact]

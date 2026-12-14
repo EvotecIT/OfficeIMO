@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word sections exported to HTML with IncludeSectionMetadata are at least a page tall (min-height) instead of exactly a page tall, so a section holding more than a page of content grows in a desktop browser instead of being drawn over the next section. HTML import accepts that min-height on an exported section."
+}
