@@ -27,7 +27,7 @@ public sealed class WriterLimitsTests {
 
         file.Position = 0;
         using var reader = ParquetDocument.OpenColumns(file);
-        Assert.Equal(values, reader.ReadColumn<long>(0, 0).Values);
+        Assert.Equal(values, reader.ReadColumn<long>(0, 0).Values.ToArray());
     }
 
     [Fact]
@@ -50,10 +50,10 @@ public sealed class WriterLimitsTests {
 
         file.Position = 0;
         using var reader = ParquetDocument.OpenColumns(file);
-        Assert.Equal(u8, reader.ReadColumn<byte>(0, 0).Values);
-        Assert.Equal(u16, reader.ReadColumn<ushort>(0, 1).Values);
-        Assert.Equal(i8, reader.ReadColumn<sbyte>(0, 2).Values);
-        Assert.Equal(i16, reader.ReadColumn<short>(0, 3).Values);
+        Assert.Equal(u8, reader.ReadColumn<byte>(0, 0).Values.ToArray());
+        Assert.Equal(u16, reader.ReadColumn<ushort>(0, 1).Values.ToArray());
+        Assert.Equal(i8, reader.ReadColumn<sbyte>(0, 2).Values.ToArray());
+        Assert.Equal(i16, reader.ReadColumn<short>(0, 3).Values.ToArray());
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class WriterLimitsTests {
 
         file.Position = 0;
         using var reader = ParquetDocument.OpenColumns(file, new ParquetReadOptions { MaxRowsPerGroup = 10 });
-        Assert.Equal(Enumerable.Range(0, 10), reader.ReadColumn<int>(0, 0).Values);
+        Assert.Equal(Enumerable.Range(0, 10), reader.ReadColumn<int>(0, 0).Values.ToArray());
     }
 
     [Fact]
@@ -102,8 +102,8 @@ public sealed class WriterLimitsTests {
         file.Position = 0;
         using var reader = ParquetDocument.OpenColumns(file);
         Assert.Equal(2, reader.RowGroupCount);
-        Assert.Equal(rows[0], reader.ReadColumn<byte[]>(0, 0).Values[0]);
-        Assert.Equal(rows[1], reader.ReadColumn<byte[]>(1, 0).Values[0]);
+        Assert.Equal(rows[0], reader.ReadColumn<byte[]>(0, 0).Values.Span[0]);
+        Assert.Equal(rows[1], reader.ReadColumn<byte[]>(1, 0).Values.Span[0]);
 
         Assert.Throws<InvalidOperationException>(() => ParquetDocument.Write(new MemoryStream(), new[] { new byte[150] }, schema,
             row => new object?[] { row }, options));
@@ -142,8 +142,8 @@ public sealed class WriterLimitsTests {
         file.Position = 0;
         using var reader = ParquetDocument.OpenColumns(file);
         Assert.Equal(2, reader.RowGroupCount);
-        Assert.Equal(2, reader.ReadColumn<int>(1, 0).Values[0]);
-        Assert.Equal(table.Rows[1][1], reader.ReadColumn<byte[]>(1, 1).Values[0]);
+        Assert.Equal(2, reader.ReadColumn<int>(1, 0).Values.Span[0]);
+        Assert.Equal(table.Rows[1][1], reader.ReadColumn<byte[]>(1, 1).Values.Span[0]);
     }
 
     [Fact]

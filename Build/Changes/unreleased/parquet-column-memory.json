@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Data.Parquet"
+  ],
+  "description": "`ParquetColumn<T>` exposes its values and validity as read-only memory instead of the arrays the reader and writer use, and the value type says that a missing text or binary value is null."
+}

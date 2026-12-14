@@ -39,7 +39,7 @@ public sealed class ParquetColumnWriter : IDisposable {
     /// <summary>Writes the next column of the current row group from a column read with <see cref="ParquetColumnReader"/>.</summary>
     public void WriteColumn<T>(ParquetColumn<T> column, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(column);
-        WriteColumn(column.Values, column.Validity, cancellationToken);
+        WriteColumn(column.ValueArray, column.ValidityArray, cancellationToken);
     }
 
     /// <summary>

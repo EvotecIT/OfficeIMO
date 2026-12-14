@@ -57,7 +57,7 @@ public sealed class LimitsTests {
         string value = new('x', 2048);
         ParquetDocument.Write(file, Enumerable.Repeat(value, 20), schema, row => new object?[] { row });
         using var reader = ParquetDocument.OpenColumns(file, new ParquetReadOptions { MaxBufferedBytes = 16 * 1024 });
-        Assert.All(reader.ReadColumn<string>(0, 0).Values, text => Assert.Equal(value, text));
+        Assert.All(reader.ReadColumn<string>(0, 0).Values.ToArray(), text => Assert.Equal(value, text));
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class LimitsTests {
 
         using var reader = ParquetDocument.OpenColumns(new MemoryStream(bytes));
         long before = Allocated();
-        Assert.Equal(new long[2000], reader.ReadColumn<long>(0, 0).Values);
+        Assert.Equal(new long[2000], reader.ReadColumn<long>(0, 0).Values.ToArray());
         Assert.True(Allocated() - before < 8 * 1024 * 1024);
     }
 

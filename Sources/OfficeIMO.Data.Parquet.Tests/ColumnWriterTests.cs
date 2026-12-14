@@ -120,8 +120,8 @@ public sealed class ColumnWriterTests {
         // Each closed group is the first row count whose values reach the configured size.
         long row = 0;
         for (int g = 0; g < counts.Length; g++) {
-            var ids = columns.ReadColumn<long>(g, 0).Values;
-            var labels = columns.ReadColumn<string>(g, 1).Values;
+            var ids = columns.ReadColumn<long>(g, 0).Values.ToArray();
+            var labels = columns.ReadColumn<string>(g, 1).Values.ToArray();
             Assert.Equal(Enumerable.Range((int)row, ids.Length).Select(i => (long)i), ids);
             long bytes = labels.Sum(label => 14L + label.Length);
             if (g < counts.Length - 1) {

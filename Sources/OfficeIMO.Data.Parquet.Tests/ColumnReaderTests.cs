@@ -73,10 +73,10 @@ public sealed class ColumnReaderTests {
         using var columns = ParquetDocument.OpenColumns(file);
         var ids = columns.ReadColumn<long>(0, "id");
         Assert.Null(ids.Validity);
-        Assert.Equal(Enumerable.Range(0, 50).Select(i => (long)i * 7 - 300), ids.Values);
+        Assert.Equal(Enumerable.Range(0, 50).Select(i => (long)i * 7 - 300), ids.Values.ToArray());
         var counts = columns.ReadColumn<int>(0, "count");
         Assert.True(counts.IsNull(0));
-        Assert.Equal(-49, counts.Values[1]);
+        Assert.Equal(-49, counts.Values.Span[1]);
     }
 
     [Fact]
@@ -95,6 +95,6 @@ public sealed class ColumnReaderTests {
 
     private static void Copy<T>(ParquetColumn<T> column, List<object[]> rows, int start, int ordinal) {
         for (int i = 0; i < column.Count; i++)
-            rows[start + i][ordinal] = column.IsNull(i) ? DBNull.Value : column.Values[i]!;
+            rows[start + i][ordinal] = column.IsNull(i) ? DBNull.Value : column.Values.Span[i]!;
     }
 }
