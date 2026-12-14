@@ -8,17 +8,15 @@ public sealed class PdfConversionTests {
     [Fact]
     public void StoredUnicodeIsSearchableWithPhysicalRotatedPageSize() {
         var document = DjVuDocument.Load(ReaderAdapterTests.Fixture("unicode.djvu"));
-        var result = document.ConvertToPdfWithEvidence(null, default);
-        var report = Assert.IsType<DjVuPdfConversionReport>(Assert.Single(result.SourceConversionReports));
-        var pageReport = Assert.Single(report.Pages);
-        Assert.Equal(DjVuPdfTextSource.StoredText, pageReport.TextSource);
-        Assert.Null(pageReport.Recognition);
-        Assert.Equal(document.Pages[0].GetText().Text.Length, pageReport.TextCharacters);
-        Assert.Equal(96 * 72.0 / 300, pageReport.WidthPoints, 8);
-        Assert.Equal(128 * 72.0 / 300, pageReport.HeightPoints, 8);
-        var pdf = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
-        Assert.Contains("Zażółć 😀", pdf.ExtractText());
-        Assert.Single(pdf.Pages);
+        OfficeConversionReport report = null!;
+        using (PdfDocument converted = document.ToPdf(new DjVuPdfExportOptions { OnReport = r => report = r })) {
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "djvu.pdf.ocr-text");
+            var pdf = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes()));
+            Assert.Contains("Zażółć 😀", pdf.ExtractText());
+            var page = Assert.Single(pdf.Inspect().Pages);
+            Assert.Equal(96 * 72.0 / 300, page.Width, 2);
+            Assert.Equal(128 * 72.0 / 300, page.Height, 2);
+        }
         using var output = new MemoryStream(new byte[100_000], true);
         document.SaveAsPdf(output);
         Assert.True(output.CanWrite);
@@ -40,21 +38,19 @@ public sealed class PdfConversionTests {
                 Spans = new[] { new OcrTextSpan { Sequence = 0, Text = "Recognized " + request.PageNumber, Level = OcrTextSpanLevel.Word,
                     CoordinateUnit = OcrCoordinateUnit.Normalized, Region = new OcrRegion { X = .1, Y = .2, Width = .6, Height = .15 }, Confidence = .99 } } });
         }, new OcrEngineCapabilities { SupportsWordSpans = true });
-        var result = await document.ConvertToPdfWithEvidenceAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageNumbers = new[] { 4, 2, 3, 1 } }, default);
-        Assert.Equal(new[] { 3, 1 }, calls);
-        var report = Assert.IsType<DjVuPdfConversionReport>(Assert.Single(result.SourceConversionReports));
-        Assert.Equal(new[] { 4, 2, 3, 1 }, report.Pages.Select(p => p.SourcePageNumber));
-        Assert.Equal(new[] { DjVuPdfTextSource.None, DjVuPdfTextSource.StoredText, DjVuPdfTextSource.Ocr, DjVuPdfTextSource.Ocr }, report.Pages.Select(p => p.TextSource));
-        Assert.Null(report.Pages[1].Recognition);
-        Assert.Equal("fixture-provider", report.Pages[2].Recognition!.Provider);
-        Assert.Equal(.99, report.Pages[2].Recognition!.Confidence!.Value, 8);
-        Assert.NotNull(report.OcrReport);
-        Assert.Contains(report.Diagnostics, d => d.Code == "djvu.pdf.stored-text-corrupt");
-        var pdf = PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        Assert.Equal(4, pdf.Pages.Count);
-        Assert.Contains("Zażółć 😀", pdf.ExtractText());
-        Assert.Contains("Recognized 3", pdf.ExtractText());
-        Assert.Contains("Recognized 1", pdf.ExtractText());
+        var (converted, report) = await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageNumbers = new[] { 4, 2, 3, 1 } });
+        using (converted) {
+            Assert.Equal(new[] { 3, 1 }, calls);
+            Assert.Equal(new[] { "page 3", "page 1" }, report.Diagnostics.Where(d => d.Code == "djvu.pdf.ocr-text").Select(d => d.Location));
+            Assert.Contains(report.Diagnostics, d => d.Code == "djvu.pdf.stored-text-corrupt");
+            var pdf = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes()));
+            Assert.Equal(4, pdf.Pages.Count);
+            // Output pages follow the requested order 4, 2, 3, 1: none, stored text, OCR, OCR.
+            Assert.Equal(string.Empty, pdf.Pages[0].ExtractText().Trim());
+            Assert.Contains("Zażółć 😀", pdf.Pages[1].ExtractText());
+            Assert.Contains("Recognized 3", pdf.Pages[2].ExtractText());
+            Assert.Contains("Recognized 1", pdf.Pages[3].ExtractText());
+        }
         calls.Clear();
         await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageNumbers = new[] { 2, 4 } });
         Assert.Empty(calls);
@@ -71,11 +67,12 @@ public sealed class PdfConversionTests {
         await Assert.ThrowsAsync<ArgumentException>(() => document.SaveAsPdfAsync(readOnly, settings));
         await Assert.ThrowsAsync<ArgumentException>(() => document.SaveAsPdfAsync(" ", settings));
         Assert.Equal(0, calls);
-        var result = await document.ConvertToPdfWithEvidenceAsync(settings, default);
-        var report = Assert.IsType<DjVuPdfConversionReport>(Assert.Single(result.SourceConversionReports));
-        Assert.Equal(DjVuPdfTextSource.None, report.Pages[0].TextSource);
-        Assert.Contains(report.Diagnostics, d => d.Code == "djvu.pdf.ocr-geometry-missing");
-        Assert.Equal(string.Empty, PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes())).ExtractText().Trim());
+        var (converted, report) = await document.ToPdfAsync(settings);
+        using (converted) {
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "djvu.pdf.ocr-text");
+            Assert.Contains(report.Diagnostics, d => d.Code == "djvu.pdf.ocr-geometry-missing");
+            Assert.Equal(string.Empty, PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes())).ExtractText().Trim());
+        }
     }
 
     [Fact]

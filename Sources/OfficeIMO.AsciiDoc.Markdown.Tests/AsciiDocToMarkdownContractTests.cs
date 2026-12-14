@@ -104,16 +104,15 @@ public sealed class AsciiDocToMarkdownContractTests {
     [Fact]
     public void DirectPdfAdapter_PreservesProjectionDiagnosticsAndProducesPdf() {
         const string source = "= Guide\n:stem: asciimath\n\n== Start\nParagraph with stem:[x^2].\n\n|===\n|Name |Value\n|===\n";
-        var result = AsciiDocDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
-        byte[] bytes = result.ToBytes();
-        AsciiDocToMarkdownReport projection = Assert.IsType<AsciiDocToMarkdownReport>(
-            Assert.Single(result.SourceConversionReports));
+        OfficeConversionReport report = null!;
+        using OfficeIMO.Pdf.PdfDocument pdf = AsciiDocDocument.Parse(source).Document.ToPdf(new AsciiDocPdfExportOptions { OnReport = r => report = r });
+        byte[] bytes = pdf.ToBytes();
 
         Assert.True(bytes.Length > 100);
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
-        Assert.Contains(projection.Diagnostics, diagnostic => diagnostic.Code == "ADOCMD103");
-        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "ADOCMD103");
-        Assert.True(result.HasLoss);
+        // The projection finding reaches the final report once; the PDF stage does not repeat it.
+        Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "ADOCMD103");
+        Assert.True(report.HasLoss);
     }
 
     [Fact]
