@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
@@ -372,7 +373,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedHyperlinkText(storyText, formattedRuns, bookmarks, hyperlink, relationshipOwner, LegacyDocWritableFootnotes.Empty, LegacyDocWritableEndnotes.Empty);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {kind} hyperlinks only when they are external plain-text hyperlinks. {exception.Message}", exception);
             }
 
@@ -385,7 +386,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedPageNumberFieldFromSimpleField(storyText, formattedRuns, bookmarks, simpleField, LegacyDocWritableFormatting.Plain);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {kind} {SupportedFieldNames} fields only. {exception.Message}", exception);
             }
 
@@ -404,7 +405,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int before = storyText.Length;
             try {
                 AppendSupportedComplexPageNumberField(paragraphChildren, ref childIndex, storyText, formattedRuns, bookmarks, LegacyDocWritableFormatting.Plain);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports complex {kind} {SupportedFieldNames} fields only. {exception.Message}", exception);
             }
 

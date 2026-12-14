@@ -35,9 +35,5 @@ internal sealed class LegacyDocPaletteProjection : IDisposable {
     /// <summary>The approximations this encoding made.</summary>
     internal IReadOnlyCollection<OfficeDiagnostic> Diagnostics => _diagnostics.Values.ToList();
 
-    internal OfficeConversionReport CreateReport(WordDocument document, int sectionCount, TimeSpan elapsed) =>
-        new(document.FilePath ?? "Word", "Doc", itemsWritten: sectionCount,
-            elapsed: elapsed, diagnostics: _diagnostics.Values);
-
     public void Dispose() => Active.Value = _previous;
 }

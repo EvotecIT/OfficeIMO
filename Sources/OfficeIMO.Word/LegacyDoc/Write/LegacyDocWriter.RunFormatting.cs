@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
 
@@ -518,13 +519,13 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             IReadOnlyDictionary<string, int> revisionAuthorIndexes,
             int bytesPerCharacter) {
             if (segments.Count == 0 || segments.Count > byte.MaxValue) {
-                throw new LegacyDocUnwritableException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
             }
 
             int rgbOffset = pageOffset + ((segments.Count + 1) * 4);
             int chpxOffset = AlignToEven((segments.Count + 1) * 4 + segments.Count);
             if (chpxOffset >= OleSectorSize - 1 || chpxOffset / 2 > byte.MaxValue) {
-                throw new LegacyDocUnwritableException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
             }
 
             for (int index = 0; index < segments.Count; index++) {
@@ -534,7 +535,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     byte[] chpx = CreateChpx(segment.Formatting, fontFamilyIndexes, revisionAuthorIndexes, segment.PictureDataOffset);
                     chpxOffset = AlignToEven(chpxOffset);
                     if (chpxOffset + chpx.Length >= OleSectorSize - 1 || chpxOffset / 2 > byte.MaxValue) {
-                        throw new LegacyDocUnwritableException("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
+                        throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving encountered a character-format run that cannot fit in a character-format page.");
                     }
 
                     Buffer.BlockCopy(chpx, 0, stream, pageOffset + chpxOffset, chpx.Length);

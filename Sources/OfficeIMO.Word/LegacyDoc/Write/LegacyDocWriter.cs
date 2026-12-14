@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             if (hasLegacyDigitalSignature
                 && (options?.SignatureMutationPolicy ?? OfficeSignatureMutationPolicy.BlockSave) == OfficeSignatureMutationPolicy.BlockSave) {
-                throw new LegacyDocUnwritableException(
+                throw OfficeBinaryWriteRefusal.Unwritable(
                     "Native DOC saving is blocked because the imported legacy DOC contains digital-signature metadata. "
                     + "Rewriting the document invalidates that signature. Set WordSaveOptions.SignatureMutationPolicy to "
                     + "RemoveInvalidatedSignatures or PreserveSignatureMarkup and explicitly allow conversion loss to continue.");
@@ -137,7 +137,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 ? "unsupported or preserve-only features"
                 : $"unsupported or preserve-only features ({codes})";
 
-            throw new LegacyDocUnwritableException($"Native DOC saving is blocked because this document was imported from a legacy DOC with {detail}. Save as DOCX after reviewing LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures, or remove and recreate the unsupported content before saving as DOC.");
+            throw OfficeBinaryWriteRefusal.Unwritable($"Native DOC saving is blocked because this document was imported from a legacy DOC with {detail}. Save as DOCX after reviewing LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures, or remove and recreate the unsupported content before saving as DOC.");
         }
 
         private static byte[] PadToRegularOleStream(byte[] bytes) {

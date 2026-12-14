@@ -24,7 +24,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 using var palette = new LegacyDocPaletteProjection();
                 bytes = WriteDocumentCore(document, options, isTemplate, copy: null, out sectionCount);
                 approximations = palette.Diagnostics;
-            } catch (NotSupportedException exception) when (omitUnsupported && exception is not LegacyDocUnwritableException) {
+            } catch (NotSupportedException exception) when (omitUnsupported && !OfficeBinaryWriteRefusal.IsUnwritable(exception)) {
                 var omissions = new LegacyDocWriteOmissions();
                 bytes = omissions.Write(document, options, isTemplate, out sectionCount, out approximations);
                 omitted = omissions.Findings;
@@ -52,7 +52,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             ArgumentNullException.ThrowIfNull(document);
 
             if (document.IsWord69Source) {
-                throw new LegacyDocUnwritableException("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
             }
 
             ThrowIfUnsupportedLegacyDocImportState(document, options);

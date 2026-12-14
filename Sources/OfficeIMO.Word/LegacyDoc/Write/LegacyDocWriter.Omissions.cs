@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -120,7 +121,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                             return bytes;
                         } catch (LegacyDocWriteRetry) when (attempt < MaximumAttempts) {
                         } catch (NotSupportedException exception) when (LegacyDocWriteTrace.Capture(exception)) {
-                            if (attempt >= MaximumAttempts || exception is LegacyDocUnwritableException
+                            if (attempt >= MaximumAttempts || OfficeBinaryWriteRefusal.IsUnwritable(exception)
                                 || !TryOmit(source, exception, trace.ElementsFor(exception))) {
                                 throw;
                             }
@@ -442,15 +443,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         /// <summary>Starts the encoding again after content was left out of the source copy.</summary>
         private sealed class LegacyDocWriteRetry : Exception {
-        }
-    }
-
-    /// <summary>
-    /// A refusal no omission can resolve: a limit of the binary DOC format itself, such as the number of bookmarks or the
-    /// size of a formatting page, or a source the writer can't take at all. The save refuses whatever the loss policy.
-    /// </summary>
-    internal sealed class LegacyDocUnwritableException : NotSupportedException {
-        internal LegacyDocUnwritableException(string message) : base(message) {
         }
     }
 }

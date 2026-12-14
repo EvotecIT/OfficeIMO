@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc.Model;
 
@@ -258,7 +259,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedTableStyleParagraphProperties(string styleId, LegacyDocElement paragraphProperties) {
             try {
                 _ = ReadSupportedStyleParagraphFormatting(paragraphProperties);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports table style '{styleId}' paragraph formatting only with supported paragraph properties. {exception.Message}", exception);
             }
         }
@@ -266,7 +267,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedTableStyleRunProperties(string styleId, LegacyDocElement runProperties) {
             try {
                 _ = ReadSupportedRunFormatting(runProperties);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports table style '{styleId}' run formatting only with supported run properties. {exception.Message}", exception);
             }
         }
@@ -748,7 +749,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedTableStyleConditionalParagraphProperties(string styleId, LegacyDocElement paragraphProperties) {
             try {
                 _ = ReadSupportedStyleParagraphFormatting(paragraphProperties);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports table style '{styleId}' conditional paragraph formatting only with supported paragraph properties. {exception.Message}", exception);
             }
         }
@@ -756,7 +757,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedTableStyleConditionalRowProperties(string styleId, string type, LegacyDocElement rowProperties) {
             try {
                 _ = ReadSupportedConditionalTableStyleRowProperties(rowProperties, type);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports table style '{styleId}' conditional row formatting only with supported row properties. {exception.Message}", exception);
             }
         }
@@ -764,7 +765,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedTableStyleConditionalRunProperties(string styleId, LegacyDocElement runProperties) {
             try {
                 _ = ReadSupportedRunFormatting(runProperties);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports table style '{styleId}' conditional run formatting only with supported run properties. {exception.Message}", exception);
             }
         }

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
@@ -230,7 +231,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             IReadOnlyDictionary<string, ushort> noteStyleIndexes) {
             try {
                 return ReadSupportedParagraphFormatting(MaterializeNoteLineSpacing(paragraph, noteKind), noteStyleIndexes);
-            } catch (NotSupportedException exception) when (exception is not LegacyDocUnwritableException && LegacyDocWriteTrace.Capture(exception)) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {noteKind} id '{id}' only with supported paragraph formatting. {exception.Message}", exception);
             }
         }
