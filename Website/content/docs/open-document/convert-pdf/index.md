@@ -79,8 +79,8 @@ The Word, Excel and PowerPoint OpenDocument adapters render pages to PNG, JPEG, 
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenDocument.Odt.Pdf;
 using OfficeIMO.Word;
-using OfficeIMO.Word.OpenDocument;
 
 using OdtDocument source = OdtDocument.Load("proposal.odt");
 var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
