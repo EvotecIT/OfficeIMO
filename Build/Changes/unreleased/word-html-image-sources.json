@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4529,
   "packages": [
     "OfficeIMO.Word.Html"
   ],
