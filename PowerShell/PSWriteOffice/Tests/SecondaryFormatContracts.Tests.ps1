@@ -111,7 +111,7 @@ Describe 'Secondary format native binding and authoring' {
             Add-OfficeRtfParagraph -Document $document -Text Approved -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Link 'https://example.invalid/review' -Alignment Center
             $run = $document.Paragraphs[0].Runs[0]
             $document.Fonts.Name | Should -Contain Aptos
-            $run.FontSize | Should -Be 12
+            $run.FontSize.ToPoints() | Should -Be 12
             $run.Bold | Should -BeFalse
             $run.Italic | Should -BeTrue
             $run.Strikethrough | Should -BeTrue
