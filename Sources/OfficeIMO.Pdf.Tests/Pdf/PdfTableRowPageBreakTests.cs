@@ -171,8 +171,131 @@ public class PdfTableRowPageBreakTests {
         Assert.NotSame(style.RowPageBreakBefore, clone.RowPageBreakBefore);
     }
 
+    [Fact]
+    public void RowInAColumnStartsANewPage() {
+        PdfTableStyle style = Style();
+        style.RowPageBreakBefore = new[] { false, true };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(400D))
+            .Columns(_ => _.Table(Rows(2), style: style),
+                new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12D), BalanceLastPage = false }));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void KeptTableTallerThanAPageSplitsAtTheBreak() {
+        PdfTableStyle style = Style();
+        style.KeepTogether = true;
+        style.FixedRowHeights = FixedRows(60D, 60D);
+        style.RowPageBreakBefore = new[] { false, true };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D)).Table(Rows(2), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeptTableThatBreaksLaterStartsBelowEarlierContent(bool keepWithNext) {
+        PdfTableStyle style = Style();
+        style.KeepTogether = !keepWithNext;
+        style.KeepWithNext = keepWithNext;
+        style.FixedRowHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(60D))
+            .Table(Rows(2), style: style)
+            .Paragraph(_ => _.AddText("NextMarker")));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+        Assert.Contains("NextMarker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void HeadingKeptWithATableThatBreaksLaterStaysBelowEarlierContent() {
+        PdfTableStyle style = Style();
+        style.KeepTogether = true;
+        style.FixedRowHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(40D))
+            .Paragraph(_ => _.AddText("HeadingMarker"), style: new PdfParagraphStyle { KeepWithNext = true })
+            .Table(Rows(2), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("HeadingMarker", pdf.GetPage(1).Text);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void FirstPageRowMinimumStopsAtTheBreak() {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+        Assert.Equal(2, style.MinimumBodyRowsOnFirstPage);
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(60D))
+            .Table(Rows(2), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void LastPageRowMinimumStopsAtTheBreak() {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(40D, 40D, 40D);
+        style.RowPageBreakBefore = new[] { false, false, true };
+        Assert.Equal(2, style.MinimumBodyRowsOnLastPage);
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D)).Table(Rows(3), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row1Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row2Marker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void PageFooterClosesTheFragmentBeforeTheBreak() {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(40D, 40D, 5D);
+        style.RowPageBreakBefore = new[] { false, false, true };
+        style.PageSummary = new PdfTablePageSummary();
+        style.PageSummary.Sum("amount", 1);
+        style.PageSummary.AddPageFooterRow("FooterMarker", "CF[{running:amount}]");
+        string[][] rows = Enumerable.Range(0, 3).Select(_ => new[] { $"Row{_}Marker", "1" }).ToArray();
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(PdfDocument.Create(ShortPage(88D)).Table(rows, style: style)
+            .ToBytes(new PdfSaveOptions { LossPolicy = global::OfficeIMO.OfficeLossPolicy.Report }));
+
+        Assert.True(pdf.NumberOfPages > 1);
+        for (int page = 1; page < pdf.NumberOfPages; page++)
+            Assert.Contains("FooterMarker", pdf.GetPage(page).Text);
+    }
+
     private static string[][] Rows(int count) =>
         Enumerable.Range(0, count).Select(_ => new[] { $"Row{_}Marker" }).ToArray();
+
+    private static List<global::OfficeIMO.OfficeLength?> FixedRows(params double[] heights) =>
+        heights.Select(_ => (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(_)).ToList();
+
+    private static PdfTableStyle FixedRowStyle(double height) {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(height);
+        return style;
+    }
 
     private static PdfPigDocument Open(PdfDocument document) => PdfPigDocument.Open(document.ToBytes());
 
@@ -195,6 +318,17 @@ public class PdfTableRowPageBreakTests {
             Margins = {
                 Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D),
                 Top = global::OfficeIMO.OfficeLength.Points(60D), Bottom = global::OfficeIMO.OfficeLength.Points(20D)
+            }
+        },
+        DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8D)
+    };
+
+    private static PdfCreateOptions ShortPage(double contentHeight) => new() {
+        PageSetup = {
+            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(contentHeight + 40D)),
+            Margins = {
+                Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D),
+                Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D)
             }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8D)

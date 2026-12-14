@@ -199,6 +199,21 @@ internal static partial class PdfWriter {
     internal static bool GetTableRowPageBreakBefore(PdfTableStyle style, int rowIndex) =>
         style.RowPageBreakBefore is { } breaks && rowIndex >= 0 && rowIndex < breaks.Count && breaks[rowIndex];
 
+    /// <summary>Whether a row after the first starts a new page, so the table can neither stay whole nor move whole.</summary>
+    internal static bool TableSplitsAtRowPageBreak(PdfTableStyle style, int rowCount) =>
+        GetTableRowsBeforePageBreak(style, 0, rowCount) < rowCount;
+
+    /// <summary>
+    /// Limits a whole-row group starting at <paramref name="start"/> to the rows before the next row that starts a new
+    /// page, as that row ends the fragment whatever the group prefers.
+    /// </summary>
+    internal static int GetTableRowsBeforePageBreak(PdfTableStyle style, int start, int count) {
+        if (style.RowPageBreakBefore == null) return count;
+        for (int row = start + 1; row < start + count; row++)
+            if (GetTableRowPageBreakBefore(style, row)) return row - start;
+        return count;
+    }
+
     private static int GetTableColumnCount(TableBlock table) => table.ColumnCount;
 
     private static void ValidateTableRoleRowCounts(PdfTableStyle style, int rowCount) {

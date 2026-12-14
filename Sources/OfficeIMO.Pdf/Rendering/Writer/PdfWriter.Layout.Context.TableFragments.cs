@@ -64,10 +64,12 @@ internal static partial class PdfWriter {
             IReadOnlyDictionary<int, CellFlowCursor>? cellsPosition = start.Cells;
             double before = initial ? style.SpacingBefore.ToPoints() : 0D, used = before;
             double gap = prepared.Gap;
-            // A table with a row that starts a new page cannot stay whole.
+            // A row that starts a new page ends the fragment, so no whole-row group reaches past it and the table
+            // cannot stay whole.
+            int GroupRows(int from, int count) => honorsRowPageBreaks ? GetTableRowsBeforePageBreak(style, from, count) : count;
             bool keepWhole = style.KeepTogether && style.SpacingBefore.ToPoints() +
                 GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D &&
-                !(honorsRowPageBreaks && Enumerable.Range(1, Math.Max(0, table.Rows.Count - 1)).Any(_ => GetTableRowPageBreakBefore(style, _)));
+                GroupRows(0, table.Rows.Count) == table.Rows.Count;
             if (keepWhole) minimumOnly = false;
             int repeated = !initial && row >= style.HeaderRowCount ? GetTableRepeatHeaderRowCount(style) : 0;
             double repeatedHeight = 0D;
@@ -104,11 +106,11 @@ internal static partial class PdfWriter {
                 if (honorsRowPageBreaks && line == 0 && !tail && cellsPosition == null && slices.Count > contentStart &&
                     GetTableRowPageBreakBefore(style, row)) break;
                 if (geometry.CellFlows.ContainsKey(row)) {
-                    int firstRows = initial && row == 0 ? Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count)) : 0;
+                    int firstRows = initial && row == 0 ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
                     if (firstRows > 0 && firstHeight <= textFrameHeight + .001D && firstHeight > room + .001D) break;
                     int lastRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows) {
+                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows && GroupRows(row, lastRows) == lastRows) {
                         double lastHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (lastHeight <= textFrameHeight + .001D && lastHeight > room + .001D) break;
                     }
@@ -145,10 +147,10 @@ internal static partial class PdfWriter {
                     if (row == table.Rows.Count - 1 && height + style.SpacingAfter.ToPoints() + finalOutset > room + .001D)
                         room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
                     int minimumRows = initial && row == 0
-                        ? Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count)) : 0;
+                        ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double groupHeight = GetTableRowsHeight(rows.Heights, row, minimumRows, gap);
                     int finalMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum) {
+                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum && GroupRows(row, finalMinimum) == finalMinimum) {
                         double finalHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (finalHeight <= textFrameHeight + .001D && finalHeight > room + .001D) break;
                     }

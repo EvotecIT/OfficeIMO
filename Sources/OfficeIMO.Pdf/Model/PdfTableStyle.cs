@@ -693,8 +693,10 @@ public sealed partial class PdfTableStyle {
     }
     /// <summary>
     /// Optional per-row page breaks. A row whose entry is true starts on a new page, unless nothing is above it on its
-    /// page yet; a break before the first row moves the whole table. Missing entries mean no break. Headers and footers
-    /// have no pages to break, so their tables ignore it.
+    /// page yet; a break before the first row moves the whole table. In columns the row starts a new page, not the next
+    /// column. A break after the first row splits the table, so <see cref="KeepTogether"/>, <see cref="KeepWithNext"/>
+    /// and the first- and last-page row minimums do not reach past it. Missing entries mean no break. Headers and
+    /// footers have no pages to break, so their tables ignore it.
     /// </summary>
     public System.Collections.Generic.IReadOnlyList<bool>? RowPageBreakBefore {
         get => _rowPageBreakBefore;

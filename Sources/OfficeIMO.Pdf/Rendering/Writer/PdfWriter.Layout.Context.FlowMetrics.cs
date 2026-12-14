@@ -717,7 +717,9 @@ internal static partial class PdfWriter {
                         GetFullPageContentHeight(), minimumOnly: true);
                     return fragment?.Height ?? 0D;
                 }
-                bool reserveWhole = firstVisualOnly && style.KeepTogether && style.Position == null;
+                // A later row that starts a new page splits the table, so a block kept with it reserves the first rows.
+                bool reserveWhole = firstVisualOnly && style.KeepTogether && style.Position == null &&
+                    !TableSplitsAtRowPageBreak(style, table.Rows.Count);
                 double before = ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints());
                 double rowsHeight = firstVisualOnly && !reserveWhole
                     ? MeasureTableStartingRows(style, geometry.Rows.Heights, geometry.Gap, before, out _,
@@ -757,7 +759,10 @@ internal static partial class PdfWriter {
                 captionHeight = MeasureRichLinesHeight(captionWrap.LineHeights, captionWrap.Lines.Count, captionLeading) + style.CaptionSpacingAfter.ToPoints();
             }
 
-            bool reserveWholeTable = firstVisualOnly && style.KeepTogether && style.Position == null;
+            // A later row that starts a new page splits the table, so a block kept with it reserves the first rows.
+            // Running content keeps its rows together.
+            bool reserveWholeTable = firstVisualOnly && style.KeepTogether && style.Position == null &&
+                (isRunningContent || !TableSplitsAtRowPageBreak(style, table.Rows.Count));
             double leadingHeight = (style.Position == null ? ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) : 0D) + captionHeight;
             int measuredRowCount = firstVisualOnly && !reserveWholeTable ? 1 : rowHeights.Length;
             bool completesFirstRow = true;
@@ -790,6 +795,8 @@ internal static partial class PdfWriter {
             int bodyRows = Math.Max(0, rowCount - style.HeaderRowCount - style.FooterRowCount);
             count = style.Position != null ? Math.Min(1, rowCount)
                 : Math.Min(rowCount, Math.Max(1, style.HeaderRowCount + Math.Min(minimumBodyRows ?? style.MinimumBodyRowsOnFirstPage, bodyRows)));
+            // A row that starts a new page ends the first fragment, so the starting rows stop before it.
+            if (!isRunningContent) count = GetTableRowsBeforePageBreak(style, 0, count);
             double capacity = count > 1 ? GetMaximumTableContinuationFrameHeight(style, GetFullPageContentHeight()) : double.PositiveInfinity;
             double height = 0D;
             for (int row = 0; row < count; row++) {

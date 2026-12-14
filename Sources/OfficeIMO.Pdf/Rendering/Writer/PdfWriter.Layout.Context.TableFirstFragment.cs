@@ -66,6 +66,8 @@ internal static partial class PdfWriter {
             if (!KeepsRepeatedHeaderWithFirstBodyFragment(style, rowCount)) return null;
             int header = style.HeaderRowCount;
             int preferred = Math.Min(style.MinimumBodyRowsOnFirstPage, rowCount - style.FooterRowCount - header);
+            // A row that starts a new page ends the first fragment, so the preferred rows stop before it.
+            preferred = Math.Max(0, GetTableRowsBeforePageBreak(style, 0, header + preferred) - header);
             double fragmentGroup = GetTableRowsHeight(rows.Heights, 0, header, gap) + MeasureTableFirstBodyPlacementHeight(table, style,
                 rows, columns, widths, gap, header, fullHeight, out bool bodyCompletes, out int bodyRows);
             double preferredGroup = GetTableRowsHeight(rows.Heights, 0, header + preferred, gap);
