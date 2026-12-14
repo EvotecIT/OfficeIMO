@@ -12,8 +12,12 @@ namespace OfficeIMO.Word.Pdf {
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
             if (block == null) return;
             // Headers, footers and notes have no pages to break.
-            if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null)
+            if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
+                // A first row that starts a new page takes the whole table there.
+                IReadOnlyList<WordTableRow> rows = table.Rows;
+                if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
                 ApplyNativeTableRowPageBreaks(table, block);
+            }
             pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
         }
 

@@ -32,12 +32,14 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         Assert.Equal(Baseline(false), Baseline(true), precision: 3);
     }
 
+    // Word sets the marker at two thirds of its reference size, rounded down to a whole half point;
+    // without a reference size it follows the paragraph's 11 pt body text.
     [Theory]
-    [InlineData(false, false, 14)]
-    [InlineData(false, true, 16)]
-    [InlineData(true, false, 14)]
-    [InlineData(false, false, 0)]
-    public void GeneratedNoteMarkerUsesItsSourceReferenceSizeInAMixedParagraph(bool table, bool endnote, int referencePoints) {
+    [InlineData(false, false, 14, 9D)]
+    [InlineData(false, true, 16, 10.5D)]
+    [InlineData(true, false, 14, 9D)]
+    [InlineData(false, false, 0, 7D)]
+    public void GeneratedNoteMarkerUsesItsSourceReferenceSizeInAMixedParagraph(bool table, bool endnote, int referencePoints, double markerPoints) {
         using var document = WordDocument.Create();
         var paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
         paragraph.Edit(paragraphXml => {
@@ -56,7 +58,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double baseline = pdf.GetPage(1).Letters.First(letter => letter.Value == "B").StartBaseLine.Y;
         var marker = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == (endnote ? "i" : "1") && letter.StartBaseLine.Y > baseline + .1);
-        Assert.Equal((referencePoints > 0 ? referencePoints : 11D) * .65D, marker.PointSize, precision: 3);
+        Assert.Equal(markerPoints, marker.PointSize, precision: 3);
     }
 
     [Theory]
@@ -151,8 +153,9 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             pdf.GetPage(1).Letters.First(letter => letter.Value == "L").PointSize, precision: 3);
         else {
             var marker = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == (kind == "endnote" ? "i" : "1") && letter.StartBaseLine.Y > body.StartBaseLine.Y + .1);
-            // PDF text sizes are serialized to hundredths of a point.
-            Assert.InRange(Math.Abs(marker.PointSize - (authored ? 18D : 12.5D) * .65D), 0D, .01D);
+            // Word sets the marker at two thirds of its size, rounded down to a whole half point: 12 pt for
+            // 18 pt and 8 pt for 12.5 pt. PDF text sizes are serialized to hundredths of a point.
+            Assert.InRange(Math.Abs(marker.PointSize - (authored ? 12D : 8D)), 0D, .01D);
         }
     }
 

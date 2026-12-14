@@ -53,9 +53,10 @@ public partial class Word {
         Assert.Equal(offset, shifted.StartBaseLine.Y - body.StartBaseLine.Y, 3);
     }
 
-    // A line set only in raised text keeps the plain-text baseline, so only its glyphs move up.
+    // A line set only in raised text keeps the plain-text baseline, so only its glyphs move up. Without
+    // script metrics in the font, Word raises 10 pt text by a third of its size, rounded down to 3 pt.
     [Theory]
-    [InlineData(false, 3.5D)]
+    [InlineData(false, 3D)]
     [InlineData(true, 3D)]
     public void SaveAsPdf_LineOfOnlyRaisedTextKeepsTheParagraphBaseline(bool fontScriptMetrics, double offset) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);

@@ -739,8 +739,9 @@ public class PdfTextShapingProviderTests {
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
-        const double baseRise = 12D * 0.35D;
-        const double runFontSize = 12D * 0.65D;
+        // A 12pt superscript is set at 8pt (two thirds) and raised 4pt (a third).
+        const double baseRise = 4D;
+        const double runFontSize = 8D;
         int offsetY1000 = checked((int)Math.Round(offsetY * 1000D / fontProgram.UnitsPerEm, MidpointRounding.AwayFromZero));
         double positionedRise = baseRise + offsetY1000 * runFontSize / 1000D;
         string baseRiseOperator = baseRise.ToString("0.###", CultureInfo.InvariantCulture) + " Ts";
