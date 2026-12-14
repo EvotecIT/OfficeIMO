@@ -26,15 +26,14 @@ public sealed class EmailStoreEmlxWriter {
 
     /// <summary>Serializes one message to complete EMLX bytes.</summary>
     public byte[] ToBytes(EmailDocument document) {
-        using EmlxArtifact artifact = Stage(document);
-        if (artifact.Result.HasErrors) {
-            EmailDiagnostic error = artifact.Result.NativeDiagnostics.First(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
-            throw new InvalidDataException("The EMLX artifact could not be serialized: " + error.Code + ": " + error.Message);
-        }
-        using var output = new EmailBoundedMemoryStream(Math.Min(_options.MaxOutputBytes, int.MaxValue));
-        artifact.CopyTo(output);
-        Completed(artifact.Result);
-        return output.ToArray();
+        return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
+            using EmlxArtifact artifact = Stage(document);
+            artifact.Result.ThrowIfFailed("The EMLX artifact could not be serialized");
+            using var output = new EmailBoundedMemoryStream(Math.Min(_options.MaxOutputBytes, int.MaxValue));
+            artifact.CopyTo(output);
+            report = Completed(artifact.Result);
+            return output.ToArray();
+        });
     }
 
     /// <summary>Atomically writes one EMLX file using a bounded, owner-only staging file.</summary>

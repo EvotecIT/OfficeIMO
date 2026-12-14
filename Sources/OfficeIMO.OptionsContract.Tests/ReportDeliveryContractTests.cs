@@ -35,8 +35,12 @@ public sealed class ReportDeliveryContractTests {
         // The report export options of that Load apply to the exports made from the report it returns.
         return method.DeclaringType!.Name != "OfficeReportExport" && ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
             && !method.IsSpecialName && !CarriesAReport(result) && !TakesOutput(result)
-            && method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType));
+            && (method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)) || ConfiguredByConstructor(method));
     }
+
+    // A writer that receives its options through the constructor delivers from its instance calls.
+    private static bool ConfiguredByConstructor(MethodInfo method) => !method.IsStatic
+        && method.DeclaringType!.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)));
 
     private static bool CarriesAReport(Type type) => typeof(OfficeConversionReport).IsAssignableFrom(type)
         || type.GetProperties().Any(property => typeof(OfficeConversionReport).IsAssignableFrom(property.PropertyType)

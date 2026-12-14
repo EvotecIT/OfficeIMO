@@ -41,10 +41,12 @@ public sealed class EmailMailboxWriter {
 
     /// <summary>Writes a mailbox to memory.</summary>
     public byte[] ToBytes(EmailMailbox mailbox) {
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
-        result.ThrowIfFailed("The mailbox could not be serialized");
-        Completed(result, mailbox.Messages.Count);
-        return bytes;
+        return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
+            byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
+            result.ThrowIfFailed("The mailbox could not be serialized");
+            report = Completed(result, mailbox.Messages.Count);
+            return bytes;
+        });
     }
 
     /// <summary>
