@@ -23,14 +23,28 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
+            // Word shows a first-page variant only when the section has a different first page, and even-page
+            // variants only when the document has different odd and even pages; a part left over from an
+            // earlier setting is not shown. A section with no reference of its own shows the previous
+            // section's header or footer of that kind.
+            bool firstPage = section.PageSetup.DifferentFirstPage;
+            bool evenPages = section.DocumentOddEvenSettingEnabled;
             if (headers) {
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetHeader(WordHeaderFooterType.Default), "header", "default", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetHeader(WordHeaderFooterType.First), "header", "first", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetHeader(WordHeaderFooterType.Even), "header", "even", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveDefaultHeader(), "header", "default", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                if (firstPage) {
+                    AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveFirstHeader(), "header", "first", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                }
+                if (evenPages) {
+                    AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveEvenHeader(), "header", "even", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                }
             } else {
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetFooter(WordHeaderFooterType.Default), "footer", "default", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetFooter(WordHeaderFooterType.First), "footer", "first", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
-                AppendHeaderFooterRegion(htmlDoc, parent, section.PageSetup.GetFooter(WordHeaderFooterType.Even), "footer", "even", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveDefaultFooter(), "footer", "default", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                if (firstPage) {
+                    AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveFirstFooter(), "footer", "first", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                }
+                if (evenPages) {
+                    AppendHeaderFooterRegion(htmlDoc, parent, section.ResolveEvenFooter(), "footer", "even", sectionIndex, appendParagraph, appendTable, resetParagraphFlow, options, cancellationToken);
+                }
             }
         }
 

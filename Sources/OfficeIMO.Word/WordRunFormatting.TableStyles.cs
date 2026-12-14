@@ -4,7 +4,64 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 internal static partial class WordRunFormatting {
-    /// <summary>Resolves direct and inherited table shading, including explicit no-fill.</summary>
+    /// <summary>
+    /// Resolves one side of a cell's margin in twentieths of a point, in Word's order: the cell's own margin, its
+    /// row's exception (<c>tblPrEx</c>), the table style's conditional cell margin for the regions its row is in,
+    /// the table's default cell margin, its table style's, else Word's default of 108 at the sides and none above
+    /// and below. A margin that is not in twips (such as <c>nil</c>) is skipped. <paramref name="side"/> is top,
+    /// bottom, left or right; left and right also read start and end, which are the right and left sides of a
+    /// right-to-left table.
+    /// </summary>
+    internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) {
+        OfficeXmlNode tableProperties = table.Node().WChild("tblPr");
+        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(tableProperties);
+        string? logical = side switch {
+            "left" => rightToLeft ? "end" : "start",
+            "right" => rightToLeft ? "start" : "end",
+            _ => null
+        };
+        OfficeXmlNode cellNode = cell.Node();
+        OfficeXmlNode rowNode = cellNode.Ancestor(WordXml.W, "tr");
+        if (Read(cellNode.WChild("tcPr").WChild("tcMar")) is int own) return own;
+        if (Read(rowNode.WChild("tblPrEx").WChild("tblCellMar")) is int rowException) return rowException;
+        OfficeXmlNode styles = GetStylesRoot(table.Document);
+        OfficeXmlNode[] chain = GetStyleChain(styles, tableProperties.WChild("tblStyle").WVal(), "table").ToArray();
+        if (chain.Any(style => style.WElements("tblStylePr").Any(region => region.WChild("tcPr").WChild("tcMar").Exists))) {
+            // Word applies a conditional cell margin to the whole row, so a region any cell of the row is in
+            // (a first column, a band, a corner) sets the margin of every cell in it.
+            TableRunPaintState state = GetTableRunPaintState(table.Node(), styles);
+            var conditions = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode rowCell in WordTableXml.Cells(rowNode)) {
+                foreach (string condition in EnumerateTableSemanticRunConditions(state, rowCell)) conditions.Add(condition);
+            }
+            foreach (string condition in ConditionalCellMarginPrecedence) {
+                if (!conditions.Contains(condition)) continue;
+                foreach (OfficeXmlNode region in ConditionalRegions(state.Chain, condition)) {
+                    if (Read(region.WChild("tcPr").WChild("tcMar")) is int conditional) return conditional;
+                }
+            }
+        }
+        if (Read(tableProperties.WChild("tblCellMar")) is int direct) return direct;
+        foreach (OfficeXmlNode style in chain) {
+            if (Read(style.WChild("tblPr").WChild("tblCellMar")) is int inherited) return inherited;
+        }
+        return side is "left" or "right" ? 108 : 0;
+
+        int? Read(OfficeXmlNode margins) {
+            OfficeXmlNode margin = margins.WChild(side);
+            if (margin.IsNone && logical != null) margin = margins.WChild(logical);
+            if (margin.IsNone) return null;
+            if (margin.WAttr("type") is not (null or "dxa")) return null;
+            return Math.Max(0, margin.WInt32("w") ?? 0);
+        }
+    }
+
+    // Highest first, as the semantic run conditions are ordered: corners, rows, columns, then bands.
+    private static readonly string[] ConditionalCellMarginPrecedence = {
+        "seCell", "swCell", "neCell", "nwCell", "lastRow", "firstRow", "lastCol", "firstCol",
+        "band1Vert", "band2Vert", "band1Horz", "band2Horz"
+    };
+
     internal static OfficeXmlNode ResolveTableShading(WordTable table) {
         OfficeXmlNode properties = table.Node().WChild("tblPr");
         OfficeXmlNode direct = properties.WChild("shd");

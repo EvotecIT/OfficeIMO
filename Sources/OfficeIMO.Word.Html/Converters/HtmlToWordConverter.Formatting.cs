@@ -111,7 +111,12 @@ namespace OfficeIMO.Word.Html {
             return fallbackDeclaration.GetProperty(propertyName)?.RawValue;
         }
 
-        private static bool TryGetInlineProperty(string? styleText, string propertyName, out string value) {
+        private static bool TryGetInlineProperty(string? styleText, string propertyName, out string value) =>
+            TryGetInlineProperty(styleText, propertyName, isValid: null, out value);
+
+        // The winning declaration: important before normal, later before earlier, skipping values isValid rejects,
+        // as a browser drops an invalid declaration before the cascade.
+        private static bool TryGetInlineProperty(string? styleText, string propertyName, Func<string, bool>? isValid, out string value) {
             value = string.Empty;
             if (string.IsNullOrWhiteSpace(styleText)) {
                 return false;
@@ -127,7 +132,8 @@ namespace OfficeIMO.Word.Html {
                             out string candidate,
                             out bool declarationIsImportant) &&
                         declarationIsImportant == important &&
-                        string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase)) {
+                        string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase) &&
+                        (isValid == null || isValid(candidate))) {
                         value = candidate;
                         found = true;
                     }

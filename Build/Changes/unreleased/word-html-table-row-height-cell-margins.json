@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word table rows exported to HTML keep an at-least or exact height, and cells are padded by Word's cell margins (the cell's own, else its row's exception, the table style's margin for the cell's row or column, the table's or its table style's default, else Word's 0 above and below and 0.075 inch at the sides) instead of the browser's default padding; in a right-to-left table the start margin is on the right. HTML import reads a row's height back as an at-least height, and a cell padding that matches the table's default margin no longer becomes a margin of its own.",
+  "pr": 4525
+}

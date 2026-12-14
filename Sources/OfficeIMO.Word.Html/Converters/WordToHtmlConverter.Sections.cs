@@ -61,8 +61,10 @@ namespace OfficeIMO.Word.Html {
             if (widthTwips != null) {
                 styles.Add($"width:{FormatTwipsAsPixels(widthTwips.Value)}");
             }
+            // A minimum, not a height: a section holding more than a page of content grows instead of
+            // spilling over the next one.
             if (heightTwips != null) {
-                styles.Add($"height:{FormatTwipsAsPixels(heightTwips.Value)}");
+                styles.Add($"min-height:{FormatTwipsAsPixels(heightTwips.Value)}");
             }
             styles.Add($"padding:{FormatTwipsAsPixels(top ?? 0)} {FormatTwipsAsPixels(right)} {FormatTwipsAsPixels(bottom ?? 0)} {FormatTwipsAsPixels(left)}");
             if (!isFirstSection) {

@@ -700,6 +700,10 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode ResolveTableCellShading(WordTableCell cell) =>
         WordRunFormatting.ResolveTableCellShading(cell);
 
+    /// <summary>One side of the cell's resolved margin in twips, as <see cref="WordRunFormatting.ResolveTableCellMarginTwips"/>.</summary>
+    internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) =>
+        WordRunFormatting.ResolveTableCellMarginTwips(cell, table, side);
+
     /// <summary>The table's resolved <c>w:shd</c>, as <see cref="WordRunFormatting.ResolveTableShading(WordTable)"/>.</summary>
     internal static OfficeXmlNode ResolveTableShading(WordTable table) =>
         WordRunFormatting.ResolveTableShading(table);

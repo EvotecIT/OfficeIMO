@@ -347,6 +347,7 @@ namespace OfficeIMO.Word.Html {
                                         "InlineSvg:serialized");
                                     // The output budget belongs to the page, not to the document the fragment was parsed into.
                                     htmlDoc.Adopt(svgElement);
+                                    ApplyFloatingImageLayout(htmlDoc, svgElement, imgObj, run._document);
                                     ApplyImageReviewMetadata(svgElement, imgObj, options);
                                     target.Add(svgElement);
                                 } else {
@@ -373,6 +374,7 @@ namespace OfficeIMO.Word.Html {
                                 if (!string.IsNullOrEmpty(imgObj.Title)) {
                                     SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
                                 }
+                                ApplyFloatingImageLayout(htmlDoc, imgSvg, imgObj, run._document);
                                 ApplyImageReviewMetadata(imgSvg, imgObj, options);
                                 target.Add(imgSvg);
                             }
@@ -407,6 +409,7 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(imgObj.Title)) {
                                 SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
                             }
+                            ApplyFloatingImageLayout(htmlDoc, img, imgObj, run._document);
                             ApplyImageReviewMetadata(img, imgObj, options);
                             target.Add(img);
                         }
@@ -1117,6 +1120,9 @@ namespace OfficeIMO.Word.Html {
                 if (pStyles.Count > 0) {
                     SetOutputAttribute(element, "style", string.Join(";", pStyles), "Paragraph:style");
                 }
+                if (level > 0 && !isBlockQuote) {
+                    AppendHeadingNumber(element, para);
+                }
                 AppendRuns(element, para);
                 parent.AppendChild(element);
             }
@@ -1162,6 +1168,11 @@ namespace OfficeIMO.Word.Html {
                 AppendRuns(caption, captionParagraph);
                 tableElement.AppendChild(caption);
             }
+
+            // The section being written, whose text column sizes its tables.
+            WordSection? currentSection = null;
+
+            string FormatPadding(int twips) => twips == 0 ? "0" : FormatTwips(twips);
 
             // gridBefore and gridAfter leave grid columns at the start or end of a row with no cell,
             // and Word draws them blank. HTML places a row's cells from the first column, so without
@@ -1216,13 +1227,22 @@ namespace OfficeIMO.Word.Html {
                     tableStyles.Add("background-color:" + (tableFill != null ? "#" + tableFill : "transparent"));
                 }
                 var tableWidth = nestingDepth == 0
-                    ? GetTopLevelTableWidthCss(table)
+                    ? GetTopLevelTableWidthCss(table, currentSection)
                     : GetWidthCss(table.Width);
                 if (!string.IsNullOrEmpty(tableWidth)) {
                     tableStyles.Add($"width:{tableWidth}");
                 }
+                // A centred or right-aligned table sits there in Word, which ignores its indent.
+                WordTableAlignment? tableAlignment = table.Alignment;
+                if (tableAlignment == WordTableAlignment.Center) {
+                    tableStyles.Add("margin-left:auto");
+                    tableStyles.Add("margin-right:auto");
+                } else if (tableAlignment == WordTableAlignment.Right) {
+                    tableStyles.Add("margin-left:auto");
+                }
                 var tableIndent = table.PropertiesNode().WChild("tblInd");
-                if (tableIndent.WInt32("w") is int indentTwips && indentTwips != 0 &&
+                if (tableAlignment is null or WordTableAlignment.Left &&
+                    tableIndent.WInt32("w") is int indentTwips && indentTwips != 0 &&
                     (tableIndent.WAttr("type") is null or "dxa")) {
                     // tblInd lines the table up with indented paragraphs around it.
                     tableStyles.Add($"margin-left:{FormatTwips(indentTwips)}");
@@ -1267,6 +1287,12 @@ namespace OfficeIMO.Word.Html {
                     bool isFooterRow = hasFooterRow && r == table.Rows.Count - 1;
                     OfficeXmlNode rowNode = row.RowNode;
                     OfficeXmlNode rowProperties = rowNode.WChild("trPr");
+                    // An "at least" or exact row height; a table row's CSS height is a minimum, as Word's
+                    // at-least rule is. An exact row that holds more is not clipped.
+                    OfficeXmlNode rowHeight = rowProperties.WChild("trHeight");
+                    if (rowHeight.WInt32("val") is int rowHeightTwips && rowHeightTwips > 0 && rowHeight.WAttr("hRule") != "auto") {
+                        SetOutputAttribute(tr, "style", $"height:{FormatTwips(rowHeightTwips)}", "TableRow:height");
+                    }
                     AppendSkippedGridColumns(tr, WordTableXml.GridBefore(rowNode), rowProperties.WChild("wBefore"));
                     for (int c = 0; c < row.Cells.Count; c++) {
                         var cell = row.Cells[c];
@@ -1310,6 +1336,13 @@ namespace OfficeIMO.Word.Html {
                             }
                             cellStyles.Add($"vertical-align:{vAlign}");
                         }
+                        if (GetCellWritingMode(cell.TextDirection) is { } writingMode) {
+                            cellStyles.Add("writing-mode:" + writingMode);
+                        }
+                        // Word's cell margins, not the browser's default padding.
+                        cellStyles.Add("padding:" + string.Join(" ",
+                            new[] { "top", "right", "bottom", "left" }.Select(_ =>
+                                FormatPadding(WordConverterNodes.ResolveTableCellMarginTwips(cell, table, _)))));
                         OfficeXmlNode cellShading = WordConverterNodes.ResolveTableCellShading(cell);
                         if (cellShading.Exists) {
                             string? cellFill = WordConverterNodes.ResolveShadingFillColorHex(cellShading, cell.Document);
@@ -1384,7 +1417,7 @@ namespace OfficeIMO.Word.Html {
                                 continue;
                             }
                             var cellListInfo = GetCachedListInfo(p);
-                            if (cellListInfo != null) {
+                            if (cellListInfo != null && !IsNumberedHeading(p)) {
                                 cellDefinitionList = null;
                                 AppendListParagraph(cellElement, p, cellListInfo.Value, cellListStack, cellItemStack, cellListNumberStack);
                             } else if (IsCodeParagraphInCell(p)) {
@@ -1476,6 +1509,28 @@ namespace OfficeIMO.Word.Html {
             using var listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, listMarkers);
             WordDocumentTraversal.ListInfo? GetCachedListInfo(WordParagraph paragraph) =>
                 listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null;
+
+            // A heading numbered from its style ("1. Introduction") stays a heading, with Word's number
+            // written before its text.
+            bool IsNumberedHeading(WordParagraph para) {
+                int headingLevel = para.Style.HasValue ? WordHeadingStyleMapper.GetLevelForHeadingStyle(para.Style.Value) : 0;
+                return headingLevel > 0 && !IsBlockQuoteParagraph(para, headingLevel);
+            }
+
+            void AppendHeadingNumber(IElement heading, WordParagraph para) {
+                if (!listMarkers.TryGetValue(para, out var resolved) ||
+                    !resolved.Info.MarkerVisible ||
+                    string.IsNullOrEmpty(resolved.Marker)) {
+                    return;
+                }
+
+                var number = CreateOutputElement(htmlDoc, "span");
+                SetOutputAttribute(number, "class", HtmlWordRoundTripMarkers.HeadingNumberClass, "Heading:number");
+                // Word follows the number with a tab or a space unless its level says nothing.
+                string suffix = resolved.Info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : " ";
+                SetOutputText(htmlDoc, number, resolved.Marker + suffix, "Heading:number");
+                heading.AppendChild(number);
+            }
 
             string? GetListStyle(WordDocumentTraversal.ListInfo info, string marker) {
                 if (!info.MarkerVisible) return "none";
@@ -1607,7 +1662,7 @@ namespace OfficeIMO.Word.Html {
 
             void AppendHeaderFooterParagraph(IElement parent, WordParagraph paragraph) {
                 WordDocumentTraversal.ListInfo? listInfo = GetCachedListInfo(paragraph);
-                if (listInfo != null) {
+                if (listInfo != null && !IsNumberedHeading(paragraph)) {
                     AppendListParagraph(parent, paragraph, listInfo.Value, listStack, itemStack, listNumberStack);
                     return;
                 }
@@ -1620,6 +1675,7 @@ namespace OfficeIMO.Word.Html {
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
+                currentSection = section;
                 IElement sectionParent = body;
                 if (options.IncludeSectionMetadata) {
                     sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0);
@@ -1704,7 +1760,7 @@ namespace OfficeIMO.Word.Html {
                             continue;
                         }
                         var listInfo = GetCachedListInfo(paragraph);
-                        if (listInfo != null) {
+                        if (listInfo != null && !IsNumberedHeading(paragraph)) {
                             activeDefinitionList = null;
                             AppendListParagraph(sectionParent, paragraph, listInfo.Value, listStack, itemStack, listNumberStack);
                         } else {
