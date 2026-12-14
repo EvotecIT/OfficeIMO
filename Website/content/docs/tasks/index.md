@@ -14,7 +14,7 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 | Task | PowerShell | .NET |
 | --- | --- | --- |
 | [Create a Word document](/docs/tasks/create-word-document/) | [`New-OfficeWord`](/api/powershell/new-officeword/) | [`WordDocument.Create`](/api/word/officeimo-word-worddocument/#method-create-officeimo-word-wordcreateoptions) |
-| [Fill a Word template or run a mail merge](/docs/tasks/fill-word-template/) | [`Open-OfficeWord`](/api/powershell/open-officeword/) | [`WordDocument.Load`](/api/word/officeimo-word-worddocument/#method-load-io-stream-officeimo-word-wordloadoptions) |
+| [Fill a Word template or run a mail merge](/docs/tasks/fill-word-template/) | [`Open-OfficeWord`](/api/powershell/open-officeword/) | [`WordDocument.Load`](/api/word/officeimo-word-worddocument/#method-load-io-stream-officeimo-word-wordloadoptions-threading-cancellationtoken) |
 | [Build an Excel report](/docs/tasks/build-excel-report/) | [`New-OfficeExcel`](/api/powershell/new-officeexcel/) | [`ExcelDocument.Create`](/api/excel/officeimo-excel-exceldocument/#method-create-officeimo-excel-excelcreateoptions) |
 | [Create a PowerPoint presentation](/docs/tasks/create-powerpoint-presentation/) | [`New-OfficePowerPoint`](/api/powershell/new-officepowerpoint/) | [`PowerPointDocument.Create`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/#method-create-officeimo-powerpoint-powerpointcreateoptions) |
 | [Create a PDF](/docs/tasks/create-pdf/) | [`New-OfficePdf`](/api/powershell/new-officepdf/) | [`PdfDocument.Create`](/api/pdf/officeimo-pdf-pdfdocument/#method-create-officeimo-pdf-pdfcreateoptions) |
@@ -32,7 +32,7 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 
 | Task | PowerShell | .NET |
 | --- | --- | --- |
-| [Read data from Excel](/docs/tasks/read-excel-data/) | [`Import-OfficeExcel`](/api/powershell/import-officeexcel/) | [`ExcelDocument.Load`](/api/excel/officeimo-excel-exceldocument/#method-load-io-stream-officeimo-excel-excelloadoptions) |
+| [Read data from Excel](/docs/tasks/read-excel-data/) | [`Import-OfficeExcel`](/api/powershell/import-officeexcel/) | [`ExcelDocument.Load`](/api/excel/officeimo-excel-exceldocument/#method-load-io-stream-officeimo-excel-excelloadoptions-threading-cancellationtoken) |
 | [Extract text and tables](/docs/tasks/extract-content/) | [`Read-OfficeDocument`](/api/powershell/read-officedocument/) | [`OfficeDocumentReader.Enumerate`](/api/reader/officeimo-reader-officedocumentreader/#method-enumerate-byte-string-officeimo-reader-readeroptions-threading-cancellationtoken) |
 | [Compare two documents](/docs/tasks/compare-documents/) | [`Compare-OfficeDocument`](/api/powershell/compare-officedocument/) | [`WordDocumentComparer.Compare`](/api/word/officeimo-word-worddocumentcomparer/#method-compare-officeimo-word-worddocument-officeimo-word-worddocument-string-officeimo-word-wordcomparisonoptions) |
 | [Work with archives](/docs/tasks/work-with-archives/) | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | [`ArchiveReader.Open`](/api/archives/officeimo-archives-archivereader/#method-open-collections-generic-ireadonlylist-system-io-stream-officeimo-archives-archivereaderoptions-threading-cancellationtoken) |

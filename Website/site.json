@@ -1171,7 +1171,7 @@
     },
     {
       "From": "/api/html/officeimo-html-htmltortfresult/",
-      "To": "/api/html-rtf/officeimo-html-htmltortfresult/",
+      "To": "/api/html-rtf/officeimo-html-htmlrtfconverterextensions/",
       "Status": 301,
       "MatchType": "Exact",
       "PreserveQuery": true
@@ -1192,7 +1192,7 @@
     },
     {
       "From": "/api/html/officeimo-html-rtftohtmlresult/",
-      "To": "/api/html-rtf/officeimo-html-rtftohtmlresult/",
+      "To": "/api/html-rtf/officeimo-html-htmlrtfconverterextensions/",
       "Status": 301,
       "MatchType": "Exact",
       "PreserveQuery": true

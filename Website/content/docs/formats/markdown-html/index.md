@@ -82,9 +82,9 @@ Start with these types: [`MarkdownDocument`](/api/markdown/officeimo-markdown-ma
 | Read and inspect | [`Get-OfficeMarkdownTable`](/api/powershell/get-officemarkdowntable/) | Gets Markdown tables from a Markdown document. |
 | Convert, export and publish | [`ConvertTo-OfficeMarkdown`](/api/powershell/convertto-officemarkdown/) | Converts objects into a Markdown table. |
 | Settings for other commands | [`New-OfficeMarkdownHtmlOptions`](/api/powershell/new-officemarkdownhtmloptions/) | Creates native Markdown HTML document, styling and resource-link settings. |
+| Settings for other commands | [`New-OfficeMarkdownLoadOptions`](/api/powershell/new-officemarkdownloadoptions/) | Creates native Markdown dialect, normalization, URL and input-limit settings. |
 | Settings for other commands | [`New-OfficeMarkdownPdfOptions`](/api/powershell/new-officemarkdownpdfoptions/) | Creates native Markdown-to-PDF conversion options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeMarkdownPowerPointOptions`](/api/powershell/new-officemarkdownpowerpointoptions/) | Creates native Markdown slide boundaries, speaker-note, front-matter and image policies. |
-| Settings for other commands | [`New-OfficeMarkdownLoadOptions`](/api/powershell/new-officemarkdownloadoptions/) | Creates native Markdown dialect, normalization, URL and input-limit settings. |
 | Settings for other commands | [`New-OfficeMarkdownRtfOptions`](/api/powershell/new-officemarkdownrtfoptions/) | Creates native MarkdownRtfExportOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeMarkdownWordOptions`](/api/powershell/new-officemarkdownwordoptions/) | Creates native Markdown-to-Word settings, including an engine-owned template path. |
 
@@ -107,8 +107,8 @@ Start with these types: [`MarkdownDocument`](/api/markdown/officeimo-markdown-ma
 | Create, open and save | [`Open-OfficeLatex`](/api/powershell/open-officelatex/) | Parses a LaTeX file or source string into OfficeIMO's native document model. |
 | Create, open and save | [`Save-OfficeAsciiDoc`](/api/powershell/save-officeasciidoc/) | Saves an OfficeIMO AsciiDoc document. |
 | Create, open and save | [`Save-OfficeLatex`](/api/powershell/save-officelatex/) | Saves an OfficeIMO LaTeX document. |
-| Settings for other commands | [`New-OfficeAsciiDocLoadOptions`](/api/powershell/new-officeasciidocloadoptions/) | Creates native AsciiDocParseOptions settings for document operations. |
-| Settings for other commands | [`New-OfficeLatexLoadOptions`](/api/powershell/new-officelatexloadoptions/) | Creates native LatexParseOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeAsciiDocLoadOptions`](/api/powershell/new-officeasciidocloadoptions/) | Creates native AsciiDocLoadOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeLatexLoadOptions`](/api/powershell/new-officelatexloadoptions/) | Creates native LatexLoadOptions settings for document operations. |
 
 ## Related
 

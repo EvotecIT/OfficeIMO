@@ -31,10 +31,10 @@ search_terms:
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Open the template | [`Open-OfficeWord`](/api/powershell/open-officeword/) | [`WordDocument.Load`](/api/word/officeimo-word-worddocument/#method-load-io-stream-officeimo-word-wordloadoptions) |
+| Open the template | [`Open-OfficeWord`](/api/powershell/open-officeword/) | [`WordDocument.Load`](/api/word/officeimo-word-worddocument/#method-load-io-stream-officeimo-word-wordloadoptions-threading-cancellationtoken) |
 | Fill placeholders | — | [`WordTemplate.Apply`](/api/word/officeimo-word-wordtemplate/#method-apply-officeimo-word-worddocument-collections-generic-ienumerable-system-collections-generic-keyvaluepair-system-string-system-object-officeimo-word-wordtemplateoptions) |
 | Fill MERGEFIELD fields | [`Invoke-OfficeWordMailMerge`](/api/powershell/invoke-officewordmailmerge/) | [`WordMailMerge`](/api/word/officeimo-word-wordmailmerge/) |
-| Save the result | [`Save-OfficeWord`](/api/powershell/save-officeword/) | [`WordDocument.Save`](/api/word/officeimo-word-worddocument/#method-save) |
+| Save the result | [`Save-OfficeWord`](/api/powershell/save-officeword/) | [`WordDocument.Save`](/api/word/officeimo-word-worddocument/#method-save-officeimo-word-wordsaveoptions-threading-cancellationtoken) |
 
 ## Example
 

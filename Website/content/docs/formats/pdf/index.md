@@ -132,9 +132,9 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Settings for other commands | [`New-OfficePdfImageOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePdfInteractionOptions`](/api/powershell/new-officepdfinteractionoptions/) | Creates native region limits and invisible-text policy for Get-OfficePdfInteractionMap. |
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) | Creates native PDF layout-overlay layers, colors and resource limits. |
+| Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) | Creates settings for opening and reading PDF files. |
 | Settings for other commands | [`New-OfficePdfMergeOptions`](/api/powershell/new-officepdfmergeoptions/) | Creates native PDF annotation-flattening and page-normalization settings. |
 | Settings for other commands | [`New-OfficePdfPowerPointOptions`](/api/powershell/new-officepdfpowerpointoptions/) | Creates discoverable PDF-to-PowerPoint reconstruction settings. |
-| Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) | Creates a detached native PDF read policy and optional OCR-review settings. |
 | Settings for other commands | [`New-OfficePdfRewriteOptions`](/api/powershell/new-officepdfrewriteoptions/) | Creates native PDF rewrite preservation checks for Test-OfficeDocument. |
 | Settings for other commands | [`New-OfficePdfVisualComparisonOptions`](/api/powershell/new-officepdfvisualcomparisonoptions/) | Creates native PDF comparison settings and independent bounded policies for both inputs. |
 | Settings for other commands | [`New-OfficePdfWordOptions`](/api/powershell/new-officepdfwordoptions/) | Creates discoverable PDF-to-Word reconstruction settings. |
@@ -148,8 +148,8 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Read and inspect | [`Get-OfficePrinterCapability`](/api/powershell/get-officeprintercapability/) | Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
 | Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) | Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
 | Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer. |
-| Convert, export and publish | [`Send-OfficePrintJob`](/api/powershell/send-officeprintjob/) | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
-| Validate, protect and compare | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer. |
+| Convert, export and publish | [`Send-OfficePrintJob`](/api/powershell/send-officeprintjob/) | Prints documents of any format OfficeIMO converts to PDF on the default printer, an installed queue or an IPP printer. Requires PowerShell 7.6 or newer. |
+| Validate, protect and compare | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | Checks print settings against the printer and estimates physical sheets without printing the document. Requires PowerShell 7.6 or newer. |
 
 ## Related
 

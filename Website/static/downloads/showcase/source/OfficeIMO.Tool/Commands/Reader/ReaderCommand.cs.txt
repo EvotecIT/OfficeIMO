@@ -11,7 +11,7 @@ OfficeIMO.Tool - Reader
 Usage:
   officeimo reader read <path|-> [--name <source-name>] [--format markdown|json] [--output <file|->] [--assets <directory>]
                                 [--max-input-bytes <bytes>] [--force]
-  officeimo reader folder <path> --output <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>]
+  officeimo reader folder <path> --output-directory <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>]
                           [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive]
                           [--continue-on-error] [--force]
   officeimo reader capabilities [--format text|json]

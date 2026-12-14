@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             StyleTable(table);
             Heading("Avoid");
             foreach (string item in new[] { "Copying credentials or private message content", "Assigning an action without an owner", "Closing the record before the handover is acknowledged" })
-                document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(leftTwips: 540, firstLineTwips: -240);
+                document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(27), firstLine: OfficeLength.Points(-12));
             Heading("Use a clear final message");
             document.AddParagraph("Your request is with the access team. They will confirm the next step by Thursday at 15:00. Use the original request identifier if you need to follow up.");
             File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf().Value);
@@ -36,11 +36,11 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 foreach (RtfTableCell cell in styled.Rows.SelectMany(row => row.Cells)) {
                     bool header = cell == styled.Rows[0].Cells[0] || cell == styled.Rows[0].Cells[1];
                     cell.BackgroundColorIndex = header ? navy : null;
-                    cell.PaddingTopTwips = cell.PaddingBottomTwips = 60;
-                    cell.PaddingLeftTwips = cell.PaddingRightTwips = 110;
+                    cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
+                    cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                     foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
                         border.Style = RtfTableCellBorderStyle.Single;
-                        border.Width = 4;
+                        border.Width = OfficeLength.Points(0.2);
                         border.ColorIndex = line;
                     }
                     foreach (RtfRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(_ => header)) {
@@ -51,8 +51,8 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             }
 
             void Heading(string text, double size = 14) {
-                var paragraph = document.AddParagraph(text); paragraph.SpaceBeforeTwips = 220; paragraph.SpaceAfterTwips = 140;
-                foreach (var run in paragraph.Runs) { run.FontSize = size; run.Bold = true; run.ForegroundColorIndex = navy; }
+                var paragraph = document.AddParagraph(text); paragraph.SpaceBefore = OfficeLength.Points(11); paragraph.SpaceAfter = OfficeLength.Points(7);
+                foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.ForegroundColorIndex = navy; }
             }
         }
     }

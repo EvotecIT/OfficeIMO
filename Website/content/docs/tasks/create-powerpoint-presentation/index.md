@@ -39,7 +39,7 @@ search_terms:
 | Add a slide | [`Add-OfficePowerPointSlide`](/api/powershell/add-officepowerpointslide/) | [`PowerPointDocument.AddSlide`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/#method-addslide-officeimo-powerpoint-powerpointslidelayout) |
 | Add a table | [`Add-OfficePowerPointTable`](/api/powershell/add-officepowerpointtable/) | [`PowerPointSlide.AddTable`](/api/powerpoint/officeimo-powerpoint-powerpointslide/#method-addtable-int32-int32-officeimo-powerpoint-powerpointlayoutbox) |
 | Add a chart | [`Add-OfficePowerPointChart`](/api/powershell/add-officepowerpointchart/) | [`PowerPointSlide.AddChart`](/api/powerpoint/officeimo-powerpoint-powerpointslide/#method-addchart-officeimo-officecharttype-officeimo-drawing-officechartdata-officeimo-officechartoptions) |
-| Save | [`Save-OfficePowerPoint`](/api/powershell/save-officepowerpoint/) | [`PowerPointDocument.Save`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/#method-save) |
+| Save | [`Save-OfficePowerPoint`](/api/powershell/save-officepowerpoint/) | [`PowerPointDocument.Save`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/#method-save-officeimo-powerpoint-powerpointsaveoptions-threading-cancellationtoken) |
 
 ## Example
 

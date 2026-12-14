@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18059,
-      "sha256": "f7f6ffed56039f13854f4283cbb218ea8119a808e9c6b33fc583964f683a34be",
+      "bytes": 18252,
+      "sha256": "5c447400605db3a72ebc288ed9524d46617f8bbc8b93746ffde0b0c1fbd89af9",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -557,16 +557,16 @@
     {
       "id": "source-officeimo-tool-commands-reader-readercommand-cs",
       "path": "/downloads/showcase/source/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs.txt",
-      "bytes": 11314,
-      "sha256": "93a6098745d346ca212be6613d8db1abb3e1c37246eccbff6d08b37c6bec308d",
+      "bytes": 11324,
+      "sha256": "f7e8135922be5d68e7cd8a1dad7d3c4381e042ce15fb83958ecfa25285ce3fc9",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
     {
       "id": "source-officeimo-examples-onenote-offlineonenoteexample-cs",
       "path": "/downloads/showcase/source/OneNote/OfflineOneNoteExample.cs.txt",
-      "bytes": 3304,
-      "sha256": "7a73d095841cc833e2496c8154c08445c25b9d6e353335d606509c16fa8418dc",
+      "bytes": 3325,
+      "sha256": "3168ebc6e52f9de137a131ea238f0019359c8f6fe85c52e1985335e332fabec2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3695,
-      "sha256": "d54f20622cfcc0e6b6a8c2dad9c865b85f0505584c631ba84dbbe62b06af9f4a",
+      "bytes": 3818,
+      "sha256": "3264903985c2ac4bdff7ea4e4eff0573029fe130eed5d2628c143b991710ba36",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3778,
-      "sha256": "a713c319f918f3053518cbacdc3cc3ce597a5bb6535d61b7d9cef05acf52ae86",
+      "bytes": 3902,
+      "sha256": "e526483d0b1afabe4514e7f27dcb79621377c4f0534d873fc547ee3ce2a26aba",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

@@ -18,7 +18,7 @@ internal static class SupportBulletin {
             "Confirm the request identifier and submission time.",
             "Check whether the notification is queued, delivered or rejected.",
             "Record the delivery result and route unresolved cases to the messaging owner."
-        }) document.AddParagraph(step).List(kind: RtfListKind.Decimal).Indentation(leftTwips: 720, firstLineTwips: -360);
+        }) document.AddParagraph(step).List(kind: RtfListKind.Decimal).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
         Heading("Record enough evidence");
         var table = document.AddTable(4, 2); table.Rows[0].RepeatHeader = true;
         string[,] rows = {
@@ -37,11 +37,11 @@ internal static class SupportBulletin {
             foreach (RtfTableCell cell in styled.Rows.SelectMany(row => row.Cells)) {
                 bool header = cell == styled.Rows[0].Cells[0] || cell == styled.Rows[0].Cells[1];
                 cell.BackgroundColorIndex = header ? navy : null;
-                cell.PaddingTopTwips = cell.PaddingBottomTwips = 60;
-                cell.PaddingLeftTwips = cell.PaddingRightTwips = 110;
+                cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
+                cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                 foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
                     border.Style = RtfTableCellBorderStyle.Single;
-                    border.Width = 4;
+                    border.Width = OfficeLength.Points(0.2);
                     border.ColorIndex = line;
                 }
                 foreach (RtfRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(_ => header)) {
@@ -53,10 +53,10 @@ internal static class SupportBulletin {
 
         void Heading(string text, double size = 14) {
             var paragraph = document.AddParagraph(text);
-            paragraph.SpaceBeforeTwips = 160;
-            paragraph.SpaceAfterTwips = 100;
+            paragraph.SpaceBefore = OfficeLength.Points(8);
+            paragraph.SpaceAfter = OfficeLength.Points(5);
             foreach (var run in paragraph.Runs) {
-                run.FontSize = size;
+                run.FontSize = OfficeLength.Points(size);
                 run.Bold = true;
                 run.ForegroundColorIndex = navy;
             }
