@@ -239,6 +239,15 @@ namespace OfficeIMO.Word.Html {
                     : new List<WordTableWidth?>();
             }
 
+            // A cell whose text Word turns on its side: top to bottom, or bottom to top as in a rotated header.
+            static string? GetCellWritingMode(WordTextDirection? direction) => direction switch {
+                WordTextDirection.TopToBottomRightToLeft or WordTextDirection.TopToBottomRightToLeft2010 or
+                    WordTextDirection.TopToBottomRightToLeftRotated or WordTextDirection.TopToBottomRightToLeftRotated2010 => "vertical-rl",
+                WordTextDirection.TopToBottomLeftToRightRotated => "vertical-lr",
+                WordTextDirection.BottomToTopLeftToRight or WordTextDirection.BottomToTopLeftToRight2010 => "sideways-lr",
+                _ => null,
+            };
+
             static string FormatCssNumber(double value) {
                 return OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
             }

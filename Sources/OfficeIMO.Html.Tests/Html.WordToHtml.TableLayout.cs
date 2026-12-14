@@ -113,6 +113,36 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Points(15), cell.MarginLeft);
         }
 
+        // A rotated header cell lay flat.
+        [Theory]
+        [InlineData(WordTextDirection.BottomToTopLeftToRight, "sideways-lr")]
+        [InlineData(WordTextDirection.TopToBottomRightToLeft, "vertical-rl")]
+        [InlineData(WordTextDirection.TopToBottomRightToLeftRotated, "vertical-rl")]
+        [InlineData(WordTextDirection.TopToBottomLeftToRightRotated, "vertical-lr")]
+        public void Test_WordToHtml_CellTextDirectionIsAWritingMode(WordTextDirection direction, string writingMode) {
+            using WordDocument document = WordDocument.Create();
+            document.AddTable(1, 2).Rows[0].Cells[0].TextDirection = direction;
+
+            IElement[] cells = SingleTable(document).QuerySelectorAll("td").ToArray();
+
+            Assert.Contains("writing-mode:" + writingMode, cells[0].GetAttribute("style")!.Split(';'));
+            Assert.DoesNotContain("writing-mode", cells[1].GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData(WordTextDirection.BottomToTopLeftToRight)]
+        [InlineData(WordTextDirection.TopToBottomRightToLeft)]
+        public void Test_WordToHtml_CellTextDirectionRoundTrips(WordTextDirection direction) {
+            using WordDocument document = WordDocument.Create();
+            document.AddTable(1, 1).Rows[0].Cells[0].TextDirection = direction;
+
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }))
+                .ConvertToWordWithEvidence(new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
+            using WordDocument roundTrip = conversion.Value;
+
+            Assert.Equal(direction, Assert.Single(Assert.Single(roundTrip.Tables).Rows[0].Cells).TextDirection);
+        }
+
         private static IElement SingleTable(WordDocument document) =>
             Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("table"));
     }

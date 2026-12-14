@@ -692,6 +692,15 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
+        // Text set on its side in a cell is Word's vertical cell text direction.
+        private static WordTextDirection? TryMapCellTextDirection(string value) =>
+            value.Trim().ToLowerInvariant() switch {
+                "vertical-rl" or "sideways-rl" => WordTextDirection.TopToBottomRightToLeft,
+                "vertical-lr" => WordTextDirection.TopToBottomLeftToRightRotated,
+                "sideways-lr" => WordTextDirection.BottomToTopLeftToRight,
+                _ => null,
+            };
+
         private WordParagraphAlignment? ApplyCellStyles(WordTableCell cell, IHtmlTableCellElement htmlCell) {
             if (htmlCell == null) {
                 return null;
@@ -763,6 +772,11 @@ namespace OfficeIMO.Word.Html {
                         case "vertical-align":
                             if (TryMapTableCellVerticalAlignment(value, out var verticalAlignment)) {
                                 cell.VerticalAlignment = verticalAlignment;
+                            }
+                            break;
+                        case "writing-mode":
+                            if (TryMapCellTextDirection(value) is { } textDirection) {
+                                cell.TextDirection = textDirection;
                             }
                             break;
                     }

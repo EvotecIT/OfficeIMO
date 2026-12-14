@@ -1315,6 +1315,9 @@ namespace OfficeIMO.Word.Html {
                             }
                             cellStyles.Add($"vertical-align:{vAlign}");
                         }
+                        if (GetCellWritingMode(cell.TextDirection) is { } writingMode) {
+                            cellStyles.Add("writing-mode:" + writingMode);
+                        }
                         // Word's cell margins, not the browser's default padding.
                         cellStyles.Add("padding:" + string.Join(" ",
                             new[] { "top", "right", "bottom", "left" }.Select(_ =>

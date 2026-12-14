@@ -204,6 +204,9 @@ namespace OfficeIMO.Word.Html {
                     return IsBlockSpacingElement(elementName);
                 case "line-height":
                     return elementName is "html" or "body" || IsBlockSpacingElement(elementName);
+                case "writing-mode":
+                    // A table cell's text direction.
+                    return IsTableCellElement(elementName);
                 case "text-align":
                     return elementName == "body" || IsBlockSpacingElement(elementName) || IsTableCellElement(elementName);
             }
