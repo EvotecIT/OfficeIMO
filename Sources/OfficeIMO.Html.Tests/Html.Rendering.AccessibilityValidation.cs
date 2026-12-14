@@ -12,7 +12,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<html lang='en'><style>@media print {img{display:none}}</style><body><p>Screen report</p>" +
             "<img width='12' height='12' src='data:image/png;base64," + raster + "'></body></html>");
-        HtmlPdfRenderRequestResult rendered = source.ToPdf(
+        HtmlPdfRenderRequestResult rendered = source.RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.Pdf));
 
         HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(rendered);
@@ -27,7 +27,7 @@ public sealed partial class HtmlRenderingTests {
             "<html lang='en'><body><p>Print report</p><img width='12' height='12' src='data:image/png;base64," + raster + "'></body></html>");
         var options = new HtmlPdfExportOptions();
         options.AdditionalStylesheets.Add("img {display:none}");
-        HtmlPdfRenderRequestResult rendered = source.ToPdf(
+        HtmlPdfRenderRequestResult rendered = source.RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(rendered);
@@ -55,7 +55,7 @@ public sealed partial class HtmlRenderingTests {
             },
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() }
         };
-        HtmlPdfRenderRequestResult rendered = await source.ToPdfAsync(
+        HtmlPdfRenderRequestResult rendered = await source.RenderPdfAsync(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));
         Assert.Equal(1, resourceCalls);
         // A completed operation must not depend on the caller's later configuration edits.
@@ -127,7 +127,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdfAccessibilityValidator_RenderResultReportsMissingSourceLanguage() {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<main><h1>No language</h1></main>");
-        HtmlPdfRenderRequestResult rendered = source.ToPdf(
+        HtmlPdfRenderRequestResult rendered = source.RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
 
         HtmlPdfAccessibilityValidationResult result = HtmlPdfAccessibilityValidator.Validate(rendered);

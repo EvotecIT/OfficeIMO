@@ -173,10 +173,10 @@ internal static class HtmlMhtmlEvidenceRunner {
         return options;
     }
 
-    private static async Task<PdfCore.PdfDocumentConversionResult> RenderPdfAsync(MhtmlDocument document, HtmlRenderRequest request) =>
-        (await document.ToPdfAsync(request).ConfigureAwait(false)).Output;
+    private static Task<HtmlPdfRenderRequestResult> RenderPdfAsync(MhtmlDocument document, HtmlRenderRequest request) =>
+        document.RenderPdfAsync(request);
 
-    private static Task<PdfCore.PdfDocumentConversionResult> RenderScreenPdfAsync(MhtmlDocument document, HtmlRenderIntentProfile profile, string userAgent, bool allowDocumentFontEmbedding = false) {
+    private static Task<HtmlPdfRenderRequestResult> RenderScreenPdfAsync(MhtmlDocument document, HtmlRenderIntentProfile profile, string userAgent, bool allowDocumentFontEmbedding = false) {
         HtmlPdfExportOptions options = CreatePdfOptions(userAgent);
         options.ViewportWidth = ViewportWidth;
         options.ViewportHeight = ViewportHeight;
@@ -194,14 +194,14 @@ internal static class HtmlMhtmlEvidenceRunner {
 
     private static async Task RunConversionAsync(
         string name,
-        Func<Task<PdfCore.PdfDocumentConversionResult>> render,
+        Func<Task<HtmlPdfRenderRequestResult>> render,
         string output,
         ICollection<OperationEvidence> results,
         ICollection<string> failures) {
         try {
             var timer = Stopwatch.StartNew();
             long allocationStart = GC.GetTotalAllocatedBytes(precise: true);
-            PdfCore.PdfDocumentConversionResult result = await render().ConfigureAwait(false);
+            HtmlPdfRenderRequestResult result = await render().ConfigureAwait(false);
             byte[] bytes = result.ToBytes();
             timer.Stop();
             long allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocationStart;
@@ -210,10 +210,10 @@ internal static class HtmlMhtmlEvidenceRunner {
             using var pdfInput = new MemoryStream(bytes, writable: false);
             using PdfCore.PdfDocument pdfDocument = PdfCore.PdfDocument.Load(pdfInput);
             PdfCore.PdfDocumentInfo inspection = pdfDocument.Inspect();
-            var warnings = result.Report.Warnings.Select(warning => new WarningEvidence(
-                warning.Converter,
+            var warnings = result.Report.Diagnostics.Select(warning => new WarningEvidence(
+                warning.Format ?? string.Empty,
                 warning.Code,
-                warning.Source,
+                warning.Location ?? string.Empty,
                 warning.Message,
                 warning.Severity.ToString(),
                 warning.LossKind.ToString(),
@@ -221,7 +221,7 @@ internal static class HtmlMhtmlEvidenceRunner {
             results.Add(new OperationEvidence(name, file, bytes.Length, Sha256(bytes), inspection.PageCount,
                 inspection.Pages.Select(page => new PageSizeEvidence(page.PageNumber, page.Width, page.Height)).ToArray(),
                 timer.Elapsed.TotalMilliseconds,
-                new ConversionReportEvidence(result.HasLoss, result.Report.FidelityStatus.ToString(), warnings), allocatedBytes));
+                new ConversionReportEvidence(result.HasLoss, warnings), allocatedBytes));
         } catch (Exception exception) {
             failures.Add(FormatFailure(name, exception));
         }
@@ -252,7 +252,7 @@ internal static class HtmlMhtmlEvidenceRunner {
         PageSizeEvidence[] PageSizesPoints, double ElapsedMilliseconds, ConversionReportEvidence? ConversionReport = null,
         long? ManagedAllocatedBytes = null);
     private sealed record PageSizeEvidence(int PageNumber, double Width, double Height);
-    private sealed record ConversionReportEvidence(bool HasLoss, string FidelityStatus, WarningEvidence[] Warnings);
+    private sealed record ConversionReportEvidence(bool HasLoss, WarningEvidence[] Warnings);
     private sealed record WarningEvidence(string Converter, string Code, string Source, string Message,
         string Severity, string LossKind, IReadOnlyDictionary<string, string> Details);
 }

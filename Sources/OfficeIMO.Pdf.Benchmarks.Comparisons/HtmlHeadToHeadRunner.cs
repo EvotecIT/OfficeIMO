@@ -265,9 +265,9 @@ internal static class HtmlHeadToHeadRunner {
         foreach (string file in Directory.GetFiles(corpus, "*.html")) {
             string name = Path.GetFileNameWithoutExtension(file);
             try {
-                HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(File.ReadAllText(file)).ToPdf(
+                HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(File.ReadAllText(file)).RenderPdf(
                     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
-                report[name] = result.Output.Report.Warnings
+                report[name] = result.Report.Diagnostics
                     .Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)
                     .GroupBy(diagnostic => diagnostic.Code + ": " + diagnostic.Message)
                     .Select(group => new { Diagnostic = group.Key, Count = group.Count() }).ToArray();

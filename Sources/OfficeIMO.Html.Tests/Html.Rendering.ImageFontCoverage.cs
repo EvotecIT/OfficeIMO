@@ -18,7 +18,7 @@ public sealed class HtmlImageFontCoverageTests {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
-        HtmlPdfRenderRequestResult pdf = document.ToPdf(
+        HtmlPdfRenderRequestResult pdf = document.RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Contains(pdf.Output.Report.Warnings, warning => warning.Code == OfficeDiagnosticCodes.TextGlyphReplaced

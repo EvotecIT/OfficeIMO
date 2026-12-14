@@ -386,9 +386,9 @@ public sealed partial class HtmlRenderingTests {
             + "@page:first{font-size:150%}</style><p>Body</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
 
-        HtmlRenderPage automatic = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        HtmlRenderPage automatic = Assert.Single(document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { SystemFontFallback = true })).RenderResult.Document.Pages);
-        HtmlRenderPage explicitFont = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        HtmlRenderPage explicitFont = Assert.Single(document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { SystemFontFallback = false }.WithEmbeddedFontFamily(family))).RenderResult.Document.Pages);
         HtmlRenderText margin = PageMarginTypographyText(automatic, "top-center");
         HtmlRenderText control = PageMarginTypographyText(explicitFont, "top-center");

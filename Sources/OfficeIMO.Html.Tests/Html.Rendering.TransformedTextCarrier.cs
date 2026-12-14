@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
         if (clipped) content = "<div style='overflow:hidden;width:350px;height:110px'>" + content + "</div>";
         string html = "<style>@page{size:400px 400px;margin:0}body{margin:0}</style>"
             + content + "<p style='margin-top:130px'>SiblingMarker</p>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions {
                     ViewportWidth = 400D,
@@ -57,7 +57,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static PdfReadDocument RenderTransformedCarrier(string html) => PdfReadDocument.Open(
-        HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlPdfExportOptions {
                     ViewportWidth = 400D,

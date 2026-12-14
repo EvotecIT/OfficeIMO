@@ -2,18 +2,19 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Html.Pdf;
 
-/// <summary>PDF output paired with the exact retained render request result that produced it.</summary>
-public sealed class HtmlPdfRenderRequestResult {
-    internal HtmlPdfRenderRequestResult(HtmlRenderResult renderResult, PdfCore.PdfDocumentConversionResult output) {
+/// <summary>The PDF document and report of an explicit render request, with the retained surfaces that produced them.</summary>
+public sealed class HtmlPdfRenderRequestResult : OfficeConversionResult<PdfCore.PdfDocument> {
+    internal HtmlPdfRenderRequestResult(HtmlRenderResult renderResult, PdfCore.PdfDocumentConversionResult output,
+        OfficeConversionReport report) : base(output.Value, report) {
         RenderResult = renderResult ?? throw new ArgumentNullException(nameof(renderResult));
-        Output = output ?? throw new ArgumentNullException(nameof(output));
+        Output = output;
     }
 
     /// <summary>Resolved request, selected surfaces, source offsets, clipping, and HTML diagnostics.</summary>
     public HtmlRenderResult RenderResult { get; }
 
-    /// <summary>PDF document and combined HTML/PDF conversion report.</summary>
-    public PdfCore.PdfDocumentConversionResult Output { get; }
+    /// <summary>Typed stage evidence behind <see cref="OfficeConversionResult{T}.Report"/>.</summary>
+    internal PdfCore.PdfDocumentConversionResult Output { get; }
 
     /// <summary>Serializes the completed PDF document.</summary>
     public byte[] ToBytes(CancellationToken cancellationToken = default) => Output.ToBytes(cancellationToken);

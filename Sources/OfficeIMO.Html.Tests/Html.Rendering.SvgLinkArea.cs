@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(0D),
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlRenderDocument rendered = result.RenderResult.Document;
         HtmlRenderDrawing icon = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderDrawing>());

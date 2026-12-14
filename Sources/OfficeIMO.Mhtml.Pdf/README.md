@@ -26,8 +26,8 @@ using OfficeIMO.Html;
 var options = new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 };
 var request = HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
-PdfDocumentConversionResult screen = (await archive.ToPdfAsync(request)).Output;
-await screen.SaveAsync("quarterly-update-screen.pdf");
+HtmlPdfRenderRequestResult screen = await archive.RenderPdfAsync(request);
+await screen.Value.SaveAsync("quarterly-update-screen.pdf");
 ```
 
 This renders the saved document state. It does not run page scripts; use a browser-backed capture when live execution is required.

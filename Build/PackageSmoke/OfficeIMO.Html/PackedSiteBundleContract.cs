@@ -43,8 +43,8 @@ internal static class PackedSiteBundleContract {
                 PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             });
         foreach (HtmlPdfRenderRequestResult result in new[] {
-            bundle.ToPdf(pdfRequest),
-            bundle.ToPdfAsync(pdfRequest).GetAwaiter().GetResult()
+            bundle.RenderPdf(pdfRequest),
+            bundle.RenderPdfAsync(pdfRequest).GetAwaiter().GetResult()
         }) {
             using var pdfInput = new MemoryStream(result.ToBytes());
             using var pdf = PdfDocument.Load(pdfInput);

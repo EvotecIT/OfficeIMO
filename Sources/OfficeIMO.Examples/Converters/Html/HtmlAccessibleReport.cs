@@ -17,12 +17,12 @@ internal static partial class Html {
         };
         options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         options.Fonts.Add("Helvetica", regularFont).Add("Helvetica", boldFont, OfficeFontStyle.Bold);
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(result);
         if (!validation.IsValid)
             throw new InvalidDataException(string.Join(Environment.NewLine, validation.Issues.Select(issue => issue.Message)));
-        result.Output.ThrowIfLoss();
+        result.ThrowIfLoss();
         return result;
     }
 

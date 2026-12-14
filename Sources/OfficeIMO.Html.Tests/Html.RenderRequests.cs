@@ -190,7 +190,7 @@ public sealed class HtmlRenderRequestTests {
             HonorCssPageRules = false
         };
 
-        byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
+        byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
 
         OfficeIMO.Pdf.PdfDocumentInfo info = OfficeIMO.Pdf.PdfInspector.Inspect(pdf);
@@ -301,7 +301,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
 
-        HtmlPdfRenderRequestResult result = source.ToPdf(request);
+        HtmlPdfRenderRequestResult result = source.RenderPdf(request);
         string retainedText = result.RenderResult.Document.Text;
         string pdfText = OfficeIMO.Pdf.PdfReadDocument.Open(result.ToBytes()).ExtractText();
 
@@ -422,11 +422,11 @@ public sealed class HtmlRenderRequestTests {
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 
-        byte[] print = source.ToPdf(HtmlRenderRequest.Create(
+        byte[] print = source.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
-        byte[] screenPaged = source.ToPdf(HtmlRenderRequest.Create(
+        byte[] screenPaged = source.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
-        HtmlPdfRenderRequestResult snapshotResult = source.ToPdf(HtmlRenderRequest.Create(
+        HtmlPdfRenderRequestResult snapshotResult = source.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));
         byte[] snapshotPaged = snapshotResult.ToBytes();
 
@@ -462,7 +462,7 @@ public sealed class HtmlRenderRequestTests {
             HtmlRenderRequest request = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options);
             exception = await Assert.ThrowsAsync<OfficeImageExportTimeoutException>(
-                async () => (await source.ToPdfAsync(request)).ToBytes());
+                async () => (await source.RenderPdfAsync(request)).ToBytes());
         } else {
             exception = Assert.Throws<OfficeImageExportTimeoutException>(() => (source.ToPdf(options)).ToBytes());
         }

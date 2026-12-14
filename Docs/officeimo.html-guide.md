@@ -383,7 +383,7 @@ immutable options snapshot. The retained result records the exact profile, surfa
 source offsets, clipping, requested scale and background, declared providers, and
 loss diagnostics before an encoder consumes it. Layout loss checks do not include diagnostics
 produced later by an encoder. PDF conversion exposes the combined report through
-`HtmlPdfRenderRequestResult.Output`; each encoded image exposes its own `Diagnostics`.
+`HtmlPdfRenderRequestResult.Report`; each encoded image exposes its own `Diagnostics`.
 Check the completed output when accepting an artifact.
 
 ```csharp

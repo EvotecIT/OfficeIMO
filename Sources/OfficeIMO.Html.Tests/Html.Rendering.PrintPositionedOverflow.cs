@@ -24,7 +24,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 816D
         };
 
-        var result = await HtmlConversionDocument.Parse(html).ToPdfAsync(
+        var result = await HtmlConversionDocument.Parse(html).RenderPdfAsync(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Equal(expectedPages, result.RenderResult.Document.Pages.Count);
@@ -45,7 +45,7 @@ public sealed partial class HtmlRenderingTests {
             AutoFitWidePrintContent = false
         };
         var result = await HtmlConversionDocument.Parse(CreatePositionedPrintOverflowFixture("absolute", 9))
-            .ToPdfAsync(HtmlRenderRequest.Create(
+            .RenderPdfAsync(HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Equal(4, result.RenderResult.Document.Pages.Count);
@@ -65,7 +65,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 816D
         };
 
-        var result = await HtmlConversionDocument.Parse(html).ToPdfAsync(
+        var result = await HtmlConversionDocument.Parse(html).RenderPdfAsync(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Equal(3, result.RenderResult.Document.Pages.Count);
@@ -82,7 +82,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 816D
         };
 
-        var result = await HtmlConversionDocument.Parse(html).ToPdfAsync(
+        var result = await HtmlConversionDocument.Parse(html).RenderPdfAsync(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Equal(3, result.RenderResult.Document.Pages.Count);
@@ -103,7 +103,7 @@ public sealed partial class HtmlRenderingTests {
         };
         var result = await HtmlConversionDocument.Parse(
                 CreateGrowingPercentagePositionedBoxFixture(percentage, rootMinWidth: true))
-            .ToPdfAsync(HtmlRenderRequest.Create(
+            .RenderPdfAsync(HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
 
         Assert.Equal(3, result.RenderResult.Document.Pages.Count);
