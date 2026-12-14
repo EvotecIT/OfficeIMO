@@ -366,7 +366,8 @@ namespace OfficeIMO.Word.Html {
             void SetDistance(string name, string? value) {
                 if (string.IsNullOrWhiteSpace(value) || IsAutoMargin(value)) return;
                 // Any CSS length, in Word's 635 EMUs a twip; a value that is not a length keeps the default.
-                if (!TryConvertToTwip(ParseInlineDeclaration($"margin-left:{value}").GetProperty("margin-left")?.RawValue, out int twips)) return;
+                // Zero is no gap and a negative margin is clamped to none.
+                if (!TryConvertToTwipAllowNegative(ParseInlineDeclaration($"margin-left:{value}").GetProperty("margin-left")?.RawValue, out int twips)) return;
                 anchor.SetAttribute(name, (Math.Max(0, twips) * 635L).ToString(CultureInfo.InvariantCulture));
             }
         }

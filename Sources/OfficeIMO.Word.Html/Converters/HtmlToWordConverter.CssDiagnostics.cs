@@ -140,7 +140,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var elementName = element.TagName.ToLowerInvariant();
-                if (!IsSupportedCssDiagnosticProperty(element, elementName, propertyName)) {
+                if (!IsSupportedCssDiagnosticProperty(element, elementName, propertyName, declarations)) {
                     AddUnsupportedCssDiagnostic(
                         "unsupported-css-declaration",
                         "CSS declaration is not currently mapped to Word output.",
@@ -158,12 +158,12 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName) {
+        private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName, IReadOnlyDictionary<string, string> declarations) {
             // display:block is a picture's top-and-bottom wrapping (other values are checked with the value),
             // and a floating or block picture's margins are its wrap distances.
             if (elementName == "img") {
                 if (propertyName.Equals("display", StringComparison.OrdinalIgnoreCase)) return true;
-                if (IsPhysicalMarginProperty(propertyName)) return IsWrappedPicture(element);
+                if (IsPhysicalMarginProperty(propertyName)) return IsWrappedPicture(element, declarations);
             }
 
             if (_blockSpacingCssDiagnosticProperties.Contains(propertyName)) {
@@ -544,14 +544,18 @@ namespace OfficeIMO.Word.Html {
             IsBlockFrameElement(elementName) ||
             elementName is "li" or "caption" or "figcaption";
 
-        private static bool IsWrappedPicture(IElement picture) {
+        // The declarations being checked are the element's effective ones, including those a stylesheet class
+        // supplies before they are written to its style; the inline style covers the name-only path.
+        private static bool IsWrappedPicture(IElement picture, IReadOnlyDictionary<string, string> declarations) {
             string? style = picture.GetAttribute("style");
-            if (TryGetInlineProperty(style, "float", out string floatValue) &&
-                floatValue.Trim().ToLowerInvariant() is "left" or "right") {
-                return true;
-            }
-            return TryGetInlineProperty(style, "display", out string display) &&
-                string.Equals(display.Trim(), "block", StringComparison.OrdinalIgnoreCase);
+            return IsWrapping(declarations.TryGetValue("float", out string? floatValue) ? floatValue : null,
+                       declarations.TryGetValue("display", out string? display) ? display : null) ||
+                   IsWrapping(TryGetInlineProperty(style, "float", out string inlineFloat) ? inlineFloat : null,
+                       TryGetInlineProperty(style, "display", out string inlineDisplay) ? inlineDisplay : null);
+
+            static bool IsWrapping(string? floatValue, string? display) =>
+                NormalizeCssDiagnosticValue(floatValue).ToLowerInvariant() is "left" or "right" ||
+                NormalizeCssDiagnosticValue(display).Equals("block", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsPhysicalMarginProperty(string propertyName) =>

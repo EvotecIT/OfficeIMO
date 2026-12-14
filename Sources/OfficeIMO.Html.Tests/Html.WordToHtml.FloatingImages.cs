@@ -147,6 +147,8 @@ namespace OfficeIMO.Tests {
         [InlineData("margin-right:1in", "914400")]
         [InlineData("margin-right:9pt", "114300")]
         [InlineData("margin-right:12px", "114300")]
+        [InlineData("margin-right:0px", "0")]
+        [InlineData("margin-right:-5px", "0")]
         public void Test_HtmlToWord_FloatedPictureMarginIsItsWrapDistance(string margin, string distance) {
             using WordDocument document = HtmlConversionDocument.Parse(TestPicture("float:left;" + margin)).ToWord(new HtmlWordExportOptions());
 
@@ -164,6 +166,23 @@ namespace OfficeIMO.Tests {
             using WordDocument document = conversion.Value;
 
             Assert.Equal(reported, conversion.Report.Diagnostics.Any(_ => _.Code.StartsWith("unsupported-css-", StringComparison.Ordinal)));
+        }
+
+        // A float or block layout from a stylesheet class makes the picture's margins its wrap distances too.
+        [Theory]
+        [InlineData(".logo{display:block;margin:0 auto 10px}", WordImageTextWrapping.TopAndBottom, "distB", "95250")]
+        [InlineData(".logo{float:left;margin-right:10px}", WordImageTextWrapping.Square, "distR", "95250")]
+        public void Test_HtmlToWord_ClassWrappedPictureMarginsAreWrapDistancesUnderStrictCss(string rule, WordImageTextWrapping wrapping, string distance, string value) {
+            string html = "<style>" + rule + "</style><p><img class=\"logo\" width=\"48\" height=\"36\" src=\"data:image/png;base64," +
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\">Text</p>";
+
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(
+                new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
+            using WordDocument document = conversion.Value;
+
+            WordImage picture = Assert.Single(document.Images);
+            Assert.Equal(wrapping, picture.WrapText);
+            Assert.Equal(value, picture.ImageDrawingNode.Child(WordXml.Wp, "anchor").Attribute(distance));
         }
 
         private static string TestPicture(string style) =>
