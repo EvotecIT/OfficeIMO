@@ -1130,12 +1130,18 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
                 presentation.Slides[0].AddTextBox("Saved back as binary");
                 Assert.Throws<OfficeConversionException>(() => presentation.Save());
-                presentation.Save(stream,
-                    new PowerPointSaveOptions { Format = presentation.SourceFormat, LossPolicy = OfficeLossPolicy.Report });
+                var options = new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+                presentation.Save(options);
+                Assert.Null(options.ExplicitFormat);
+
+                LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());
+                Assert.Contains(legacy.Slides[0].Shapes, shape => shape.Text == "Saved back as binary");
+
+                presentation.Save(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
             }
 
-            LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());
-            Assert.Contains(legacy.Slides[0].Shapes, shape => shape.Text == "Saved back as binary");
+            Assert.Equal((byte)'P', stream.ToArray()[0]);
+            Assert.Equal((byte)'K', stream.ToArray()[1]);
         }
 
         [Theory]

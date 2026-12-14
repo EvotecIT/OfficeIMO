@@ -60,6 +60,38 @@ namespace OfficeIMO.Tests {
             Assert.Equal(original, stream.ToArray());
         }
 
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public async Task CopiesSavedToOtherStreamsDoNotChangeTheAssociatedPassword(bool encryptedSource, bool async) {
+            const string password = "synthetic-associated-password", copyPassword = "synthetic-copy-password";
+            var associated = new MemoryStream();
+            using (PowerPointDocument created = PowerPointDocument.Create(associated)) {
+                created.AddSlide();
+                created.Save(encryptedSource ? new PowerPointSaveOptions { Password = password } : null);
+            }
+            associated.Position = 0;
+            using (PowerPointDocument presentation = PowerPointDocument.Load(associated, encryptedSource ? new PowerPointLoadOptions { Password = password } : null)) {
+                var copyOptions = new PowerPointSaveOptions { Password = encryptedSource ? null : copyPassword };
+                using var copy = new MemoryStream();
+                if (async) await presentation.SaveAsync(copy, copyOptions);
+                else presentation.Save(copy, copyOptions);
+                presentation.AddSlide();
+                if (async) await presentation.SaveAsync();
+                else presentation.Save();
+            }
+
+            using var saved = new MemoryStream(associated.ToArray());
+            if (encryptedSource) {
+                Assert.Throws<OfficePasswordException>(() => PowerPointDocument.Load(saved));
+                saved.Position = 0;
+            }
+            using PowerPointDocument reopened = PowerPointDocument.Load(saved, encryptedSource ? new PowerPointLoadOptions { Password = password } : null);
+            Assert.Equal(2, reopened.Slides.Count);
+        }
+
         [Fact]
         public async Task ReadOnlySnapshotsDoNotEnableSavingToFilesOrStreams() {
             const string password = "synthetic-readonly-snapshot-password";
