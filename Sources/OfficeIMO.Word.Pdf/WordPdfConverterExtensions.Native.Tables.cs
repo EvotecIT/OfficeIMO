@@ -11,8 +11,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
             if (block == null) return;
-            // A first row that starts a new page takes the whole table there. Headers and footers have no pages to break.
-            if (nativeDefaults.RunningContentContext == null) {
+            // A first row that starts a new page takes the whole table there. Headers, footers and notes have no pages to break.
+            if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
                 IReadOnlyList<WordTableRow> rows = table.Rows;
                 if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
             }
