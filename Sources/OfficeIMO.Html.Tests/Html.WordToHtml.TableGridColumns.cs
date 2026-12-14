@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("td", cells[0].LocalName);
             Assert.Equal(string.Empty, cells[0].InnerHtml);
             Assert.Null(cells[0].GetAttribute("colspan"));
-            Assert.Equal("width:133.33px;border:none", cells[0].GetAttribute("style"));
+            Assert.Equal("width:133.33px;border:none;padding:0", cells[0].GetAttribute("style"));
             Assert.Equal("X", cells[1].TextContent);
             Assert.Equal("Y", cells[2].TextContent);
         }
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Y", cells[1].TextContent);
             Assert.Equal(string.Empty, cells[2].InnerHtml);
             Assert.Equal("2", cells[2].GetAttribute("colspan"));
-            Assert.Equal("width:266.67px;border:none", cells[2].GetAttribute("style"));
+            Assert.Equal("width:266.67px;border:none;padding:0", cells[2].GetAttribute("style"));
         }
 
         [Fact]
@@ -57,7 +57,24 @@ namespace OfficeIMO.Tests {
 
             IElement blank = rows[1].Children.First();
             Assert.Equal(string.Empty, blank.InnerHtml);
-            Assert.Equal("border:none", blank.GetAttribute("style"));
+            Assert.Equal("border:none;padding:0", blank.GetAttribute("style"));
+        }
+
+        // The shared document shell pads every cell 9px by 11px. The blank cell's own padding wins,
+        // so a 1px skipped column is not held 22px wide.
+        [Fact]
+        public void Test_WordToHtml_TableRowGridAfterBlankCellHasNoPaddingInTheSharedShell() {
+            using WordDocument document = LoadTableDocument(
+                Grid(1500, 3000, 15) +
+                Row(Cell("A") + Cell("B"), "<w:gridAfter w:val=\"1\"/><w:wAfter w:w=\"15\" w:type=\"dxa\"/>") +
+                Row(Cell("C") + Cell("D", span: 2)));
+
+            string html = document.ToHtml(WordHtmlExportOptions.CreateSemanticDocumentProfile());
+
+            Assert.Contains("padding: 9px 11px", html, StringComparison.Ordinal);
+            IElement blank = ExportTableRows(html)[0].Children.Last();
+            Assert.Equal(string.Empty, blank.InnerHtml);
+            Assert.Equal("width:1px;border:none;padding:0", blank.GetAttribute("style"));
         }
 
         // The middle column is only ever inside a wider cell, so a browser can't tell its width from
@@ -125,6 +142,22 @@ namespace OfficeIMO.Tests {
                 Row(Cell("C") + Cell("D", width: 1000) + Cell("E")));
 
             string html = document.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = true });
+
+            Assert.Equal(new[] { "width:133.33px", "width:66.67px", "width:133.33px" }, ExportColumnStyles(html));
+        }
+
+        // A first row that stops short of the grid with no gridAfter has widths for only some columns.
+        // The third column has no cell of its own, so the default export writes a column group too.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_WordToHtml_TableColumnGroupsUseTheGridWhenTheFirstRowStopsShort(bool includeTableColumnGroups) {
+            using WordDocument document = LoadTableDocument(
+                Grid(2000, 1000, 2000) +
+                Row(Cell("A", width: 2000) + Cell("B", width: 1000)) +
+                Row(Cell("C", width: 2000) + Cell("D", span: 2, width: 3000)));
+
+            string html = document.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = includeTableColumnGroups });
 
             Assert.Equal(new[] { "width:133.33px", "width:66.67px", "width:133.33px" }, ExportColumnStyles(html));
         }

@@ -4,6 +4,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML conversion keeps each table cell under its own grid columns. A row that starts or ends short of the grid (gridBefore, gridAfter) gets a blank cell for the columns it skips, so its cells no longer shift into the columns before them, and a table with a column that has no cell of its own takes its column widths from the grid, so rows whose cells end at different columns line up as they do in Word. Table column groups use the grid when the first row's cells span or skip columns.",
+  "description": "Word to HTML conversion keeps each table cell under its own grid columns, as Word does: a row that starts or ends short of the grid (`gridBefore`, `gridAfter`) gets a blank cell for the columns it skips, so its cells no longer shift into the columns before them. Column widths come from the grid when a column has no cell of its own or the first row's cells don't match the grid's columns, so rows whose cells end at different columns line up.",
   "pr": 4516
 }

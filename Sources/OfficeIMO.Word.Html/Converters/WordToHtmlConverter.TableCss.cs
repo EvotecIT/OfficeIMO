@@ -161,7 +161,7 @@ namespace OfficeIMO.Word.Html {
                 var gridColumns = GetGridColumnWidths(table);
                 var firstRow = table.Rows[0];
                 // The first row's cell widths are column widths only when each of its cells takes
-                // one grid column and no column is left without a cell.
+                // one grid column and every grid column has one of its cells.
                 OfficeXmlNode firstRowNode = firstRow.RowNode;
                 if (WordTableXml.GridBefore(firstRowNode) > 0 || WordTableXml.GridAfter(firstRowNode) > 0) {
                     return gridColumns;
@@ -184,7 +184,7 @@ namespace OfficeIMO.Word.Html {
                     columns.Add(cell.Width);
                 }
 
-                if (columns.Count > 0) {
+                if (columns.Count > 0 && (gridColumns.Count == 0 || columns.Count == gridColumns.Count)) {
                     return columns;
                 }
 

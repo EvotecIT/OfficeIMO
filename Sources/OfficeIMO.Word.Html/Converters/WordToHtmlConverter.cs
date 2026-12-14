@@ -1138,7 +1138,9 @@ namespace OfficeIMO.Word.Html {
                 if (GetWidthCss(ReadSkippedGridWidth(width)) is { } widthCss) {
                     cellStyles.Add($"width:{widthCss}");
                 }
+                // Padding would hold the cell, and its columns, wider than the grid gives them.
                 cellStyles.Add("border:none");
+                cellStyles.Add("padding:0");
                 SetOutputAttribute(cellElement, "style", string.Join(";", cellStyles), "TableCell:style");
                 tr.AppendChild(cellElement);
             }
