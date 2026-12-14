@@ -5,8 +5,8 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 7490 public types, 1931 authoring receivers, 35913 members
-- netstandard2.0: 7434 public types, 1911 authoring receivers, 35605 members
+- net10.0: 7493 public types, 1931 authoring receivers, 35913 members
+- netstandard2.0: 7437 public types, 1911 authoring receivers, 35605 members
 
 ## Treatments by package
 
@@ -21,7 +21,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.AsciiDoc.Markdown](OfficeIMO.AsciiDoc.Markdown.json) |  | 11 |  |  |  |  |  | 4 | 12 |  |  |  |  |  |  | 27 |
 | [OfficeIMO.AsciiDoc.Pdf](OfficeIMO.AsciiDoc.Pdf.json) |  | 2 |  |  |  |  |  | 2 | 6 |  |  |  |  |  |  | 10 |
 | [OfficeIMO.Bibliography](OfficeIMO.Bibliography.json) | 1 | 71 | 1 | 1 | 1 |  | 1 | 17 |  | 23 |  |  | 1 |  |  | 117 |
-| [OfficeIMO.ChartForgeX](OfficeIMO.ChartForgeX.json) |  | 33 | 1 |  |  | 1 | 14 | 7 | 1 | 22 |  |  |  |  |  | 79 |
+| [OfficeIMO.ChartForgeX](OfficeIMO.ChartForgeX.json) |  | 14 | 1 |  |  | 1 |  | 4 | 1 | 16 |  |  |  |  |  | 37 |
 | [OfficeIMO.Chm](OfficeIMO.Chm.json) |  | 21 |  |  |  |  |  | 4 |  |  |  |  |  |  |  | 25 |
 | [OfficeIMO.Chm.Epub](OfficeIMO.Chm.Epub.json) |  | 3 |  |  |  |  |  | 2 |  |  |  |  |  |  |  | 5 |
 | [OfficeIMO.Chm.Markdown](OfficeIMO.Chm.Markdown.json) |  | 2 |  |  |  |  |  | 2 |  |  |  |  |  |  |  | 4 |
@@ -43,6 +43,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Epub](OfficeIMO.Epub.json) | 2 | 111 | 2 | 1 | 18 | 1 | 18 | 32 | 1 | 20 |  | 118 | 6 |  |  | 330 |
 | [OfficeIMO.Epub.Image](OfficeIMO.Epub.Image.json) |  | 2 |  |  |  |  |  | 2 |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Excel](OfficeIMO.Excel.json) |  | 752 | 26 | 8 | 429 | 1 | 108 | 184 | 45 | 404 |  | 1168 | 105 |  | 12 | 3242 |
+| [OfficeIMO.Excel.ChartForgeX](OfficeIMO.Excel.ChartForgeX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Excel.CodeGlyphX](OfficeIMO.Excel.CodeGlyphX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Excel.Csv](OfficeIMO.Excel.Csv.json) |  | 16 |  | 1 |  |  |  | 1 | 24 |  |  |  |  |  |  | 42 |
 | [OfficeIMO.Excel.GoogleSheets](OfficeIMO.Excel.GoogleSheets.json) |  | 211 |  |  |  |  |  | 42 | 1 | 5 |  |  | 3 |  |  | 262 |
@@ -92,6 +93,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.OpenDocument.Odt.Pdf](OfficeIMO.OpenDocument.Odt.Pdf.json) |  | 4 |  |  |  |  |  | 4 | 17 |  |  |  |  |  |  | 25 |
 | [OfficeIMO.Opml](OfficeIMO.Opml.json) |  | 32 | 1 |  | 3 |  | 2 | 17 | 5 | 13 |  | 38 | 2 |  |  | 113 |
 | [OfficeIMO.Pdf](OfficeIMO.Pdf.json) | 1 | 1123 | 11 | 8 | 310 | 18 | 63 | 245 | 22 | 284 | 67 | 1683 | 72 |  | 28 | 3935 |
+| [OfficeIMO.Pdf.ChartForgeX](OfficeIMO.Pdf.ChartForgeX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Pdf.CodeGlyphX](OfficeIMO.Pdf.CodeGlyphX.json) |  |  |  |  |  |  | 2 |  |  |  |  | 2 |  |  |  | 4 |
 | [OfficeIMO.Pdf.Excel](OfficeIMO.Pdf.Excel.json) |  | 14 |  |  | 3 |  |  | 2 | 6 |  |  | 21 |  |  |  | 46 |
 | [OfficeIMO.Pdf.Ocr](OfficeIMO.Pdf.Ocr.json) |  | 34 |  |  | 1 |  |  | 2 |  | 10 |  | 1 | 4 |  |  | 52 |
@@ -99,6 +101,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Pdf.Testing](OfficeIMO.Pdf.Testing.json) |  | 3 | 1 |  |  |  |  | 1 |  |  |  |  |  |  |  | 5 |
 | [OfficeIMO.Pdf.Word](OfficeIMO.Pdf.Word.json) |  | 28 |  |  | 5 |  |  | 4 | 12 | 1 |  | 28 | 3 |  |  | 81 |
 | [OfficeIMO.PowerPoint](OfficeIMO.PowerPoint.json) |  | 481 | 21 | 3 | 329 | 23 | 137 | 99 | 22 | 396 |  | 1210 | 65 |  | 12 | 2798 |
+| [OfficeIMO.PowerPoint.ChartForgeX](OfficeIMO.PowerPoint.ChartForgeX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.PowerPoint.CodeGlyphX](OfficeIMO.PowerPoint.CodeGlyphX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.PowerPoint.GoogleSlides](OfficeIMO.PowerPoint.GoogleSlides.json) |  | 20 |  |  |  |  |  | 6 | 1 | 1 |  |  | 2 |  |  | 30 |
 | [OfficeIMO.PowerPoint.Html](OfficeIMO.PowerPoint.Html.json) |  | 31 |  |  |  |  |  | 5 | 17 |  |  | 44 | 1 |  |  | 98 |
@@ -163,8 +166,10 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Toml](OfficeIMO.Toml.json) |  | 30 |  | 6 | 9 |  | 9 | 28 | 3 | 40 |  | 2 | 14 |  | 3 | 144 |
 | [OfficeIMO.Toml.Configuration](OfficeIMO.Toml.Configuration.json) |  | 2 |  |  |  |  | 6 | 2 |  |  |  |  | 2 |  |  | 12 |
 | [OfficeIMO.Visio](OfficeIMO.Visio.json) |  | 550 | 10 | 2 | 218 |  | 96 | 120 | 43 | 230 |  | 1044 | 74 |  | 6 | 2393 |
+| [OfficeIMO.Visio.ChartForgeX](OfficeIMO.Visio.ChartForgeX.json) |  | 19 |  |  |  |  |  | 3 |  | 6 |  |  |  |  |  | 28 |
 | [OfficeIMO.Visio.Pdf](OfficeIMO.Visio.Pdf.json) |  | 6 |  |  |  |  |  | 2 | 6 |  |  | 17 |  |  |  | 31 |
 | [OfficeIMO.Word](OfficeIMO.Word.json) |  | 757 | 87 | 1 | 273 |  | 235 | 108 | 25 | 522 |  | 1220 | 67 |  | 5 | 3300 |
+| [OfficeIMO.Word.ChartForgeX](OfficeIMO.Word.ChartForgeX.json) |  |  |  |  |  |  | 2 |  |  |  |  |  |  |  |  | 2 |
 | [OfficeIMO.Word.CodeGlyphX](OfficeIMO.Word.CodeGlyphX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Word.GoogleDocs](OfficeIMO.Word.GoogleDocs.json) |  | 148 |  | 1 |  |  |  | 23 | 1 | 12 |  |  | 3 |  |  | 188 |
 | [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 78 | 1 | 1 | 1 |  | 12 | 9 | 15 | 14 |  | 109 | 1 |  |  | 241 |

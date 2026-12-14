@@ -8,7 +8,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.ChartForgeX`, `OfficeIMO.Word.ChartF
 
 `OfficeIMO.ChartForgeX` no longer references the Word, Excel, PowerPoint, PDF and Visio engines. Install the package for each format you write: `OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Excel.ChartForgeX`, `OfficeIMO.PowerPoint.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX` or `OfficeIMO.Visio.ChartForgeX`. Each brings `OfficeIMO.ChartForgeX` and its own engine only.
 
-The conversion types (`ToOfficeVisual`, `OfficeVisualConversionOptions`, `OfficeVisualConversionResult`, `OfficeVisualDocumentStyle`, `OfficeVisualSource` and the rest) stay in `OfficeIMO.ChartForgeX`. The `AddVisualArtifact` methods keep their signatures and move to a class per format; add `using OfficeIMO.Word.ChartForgeX;` (or the Excel, PowerPoint or PDF namespace) next to the format's own namespace. The Visio conversion moves to `OfficeIMO.Visio.ChartForgeX` with the same type names.
+The conversion types (`ToOfficeVisual`, `OfficeVisualConversionOptions`, `OfficeVisualConversionResult`, `OfficeVisualDocumentStyle`, `OfficeVisualSource` and the rest) stay in `OfficeIMO.ChartForgeX`. The `AddVisualArtifact` methods move to a class per format, with the `OfficeLength` sizes and positions described under "ChartForgeX Office visual sizes"; add `using OfficeIMO.Word.ChartForgeX;` (or the Excel, PowerPoint or PDF namespace) next to the format's own namespace. The Visio conversion moves to `OfficeIMO.Visio.ChartForgeX` with the same type names.
 
 | Before | After |
 | --- | --- |
