@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML no longer writes an image's local file path or bare file name when EmbedImagesAsBase64 is false. The new WordHtmlExportOptions.ImageSourceResolver maps each stored image to a URL; without one, the image keeps its size and alternative text and has no source, and the conversion report says so. Linked image targets and resolver URLs must be web, relative or data URLs: file paths and script URLs are dropped and reported."
+}

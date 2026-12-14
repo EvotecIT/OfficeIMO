@@ -284,10 +284,19 @@ namespace OfficeIMO.Word.Html {
         public bool IncludeTableColumnGroups { get; set; }
 
         /// <summary>
-        /// When true (default), embeds images as base64 data URIs. When false,
-        /// uses the image file paths instead.
+        /// When true (default), embeds images as base64 data URIs. When false, an image takes the
+        /// URL <see cref="ImageSourceResolver"/> returns for it, or is written without a source.
+        /// The author's local file path is never written.
         /// </summary>
         public bool EmbedImagesAsBase64 { get; set; } = true;
+
+        /// <summary>
+        /// Optional callback that stores or maps a document image and returns its HTML source URL,
+        /// for example after writing the image's bytes beside the HTML file. It is called for every
+        /// image stored in the document; a null result falls back to <see cref="EmbedImagesAsBase64"/>.
+        /// Returned URLs must be web, relative or data URLs; others are rejected and reported.
+        /// </summary>
+        public Func<WordImage, string?>? ImageSourceResolver { get; set; }
 
         /// <summary>
         /// Additional meta tags to include in the HTML head. Each tuple represents
@@ -349,6 +358,7 @@ namespace OfficeIMO.Word.Html {
                 IncludeSectionMetadata = IncludeSectionMetadata,
                 IncludeTableColumnGroups = IncludeTableColumnGroups,
                 EmbedImagesAsBase64 = EmbedImagesAsBase64,
+                ImageSourceResolver = ImageSourceResolver,
                 UseSharedDocumentShell = UseSharedDocumentShell
             };
             foreach (var tag in AdditionalMetaTags) clone.AdditionalMetaTags.Add(tag);

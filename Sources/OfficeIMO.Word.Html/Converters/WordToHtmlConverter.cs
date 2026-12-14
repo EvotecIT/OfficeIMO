@@ -316,7 +316,7 @@ namespace OfficeIMO.Word.Html {
                                 : includeAll ? run.Image : null) is WordImage imgObj) {
                         var ext = Path.GetExtension(imgObj.FileName)?.ToLowerInvariant();
                         if (ext == ".svg") {
-                            if (options.EmbedImagesAsBase64) {
+                            if (!TryGetLinkedImageSource(imgObj, options, out string? srcSvg)) {
                                 byte[] svgBytes = ReadEmbeddedImageBytes(
                                     imgObj,
                                     imgObj.FileName ?? "image.svg",
@@ -339,13 +339,9 @@ namespace OfficeIMO.Word.Html {
                                 }
                             } else {
                                 var imgSvg = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                                string srcSvg;
-                                if (imgObj.IsExternal && imgObj.ExternalUri != null) {
-                                    srcSvg = imgObj.ExternalUri.ToString();
-                                } else {
-                                    srcSvg = string.IsNullOrEmpty(imgObj.FilePath) ? (imgObj.FileName ?? string.Empty) : imgObj.FilePath!;
+                                if (srcSvg != null) {
+                                    SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
                                 }
-                                SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
                                 if (imgObj.Width is { } displayWidth) {
                                     SetOutputAttribute(imgSvg, "width", ((int)Math.Round(displayWidth.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:width");
                                 }
@@ -363,21 +359,16 @@ namespace OfficeIMO.Word.Html {
                             }
                         } else {
                             var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                            string src;
-                            if (imgObj.IsExternal && imgObj.ExternalUri != null) {
-                                src = imgObj.ExternalUri.ToString();
-                            } else if (!options.EmbedImagesAsBase64) {
-                                src = string.IsNullOrEmpty(imgObj.FilePath) ? (imgObj.FileName ?? string.Empty) : imgObj.FilePath!;
+                            if (TryGetLinkedImageSource(imgObj, options, out string? linkedSource)) {
+                                if (linkedSource != null) {
+                                    SetOutputAttribute(htmlDoc, img, "src", linkedSource, "Image:src");
+                                }
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
                                     : imgObj.ContentType;
                                 var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
-                                src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
-                            }
-                            if (imgObj.IsExternal || !options.EmbedImagesAsBase64) {
-                                SetOutputAttribute(htmlDoc, img, "src", src, "Image:src");
-                            } else {
+                                string src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
                                 SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                             }
                             if (imgObj.Width is { } displayWidth) {

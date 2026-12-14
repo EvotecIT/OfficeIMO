@@ -755,20 +755,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_WordToHtml_ImageFilePathOption() {
-            using var doc = WordDocument.Create();
-
-            string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
-            var paragraph = doc.AddParagraph();
-            paragraph.AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
-
-            string html = doc.ToHtml(new WordHtmlExportOptions { EmbedImagesAsBase64 = false });
-
-            Assert.DoesNotContain("data:image", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(Path.GetFileName(assetPath), html, StringComparison.OrdinalIgnoreCase);
-        }
-
-        [Fact]
         public void Test_WordToHtml_ListStartAttribute() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.Numbered);

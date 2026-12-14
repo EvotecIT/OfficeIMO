@@ -35,7 +35,10 @@ public sealed class NewOfficeWordHtmlOptionsCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter IncludeDefaultCss { get; set; }
 
-    /// <summary>Reference image file paths instead of embedding image data.</summary>
+    /// <summary>
+    /// Do not embed image data. Each image takes the URL the returned options' ImageSourceResolver
+    /// gives it, or is written without a source; the author's local file paths are never written.
+    /// </summary>
     [Parameter]
     public SwitchParameter UseImagePaths { get; set; }
 
