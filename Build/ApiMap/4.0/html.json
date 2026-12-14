@@ -665,7 +665,6 @@
       "old": [
         "PdfHtmlExportOptions.CreateSemanticProfile",
         "PdfHtmlExportOptions.IncludeImagePlaceholders",
-        "PdfHtmlExportSummary.Theme",
         "PdfHtmlImageExportMode.EmbeddedDataUri",
         "PdfHtmlImageExportMode.PlaceholderOnly"
       ],
@@ -673,7 +672,7 @@
         "PdfHtmlExportOptions.Style",
         "PdfHtmlExportOptions.Theme"
       ],
-      "replacement": "- `ImageExportMode` takes `OfficeImageExportMode`: `Auto` (the default) and `Embedded` embed images, `Placeholder` marks them, and `None` leaves them out, which replaces `IncludeImagePlaceholders = false`.\n- The look is `Style` on `PdfHtmlExportOptions`, with `Theme` for an `OfficeTheme`; `PdfHtmlExportSummary.Theme` is `Style`.\n- `DocumentOutput.Title` replaces the title stored in the PDF. Use `TitleFallback` for a title that applies only when the PDF has none.\n- `CreateSemanticProfile(theme)` → `new PdfHtmlExportOptions { Style = theme }`. `CreatePositionedReviewProfile()` stays.",
+      "replacement": "- `ImageExportMode` takes `OfficeImageExportMode`: `Auto` (the default) and `Embedded` embed images, `Placeholder` marks them, and `None` leaves them out, which replaces `IncludeImagePlaceholders = false`.\n- The look is `Style` on `PdfHtmlExportOptions`, with `Theme` for an `OfficeTheme`.\n- `DocumentOutput.Title` replaces the title stored in the PDF. Use `TitleFallback` for a title that applies only when the PDF has none.\n- `CreateSemanticProfile(theme)` → `new PdfHtmlExportOptions { Style = theme }`. `CreatePositionedReviewProfile()` stays.",
       "renames": [
         {
           "old": "PdfHtmlImageExportMode.EmbeddedDataUri",
@@ -686,10 +685,6 @@
         {
           "old": "PdfHtmlExportOptions.IncludeImagePlaceholders",
           "new": "PdfHtmlExportOptions.ImageExportMode"
-        },
-        {
-          "old": "PdfHtmlExportSummary.Theme",
-          "new": "PdfHtmlExportSummary.Style"
         }
       ],
       "example": {

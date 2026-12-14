@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>RTF document plus structured diagnostics from HTML import.</summary>
-public sealed class HtmlToRtfResult : HtmlConversionResult<RtfDocument> {
+internal sealed class HtmlToRtfResult : HtmlConversionResult<RtfDocument> {
     internal HtmlToRtfResult(
         RtfDocument document,
         IEnumerable<HtmlDiagnostic> diagnostics,
@@ -26,7 +26,7 @@ public sealed class HtmlToRtfResult : HtmlConversionResult<RtfDocument> {
 }
 
 /// <summary>Semantic HTML plus structured diagnostics from RTF export.</summary>
-public sealed class RtfToHtmlResult : HtmlConversionResult<string> {
+internal sealed class RtfToHtmlResult : HtmlConversionResult<string> {
     internal RtfToHtmlResult(
         string html,
         IEnumerable<HtmlDiagnostic> diagnostics,

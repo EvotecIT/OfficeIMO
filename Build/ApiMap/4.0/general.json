@@ -320,6 +320,42 @@
       "replacement": "These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.\n\n- `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types).\n- `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, `HtmlAccessibilitySemantics`, `HtmlDomElementFacts`, `HtmlCapabilityEvidenceIds`, `HtmlCapabilitySpecificationIds`, `HtmlRenderArchiveManifestJsonWriter`, and the capability gallery, market-scenario and support-matrix writers.\n- `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.\n- Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.\n- `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.\n- `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.\n- `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.\n- `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.\n- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `OnReport` on the options of `ToExcel` receives the conversion report. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.\n- Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`."
     },
     {
+      "id": "unreachable-report-types",
+      "title": "Report and result types no method returned are internal",
+      "action": "internalize",
+      "old": [
+        "DjVuPdfConversionReport",
+        "DjVuPdfPageReport",
+        "DjVuPdfTextSource",
+        "AsciiDocAttributeSubstitutionResult",
+        "AsciiDocEvaluationDiagnostic",
+        "OfficeConversionDiagnostic",
+        "OfficeConversionDiagnosticCategory",
+        "OfficeConversionDiagnosticSeverity",
+        "OfficeConversionFailureReason",
+        "HtmlToOneNoteSectionResult",
+        "HtmlToOneNoteNotebookResult",
+        "HtmlToPowerPointResult",
+        "HtmlToRtfResult",
+        "RtfToHtmlResult",
+        "OfficeMarkupPowerPointConversionResult",
+        "OneNoteMarkdownConversionResult",
+        "PdfHtmlConversionResult",
+        "PdfHtmlExportSummary",
+        "PdfPowerPointConversionResult",
+        "PdfWordConversionResult",
+        "PdfRtfConversionResult",
+        "PdfFontEmbeddingDiagnostic",
+        "PdfProductionSplitResult",
+        "PdfSerializationReport",
+        "PdfValidationResult"
+      ],
+      "new": [
+        "OfficeConversionReport.Diagnostics"
+      ],
+      "replacement": "No public method or property ever returned or accepted these report, result and diagnostic types; they were left public by conversion routes that became internal. The `OfficeConversionReport` that the conversion returns, or passes to `OnReport`, carries the same findings in its `Diagnostics`."
+    },
+    {
       "id": "image-scale-is-96-dpi",
       "title": "`Scale = 1` is 96 DPI for every image export",
       "action": "behavior",

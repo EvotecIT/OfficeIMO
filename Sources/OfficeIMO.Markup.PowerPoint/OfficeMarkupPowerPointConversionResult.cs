@@ -70,7 +70,7 @@ public sealed class OfficeMarkupPowerPointConversionReport : OfficeConversionRep
 }
 
 /// <summary>An editable PowerPoint presentation with mapping diagnostics and native preflight evidence.</summary>
-public sealed class OfficeMarkupPowerPointConversionResult : OfficeConversionResult<PowerPointDocument> {
+internal sealed class OfficeMarkupPowerPointConversionResult : OfficeConversionResult<PowerPointDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new OfficeMarkupPowerPointConversionReport Report => (OfficeMarkupPowerPointConversionReport)base.Report;
 

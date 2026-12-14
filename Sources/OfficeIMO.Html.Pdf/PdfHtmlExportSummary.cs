@@ -6,7 +6,7 @@ namespace OfficeIMO.Html.Pdf;
 /// <summary>
 /// Observable summary for one PDF to HTML export.
 /// </summary>
-public sealed class PdfHtmlExportSummary {
+internal sealed class PdfHtmlExportSummary {
     internal PdfHtmlExportSummary(
         PdfHtmlProfile profile,
         string profileId,

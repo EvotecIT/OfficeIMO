@@ -24,7 +24,7 @@ public sealed class PdfWordConversionReport : OfficeConversionReport {
 }
 
 /// <summary>Editable Word output and immutable diagnostics from one semantic PDF import.</summary>
-public sealed class PdfWordConversionResult : OfficeConversionResult<WordDocument> {
+internal sealed class PdfWordConversionResult : OfficeConversionResult<WordDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new PdfWordConversionReport Report => (PdfWordConversionReport)base.Report;
 

@@ -27,8 +27,6 @@ var galleryResult = new HtmlCapabilityGalleryResult(
     new HtmlCapabilityGalleryScenario("packed", "Packed", "HTML", "Packed API proof"),
     galleryArtifacts,
     galleryDiagnostics);
-PdfConversionReport ReadPdfReport(PdfHtmlConversionResult result) => result.Report;
-_ = (Func<PdfHtmlConversionResult, PdfConversionReport>)ReadPdfReport;
 
 var galleryBuilder = new HtmlCapabilityGalleryResult(
     new HtmlCapabilityGalleryScenario("builder", "Builder", "HTML", "Compatibility builder proof"));

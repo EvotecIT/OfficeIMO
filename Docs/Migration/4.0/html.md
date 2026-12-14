@@ -317,7 +317,7 @@ string html = document.ToHtml(new RtfHtmlExportOptions {
 ## PDF to HTML options
 
 - `ImageExportMode` takes `OfficeImageExportMode`: `Auto` (the default) and `Embedded` embed images, `Placeholder` marks them, and `None` leaves them out, which replaces `IncludeImagePlaceholders = false`.
-- The look is `Style` on `PdfHtmlExportOptions`, with `Theme` for an `OfficeTheme`; `PdfHtmlExportSummary.Theme` is `Style`.
+- The look is `Style` on `PdfHtmlExportOptions`, with `Theme` for an `OfficeTheme`.
 - `DocumentOutput.Title` replaces the title stored in the PDF. Use `TitleFallback` for a title that applies only when the PDF has none.
 - `CreateSemanticProfile(theme)` → `new PdfHtmlExportOptions { Style = theme }`. `CreatePositionedReviewProfile()` stays.
 
@@ -326,7 +326,6 @@ string html = document.ToHtml(new RtfHtmlExportOptions {
 | `PdfHtmlImageExportMode.EmbeddedDataUri` | `OfficeImageExportMode.Embedded` |
 | `PdfHtmlImageExportMode.PlaceholderOnly` | `OfficeImageExportMode.Placeholder` |
 | `PdfHtmlExportOptions.IncludeImagePlaceholders` | `PdfHtmlExportOptions.ImageExportMode` |
-| `PdfHtmlExportSummary.Theme` | `PdfHtmlExportSummary.Style` |
 
 ```csharp
 // Before

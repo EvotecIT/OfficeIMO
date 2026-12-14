@@ -5,7 +5,7 @@ namespace OfficeIMO.Html.Pdf;
 /// <summary>
 /// Result of a PDF to HTML export, including generated HTML and machine-readable proof metadata.
 /// </summary>
-public sealed class PdfHtmlConversionResult : OfficeConversionResult<string> {
+internal sealed class PdfHtmlConversionResult : OfficeConversionResult<string> {
     /// <summary>Gets the typed conversion report.</summary>
     public new PdfCore.PdfConversionReport Report => (PdfCore.PdfConversionReport)base.Report;
 

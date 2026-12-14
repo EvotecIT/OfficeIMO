@@ -103,6 +103,30 @@
 *REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeScanProcessingLimitException
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Category.get -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.CompatibilityImpact.get -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.CompatibilityState.get -> OfficeIMO.OfficeCompatibilityState
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.FallbackArtifact.get -> string?
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.RepresentsDataLoss.get -> bool
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Severity.get -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.SourceLocation.get -> string?
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.DataLoss = 1 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.DestinationFormat = 2 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.SourceFormat = 0 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Error = 2 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Information = 0 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Warning = 1 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DataLossBlocked = 2 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DestinationExists = 1 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DestinationFeatureUnsupported = 3 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.SameFormat = 0 -> OfficeIMO.OfficeConversionFailureReason
 *REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy
 *REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.OfficeConversionFileConflictPolicy
 *REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.Replace = 1 -> OfficeIMO.OfficeConversionFileConflictPolicy

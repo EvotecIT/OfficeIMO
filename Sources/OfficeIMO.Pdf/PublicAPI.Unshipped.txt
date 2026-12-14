@@ -94,6 +94,16 @@
 *REMOVED*OfficeIMO.Pdf.PdfDocumentRenderer.Pages(OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfPageRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRenderResult!>!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentRenderer.Pages(string! pageRanges, OfficeIMO.Pdf.PdfPageRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRenderResult!>!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentRenderer.PrintPage(int pageNumber, OfficeIMO.Pdf.PdfPagePrintOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.FontName.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Format.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.LayoutDiagnosticKind.get -> OfficeIMO.Pdf.PdfLayoutDiagnosticKind
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Severity.get -> OfficeIMO.Pdf.PdfConversionWarningSeverity
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.Source.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfFontEmbeddingDiagnostic.ToConversionWarning(string! converter = "OfficeIMO.Pdf") -> OfficeIMO.Pdf.PdfConversionWarning!
 *REMOVED*OfficeIMO.Pdf.PdfImageEditOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfImageEditOptions.MaximumEncodedImageBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfImageExportOptions.ThumbnailMaxDimension.get -> int?
@@ -223,6 +233,14 @@
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumCumulativeArtifactBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.get -> int?
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.ArtifactProbeCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.CumulativeArtifactBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.Parts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfProductionSplitPart!>!
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.RequireValue() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfProductionSplitPart!>!
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.SourcePageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitResult.Value.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfProductionSplitPart!>!
 *REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException
@@ -259,6 +277,21 @@
 *REMOVED*OfficeIMO.Pdf.PdfSaveResult.TextEncodingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 *REMOVED*OfficeIMO.Pdf.PdfSaveResult.ThrowIfLoss() -> void
 *REMOVED*OfficeIMO.Pdf.PdfSaveResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.BytesWritten.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.FinalArtifactBuffered.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.IsForwardOnlyLayout.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.IsForwardOnlyObjectSerialization.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.LargestSerializedObjectBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.ObjectBufferMemoryLimitBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.ObjectBufferSpilled.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.PageContentMemoryLimitBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.PageContentSpilled.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.PageCount.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.PeakRetainedObjectBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.PeakRetainedPageContentBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.SourcePassthrough.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSerializationReport.UsesBoundedCompletedPayloadStores.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinimumConfidence.get -> double
@@ -296,6 +329,33 @@
 *REMOVED*OfficeIMO.Pdf.PdfTextImportOptions.MaximumPages.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfTextRedlineOptions.MinimumMoveLength.get -> int
 *REMOVED*OfficeIMO.Pdf.PdfTextRedlineOptions.MinimumMoveLength.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.AppendOnlyMutationReport.get -> OfficeIMO.Pdf.PdfAppendOnlyMutationReport!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.Can(OfficeIMO.Pdf.PdfPreflightCapability capability) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanAppendFormFieldRevision.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanAppendMetadataRevision.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanExtractImages.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanExtractText.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanFillAndFlattenSimpleFormFields.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanFillSimpleFormFields.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanFlattenSimpleFormFields.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanManipulatePages.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanPrepareExternalSignatureRevision.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanRead.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanReadLogicalObjects.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.CanRewrite.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.DocumentInfo.get -> OfficeIMO.Pdf.PdfDocumentInfo?
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.GetCapabilityDiagnostics(OfficeIMO.Pdf.PdfPreflightCapability capability) -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.HasReadBlocker(OfficeIMO.Pdf.PdfReadBlockerKind kind) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.HasRewriteBlocker(OfficeIMO.Pdf.PdfRewriteBlockerKind kind) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.HeaderVersion.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.IsValid.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.PageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.Preflight.get -> OfficeIMO.Pdf.PdfDocumentPreflight!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.Probe.get -> OfficeIMO.Pdf.PdfDocumentProbe!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.ReadBlockers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfReadBlocker!>!
+*REMOVED*OfficeIMO.Pdf.PdfValidationResult.RewriteBlockers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRewriteBlocker!>!
 *REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.set -> void
 *REMOVED*const OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaximumXmlAttributes = 200000 -> int

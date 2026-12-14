@@ -80,7 +80,7 @@ public sealed class PdfProductionSplitPart {
 }
 
 /// <summary>Generated production split artifacts and bounded-probe evidence.</summary>
-public sealed class PdfProductionSplitResult : IOfficeResult<IReadOnlyList<PdfProductionSplitPart>> {
+internal sealed class PdfProductionSplitResult : IOfficeResult<IReadOnlyList<PdfProductionSplitPart>> {
     internal PdfProductionSplitResult(int sourcePageCount, IReadOnlyList<PdfProductionSplitPart> parts, int artifactProbeCount, long cumulativeArtifactBytes) {
         SourcePageCount = sourcePageCount;
         Parts = parts;

@@ -3,7 +3,7 @@ using OfficeIMO.Html;
 namespace OfficeIMO.OneNote.Html;
 
 /// <summary>Typed OneNote section plus structured HTML-import evidence.</summary>
-public sealed class HtmlToOneNoteSectionResult : HtmlConversionResult<OneNoteSection> {
+internal sealed class HtmlToOneNoteSectionResult : HtmlConversionResult<OneNoteSection> {
     internal HtmlToOneNoteSectionResult(OneNoteSection value) : base(value) { }
     internal void AddImportDiagnostic(HtmlDiagnostic diagnostic) => AddDiagnostic(diagnostic);
     /// <summary>Number of imported pages.</summary>
@@ -17,7 +17,7 @@ public sealed class HtmlToOneNoteSectionResult : HtmlConversionResult<OneNoteSec
 }
 
 /// <summary>Typed OneNote notebook plus structured HTML-import evidence.</summary>
-public sealed class HtmlToOneNoteNotebookResult : HtmlConversionResult<OneNoteNotebook> {
+internal sealed class HtmlToOneNoteNotebookResult : HtmlConversionResult<OneNoteNotebook> {
     internal HtmlToOneNoteNotebookResult(OneNoteNotebook value) : base(value) { }
     internal void AddImportDiagnostic(HtmlDiagnostic diagnostic) => AddDiagnostic(diagnostic);
     /// <summary>Number of imported sections.</summary>

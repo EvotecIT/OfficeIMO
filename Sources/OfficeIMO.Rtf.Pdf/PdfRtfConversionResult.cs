@@ -26,7 +26,7 @@ public sealed class PdfRtfConversionReport : OfficeConversionReport {
 }
 
 /// <summary>Editable RTF output and immutable diagnostics from one semantic PDF import.</summary>
-public sealed class PdfRtfConversionResult : OfficeConversionResult<RtfDocument> {
+internal sealed class PdfRtfConversionResult : OfficeConversionResult<RtfDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new PdfRtfConversionReport Report => (PdfRtfConversionReport)base.Report;
 

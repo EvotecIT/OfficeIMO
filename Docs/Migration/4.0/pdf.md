@@ -258,7 +258,7 @@ restrictions still throw. Set `ParsingMode = PdfParsingMode.Strict` to make thes
 as before, and use `ReadForInspection` with `RecoverDecodableTextForInspection` to learn what was left out.
 
 An encryption dictionary written directly in the trailer is now recognised: such a file decrypts,
-or throws `PdfPasswordRequiredException` when it needs a password and none was supplied, instead of
+or throws `OfficePasswordException` when it needs a password and none was supplied, instead of
 failing on encrypted content streams. This applies in both parsing modes, and the document's security
 information reports the dictionary's encryption and permissions.
 
@@ -339,6 +339,25 @@ The options for turning images into a PDF follow the naming of the other PDF exp
 ## Document model to PDF options
 
 `PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.
+
+## PDF `Sanitize` and sanitization options
+
+PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToArray()`) instead of `QuarantinedAttachments`. The result returns the cleaned bytes with `ToArray()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.
+
+```csharp
+// Before
+PdfSanitizationResult result = pdf.Sanitize(new PdfSanitizationOptions { EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine });
+byte[] clean = result.ToBytes();
+foreach (PdfExtractedAttachment file in result.QuarantinedAttachments) Store(file.FileName, file.Bytes);
+
+// After
+OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
+    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,
+    QuarantineAttachments = true
+});
+byte[] clean = result.ToArray();
+foreach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToArray());
+```
 
 ## `PdfDocumentConversionResult` and `PdfSaveResult`
 

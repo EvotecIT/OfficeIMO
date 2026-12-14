@@ -3,7 +3,7 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.DjVu.Pdf;
 
 /// <summary>Origin of the PDF's searchable layer, distinct from the source page's stored text state.</summary>
-public enum DjVuPdfTextSource {
+internal enum DjVuPdfTextSource {
     /// <summary>No searchable text was embedded.</summary>
     None,
     /// <summary>The original stored DjVu text was reused.</summary>
@@ -13,7 +13,7 @@ public enum DjVuPdfTextSource {
 }
 
 /// <summary>Physical geometry and text provenance for one exported scanned page.</summary>
-public sealed class DjVuPdfPageReport {
+internal sealed class DjVuPdfPageReport {
     internal DjVuPdfPageReport(int sourcePage, int outputPage, DjVuTextStatus status, DjVuPdfTextSource textSource,
         int imageWidth, int imageHeight, double width, double height, long textCharacters, OfficeDocumentRecognitionEvidence? recognition) {
         SourcePageNumber = sourcePage; OutputPageNumber = outputPage; StoredTextStatus = status; TextSource = textSource;
@@ -43,7 +43,7 @@ public sealed class DjVuPdfPageReport {
 }
 
 /// <summary>DjVu-stage fidelity and provenance, carried in the PDF result's source conversion reports.</summary>
-public sealed class DjVuPdfConversionReport : OfficeConversionReport {
+internal sealed class DjVuPdfConversionReport : OfficeConversionReport {
     internal DjVuPdfConversionReport(string hash, List<DjVuPdfPageReport> pages,
         List<OfficeDiagnostic> diagnostics, OfficeDocumentOcrExecutionReport? ocrReport) {
         SourceSha256 = hash; Pages = pages.AsReadOnly(); FidelityDiagnostics = diagnostics.AsReadOnly(); OcrReport = ocrReport;
