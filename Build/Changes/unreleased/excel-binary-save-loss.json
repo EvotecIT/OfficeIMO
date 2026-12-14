@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Excel"],
+  "breaking": ["excel/excel-binary-save-loss"],
+  "description": "Native .xls and .xlsb saves follow LossPolicy for content those formats can't hold. The default policy refuses the save with OfficeConversionException, listing every finding and leaving the destination untouched, instead of throwing NotSupportedException at the first one. With LossPolicy set to Report the save leaves that content out, keeps cached values for formulas it can't encode, writes the file and lists each kind of loss once per worksheet. Shared formulas over more than 255 cells are now written to .xls as separate cell formulas instead of being refused."
+}

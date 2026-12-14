@@ -558,6 +558,21 @@
       "replacement": "`SaveAsPdf` and `ToPdf` for Excel workbooks report clipped cells once per contiguous range instead of once per cell. Each `table-cell-content-clipped`, `table-cell-paint-clipped` and `table-cell-canvas-clip-paint-clipped` diagnostic now covers a rectangle of cells on one sheet: its `Location` is a sheet-qualified range such as `Sales!C2:C10001`, and its message gives the cell count, up to three sample cells and the first cell's finding. Codes, severities, loss kinds and `HasLoss` are unchanged, and so is the PDF. A workbook that produced tens of thousands of these diagnostics now produces far fewer, and it converts faster, because a cell's clipping is established once instead of glyph by glyph.\n\nCode that counted clipped cells by counting diagnostics, or that read `PdfTableCell[row,column] on page N at x,y` from `Location`, should read the range and count instead, or set `ExcelPdfExportOptions.DiagnosticsDetail = ExcelPdfDiagnosticsDetail.PerCell` to keep one diagnostic per cell exactly as before."
     },
     {
+      "id": "excel-binary-save-loss",
+      "title": "Saving XLS and XLSB with content those formats can't hold",
+      "action": "behavior",
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeConversionException"
+      ],
+      "replacement": "A native `.xls` or `.xlsb` save that meets content the format can't hold, such as a formula it can't encode, conditional formatting, data validation, AutoFilter or view settings outside the format, unsupported style facets or package parts, now follows `LossPolicy`. Under the default `Fail` policy it throws `OfficeConversionException` before writing, and `Report.Diagnostics` lists every such finding, where it used to throw `NotSupportedException` for the first one. With `LossPolicy = OfficeLossPolicy.Report` the save leaves that content out (a formula keeps its cached value), writes the file and lists each kind of loss once per worksheet in the returned report. Catch `OfficeConversionException` where you caught `NotSupportedException`. Saves that no valid file can hold, such as more rows, columns or characters than BIFF8 allows, still throw `NotSupportedException`.",
+      "example": {
+        "language": "csharp",
+        "before": "try { workbook.Save(\"report.xls\"); } catch (NotSupportedException) { workbook.Save(\"report.xlsx\"); }",
+        "after": "OfficeConversionReport report = workbook.Save(\"report.xls\", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
       "id": "large-xlsx-worksheets-are-checked-while-rows-are-read",
       "title": "Large XLSX worksheets are checked while rows are read",
       "action": "behavior",
