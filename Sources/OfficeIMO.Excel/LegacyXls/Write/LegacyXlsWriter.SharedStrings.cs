@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Text;
 
@@ -295,7 +296,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                 int runCount = formattingRuns.Count;
                 if (runCount > ushort.MaxValue) {
-                    throw new NotSupportedException("Native XLS saving does not support rich-text run counts outside BIFF8 limits.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving does not support rich-text run counts outside BIFF8 limits.");
                 }
 
                 bool compressed = CanUseCompressedString(text);

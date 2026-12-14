@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -574,7 +575,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static byte[] BuildFormatPayload(ushort formatId, string formatCode) {
             byte[] formatBytes = EncodeUnicodeString(formatCode, out byte flags);
             if (formatCode.Length > ushort.MaxValue || 5L + formatBytes.Length > ushort.MaxValue) {
-                throw new NotSupportedException($"Native XLS saving does not yet support custom number format lengths outside BIFF8 limits for format id {formatId}.");
+                throw OfficeBinaryWriteRefusal.Unwritable($"Native XLS saving does not yet support custom number format lengths outside BIFF8 limits for format id {formatId}.");
             }
 
             using var stream = new MemoryStream();

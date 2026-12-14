@@ -673,7 +673,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
 
                     if (effectiveRow > 65536U || effectiveColumn > 256) {
-                        throw new NotSupportedException("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                        throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
                     }
 
                     ushort legacyRow = checked((ushort)(effectiveRow - 1U));
@@ -708,7 +708,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 if (column.EndIndex > 256) {
-                    throw new NotSupportedException("Native XLS saving supports the BIFF8 worksheet limit of 256 columns.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 256 columns.");
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(column.StyleIndex);
@@ -729,7 +729,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 if (row.Index > 65536) {
-                    throw new NotSupportedException("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows.");
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(row.StyleIndex);
@@ -751,7 +751,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 if (mergedRange.EndRow > 65536 || mergedRange.EndColumn > 256) {
-                    throw new NotSupportedException("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
                 }
 
                 mergedRanges.Add(new LegacyXlsMergedRange(
@@ -997,13 +997,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void EnsureSupportedLabelTextLength(string text, string address) {
             if (text.Length > 32767) {
-                throw new NotSupportedException($"Native XLS saving does not yet support cell text lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this cell before saving as .xls.");
+                throw OfficeBinaryWriteRefusal.Unwritable($"Native XLS saving does not yet support cell text lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this cell before saving as .xls.");
             }
         }
 
         private static void EnsureSupportedFormulaTextLength(string text, string address) {
             if (text.Length > 32767) {
-                throw new NotSupportedException($"Native XLS saving does not yet support cached formula text lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this cached result before saving as .xls.");
+                throw OfficeBinaryWriteRefusal.Unwritable($"Native XLS saving does not yet support cached formula text lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this cached result before saving as .xls.");
             }
         }
 
@@ -1021,7 +1021,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void EnsureSupportedFormulaPayloadLength(byte[] formulaTokens, int extraPayloadLength, int fixedPayloadLength, string context, string address) {
             if (formulaTokens.Length > ushort.MaxValue || fixedPayloadLength + (long)formulaTokens.Length + extraPayloadLength > BiffMaxRecordDataLength) {
-                throw new NotSupportedException($"Native XLS saving does not yet support {context} token payload lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this formula before saving as .xls.");
+                throw OfficeBinaryWriteRefusal.Unwritable($"Native XLS saving does not yet support {context} token payload lengths outside BIFF8 limits at {address}. Save as .xlsx or shorten this formula before saving as .xls.");
             }
         }
 
@@ -1894,7 +1894,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, checked((ushort)rowPageBreaks.Count));
             foreach (int row in rowPageBreaks) {
                 if (row <= 0 || row > ushort.MaxValue) {
-                    throw new NotSupportedException("Native XLS saving supports row page breaks within the BIFF8 encodable worksheet row break limit of 65,535.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports row page breaks within the BIFF8 encodable worksheet row break limit of 65,535.");
                 }
 
                 WriteUInt16(stream, checked((ushort)row));
