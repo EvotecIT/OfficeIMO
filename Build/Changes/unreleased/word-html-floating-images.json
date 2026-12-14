@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Floating Word pictures exported to HTML wrap as they do in Word instead of sitting in the line like an inline picture. Square, tight and through wrapping float the picture to the side it is placed on (from the side text runs on, the horizontal alignment or the offset), with Word's wrap distances as margins; a centred picture and top-and-bottom wrapping put the picture on a line of its own. Pictures behind or in front of the text stay in the text flow. HTML import reads a floated or display:block picture's margins back as wrap distances and display:block as top-and-bottom wrapping."
+}

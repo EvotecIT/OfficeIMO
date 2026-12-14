@@ -159,6 +159,13 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName) {
+            // A floating picture's margins are its wrap distances, and display:block its top-and-bottom wrapping.
+            if (elementName == "img" &&
+                (propertyName.Equals("display", StringComparison.OrdinalIgnoreCase) ||
+                 IsPhysicalMarginProperty(propertyName))) {
+                return true;
+            }
+
             if (_blockSpacingCssDiagnosticProperties.Contains(propertyName)) {
                 return IsBlockSpacingElement(elementName) ||
                        IsTableCellElement(elementName) && propertyName.StartsWith("padding", StringComparison.OrdinalIgnoreCase) ||
@@ -529,6 +536,9 @@ namespace OfficeIMO.Word.Html {
         private static bool IsBlockSpacingElement(string elementName) =>
             IsBlockFrameElement(elementName) ||
             elementName is "li" or "caption" or "figcaption";
+
+        private static bool IsPhysicalMarginProperty(string propertyName) =>
+            propertyName is "margin" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left";
 
         private static bool IsPhysicalBlockSpacingProperty(string propertyName) =>
             propertyName is "margin" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or

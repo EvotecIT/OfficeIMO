@@ -1,0 +1,126 @@
+using AngleSharp.Dom;
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word.Html {
+    internal partial class WordToHtmlConverter {
+        private const double EmusPerPixel = 9525D;
+
+        /// <summary>
+        /// Lays out a floating Word picture the way its wrapping reads in a reflowed page: square, tight and
+        /// through wrapping float to the side the picture sits on, with Word's wrap distances as margins, and
+        /// top-and-bottom wrapping puts the picture on its own line. Pictures behind or in front of the text
+        /// stay in the text flow.
+        /// </summary>
+        private static void ApplyFloatingImageLayout(IElement element, WordImage image, WordDocument document) {
+            OfficeXmlNode anchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
+            if (anchor.IsNone) return;
+
+            WordImageTextWrapping? wrap;
+            try {
+                wrap = image.WrapText;
+            } catch (InvalidOperationException) {
+                return;
+            }
+
+            var styles = new List<string>();
+            string top = FormatEmusAsPixels(anchor.Int64Attribute("distT"));
+            string bottom = FormatEmusAsPixels(anchor.Int64Attribute("distB"));
+            switch (wrap) {
+                case WordImageTextWrapping.Square:
+                case WordImageTextWrapping.Tight:
+                case WordImageTextWrapping.Through:
+                    string? side = GetFloatSide(anchor, image, document);
+                    if (side == null) {
+                        AddBlockLayout(styles, "center", top, bottom);
+                        break;
+                    }
+                    styles.Add("float:" + side);
+                    // The text runs past the side away from the page edge, so only that side keeps its distance.
+                    string facing = side == "left"
+                        ? FormatEmusAsPixels(anchor.Int64Attribute("distR"))
+                        : FormatEmusAsPixels(anchor.Int64Attribute("distL"));
+                    styles.Add(side == "left"
+                        ? $"margin:{top} {facing} {bottom} 0"
+                        : $"margin:{top} 0 {bottom} {facing}");
+                    break;
+                case WordImageTextWrapping.TopAndBottom:
+                    AddBlockLayout(styles, GetHorizontalAlignment(anchor), top, bottom);
+                    break;
+                default:
+                    return;
+            }
+
+            SetOutputAttribute(element, "style", string.Join(";", styles), "Image:float");
+        }
+
+        private static void AddBlockLayout(List<string> styles, string? alignment, string top, string bottom) {
+            styles.Add("display:block");
+            styles.Add(alignment switch {
+                "center" => $"margin:{top} auto {bottom}",
+                "right" or "outside" => $"margin:{top} 0 {bottom} auto",
+                _ => $"margin:{top} 0 {bottom}",
+            });
+        }
+
+        // Word wraps text on both sides of a picture centred between them, which CSS cannot draw, so a
+        // centred picture gets a line of its own (null).
+        private static string? GetFloatSide(OfficeXmlNode anchor, WordImage image, WordDocument document) {
+            OfficeXmlNode wrapElement = anchor.Child(WordXml.Wp, "wrapSquare");
+            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapTight");
+            if (wrapElement.IsNone) wrapElement = anchor.Child(WordXml.Wp, "wrapThrough");
+            switch (wrapElement.Attribute("wrapText")) {
+                case "left":
+                    return "right";
+                case "right":
+                    return "left";
+            }
+
+            switch (GetHorizontalAlignment(anchor)) {
+                case "left":
+                case "inside":
+                    return "left";
+                case "right":
+                case "outside":
+                    return "right";
+                case "center":
+                    return null;
+            }
+
+            return IsRightOfCentre(anchor, image, document) ? "right" : "left";
+        }
+
+        private static string? GetHorizontalAlignment(OfficeXmlNode anchor) {
+            OfficeXmlNode alignment = anchor.Child(WordXml.Wp, "positionH").Child(WordXml.Wp, "align");
+            return alignment.IsNone ? null : alignment.InnerText.Trim();
+        }
+
+        private static bool IsRightOfCentre(OfficeXmlNode anchor, WordImage image, WordDocument document) {
+            OfficeXmlNode position = anchor.Child(WordXml.Wp, "positionH");
+            if (!long.TryParse(position.Child(WordXml.Wp, "posOffset").InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long offset)) {
+                return false;
+            }
+            double? referenceWidth = GetHorizontalReferenceWidthEmus(image, document, position.Attribute("relativeFrom"));
+            if (referenceWidth is not double width || width <= 0) return false;
+            double pictureWidth = image.Width?.ToEmus() ?? 0D;
+            return offset + pictureWidth / 2D > width / 2D;
+        }
+
+        private static double? GetHorizontalReferenceWidthEmus(WordImage image, WordDocument document, string? relativeFrom) {
+            OfficeXmlNode paragraph = image.OccurrenceNode.AncestorOrSelf(WordXml.W, "p");
+            WordSection? section = paragraph.IsNone ? null : WordParagraph.Wrap(document, paragraph).GetBodySection();
+            section ??= document.Sections.FirstOrDefault();
+            if (section?.PageSetup.Size.Width is not OfficeLength pageWidth) return null;
+            if (relativeFrom == "page") return pageWidth.ToEmus();
+            double left = section.PageSetup.Margins.Left?.ToEmus() ?? 0D;
+            double right = section.PageSetup.Margins.Right?.ToEmus() ?? 0D;
+            return pageWidth.ToEmus() - left - right;
+        }
+
+        private static string FormatEmusAsPixels(long? emus) {
+            if (emus is not long value || value <= 0) return "0";
+            return (value / EmusPerPixel).ToString("0.##", CultureInfo.InvariantCulture) + "px";
+        }
+    }
+}
