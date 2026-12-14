@@ -90,9 +90,7 @@ public class PdfTableRowPageBreakTests {
         var breaks = new bool[4];
         breaks[breakRow] = true;
         style.RowPageBreakBefore = breaks;
-        PdfTableCell[][] rows = Enumerable.Range(0, 4)
-            .Select(_ => new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph($"Row{_}Marker") }) })
-            .ToArray();
+        PdfTableCell[][] rows = BlockRows(4);
 
         using PdfPigDocument pdf = Open(PdfDocument.Create(Options())
             .Paragraph(_ => _.AddText("IntroMarker"))
@@ -254,6 +252,65 @@ public class PdfTableRowPageBreakTests {
     }
 
     [Fact]
+    public void RepeatedHeaderStaysAboveABodyRowThatStartsANewPage() {
+        PdfTableStyle style = Style();
+        style.HeaderRowCount = 1;
+        style.RepeatHeaderRowCount = 1;
+        style.FixedRowHeights = FixedRows(12D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(80D))
+            .Table(Rows(2), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row0Marker", pdf.GetPage(2).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LastPageRowMinimumStopsAtAFooterBreak(bool blockCells) {
+        PdfTableStyle style = Style();
+        style.FooterRowCount = 1;
+        style.MinimumBodyRowsOnFirstPage = 0;
+        style.MinimumBodyRowsOnLastPage = 1;
+        style.RowMinHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+        PdfDocument document = PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(50D));
+        document = blockCells ? document.Table(BlockRows(2), style: style) : document.Table(Rows(2), style: style);
+
+        using PdfPigDocument pdf = Open(document);
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeepWithNextLeavesTheRowsBeforeALaterBreakInPlace(bool blockCells) {
+        PdfTableStyle style = Style();
+        style.KeepWithNext = true;
+        style.RowMinHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+        PdfDocument document = PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(60D));
+        document = blockCells ? document.Table(BlockRows(2), style: style) : document.Table(Rows(2), style: style);
+
+        using PdfPigDocument pdf = Open(document.Paragraph(_ => _.AddText("AfterMarker")));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+        Assert.Contains("AfterMarker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
     public void LastPageRowMinimumStopsAtTheBreak() {
         PdfTableStyle style = Style();
         style.FixedRowHeights = FixedRows(40D, 40D, 40D);
@@ -284,6 +341,10 @@ public class PdfTableRowPageBreakTests {
         for (int page = 1; page < pdf.NumberOfPages; page++)
             Assert.Contains("FooterMarker", pdf.GetPage(page).Text);
     }
+
+    private static PdfTableCell[][] BlockRows(int count) => Enumerable.Range(0, count)
+        .Select(_ => new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph($"Row{_}Marker") }) })
+        .ToArray();
 
     private static string[][] Rows(int count) =>
         Enumerable.Range(0, count).Select(_ => new[] { $"Row{_}Marker" }).ToArray();

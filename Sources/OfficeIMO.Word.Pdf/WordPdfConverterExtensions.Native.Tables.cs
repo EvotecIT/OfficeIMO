@@ -33,7 +33,9 @@ namespace OfficeIMO.Word.Pdf {
             bool[]? breaks = null;
             for (int index = 1; index < count; index++) {
                 if (!StartsNativeTableRowOnNewPage(rows[index])) continue;
-                breaks ??= new bool[count];
+                // Breaks set by the caller's table style stay.
+                breaks ??= Enumerable.Range(0, Math.Max(count, style.RowPageBreakBefore?.Count ?? 0))
+                    .Select(row => PdfCore.PdfWriter.GetTableRowPageBreakBefore(style, row)).ToArray();
                 breaks[index] = true;
             }
             if (breaks != null) style.RowPageBreakBefore = breaks;

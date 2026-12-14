@@ -267,6 +267,8 @@ internal static partial class PdfWriter {
             // A later body row that starts a new page ends the fragment, so the rows after this one cannot all share
             // its page.
             bool BreaksAfter(int rowIndex) => rowPageBreaks.Any(_ => _ > rowIndex && _ < footerStartRowIndex);
+            // The final body rows are kept with the footer rows below them, so a break at a footer row ends that group too.
+            bool SplitsFinalRows(int rowIndex) => rowPageBreaks.Any(_ => _ > rowIndex);
             void AdmitKeptTableFrame() {
                 if (!style.KeepTogether || splitsAtRowBreak) return;
                 void AdvanceKeptTable(bool preserve) { AdvanceInitialTablePage(preserve); tableSpacingBefore = 0D; }
@@ -756,7 +758,7 @@ internal static partial class PdfWriter {
             bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
                 if (viewportRowGroups[rowIndex] >= rowIndex && !StartsTableViewportRowGroup(viewportRowGroups, rowIndex)) return false;
                 int minimumBodyRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
-                if (minimumBodyRows <= 0 || footerStartRowIndex - rowIndex != minimumBodyRows || BreaksAfter(rowIndex)) {
+                if (minimumBodyRows <= 0 || footerStartRowIndex - rowIndex != minimumBodyRows || SplitsFinalRows(rowIndex)) {
                     return false;
                 }
 
@@ -989,7 +991,7 @@ internal static partial class PdfWriter {
                     throw new ArgumentException("A cell viewport's complete visible row span cannot fit in the current page frame.");
 
                 int finalBodyMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
-                if (finalBodyMinimum > 0 && footerStartRowIndex - rowIndex == finalBodyMinimum && !BreaksAfter(rowIndex)) {
+                if (finalBodyMinimum > 0 && footerStartRowIndex - rowIndex == finalBodyMinimum && !SplitsFinalRows(rowIndex)) {
                     double GroupHeight() => remainingRowHeights[rowIndex] + GetClosingTextPadding(style.SpacingAfter.ToPoints());
                     bool GroupFits() => TryReserveTableGroup(rowIndex, tb.Rows.Count - rowIndex, y, y - GroupHeight(), commit: false);
                     if (GroupHeight() <= maxContentHeight + .001D && !GroupFits() &&

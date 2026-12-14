@@ -47,7 +47,7 @@ internal static partial class PdfWriter {
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
             if (GetTableRowPageBreakBefore(style, 0) && y < GetCurrentFramePageStartY() - .001D) NewPage();
-            if (style.KeepWithNext && nextBlock != null) {
+            if (style.KeepWithNext && nextBlock != null && !TableSplitsAtRowPageBreak(style, table.Rows.Count)) {
                 double tableHeight = style.SpacingBefore.ToPoints() + GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap) + style.SpacingAfter.ToPoints();
                 double next = MeasureKeepWithNextChainHeight(blocks, index + 1, currentOpts.MarginLeft.ToPoints(), frameWidth,
                     currentOpts.DefaultFontSize.ToPoints(), tableHeight);

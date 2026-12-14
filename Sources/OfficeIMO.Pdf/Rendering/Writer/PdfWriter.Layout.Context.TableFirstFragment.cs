@@ -190,9 +190,13 @@ internal static partial class PdfWriter {
             KeepsRepeatedHeaderWithFirstBodyFragment(style, rowCount)
                 ? Math.Max(1, style.MinimumBodyRowsOnFirstPage) : style.MinimumBodyRowsOnFirstPage;
 
-        /// <summary>Repeated header rows start with at least the first legal fragment of the following body row.</summary>
+        /// <summary>
+        /// Repeated header rows start with at least the first legal fragment of the following body row, unless that row
+        /// starts a new page.
+        /// </summary>
         private static bool KeepsRepeatedHeaderWithFirstBodyFragment(PdfTableStyle style, int rowCount) =>
             !style.KeepsRepeatedHeaderWithWholeRowsOnly && style.HeaderRowCount > 0 &&
-            GetTableRepeatHeaderRowCount(style) > 0 && rowCount - style.FooterRowCount > style.HeaderRowCount;
+            GetTableRepeatHeaderRowCount(style) > 0 && rowCount - style.FooterRowCount > style.HeaderRowCount &&
+            !GetTableRowPageBreakBefore(style, style.HeaderRowCount);
     }
 }

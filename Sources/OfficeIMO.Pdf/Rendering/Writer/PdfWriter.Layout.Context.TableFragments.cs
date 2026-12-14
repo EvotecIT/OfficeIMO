@@ -110,7 +110,7 @@ internal static partial class PdfWriter {
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
                     if (firstRows > 0 && firstHeight <= textFrameHeight + .001D && firstHeight > room + .001D) break;
                     int lastRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows && GroupRows(row, lastRows) == lastRows) {
+                    if (cellsPosition == null && lastRows > 0 && footerStart - row == lastRows && GroupRows(row, table.Rows.Count - row) == table.Rows.Count - row) {
                         double lastHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (lastHeight <= textFrameHeight + .001D && lastHeight > room + .001D) break;
                     }
@@ -150,7 +150,7 @@ internal static partial class PdfWriter {
                         ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double groupHeight = GetTableRowsHeight(rows.Heights, row, minimumRows, gap);
                     int finalMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
-                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum && GroupRows(row, finalMinimum) == finalMinimum) {
+                    if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum && GroupRows(row, table.Rows.Count - row) == table.Rows.Count - row) {
                         double finalHeight = GetTableRowsHeight(rows.Heights, row, table.Rows.Count - row, gap) + style.SpacingAfter.ToPoints();
                         if (finalHeight <= textFrameHeight + .001D && finalHeight > room + .001D) break;
                     }

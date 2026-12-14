@@ -90,6 +90,23 @@ public partial class Word {
         AssertRowPages(pdf, 4, new[] { 1, 2 });
     }
 
+    [Fact]
+    public void SaveAsPdf_TableRowPageBreakBeforeKeepsTheBreaksOfTheDefaultTableStyle() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("IntroMarker");
+        WordTable table = AddRowBreakTable(document, 4);
+        // A table without a Word style takes the caller's default style.
+        table.Edit(tableXml => tableXml.TableProperties!.TableStyle?.Remove());
+        table.Rows[1].Cells[0].Paragraphs[0].PageBreakBeforeOverride = true;
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions {
+                DefaultTableStyle = new OfficeIMO.Pdf.PdfTableStyle { RowPageBreakBefore = new[] { false, false, true } }
+            }
+        }).ToBytes());
+        AssertRowPages(pdf, 4, new[] { 1, 2 });
+    }
+
     // Word repeats header rows on the page a page-break-before row starts.
     [Fact]
     public void SaveAsPdf_TableRowPageBreakBeforeRepeatsHeaderRows() {
