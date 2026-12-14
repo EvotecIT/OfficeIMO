@@ -66,4 +66,23 @@ public sealed class PdfRunSpacingTableSizingTests {
         Assert.InRange(letters.Max(letter => letter.BoundingBox.Right) - letters.Min(letter => letter.BoundingBox.Left),
             0D, 100.02D + Math.Max(0D, -tracking));
     }
+
+    // Superscript is set in whole half points, so it is not a fixed fraction of its run's size: at 12pt
+    // these ten Courier glyphs are set at 8pt and take 48pt, more than the 45pt cell, and must shrink.
+    [Fact]
+    public void TableShrinkingMeasuresSuperscriptAtItsPaintedSize() {
+        var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
+        byte[] bytes = PdfDocument.Create(options).Table(new[] {
+            new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Superscript("MMMMMMMMMM") }) }
+        }, style: new PdfTableStyle {
+            FontSize = global::OfficeIMO.OfficeLength.Points(12D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+        }).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("MMMMMMMMMM", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Equal(letters[0].StartBaseLine.Y, letter.StartBaseLine.Y, 3));
+        double advance = letters[9].StartBaseLine.X - letters[0].StartBaseLine.X + letters[9].FontSize * 0.6D;
+        Assert.InRange(advance, 0D, 45.02D);
+    }
 }

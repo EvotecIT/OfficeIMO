@@ -37,14 +37,14 @@ internal static partial class PdfWriter {
     }
 
     private readonly struct TableRunWidthMeasurement {
-        internal TableRunWidthMeasurement(double horizontalOffset, double fixedWidth, double unitTextWidth, double? explicitFontSize, bool inline, PdfTextShowCommand? command = null, double baselineScale = 1D, double horizontalScale = 1D) {
+        internal TableRunWidthMeasurement(double horizontalOffset, double fixedWidth, double unitTextWidth, double? explicitFontSize, bool inline, PdfTextShowCommand? command = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, double horizontalScale = 1D) {
             HorizontalOffset = horizontalOffset;
             FixedWidth = fixedWidth;
             UnitTextWidth = unitTextWidth;
             ExplicitFontSize = explicitFontSize;
             Inline = inline;
             Command = command;
-            BaselineScale = baselineScale;
+            Baseline = baseline;
             HorizontalScale = horizontalScale;
         }
 
@@ -60,7 +60,9 @@ internal static partial class PdfWriter {
 
         internal PdfTextShowCommand? Command { get; }
 
-        internal double BaselineScale { get; }
+        // Superscript is set in whole half points, so its painted size is not proportional to the
+        // run's size; it is resolved at each size measured.
+        internal PdfTextBaseline Baseline { get; }
 
         internal double HorizontalScale { get; }
     }
@@ -217,9 +219,8 @@ internal static partial class PdfWriter {
                     : null;
                 PdfTextShowCommand command = EncodeTextShowCommand(run.Text ?? string.Empty,
                     ResolvePageTextRunFont(run, baseFont), namedFont, options, run.FeatureSettings, run.TextDirection);
-                double baselineScale = EffectiveRichFontSize(1D, run.Baseline);
                 double horizontalScale = run.HorizontalTextScaling / 100D;
-                double unitTextWidth = command.AdvanceWidth1000.GetValueOrDefault() / 1000D * baselineScale * horizontalScale;
+                double unitTextWidth = command.AdvanceWidth1000.GetValueOrDefault() / 1000D * horizontalScale;
                 double fixedTracking = command.GlyphCount * (run.CharacterSpacing.ToPoints());
                 if (double.IsNaN(unitTextWidth + fixedTracking) || double.IsInfinity(unitTextWidth + fixedTracking))
                     throw new InvalidOperationException("The requested glyph width and character spacing produce an invalid text advance.");
@@ -228,7 +229,7 @@ internal static partial class PdfWriter {
                     fixedTracking,
                     unitTextWidth,
                     (run.FontSize?.ToPoints()),
-                    inline: false, command, baselineScale, horizontalScale);
+                    inline: false, command, run.Baseline, horizontalScale);
             }
 
             preparedLines[lineIndex] = new TableTextLineWidthMeasurement(preparedRuns);
@@ -242,7 +243,8 @@ internal static partial class PdfWriter {
             foreach (TableTextLineWidthMeasurement line in paragraph) {
                 if (line.LayoutWidth != null) return true;
                 foreach (TableRunWidthMeasurement run in line.Runs)
-                    if (run.Inline || run.FixedWidth != 0D || run.Command?.Tracking != null) return true;
+                    if (run.Inline || run.FixedWidth != 0D || run.Command?.Tracking != null ||
+                        run.Baseline == PdfTextBaseline.Superscript) return true;
             }
         return false;
     }
@@ -278,11 +280,12 @@ internal static partial class PdfWriter {
                     ? run.ExplicitFontSize.Value
                     : Math.Max(minimumExplicitFontSize, run.ExplicitFontSize.Value * runFontSizeScale)
                 : fontSize;
+            double paintedFontSize = EffectiveRichFontSize(effectiveFontSize, run.Baseline);
             double trackingWidth = run.Command is { } command
-                ? GetIntrinsicGlyphTrackingAdvance(command, effectiveFontSize * run.BaselineScale)
+                ? GetIntrinsicGlyphTrackingAdvance(command, paintedFontSize)
                     * (command.TrackingBoundaries?.Count(boundary => boundary) ?? 0) * run.HorizontalScale
                 : 0D;
-            width += run.UnitTextWidth * effectiveFontSize + trackingWidth + run.FixedWidth;
+            width += run.UnitTextWidth * paintedFontSize + trackingWidth + run.FixedWidth;
         }
 
         return width;
