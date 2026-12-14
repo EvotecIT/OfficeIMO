@@ -4,5 +4,6 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Superscript text in PDFs is set at two thirds of its size and raised by a third of it, each rounded down to a whole half point as Word does (a 10 pt run is set at 6.5 pt and raised 3 pt), instead of at 65% and raised 35%. Word note references, and the footnote separator lines drawn from their metrics, now land where Word puts them."
+  "description": "Superscript text in PDFs is set at two thirds of its size and raised by a third of it, each rounded down to a whole half point as Word does (a 10 pt run is set at 6.5 pt and raised 3 pt), instead of at 65% and raised 35%. Word note references, and the footnote separator lines drawn from their metrics, now land where Word puts them.",
+  "pr": 4514
 }
