@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word headers and footers exported to HTML follow what Word shows. A first-page header or footer is written only when the section has a different first page, and an even-page one only when the document has different odd and even pages, so a part left over from an earlier setting no longer appears stacked on the default one. A section linked to the previous section's header or footer now shows it instead of nothing."
+  "description": "Word headers and footers exported to HTML follow what Word shows. A first-page header or footer is written only when the section has a different first page, and an even-page one only when the document has different odd and even pages, so a part left over from an earlier setting no longer appears stacked on the default one. A section linked to the previous section's header or footer now shows it instead of nothing.",
+  "pr": 4524
 }
