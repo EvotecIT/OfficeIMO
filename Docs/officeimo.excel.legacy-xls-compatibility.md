@@ -26,18 +26,18 @@ byte[] xls = workbook.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xl
 
 For an independent copy, use `SaveCopy`. For streams, select `ExcelFileFormat.Xlsx` or `ExcelFileFormat.Xls` explicitly.
 
-For structured file conversion:
+For file conversion, the `OfficeIMO` package converts between paths:
 
 ```csharp
-ExcelDocumentConversionResult result = ExcelDocument.Convert(
+OfficeConversionReport report = OfficeConverter.Convert(
     "input.xls",
     "output.xlsx",
-    new ExcelDocumentConversionOptions {
+    new OfficeConversionOptions {
         FileConflict = OfficeFileConflictPolicy.Fail,
-        LossPolicy = OfficeConversionLossPolicy.Block
+        LossPolicy = OfficeLossPolicy.Fail
     });
 
-foreach (OfficeConversionDiagnostic diagnostic in result.Diagnostics) {
+foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 ```
@@ -51,7 +51,7 @@ The defaults are conservative:
 - output is staged and atomically committed;
 - cross-family OLE input, such as DOC passed to Excel, is rejected clearly.
 
-Set `LossPolicy = OfficeLossPolicy.Report` on `ExcelSaveOptions`, or `LossPolicy = OfficeConversionLossPolicy.Allow` on `ExcelDocumentConversionOptions`, only for reviewed, intentional loss.
+Set `LossPolicy = OfficeLossPolicy.Report` on `ExcelSaveOptions`, or on `OfficeConversionOptions`, only for reviewed, intentional loss.
 
 ## XLS import capability
 
