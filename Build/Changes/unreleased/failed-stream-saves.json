@@ -5,5 +5,5 @@
   "packages": [
     "*"
   ],
-  "description": "A save that fails, for example because it reaches `MaxOutputBytes`, leaves the old content of a stream that can seek alone. PDF, TOML, YAML and notebook saves and data conversions could overwrite part of it. Every format now throws `OfficeLimitExceededException` when the output reaches `MaxOutputBytes`, with `Owner` set to `OfficeLimitOwners.Output` (`Email` for vCard and iCalendar), instead of an exception that depended on the format. That includes every `OfficeConverter` route, and PDF to HTML when it reaches `MaxOutputCharacters`."
+  "description": "A save that fails, for example because it reaches `MaxOutputBytes`, leaves the old content of a stream that can seek alone. PDF, TOML, YAML and notebook saves and data conversions could overwrite part of it. A failed HTML or Markdown save also brings back the old stylesheet and the old Word image files beside it. Every format now throws `OfficeLimitExceededException` when the output reaches `MaxOutputBytes`, with `Owner` set to `OfficeLimitOwners.Output` (`Email` for vCard and iCalendar), instead of an exception that depended on the format. That includes every `OfficeConverter` route, and PDF to HTML when it reaches `MaxOutputCharacters`."
 }

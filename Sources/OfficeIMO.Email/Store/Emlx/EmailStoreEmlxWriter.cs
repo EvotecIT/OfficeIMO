@@ -77,7 +77,7 @@ public sealed class EmailStoreEmlxWriter {
         using EmlxArtifact artifact = await StageAsync(document, cancellationToken).ConfigureAwait(false);
         if (artifact.Result.HasErrors) return artifact.Result;
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, OfficeStreamWriter.WhileWriting(stream, cancellationToken)).ConfigureAwait(false);
+        await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, cancellationToken).ConfigureAwait(false);
         return Completed(artifact.Result);
     }
 

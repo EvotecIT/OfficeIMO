@@ -73,8 +73,9 @@ public static partial class WordHtmlConverterExtensions {
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, path);
         using var assets = new OfficeConversionAssets(cancellationToken);
         string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(value), effective.DocumentOutput, effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -85,8 +86,9 @@ public static partial class WordHtmlConverterExtensions {
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, path);
         using var assets = new OfficeConversionAssets(cancellationToken);
         var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -97,8 +99,9 @@ public static partial class WordHtmlConverterExtensions {
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
         using var assets = new OfficeConversionAssets(cancellationToken);
         string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -109,8 +112,9 @@ public static partial class WordHtmlConverterExtensions {
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
         using var assets = new OfficeConversionAssets(cancellationToken);
         var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 

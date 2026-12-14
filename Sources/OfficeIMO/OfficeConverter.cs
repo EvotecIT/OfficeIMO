@@ -115,8 +115,9 @@ public static partial class OfficeConverter {
                 throw new IOException("The source changed during conversion; no output was published.");
             await CheckStagingAsync(settings.PublicationGuard, Path.GetDirectoryName(outputPath)!, cancellationToken).ConfigureAwait(false);
             await CheckAssetsAsync(assets, settings, output.Length, inputPath, outputPath, cancellationToken).ConfigureAwait(false);
-            await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
+            await assets.PublishAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
             outputPath = await PublishConvertedOutputAsync(output, outputPath, settings, cancellationToken).ConfigureAwait(false);
+            assets.Accept();
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
             throw OfficeConversionFailures.Output(report, error);
         }
@@ -160,9 +161,10 @@ public static partial class OfficeConverter {
             await OfficeConversionFailures.RunAsync(report, async () => {
                 await CheckAssetsAsync(assets, settings, output.Length, settings.ResourceSourcePath, outputPath, cancellationToken,
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
-                await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
+                await assets.PublishAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;
                 await OfficeStreamWriter.WriteAllAsync(destination, output, cancellationToken).ConfigureAwait(false);
+                assets.Accept();
             }).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
         } finally { if (position.HasValue) source.Position = position.Value; }

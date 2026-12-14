@@ -785,6 +785,39 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData("page.html", false)]
+        [InlineData("page.html", true)]
+        [InlineData("page.assets/image2.png", false)]
+        [InlineData("page.assets/image2.png", true)]
+        public async Task Test_WordToHtml_FailedSaveKeepsTheOldPageAndItsImages(string locked, bool async) {
+            using var doc = WordDocument.Create();
+            string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
+            for (int image = 0; image < 3; image++) doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, "page.assets"));
+            string[] old = { "page.assets/image1.png", "page.assets/image2.png", "page.html" };
+            locked = Path.Combine(folder, locked);
+            try {
+                foreach (string name in old) File.WriteAllText(Path.Combine(folder, name), "old " + name);
+                File.SetAttributes(locked, FileAttributes.ReadOnly);
+                var options = new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Files };
+                string path = Path.Combine(folder, "page.html");
+
+                await Assert.ThrowsAnyAsync<Exception>(async () => {
+                    if (async) await doc.SaveAsHtmlAsync(path, options);
+                    else doc.SaveAsHtml(path, options);
+                });
+
+                Assert.Equal(old, Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+                    .Select(file => file.Substring(folder.Length + 1).Replace('\\', '/')).OrderBy(name => name, StringComparer.Ordinal));
+                Assert.All(old, name => Assert.Equal("old " + name, File.ReadAllText(Path.Combine(folder, name))));
+            } finally {
+                File.SetAttributes(locked, FileAttributes.Normal);
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
         [Fact]
         public void Test_WordToHtml_ListStartAttribute() {
             using var doc = WordDocument.Create();

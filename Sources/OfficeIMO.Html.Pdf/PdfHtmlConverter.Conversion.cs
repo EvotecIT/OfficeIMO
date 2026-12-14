@@ -47,14 +47,13 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options, path);
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
+        OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = OfficeConversionOutput.Encode(report, () => OfficeOutputBytes.Check(HtmlUtf8.GetBytes(result.Value), effective));
-        OfficeConversionFailures.Run(report, () => OfficeHtmlStylesheetFile.Write(effective.DocumentOutput, fullPath, bytes, effective, cancellationToken));
-        OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(fullPath, bytes, conflict));
+        report = OfficeConversionOutput.SaveHtml(report, fullPath, bytes, effective.DocumentOutput, effective, cancellationToken);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -63,16 +62,13 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options, path);
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
+        OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = OfficeConversionOutput.Encode(report, () => OfficeOutputBytes.Check(HtmlUtf8.GetBytes(result.Value), effective));
-        await OfficeConversionFailures.RunAsync(report,
-            () => OfficeHtmlStylesheetFile.WriteAsync(effective.DocumentOutput, fullPath, bytes, effective, cancellationToken)).ConfigureAwait(false);
-        await OfficeConversionFailures.RunAsync(report,
-            () => OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, conflict, cancellationToken)).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveHtmlAsync(report, fullPath, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 

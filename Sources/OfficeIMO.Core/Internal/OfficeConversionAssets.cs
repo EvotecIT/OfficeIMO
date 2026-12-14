@@ -6,6 +6,7 @@ internal sealed class OfficeConversionAssets : IDisposable {
     private readonly OfficeConversionAssets? _parent;
     private readonly List<Asset> _assets = new();
     private readonly List<string> _directories = new();
+    private readonly OfficeCompanionFiles _published = new();
     private readonly CancellationToken _token;
     private bool _completed;
 
@@ -48,26 +49,36 @@ internal sealed class OfficeConversionAssets : IDisposable {
         OfficeBoundedDocumentSave.EnsureWithinLimit(total, options);
     }
 
-    /// <summary>Writes the sidecars. The converted document is already written by now, so they are finished even when the save is canceled.</summary>
+    /// <summary>Writes the sidecars of a conversion that writes no main file.</summary>
     internal void Complete(OfficeFileConflictPolicy policy = OfficeFileConflictPolicy.Replace) {
+        Publish(policy);
+        Accept();
+    }
+
+    /// <summary>Keeps the published sidecars. Call it once the main output is written; without it, disposing brings the old files back.</summary>
+    internal void Accept() => _published.Keep();
+
+    /// <summary>Writes the sidecars before the main output, so a sidecar that can't be written leaves the old main output alone.</summary>
+    internal void Publish(OfficeFileConflictPolicy policy) {
         if (TransferToParent()) return;
         if (_assets.Count == 0) { _completed = true; return; }
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) {
-            OfficeFileCommit.Write(asset.TargetPath, output => {
+            _published.Write(asset.TargetPath, () => OfficeFileCommit.Write(asset.TargetPath, output => {
                 using var input = File.OpenRead(asset.StagedPath);
                 input.CopyTo(output);
-            }, conflict);
+            }, conflict));
         }
         _completed = true;
     }
 
-    internal async Task CompleteAsync(Func<Asset, CancellationToken, Task> publish) {
+    /// <inheritdoc cref="Publish"/>
+    internal async Task PublishAsync(Func<Asset, CancellationToken, Task> publish) {
         _token.ThrowIfCancellationRequested();
         if (TransferToParent()) return;
         foreach (Asset asset in _assets) {
             _token.ThrowIfCancellationRequested();
-            await publish(asset, _token).ConfigureAwait(false);
+            await _published.WriteAsync(asset.TargetPath, () => publish(asset, _token)).ConfigureAwait(false);
         }
         _completed = true;
     }
@@ -84,6 +95,7 @@ internal sealed class OfficeConversionAssets : IDisposable {
 
     public void Dispose() {
         Current.Value = _parent;
+        _published.Dispose();
         foreach (string directory in _directories) Directory.Delete(directory, recursive: true);
     }
 

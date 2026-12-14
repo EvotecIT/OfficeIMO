@@ -37,8 +37,9 @@ public static partial class WordMarkdownConverterExtensions {
         using var assets = new OfficeConversionAssets(cancellationToken);
         WordMarkdownExportOptions effective = CreateFileSaveOptions(path, options);
         byte[] bytes = EncodeMarkdown(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -49,8 +50,9 @@ public static partial class WordMarkdownConverterExtensions {
         using var assets = new OfficeConversionAssets(cancellationToken);
         WordMarkdownExportOptions effective = CreateFileSaveOptions(path, options);
         byte[] bytes = EncodeMarkdown(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -61,8 +63,9 @@ public static partial class WordMarkdownConverterExtensions {
         using var assets = new OfficeConversionAssets(cancellationToken);
         WordMarkdownExportOptions effective = WordMarkdownExportOptions.CreateEffective(options);
         byte[] bytes = EncodeMarkdown(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 
@@ -73,8 +76,9 @@ public static partial class WordMarkdownConverterExtensions {
         using var assets = new OfficeConversionAssets(cancellationToken);
         WordMarkdownExportOptions effective = WordMarkdownExportOptions.CreateEffective(options);
         byte[] bytes = EncodeMarkdown(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Publish(effective.FileConflict));
         report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
-        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        assets.Accept();
         return report;
     }
 

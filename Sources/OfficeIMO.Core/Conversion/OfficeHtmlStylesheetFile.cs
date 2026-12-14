@@ -40,20 +40,22 @@ internal sealed class OfficeHtmlStylesheetFile {
 
     /// <summary>
     /// Writes the stylesheet of a path save, when the conversion produced one. Call it before writing the HTML file: both files
-    /// together have to fit the output limit and a protected HTML file refuses the save, so a refused save writes neither, and a
-    /// failed one leaves no HTML file that links a missing stylesheet.
+    /// together have to fit the output limit and a protected HTML file refuses the save, so a refused save writes neither.
+    /// <paramref name="companions"/> brings the old stylesheet back when the HTML file isn't written.
     /// </summary>
-    internal static void Write(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
+    internal static void Write(OfficeCompanionFiles companions, OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
         CancellationToken cancellationToken) {
         if (Prepare(output, htmlPath, html, options) is not { } stylesheet) return;
-        OfficeOutputBytes.ToPath(output.StylesheetFile!.Path, stylesheet, options, cancellationToken);
+        string path = output.StylesheetFile!.Path;
+        companions.Write(path, () => OfficeOutputBytes.ToPath(path, stylesheet, options, cancellationToken));
     }
 
     /// <inheritdoc cref="Write"/>
-    internal static Task WriteAsync(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
+    internal static Task WriteAsync(OfficeCompanionFiles companions, OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
         CancellationToken cancellationToken) =>
         Prepare(output, htmlPath, html, options) is { } stylesheet
-            ? OfficeOutputBytes.ToPathAsync(output.StylesheetFile!.Path, stylesheet, options, cancellationToken)
+            ? companions.WriteAsync(output.StylesheetFile!.Path,
+                () => OfficeOutputBytes.ToPathAsync(output.StylesheetFile!.Path, stylesheet, options, cancellationToken))
             : Task.CompletedTask;
 
     private static byte[]? Prepare(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options) {

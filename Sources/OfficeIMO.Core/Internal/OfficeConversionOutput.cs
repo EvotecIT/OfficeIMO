@@ -164,17 +164,23 @@ internal static class OfficeConversionOutput {
     internal static OfficeConversionReport SaveHtml(OfficeConversionReport report, string path, byte[] bytes, OfficeHtmlDocumentOptions document,
         OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeConversionFailures.Run(report, () => OfficeHtmlStylesheetFile.Write(document, path, bytes, options, cancellationToken));
-        return Save(report, path, bytes, options, cancellationToken);
+        using var companions = new OfficeCompanionFiles();
+        OfficeConversionFailures.Run(report, () => OfficeHtmlStylesheetFile.Write(companions, document, path, bytes, options, cancellationToken));
+        OfficeConversionReport saved = Save(report, path, bytes, options, cancellationToken);
+        companions.Keep();
+        return saved;
     }
 
     /// <inheritdoc cref="SaveHtml"/>
     internal static async Task<OfficeConversionReport> SaveHtmlAsync(OfficeConversionReport report, string path, byte[] bytes,
         OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var companions = new OfficeCompanionFiles();
         await OfficeConversionFailures.RunAsync(report,
-            () => OfficeHtmlStylesheetFile.WriteAsync(document, path, bytes, options, cancellationToken)).ConfigureAwait(false);
-        return await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
+            () => OfficeHtmlStylesheetFile.WriteAsync(companions, document, path, bytes, options, cancellationToken)).ConfigureAwait(false);
+        OfficeConversionReport saved = await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
+        companions.Keep();
+        return saved;
     }
 
     /// <summary>

@@ -68,7 +68,7 @@ public sealed partial class YamlDocument {
             OfficeStreamWriter.Write(stream, output => {
                 using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
                 Write(limited, segments);
-            }, OfficeStreamWriter.WhileWriting(stream, cancellationToken));
+            }, cancellationToken);
         }
         return saved.ToStream("YAML", _parts.Count);
     }
@@ -123,7 +123,7 @@ public sealed partial class YamlDocument {
             await OfficeStreamWriter.WriteAsync(stream, async (output, token) => {
                 using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
                 await WriteAsync(limited, segments, token).ConfigureAwait(false);
-            }, OfficeStreamWriter.WhileWriting(stream, cancellationToken)).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
         }
         return saved.ToStream("YAML", _parts.Count);
     }

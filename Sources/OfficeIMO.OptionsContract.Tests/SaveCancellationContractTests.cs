@@ -184,6 +184,19 @@ public sealed class SaveCancellationContractTests {
     public Task ACanceledStreamSaveNeverLeavesACutOffDocument(string name, bool asynchronous) =>
         CheckEveryMoment(name + (asynchronous ? " async" : ""), (stream, token) => Save(name, stream, asynchronous, token));
 
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task ASaveCanceledWhileItsOutputIsPreparedKeepsTheOldContent(string name, bool asynchronous) {
+        byte[] old = Enumerable.Repeat((byte)0x55, 1000).ToArray();
+        using var cancellation = new CancellationTokenSource();
+        using var stream = new CancelingStream(old, int.MaxValue, cancellation) { CancelWhenMeasured = true };
+        Exception? failure = await Record.ExceptionAsync(() => Save(name, stream, asynchronous, cancellation.Token));
+        // A save that builds its output without looking at the stream finishes before the cancellation.
+        if (!cancellation.IsCancellationRequested) { Assert.Null(failure); return; }
+        Assert.True(failure is OperationCanceledException, $"{name} ended with {failure?.GetType().Name ?? "success"}");
+        Assert.True(old.AsSpan().SequenceEqual(stream.ToArray()), name + " changed the stream");
+    }
+
     public static IEnumerable<object[]> Conversions() =>
         from document in Documents
         let type = document.Value().GetType()
@@ -357,7 +370,16 @@ public sealed class SaveCancellationContractTests {
 
         public override bool CanSeek => !ForwardOnly;
 
-        public override long Length => ForwardOnly && !_writing ? throw new NotSupportedException() : base.Length;
+        /// <summary>Cancels the token when the old content's length is read, which happens before the output is staged.</summary>
+        public bool CancelWhenMeasured { get; init; }
+
+        public override long Length {
+            get {
+                if (ForwardOnly && !_writing) throw new NotSupportedException();
+                if (CancelWhenMeasured && Changes == 0) _cancellation?.Cancel();
+                return base.Length;
+            }
+        }
 
         public override long Position {
             get => ForwardOnly && !_writing ? throw new NotSupportedException() : base.Position;

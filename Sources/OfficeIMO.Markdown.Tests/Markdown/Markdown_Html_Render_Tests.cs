@@ -166,6 +166,18 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
                 Assert.Equal("old page", File.ReadAllText(path));
                 Assert.Equal("old styles", File.ReadAllText(css));
+
+                File.SetAttributes(path, FileAttributes.ReadOnly);
+                try { await Assert.ThrowsAnyAsync<Exception>(() => Save(total)); }
+                finally { File.SetAttributes(path, FileAttributes.Normal); }
+
+                Assert.Equal("old styles", File.ReadAllText(css));
+                Assert.Equal(2, Directory.GetFileSystemEntries(temp).Length);
+                File.Delete(css);
+                File.SetAttributes(path, FileAttributes.ReadOnly);
+                try { await Assert.ThrowsAnyAsync<Exception>(() => Save(total)); }
+                finally { File.SetAttributes(path, FileAttributes.Normal); }
+                Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(temp)));
             } finally {
                 Directory.Delete(temp, recursive: true);
             }
