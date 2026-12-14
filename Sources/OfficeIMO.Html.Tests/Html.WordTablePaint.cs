@@ -102,7 +102,7 @@ public class WordHtmlTablePaintTests {
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }, out var report);
         var diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "word-table-border-pattern-approximated");
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Contains("border-top:1pt solid #123456", html);
+        Assert.Contains("border-top:1pt dashed #123456", html);
         Assert.Throws<OfficeConversionException>(() => document.ToHtml(new WordHtmlExportOptions { FailOnLoss = true }));
 
         table.Rows[0].Cells[0].Borders.TopStyle = WordBorderStyle.Single;

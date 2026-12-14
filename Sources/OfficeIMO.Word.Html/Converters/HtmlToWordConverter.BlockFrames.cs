@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.Html {
                 Style.HasValue &&
                 Style.Value != WordBorderStyle.None &&
                 (Size == null || Size.Value > 0)
-                    ? new BlockBorder(Style.Value, Size ?? 18U, Color)
+                    // A CSS border width spans every line and gap of a compound Word border.
+                    ? new BlockBorder(Style.Value, WordBorderCss.ToLineEighths(Style.Value, Size ?? 18U), Color)
                     : null;
         }
 
@@ -583,13 +584,14 @@ namespace OfficeIMO.Word.Html {
             string normalized = string.Join(
                 " ",
                 tokens.Select(token => token.Trim() == "0" ? "0px" : token));
-            if (!TryParseBorder(
+            if (!TryParseBorderTokens(
                     normalized,
                     out style,
                     out size,
                     out color,
                     out hasExplicitStyle,
-                    out hasExplicitColor)) {
+                    out hasExplicitColor,
+                    out _)) {
                 return false;
             }
 
@@ -652,28 +654,8 @@ namespace OfficeIMO.Word.Html {
             return false;
         }
 
-        private static bool TryParseBlockBorderStyle(string value, out WordBorderStyle style) {
-            switch (value.Trim().ToLowerInvariant()) {
-                case "solid":
-                    style = WordBorderStyle.Single;
-                    return true;
-                case "dotted":
-                    style = WordBorderStyle.Dotted;
-                    return true;
-                case "dashed":
-                    style = WordBorderStyle.Dashed;
-                    return true;
-                case "double":
-                    style = WordBorderStyle.Double;
-                    return true;
-                case "none":
-                    style = WordBorderStyle.None;
-                    return true;
-                default:
-                    style = WordBorderStyle.Single;
-                    return false;
-            }
-        }
+        private static bool TryParseBlockBorderStyle(string value, out WordBorderStyle style) =>
+            WordBorderCss.TryParseCssStyle(value, out style);
 
         private static bool TryGetBlockBorderLonghand(
             string propertyName,

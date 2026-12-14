@@ -908,29 +908,42 @@ namespace OfficeIMO.Word.Html {
             out WordBorderStyle style,
             out uint size,
             out SixColor color) =>
-            TryParseBorder(value, out style, out size, out color, out _, out _);
+            TryParseBorder(value, out style, out size, out color, out _);
 
         private static bool TryParseBorder(
             string value,
             out WordBorderStyle style,
             out uint size,
             out SixColor color,
-            out bool hasExplicitStyle) =>
-            TryParseBorder(value, out style, out size, out color, out hasExplicitStyle, out _);
+            out bool hasExplicitStyle) {
+            if (!TryParseBorderTokens(value, out style, out size, out color, out hasExplicitStyle, out _, out bool hasExplicitWidth)) {
+                return false;
+            }
+            if (hasExplicitWidth) {
+                // A CSS border width spans every line and gap of a compound Word border.
+                size = WordBorderCss.ToLineEighths(style, size);
+            }
+            return true;
+        }
 
-        private static bool TryParseBorder(
+        /// <summary>
+        /// Parses a CSS border shorthand. The size is the whole CSS width in eighths of a point,
+        /// not yet converted to the width of one Word border line.
+        /// </summary>
+        private static bool TryParseBorderTokens(
             string value,
             out WordBorderStyle style,
             out uint size,
             out SixColor color,
             out bool hasExplicitStyle,
-            out bool hasExplicitColor) {
+            out bool hasExplicitColor,
+            out bool hasExplicitWidth) {
             style = WordBorderStyle.Single;
             size = 4U;
             color = SixColor.Black;
             hasExplicitStyle = false;
             bool found = false;
-            bool hasExplicitWidth = false;
+            hasExplicitWidth = false;
             hasExplicitColor = false;
             foreach (var part in SplitBorderTokens(value)) {
                 var token = part.Trim().ToLowerInvariant();
@@ -941,17 +954,11 @@ namespace OfficeIMO.Word.Html {
                     size = s;
                     hasExplicitWidth = true;
                     found = true;
-                } else if (token == "solid" || token == "dotted" || token == "dashed" || token == "double" || token == "none") {
+                } else if (WordBorderCss.TryParseCssStyle(token, out WordBorderStyle tokenStyle)) {
                     if (hasExplicitStyle) {
                         return false;
                     }
-                    style = token switch {
-                        "dotted" => WordBorderStyle.Dotted,
-                        "dashed" => WordBorderStyle.Dashed,
-                        "double" => WordBorderStyle.Double,
-                        "none" => WordBorderStyle.None,
-                        _ => WordBorderStyle.Single
-                    };
+                    style = tokenStyle;
                     hasExplicitStyle = true;
                     found = true;
                 } else {
