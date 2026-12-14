@@ -144,7 +144,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, document.ValidateNativeXlsbProjection);
                 }
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
-                byte[] completedWorkbook = RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes);
+                byte[] completedWorkbook = RewriteDateSystem(document, sourceWorkbook,
+                    RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
             }
@@ -236,19 +237,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void ValidateWorkbookProperties(ExcelDocument document, XlsbWorkbook sourceWorkbook) {
             OfficeXmlNode properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), "workbookPr");
-            if (properties.IsNone) {
-                if (sourceWorkbook.Uses1904DateSystem || !string.IsNullOrEmpty(sourceWorkbook.CodeName)) {
-                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting cannot change the workbook date system. Save the workbook as .xlsx.");
-                }
-                return;
-            }
-
-            bool hasOnlyProjectedDateSystem = properties.FirstChild.IsNone && properties.Attributes().All(attribute =>
+            // The date system is always written (RewriteDateSystem): the cell serials already follow it, so leaving it out
+            // would move every date.
+            bool hasOnlyProjectedProperties = properties.FirstChild.IsNone && properties.Attributes().All(attribute =>
                 attribute.NamespaceUri.Length == 0 && attribute.LocalName is "date1904" or "codeName");
-            bool uses1904 = XlsbWorkbookMarkup.ReadBoolean(properties, "date1904") == true;
-            if (!hasOnlyProjectedDateSystem || uses1904 != sourceWorkbook.Uses1904DateSystem
+            if (!hasOnlyProjectedProperties
                 || !string.Equals(properties.Attribute("codeName") ?? string.Empty, sourceWorkbook.CodeName ?? string.Empty, StringComparison.Ordinal)) {
-                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting currently cannot change workbook properties or the workbook date system. Save the workbook as .xlsx.");
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting currently cannot change workbook properties. Save the workbook as .xlsx.");
             }
         }
 

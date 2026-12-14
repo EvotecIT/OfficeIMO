@@ -21,6 +21,25 @@ internal static partial class XlsbNativePackageWriter {
         return output.ToArray();
     }
 
+    /// <summary>Sets the date-system flag of the workbook properties record to the model's date system.</summary>
+    private static byte[] RewriteDateSystem(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
+        bool uses1904 = document.DateSystem == ExcelDateSystem.NineteenFour;
+        if (uses1904 == source.Uses1904DateSystem) return original;
+        using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
+        using var output = new ExcelMemoryLimitStream(maximumBytes); bool written = false;
+        foreach (var record in records) {
+            byte[] payload = record.Data;
+            if (record.Type == 153 && !written) { // BrtWbProp: bit 0 of the flags is f1904
+                payload = (byte[])payload.Clone();
+                payload[0] = (byte)(uses1904 ? payload[0] | 0x01 : payload[0] & ~0x01);
+                written = true;
+            }
+            XlsbRecordWriter.Write(output, record.Type, payload);
+        }
+        if (!written) throw new InvalidDataException("The native XLSB workbook part has no workbook properties record.");
+        return output.ToArray();
+    }
+
     /// <summary>Changes caches and recalc flags without decoding or replacing formula tokens, including opaque native formulas.</summary>
     private static byte[] ApplyFormulaCachePolicy(byte[] original, ExcelNativeCalculationPolicy policy, long maximumBytes) {
         if (!policy.ClearCachedResults && !policy.RecalculateOnOpen) return original;

@@ -148,6 +148,33 @@ public class ExcelBinaryWriteLossTests {
         Assert.Equal(7d, reopened["Data"].Cell(1, 1).GetValue<double>());
     }
 
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public void Changing_the_date_system_of_a_loaded_xlsb_keeps_its_dates(OfficeLossPolicy policy) {
+        var date = new DateTime(2024, 2, 29);
+        byte[] xlsb;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            created.AddSheet("Dates").Cell(1, 1).Value(date);
+            created.AddSheet("Other").Cell(1, 1).Value(new DateTime(2020, 1, 1));
+            xlsb = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        }
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
+        document.DateSystem = ExcelDateSystem.NineteenFour;
+
+        byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = policy });
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Equal(ExcelDateSystem.NineteenFour, reopened.DateSystem);
+        Assert.Equal(date, DateAt(reopened["Dates"]));
+        Assert.Equal(new DateTime(2020, 1, 1), DateAt(reopened["Other"]));
+    }
+
+    private static DateTime? DateAt(ExcelSheet sheet) {
+        Assert.True(sheet.TryGetCellValueSnapshot(1, 1, out ExcelNativeCellValueInfo? value));
+        return value!.DateTimeValue;
+    }
+
     private static ExcelDocument LoadWithWorkbookProperties(string attributes) {
         byte[] xlsx;
         using (ExcelDocument created = ExcelDocument.Create()) {
