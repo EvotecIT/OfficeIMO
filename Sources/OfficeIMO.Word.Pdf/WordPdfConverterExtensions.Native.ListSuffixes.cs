@@ -3,8 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static bool IgnoresNativeNumberingIndentStop(WordParagraph paragraph) =>
-            !UsesModernNativeWordLayout(paragraph._document)
-            && paragraph._document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop;
+            !paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop;
 
         private static double ResolveNativeListTabBodyPosition(WordParagraph paragraph,
             double markerEnd, double textIndent, NativeDocumentDefaults nativeDefaults) {

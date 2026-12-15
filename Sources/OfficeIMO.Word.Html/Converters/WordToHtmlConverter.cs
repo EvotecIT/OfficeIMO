@@ -197,6 +197,9 @@ namespace OfficeIMO.Word.Html {
                     "DocumentFontStyle");
             }
 
+            // The section being written, whose text column sizes its tables.
+            WordSection? currentSection = null;
+
             Stack<IElement> listStack = new Stack<IElement>();
             Stack<IElement> itemStack = new Stack<IElement>();
             Stack<int> listNumberStack = new Stack<int>();
@@ -1226,6 +1229,20 @@ namespace OfficeIMO.Word.Html {
                     AppendHeadingNumber(element, para);
                 }
                 AppendRuns(element, para);
+                if (element.TextContent.IndexOf('\t') >= 0) {
+                    // Tab stops count from the text column's edge; the first line starts at its exported indents
+                    // and later lines at the exported left indent.
+                    int lineStart = 0;
+                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentationBefore is OfficeLength indent) {
+                        lineStart += checked((int)indent.ToTwips());
+                    }
+                    int continuationLineStart = lineStart;
+                    if (options.IncludeParagraphIndentationStyles) {
+                        if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
+                        else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
+                    }
+                    LayOutTabs(element, para, lineStart, continuationLineStart);
+                }
                 parent.AppendChild(element);
             }
 
@@ -1320,6 +1337,18 @@ namespace OfficeIMO.Word.Html {
                 parent.AppendChild(group);
             }
 
+            // Lays out the tabs of an exported paragraph whose first line starts lineStart twips from the text column's
+            // edge and whose later lines start continuationLineStart twips from it.
+            void LayOutTabs(IElement element, WordParagraph para, int lineStart, int continuationLineStart) {
+                if (element.TextContent.IndexOf('\t') < 0) return;
+                long before = MeasureSerializedHtmlCharacters(element);
+                LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart, continuationLineStart);
+                long added = MeasureSerializedHtmlCharacters(element) - before;
+                if (added > 0) {
+                    ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
+                }
+            }
+
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
@@ -1327,6 +1356,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
                 AppendRuns(item, para);
+                LayOutTabs(item, para, 0, 0);
                 definitionList.AppendChild(item);
             }
 
@@ -1352,6 +1382,7 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(figCaption, captionParagraph);
+                LayOutTabs(figCaption, captionParagraph, 0, 0);
                 figure.AppendChild(figCaption);
             }
 
@@ -1366,11 +1397,9 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(caption, captionParagraph);
+                LayOutTabs(caption, captionParagraph, 0, 0);
                 tableElement.AppendChild(caption);
             }
-
-            // The section being written, whose text column sizes its tables.
-            WordSection? currentSection = null;
 
             string FormatPadding(int twips) => twips == 0 ? "0" : FormatTwips(twips);
 
@@ -1858,6 +1887,12 @@ namespace OfficeIMO.Word.Html {
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
+                // A list item's text starts at its left indent, where Word puts the text after the number: the paragraph's
+                // own indent, otherwise its numbering level's.
+                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent
+                    ? checked((int)listIndent.ToTwips())
+                    : listInfo.LeftIndentTwips ?? 0;
+                LayOutTabs(li, paragraph, listLineStart, listLineStart);
             }
 
             void AppendHeaderFooterParagraph(IElement parent, WordParagraph paragraph) {
@@ -1985,6 +2020,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(captionPara.StyleId!);
                                 }
                                 AppendRuns(figCap, captionPara);
+                                LayOutTabs(figCap, captionPara, 0, 0);
                                 figure.AppendChild(figCap);
                                 sectionParent.AppendChild(figure);
                                 processedParagraphs.Add(captionPara);
@@ -1999,6 +2035,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(paragraph.StyleId!);
                                 }
                                 AppendRuns(figCap, paragraph);
+                                LayOutTabs(figCap, paragraph, 0, 0);
                                 figure.AppendChild(figCap);
                                 AppendRuns(figure, imagePara);
                                 sectionParent.AppendChild(figure);
