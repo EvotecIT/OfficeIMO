@@ -79,7 +79,7 @@ public sealed class MobiReaderTests {
     public void EmptyKindleXhtmlElementsKeepTextAndLinksAtTheirOriginalPositions() {
         const string fixture = "harbour-empty-style.azw3";
         using var source = new MemoryStream(Fixture(fixture), writable: false);
-        var imported = MobiReader.Import(source, fixture);
+        var imported = EpubImport.Import(source, fixture);
         Assert.DoesNotContain(imported.Report.Diagnostics, item =>
             item.Code == "MOBI_STYLE_OMITTED" || item.Code == "MOBI_ELEMENT_OMITTED" && item.Location == "style");
         using var artifact = new MemoryStream();
@@ -133,7 +133,7 @@ public sealed class MobiReaderTests {
         int offset = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(78 + 8 * header));
         bytes[offset + 13] = 2;
         using var source = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<NotSupportedException>(() => MobiReader.Import(source, name));
+        var error = Assert.Throws<NotSupportedException>(() => EpubImport.Import(source, name));
         Assert.Contains("DRM-protected", error.Message, StringComparison.Ordinal);
     }
 
@@ -144,7 +144,7 @@ public sealed class MobiReaderTests {
         bytes[offset] = 0x80;
         bytes[offset + 1] = 0x08;
         using var source = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour.pdb"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, "harbour.pdb"));
         Assert.Contains("back-reference", error.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
@@ -155,7 +155,7 @@ public sealed class MobiReaderTests {
         bytes[RecordOffset(bytes, 1) + 15] = 0xff;
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "invalid-body.mobi"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, "invalid-body.mobi"));
         Assert.Contains("body text", error.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
@@ -172,7 +172,7 @@ public sealed class MobiReaderTests {
         bytes[row + 1] = 0xff;
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour.azw3"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, "harbour.azw3"));
         Assert.Contains("index entry name", error.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
@@ -203,7 +203,7 @@ public sealed class MobiReaderTests {
             EpubDocument book = ReadPublication(source, "padded-flow.azw3");
             Assert.Contains(book.Chapters, chapter => chapter.Text.Contains("Signal received."));
         } else {
-            var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "invalid-flow.azw3"));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, "invalid-flow.azw3"));
             Assert.Contains("FDST", error.Message, StringComparison.Ordinal);
             Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
         }
@@ -231,7 +231,7 @@ public sealed class MobiReaderTests {
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(header + 84), next - header - 2);
         using var source = new MemoryStream(bytes, writable: false);
 
-        var imported = MobiReader.Import(source, "invalid-title-range.mobi");
+        var imported = EpubImport.Import(source, "invalid-title-range.mobi");
 
         Assert.Equal("Harbour Signal", imported.Value.Title);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "MOBI_HEADER_TITLE_RANGE_OMITTED");
@@ -275,7 +275,7 @@ public sealed class MobiReaderTests {
         "BOUNDARY"u8.CopyTo(bytes.AsSpan(RecordOffset(bytes, legacyText)));
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour-combo.mobi"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, "harbour-combo.mobi"));
         Assert.Contains("valid KF8 boundary", error.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
@@ -288,7 +288,7 @@ public sealed class MobiReaderTests {
         "rtl "u8.CopyTo(bytes.AsSpan(item + 8));
         using var source = new MemoryStream(bytes, writable: false);
         using var artifact = new MemoryStream();
-        MobiReader.Import(source, "harbour.azw3").Value.Save(artifact);
+        EpubImport.Import(source, "harbour.azw3").Value.Save(artifact);
         artifact.Position = 0;
 
         using var package = new ZipArchive(artifact);
@@ -388,7 +388,7 @@ public sealed class MobiReaderTests {
         Encoding.ASCII.GetBytes("Recovered title").CopyTo(bytes, 0);
         using var input = new MemoryStream(bytes, writable: false);
 
-        var imported = MobiReader.Import(input, "damaged-metadata.mobi");
+        var imported = EpubImport.Import(input, "damaged-metadata.mobi");
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -408,7 +408,7 @@ public sealed class MobiReaderTests {
         BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(header + 108), uint.MaxValue);
         using var source = new MemoryStream(bytes, writable: false);
 
-        var imported = MobiReader.Import(source, "no-raster-pointer.azw3");
+        var imported = EpubImport.Import(source, "no-raster-pointer.azw3");
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -425,7 +425,7 @@ public sealed class MobiReaderTests {
         string images = string.Concat(Enumerable.Range(1, 1001).Select(index => $"<img recindex=\"{index}\"/>"));
         using var source = new MemoryStream(BuildLegacyMobi("<html><body>" + images + "</body></html>"), writable: false);
 
-        OfficeConversionReport report = MobiReader.Import(source, "missing-images.mobi").Report;
+        OfficeConversionReport report = EpubImport.Import(source, "missing-images.mobi").Report;
 
         Assert.Equal(1_000, report.Diagnostics.Count);
         Assert.Equal("MOBI_DIAGNOSTICS_TRUNCATED", report.Diagnostics[report.Diagnostics.Count - 1].Code);
@@ -453,7 +453,7 @@ public sealed class MobiReaderTests {
         "TEXtREAd"u8.CopyTo(bytes.AsSpan(60));
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<OfficeLimitExceededException>(() => MobiReader.Import(source, "escaped.pdb"));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => EpubImport.Import(source, "escaped.pdb"));
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
         Assert.Equal("MaxEntryBytes", error.LimitName);
         Assert.Contains("escaped XHTML chapter limit", error.Message, StringComparison.Ordinal);
@@ -568,7 +568,7 @@ public sealed class MobiReaderTests {
         BinaryPrimitives.WriteUInt32BigEndian(input.AsSpan(header + 244), uint.MaxValue);
         using var source = new MemoryStream(input, writable: false);
 
-        OfficeConversionReport report = MobiReader.Import(source, "root-style.mobi").Report;
+        OfficeConversionReport report = EpubImport.Import(source, "root-style.mobi").Report;
 
         Assert.Equal(location != null, report.HasLoss);
         if (location != null) {
@@ -583,7 +583,7 @@ public sealed class MobiReaderTests {
     [InlineData("<html><body><a href='#draft'>Read more</a><p hidden id='draft'>Draft text</p></body></html>", "p", true)]
     public void ReportsHiddenMarkupAndKeepsItsTextOutOfThePublication(string markup, string hiddenTag, bool hasVisibleLink) {
         using var input = new MemoryStream(BuildLegacyMobi(markup), writable: false);
-        var imported = MobiReader.Import(input, "draft.mobi");
+        var imported = EpubImport.Import(input, "draft.mobi");
 
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
@@ -707,7 +707,7 @@ public sealed class MobiReaderTests {
         }
         using var source = new MemoryStream(bytes, writable: false);
 
-        var imported = MobiReader.Import(source, "absolute.azw3");
+        var imported = EpubImport.Import(source, "absolute.azw3");
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -735,7 +735,7 @@ public sealed class MobiReaderTests {
     public void RejectsHtmlThatExceedsTheParserElementBudget() {
         string html = "<html><body>" + string.Concat(Enumerable.Repeat("<br>", 155_000)) + "</body></html>";
         using var stream = new MemoryStream(BuildLegacyMobi(html), writable: false);
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(stream));
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
         Assert.Contains("aggregate token or element limit", error.Message, StringComparison.Ordinal);
     }
@@ -784,7 +784,7 @@ public sealed class MobiReaderTests {
 
     private static EpubDocument ReadPublication(Stream source, string name) {
         using var epub = new MemoryStream();
-        MobiReader.Import(source, name).Value.Save(epub);
+        EpubImport.Import(source, name).Value.Save(epub);
         epub.Position = 0;
         return EpubDocument.Load(epub, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
     }

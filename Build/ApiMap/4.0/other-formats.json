@@ -695,6 +695,56 @@
       "replacement": "`EpubImageExportOptions.ChapterIndex` and `ChapterCount` → `PageSelector`; `IncludeChapterTitle` → `IncludeChapterHeadings`; `CloneEpub` → `Clone`."
     },
     {
+      "id": "ebook-import-documents",
+      "title": "FB2, Mobipocket and comic import",
+      "action": "change",
+      "old": [
+        "Fb2Reader.Import(...)",
+        "MobiReader.Import(...)",
+        "ComicReader.Import(...)",
+        "ComicReader.ImportRar5Volumes(...)",
+        "Fb2Reader.MaxInputBytes",
+        "MobiReader.MaxInputBytes",
+        "ComicReader.MaxInputBytes"
+      ],
+      "new": [
+        "Fb2Document",
+        "MobiDocument",
+        "ComicDocument",
+        "Fb2LoadOptions",
+        "MobiLoadOptions",
+        "ComicLoadOptions",
+        "EpubConversionOptions"
+      ],
+      "replacement": "FB2, Mobipocket and Kindle books and comic archives load like every other document: `Fb2Document.Load`, `MobiDocument.Load` and `ComicDocument.Load` take a path or stream, the format's load options and the cancellation token last. `ToEpub(options, cancellationToken)` returns the `EpubPublication`; the conversion report goes to `OnReport` on `EpubConversionOptions`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy book. The source name, input limit and comic password move to the load options; loading from a path uses the file name. `Fb2Reader`, `MobiReader` and `ComicReader` are no longer public, and their `MaxInputBytes` constants are on the document types.",
+      "renames": [
+        {
+          "old": "Fb2Reader.Import(stream, sourceName, maxInputBytes, cancellationToken)",
+          "new": "Fb2Document.Load(stream, new Fb2LoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "MobiReader.Import(stream, sourceName, maxInputBytes, cancellationToken)",
+          "new": "MobiDocument.Load(stream, new MobiLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "ComicReader.Import(stream, sourceName, maxInputBytes, sourcePassword, cancellationToken)",
+          "new": "ComicDocument.Load(stream, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes, Password = sourcePassword }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "ComicReader.ImportRar5Volumes(volumes, sourceName, maxInputBytes, cancellationToken)",
+          "new": "ComicDocument.LoadRar5Volumes(volumes, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub()"
+        },
+        {
+          "old": "imported.Value / imported.Report",
+          "new": "the returned EpubPublication / the report passed to OnReport"
+        },
+        {
+          "old": "Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes",
+          "new": "Fb2Document.MaxInputBytes, MobiDocument.MaxInputBytes, ComicDocument.MaxInputBytes"
+        }
+      ]
+    },
+    {
       "id": "onenote-page-image-options",
       "title": "OneNote page image options",
       "action": "merge",

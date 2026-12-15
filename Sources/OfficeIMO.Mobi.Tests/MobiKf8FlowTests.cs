@@ -16,7 +16,7 @@ public sealed class MobiKf8FlowTests {
     [InlineData(Calibre, false)]
     public void PreservesIndependentlyProducedKindleTextStylesSvgAndFontsInEpub(string fixture, bool fixedLayout) {
         using var source = File.OpenRead(Fixture(fixture));
-        var imported = MobiReader.Import(source, fixture);
+        var imported = EpubImport.Import(source, fixture);
         Assert.Empty(imported.Report.Diagnostics);
         using var epub = new MemoryStream();
         imported.Value.Save(epub);
@@ -85,7 +85,7 @@ public sealed class MobiKf8FlowTests {
         BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(cdic + 16), ushort.MaxValue);
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, KindleGen));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, KindleGen));
         Assert.Contains("CDIC phrase offset", error.Message);
         Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
@@ -105,7 +105,7 @@ public sealed class MobiKf8FlowTests {
         replacement.AsSpan().CopyTo(bytes.AsSpan(offset));
         using var source = new MemoryStream(bytes, writable: false);
 
-        var imported = MobiReader.Import(source, fixture);
+        var imported = EpubImport.Import(source, fixture);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "MOBI_SVG_CONTENT_OMITTED");
         using var epub = new MemoryStream();
         imported.Value.Save(epub);

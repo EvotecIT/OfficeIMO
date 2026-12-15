@@ -7,7 +7,7 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private sealed partial class Projection {
         private void AddMarkup(EpubPublication book, byte[] text, (int Start, int Length)[] flows) {
             Kf8Content? kindle = selected.IsKf8 ? new Kf8Content(database, selected, text, flows, token) : null;

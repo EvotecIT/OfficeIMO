@@ -14,7 +14,7 @@ public sealed class Fb2ReaderTests {
               <body><section><p><style name="signal">Flash</style></p></section></body>
             </FictionBook>
             """));
-        var imported = Fb2Reader.Import(source);
+        var imported = EpubImport.Import(source);
         using var package = new MemoryStream();
         imported.Value.Save(package);
         package.Position = 0;
@@ -36,7 +36,7 @@ public sealed class Fb2ReaderTests {
               <binary id="light" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII=</binary>
             </FictionBook>
             """));
-        var imported = Fb2Reader.Import(source);
+        var imported = EpubImport.Import(source);
         using var package = new MemoryStream();
         imported.Value.Save(package);
         package.Position = 0;
@@ -63,7 +63,7 @@ public sealed class Fb2ReaderTests {
         });
         archive.Position = 0;
 
-        Assert.Equal("Harbour Signal", Fb2Reader.Import(archive, "harbour.fb2.zip").Value.Title);
+        Assert.Equal("Harbour Signal", EpubImport.Import(archive, "harbour.fb2.zip").Value.Title);
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public sealed class Fb2ReaderTests {
     [InlineData("harbour.fb2.zip")]
     public void ImportsCalibreBookAndItsZipWithImagesAndLinks(string name) {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
-        var imported = Fb2Reader.Import(source, name);
+        var imported = EpubImport.Import(source, name);
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -89,7 +89,7 @@ public sealed class Fb2ReaderTests {
     public void RejectsDoctypeBeforeResolvingEntities() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(
             "<!DOCTYPE FictionBook [<!ENTITY sample 'injected'>]><FictionBook xmlns='http://www.gribuser.ru/xml/fictionbook/2.0'><body>&sample;</body></FictionBook>"));
-        Assert.Equal(OfficeLimitOwners.Fb2, Assert.Throws<OfficeInvalidFileException>(() => Fb2Reader.Import(source)).Owner);
+        Assert.Equal(OfficeLimitOwners.Fb2, Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source)).Owner);
     }
 
     [Theory]
@@ -105,7 +105,7 @@ public sealed class Fb2ReaderTests {
               <body name="notes" xml:lang="fr"><section id="foot"><title><p>Footnote</p></title><p>Note body.</p></section></body>
             </FictionBook>
             """));
-        var imported = Fb2Reader.Import(source);
+        var imported = EpubImport.Import(source);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_LINK_OMITTED" && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_STYLE_OMITTED" && item.Location == "p/@style");
         using var output = new MemoryStream();

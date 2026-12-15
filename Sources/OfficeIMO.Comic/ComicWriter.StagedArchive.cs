@@ -7,8 +7,8 @@ public static partial class ComicWriter {
     /// <summary>Writes an explicitly ordered RAR5 comic set to verified CBZ without retaining all its page bytes in memory.
     /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
     public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
-        string sourceName = "comic.cbr", long maxInputBytes = ComicReader.MaxInputBytes,
-        long maxOutputBytes = ComicReader.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
+        string sourceName = "comic.cbr", long maxInputBytes = ComicDocument.MaxInputBytes,
+        long maxOutputBytes = ComicDocument.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);

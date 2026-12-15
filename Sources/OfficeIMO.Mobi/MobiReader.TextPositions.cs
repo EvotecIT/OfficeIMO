@@ -4,7 +4,7 @@ using AngleSharp.Dom;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private readonly record struct MarkupTextRun(int Start, int End, string Text);
 
     private sealed partial class MarkupPart {

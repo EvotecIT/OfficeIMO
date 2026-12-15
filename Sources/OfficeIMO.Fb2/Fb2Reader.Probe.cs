@@ -4,7 +4,7 @@ using OfficeIMO.Archives;
 
 namespace OfficeIMO.Fb2;
 
-public static partial class Fb2Reader {
+internal static partial class Fb2Reader {
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         try {

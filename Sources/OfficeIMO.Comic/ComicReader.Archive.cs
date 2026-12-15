@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Comic;
 
-public static partial class ComicReader {
+internal static partial class ComicReader {
     internal static (string Format, ArchiveMemberData[] Pages, ArchiveMemberData? ComicInfo) ReadArchive(Stream source,
         string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token,
         bool reportHiddenMembers = false, string? sourcePassword = null) {

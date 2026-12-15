@@ -5,7 +5,7 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private static readonly XNamespace XLink = "http://www.w3.org/1999/xlink";
     private static readonly HashSet<string> StaticSvgElements = new(StringComparer.Ordinal) {

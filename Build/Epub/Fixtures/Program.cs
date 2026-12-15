@@ -112,8 +112,8 @@ WriteFixture("merge-matter-source", MergeMatterFixture.Create(false));
 WriteFixture("merge-matter", MergeMatterFixture.Create(true));
 foreach (string name in new[] { "paper-observatory-huff.mobi", "paper-observatory-calibre.azw3" }) {
     using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Kindle", name));
-    var imported = OfficeIMO.Mobi.MobiReader.Import(source, name);
-    WriteFixture("kindle-" + Path.GetFileNameWithoutExtension(name), imported.Value, hasReviewedAccessibilityMetadata: false);
+    EpubPublication imported = OfficeIMO.Mobi.MobiDocument.Load(source, new OfficeIMO.Mobi.MobiLoadOptions { SourceName = name }).ToEpub();
+    WriteFixture("kindle-" + Path.GetFileNameWithoutExtension(name), imported, hasReviewedAccessibilityMetadata: false);
 }
 WriteFixture("embedded-fonts", EmbeddedFontFixture.Create());
 EpubPublication fontBook = EmbeddedFontFixture.Create();

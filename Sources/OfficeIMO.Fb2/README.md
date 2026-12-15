@@ -11,14 +11,18 @@ dotnet add package OfficeIMO.Fb2
 ```
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Fb2;
 
-using var source = File.OpenRead("book.fb2.zip");
-var imported = Fb2Reader.Import(source, "book.fb2.zip");
-imported.Value.Save("book.epub");
+Fb2Document book = Fb2Document.Load("book.fb2.zip");
+EpubPublication epub = book.ToEpub(new EpubConversionOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} diagnostics")
+});
+epub.Save("book.epub");
 ```
 
-Use `imported.Report.Diagnostics` to review omitted or approximated content.
+The report's diagnostics list omitted or approximated content. `Fb2LoadOptions` sets
+the source name and input limit when loading from a stream.
 `OfficeIMO.Reader.All` supplies the rich Reader projection. The Workflows package
 and the CLI can also convert the book to DOCX, PDF, HTML or Markdown.
 

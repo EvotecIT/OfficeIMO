@@ -1,0 +1,25 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word.IWork",
+    "OfficeIMO.Excel.IWork",
+    "OfficeIMO.PowerPoint.IWork",
+    "OfficeIMO.IWork",
+    "OfficeIMO.Workflows.IWork",
+    "OfficeIMO.Chm",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Fb2",
+    "OfficeIMO.Mobi",
+    "OfficeIMO.Comic",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "iWork `ToWord`, `ToExcel` and `ToPowerPoint`, CHM `ToHtmlDocument` and Draw `ToDrawing` and `ToDrawings` return the converted value and send the report to `OnReport`; Draw projection settings move to `OdgDrawingOptions`. FB2, Mobipocket and Kindle books and comic archives load with `Fb2Document.Load`, `MobiDocument.Load` and `ComicDocument.Load` and convert with `ToEpub`, which takes the new `EpubConversionOptions`.",
+  "breaking": [
+    "other-formats/iwork-conversion",
+    "other-formats/chm-html-document",
+    "other-formats/odg-drawing-projection",
+    "other-formats/ebook-import-documents"
+  ]
+}

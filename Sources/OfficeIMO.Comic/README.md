@@ -15,14 +15,18 @@ dotnet add package OfficeIMO.Comic
 
 ```csharp
 using OfficeIMO.Comic;
+using OfficeIMO.Epub;
 
-using var source = File.OpenRead("comic.cbt");
-var imported = ComicReader.Import(source, "comic.cbt");
-imported.Value.Save("comic.epub");
+ComicDocument comic = ComicDocument.Load("comic.cbt");
+EpubPublication epub = comic.ToEpub(new EpubConversionOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} diagnostics")
+});
+epub.Save("comic.epub");
 ```
 
-The EPUB retains the page dimensions in a fixed-layout spine. Use
-`imported.Report.Diagnostics` to inspect skipped pages or metadata.
+The EPUB retains the page dimensions in a fixed-layout spine. The report's
+diagnostics list skipped pages or metadata. `ComicLoadOptions` sets the source
+name, input limit and password.
 
 `OfficeIMO.Reader.All` exposes the pages and images. Workflows and the CLI can
 convert the comic to EPUB, PDF, HTML or Markdown. Exporting CBT, CB7 or supported CBR
@@ -44,7 +48,7 @@ or set `MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`.
 The CLI uses the same conversion route.
 
 For split RAR5 comics, pass the caller-owned streams in volume order to
-`ComicReader.ImportRar5Volumes` for EPUB or
+`ComicDocument.LoadRar5Volumes` for EPUB or
 `ComicWriter.ExportRar5VolumesAsCbz` for CBZ.
 
 ```sh

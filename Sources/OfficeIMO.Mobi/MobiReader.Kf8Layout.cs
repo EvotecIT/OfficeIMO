@@ -5,7 +5,7 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private sealed partial class Projection {
         private (int Width, int Height)? _resolution;
         private bool _fixedLayout;

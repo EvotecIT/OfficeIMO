@@ -7,7 +7,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private static string ExpandKindleEmptyElements(string markup, ref int remainingTokens,
         out List<(int Offset, int Length)>? insertedClosers, CancellationToken token) {
         insertedClosers = null;

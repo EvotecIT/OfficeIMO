@@ -8,17 +8,20 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
-/// <summary>Reads unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks.</summary>
-public static partial class MobiReader {
-    /// <summary>Maximum Palm database input size.</summary>
-    public const long MaxInputBytes = 64L * 1024 * 1024;
+internal static partial class MobiReader {
+    internal const long MaxInputBytes = MobiDocument.MaxInputBytes;
     internal const int MaximumBodyDepth = 64;
     private const string Component = "OfficeIMO.Mobi";
 
-    /// <summary>Projects a Palm database stream into a writable EPUB publication with reported source losses.</summary>
+    /// <summary>Reads and projects a book in one step, for reader adapters.</summary>
+    internal static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.mobi",
+        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) =>
+        Project(Read(source, sourceName, maxInputBytes, cancellationToken), cancellationToken);
+
+    /// <summary>Reads and validates a Palm database, its selected Mobipocket or KF8 header and its decompressed text.</summary>
     /// <exception cref="NotSupportedException">The book is encrypted or uses a profile outside the supported reader.</exception>
-    public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.mobi",
-        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () => {
+    internal static Book Read(Stream source, string sourceName, long maxInputBytes, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
@@ -35,8 +38,24 @@ public static partial class MobiReader {
         var flows = Kf8Content.ReadFlowTable(database, selected);
         var last = flows[flows.Length - 1];
         byte[] text = PalmDocText.Read(database, selected, last.Start + last.Length, cancellationToken);
-        return new Projection(database, first, selected, sourceName, cancellationToken).Create(text, flows);
+        return new Book(database, first, selected, sourceName, text, flows);
     });
+
+    /// <summary>Projects a read book into a writable EPUB publication with reported source losses.</summary>
+    internal static OfficeConversionResult<EpubPublication> Project(Book book, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () =>
+            new Projection(book.Database, book.First, book.Selected, book.SourceName, cancellationToken).Create(book.Text, book.Flows));
+
+    /// <summary>The validated parts of a book that projection reads.</summary>
+    internal sealed class Book(PalmDatabase database, MobiHeader first, MobiHeader selected, string sourceName,
+        byte[] text, (int Start, int Length)[] flows) {
+        internal PalmDatabase Database { get; } = database;
+        internal MobiHeader First { get; } = first;
+        internal MobiHeader Selected { get; } = selected;
+        internal string SourceName { get; } = sourceName;
+        internal byte[] Text { get; } = text;
+        internal (int Start, int Length)[] Flows { get; } = flows;
+    }
 
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
         var prefix = new byte[68];
