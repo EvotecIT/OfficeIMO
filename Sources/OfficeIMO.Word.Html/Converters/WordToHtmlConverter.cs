@@ -1315,7 +1315,7 @@ namespace OfficeIMO.Word.Html {
             // Lays out the tabs of an exported paragraph whose first line starts lineStart twips from the text column's
             // edge and whose later lines start continuationLineStart twips from it.
             void LayOutTabs(IElement element, WordParagraph para, int lineStart, int continuationLineStart) {
-                if (element.TextContent.IndexOf('	') < 0) return;
+                if (element.TextContent.IndexOf('\t') < 0) return;
                 long before = MeasureSerializedHtmlCharacters(element);
                 LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart, continuationLineStart);
                 long added = MeasureSerializedHtmlCharacters(element) - before;
@@ -1862,8 +1862,11 @@ namespace OfficeIMO.Word.Html {
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
-                // A list item's text starts at the paragraph's left indent, where Word puts the text after the number.
-                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent ? checked((int)listIndent.ToTwips()) : 0;
+                // A list item's text starts at its left indent, where Word puts the text after the number: the paragraph's
+                // own indent, otherwise its numbering level's.
+                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent
+                    ? checked((int)listIndent.ToTwips())
+                    : listInfo.LeftIndentTwips ?? 0;
                 LayOutTabs(li, paragraph, listLineStart, listLineStart);
             }
 

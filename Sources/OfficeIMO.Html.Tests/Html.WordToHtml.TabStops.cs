@@ -342,6 +342,66 @@ namespace OfficeIMO.Tests {
             Assert.Equal("C", lines[1].TextContent);
         }
 
+        // A list item's text starts at its level's indent, so its stops are measured from there.
+        [Fact]
+        public void WordToHtml_ListItemTab_MeasuresTheStopFromTheLevelIndent() {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Bulleted);
+            WordParagraph item = list.AddItem("Item");
+            item.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right);
+            item.AddTab();
+            item.AddText("9");
+            double levelIndent = list.Numbering.Levels[0].IndentationLeft.ToPoints();
+            Assert.True(levelIndent > 0);
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Contains("min-width:" + (468 - levelIndent).ToString(System.Globalization.CultureInfo.InvariantCulture) + "pt",
+                box.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // Flex layout drops a child that is only white space, so the space between formatted runs would vanish.
+        [Fact]
+        public void WordToHtml_TabLayout_KeepsSpacesBetweenFormattedRuns() {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph(new string('W', 60));
+            paragraph.AddTabStop(OfficeLength.Points(400), WordTabAlignment.Right);
+            paragraph.AddText("Bold").Bold = true;
+            paragraph.AddText(" ");
+            paragraph.AddText("Italic").Italic = true;
+            paragraph.AddTab();
+            paragraph.AddText("Last").Bold = true;
+            paragraph.AddText(" ");
+            paragraph.AddText("Word").Italic = true;
+            using WordDocument document = InsertPositionalTabsBefore(source, "Bold");
+
+            IDocument html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions()));
+            IElement[] flexContainers = html.QuerySelectorAll("span.officeimo-tab-stop, span.officeimo-tab-line").ToArray();
+
+            Assert.NotEmpty(flexContainers);
+            Assert.All(flexContainers, container =>
+                Assert.DoesNotContain(container.ChildNodes, node => node is IText text && string.IsNullOrWhiteSpace(text.Data)));
+            Assert.Contains("Bold Italic", html.QuerySelector("span.officeimo-tab-line")!.TextContent, StringComparison.Ordinal);
+            Assert.EndsWith("Last Word", html.QuerySelector("span.officeimo-tab-line")!.TextContent, StringComparison.Ordinal);
+        }
+
+        // A paragraph's first-line indent is inherited, and every block the tab layout makes would indent its text again.
+        [Fact]
+        public void WordToHtml_TabLayout_DoesNotRepeatTheFirstLineIndent() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Name");
+            paragraph.IndentationFirstLine = OfficeLength.Points(18);
+            paragraph.AddTabStop(OfficeLength.Points(144), WordTabAlignment.Center);
+            paragraph.AddTab();
+            paragraph.AddText("Mid");
+
+            IElement box = TabBoxes(document).Single();
+            IElement centred = (IElement)box.NextSibling!;
+
+            Assert.Contains("text-indent:0", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Contains("text-indent:0", centred.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
         private static WordDocument InsertPositionalTabsBefore(WordDocument source, params string[] runTexts) =>
             WordPackageFixture.Edit(source, package => {
                 foreach (string runText in runTexts) {

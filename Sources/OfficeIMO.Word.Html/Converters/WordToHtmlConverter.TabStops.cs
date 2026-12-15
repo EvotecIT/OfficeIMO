@@ -69,16 +69,18 @@ namespace OfficeIMO.Word.Html {
                     output.AddRange(pending);
                     IElement line = htmlDocument.CreateElement("span");
                     line.SetAttribute("class", HtmlWordRoundTripMarkers.TabLineClass);
-                    line.SetAttribute("style", "display:flex;align-items:baseline");
+                    line.SetAttribute("style", "display:flex;align-items:baseline;text-indent:0");
                     paragraphOutput.Add(line);
                     output = new List<INode>();
                     lineBoxes.Add((line, output));
                     anchor = continuationLineStartTwips;
                     pending = new List<INode>();
                 }
-                box.SetAttribute("style", "display:inline-flex;align-items:baseline;min-width:" +
+                // The boxes and lines here are flex containers, whose items are blocks that would each repeat an inherited
+                // first-line indent, so they reset it; the paragraph's own first line keeps it.
+                box.SetAttribute("style", "display:inline-flex;align-items:baseline;text-indent:0;min-width:" +
                     FormatTabPoints(Math.Max(0, target.Position - anchor)));
-                foreach (INode node in pending) box.AppendChild(node);
+                AppendFlowing(htmlDocument, box, pending);
                 box.AppendChild(CreateTabFiller(htmlDocument, target.Leader));
                 output.Add(box);
                 anchor = Math.Max(anchor, target.Position);
@@ -86,11 +88,11 @@ namespace OfficeIMO.Word.Html {
 
                 switch (target.Alignment) {
                     case "right":
-                        foreach (INode node in following) box.AppendChild(node);
+                        AppendFlowing(htmlDocument, box, following);
                         break;
                     case "decimal":
                         List<List<INode>> parts = SplitAtDecimalSeparator(htmlDocument, following);
-                        foreach (INode node in parts[0]) box.AppendChild(node);
+                        AppendFlowing(htmlDocument, box, parts[0]);
                         if (parts.Count > 1) pending = parts[1];
                         break;
                     case "center":
@@ -98,7 +100,7 @@ namespace OfficeIMO.Word.Html {
                         // the stop. It keeps its full width in the line, so a box that follows starts after the
                         // text's right edge and its leader never runs under the text.
                         IElement centred = htmlDocument.CreateElement("span");
-                        centred.SetAttribute("style", "display:inline-block;width:max-content;transform:translateX(-50%)");
+                        centred.SetAttribute("style", "display:inline-block;width:max-content;text-indent:0;transform:translateX(-50%)");
                         foreach (INode node in following) centred.AppendChild(node);
                         pending = new List<INode> { centred };
                         break;
@@ -109,11 +111,41 @@ namespace OfficeIMO.Word.Html {
             }
             output.AddRange(pending);
             foreach ((IElement line, List<INode> content) in lineBoxes) {
-                foreach (INode node in content) line.AppendChild(node);
+                AppendFlowing(htmlDocument, line, content);
             }
 
             while (element.FirstChild != null) element.RemoveChild(element.FirstChild);
             foreach (INode node in paragraphOutput) element.AppendChild(node);
+        }
+
+        /// <summary>
+        /// Appends inline content to a flex container. Each run of content between tab boxes and tabs goes into one
+        /// span, so it stays in normal inline flow: a flex container drops a child that is only white space, which
+        /// would lose the space between two formatted runs.
+        /// </summary>
+        private static void AppendFlowing(IDocument htmlDocument, IElement container, List<INode> nodes) {
+            var run = new List<INode>();
+            foreach (INode node in nodes) {
+                if (node is IElement element && (element.ClassList.Contains(HtmlWordRoundTripMarkers.TabStopClass) ||
+                    element.ClassList.Contains(HtmlWordRoundTripMarkers.TabClass))) {
+                    Flush();
+                    container.AppendChild(node);
+                } else {
+                    run.Add(node);
+                }
+            }
+            Flush();
+
+            void Flush() {
+                if (run.Count == 1 && !(run[0] is IText text && string.IsNullOrWhiteSpace(text.Data))) {
+                    container.AppendChild(run[0]);
+                } else if (run.Count > 0) {
+                    IElement flow = htmlDocument.CreateElement("span");
+                    foreach (INode node in run) flow.AppendChild(node);
+                    container.AppendChild(flow);
+                }
+                run.Clear();
+            }
         }
 
         private static IElement CreateDefaultTab(IDocument htmlDocument, int defaultTab) {
