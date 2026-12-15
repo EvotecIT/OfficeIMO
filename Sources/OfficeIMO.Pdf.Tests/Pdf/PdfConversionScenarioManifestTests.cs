@@ -2240,7 +2240,7 @@ public sealed class PdfConversionScenarioManifestTests {
         document.PageSetup.PaperSize(OfficeLength.Points(360), OfficeLength.Points(360));
         document.PageSetup.Margins(left: OfficeLength.Points(36), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
 
-        int accentColor = document.AddColor(68, 114, 196);
+        OfficeColor accentColor = OfficeColor.FromRgb(68, 114, 196);
         document.AddParagraph("RTF PDF Roundtrip Gate").Style(1);
 
         RtfParagraph rich = document.AddParagraph();

@@ -17,6 +17,7 @@ public static partial class WordRtfConverterExtensions {
 
     internal static RtfConversionResult<WordDocument> ConvertToWordWithEvidence(this RtfDocument document, string? sourcePath = null) {
         ArgumentNullException.ThrowIfNull(document);
+        document.BindColors();
         var report = new RtfConversionReport();
         report.AddReadDiagnostics(document.Diagnostics, sourcePath);
         WordDocument converted = ToWordDocumentCore(document, report);

@@ -157,22 +157,22 @@ internal static class RealWorldWorkflowShowcase {
         document.Properties.Title = "Change approval memo";
         document.Properties.Author = "Platform operations";
 
-        int accent = document.AddColor(35, 95, 180);
-        int headerFill = document.AddColor(226, 236, 250);
-        int doneFill = document.AddColor(222, 244, 230);
-        int pendingFill = document.AddColor(255, 240, 207);
-        int calloutFill = document.AddColor(240, 245, 252);
-        int muted = document.AddColor(90, 104, 122);
+        OfficeColor accent = OfficeColor.FromRgb(35, 95, 180);
+        OfficeColor headerFill = OfficeColor.FromRgb(226, 236, 250);
+        OfficeColor doneFill = OfficeColor.FromRgb(222, 244, 230);
+        OfficeColor pendingFill = OfficeColor.FromRgb(255, 240, 207);
+        OfficeColor calloutFill = OfficeColor.FromRgb(240, 245, 252);
+        OfficeColor muted = OfficeColor.FromRgb(90, 104, 122);
 
         RtfStyle title = document.AddStyle(1, "Title");
         title.Bold = true;
         title.FontSize = OfficeLength.Points(22);
-        title.ForegroundColorIndex = accent;
+        title.ForegroundColor = accent;
         title.SpaceAfter = OfficeLength.Points(3);
         RtfStyle heading = document.AddStyle(2, "Heading 1");
         heading.Bold = true;
         heading.FontSize = OfficeLength.Points(14);
-        heading.ForegroundColorIndex = accent;
+        heading.ForegroundColor = accent;
         heading.SpaceBefore = OfficeLength.Points(12);
         heading.SpaceAfter = OfficeLength.Points(4);
 

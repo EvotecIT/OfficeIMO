@@ -279,6 +279,59 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
+    /// <summary>Every paragraph, run, row and cell that can refer to the colour table, in the same content as <see cref="EnumerateParagraphs"/>.</summary>
+    internal static IEnumerable<IRtfColorElement> EnumerateColorElements(RtfDocument document) {
+        var pending = new Stack<object>();
+        var visited = new HashSet<object>();
+        PushListContent(pending, document.Notes);
+        PushListContent(pending, document.HeaderFooters);
+        PushListContent(pending, document.Blocks);
+        while (pending.Count > 0) {
+            object current = pending.Pop();
+            if (!visited.Add(current)) continue;
+            switch (current) {
+                case RtfParagraph paragraph:
+                    yield return paragraph;
+                    PushListContent(pending, paragraph.Inlines);
+                    if (paragraph.ListText != null) pending.Push(paragraph.ListText);
+                    break;
+                case RtfTable table:
+                    PushListContent(pending, table.Rows);
+                    break;
+                case RtfTableRow row:
+                    yield return row;
+                    PushListContent(pending, row.Cells);
+                    break;
+                case RtfTableCell cell:
+                    yield return cell;
+                    PushListContent(pending, cell.Blocks);
+                    break;
+                case RtfHeaderFooter headerFooter:
+                    PushListContent(pending, headerFooter.Paragraphs);
+                    break;
+                case RtfNote note:
+                    PushListContent(pending, note.Paragraphs);
+                    break;
+                case RtfRun run:
+                    yield return run;
+                    if (run.Note != null) pending.Push(run.Note);
+                    break;
+                case RtfGeneratedText generated when generated.Note != null:
+                    pending.Push(generated.Note);
+                    break;
+                case RtfField field:
+                    pending.Push(field.Result);
+                    break;
+                case RtfObject rtfObject:
+                    pending.Push(rtfObject.Result);
+                    break;
+                case RtfShape shape:
+                    PushListContent(pending, shape.TextBoxParagraphs);
+                    break;
+            }
+        }
+    }
+
     private static void PushListContent<T>(Stack<object> pending, IReadOnlyList<T> content) where T : class {
         for (int index = content.Count - 1; index >= 0; index--) pending.Push(content[index]);
     }

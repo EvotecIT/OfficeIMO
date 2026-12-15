@@ -629,7 +629,7 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
         document.AddParagraph("Bordered document");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -648,14 +648,14 @@ public class RtfPdfConverterTests {
         document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
 
         RtfSection first = document.AddSection();
         first.AddParagraph("First border section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
         second.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
-        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12)).ColorIndex(blue);
+        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12)).Color(document.ResolveColor(blue));
         second.AddParagraph("Second border section");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {

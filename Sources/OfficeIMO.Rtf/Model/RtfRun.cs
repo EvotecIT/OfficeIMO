@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Text run with character-level formatting.
 /// </summary>
-public sealed partial class RtfRun : IRtfInline {
+public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     internal RtfRun(string text) {
         Text = text ?? string.Empty;
     }
@@ -74,17 +74,53 @@ public sealed partial class RtfRun : IRtfInline {
     /// <summary>Optional font id.</summary>
     public int? FontId { get; set; }
 
-    /// <summary>Optional foreground color index.</summary>
-    public int? ForegroundColorIndex { get; set; }
+    private int? _foregroundColorIndex;
+    private OfficeColor? _foregroundColor;
 
-    /// <summary>Optional background highlight color index.</summary>
-    public int? HighlightColorIndex { get; set; }
+    /// <summary>Text colour, or <see langword="null"/> for the inherited or automatic colour.</summary>
+    public OfficeColor? ForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
+        set { _foregroundColor = value; _foregroundColorIndex = null; }
+    }
 
-    /// <summary>One-based color table index used by character background shading.</summary>
-    public int? CharacterBackgroundColorIndex { get; set; }
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
 
-    /// <summary>One-based color table index used by character pattern foreground shading.</summary>
-    public int? CharacterShadingForegroundColorIndex { get; set; }
+    private int? _highlightColorIndex;
+    private OfficeColor? _highlightColor;
+
+    /// <summary>Highlight colour behind the text, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? HighlightColor {
+        get => RtfColorSlot.Get(ColorOwner, _highlightColorIndex, _highlightColor);
+        set { _highlightColor = value; _highlightColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through HighlightColor.
+    internal int? HighlightColorIndex { get => _highlightColorIndex; set { _highlightColorIndex = value; _highlightColor = null; } }
+
+    private int? _characterBackgroundColorIndex;
+    private OfficeColor? _characterBackgroundColor;
+
+    /// <summary>Character background shading colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? CharacterBackgroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _characterBackgroundColorIndex, _characterBackgroundColor);
+        set { _characterBackgroundColor = value; _characterBackgroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through CharacterBackgroundColor.
+    internal int? CharacterBackgroundColorIndex { get => _characterBackgroundColorIndex; set { _characterBackgroundColorIndex = value; _characterBackgroundColor = null; } }
+
+    private int? _characterShadingForegroundColorIndex;
+    private OfficeColor? _characterShadingForegroundColor;
+
+    /// <summary>Character pattern shading foreground colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? CharacterShadingForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _characterShadingForegroundColorIndex, _characterShadingForegroundColor);
+        set { _characterShadingForegroundColor = value; _characterShadingForegroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through CharacterShadingForegroundColor.
+    internal int? CharacterShadingForegroundColorIndex { get => _characterShadingForegroundColorIndex; set { _characterShadingForegroundColorIndex = value; _characterShadingForegroundColor = null; } }
 
     /// <summary>Raw RTF <c>\chshdng</c> value, where 10000 represents 100 percent.</summary>
     public int? CharacterShadingPatternPercent { get; set; }
@@ -95,8 +131,17 @@ public sealed partial class RtfRun : IRtfInline {
     /// <summary>Character border metadata represented by <c>\chbrdr</c> and following border controls.</summary>
     public RtfCharacterBorder CharacterBorder { get; private set; } = new RtfCharacterBorder();
 
-    /// <summary>Optional underline color table index. A null value uses the document default.</summary>
-    public int? UnderlineColorIndex { get; set; }
+    private int? _underlineColorIndex;
+    private OfficeColor? _underlineColor;
+
+    /// <summary>Underline colour, or <see langword="null"/> for the text colour.</summary>
+    public OfficeColor? UnderlineColor {
+        get => RtfColorSlot.Get(ColorOwner, _underlineColorIndex, _underlineColor);
+        set { _underlineColor = value; _underlineColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through UnderlineColor.
+    internal int? UnderlineColorIndex { get => _underlineColorIndex; set { _underlineColorIndex = value; _underlineColor = null; } }
 
     /// <summary>Optional character spacing. Positive values expand text and negative values condense it.</summary>
     public OfficeLength? CharacterSpacing { get; set; }
@@ -420,5 +465,17 @@ public sealed partial class RtfRun : IRtfInline {
         if (id.HasValue && id.Value < 0) {
             throw new ArgumentOutOfRangeException(parameterName, "Revision save id cannot be negative.");
         }
+    }
+
+    internal RtfDocument? ColorOwner { get; set; }
+
+    void IRtfColorElement.BindColors(RtfDocument document) {
+        ColorOwner = document;
+        _foregroundColorIndex = RtfColorSlot.Bind(document, _foregroundColorIndex, _foregroundColor);
+        _highlightColorIndex = RtfColorSlot.Bind(document, _highlightColorIndex, _highlightColor);
+        _characterBackgroundColorIndex = RtfColorSlot.Bind(document, _characterBackgroundColorIndex, _characterBackgroundColor);
+        _characterShadingForegroundColorIndex = RtfColorSlot.Bind(document, _characterShadingForegroundColorIndex, _characterShadingForegroundColor);
+        _underlineColorIndex = RtfColorSlot.Bind(document, _underlineColorIndex, _underlineColor);
+        ((IRtfColorElement)CharacterBorder).BindColors(document);
     }
 }

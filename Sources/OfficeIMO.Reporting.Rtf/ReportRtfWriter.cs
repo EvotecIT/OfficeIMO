@@ -10,7 +10,6 @@ internal sealed partial class ReportRtfWriter {
     private readonly List<OfficeDiagnostic> _diagnostics = new();
     private readonly Dictionary<byte[], Picture> _pictures = new();
     private readonly Dictionary<string, int> _fontIds = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<int, int> _colorIds = new();
     private readonly CancellationToken _token;
     private long _remainingImageWork;
 
@@ -163,8 +162,8 @@ internal sealed partial class ReportRtfWriter {
         run.Bold = part.Bold || source.IsFieldHeading;
         run.Italic = source.Appearance.Italic;
         run.Underline = source.Decoration.Underline;
-        run.ForegroundColorIndex = ColorId(part.TextRgb);
-        run.HighlightColorIndex = ColorId(source.Appearance.BackgroundRgb);
+        run.ForegroundColor = Color(part.TextRgb);
+        run.HighlightColor = Color(source.Appearance.BackgroundRgb);
         if (source.Appearance.FontFamily is { Length: > 0 } family) {
             if (!_fontIds.TryGetValue(family, out int fontId)) {
                 if (family.IndexOf(';') >= 0 || family.IndexOfAny(new[] { '\r', '\n', '\t' }) >= 0) {
@@ -218,14 +217,8 @@ internal sealed partial class ReportRtfWriter {
         }
     }
 
-    private int? ColorId(int? color) {
-        if (color is not int rgb) return null;
-        if (!_colorIds.TryGetValue(rgb, out int colorId)) {
-            colorId = _document.AddColor((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-            _colorIds.Add(rgb, colorId);
-        }
-        return colorId;
-    }
+    private static OfficeColor? Color(int? color) =>
+        color is int rgb ? OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb) : null;
 
     private static OfficeLength FromTwips(int twips) => OfficeLength.Emus(twips * 635L);
 

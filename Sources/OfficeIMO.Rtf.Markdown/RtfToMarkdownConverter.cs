@@ -10,6 +10,7 @@ internal static class RtfToMarkdownConverter {
 
     internal static MarkdownDocument Convert(RtfDocument document, RtfToMarkdownConversionContext context) {
         RtfTableTraversalGuard.ValidateDocument(document);
+        document.BindColors();
         context.Document = document;
         var blocks = new List<IMarkdownBlock>(document.Blocks.Count + document.Notes.Count + 1);
         int imageIndex = 0;
@@ -377,7 +378,7 @@ internal static class RtfToMarkdownConverter {
             headerInlines = new List<InlineSequence>(firstRow.Cells.Count);
             for (int column = 0; column < firstRow.Cells.Count; column++) {
                 CellContent content = ConvertCellContent(firstRow.Cells[column], context, ref imageIndex);
-                markdown.Headers.Add(content.Markdown);
+                markdown.HeaderList.Add(content.Markdown);
                 headerInlines.Add(content.Inlines);
             }
         }
@@ -393,7 +394,7 @@ internal static class RtfToMarkdownConverter {
                 inlines.Add(content.Inlines);
             }
 
-            markdown.Rows.Add(cells);
+            markdown.RowList.Add(cells);
             rowInlines.Add(inlines);
         }
 
@@ -462,8 +463,8 @@ internal static class RtfToMarkdownConverter {
         }
 
         if (hasRepresentableAlignment) {
-            markdown.Alignments.Clear();
-            markdown.Alignments.AddRange(alignments);
+            markdown.AlignmentList.Clear();
+            markdown.AlignmentList.AddRange(alignments);
         }
     }
 

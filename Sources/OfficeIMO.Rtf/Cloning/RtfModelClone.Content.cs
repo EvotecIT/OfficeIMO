@@ -41,6 +41,7 @@ public sealed partial class RtfDocument : IRtfCloneable {
         clone.PageSetup = context.Clone(PageSetup)!;
         clone.Settings = context.Clone(Settings)!;
         clone.NoteSettings = context.Clone(NoteSettings)!;
+        clone.BindColors();
         return clone;
     }
 }

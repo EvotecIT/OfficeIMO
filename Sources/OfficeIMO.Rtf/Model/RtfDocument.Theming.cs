@@ -19,12 +19,14 @@ public sealed partial class RtfDocument {
     public RtfDocument ApplyTheme(OfficeTheme theme) {
         ArgumentNullException.ThrowIfNull(theme);
         RtfTableTraversalGuard.ValidateDocument(this);
+        BindColors();
         var application = new ThemeApplication(this, theme, _appliedThemeRuns, _appliedThemeStyleFonts,
             _appliedThemeDefaultFont.HasValue && Settings.DefaultFontId == _appliedThemeDefaultFont);
         application.Apply();
         _appliedThemeRuns = application.AppliedRuns;
         _appliedThemeStyleFonts = application.AppliedStyleFonts;
         _appliedThemeDefaultFont = Settings.DefaultFontId;
+        BindColors();
         return this;
     }
 

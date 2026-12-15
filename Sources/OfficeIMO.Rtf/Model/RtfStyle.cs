@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// Minimal semantic representation of an RTF stylesheet entry.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class RtfStyle {
+public sealed partial class RtfStyle : IRtfColorElement {
     private List<RtfTabStop> _tabStops = new List<RtfTabStop>();
 
     /// <summary>Creates a stylesheet entry.</summary>
@@ -95,11 +95,29 @@ public sealed partial class RtfStyle {
     /// <summary>Optional direct font id carried by the stylesheet entry.</summary>
     public int? FontId { get; set; }
 
-    /// <summary>Optional direct foreground color table index carried by the stylesheet entry.</summary>
-    public int? ForegroundColorIndex { get; set; }
+    private int? _foregroundColorIndex;
+    private OfficeColor? _foregroundColor;
 
-    /// <summary>Optional direct highlight color table index carried by the stylesheet entry.</summary>
-    public int? HighlightColorIndex { get; set; }
+    /// <summary>Text colour, or <see langword="null"/> for the inherited or automatic colour.</summary>
+    public OfficeColor? ForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
+        set { _foregroundColor = value; _foregroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
+
+    private int? _highlightColorIndex;
+    private OfficeColor? _highlightColor;
+
+    /// <summary>Highlight colour behind the text, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? HighlightColor {
+        get => RtfColorSlot.Get(ColorOwner, _highlightColorIndex, _highlightColor);
+        set { _highlightColor = value; _highlightColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through HighlightColor.
+    internal int? HighlightColorIndex { get => _highlightColorIndex; set { _highlightColorIndex = value; _highlightColor = null; } }
 
     /// <summary>Paragraph tab stops carried by the stylesheet entry.</summary>
     public IReadOnlyList<RtfTabStop> TabStops => _tabStops.AsReadOnly();
@@ -142,11 +160,29 @@ public sealed partial class RtfStyle {
 
     internal bool? LineSpacingMultiple { get; set; }
 
-    /// <summary>Optional paragraph background color table index carried by the stylesheet entry.</summary>
-    public int? BackgroundColorIndex { get; set; }
+    private int? _backgroundColorIndex;
+    private OfficeColor? _backgroundColor;
 
-    /// <summary>Optional paragraph pattern foreground color table index carried by the stylesheet entry.</summary>
-    public int? ShadingForegroundColorIndex { get; set; }
+    /// <summary>Background shading colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? BackgroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _backgroundColorIndex, _backgroundColor);
+        set { _backgroundColor = value; _backgroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through BackgroundColor.
+    internal int? BackgroundColorIndex { get => _backgroundColorIndex; set { _backgroundColorIndex = value; _backgroundColor = null; } }
+
+    private int? _shadingForegroundColorIndex;
+    private OfficeColor? _shadingForegroundColor;
+
+    /// <summary>Pattern shading foreground colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? ShadingForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _shadingForegroundColorIndex, _shadingForegroundColor);
+        set { _shadingForegroundColor = value; _shadingForegroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ShadingForegroundColor.
+    internal int? ShadingForegroundColorIndex { get => _shadingForegroundColorIndex; set { _shadingForegroundColorIndex = value; _shadingForegroundColor = null; } }
 
     /// <summary>Optional raw paragraph shading percentage carried by the stylesheet entry.</summary>
     public int? ShadingPatternPercent { get; set; }
@@ -259,5 +295,20 @@ public sealed partial class RtfStyle {
             default:
                 return RightBorder;
         }
+    }
+
+    internal RtfDocument? ColorOwner { get; set; }
+
+    void IRtfColorElement.BindColors(RtfDocument document) {
+        ColorOwner = document;
+        _foregroundColorIndex = RtfColorSlot.Bind(document, _foregroundColorIndex, _foregroundColor);
+        _highlightColorIndex = RtfColorSlot.Bind(document, _highlightColorIndex, _highlightColor);
+        _backgroundColorIndex = RtfColorSlot.Bind(document, _backgroundColorIndex, _backgroundColor);
+        _shadingForegroundColorIndex = RtfColorSlot.Bind(document, _shadingForegroundColorIndex, _shadingForegroundColor);
+        ((IRtfColorElement)LegacyNumbering).BindColors(document);
+        ((IRtfColorElement)TopBorder).BindColors(document);
+        ((IRtfColorElement)LeftBorder).BindColors(document);
+        ((IRtfColorElement)BottomBorder).BindColors(document);
+        ((IRtfColorElement)RightBorder).BindColors(document);
     }
 }

@@ -19,6 +19,7 @@ internal static partial class RtfDocumentWriter {
     private static string Write(RtfDocument document, RtfSaveOptions options, RtfConversionReport? report,
         bool semanticBaseline, int maximumCharacters, CancellationToken cancellationToken) {
         RtfTableTraversalGuard.ValidateDocument(document);
+        document.BindColors();
         // The comparison string keeps the authored \uc setting in the header, but
         // does not need fallback bytes to detect semantic edits.
         int unicodeSkipCount = semanticBaseline ? 0 : GetUnicodeSkipCount(document.Settings);

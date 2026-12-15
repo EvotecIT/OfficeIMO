@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// Word 6/95 legacy paragraph numbering metadata represented by the <c>{\*\pn ...}</c> destination and related <c>\pn*</c> controls.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class RtfLegacyNumbering {
+public sealed partial class RtfLegacyNumbering : IRtfColorElement {
     /// <summary>Whether legacy paragraph numbering is explicitly enabled by <c>\pn</c>.</summary>
     public bool Enabled { get; set; }
 
@@ -50,8 +50,17 @@ public sealed partial class RtfLegacyNumbering {
     /// <summary>Font size for generated number text, represented by <c>\pnfs</c>.</summary>
     public OfficeLength? FontSize { get; set; }
 
-    /// <summary>Foreground color table index for generated number text, represented by <c>\pncf</c>.</summary>
-    public int? ForegroundColorIndex { get; set; }
+    private int? _foregroundColorIndex;
+    private OfficeColor? _foregroundColor;
+
+    /// <summary>Colour of the generated number text, represented by <c>\pncf</c>, or <see langword="null"/> for the text colour.</summary>
+    public OfficeColor? ForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
+        set { _foregroundColor = value; _foregroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
 
     /// <summary>Whether generated number text is bold, represented by <c>\pnb</c>.</summary>
     public bool? Bold { get; set; }
@@ -94,7 +103,7 @@ public sealed partial class RtfLegacyNumbering {
         Alignment.HasValue ||
         FontId.HasValue ||
         FontSizeHalfPoints.HasValue ||
-        ForegroundColorIndex.HasValue ||
+        (ForegroundColorIndex.HasValue || _foregroundColor.HasValue) ||
         Bold.HasValue ||
         Italic.HasValue ||
         AllCaps.HasValue ||
@@ -122,7 +131,9 @@ public sealed partial class RtfLegacyNumbering {
         Alignment = source.Alignment;
         FontId = source.FontId;
         FontSizeHalfPoints = source.FontSizeHalfPoints;
-        ForegroundColorIndex = source.ForegroundColorIndex;
+        _foregroundColorIndex = source._foregroundColorIndex;
+        _foregroundColor = source._foregroundColor;
+        ColorOwner = source.ColorOwner;
         Bold = source.Bold;
         Italic = source.Italic;
         AllCaps = source.AllCaps;
@@ -159,5 +170,12 @@ public sealed partial class RtfLegacyNumbering {
         Strikethrough = null;
         TextBefore = null;
         TextAfter = null;
+    }
+
+    internal RtfDocument? ColorOwner { get; set; }
+
+    void IRtfColorElement.BindColors(RtfDocument document) {
+        ColorOwner = document;
+        _foregroundColorIndex = RtfColorSlot.Bind(document, _foregroundColorIndex, _foregroundColor);
     }
 }

@@ -61,7 +61,6 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
         OfficeColor? color = Color?.Resolve(OfficeTheme.Default);
         if (color.HasValue && color.Value.A != 255) throw new PSArgumentException("RTF text color requires an opaque RGB color.", nameof(Color));
         int? fontId = Font == null ? null : document.AddFont(Font);
-        int? colorIndex = color.HasValue ? document.AddColor(color.Value.R, color.Value.G, color.Value.B) : null;
         var paragraph = document.AddParagraph(Text!);
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
             OfficeAlignment.Center => OfficeAlignment.Center,
@@ -76,7 +75,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
             if (Underline.HasValue) run.UnderlineStyle = Underline.Value;
             if (fontId.HasValue) run.FontId = fontId.Value;
             if (Size.HasValue) run.FontSize = Size.Value;
-            if (colorIndex.HasValue) run.ForegroundColorIndex = colorIndex.Value;
+            if (color.HasValue) run.ForegroundColor = color.Value;
             if (Link != null) run.Hyperlink = Link;
         }
         if (PassThru) WriteObject(document);

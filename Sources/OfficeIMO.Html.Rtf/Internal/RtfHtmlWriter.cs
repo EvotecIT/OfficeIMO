@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 internal static partial class RtfHtmlWriter {
     internal static string Write(RtfDocument document, RtfHtmlExportOptions options) {
         RtfTableTraversalGuard.ValidateDocument(document);
+        document.BindColors();
         string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
 

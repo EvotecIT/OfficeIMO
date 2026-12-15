@@ -26,6 +26,7 @@ public sealed partial class RtfDocument {
     internal RtfDocument AttachSource(RtfSyntaxTree syntaxTree, IReadOnlyList<RtfDiagnostic> diagnostics) {
         _syntaxTree = syntaxTree ?? throw new ArgumentNullException(nameof(syntaxTree));
         _readDiagnostics = diagnostics ?? Array.Empty<RtfDiagnostic>();
+        BindColors();
         return this;
     }
 
