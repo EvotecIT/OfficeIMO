@@ -40,6 +40,7 @@ namespace OfficeIMO.Word {
     public sealed class WordShapeGroup : WordElement {
         private readonly OfficeXmlNode _drawing;
         private OfficeXmlNode Drawing => _paragraph._document.ReadRetainedNode(_drawing);
+        internal OfficeXmlNode DrawingNode => Drawing;
         private readonly WordParagraph _paragraph;
 
         internal WordShapeGroup(WordParagraph paragraph, OfficeXmlNode drawing) {
