@@ -540,7 +540,7 @@
         "OfficeIMO.OfficeImageSourceCrop",
         "OfficeIMO.OfficeImageInfo",
         "OfficeIMO.OfficeImageReader",
-        "OfficeIMO.OfficeRemoteImageLoadOptions",
+        "OfficeIMO.OfficeRemoteLoadOptions",
         "OfficeIMO.OfficePageSize",
         "OfficeIMO.OfficePageSizes",
         "OfficeIMO.OfficeImageExportLimitException",
@@ -581,13 +581,1620 @@
         "OfficeIMO.OfficeTextBaseline",
         "OfficeIMO.OfficeBorderSide",
         "OfficeIMO.OfficeBorderLineKind",
-        "OfficeIMO.OfficeVisualThemeKind"
+        "OfficeIMO.OfficeHtmlStyle"
       ],
       "replacement": "The image export, page size, chart and text formatting types every format uses now live in `OfficeIMO`, next to `OfficeColor` and `OfficeLength`. Replace `OfficeIMO.Drawing.` with `OfficeIMO.` for these types; `using OfficeIMO;` is enough for them. `OfficeIMO.Drawing` keeps the drawing scene, renderers, codecs and drawing primitives such as `OfficeShapeFill` and `OfficeStrokeDashStyle`.",
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Drawing;\n\nvar options = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png };",
         "after": "using OfficeIMO;\n\nvar options = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png };"
+      }
+    },
+    {
+      "id": "image-export-diagnostics-use-officediagnostic",
+      "title": "Image export reports problems as `OfficeDiagnostic`",
+      "action": "merge",
+      "old": [
+        "OfficeImageExportDiagnostic",
+        "OfficeImageExportDiagnosticSeverity",
+        "OfficeImageExportReport.NativeDiagnostics"
+      ],
+      "new": [
+        "OfficeDiagnostic",
+        "OfficeDiagnosticSeverity",
+        "OfficeImageExportResult.Diagnostics",
+        "OfficeImageExportReport.Diagnostics"
+      ],
+      "replacement": "Image export results and reports carry the same `OfficeDiagnostic` as every other conversion. The old `Source` value is now `Location`, and omissions and failures are marked by `LossKind`.",
+      "renames": [
+        {
+          "old": "OfficeImageExportDiagnostic",
+          "new": "OfficeDiagnostic"
+        },
+        {
+          "old": "OfficeImageExportDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "diagnostic.Source",
+          "new": "diagnostic.Location"
+        },
+        {
+          "old": "report.NativeDiagnostics",
+          "new": "report.Diagnostics"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "foreach (OfficeImageExportDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Source);",
+        "after": "foreach (OfficeDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Location);"
+      }
+    },
+    {
+      "id": "image-export-policy-removed",
+      "title": "`OfficeImageExportPolicy` is replaced by `LossPolicy`",
+      "action": "remove",
+      "old": [
+        "OfficeImageExportPolicy",
+        "OfficeImageExportPolicyException",
+        "OfficeImageExportOptions.Policy",
+        "OfficeImageExportResult.Require",
+        "OfficeImageExportReport.Require",
+        "OfficeImageExportResult.WithDiagnostics",
+        "OfficeRenderingProfile.Policy"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeConversionException"
+      ],
+      "replacement": "Image export follows the same `LossPolicy` as saving and converting. Set `LossPolicy = OfficeLossPolicy.Fail` on the image options to stop on omissions or failures; the export then throws `OfficeConversionException` with the report. To accept only some codes, inspect `Diagnostics` yourself. The `policy` argument of `OfficeRenderingProfile`, `OfficeFontFallbackPack.CreateRenderingProfile` and `OfficeHarfBuzzRenderingProfile.Create` is gone too.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true } };",
+        "after": "var options = new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };"
+      }
+    },
+    {
+      "id": "image-export-failures-no-longer-throw-by-default",
+      "title": "Image export failures are reported, not thrown, by default",
+      "action": "behavior",
+      "old": [
+        "OfficeImageExportPolicy.RequireNoFailures"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "The old policy threw whenever an export recorded an error diagnostic. Exports now return the image and list the problem in `Diagnostics`, which is what `LossPolicy = Report` (the default) means everywhere else. Set `LossPolicy = OfficeLossPolicy.Fail` to keep the old behavior; error diagnostics then fail the export even when they carry no loss kind, and `OfficeImageExportReport.HasLoss` includes them."
+    },
+    {
+      "id": "image-export-result-save-returns-report",
+      "title": "`OfficeImageExportResult.Save` returns a report",
+      "action": "change",
+      "old": [
+        "OfficeImageExportResult.Save",
+        "OfficeImageExportResult.SaveAsync",
+        "OfficeImageExportResult.SavedPath",
+        "OfficeImageExportResult.WithSavedPath",
+        "OfficeImageExportResult.OfficeImageExportResult"
+      ],
+      "new": [
+        "OfficeImageExportResult.Save",
+        "OfficeImageExportResult.SaveAsync",
+        "OfficeImageExportReport.OutputPath"
+      ],
+      "replacement": "`Save` and `SaveAsync` take `OfficeOutputOptions` (any image options class works) and return an `OfficeImageExportReport` whose `OutputPath` is the file written. An existing file is replaced unless `FileConflict` says otherwise; with `LossPolicy = Fail` the save throws before writing when the image has losses, and `MaxOutputBytes` is checked as well. The result constructor no longer takes a saved path.",
+      "renames": [
+        {
+          "old": "result.Save(path, OfficeFileConflictPolicy.Fail)",
+          "new": "result.Save(path, new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Fail })"
+        },
+        {
+          "old": "result.Save(path).SavedPath",
+          "new": "result.Save(path).OutputPath"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string written = page.Save(\"page.png\").SavedPath!;",
+        "after": "string written = page.Save(\"page.png\").OutputPath!;"
+      }
+    },
+    {
+      "id": "image-export-result-names",
+      "title": "Image export result size and type names",
+      "action": "rename",
+      "old": [
+        "OfficeImageExportResult.EncodedLength",
+        "OfficeImageExportResult.MimeType",
+        "OfficeImageExportResult.PhysicalWidthInches",
+        "OfficeImageExportResult.PhysicalHeightInches",
+        "OfficeImageExportFormatExtensions.GetMimeType"
+      ],
+      "new": [
+        "OfficeImageExportResult.Length",
+        "OfficeImageExportResult.ContentType",
+        "OfficeImageExportResult.PhysicalWidth",
+        "OfficeImageExportResult.PhysicalHeight",
+        "OfficeImageExportFormatExtensions.GetContentType"
+      ],
+      "replacement": "Image payloads use the same names as other binary payloads: `Length` (a `long`) and `ContentType`. The physical size is an `OfficeLength`, so convert it with `ToInches()` or any other unit.",
+      "renames": [
+        {
+          "old": "result.EncodedLength",
+          "new": "result.Length"
+        },
+        {
+          "old": "result.MimeType",
+          "new": "result.ContentType"
+        },
+        {
+          "old": "result.PhysicalWidthInches",
+          "new": "result.PhysicalWidth.ToInches()"
+        },
+        {
+          "old": "result.PhysicalHeightInches",
+          "new": "result.PhysicalHeight.ToInches()"
+        },
+        {
+          "old": "format.GetMimeType()",
+          "new": "format.GetContentType()"
+        }
+      ]
+    },
+    {
+      "id": "image-info-content-type",
+      "title": "`OfficeImageInfo` uses `ContentType`",
+      "action": "rename",
+      "old": [
+        "OfficeImageInfo.MimeType",
+        "OfficeImageInfo.GetMimeType",
+        "OfficeImageInfo.GetMimeTypeFromExtension",
+        "OfficeImageInfo.FromMimeType",
+        "OfficeImageInfo.NormalizeMimeType"
+      ],
+      "new": [
+        "OfficeImageInfo.ContentType",
+        "OfficeImageInfo.GetContentType",
+        "OfficeImageInfo.GetContentTypeFromExtension",
+        "OfficeImageInfo.FromContentType",
+        "OfficeImageInfo.NormalizeContentType"
+      ],
+      "replacement": "The image identification helpers use the content type name used by the rest of the library.",
+      "renames": [
+        {
+          "old": "info.MimeType",
+          "new": "info.ContentType"
+        },
+        {
+          "old": "OfficeImageInfo.GetMimeType(format)",
+          "new": "OfficeImageInfo.GetContentType(format)"
+        },
+        {
+          "old": "OfficeImageInfo.GetMimeTypeFromExtension(extension)",
+          "new": "OfficeImageInfo.GetContentTypeFromExtension(extension)"
+        },
+        {
+          "old": "OfficeImageInfo.FromMimeType(value)",
+          "new": "OfficeImageInfo.FromContentType(value)"
+        },
+        {
+          "old": "OfficeImageInfo.NormalizeMimeType(value)",
+          "new": "OfficeImageInfo.NormalizeContentType(value)"
+        }
+      ]
+    },
+    {
+      "id": "image-format-dib",
+      "title": "`OfficeImageFormat.Dib` identifies headerless bitmaps",
+      "action": "behavior",
+      "old": [
+        "OfficeImageFormat"
+      ],
+      "new": [
+        "OfficeImageFormat.Dib"
+      ],
+      "replacement": "`.dib` files are identified as `OfficeImageFormat.Dib` instead of `Unknown`. A `switch` over `OfficeImageFormat` needs a case for it; its content type is `application/octet-stream` because DIB has no registered one."
+    },
+    {
+      "id": "drawing-add-image-options",
+      "title": "`OfficeDrawing.AddImage` takes `OfficeDrawingImageOptions`",
+      "action": "merge",
+      "old": [
+        "OfficeDrawing.AddImage",
+        "OfficeDrawing.AddImageWithInterpolation",
+        "OfficeDrawing.AddClippedImage",
+        "OfficeDrawing.AddClippedImageWithInterpolation",
+        "OfficeDrawing.AddImageBehindContent",
+        "OfficeDrawingImage.CreateWithInterpolation"
+      ],
+      "new": [
+        "OfficeDrawing.AddImage",
+        "OfficeDrawingImageOptions",
+        "OfficeDrawingImage.OfficeDrawingImage"
+      ],
+      "replacement": "One `AddImage(bytes, contentType, projection, options)` places every image. `OfficeDrawingImageOptions` holds alternative text, opacity, interpolation, the clip (`ClipX`, `ClipY` or `ClipPath`) and `BehindContent`. The `OfficeDrawingImage` constructor takes the same options, except for clipping and `BehindContent`, which only apply when the drawing places the image.",
+      "renames": [
+        {
+          "old": "drawing.AddImage(bytes, type, projection, \"Logo\", 0.5)",
+          "new": "drawing.AddImage(bytes, type, projection, new OfficeDrawingImageOptions { AltText = \"Logo\", Opacity = 0.5 })"
+        },
+        {
+          "old": "drawing.AddImageWithInterpolation(bytes, type, projection, false)",
+          "new": "drawing.AddImage(bytes, type, projection, new OfficeDrawingImageOptions { Interpolate = false })"
+        },
+        {
+          "old": "drawing.AddClippedImage(bytes, type, projection, clipX, clipY)",
+          "new": "drawing.AddImage(bytes, type, projection, new OfficeDrawingImageOptions { ClipX = clipX, ClipY = clipY })"
+        },
+        {
+          "old": "drawing.AddImageBehindContent(bytes, type, projection)",
+          "new": "drawing.AddImage(bytes, type, projection, new OfficeDrawingImageOptions { BehindContent = true })"
+        },
+        {
+          "old": "OfficeDrawingImage.CreateWithInterpolation(bytes, type, projection, false)",
+          "new": "new OfficeDrawingImage(bytes, type, projection, new OfficeDrawingImageOptions { Interpolate = false })"
+        }
+      ]
+    },
+    {
+      "id": "drawing-alt-text",
+      "title": "Drawing images and links use `AltText`",
+      "action": "rename",
+      "old": [
+        "OfficeDrawingImage.AlternativeText",
+        "OfficeDrawingLink.AlternativeText",
+        "OfficeDrawing.AddLink"
+      ],
+      "new": [
+        "OfficeDrawingImage.AltText",
+        "OfficeDrawingImage.AltTextTitle",
+        "OfficeDrawingImage.Decorative",
+        "OfficeDrawingLink.AltText",
+        "OfficeDrawingLink.AltTextTitle"
+      ],
+      "replacement": "Drawing images and links use the accessibility names of the document engines. Images can also carry `AltTextTitle` and be marked `Decorative`, which drops their alternative text; links take an optional `altTextTitle`.",
+      "renames": [
+        {
+          "old": "image.AlternativeText",
+          "new": "image.AltText"
+        },
+        {
+          "old": "link.AlternativeText",
+          "new": "link.AltText"
+        },
+        {
+          "old": "drawing.AddLink(uri, x, y, width, height, alternativeText: text)",
+          "new": "drawing.AddLink(uri, x, y, width, height, altText: text)"
+        }
+      ]
+    },
+    {
+      "id": "png-converter-internal",
+      "title": "`OfficeImagePngConverter` is internal",
+      "action": "internalize",
+      "old": [
+        "OfficeImagePngConverter"
+      ],
+      "new": [
+        "OfficeImageExportFormat.Png",
+        "OfficePngWriter"
+      ],
+      "replacement": "Export or convert to `OfficeImageExportFormat.Png` through the format's image export, or write raw pixels with `OfficePngWriter`, the PNG codec."
+    },
+    {
+      "id": "ai-image-payload-names",
+      "title": "AI image and document payload names",
+      "action": "rename",
+      "old": [
+        "OfficeAiImage.MediaType",
+        "OfficeAiImage.ByteLength",
+        "OfficeAiImage.CopyBytes",
+        "OfficeAiDocument.SourceByteLength"
+      ],
+      "new": [
+        "OfficeAiImage.ContentType",
+        "OfficeAiImage.Length",
+        "OfficeAiImage.ToBytes",
+        "OfficeAiDocument.SourceLength"
+      ],
+      "replacement": "AI payloads use the binary payload names of the rest of the library; the lengths are `long`. Report and snapshot JSON keep their field names, so stored hashes and citations stay valid.",
+      "renames": [
+        {
+          "old": "image.MediaType",
+          "new": "image.ContentType"
+        },
+        {
+          "old": "image.ByteLength",
+          "new": "image.Length"
+        },
+        {
+          "old": "image.CopyBytes()",
+          "new": "image.ToBytes()"
+        },
+        {
+          "old": "document.SourceByteLength",
+          "new": "document.SourceLength"
+        }
+      ]
+    },
+    {
+      "id": "chart-layout-and-style-initializers",
+      "title": "`OfficeChartLayout` and `OfficeChartStyle` use object initializers",
+      "action": "change",
+      "old": [
+        "OfficeChartLayout.OfficeChartLayout",
+        "OfficeChartStyle.OfficeChartStyle",
+        "OfficeChartStyle.Palette",
+        "OfficeChartStyle.GridLineColor",
+        "OfficeChartStyle.GridLineWidth",
+        "OfficeChartStyle.GridLineDashStyle",
+        "OfficeChartStyle.ShowGridLines",
+        "OfficeChartLayout.MaximumCategoryAxisLabels",
+        "OfficeChartLayout.MaximumHorizontalCategoryAxisLabels",
+        "OfficeChartLayout.MaximumRadarCategoryLabels",
+        "OfficeChartLayout.WithBarGeometry",
+        "OfficeChartLayout.WithCategoryPointsOnTickMarks",
+        "OfficeChartLayout.WithHighLowLines",
+        "OfficeChartLayout.WithDataLabelsOverMaximum",
+        "OfficeChartLayout.WithLogarithmicValueAxes",
+        "OfficeChartLayout.WithReversedValueAxes",
+        "OfficeChartLayout.WithManualLayouts",
+        "OfficeChartLayout.WithVaryColorsByPoint",
+        "OfficeChartLayout.WithBlankDisplay",
+        "OfficeChartLayout.WithAxisCrossings",
+        "OfficeChartLayout.WithAxisDisplayUnits",
+        "OfficeChartLayout.WithDataLabelLeaderLines",
+        "OfficeChartLayout.WithSecondaryValueAxis",
+        "OfficeChartStyle.WithPalette",
+        "OfficeChartStyle.WithDataLabelTextColor"
+      ],
+      "new": [
+        "OfficeChartLayout.Default",
+        "OfficeChartStyle.Default",
+        "OfficeChartStyle.SeriesPalette",
+        "OfficeChartStyle.GridlineColor",
+        "OfficeChartStyle.GridlineWidth",
+        "OfficeChartStyle.GridlineDashStyle",
+        "OfficeChartStyle.ShowGridlines",
+        "OfficeChartLayout.MaxCategoryAxisLabels",
+        "OfficeChartLayout.MaxHorizontalCategoryAxisLabels",
+        "OfficeChartLayout.MaxRadarCategoryLabels"
+      ],
+      "replacement": "Both types are sealed records with a parameterless constructor and `init` properties; set what you need in an object initializer and copy with a `with` expression. Font sizes, line widths, gaps and label widths are `OfficeLength` values; ratios and percentages stay `double`. The per-axis gridline members follow the same `Gridline` spelling (`CategoryGridlineColor`, `ValueMinorGridlineWidth`, `ShowValueGridlines`). A null `FontFamily`, `SeriesPalette` or `DataLabelSeparator` keeps the default.",
+      "renames": [
+        {
+          "old": "new OfficeChartLayout(showLegend: false, maximumCategoryAxisLabels: 4)",
+          "new": "new OfficeChartLayout { ShowLegend = false, MaxCategoryAxisLabels = 4 }"
+        },
+        {
+          "old": "new OfficeChartStyle(palette: colors, gridLineWidth: 0.75)",
+          "new": "new OfficeChartStyle { SeriesPalette = colors, GridlineWidth = OfficeLength.Points(0.75) }"
+        },
+        {
+          "old": "layout.WithBarGeometry(gap, overlap)",
+          "new": "layout with { BarGapWidthPercent = gap, BarOverlapPercent = overlap }"
+        },
+        {
+          "old": "layout.WithHighLowLines(true, color, width)",
+          "new": "layout with { ShowHighLowLines = true, HighLowLineColor = color, HighLowLineWidth = OfficeLength.Points(width) }"
+        },
+        {
+          "old": "layout.WithLogarithmicValueAxes(h, v)",
+          "new": "layout with { HorizontalAxisLogBase = h, VerticalAxisLogBase = v }"
+        },
+        {
+          "old": "layout.WithReversedValueAxes(h, v)",
+          "new": "layout with { ReverseHorizontalValueAxis = h, ReverseVerticalValueAxis = v }"
+        },
+        {
+          "old": "layout.WithManualLayouts(plot, title, legend)",
+          "new": "layout with { PlotAreaLayout = plot, TitleLayout = title, LegendLayout = legend }"
+        },
+        {
+          "old": "layout.WithAxisCrossings(hPosition, hAt, vPosition, vAt)",
+          "new": "layout with { HorizontalAxisCrossingPosition = hPosition, HorizontalAxisCrossesAt = hAt, VerticalAxisCrossingPosition = vPosition, VerticalAxisCrossesAt = vAt }"
+        },
+        {
+          "old": "layout.WithAxisDisplayUnits(hDivisor, hLabel, vDivisor, vLabel)",
+          "new": "layout with { HorizontalAxisDisplayUnitDivisor = hDivisor, HorizontalAxisDisplayUnitLabel = hLabel, VerticalAxisDisplayUnitDivisor = vDivisor, VerticalAxisDisplayUnitLabel = vLabel }"
+        },
+        {
+          "old": "layout.WithSecondaryValueAxis(axis)",
+          "new": "layout with { SecondaryValueAxis = axis }"
+        },
+        {
+          "old": "style.WithPalette(colors)",
+          "new": "style with { SeriesPalette = colors }"
+        },
+        {
+          "old": "style.WithDataLabelTextColor(color)",
+          "new": "style with { DataLabelTextColor = color }"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var layout = new OfficeChartLayout(showLegend: false, legendFontSize: 9).WithVaryColorsByPoint(true);",
+        "after": "var layout = new OfficeChartLayout { ShowLegend = false, LegendFontSize = OfficeLength.Points(9), VaryColorsByPoint = true };"
+      }
+    },
+    {
+      "id": "chart-series-and-snapshot-initializers",
+      "title": "`OfficeSeries` and `OfficeChartSnapshot` use object initializers",
+      "action": "change",
+      "old": [
+        "OfficeSeries.OfficeSeries",
+        "OfficeSeries.RenderKind",
+        "OfficeSeries.WithSeriesStyle",
+        "OfficeSeries.WithPointStyles",
+        "OfficeSeries.WithPointExplosions",
+        "OfficeSeries.WithLegendVisibility",
+        "OfficeSeries.WithRenderKind",
+        "OfficeSeries.WithTrendline",
+        "OfficeChartSnapshot.OfficeChartSnapshot",
+        "OfficeChartSnapshot.ChartKind",
+        "OfficeChartSnapshot.WithSize"
+      ],
+      "new": [
+        "OfficeSeries.ChartType",
+        "OfficeChartSnapshot.ChartType"
+      ],
+      "replacement": "`new OfficeSeries(name, values)` and `new OfficeChartSnapshot(type, data)` take the required values; everything else is an `init` property, and both types are sealed records you copy with `with`. `XValues`, `PointColors`, `BubbleSizes`, `PointStyles` and `PointExplosions` take lists or arrays. Series and point indexes are zero-based in plot order. `OfficeSeries.From<T, TValue>` names its first argument `items`.",
+      "renames": [
+        {
+          "old": "new OfficeSeries(name, values, xValues, color, renderKind: OfficeChartType.Line)",
+          "new": "new OfficeSeries(name, values) { XValues = xValues, Color = color, ChartType = OfficeChartType.Line }"
+        },
+        {
+          "old": "series.WithRenderKind(kind, axisGroup)",
+          "new": "series with { ChartType = kind, AxisGroup = axisGroup }"
+        },
+        {
+          "old": "series.WithPointStyles(styles)",
+          "new": "series with { PointStyles = styles }",
+          "note": "`WithSeriesStyle`, `WithPointExplosions`, `WithLegendVisibility` and `WithTrendline` map to `SeriesStyle`, `PointExplosions`, `ShowInLegend` and `Trendline` the same way."
+        },
+        {
+          "old": "new OfficeChartSnapshot(name, title, kind, data, width, height, style, layout)",
+          "new": "new OfficeChartSnapshot(kind, data) { Name = name, Title = title, Width = width, Height = height, Style = style, Layout = layout }",
+          "note": "`BubbleScalePercent`, `BubbleSizeMode` and `RadialLayout` are properties too."
+        },
+        {
+          "old": "snapshot.WithSize(width, height)",
+          "new": "snapshot with { Width = width, Height = height }"
+        },
+        {
+          "old": "snapshot.ChartKind",
+          "new": "snapshot.ChartType"
+        },
+        {
+          "old": "series.RenderKind",
+          "new": "series.ChartType"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var snapshot = new OfficeChartSnapshot(\"Sales\", \"Sales\", OfficeChartType.Line, data, OfficeLength.Points(400), OfficeLength.Points(240));",
+        "after": "var snapshot = new OfficeChartSnapshot(OfficeChartType.Line, data) { Name = \"Sales\", Title = \"Sales\", Width = OfficeLength.Points(400), Height = OfficeLength.Points(240) };"
+      }
+    },
+    {
+      "id": "chart-type-column-and-bar-aliases",
+      "title": "`OfficeChartType.Column` and `Bar` are removed",
+      "action": "remove",
+      "old": [
+        "OfficeChartType.Column",
+        "OfficeChartType.Bar"
+      ],
+      "new": [
+        "OfficeChartType.ColumnClustered",
+        "OfficeChartType.BarClustered"
+      ],
+      "replacement": "The aliases had the same values as the clustered members. Use `ColumnClustered` and `BarClustered`. PSWriteOffice chart cmdlets still accept `-Type Column` and `-Type Bar`.",
+      "renames": [
+        {
+          "old": "OfficeChartType.Column",
+          "new": "OfficeChartType.ColumnClustered"
+        },
+        {
+          "old": "OfficeChartType.Bar",
+          "new": "OfficeChartType.BarClustered"
+        }
+      ]
+    },
+    {
+      "id": "chart-renderer-render-options",
+      "title": "`OfficeChartDrawingRenderer.Render` takes render options",
+      "action": "merge",
+      "old": [
+        "OfficeChartDrawingRenderer.Render",
+        "OfficeChartDrawingRenderer.RenderWithQuality",
+        "OfficeChartRenderingResult",
+        "OfficeChartDrawingRenderer.GetSeriesColor"
+      ],
+      "new": [
+        "OfficeChartDrawingRenderer.Render",
+        "OfficeChartRenderOptions.ExpandToMinimumCanvas",
+        "OfficeChartRenderOptions.Style",
+        "OfficeChartRenderOptions.Layout",
+        "OfficeDrawingQualityAnalyzer.Analyze"
+      ],
+      "replacement": "`Render(snapshot, options, cancellationToken)` is the one entry point. `OfficeChartRenderOptions.ExpandToMinimumCanvas` replaces the `useMinimumCanvas` argument, and its `Style` and `Layout` replace the snapshot's own for that render. Check the drawing with `OfficeDrawingQualityAnalyzer.Analyze(drawing)`. Per-point area styles the renderer cannot draw are no longer a quality issue: image and PDF exports report them as a `chart-approximation` diagnostic. Use `OfficeChartStyle.Default.GetSeriesColor(index)` for a default series colour.",
+      "renames": [
+        {
+          "old": "OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false)",
+          "new": "OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false })"
+        },
+        {
+          "old": "OfficeChartDrawingRenderer.RenderWithQuality(snapshot).Drawing",
+          "new": "OfficeChartDrawingRenderer.Render(snapshot)"
+        },
+        {
+          "old": "OfficeChartDrawingRenderer.RenderWithQuality(snapshot).QualityReport",
+          "new": "OfficeDrawingQualityAnalyzer.Analyze(drawing)"
+        },
+        {
+          "old": "OfficeChartDrawingRenderer.GetSeriesColor(index)",
+          "new": "OfficeChartStyle.Default.GetSeriesColor(index)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeChartRenderingResult result = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);\nOfficeDrawing drawing = result.Drawing;\nbool clean = !result.QualityReport.HasIssues;",
+        "after": "OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);\nbool clean = !OfficeDrawingQualityAnalyzer.Analyze(drawing).HasIssues;"
+      }
+    },
+    {
+      "id": "pdf-chart-style-and-layout-in-chart-rendering",
+      "title": "Excel and PowerPoint PDF chart style and layout move to `ChartRendering`",
+      "action": "move",
+      "old": [
+        "ExcelPdfExportOptions.ChartStyle",
+        "ExcelPdfExportOptions.ChartLayout",
+        "PowerPointPdfExportOptions.ChartStyle",
+        "PowerPointPdfExportOptions.ChartLayout"
+      ],
+      "new": [
+        "OfficeChartRenderOptions.Style",
+        "OfficeChartRenderOptions.Layout"
+      ],
+      "replacement": "Set the chart style and layout on the converter's `ChartRendering` options, which Word PDF export now reads as well. The PSWriteOffice `-ChartStyle` and `-ChartLayout` parameters are unchanged.",
+      "renames": [
+        {
+          "old": "options.ChartStyle = style",
+          "new": "options.ChartRendering.Style = style"
+        },
+        {
+          "old": "options.ChartLayout = layout",
+          "new": "options.ChartRendering.Layout = layout"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new PowerPointPdfExportOptions { ChartStyle = style };",
+        "after": "var options = new PowerPointPdfExportOptions { ChartRendering = { Style = style } };"
+      }
+    },
+    {
+      "id": "chart-data-label-template-in-core",
+      "title": "`ExcelChartDataLabelTemplate` is `OfficeChartDataLabelTemplate`",
+      "action": "move",
+      "old": [
+        "OfficeIMO.Excel.ExcelChartDataLabelTemplate"
+      ],
+      "new": [
+        "OfficeIMO.OfficeChartDataLabelTemplate"
+      ],
+      "replacement": "The data label template is shared chart vocabulary in `OfficeIMO`, with the same members including `ShowBubbleSize`. Excel's data label methods take it unchanged.",
+      "renames": [
+        {
+          "old": "ExcelChartDataLabelTemplate",
+          "new": "OfficeChartDataLabelTemplate"
+        }
+      ]
+    },
+    {
+      "id": "one-diagnostic-code-per-chart-event",
+      "title": "One diagnostic code per chart event",
+      "action": "change",
+      "old": [
+        "OfficeDiagnosticCodes.NativeBodyChartUnsupported",
+        "OfficeDiagnosticCodes.ExcelChartKindUnsupported",
+        "OfficeDiagnosticCodes.SheetsChartUnsupported",
+        "OfficeDiagnosticCodes.WordChartOmitted",
+        "OfficeDiagnosticCodes.NativeBodyChartSimplified",
+        "OfficeDiagnosticCodes.ExcelChartKindApproximated",
+        "OfficeDiagnosticCodes.WordChartRenderingApproximation",
+        "OfficeDiagnosticCodes.WordChartRenderedAsImage",
+        "ExcelImageExportDiagnosticCodes.ChartKindUnsupported",
+        "ExcelImageExportDiagnosticCodes.ChartKindApproximated"
+      ],
+      "new": [
+        "OfficeDiagnosticCodes.UnsupportedChart",
+        "OfficeDiagnosticCodes.ChartApproximation",
+        "OfficeDiagnosticCodes.ChartFlattened"
+      ],
+      "replacement": "Every format reports a chart it cannot draw as `unsupported-chart`, a chart drawn with reduced fidelity as `chart-approximation` and a flat projection or static picture of a native chart as `chart-flattened`. `OfficeDiagnostic.Format` names the converter. Fine-grained chart feature codes, such as `excel-chart-axis-scale-approximation`, are unchanged.",
+      "renames": [
+        {
+          "old": "native-body-chart-unsupported",
+          "new": "unsupported-chart"
+        },
+        {
+          "old": "excel-chart-kind-unsupported",
+          "new": "unsupported-chart"
+        },
+        {
+          "old": "sheets-chart-unsupported",
+          "new": "unsupported-chart"
+        },
+        {
+          "old": "word-chart-omitted",
+          "new": "unsupported-chart"
+        },
+        {
+          "old": "native-body-chart-simplified",
+          "new": "chart-approximation"
+        },
+        {
+          "old": "excel-chart-kind-approximated",
+          "new": "chart-approximation"
+        },
+        {
+          "old": "word-chart-rendering-approximation",
+          "new": "chart-approximation"
+        },
+        {
+          "old": "word-chart-rendered-as-image",
+          "new": "chart-flattened"
+        }
+      ]
+    },
+    {
+      "id": "svg-export-through-toimage",
+      "title": "SVG export goes through `OfficeDrawing.ToImage`",
+      "action": "internalize",
+      "old": [
+        "OfficeDrawingSvgExporter",
+        "OfficeDrawingSvgExporter.ToSvg",
+        "OfficeDrawingSvgExporter.ToSvgBytes",
+        "OfficeSvgFormatting",
+        "PublisherImageExportOptions.SvgSizeUnit",
+        "PublisherImageExportOptions.SvgResourceIdPrefix"
+      ],
+      "new": [
+        "OfficeImageExportOptions.SvgSizeUnit",
+        "OfficeImageExportOptions.SvgResourceIdPrefix"
+      ],
+      "replacement": "`OfficeDrawingSvgExporter` and `OfficeSvgFormatting` are internal. Export SVG with `drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg })` and read `Bytes` (UTF-8 markup). `SvgSizeUnit` picks pixel or point root dimensions and `SvgResourceIdPrefix` prefixes generated element ids; both moved from `PublisherImageExportOptions` to `OfficeImageExportOptions`, so every package's image options have them. Point dimensions describe the same physical size as pixel dimensions at 96 dpi, and the export draws `BackgroundColor` (white by default); set `BackgroundColor = OfficeColor.Transparent` to leave the canvas empty. `OfficeColor.ToCssColor()` is the public CSS color form.",
+      "renames": [
+        {
+          "old": "OfficeDrawingSvgExporter.ToSvg(drawing)",
+          "new": "Encoding.UTF8.GetString(drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes)"
+        },
+        {
+          "old": "OfficeDrawingSvgExporter.ToSvgBytes(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix)",
+          "new": "drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = scale, SvgSizeUnit = sizeUnit, ImageCodec = imageCodec, SvgResourceIdPrefix = resourceIdPrefix }).Bytes"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);",
+        "after": "byte[] svg = drawing.ToImage(new OfficeImageExportOptions {\n    Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point\n}).Bytes;"
+      }
+    },
+    {
+      "id": "raster-decoder-one-shape",
+      "title": "`OfficeRasterImageDecoder` has one shape per operation",
+      "action": "merge",
+      "old": [
+        "OfficeRasterImageDecoder.Decode",
+        "OfficeRasterImageDecoder.DecodeFrames",
+        "OfficeRasterImageDecoder.TryDecode",
+        "OfficeRasterImageDecoder.TryDecodeFrames",
+        "OfficeRasterImageDecoder.TryDecodeRgba32",
+        "OfficeRasterImageDecoder.ReadEncodedBytes"
+      ],
+      "new": [
+        "OfficeRasterDecodeOptions.MaxFrames",
+        "OfficeRasterImage.DecodeInfo",
+        "OfficeRasterFrames.DecodeInfo"
+      ],
+      "replacement": "`Decode(bytes|stream, options = null, cancellationToken = default)`, `DecodeFrames(...)`, `TryDecode(bytes|stream, out image, options = null, cancellationToken = default)` and `TryDecodeFrames(bytes|stream, out frames, options = null, cancellationToken = default)` are the decode methods. The overloads with `out OfficeRasterDecodeInfo` are gone: a decoded image or frame set carries its evidence in `DecodeInfo`, and `Decode` reports a failure as `OfficeRasterDecodeException` (with `DecodeInfo`) when no codec can read the format, otherwise `InvalidDataException`. The `maxFrames` argument is `OfficeRasterDecodeOptions.MaxFrames` (1 to 4096, default 256). `TryDecodeRgba32` and `ReadEncodedBytes` are internal; use `TryDecode` and `OfficeRasterImage.GetPixels()`.",
+      "renames": [
+        {
+          "old": "OfficeRasterImageDecoder.TryDecode(bytes, options, out image)",
+          "new": "OfficeRasterImageDecoder.TryDecode(bytes, out image, options)"
+        },
+        {
+          "old": "OfficeRasterImageDecoder.TryDecode(bytes, options, out image, out info)",
+          "new": "OfficeRasterImageDecoder.TryDecode(bytes, out image, options)",
+          "note": "Read `image.DecodeInfo` on success; call `Decode` to get the failure reason as an exception."
+        },
+        {
+          "old": "OfficeRasterImageDecoder.Decode(bytes, options, out info)",
+          "new": "OfficeRasterImageDecoder.Decode(bytes, options).DecodeInfo"
+        },
+        {
+          "old": "OfficeRasterImageDecoder.DecodeFrames(bytes, options, maxFrames: 8)",
+          "new": "OfficeRasterImageDecoder.DecodeFrames(bytes, new OfficeRasterDecodeOptions { MaxFrames = 8 })"
+        },
+        {
+          "old": "OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out frames, out info, maxFrames)",
+          "new": "OfficeRasterImageDecoder.TryDecodeFrames(bytes, out frames, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { CancellationToken = token },\n        out OfficeRasterImage? image, out OfficeRasterDecodeInfo info))\n    throw new NotSupportedException(info.Diagnostic);",
+        "after": "OfficeRasterImage image = OfficeRasterImageDecoder.Decode(bytes, cancellationToken: token);\nOfficeImageFormat format = image.DecodeInfo!.Format;"
+      }
+    },
+    {
+      "id": "svg-reader-one-shape",
+      "title": "`OfficeSvgDrawingReader.TryRead` has one shape",
+      "action": "merge",
+      "old": [
+        "OfficeSvgDrawingReader.TryRead"
+      ],
+      "new": [
+        "OfficeDrawing.UnsupportedSvgFeatureCount"
+      ],
+      "replacement": "`TryRead(bytes, out drawing, options = null, cancellationToken = default)` replaces the four overloads. The count of omitted or approximated SVG elements and declarations is `drawing.UnsupportedSvgFeatureCount` instead of an `out int` argument.",
+      "renames": [
+        {
+          "old": "OfficeSvgDrawingReader.TryRead(bytes, out drawing, out unsupported)",
+          "new": "OfficeSvgDrawingReader.TryRead(bytes, out drawing)",
+          "note": "Read `drawing.UnsupportedSvgFeatureCount`."
+        },
+        {
+          "old": "OfficeSvgDrawingReader.TryRead(bytes, options, out drawing)",
+          "new": "OfficeSvgDrawingReader.TryRead(bytes, out drawing, options)"
+        },
+        {
+          "old": "OfficeSvgDrawingReader.TryRead(bytes, options, out drawing, out unsupported)",
+          "new": "OfficeSvgDrawingReader.TryRead(bytes, out drawing, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "if (OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported) && unsupported == 0) { }",
+        "after": "if (OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing) && drawing!.UnsupportedSvgFeatureCount == 0) { }"
+      }
+    },
+    {
+      "id": "image-cancellation-is-an-argument",
+      "title": "Image decoding, SVG reading and optimization take the cancellation token as an argument",
+      "action": "remove",
+      "old": [
+        "OfficeRasterDecodeOptions.CancellationToken",
+        "OfficeSvgDrawingReaderOptions.CancellationToken",
+        "OfficeImageOptimizationRequest.CancellationToken"
+      ],
+      "new": [
+        "cancellationToken"
+      ],
+      "replacement": "The options no longer hold a token. Pass it as the last argument of the call that uses them: `OfficeRasterImageDecoder` methods, `OfficeSvgDrawingReader.TryRead`, `IsWithinSafetyLimits`, `InspectContentSafety` and `RemoveSelectedContent`, `OfficeImageOptimizer.Optimize(bytes, request, fileName, cancellationToken)`, `OfficeImageReader.NormalizeForEmbedding`, `OfficeImagePngConverter.TryConvertToPng(bytes, options, out png, out info, cancellationToken)` and `OfficeRasterContainerInspector.TryInspect`.",
+      "renames": [
+        {
+          "old": "new OfficeRasterDecodeOptions { CancellationToken = token }",
+          "new": "OfficeRasterImageDecoder.Decode(bytes, options, token)"
+        },
+        {
+          "old": "new OfficeImageOptimizationRequest(width, height) { CancellationToken = token }",
+          "new": "OfficeImageOptimizer.Optimize(bytes, request, fileName, token)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var result = OfficeImageOptimizer.Optimize(bytes,\n    new OfficeImageOptimizationRequest(800, 600) { CancellationToken = token });",
+        "after": "var result = OfficeImageOptimizer.Optimize(bytes,\n    new OfficeImageOptimizationRequest(800, 600), cancellationToken: token);"
+      }
+    },
+    {
+      "id": "raster-encoder-options-carry-limits-and-metadata",
+      "title": "`OfficeRasterImageEncoder` reads its output ceiling and metadata from the options",
+      "action": "merge",
+      "old": [
+        "OfficeRasterImageEncoder.Encode",
+        "OfficeRasterImageEncoder.EncodeTo",
+        "OfficeRasterImageEncoder.EncodeFrames",
+        "OfficeRasterImageEncoder.EncodeWithMetadata",
+        "OfficeRasterEncodingResult",
+        "OfficeImageMetadata.ApplyForEncoding"
+      ],
+      "new": [
+        "OfficeRasterEncodingOptions.MaxEncodedBytes",
+        "OfficeRasterEncodingOptions.Metadata",
+        "OfficeRasterEncodingOptions.RequireMetadataPreservation"
+      ],
+      "replacement": "`Encode(image, format, options = null, cancellationToken = default)` returns the bytes, `EncodeTo(image, format, Stream|IBufferWriter<byte>, options = null, cancellationToken = default)` writes them (the buffer-writer overload is .NET only) and `EncodeFrames(images, format, options = null, cancellationToken = default)` writes TIFF pages or icon entries. The `maxEncodedBytes` argument is `OfficeRasterEncodingOptions.MaxEncodedBytes` (default 128 MiB). `EncodeWithMetadata` and `OfficeRasterEncodingResult` are gone: set `OfficeRasterEncodingOptions.Metadata`, and set `RequireMetadataPreservation` to make encoding throw where the result's `RequireMetadataPreservation()` did. `ApplyForEncoding` is internal; use `OfficeImageMetadata.Apply` on bytes that are already encoded. Image exports write their own metadata, so `OfficeImageExportOptions.RasterEncoding.Metadata` must stay null.",
+      "renames": [
+        {
+          "old": "OfficeRasterImageEncoder.Encode(image, format, options, maxEncodedBytes, cancellationToken)",
+          "new": "OfficeRasterImageEncoder.Encode(image, format, new OfficeRasterEncodingOptions { MaxEncodedBytes = maxEncodedBytes }, cancellationToken)"
+        },
+        {
+          "old": "OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, maxEncodedBytes, cancellationToken)",
+          "new": "OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, cancellationToken)",
+          "note": "Set `options.MaxEncodedBytes`."
+        },
+        {
+          "old": "OfficeRasterImageEncoder.EncodeFrames(images, format, options, maxEncodedBytes, cancellationToken)",
+          "new": "OfficeRasterImageEncoder.EncodeFrames(images, format, options, cancellationToken)",
+          "note": "Set `options.MaxEncodedBytes`."
+        },
+        {
+          "old": "OfficeRasterImageEncoder.EncodeWithMetadata(image, format, metadata, options).EncodedBytes",
+          "new": "OfficeRasterImageEncoder.Encode(image, format, options)",
+          "note": "Set `options.Metadata = metadata`."
+        },
+        {
+          "old": "OfficeRasterImageEncoder.EncodeWithMetadata(frames, format, metadata, options)",
+          "new": "OfficeRasterImageEncoder.EncodeFrames(images, format, options)",
+          "note": "Pass the frame images and set `options.Metadata = metadata`."
+        },
+        {
+          "old": "result.RequireMetadataPreservation()",
+          "new": "OfficeRasterEncodingOptions.RequireMetadataPreservation = true"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "byte[] jpeg = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Jpeg, metadata,\n    new OfficeRasterEncodingOptions(), cancellationToken: token).RequireMetadataPreservation();",
+        "after": "byte[] jpeg = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Jpeg,\n    new OfficeRasterEncodingOptions { Metadata = metadata, RequireMetadataPreservation = true }, token);"
+      }
+    },
+    {
+      "id": "truetype-font-loading",
+      "title": "`OfficeTrueTypeFont` loading",
+      "action": "merge",
+      "old": [
+        "OfficeTrueTypeFont.TryLoad",
+        "OfficeTrueTypeFont.TryLoadDefault",
+        "OfficeTrueTypeFont.TryLoadFontFamily"
+      ],
+      "new": [
+        "OfficeTrueTypeFont.SourcePath"
+      ],
+      "replacement": "`TryLoad(path, collectionIndex = null, faceName = null)` and `TryLoad(bytes, collectionIndex = null, faceName = null)` replace the overload ladders. The overloads with `out string? resolvedPath` are gone; the loaded font's `SourcePath` names the file it came from, and is null for fonts decoded from bytes.",
+      "renames": [
+        {
+          "old": "OfficeTrueTypeFont.TryLoadDefault(out string? path)",
+          "new": "OfficeTrueTypeFont.TryLoadDefault()?.SourcePath"
+        },
+        {
+          "old": "OfficeTrueTypeFont.TryLoadFontFamily(family, out string? path)",
+          "new": "OfficeTrueTypeFont.TryLoadFontFamily(family)?.SourcePath"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);",
+        "after": "OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();\nstring? path = font?.SourcePath;"
+      }
+    },
+    {
+      "id": "font-face-collection-add",
+      "title": "`OfficeFontFaceCollection` adds and resolves faces by descriptor",
+      "action": "merge",
+      "old": [
+        "OfficeFontFaceCollection.Add",
+        "OfficeFontFaceCollection.TryAdd",
+        "OfficeFontFaceCollection.AddRangePreservingExisting",
+        "OfficeFontFaceCollection.TryResolveFaceForText"
+      ],
+      "new": [
+        "OfficeFontCollisionPolicy",
+        "OfficeFontCollisionPolicy.Replace",
+        "OfficeFontCollisionPolicy.Keep"
+      ],
+      "replacement": "`Add(family, data, descriptor = default, unicodeRanges = null)` and `TryAdd` with the same parameters replace the style, descriptor and unicode-range overloads; the default descriptor is the regular face, and `OfficeFontFaceDescriptor.FromStyle(style)` converts bold and italic flags. `AddRange(fonts, collisions = OfficeFontCollisionPolicy.Replace)` replaces `AddRangePreservingExisting`, which is `AddRange(fonts, OfficeFontCollisionPolicy.Keep)`. `TryResolveFaceForText(text, families, out face, descriptor = default, fontSize = null)` replaces its four overloads.",
+      "renames": [
+        {
+          "old": "fonts.Add(family, data, OfficeFontStyle.Bold)",
+          "new": "fonts.Add(family, data, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))"
+        },
+        {
+          "old": "fonts.Add(family, data, style, unicodeRanges)",
+          "new": "fonts.Add(family, data, OfficeFontFaceDescriptor.FromStyle(style), unicodeRanges)"
+        },
+        {
+          "old": "fonts.AddRangePreservingExisting(other)",
+          "new": "fonts.AddRange(other, OfficeFontCollisionPolicy.Keep)"
+        },
+        {
+          "old": "fonts.TryResolveFaceForText(text, families, OfficeFontStyle.Bold, out face)",
+          "new": "fonts.TryResolveFaceForText(text, families, out face, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))"
+        },
+        {
+          "old": "fonts.TryResolveFaceForText(text, families, descriptor, fontSize, out face)",
+          "new": "fonts.TryResolveFaceForText(text, families, out face, descriptor, fontSize)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "fonts.Add(\"Brand\", bold, OfficeFontStyle.Bold);\noptions.Fonts.AddRangePreservingExisting(fonts);",
+        "after": "fonts.Add(\"Brand\", bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));\noptions.Fonts.AddRange(fonts, OfficeFontCollisionPolicy.Keep);"
+      }
+    },
+    {
+      "id": "text-shaping-request-constructor",
+      "title": "`OfficeTextShapingRequest` has one constructor",
+      "action": "merge",
+      "old": [
+        "OfficeTextShapingRequest.OfficeTextShapingRequest"
+      ],
+      "replacement": "`new OfficeTextShapingRequest(text, fontName, fontData, isOpenTypeCff, unitsPerEm, direction = Auto, language = null, fontCollectionIndex = null, variationCoordinates = null, featureSettings = null, cancellationToken = default)` replaces the six constructors. The token moved to the end, so pass the face index, variation and feature arguments before it or by name.",
+      "renames": [
+        {
+          "old": "new OfficeTextShapingRequest(text, name, data, cff, unitsPerEm, direction, language, token, index, coordinates)",
+          "new": "new OfficeTextShapingRequest(text, name, data, cff, unitsPerEm, direction, language, index, coordinates, cancellationToken: token)"
+        },
+        {
+          "old": "new OfficeTextShapingRequest(text, name, data, cff, unitsPerEm, direction, language, featureSettings)",
+          "new": "new OfficeTextShapingRequest(text, name, data, cff, unitsPerEm, direction, language, featureSettings: featureSettings)"
+        }
+      ]
+    },
+    {
+      "id": "shared-core-document-properties",
+      "title": "Core document properties are one shared type",
+      "action": "merge",
+      "old": [
+        "WordBuiltinDocumentProperties",
+        "ExcelBuiltinDocumentProperties",
+        "PowerPointBuiltinDocumentProperties",
+        "WordBuiltinDocumentProperties.Creator",
+        "ExcelBuiltinDocumentProperties.Creator",
+        "PowerPointBuiltinDocumentProperties.Creator",
+        "WordBuiltinDocumentProperties.Created",
+        "WordBuiltinDocumentProperties.Modified",
+        "WordBuiltinDocumentProperties.LastPrinted"
+      ],
+      "new": [
+        "OfficeDocumentProperties",
+        "OfficeDocumentProperties.Author",
+        "OfficeDocumentProperties.Created",
+        "OfficeDocumentProperties.Modified",
+        "OfficeDocumentProperties.LastPrinted"
+      ],
+      "replacement": "`WordDocument.Properties`, `ExcelDocument.Properties` and `PowerPointDocument.Properties` return `OfficeIMO.OfficeDocumentProperties`. `Creator` is now `Author` (still stored as `dc:creator`), and `Created`, `Modified` and `LastPrinted` are `DateTimeOffset?`. A `DateTime` without a kind converts as local time, so pass a `DateTimeOffset` or a UTC `DateTime` when the exact instant matters. Application properties stay on each format's `ApplicationProperties`.",
+      "renames": [
+        {
+          "old": "document.Properties.Creator",
+          "new": "document.Properties.Author"
+        },
+        {
+          "old": "DateTime? created = document.Properties.Created",
+          "new": "DateTimeOffset? created = document.Properties.Created"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.Properties.Creator = \"Finance\";\ndocument.Properties.Created = DateTime.UtcNow;",
+        "after": "document.Properties.Author = \"Finance\";\ndocument.Properties.Created = DateTimeOffset.UtcNow;"
+      }
+    },
+    {
+      "id": "shared-custom-document-properties",
+      "title": "Custom document properties are one shared collection and value type",
+      "action": "merge",
+      "old": [
+        "WordCustomProperty",
+        "WordCustomPropertyType",
+        "ExcelCustomProperty",
+        "ExcelCustomPropertyType",
+        "ExcelCustomDocumentPropertyCollection",
+        "PowerPointCustomProperties",
+        "ExcelDocument.SetCustomDocumentProperty",
+        "ExcelDocument.RemoveCustomDocumentProperty"
+      ],
+      "new": [
+        "OfficeCustomProperty",
+        "OfficeCustomPropertyType",
+        "OfficeCustomPropertyCollection",
+        "OfficeCustomPropertyCollection.Set",
+        "OfficeCustomPropertyCollection.Remove"
+      ],
+      "replacement": "`CustomProperties` on Word, Excel and PowerPoint documents returns `OfficeIMO.OfficeCustomPropertyCollection` with `this[name]`, `Set(name, value)`, `Remove(name)`, `TryGetValue`, `ContainsKey`, `Count` and read-only enumeration. Values are immutable `OfficeCustomProperty` instances: create one with a constructor for text, yes/no, date, whole number, double or binary data, or with `OfficeCustomProperty.FromValue(object)` for a value typed at run time. To change a value, call `Set` again. `OfficeCustomPropertyType` has the same members as the old Excel enum; `NumberInteger` is now `long?`. Word's `Undefined` kind is gone (an empty value reads as empty text).",
+      "renames": [
+        {
+          "old": "document.CustomProperties[\"Name\"] = new WordCustomProperty(\"Value\")",
+          "new": "document.CustomProperties.Set(\"Name\", new OfficeCustomProperty(\"Value\"))"
+        },
+        {
+          "old": "document.CustomProperties.Add(\"Name\", new ExcelCustomProperty(5))",
+          "new": "document.CustomProperties.Set(\"Name\", new OfficeCustomProperty(5))"
+        },
+        {
+          "old": "workbook.SetCustomDocumentProperty(\"Name\", value)",
+          "new": "workbook.CustomProperties.Set(\"Name\", OfficeCustomProperty.FromValue(value))"
+        },
+        {
+          "old": "workbook.RemoveCustomDocumentProperty(\"Name\")",
+          "new": "workbook.CustomProperties.Remove(\"Name\")"
+        },
+        {
+          "old": "presentation.CustomProperties[\"Name\"] = 5",
+          "new": "presentation.CustomProperties.Set(\"Name\", new OfficeCustomProperty(5))"
+        },
+        {
+          "old": "WordCustomPropertyType.YesNo",
+          "new": "OfficeCustomPropertyType.YesNo"
+        },
+        {
+          "old": "ExcelCustomPropertyType.Text",
+          "new": "OfficeCustomPropertyType.Text"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.CustomProperties[\"Reviewed\"] = new WordCustomProperty(true);\nbool? reviewed = document.CustomProperties[\"Reviewed\"].Bool;",
+        "after": "document.CustomProperties.Set(\"Reviewed\", new OfficeCustomProperty(true));\nbool? reviewed = document.CustomProperties[\"Reviewed\"].Bool;"
+      }
+    },
+    {
+      "id": "word-custom-properties-loader-internal",
+      "title": "`WordCustomProperties` is internal",
+      "action": "internalize",
+      "old": [
+        "WordCustomProperties",
+        "WordCustomProperties.WordCustomProperties"
+      ],
+      "new": [
+        "WordDocument.CustomProperties"
+      ],
+      "replacement": "The document loads custom properties when `CustomProperties` is first read and writes them when it saves; there is no separate loader to construct."
+    },
+    {
+      "id": "pdf-document-properties-dates",
+      "title": "PDF document property dates use the shared names",
+      "action": "rename",
+      "old": [
+        "PdfDocumentProperties.CreationDate",
+        "PdfDocumentProperties.ModificationDate"
+      ],
+      "new": [
+        "PdfDocumentProperties.Created",
+        "PdfDocumentProperties.Modified"
+      ],
+      "replacement": "`PdfDocumentProperties` uses the same names as the Office formats: `Created` and `Modified` (`DateTimeOffset?`), alongside the existing `Title`, `Author`, `Subject` and `Keywords`.",
+      "renames": [
+        {
+          "old": "properties.CreationDate",
+          "new": "properties.Created"
+        },
+        {
+          "old": "properties.ModificationDate",
+          "new": "properties.Modified"
+        }
+      ]
+    },
+    {
+      "id": "office-html-style",
+      "title": "`OfficeVisualThemeKind` is now `OfficeHtmlStyle`",
+      "action": "rename",
+      "old": [
+        "OfficeVisualThemeKind"
+      ],
+      "new": [
+        "OfficeHtmlStyle"
+      ],
+      "replacement": "`OfficeHtmlStyle` names the built-in stylesheet preset for HTML output. Its members are unchanged. Colors and fonts still come from an `OfficeTheme`.",
+      "renames": [
+        {
+          "old": "OfficeVisualThemeKind",
+          "new": "OfficeHtmlStyle"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "options.Style = OfficeVisualThemeKind.Report;",
+        "after": "options.Style = OfficeHtmlStyle.Report;"
+      }
+    },
+    {
+      "id": "office-text-alignment-merged",
+      "title": "`OfficeTextAlignment` is replaced by `OfficeAlignment`",
+      "action": "merge",
+      "old": [
+        "OfficeIMO.Drawing.OfficeTextAlignment"
+      ],
+      "new": [
+        "OfficeIMO.OfficeAlignment"
+      ],
+      "replacement": "Drawing text, raster text options and image export use the shared `OfficeAlignment`. The `Left`, `Center`, `Right` and `Justify` members keep their names. `OfficeAlignment` also has `Start`, `End` and `Distribute`, which drawings now lay out: `Start` and `End` follow the text direction, and `Distribute` justifies every line, including the last one.",
+      "renames": [
+        {
+          "old": "OfficeTextAlignment.Left",
+          "new": "OfficeAlignment.Left"
+        },
+        {
+          "old": "OfficeTextAlignment.Center",
+          "new": "OfficeAlignment.Center"
+        },
+        {
+          "old": "OfficeTextAlignment.Right",
+          "new": "OfficeAlignment.Right"
+        },
+        {
+          "old": "OfficeTextAlignment.Justify",
+          "new": "OfficeAlignment.Justify"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new OfficeRasterTextOptions { HorizontalAlignment = OfficeTextAlignment.Right };",
+        "after": "var options = new OfficeRasterTextOptions { HorizontalAlignment = OfficeAlignment.Right };"
+      }
+    },
+    {
+      "id": "office-header-footer-kind",
+      "title": "`WordHeaderFooterType` is now the shared `OfficeHeaderFooterKind`",
+      "action": "move",
+      "old": [
+        "OfficeIMO.Word.WordHeaderFooterType"
+      ],
+      "new": [
+        "OfficeIMO.OfficeHeaderFooterKind"
+      ],
+      "replacement": "Header and footer selection uses `OfficeHeaderFooterKind` from the `OfficeIMO` namespace, with the same `Default`, `First` and `Even` members. PSWriteOffice parameters that took `WordHeaderFooterType` take the new type and accept the same names.",
+      "renames": [
+        {
+          "old": "WordHeaderFooterType.Default",
+          "new": "OfficeHeaderFooterKind.Default"
+        },
+        {
+          "old": "WordHeaderFooterType.First",
+          "new": "OfficeHeaderFooterKind.First"
+        },
+        {
+          "old": "WordHeaderFooterType.Even",
+          "new": "OfficeHeaderFooterKind.Even"
+        }
+      ]
+    },
+    {
+      "id": "office-shape-presets-internal",
+      "title": "`OfficeShapePresets` is internal",
+      "action": "internalize",
+      "old": [
+        "OfficeIMO.Drawing.OfficeShapePresets"
+      ],
+      "new": [],
+      "replacement": "The preset geometry tables are an implementation detail of the drawing renderers. Create preset shapes through `OfficeShape` and `OfficePresetShapeType`, which remain public."
+    },
+    {
+      "id": "rich-text-paragraph-line-spacing",
+      "title": "Rich text paragraphs take one `OfficeLineSpacing`",
+      "action": "change",
+      "old": [
+        "OfficeRichTextParagraph.LineHeight",
+        "OfficeRichTextParagraph.LineHeightFactor",
+        "OfficeRichTextParagraph.OfficeRichTextParagraph"
+      ],
+      "new": [
+        "OfficeRichTextParagraph.LineSpacing",
+        "OfficeLineSpacing",
+        "OfficeLineSpacingRule"
+      ],
+      "replacement": "The separate `lineHeight` and `lineHeightFactor` arguments and properties are replaced by one `OfficeLineSpacing? lineSpacing` argument and `LineSpacing` property. Use `OfficeLineSpacing.Exact(length)` for an absolute height, `OfficeLineSpacing.Multiple(factor)` for a multiple of the text extent, and `OfficeLineSpacing.AtLeast(length)` for a minimum height, which the shared layout now supports. The constructor's `lineSpacing` argument takes the old `lineHeight` position; `margins` and `indent` follow it.",
+      "renames": [
+        {
+          "old": "lineHeight: 18",
+          "new": "lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))"
+        },
+        {
+          "old": "lineHeightFactor: 1.5",
+          "new": "lineSpacing: OfficeLineSpacing.Multiple(1.5)"
+        },
+        {
+          "old": "paragraph.LineHeight",
+          "new": "paragraph.LineSpacing?.Height"
+        },
+        {
+          "old": "paragraph.LineHeightFactor",
+          "new": "paragraph.LineSpacing?.MultipleValue"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "new OfficeRichTextParagraph(runs, OfficeAlignment.Left, lineHeight: 18);",
+        "after": "new OfficeRichTextParagraph(runs, OfficeAlignment.Left, OfficeLineSpacing.Exact(OfficeLength.Points(18)));"
+      }
+    },
+    {
+      "id": "rich-text-run-font-size-length",
+      "title": "Rich text run font sizes are `OfficeLength`",
+      "action": "change",
+      "old": [
+        "OfficeRichTextRun.FontSize",
+        "OfficeRichTextRun.EffectiveFontSize",
+        "OfficeRichTextRun.OfficeRichTextRun"
+      ],
+      "new": [
+        "OfficeRichTextRun.FontSize",
+        "OfficeRichTextRun.EffectiveFontSize"
+      ],
+      "replacement": "`OfficeRichTextRun` constructors take the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed.",
+      "renames": [
+        {
+          "old": "new OfficeRichTextRun(text, 12, color)",
+          "new": "new OfficeRichTextRun(text, OfficeLength.Points(12), color)"
+        },
+        {
+          "old": "run.FontSize",
+          "new": "run.FontSize.ToPoints()"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var run = new OfficeRichTextRun(\"Total\", 12, OfficeColor.Black, bold: true);",
+        "after": "var run = new OfficeRichTextRun(\"Total\", OfficeLength.Points(12), OfficeColor.Black, bold: true);"
+      }
+    },
+    {
+      "id": "border-side-width-length",
+      "title": "Border side widths are `OfficeLength`",
+      "action": "change",
+      "old": [
+        "OfficeBorderSide.Width",
+        "OfficeBorderSide.DoubleLineSeparation",
+        "OfficeBorderSide.OfficeBorderSide"
+      ],
+      "new": [
+        "OfficeBorderSide.Width",
+        "OfficeBorderSide.DoubleLineSeparation"
+      ],
+      "replacement": "`OfficeBorderSide` takes and returns its stroke width and double-line separation as `OfficeLength`. Drawings read them in points. A zero separation still means three times the width.",
+      "renames": [
+        {
+          "old": "new OfficeBorderSide(color, 1)",
+          "new": "new OfficeBorderSide(color, OfficeLength.Points(1))"
+        },
+        {
+          "old": "side.Width",
+          "new": "side.Width.ToPoints()"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "publication.SetTableBorderStyle(table.Id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.Black, 1));",
+        "after": "publication.SetTableBorderStyle(table.Id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1)));"
+      }
+    },
+    {
+      "id": "drawing-dash-styles-keep-long-and-system-dashes",
+      "title": "Long and system dash presets keep their own dash styles",
+      "action": "behavior",
+      "old": [
+        "OfficeStrokeDashStyle"
+      ],
+      "new": [
+        "OfficeStrokeDashStyle.LongDash",
+        "OfficeStrokeDashStyle.LongDashDot",
+        "OfficeStrokeDashStyle.LongDashDotDot",
+        "OfficeStrokeDashStyle.SystemDash",
+        "OfficeStrokeDashStyle.SystemDot",
+        "OfficeStrokeDashStyle.SystemDashDot",
+        "OfficeStrokeDashStyle.SystemDashDotDot"
+      ],
+      "replacement": "DrawingML `lgDash`, `lgDashDot`, `lgDashDotDot`, `sysDash`, `sysDot`, `sysDashDot` and `sysDashDotDot` strokes used to be read as the nearest plain dash style. They now map to the matching new `OfficeStrokeDashStyle` members and render with their own patterns. Code that switches over the enum should handle the new members."
+    },
+    {
+      "id": "one-diagnostic-severity",
+      "title": "One diagnostic severity enum",
+      "action": "merge",
+      "old": [
+        "AdfConversionSeverity",
+        "AdfValidationSeverity",
+        "AsciiDocDiagnosticSeverity",
+        "AsciiDocMarkdownDiagnosticSeverity",
+        "BibliographyDiagnosticSeverity",
+        "ContentLineValidationSeverity",
+        "DocBookDiagnosticSeverity",
+        "DocDiagnosticSeverity",
+        "EmailDiagnosticSeverity",
+        "EmailStoreDiagnosticSeverity",
+        "EpubDiagnosticSeverity",
+        "ExcelFindingSeverity",
+        "ExcelMutationDiagnosticSeverity",
+        "HtmlDiagnosticSeverity",
+        "HtmlPdfAccessibilityIssueSeverity",
+        "HtmlRtfConversionDiagnosticSeverity",
+        "IWorkDiagnosticSeverity",
+        "InvoiceDiagnosticSeverity",
+        "LatexDiagnosticSeverity",
+        "MarkdownNativeDiagnosticSeverity",
+        "OdfDiagnosticSeverity",
+        "OfficeAccessibilitySeverity",
+        "OfficeCompatibilitySeverity",
+        "OfficeDocumentDiagnosticSeverity",
+        "OfficeDocumentModelDiagnosticSeverity",
+        "OfficeMarkupDiagnosticSeverity",
+        "OfficePackageSecurity.OfficePackageSecuritySeverity",
+        "OfficeVisioVisualDiagnosticSeverity",
+        "OneNoteDiagnosticSeverity",
+        "OpmlDiagnosticSeverity",
+        "OutlookRecurrenceIcsIssueSeverity",
+        "PdfConversionWarningSeverity",
+        "PdfDiagnosticSeverity",
+        "PowerPointDeckPlanDiagnosticSeverity",
+        "PowerPointDeckPreflightSeverity",
+        "PowerPointDeckRhythmSeverity",
+        "PptDiagnosticSeverity",
+        "RtfConversionSeverity",
+        "RtfDiagnosticSeverity",
+        "SecurityFindingSeverity",
+        "TranslationSeverity",
+        "VisioDiagramQualityIssueSeverity",
+        "XlsDiagnosticSeverity",
+        "XlsbImportDiagnosticSeverity"
+      ],
+      "new": [
+        "OfficeDiagnosticSeverity"
+      ],
+      "replacement": "Every diagnostic, finding and issue type reports its severity as `OfficeDiagnosticSeverity` (`Information`, `Warning`, `Error`). The per-format severity enums are gone; the diagnostic, finding and issue types themselves stay. Where the old enum had `Info`, use `OfficeDiagnosticSeverity.Information`. `OcrDiagnosticSeverity` stays, because the OCR contracts package does not depend on `OfficeIMO.Core`.",
+      "renames": [
+        {
+          "old": "AsciiDocDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "AsciiDocMarkdownDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "DocBookDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "DocDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "EpubDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "ExcelFindingSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "HtmlDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "HtmlRtfConversionDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "LatexDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "MarkdownNativeDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "OdfDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "OfficeAccessibilitySeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "OfficeMarkupDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "OpmlDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "PdfDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "PowerPointDeckPreflightSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "RtfDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "SecurityFindingSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "TranslationSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "XlsDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "PowerPointDeckPreflightOptions.FailureSeverity = PowerPointDeckPreflightSeverity.Error",
+          "new": "PowerPointDeckPreflightOptions.FailureSeverity = OfficeDiagnosticSeverity.Error"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "if (diagnostic.Severity == HtmlDiagnosticSeverity.Info) { }",
+        "after": "if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) { }"
+      }
+    },
+    {
+      "id": "diagnostic-severity-text",
+      "title": "Severity text in output",
+      "action": "behavior",
+      "old": [
+        "Info"
+      ],
+      "new": [
+        "Information"
+      ],
+      "replacement": "Severities that used to print or serialize as `Info` now print and serialize as `Information`, the `OfficeDiagnosticSeverity` member name. Update scripts and parsers that compare the text, for example `Where-Object Severity -eq 'Info'` becomes `Where-Object Severity -eq 'Information'`. `ContentLineValidationSeverity`, `PowerPointDeckPlanDiagnosticSeverity`, `PowerPointDeckRhythmSeverity` and `HtmlPdfAccessibilityIssueSeverity` started at `Warning`; code that cast their values to integers sees `Warning` as 1 and `Error` as 2."
+    },
+    {
+      "id": "load-options-onreport-and-package-security",
+      "title": "Load report callback and package security on load options",
+      "action": "move",
+      "old": [
+        "DocumentLoadOptions.PackageSecurity",
+        "DocumentLoadOptions.CaptureSourcePackageSecurity",
+        "WordLoadOptions.OnReport",
+        "ExcelLoadOptions.OnReport",
+        "PowerPointLoadOptions.OnReport"
+      ],
+      "new": [
+        "DocumentLoadOptions.OnReport",
+        "WordLoadOptions.PackageSecurity",
+        "ExcelLoadOptions.PackageSecurity",
+        "PowerPointLoadOptions.PackageSecurity",
+        "WordLoadOptions.CaptureSourcePackageSecurity",
+        "ExcelLoadOptions.CaptureSourcePackageSecurity",
+        "PowerPointLoadOptions.CaptureSourcePackageSecurity"
+      ],
+      "replacement": "`OnReport` is declared once on `DocumentLoadOptions`, so Word, Excel, PowerPoint, Access and Project load options all have it; code that sets `options.OnReport` on Word, Excel or PowerPoint compiles unchanged. `PackageSecurity` and `CaptureSourcePackageSecurity` moved from `DocumentLoadOptions` to the Word, Excel and PowerPoint load options (Visio already has its own). Access and Project load options no longer have them, so code that set them there (which threw `NotSupportedException`) no longer compiles. Code that set these members through a `DocumentLoadOptions` variable must use the format's own options type.",
+      "example": {
+        "language": "csharp",
+        "before": "DocumentLoadOptions options = new WordLoadOptions { PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults };",
+        "after": "WordLoadOptions options = new WordLoadOptions { PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults };"
+      }
+    },
+    {
+      "id": "access-project-load-report",
+      "title": "Access and Project loads deliver a report",
+      "action": "behavior",
+      "old": [
+        "AccessDocument.Load",
+        "AccessDocument.LoadAsync",
+        "ProjectDocument.Load",
+        "ProjectDocument.LoadAsync",
+        "ProjectDocument.Parse",
+        "ProjectDocument.CreateFromTemplate"
+      ],
+      "new": [
+        "DocumentLoadOptions.OnReport"
+      ],
+      "replacement": "`AccessLoadOptions.OnReport` and `ProjectLoadOptions.OnReport` receive one report per load with the database's or project's read diagnostics, the same way Word, Excel, PowerPoint and Visio loads report."
+    },
+    {
+      "id": "officecolor-alias-names",
+      "title": "`OfficeColor` duplicate color names",
+      "action": "remove",
+      "old": [
+        "OfficeColor.Aqua",
+        "OfficeColor.DimGrey"
+      ],
+      "new": [
+        "OfficeColor.Cyan",
+        "OfficeColor.DimGray"
+      ],
+      "replacement": "`OfficeColor.Aqua` and `OfficeColor.DimGrey` duplicated `Cyan` and `DimGray`. Use those properties. `OfficeColor.Parse` still accepts every CSS spelling, including `aqua` and `dimgrey`.",
+      "renames": [
+        {
+          "old": "OfficeColor.Aqua",
+          "new": "OfficeColor.Cyan"
+        },
+        {
+          "old": "OfficeColor.DimGrey",
+          "new": "OfficeColor.DimGray"
+        }
+      ]
+    },
+    {
+      "id": "office-page-sizes-by-name",
+      "title": "`OfficePageSizes` presets and lookup by name",
+      "action": "change",
+      "old": [
+        "OfficePageSizes"
+      ],
+      "new": [
+        "OfficePageSizes.Names",
+        "OfficePageSizes.TryGet",
+        "OfficePageSizes.Get",
+        "OfficePageSize.WithOrientation",
+        "OfficePageSizes.A0",
+        "OfficePageSizes.B4"
+      ],
+      "replacement": "`OfficePageSizes` now has every PDF preset as well: ISO A0 to A10 and B0 to B10 with their exact millimetre sizes. The JIS sizes keep their `B4Jis`, `B5Jis` and `B6Jis` names, so `B4`, `B5` and `B6` are the ISO sizes. `Names`, `TryGet(name, out size)` and `Get(name)` resolve a size by its property name, ignoring case. `OfficePageSize.WithOrientation(OfficePageOrientation)` returns the size in the requested orientation.",
+      "example": {
+        "language": "csharp",
+        "before": "OfficePageSize size = OfficePageSizes.A4.Landscape();",
+        "after": "OfficePageSize size = OfficePageSizes.Get(\"a4\").WithOrientation(OfficePageOrientation.Landscape);"
+      }
+    },
+    {
+      "id": "office-conversion-loss-policy-internal",
+      "title": "`OfficeConversionLossPolicy` is internal",
+      "action": "internalize",
+      "old": [
+        "OfficeConversionLossPolicy"
+      ],
+      "new": [
+        "OfficeLossPolicy"
+      ],
+      "replacement": "`OfficeConversionLossPolicy` (`Block`, `Allow`) had no public consumer. Loss handling is set with `OfficeLossPolicy` on the save and conversion options (`Fail` blocks, `Report` allows and reports)."
+    },
+    {
+      "id": "office-remote-load-options",
+      "title": "`OfficeRemoteLoadOptions` replaces `OfficeRemoteImageLoadOptions`",
+      "action": "rename",
+      "old": [
+        "OfficeRemoteImageLoadOptions",
+        "OfficeRemoteImageLoadOptions.MaxBytes",
+        "OfficeRemoteImageLoadOptions.DefaultMaxBytes"
+      ],
+      "new": [
+        "OfficeRemoteLoadOptions",
+        "OfficeRemoteLoadOptions.MaxResponseBytes",
+        "OfficeRemoteLoadOptions.DefaultMaxResponseBytes",
+        "OfficeRemoteLoadOptions.Headers",
+        "OfficeRemoteLoadOptions.UserAgent",
+        "OfficeRemoteLoadOptions.AllowedContentTypes"
+      ],
+      "replacement": "One remote-load options type covers HTTP and HTTPS retrieval. `MaxBytes` is `MaxResponseBytes`. It adds request `Headers`, a `UserAgent` (default `OfficeIMO`; set it to null to send none) and an `AllowedContentTypes` allowlist. Remote image requests now send the `OfficeIMO` user agent by default.",
+      "renames": [
+        {
+          "old": "OfficeRemoteImageLoadOptions",
+          "new": "OfficeRemoteLoadOptions"
+        },
+        {
+          "old": "OfficeRemoteImageLoadOptions.MaxBytes",
+          "new": "OfficeRemoteLoadOptions.MaxResponseBytes"
+        },
+        {
+          "old": "OfficeRemoteImageLoadOptions.DefaultMaxBytes",
+          "new": "OfficeRemoteLoadOptions.DefaultMaxResponseBytes"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var remote = new OfficeRemoteImageLoadOptions { MaxBytes = 1_000_000 };",
+        "after": "var remote = new OfficeRemoteLoadOptions { MaxResponseBytes = 1_000_000 };"
+      }
+    },
+    {
+      "id": "text-search-regular-expressions",
+      "title": "Regular-expression mode for text search",
+      "action": "change",
+      "old": [
+        "OfficeTextSearchOptions"
+      ],
+      "new": [
+        "OfficeTextSearchOptions.MatchMode",
+        "OfficeTextMatchMode"
+      ],
+      "replacement": "`OfficeTextSearchOptions.MatchMode` selects `OfficeTextMatchMode.Literal` (the default) or `OfficeTextMatchMode.RegularExpression`. In regular-expression mode `MatchCase` and `WholeWords` still apply, matching is culture-invariant with a two-second match timeout, and a replacement may use groups such as `$1`. Word `Find` and `ReplaceAll` support it, including hyperlink properties and the paragraph-scoped `ReplaceAll`. PowerPoint `ReplaceAll` and PDF text search throw `NotSupportedException` for it.",
+      "example": {
+        "language": "csharp",
+        "before": "document.ReplaceAll(new Regex(\"(\\\\d+) items\", RegexOptions.IgnoreCase), \"$1 pieces\");",
+        "after": "document.ReplaceAll(\"(\\\\d+) items\", \"$1 pieces\", new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression });"
       }
     }
   ]
