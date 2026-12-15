@@ -176,13 +176,20 @@ namespace OfficeIMO.Word.Html {
             return borders.IsNone ? string.Empty : borders.OuterXmlText();
         }
 
-        private static bool SameRunningStories(WordSection section, WordSection pageSection) =>
-            SameStory(section.ResolveDefaultHeader(), pageSection.ResolveDefaultHeader()) &&
-            SameStory(section.ResolveFirstHeader(), pageSection.ResolveFirstHeader()) &&
-            SameStory(section.ResolveEvenHeader(), pageSection.ResolveEvenHeader()) &&
-            SameStory(section.ResolveDefaultFooter(), pageSection.ResolveDefaultFooter()) &&
-            SameStory(section.ResolveFirstFooter(), pageSection.ResolveFirstFooter()) &&
-            SameStory(section.ResolveEvenFooter(), pageSection.ResolveEvenFooter());
+        // A first-page or even-page story counts only where that variant is shown.
+        private static bool SameRunningStories(WordSection section, WordSection pageSection) {
+            bool firstPage = section.PageSetup.DifferentFirstPage;
+            bool evenPages = section.DocumentOddEvenSettingEnabled;
+            if (firstPage != pageSection.PageSetup.DifferentFirstPage || evenPages != pageSection.DocumentOddEvenSettingEnabled) return false;
+            if (!SameStory(section.ResolveDefaultHeader(), pageSection.ResolveDefaultHeader()) ||
+                !SameStory(section.ResolveDefaultFooter(), pageSection.ResolveDefaultFooter())) return false;
+            if (firstPage &&
+                (!SameStory(section.ResolveFirstHeader(), pageSection.ResolveFirstHeader()) ||
+                 !SameStory(section.ResolveFirstFooter(), pageSection.ResolveFirstFooter()))) return false;
+            return !evenPages ||
+                (SameStory(section.ResolveEvenHeader(), pageSection.ResolveEvenHeader()) &&
+                 SameStory(section.ResolveEvenFooter(), pageSection.ResolveEvenFooter()));
+        }
 
         private static bool SameStory(WordHeaderFooter? left, WordHeaderFooter? right) =>
             left is null ? right is null : right is not null && left.Node() == right.Node();

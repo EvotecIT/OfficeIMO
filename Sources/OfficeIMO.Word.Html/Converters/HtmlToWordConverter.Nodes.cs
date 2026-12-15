@@ -1083,7 +1083,10 @@ namespace OfficeIMO.Word.Html {
             }
 
             // A new section starts as a copy of the one before it; its page borders come only from its own border box.
-            section.Borders.Type = WordBorder.None;
+            // A section continued on the page draws no box: it shares the page's borders, which it copied.
+            if (!element.ClassList.Contains("word-section-continued")) {
+                section.Borders.Type = WordBorder.None;
+            }
             // It also copies how the one before it started, so a later section always gets its own start.
             if (TryParseSectionStart(element.GetAttribute("data-section-start"), out var breakType)) {
                 section.BreakType = breakType;

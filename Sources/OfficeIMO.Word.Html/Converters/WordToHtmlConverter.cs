@@ -2334,7 +2334,14 @@ namespace OfficeIMO.Word.Html {
             void AppendPageFooters() {
                 if (pageBox == null || pageSection == null) return;
                 CloseLists();
+                // The footer is laid out on its own page's text width, not that of the section after it.
+                WordSection? bodySection = currentSection;
+                int? bodyColumnWidthTwips = currentColumnWidthTwips;
+                currentSection = pageSection;
+                currentColumnWidthTwips = null;
                 AppendHeaderFooterRegions(htmlDoc, pageBox, pageSection, pageSectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                currentSection = bodySection;
+                currentColumnWidthTwips = bodyColumnWidthTwips;
             }
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();

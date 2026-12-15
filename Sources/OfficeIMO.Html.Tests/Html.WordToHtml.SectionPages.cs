@@ -16,7 +16,7 @@ public class HtmlWordToHtmlSectionPages {
         html.Body!.Children.Where(_ => _.ClassList.Contains("word-section")).ToArray();
 
     private static string[] Declarations(IElement element) =>
-        (element.GetAttribute("style") ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries);
+        (element.GetAttribute("style") ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
     private static WordDocument CreateHeadingOverTwoColumns(WordSectionBreakType breakType) {
         WordDocument document = WordDocument.Create();
@@ -151,5 +151,50 @@ public class HtmlWordToHtmlSectionPages {
             new[] { WordSectionBreakType.Continuous, WordSectionBreakType.NextPage, WordSectionBreakType.OddPage },
             roundTrip.Sections.Skip(1).Select(_ => _.BreakType));
         Assert.DoesNotContain(conversion.Report.Diagnostics, _ => _.Code.StartsWith("unsupported-css-", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Each page's footer is drawn after the section that follows has started, but keeps its own text width.
+    [Fact]
+    public void PageFooterIsLaidOutOnItsOwnPage() {
+        using WordDocument document = WordDocument.Create();
+        // A 468pt text column: a 234pt footer table is half of it.
+        document.Sections[0].PageSetup.Footer.AddTable(1, 1).Width = WordTableWidth.Length(OfficeLength.Points(234));
+        document.AddParagraph("First page");
+        WordSection narrow = document.AddSection(WordSectionBreakType.NextPage);
+        narrow.PageSetup.Margins.Left = OfficeLength.Points(180);
+        narrow.AddParagraph("Narrow page");
+
+        IElement first = PageBoxes(new HtmlParser().ParseDocument(document.ToHtml(SectionPages)))[0];
+
+        Assert.StartsWith("width:50%", Assert.Single(first.QuerySelectorAll("footer table")).GetAttribute("style"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ContinuedSectionWithoutTheFirstPageVariantIsReported() {
+        using WordDocument document = CreateHeadingOverTwoColumns(WordSectionBreakType.Continuous);
+        document.Sections[0].PageSetup.DifferentFirstPage = true;
+        document.Sections[0].PageSetup.Header.AddParagraph("Head");
+
+        var result = document.ConvertToHtmlWithEvidence(SectionPages);
+
+        Assert.Contains(result.Report.Diagnostics, _ => _.Code == "word-section-continued-page-setup-approximated");
+    }
+
+    [Fact]
+    public void ContinuedSectionKeepsThePageBordersOnImport() {
+        using WordDocument document = WordDocument.Create();
+        document.Sections[0].Borders.TopStyle = WordBorderStyle.Single;
+        document.Sections[0].Borders.TopSize = OfficeLength.Points(1);
+        document.AddParagraph("First page");
+        WordSection continued = document.AddSection(WordSectionBreakType.Continuous);
+        continued.Borders.TopStyle = WordBorderStyle.Single;
+        continued.Borders.TopSize = OfficeLength.Points(1);
+        continued.AddParagraph("Same page");
+
+        string html = document.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
+        HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions { SectionTagHandling = WordHtmlSectionTagHandling.WordSection });
+        using WordDocument roundTrip = conversion.Value;
+
+        Assert.Equal(WordBorderStyle.Single, roundTrip.Sections[1].Borders.TopStyle);
     }
 }
