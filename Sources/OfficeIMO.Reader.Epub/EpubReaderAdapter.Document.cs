@@ -23,7 +23,7 @@ internal static partial class EpubReaderAdapter {
         if (!epubStream.CanRead) throw new ArgumentException("EPUB stream must be readable.", nameof(epubStream));
         ReaderOptions effective = readerOptions ?? new ReaderOptions();
         string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "document.epub" : sourceName!.Trim();
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, effective.MaxInputBytes, cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             SourceMetadata source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, effective.ComputeHashes);
             if (parseStream.CanSeek) parseStream.Position = 0;

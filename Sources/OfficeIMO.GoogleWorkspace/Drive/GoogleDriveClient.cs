@@ -114,7 +114,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveAboutFormats,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Gets metadata for one Drive file using the default or caller-selected field projection.</summary>
@@ -136,7 +136,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Lists one page of Drive files using the requested query and corpus options.</summary>
@@ -173,7 +173,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFileList,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Creates a Drive folder, optionally under a parent folder.</summary>
@@ -200,9 +200,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: _options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: _options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Copies a Drive file with an optional new name and parent.</summary>
@@ -229,9 +229,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: _options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: _options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Moves a file to one folder, removing its existing parents when necessary.</summary>
@@ -267,8 +267,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken,
-                requiredScopes: _options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: _options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Permanently deletes a Drive file using guarded mutation policy.</summary>
@@ -299,7 +299,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleSharedDrive,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Gets a folder and verifies its type and, when supplied, containing shared drive.</summary>
@@ -357,7 +357,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken);
+                cancellationToken: cancellationToken);
         }
 
         internal Task DeleteFileWithTokenAsync(
@@ -374,9 +374,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.Object,
-                cancellationToken,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
-                requiredScopes: _options.WriteScopes);
+                requiredScopes: _options.WriteScopes,
+                cancellationToken: cancellationToken);
         }
 
         internal GoogleWorkspaceHttpTransport Transport => _transport;

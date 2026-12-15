@@ -579,8 +579,6 @@ OfficeIMO.Word.WordDocument.EditableRegions.get -> System.Collections.Generic.IR
 OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
 OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
-OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
-OfficeIMO.Word.WordDocument.InspectReview(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
 OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocCompoundFeature!>!
 OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocImportDiagnostic!>!
 OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocPreservedFeature!>!
@@ -1074,3 +1072,4 @@ static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maxDepth) -> Off
 *REMOVED*OfficeIMO.Word.WordDocument.SaveMacros(string! filePath, long maxBytes) -> void
 OfficeIMO.Word.WordDocument.ExtractMacros(long? maxBytes = null) -> byte[]!
 OfficeIMO.Word.WordDocument.SaveMacros(string! path, long? maxBytes = null) -> void
+OfficeIMO.Word.WordDocument.InspectReview(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordRevisionOperationReport!>? actions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordReviewReport!

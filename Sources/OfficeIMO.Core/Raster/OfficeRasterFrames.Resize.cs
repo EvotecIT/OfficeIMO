@@ -3,8 +3,10 @@ namespace OfficeIMO.Drawing {
         /// <summary>Resizes every frame through shared fit planning, retaining timing and playback count.</summary>
         /// <remarks>All source, result and largest operation-temporary storage is validated before mapping starts.
         /// A planning failure or cancellation leaves this sequence's pixels unchanged.</remarks>
-        public OfficeRasterFrames Resize(OfficeRasterResizeOptions options, CancellationToken cancellationToken = default,
-            long additionalRetainedBytes = 0) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+        public OfficeRasterFrames Resize(OfficeRasterResizeOptions options, long additionalRetainedBytes = 0,
+#pragma warning restore RS0026
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(options);
             var captured = new OfficeRasterResizeOptions {
                 Width = options.Width, Height = options.Height, Fit = options.Fit,
@@ -17,8 +19,10 @@ namespace OfficeIMO.Drawing {
         /// <summary>Resizes each frame by a positive percentage using Bicubic sampling, preserving timing and playback count.</summary>
         /// <remarks>Each dimension is multiplied by the percentage, rounded down and bounded to at least one pixel.
         /// Frames may have different source dimensions. All dimensions and combined retained and temporary storage are validated before mapping.</remarks>
-        public OfficeRasterFrames Resize(int percentage, CancellationToken cancellationToken = default,
-            long additionalRetainedBytes = 0) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+        public OfficeRasterFrames Resize(int percentage, long additionalRetainedBytes = 0,
+#pragma warning restore RS0026
+            CancellationToken cancellationToken = default) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(percentage);
             return ResizeFrames(source => {
                 long width = Math.Max(1L, (long)source.Width * percentage / 100L);
@@ -47,7 +51,7 @@ namespace OfficeIMO.Drawing {
             int planningIndex = 0, mappingIndex = 0;
             return Transform(source => OfficeRasterResampler.Resize(source, plans[mappingIndex++], cancellationToken),
                 _ => { OfficeRasterResizePlan plan = plans[planningIndex++]; return (plan.Width, plan.Height); },
-                cancellationToken, checked(additionalRetainedBytes + temporaryBytes + Count * 128L));
+                checked(additionalRetainedBytes + temporaryBytes + Count * 128L), cancellationToken);
         }
     }
 }

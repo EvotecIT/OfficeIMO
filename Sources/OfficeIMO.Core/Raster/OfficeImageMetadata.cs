@@ -111,18 +111,17 @@ public sealed partial class OfficeImageMetadata {
     public void ClearExif() { _exif = null; _changes.Clear(); _removed.Clear(); _tiffOpaqueOffsets.Clear(); }
     /// <summary>Returns a classic TIFF profile containing the current edits, or null when Exif is absent.</summary>
     /// <remarks>Unedited data retains its original offsets. Edited values are erased from obsolete storage when ranges are exclusive; overlapping values are rejected.</remarks>
-    public byte[]? EncodeExifProfile() => EncodeExifProfile(CancellationToken.None);
-    /// <summary>Encodes classic TIFF Exif metadata while observing cancellation during directory and value processing.</summary>
-    public byte[]? EncodeExifProfile(CancellationToken cancellationToken) => EncodeExifProfile(cancellationToken, 0L);
+    /// <param name="cancellationToken">Observed during directory and value processing.</param>
+    public byte[]? EncodeExifProfile(CancellationToken cancellationToken = default) => EncodeExifProfile(cancellationToken, 0L);
     internal byte[]? EncodeExifProfile(CancellationToken cancellationToken, long additionallyRetainedBytes) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_tiffOpaqueOffsets.Count != 0) throw new NotSupportedException("TIFF-relative maker-note offsets cannot be exported to a different container. Retain the original TIFF for lossless edits, or explicitly remove or replace the maker-note field.");
         return _exif == null && _changes.Count == 0 ? null : OfficeExifProfileCodec.Encode(_exif, _changes, _removed, cancellationToken: cancellationToken, additionallyRetainedBytes: additionallyRetainedBytes);
     }
     /// <summary>Reads a classic TIFF Exif profile or a JPEG-prefixed Exif profile.</summary>
-    public static OfficeImageMetadata ParseExifProfile(byte[] profile) => new OfficeImageMetadata { ExifProfile = profile };
-    /// <summary>Reads classic TIFF or JPEG-prefixed Exif metadata while observing cancellation.</summary>
-    public static OfficeImageMetadata ParseExifProfile(byte[] profile, CancellationToken cancellationToken) {
+    /// <param name="profile">The profile bytes.</param>
+    /// <param name="cancellationToken">Observed while the profile is parsed.</param>
+    public static OfficeImageMetadata ParseExifProfile(byte[] profile, CancellationToken cancellationToken = default) {
         var metadata = new OfficeImageMetadata();
         metadata.SetExifProfile(profile, cancellationToken);
         return metadata;

@@ -12,7 +12,7 @@ namespace OfficeIMO.Provenance.C2pa;
 /// Provides optional C2PA content-binding, signature, and trust verification through the official
 /// <c>c2patool</c> command-line application. The executable is supplied by the host and is not bundled.
 /// </summary>
-public sealed partial class C2paToolProvenanceVerifier : ICancellableOfficeProvenanceVerifier {
+public sealed partial class C2paToolProvenanceVerifier : IOfficeProvenanceVerifier {
     private static readonly string[] NonObjectReportFinding = { "c2patool returned a non-object JSON report." };
     private static readonly string[] MalformedActiveManifestFinding = { "c2patool returned malformed active_manifest data." };
     private static readonly string[] DuplicateCriticalReportFieldFinding = { "c2patool returned duplicate security-critical report fields." };
@@ -53,16 +53,8 @@ public sealed partial class C2paToolProvenanceVerifier : ICancellableOfficeProve
     /// <inheritdoc />
     public OfficeProvenanceVerificationResult Verify(
         string filePath,
-        OfficeProvenanceVerificationOptions? options = null) => Verify(
-            filePath,
-            options,
-            CancellationToken.None);
-
-    /// <inheritdoc />
-    public OfficeProvenanceVerificationResult Verify(
-        string filePath,
-        OfficeProvenanceVerificationOptions? options,
-        CancellationToken cancellationToken) {
+        OfficeProvenanceVerificationOptions? options = null,
+        CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         string fullPath = Path.GetFullPath(filePath);

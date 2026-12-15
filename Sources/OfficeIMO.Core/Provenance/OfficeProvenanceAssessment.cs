@@ -74,13 +74,9 @@ public interface IOfficeProvenanceSignalDetector {
     /// <summary>Gets the signal kind detected by this provider.</summary>
     OfficeProvenanceSignalKind SignalKind { get; }
     /// <summary>Inspects one asset and returns a normalized provider result.</summary>
-    OfficeProvenanceSignalResult Detect(string filePath);
-}
-
-/// <summary>Optional cancellation-aware extension for provider-specific signal detectors.</summary>
-public interface ICancellableOfficeProvenanceSignalDetector : IOfficeProvenanceSignalDetector {
-    /// <summary>Inspects one asset while observing cancellation and returns a normalized provider result.</summary>
-    OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken);
+    /// <param name="filePath">Asset to inspect.</param>
+    /// <param name="cancellationToken">Cancels long-running provider work.</param>
+    OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Configures a combined provenance assessment.</summary>
@@ -335,14 +331,10 @@ public static class OfficeProvenanceAssessment {
         IOfficeProvenanceVerifier verifier,
         string filePath,
         OfficeProvenanceVerificationOptions options,
-        CancellationToken cancellationToken) => verifier is ICancellableOfficeProvenanceVerifier cancellable
-            ? cancellable.Verify(filePath, options, cancellationToken)
-            : verifier.Verify(filePath, options);
+        CancellationToken cancellationToken) => verifier.Verify(filePath, options, cancellationToken);
 
     private static OfficeProvenanceSignalResult Detect(
         IOfficeProvenanceSignalDetector detector,
         string filePath,
-        CancellationToken cancellationToken) => detector is ICancellableOfficeProvenanceSignalDetector cancellable
-            ? cancellable.Detect(filePath, cancellationToken)
-            : detector.Detect(filePath);
+        CancellationToken cancellationToken) => detector.Detect(filePath, cancellationToken);
 }

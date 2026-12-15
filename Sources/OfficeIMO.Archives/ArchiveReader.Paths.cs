@@ -4,10 +4,10 @@ public sealed partial class ArchiveReader {
     /// <summary>Validates authored paths for portable output and returns normalized names indexed by source ordinal.
     /// An explicit TAR or cpio root directory and an ISO 9660 associated file have no output path. Links are checked by name only, and no content is read.
     /// MSI target aliases retain their own extraction contract.</summary>
-    /// <param name="cancellationToken">Cancellation during path validation.</param>
     /// <param name="normalizeContainedZipPaths">Normalize contained ZIP dot segments before checking collisions. Traversal
     /// above the archive root is always refused.</param>
-    public IReadOnlyList<string?> GetPortablePaths(CancellationToken cancellationToken = default, bool normalizeContainedZipPaths = false) {
+    /// <param name="cancellationToken">Cancellation during path validation.</param>
+    public IReadOnlyList<string?> GetPortablePaths(bool normalizeContainedZipPaths = false, CancellationToken cancellationToken = default) {
         try {
             lock (_gate) {
                 ThrowIfDisposed();

@@ -35,7 +35,7 @@ internal static partial class RtfReaderAdapter {
             SourceId = BuildSourceId(logicalSourceName)
         };
 
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             long parseStartPosition = parseStream.CanSeek ? parseStream.Position : 0L;
             UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, parseStartPosition, cancellationToken);

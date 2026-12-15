@@ -39,17 +39,15 @@ public sealed class EntityFinder {
     }
 
     /// <summary>Searches a single string as segment zero.</summary>
-    public EntityFindResult Find(string text) => Find(text, CancellationToken.None);
-
-    /// <summary>Searches a single string as segment zero with cancellation.</summary>
-    public EntityFindResult Find(string text, CancellationToken cancellationToken) =>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public EntityFindResult Find(string text, CancellationToken cancellationToken = default) =>
+#pragma warning restore RS0026
         Find(new[] { new EntityTextSegment(text) }, cancellationToken);
 
     /// <summary>Searches the segments in order under the configured limits.</summary>
-    public EntityFindResult Find(IEnumerable<EntityTextSegment> segments) => Find(segments, CancellationToken.None);
-
-    /// <summary>Searches the segments in order with cancellation.</summary>
-    public EntityFindResult Find(IEnumerable<EntityTextSegment> segments, CancellationToken cancellationToken) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public EntityFindResult Find(IEnumerable<EntityTextSegment> segments, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         if (segments == null) throw new ArgumentNullException(nameof(segments));
         cancellationToken.ThrowIfCancellationRequested();
 

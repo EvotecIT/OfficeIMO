@@ -16,14 +16,29 @@ public sealed partial class OneNoteSection {
     }
 
     /// <summary>Loads a native section and associates its filesystem path for subsequent saves.</summary>
-    public static OneNoteSection Load(string path, OneNoteLoadOptions? options = null) {
-        var section = OneNoteSectionReader.Read(path, options);
+    /// <param name="path">The section file to read.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading and between reading the revision store and building the model.</param>
+    public static OneNoteSection Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        var section = OneNoteSectionReader.Read(path, options, cancellationToken);
         section.FilePath = Path.GetFullPath(path);
         return section;
     }
 
     /// <summary>Loads a native section from a caller-owned seekable stream, without a path association.</summary>
-    public static OneNoteSection Load(Stream stream, OneNoteLoadOptions? options = null) => OneNoteSectionReader.Read(stream, options);
+    /// <param name="stream">A readable, seekable stream. It is not disposed.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading and between reading the revision store and building the model.</param>
+    public static OneNoteSection Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OneNoteSectionReader.Read(stream, options, cancellationToken);
+
+    /// <summary>Loads a native section on a worker thread and associates its filesystem path for subsequent saves.</summary>
+    public static Task<OneNoteSection> LoadAsync(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Load(path, options, cancellationToken), cancellationToken);
+
+    /// <summary>Loads a native section from a caller-owned seekable stream on a worker thread.</summary>
+    public static Task<OneNoteSection> LoadAsync(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Load(stream, options, cancellationToken), cancellationToken);
 
     /// <summary>Saves the section back to its associated file.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>

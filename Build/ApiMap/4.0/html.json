@@ -782,6 +782,19 @@
           "new": "HtmlSiteBundle.Load(path, new HtmlSiteBundleOptions { HtmlOptions = htmlOptions })"
         }
       ]
+    },
+    {
+      "id": "html-cancellation-overloads",
+      "title": "HTML selectors, render pages and archives take one optional token",
+      "action": "merge",
+      "old": [
+        "HtmlCssSelector.Matches(HtmlElement)",
+        "HtmlCssSelectorList.Matches(HtmlElement)",
+        "HtmlRenderPage.CreateDrawing()",
+        "HtmlRenderSurface.CreateDrawing()",
+        "HtmlRenderArchiveResult.Save(Stream)"
+      ],
+      "replacement": "Each is one method with `CancellationToken cancellationToken = default` last. Calls compile unchanged."
     }
   ]
 }

@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             EnsureDocument(source, documentId);
             EnsureDownloadable(source, documentId);
             byte[] bytes = await drive.ExportAsync(documentId, GoogleDriveMimeTypes.MicrosoftWord,
-                options.Progress, report, cancellationToken, options.MaxResponseBytes).ConfigureAwait(false);
+                options.Progress, report, options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             var stream = new MemoryStream(bytes, writable: true);
             WordDocument document;
             try {
@@ -62,8 +62,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             using (var transport = new GoogleWorkspaceHttpTransport(session)) {
                 response = await transport.SendJsonAsync<GoogleDocsApiDocumentResponse>(token.AccessToken, HttpMethod.Get, uri, null,
                     GoogleWorkspaceRequestSafety.Safe, "Google Docs API", report,
-                    GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse, cancellationToken,
-                    options.MaxResponseBytes).ConfigureAwait(false);
+                    GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse,
+                    options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             ValidateNativeResponse(response, options);

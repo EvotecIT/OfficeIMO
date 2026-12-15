@@ -14,68 +14,68 @@ namespace OfficeIMO.Data.Conversions;
 /// </summary>
 public static class CsvDataConversions {
     /// <summary>Returns the rows as a JSON array.</summary>
-    public static JsonNode? ToJson(this CsvDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report));
+    public static JsonNode? ToJson(this CsvDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows as a JSON array, with the conversion report.</summary>
-    internal static JsonNode? ToJson(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToJson(Open(document), 1, DataFormat.Csv, options, out report);
+    internal static JsonNode? ToJson(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToJson(Open(document), 1, DataFormat.Csv, options, out report, cancellationToken);
 
     /// <summary>Writes the rows as JSON, or as JSON Lines when the path ends in <c>.jsonl</c> or <see cref="DataConversionOptions.JsonLines"/> is set.</summary>
-    public static OfficeConversionReport SaveAsJson(this CsvDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Json, path, options);
+    public static OfficeConversionReport SaveAsJson(this CsvDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Json, path, options, cancellationToken);
 
     /// <summary>Writes the rows as UTF-8 JSON (or JSON Lines) to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsJson(this CsvDocument document, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Json, stream, options);
+    public static OfficeConversionReport SaveAsJson(this CsvDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Json, stream, options, cancellationToken);
 
     /// <summary>Returns the rows as XML.</summary>
-    public static XDocument ToXml(this CsvDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToXml(document, options, out report));
+    public static XDocument ToXml(this CsvDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToXml(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows as XML, with the conversion report.</summary>
-    internal static XDocument ToXml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToXml(Open(document), 1, DataFormat.Csv, options, out report);
+    internal static XDocument ToXml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToXml(Open(document), 1, DataFormat.Csv, options, out report, cancellationToken);
 
     /// <summary>Writes the rows as XML.</summary>
-    public static OfficeConversionReport SaveAsXml(this CsvDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Xml, path, options);
+    public static OfficeConversionReport SaveAsXml(this CsvDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Xml, path, options, cancellationToken);
 
     /// <summary>Writes the rows as UTF-8 XML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsXml(this CsvDocument document, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Xml, stream, options);
+    public static OfficeConversionReport SaveAsXml(this CsvDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Xml, stream, options, cancellationToken);
 
     /// <summary>Returns the rows as a YAML document. Strings that a YAML 1.1 reader could take for another type are quoted.</summary>
-    public static YamlDocument ToYaml(this CsvDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToYaml(document, options, out report));
+    public static YamlDocument ToYaml(this CsvDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToYaml(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows as a YAML document, with the conversion report.</summary>
-    internal static YamlDocument ToYaml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToYaml(Open(document), 1, DataFormat.Csv, options, out report);
+    internal static YamlDocument ToYaml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToYaml(Open(document), 1, DataFormat.Csv, options, out report, cancellationToken);
 
     /// <summary>Writes the rows as YAML.</summary>
-    public static OfficeConversionReport SaveAsYaml(this CsvDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Yaml, path, options);
+    public static OfficeConversionReport SaveAsYaml(this CsvDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Yaml, path, options, cancellationToken);
 
     /// <summary>Writes the rows as UTF-8 YAML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsYaml(this CsvDocument document, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Yaml, stream, options);
+    public static OfficeConversionReport SaveAsYaml(this CsvDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Yaml, stream, options, cancellationToken);
 
     /// <summary>Returns the rows (wrapped as an array of tables) as a TOML document. Nulls are omitted and a root that is not an object is wrapped in <see cref="DataConversionOptions.RootName"/>; both are reported.</summary>
-    public static TomlDocument ToToml(this CsvDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report));
+    public static TomlDocument ToToml(this CsvDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows (wrapped as an array of tables) as a TOML document, with the conversion report.</summary>
-    internal static TomlDocument ToToml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToToml(Open(document), 1, DataFormat.Csv, options, out report);
+    internal static TomlDocument ToToml(this CsvDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToToml(Open(document), 1, DataFormat.Csv, options, out report, cancellationToken);
 
     /// <summary>Writes the rows (wrapped as an array of tables) as TOML.</summary>
-    public static OfficeConversionReport SaveAsToml(this CsvDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Toml, path, options);
+    public static OfficeConversionReport SaveAsToml(this CsvDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Toml, path, options, cancellationToken);
 
     /// <summary>Writes the rows (wrapped as an array of tables) as UTF-8 TOML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsToml(this CsvDocument document, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Toml, stream, options);
+    public static OfficeConversionReport SaveAsToml(this CsvDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(document), 1, DataFormat.Csv, DataFormat.Toml, stream, options, cancellationToken);
 
     internal static DataConversionPublishing.ReaderFactory Open(CsvDocument document) {
         if (document == null) throw new ArgumentNullException(nameof(document));

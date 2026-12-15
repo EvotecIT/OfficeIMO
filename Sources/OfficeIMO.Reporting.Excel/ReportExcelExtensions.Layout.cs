@@ -240,7 +240,7 @@ public static partial class ReportExcelExtensions {
     private static void WriteImage(ExcelSheet sheet, PlacedReportImage image, string location,
         Dictionary<byte[], OfficeImageInfo> formats, CancellationToken token) {
         if (!formats.TryGetValue(image.Bytes, out var info)) {
-            if (!OfficeImageReader.TryValidateContent(image.Bytes, null, token, out info)) {
+            if (!OfficeImageReader.TryValidateContent(image.Bytes, null, out info, token)) {
                 throw LayoutError(location, "The picture has an invalid or unsupported image payload.");
             }
             formats.Add(image.Bytes, info);

@@ -26,7 +26,7 @@ internal static partial class RtfReaderAdapter {
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
         var source = new SourceMetadata { Path = logicalSourceName, SourceId = BuildSourceId(logicalSourceName) };
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(rtfStream, effectiveReaderOptions.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             long start = parseStream.CanSeek ? parseStream.Position : 0L;
             UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, start, cancellationToken);

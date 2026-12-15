@@ -267,7 +267,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
             HtmlCssSelectorListParseResult result = HtmlCssSelectorParser.ParseList(item.Selector, options);
             Assert.Equal(ParseEnum<HtmlCssSelectorParseStatus>(item.Status), result.Status);
             if (!result.IsSupported) continue;
-            string[] actual = identified.Where(result.SelectorList!.Matches).Select(element => element.Id).ToArray();
+            string[] actual = identified.Where(element => result.SelectorList!.Matches(element)).Select(element => element.Id).ToArray();
             Assert.True(item.Matches.SequenceEqual(actual), item.Name + ": expected [" + string.Join(",", item.Matches)
                 + "] but matched [" + string.Join(",", actual) + "].");
         }

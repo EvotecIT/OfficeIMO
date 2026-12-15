@@ -285,9 +285,9 @@ public static class PdfVisualComparer {
 
         double ratio = compared == 0 ? 0D : different / (double)compared;
         double mean = compared == 0 ? 0D : channelDifferenceTotal / (double)(compared * 4L);
-        expectedPng ??= OfficePngWriter.Encode(expectedImage, cancellationToken);
-        actualPng ??= OfficePngWriter.Encode(actualImage, cancellationToken);
-        byte[] diffPng = OfficePngWriter.Encode(diff, cancellationToken);
+        expectedPng ??= OfficePngWriter.Encode(expectedImage, cancellationToken: cancellationToken);
+        actualPng ??= OfficePngWriter.Encode(actualImage, cancellationToken: cancellationToken);
+        byte[] diffPng = OfficePngWriter.Encode(diff, cancellationToken: cancellationToken);
         return new PdfVisualPageComparison(
             expectedPageNumber,
             actualPageNumber,

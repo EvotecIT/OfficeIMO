@@ -456,6 +456,22 @@
         "before": "var options = new HtmlMarkdownExportOptions {\n    PreserveUnsupportedBlocks = false,\n    Base64Images = MarkdownHtmlBase64ImageHandling.SaveToFile,\n    Base64ImageOutputDirectory = \"images\"\n};",
         "after": "var options = new HtmlMarkdownExportOptions {\n    UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,\n    ImageExportMode = OfficeImageExportMode.Files,\n    ImageDirectory = \"images\"\n};"
       }
+    },
+    {
+      "id": "markdown-cancellation-tokens",
+      "title": "Markdown writing and HTML export take one optional cancellation token",
+      "action": "merge",
+      "old": [
+        "MarkdownDocument.ToMarkdown()",
+        "MarkdownDocument.ToMarkdown(MarkdownSaveOptions)",
+        "MarkdownDocument.ToHtml",
+        "MarkdownDocument.ToHtmlParts",
+        "MarkdownDocument.SaveAsHtml"
+      ],
+      "new": [
+        "MarkdownDocument.ToMarkdown(options, cancellationToken)"
+      ],
+      "replacement": "`ToMarkdown` is one method with optional options and token. `ToHtml`, `ToHtmlParts` and both `SaveAsHtml` overloads accept `CancellationToken cancellationToken = default` last. Calls compile unchanged."
     }
   ]
 }

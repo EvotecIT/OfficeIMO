@@ -507,6 +507,18 @@
         "PowerPointImage.ContentType"
       ],
       "replacement": "Read `ContentType`, like `WordImage.ContentType` and `ExcelImage.ContentType`; it returns the same value."
+    },
+    {
+      "id": "powerpoint-inspect-review-comments-token",
+      "title": "`PowerPointDocument.InspectReviewComments`",
+      "action": "merge",
+      "old": [
+        "PowerPointDocument.InspectReviewComments()"
+      ],
+      "new": [
+        "PowerPointDocument.InspectReviewComments(cancellationToken)"
+      ],
+      "replacement": "The overloads with and without a token are one method with `CancellationToken cancellationToken = default`. Calls compile unchanged."
     }
   ]
 }

@@ -29,10 +29,7 @@ public sealed class HtmlRenderSurface {
     public OfficeColor BackgroundColor => _result.BackgroundColor;
 
     /// <summary>Creates a detached Drawing preview of this surface.</summary>
-    public OfficeDrawing CreateDrawing() => Page.CreateDrawing();
-
-    /// <summary>Creates a detached Drawing preview with cooperative cancellation.</summary>
-    public OfficeDrawing CreateDrawing(CancellationToken cancellationToken) => Page.CreateDrawing(cancellationToken);
+    public OfficeDrawing CreateDrawing(CancellationToken cancellationToken = default) => Page.CreateDrawing(cancellationToken);
 
     /// <summary>Maps an output point to the source page or source-canvas slice.</summary>
     public bool TryMapToSource(HtmlRenderPoint outputPoint, out HtmlRenderSourcePoint? sourcePoint) =>

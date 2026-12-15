@@ -64,8 +64,8 @@ internal static class CsvReaderAdapter {
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
             effectiveReaderOptions.MaxInputBytes,
-            cancellationToken,
-            out var ownsParseStream);
+            out var ownsParseStream,
+            cancellationToken);
 
         try {
             var isTsv = extension == ".tsv";

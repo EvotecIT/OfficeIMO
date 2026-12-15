@@ -15,15 +15,11 @@ namespace OfficeIMO;
 
 /// <summary>Inspects documents through the native format handlers included by the front-door package.</summary>
 public static partial class OfficeDocument {
-    /// <summary>Inspects a local file using default inspection options.</summary>
-    public static OfficeDocumentInfo Inspect(string path) => Inspect(path, null, default);
-
-    /// <summary>Inspects a local file using the supplied inspection options.</summary>
-    public static OfficeDocumentInfo Inspect(string path, OfficeInspectOptions? options) => Inspect(path, options, default);
-
     /// <summary>Returns bounded content, native inspection metadata and explicit coverage findings without modifying the source.</summary>
-    public static OfficeDocumentInfo Inspect(string path, OfficeInspectOptions? options,
-        CancellationToken cancellationToken) {
+#pragma warning disable RS0026 // The path and loaded-document overloads take different required inputs.
+    public static OfficeDocumentInfo Inspect(string path, OfficeInspectOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeInspectOptions settings = options ?? new();
         if (settings.Formats == null || ((settings.IncludeContent || settings.IncludeSummary) && settings.Reader == null)) throw new ArgumentException("Reader and format settings are required.", nameof(options));

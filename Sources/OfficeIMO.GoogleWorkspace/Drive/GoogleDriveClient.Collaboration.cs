@@ -72,7 +72,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDrivePermissionList,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Creates a permission for a file or shared drive.</summary>
@@ -109,9 +109,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDrivePermission,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Deletes a permission from a file or shared drive.</summary>
@@ -133,9 +133,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.Object,
-                cancellationToken,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Lists one page of comments, including deleted threads and replies.</summary>
@@ -157,7 +157,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveCommentList,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Creates a Drive comment and reports the editor limitation for custom anchors.</summary>
@@ -192,9 +192,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveComment,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Deletes a Drive comment thread from a file.</summary>
@@ -216,9 +216,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.Object,
-                cancellationToken,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Creates a reply or applies an action such as resolving a comment thread.</summary>
@@ -249,9 +249,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveReply,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Deletes a reply from a Drive comment thread.</summary>
@@ -275,9 +275,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.Object,
-                cancellationToken,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Lists one page of revision metadata for a Drive file.</summary>
@@ -299,7 +299,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveRevisionList,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Gets a starting token for a user or shared-drive change feed.</summary>
@@ -319,7 +319,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveStartPageToken,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             return response.Value ?? throw new InvalidOperationException("Google Drive did not return a start page token.");
         }
 
@@ -352,7 +352,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveChangeList,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         private static void ValidateResourceId(string value, string parameterName) {

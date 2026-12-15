@@ -498,7 +498,8 @@ public partial class MarkdownDocument : MarkdownObject {
 
     /// <summary>Returns rendered parts for advanced embedding (Head, Body, Css, Scripts).</summary>
     /// <remarks>The loss policy, size limit and report callback apply to the parts as they do to the text of a complete conversion.</remarks>
-    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) {
+    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
         return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
             MarkdownHtmlParts parts = CollectFindings(effective, () => HtmlRenderer.RenderParts(this, effective), out OfficeConversionReport findings);

@@ -10,29 +10,13 @@ public static partial class OfficePngWriter {
 
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>The destination remains open after encoding.</remarks>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         Stream destination,
-        OfficePngCompression compression = OfficePngCompression.Optimal) {
-        ArgumentNullException.ThrowIfNull(image);
-        EncodeRgbaStreaming(
-            image.Width,
-            image.Height,
-            image.PixelBuffer,
-            destination,
-            compression,
-            dpiX: null,
-            dpiY: null,
-            System.Threading.CancellationToken.None);
-    }
-
-    /// <summary>Encodes an RGBA image directly to a writable stream with cooperative cancellation.</summary>
-    /// <remarks>The destination remains open after encoding.</remarks>
-    public static void EncodeTo(
-        OfficeRasterImage image,
-        Stream destination,
-        System.Threading.CancellationToken cancellationToken,
-        OfficePngCompression compression = OfficePngCompression.Optimal) {
+        OfficePngCompression compression = OfficePngCompression.Optimal,
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(image);
         EncodeRgbaStreaming(
             image.Width,
@@ -47,20 +31,13 @@ public static partial class OfficePngWriter {
 
     /// <summary>Encodes an RGBA image with physical-resolution metadata directly to a writable stream.</summary>
     /// <remarks>The destination remains open after encoding.</remarks>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static void EncodeTo(
-        OfficeRasterImage image,
-        Stream destination,
-        OfficePngEncodeOptions options) {
-        EncodeTo(image, destination, options, System.Threading.CancellationToken.None);
-    }
-
-    /// <summary>Encodes an RGBA image with physical-resolution metadata and cooperative cancellation.</summary>
-    /// <remarks>The destination remains open after encoding.</remarks>
-    public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         Stream destination,
         OfficePngEncodeOptions options,
-        System.Threading.CancellationToken cancellationToken) {
+        System.Threading.CancellationToken cancellationToken = default) {
         EncodeTo(image, destination, options, cancellationToken, checkpointObserver: null);
     }
 
@@ -88,23 +65,29 @@ public static partial class OfficePngWriter {
 
 #if NET8_0_OR_GREATER
     /// <summary>Encodes an RGBA image directly to a caller-owned buffer writer.</summary>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         IBufferWriter<byte> destination,
-        OfficePngCompression compression = OfficePngCompression.Optimal) {
+        OfficePngCompression compression = OfficePngCompression.Optimal,
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         using var stream = new OfficeBufferWriterStream(destination);
-        EncodeTo(image, stream, compression);
+        EncodeTo(image, stream, compression, cancellationToken);
     }
 
     /// <summary>Encodes an RGBA image with physical-resolution metadata directly to a buffer writer.</summary>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         IBufferWriter<byte> destination,
-        OfficePngEncodeOptions options) {
+        OfficePngEncodeOptions options,
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         using var stream = new OfficeBufferWriterStream(destination);
-        EncodeTo(image, stream, options);
+        EncodeTo(image, stream, options, cancellationToken);
     }
 #endif
 

@@ -1125,6 +1125,25 @@
         "before": "invoice.Save(path);",
         "after": "invoice.Save(path, new PdfCiiInvoiceSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
       }
+    },
+    {
+      "id": "pdf-remaining-cancellation-overloads",
+      "title": "Remaining PDF methods with one optional token",
+      "action": "merge",
+      "old": [
+        "PdfDocumentPages.Split()",
+        "PdfDocumentPages.Split(int)",
+        "PdfReadPage.ToDrawing()",
+        "PdfVisualComparisonReport.ToHtmlGallery(string)",
+        "PdfLogicalTableAnalysis.Analyze(PdfLogicalTable)"
+      ],
+      "new": [
+        "PdfDocumentPages.Split(cancellationToken)",
+        "PdfReadPage.ToDrawing(cancellationToken)",
+        "PdfVisualComparisonReport.ToHtmlGallery(title, maxOutputBytes, cancellationToken)",
+        "PdfLogicalTableAnalysis.Analyze(table, cancellationToken)"
+      ],
+      "replacement": "These methods are one overload each with `CancellationToken cancellationToken = default` last. Calls compile unchanged."
     }
   ]
 }

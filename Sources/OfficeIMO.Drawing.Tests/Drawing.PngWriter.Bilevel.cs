@@ -35,7 +35,7 @@ public class DrawingPngBilevelWriterTests {
         Assert.InRange(info.DpiX, 299.98, 300.02);
         Assert.InRange(info.DpiY, 143.98, 144.02);
 
-        byte[] noMetadata = OfficePngWriter.Encode(image, CancellationToken.None);
+        byte[] noMetadata = OfficePngWriter.Encode(image, cancellationToken: CancellationToken.None);
         Assert.True(OfficePngReader.TryDecode(noMetadata, out decoded));
         Assert.Equal(image.GetPixels(), decoded!.GetPixels());
         byte[] stored = OfficePngWriter.Encode(image, OfficePngCompression.Stored);

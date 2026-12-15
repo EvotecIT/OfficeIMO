@@ -12,7 +12,7 @@ public sealed partial class OdgPage {
 
     private static bool TryReadProjectedImage(byte[]? bytes, CancellationToken token, out OfficeImageInfo image, out int svgLosses) {
         image = null!; svgLosses = 0;
-        if (bytes == null || !OfficeImageReader.TryValidateContent(bytes, null, token, out image)) return false;
+        if (bytes == null || !OfficeImageReader.TryValidateContent(bytes, null, out image, token)) return false;
         return image.Format == OfficeImageFormat.Svg
             ? OfficeSvgDrawingReader.TryRead(bytes, new OfficeSvgDrawingReaderOptions { CancellationToken = token }, out _, out svgLosses)
             : IsWithinRasterProjectionProfile(image);

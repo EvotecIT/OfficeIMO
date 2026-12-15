@@ -49,21 +49,18 @@ public enum OfficeRasterResamplingColorSpace {
 /// <summary>Dependency-free RGBA image resampling shared by document renderers.</summary>
 public static partial class OfficeRasterResampler {
     /// <summary>Resizes an RGBA image to exact pixel dimensions.</summary>
-    public static OfficeRasterImage Resize(OfficeRasterImage source, int width, int height, OfficeRasterResamplingMode mode = OfficeRasterResamplingMode.Bilinear) =>
-        Resize(source, width, height, mode, OfficeRasterResamplingColorSpace.EncodedSrgb);
-
-    /// <summary>Resizes an RGBA image to exact pixel dimensions using an explicit filtering color space.</summary>
-    public static OfficeRasterImage Resize(
-        OfficeRasterImage source,
-        int width,
-        int height,
-        OfficeRasterResamplingMode mode,
-        OfficeRasterResamplingColorSpace colorSpace) =>
-        Resize(source, width, height, mode, colorSpace, retainedManagedBytes: 0L);
-
-    /// <summary>Resizes an image while observing cancellation during contribution planning and pixel filtering.</summary>
+    /// <param name="source">Image to resize.</param>
+    /// <param name="width">Target width in pixels.</param>
+    /// <param name="height">Target height in pixels.</param>
+    /// <param name="mode">Resampling filter.</param>
+    /// <param name="colorSpace">Color space the filter works in.</param>
+    /// <param name="cancellationToken">Observed during contribution planning and pixel filtering.</param>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static OfficeRasterImage Resize(OfficeRasterImage source, int width, int height,
-        OfficeRasterResamplingMode mode, OfficeRasterResamplingColorSpace colorSpace, CancellationToken cancellationToken) =>
+#pragma warning restore RS0026
+        OfficeRasterResamplingMode mode = OfficeRasterResamplingMode.Bilinear,
+        OfficeRasterResamplingColorSpace colorSpace = OfficeRasterResamplingColorSpace.EncodedSrgb,
+        CancellationToken cancellationToken = default) =>
         Resize(source, width, height, mode, colorSpace, retainedManagedBytes: 0L, cancellationToken);
 
     internal static OfficeRasterImage Resize(

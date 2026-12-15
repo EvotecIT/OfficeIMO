@@ -397,6 +397,73 @@
           "new": "PdfCanvasTextBoxStyle.VerticalAlignment"
         }
       ]
+    },
+    {
+      "id": "core-cancellation-overloads",
+      "title": "Core drawing, image and text helpers take one optional cancellation token",
+      "action": "merge",
+      "old": [
+        "OfficeDrawingSvgExporter.ToSvg",
+        "OfficeDrawingSvgExporter.ToSvgBytes",
+        "OfficeMathRenderer.Measure",
+        "OfficeMathRenderer.Render",
+        "OfficeMathRenderer.AddToDrawing",
+        "EntityFinder.Find",
+        "OfficeRasterResampler.Resize",
+        "OfficeImageMetadata.EncodeExifProfile",
+        "OfficeImageMetadata.ParseExifProfile",
+        "OfficeImageExportResult.Save"
+      ],
+      "replacement": "Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; `OfficeRasterResampler.Resize` takes optional `mode` and `colorSpace`. Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now."
+    },
+    {
+      "id": "core-cancellation-token-last",
+      "title": "Core image methods take the token last",
+      "action": "change",
+      "old": [
+        "OfficeImageReader.TryValidateContent",
+        "OfficePngWriter.Encode",
+        "OfficePngWriter.EncodeTo",
+        "OfficeRasterFrames.Resize",
+        "OfficeRasterFrames.Transform"
+      ],
+      "replacement": "The cancellation token is the last parameter, after `out` and optional arguments, and the overloads without it are gone. Calls that passed the token positionally move it to the end or name it.",
+      "renames": [
+        {
+          "old": "OfficeImageReader.TryValidateContent(data, fileName, cancellationToken, out info)",
+          "new": "OfficeImageReader.TryValidateContent(data, fileName, out info, cancellationToken)"
+        },
+        {
+          "old": "OfficePngWriter.Encode(image, cancellationToken, compression)",
+          "new": "OfficePngWriter.Encode(image, compression, cancellationToken)"
+        },
+        {
+          "old": "OfficePngWriter.EncodeTo(image, stream, cancellationToken, compression)",
+          "new": "OfficePngWriter.EncodeTo(image, stream, compression, cancellationToken)"
+        },
+        {
+          "old": "frames.Resize(options, cancellationToken, additionalRetainedBytes)",
+          "new": "frames.Resize(options, additionalRetainedBytes, cancellationToken)"
+        },
+        {
+          "old": "frames.Transform(transform, outputSize, cancellationToken, additionalRetainedBytes)",
+          "new": "frames.Transform(transform, outputSize, additionalRetainedBytes, cancellationToken)"
+        }
+      ]
+    },
+    {
+      "id": "provenance-provider-cancellation",
+      "title": "Provenance providers receive the cancellation token",
+      "action": "merge",
+      "old": [
+        "ICancellableOfficeProvenanceVerifier",
+        "ICancellableOfficeProvenanceSignalDetector"
+      ],
+      "new": [
+        "IOfficeProvenanceVerifier.Verify",
+        "IOfficeProvenanceSignalDetector.Detect"
+      ],
+      "replacement": "`IOfficeProvenanceVerifier.Verify(filePath, options = null, cancellationToken = default)` and `IOfficeProvenanceSignalDetector.Detect(filePath, cancellationToken = default)` take the token directly, and the separate cancellation-aware interfaces are removed. Providers implement the single method and drop the overload without a token."
     }
   ]
 }

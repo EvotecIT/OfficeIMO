@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Blue, source.GetPixel(0, 0));
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
-            Assert.Throws<OperationCanceledException>(() => frames.Resize(new OfficeRasterResizeOptions { Width = 2 }, canceled.Token));
+            Assert.Throws<OperationCanceledException>(() => frames.Resize(new OfficeRasterResizeOptions { Width = 2 }, cancellationToken: canceled.Token));
         }
 
         [Fact]

@@ -17,12 +17,8 @@ namespace OfficeIMO.Word {
         /// Inspects comments, comment threads, tracked revisions and unsupported review metadata without mutating the document.
         /// </summary>
         /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
-        public WordReviewReport InspectReview(params WordRevisionOperationReport[] actions) => InspectReview(CancellationToken.None, actions);
-
-        /// <summary>Inspects native review markup with cancellation between source elements, without accepting or rejecting revisions.</summary>
         /// <param name="cancellationToken">Token checked between source elements.</param>
-        /// <param name="actions">Optional accept/reject operation reports to include in the report.</param>
-        public WordReviewReport InspectReview(CancellationToken cancellationToken, params WordRevisionOperationReport[] actions) {
+        public WordReviewReport InspectReview(IEnumerable<WordRevisionOperationReport>? actions = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             SettleFormattingRevisions();
             WordPartView mainPart = WordPackageView.For(this).Main
@@ -35,7 +31,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<WordRevisionInfo> revisions = InspectRevisions(roots, cancellationToken);
             IReadOnlyList<string> unsupportedMetadata = InspectUnsupportedReviewMetadata(mainPart);
 
-            return new WordReviewReport(comments, revisions, unsupportedMetadata, actions ?? Array.Empty<WordRevisionOperationReport>());
+            return new WordReviewReport(comments, revisions, unsupportedMetadata, actions?.ToArray() ?? Array.Empty<WordRevisionOperationReport>());
         }
 
         private static IReadOnlyList<WordCommentInfo> InspectComments(WordPartView mainPart, Dictionary<string, CommentTargetInfo> commentTargets, CancellationToken cancellationToken) {

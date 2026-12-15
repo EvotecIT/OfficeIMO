@@ -173,7 +173,7 @@ internal static partial class OfficeDrawingRasterRenderer {
 
     /// <summary>Renders a drawing to PNG bytes with an optional external image codec and cancellation through encoding.</summary>
     public static byte[] ToPng(OfficeDrawing drawing, OfficeDrawingRasterRenderOptions options) =>
-        OfficePngWriter.Encode(Render(drawing, options), options.CancellationToken);
+        OfficePngWriter.Encode(Render(drawing, options), cancellationToken: options.CancellationToken);
 
     private static void RenderGroup(
         OfficeRasterCanvas canvas,

@@ -54,7 +54,7 @@ public sealed class OfficeProvenanceAuditTests : IDisposable {
     }
     private sealed class ThrowingVerifier(CancellationTokenSource cancellation, bool cancel) : IOfficeProvenanceVerifier {
         public string Name => "test";
-        public OfficeProvenanceVerificationResult Verify(string path, OfficeProvenanceVerificationOptions? options = null) {
+        public OfficeProvenanceVerificationResult Verify(string path, OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             if (cancel) { cancellation.Cancel(); cancellation.Token.ThrowIfCancellationRequested(); }
             throw new InvalidOperationException("Verifier failure");
         }
@@ -62,7 +62,7 @@ public sealed class OfficeProvenanceAuditTests : IDisposable {
     private sealed class ThrowingDetector : IOfficeProvenanceSignalDetector {
         public string Name => "test";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
-        public OfficeProvenanceSignalResult Detect(string path) => throw new InvalidOperationException("Detector failure");
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Detector failure");
     }
     [Fact]
     public async Task DiscoveryIsBoundedFilteredAndDoesNotHideExplicitMissingInputs() {

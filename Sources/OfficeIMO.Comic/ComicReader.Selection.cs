@@ -20,7 +20,7 @@ internal static partial class ComicReader {
     internal static ((ArchiveEntry Entry, string Path)[] Pages, (ArchiveEntry Entry, string Path)[] Metadata)
         SelectComicMembers(ArchiveReader inspection, string format, List<OfficeDiagnostic> diagnostics, CancellationToken token,
             bool reportHiddenMembers = false) {
-        IReadOnlyList<string?> paths = inspection.GetPortablePaths(token);
+        IReadOnlyList<string?> paths = inspection.GetPortablePaths(cancellationToken: token);
         var omitted = new List<string>();
         var pages = new List<(ArchiveEntry Entry, string Path)>();
         var metadata = new List<(ArchiveEntry Entry, string Path)>();

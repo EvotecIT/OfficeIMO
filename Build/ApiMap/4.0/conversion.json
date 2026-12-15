@@ -536,6 +536,33 @@
           "new": "job.Save(path, OfficeFileConflictPolicy.Replace)"
         }
       ]
+    },
+    {
+      "id": "conversion-cancellation-tokens",
+      "title": "`OfficeConverter` and `OfficeDocument.Inspect` take one optional cancellation token",
+      "action": "merge",
+      "old": [
+        "OfficeDocument.Inspect(string)",
+        "OfficeDocument.Inspect(string, OfficeInspectOptions)",
+        "OfficeDocument.Inspect(object)",
+        "OfficeDocument.Inspect(object, OfficeInspectOptions)",
+        "OfficeConverter.Convert",
+        "OfficeConverter.Analyze"
+      ],
+      "new": [
+        "OfficeDocument.Inspect(path, options, cancellationToken)",
+        "OfficeDocument.Inspect(document, options, cancellationToken)"
+      ],
+      "replacement": "`OfficeDocument.Inspect` is one method per source with optional options and token. The synchronous `OfficeConverter.Convert` overloads and `Analyze` accept `CancellationToken cancellationToken = default` last, like their async forms. Calls compile unchanged."
+    },
+    {
+      "id": "workflow-token-last",
+      "title": "Workflow and Access export methods take the token last",
+      "action": "change",
+      "old": [
+        "OfficeWorkflowRunner.RunOcrSessionAsync"
+      ],
+      "replacement": "`RunOcrSessionAsync(requests, engine, progress, resultsProgress, protectedOutputPaths, protectedInputs, cancellationToken)` takes the token last; name it or move it after the protected lists. `AccessTable.SaveAsCsv` and `SaveAsExcel` gain stream overloads that leave the stream open."
     }
   ]
 }

@@ -42,7 +42,7 @@ internal static class OfficeIconDecoder {
             if (totalPixels > options.MaximumInspectionWorkPixels || !OfficeRasterImageDecoder.IsWithinPixelLimit(width, height, options.MaxDecodedPixels)) return false;
             frames[i] = new OfficeRasterFrameInfo(i, OfficeRasterFrameKind.Image, width, height, 0, 0, TimeSpan.Zero, OfficeRasterFrameDisposal.None, OfficeRasterFrameBlend.Source, i == 0);
         }
-        if (!OfficeImageReader.TryValidateContent(bytes, null, options.CancellationToken, out _)) return false;
+        if (!OfficeImageReader.TryValidateContent(bytes, null, out _, options.CancellationToken)) return false;
         container = new OfficeRasterContainerInfo(OfficeImageFormat.Icon, info.Width, info.Height, frames, 1, OfficeColor.Transparent); return true;
     }
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image) {

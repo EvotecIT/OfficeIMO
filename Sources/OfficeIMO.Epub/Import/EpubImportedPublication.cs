@@ -237,7 +237,7 @@ internal static class EpubImportedPublication {
         OfficeImageReader.TryIdentifyByContent(data, name, token, out image) &&
         image.Format is (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Gif or OfficeImageFormat.Webp) &&
         image.Width > 0 && image.Height > 0 && (long)image.Width * image.Height <= 40_000_000 &&
-        OfficeImageReader.TryValidateContent(data, name, token, out image);
+        OfficeImageReader.TryValidateContent(data, name, out image, token);
 
     internal static IEnumerable<(string Name, string Value)> MetadataFields(EpubDocument book) {
         foreach (EpubMetadataEntry item in book.Metadata) {

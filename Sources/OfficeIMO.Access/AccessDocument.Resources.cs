@@ -128,6 +128,6 @@ namespace OfficeIMO.Access {
         }
 
         private static bool IsResourcePng(byte[] data, CancellationToken token) =>
-            OfficeImageReader.TryValidateContent(data, null, token, out var info) && info.Format == OfficeImageFormat.Png;
+            OfficeImageReader.TryValidateContent(data, null, out var info, token) && info.Format == OfficeImageFormat.Png;
     }
 }

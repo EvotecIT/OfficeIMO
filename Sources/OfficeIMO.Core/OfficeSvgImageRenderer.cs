@@ -420,7 +420,7 @@ internal static partial class OfficeSvgImageRenderer {
             cancellationToken.ThrowIfCancellationRequested();
             dataUri = CreateBoundedDataUri(
                 "image/png",
-                OfficePngWriter.Encode(raster, cancellationToken),
+                OfficePngWriter.Encode(raster, cancellationToken: cancellationToken),
                 maximumCharacters,
                 cancellationToken);
             return true;

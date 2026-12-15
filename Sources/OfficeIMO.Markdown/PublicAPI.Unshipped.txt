@@ -137,3 +137,15 @@ static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIM
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes.get -> int
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.Markdown.MarkdownHtmlParts!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown() -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options, System.Threading.CancellationToken cancellationToken) -> string!
+OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownHtmlParts!
+OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

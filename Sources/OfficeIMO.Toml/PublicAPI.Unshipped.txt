@@ -22,3 +22,7 @@ OfficeIMO.Toml.TomlSaveOptions.TomlSaveOptions() -> void
 OfficeIMO.Toml.TomlWriterOptions.Clone() -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlDocument.ParseUtf8(System.ReadOnlyMemory<byte> utf8, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
 OfficeIMO.Toml.TomlDocument.ToToml(OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+*REMOVED*static OfficeIMO.Toml.TomlDocument.Load(System.IO.Stream! stream, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+*REMOVED*static OfficeIMO.Toml.TomlDocument.Load(string! path, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Load(string! path, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Load(System.IO.Stream! stream, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!

@@ -337,7 +337,7 @@ public sealed partial class ProvenanceCommandTests {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) =>
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new(OfficeProvenanceVerificationStatus.Invalid, Name, ["content binding failed"]);
     }
 
@@ -345,7 +345,7 @@ public sealed partial class ProvenanceCommandTests {
         public string Name => "test-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.StatisticalTextWatermark;
 
-        public OfficeProvenanceSignalResult Detect(string filePath) =>
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
             new(Name, SignalKind, OfficeProvenanceSignalStatus.Inconclusive, ["sample too short"]);
     }
 

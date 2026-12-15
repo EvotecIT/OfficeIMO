@@ -1066,6 +1066,21 @@
         "before": "using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { Overwrite = false });",
         "after": "using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
       }
+    },
+    {
+      "id": "excel-cancellation-overloads",
+      "title": "Excel inspection, column definitions and pivot materialization take one optional token last",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.Inspect(ExcelReaderOptions)",
+        "ExcelSheet.GetColumnDefinitions()",
+        "ExcelSheet.MaterializePivotTable"
+      ],
+      "new": [
+        "ExcelDocument.Inspect(options, cancellationToken)",
+        "ExcelSheet.GetColumnDefinitions(cancellationToken)"
+      ],
+      "replacement": "Each is a single method with `CancellationToken cancellationToken = default` last. `MaterializePivotTable(name, options, referenceDate, cancellationToken)` now takes `referenceDate` before the token; calls that passed the token positionally name it."
     }
   ]
 }

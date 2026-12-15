@@ -122,4 +122,32 @@ public class ExcelConversionTests {
         Assert.Equal("Ann", sheet.Cell(3, 4).GetValue<string>());
         Assert.Empty(sheet.GetTables());
     }
+
+    [Fact]
+    public void WorksheetStreamSavesMatchPathSavesAndObserveCancellation() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("People");
+        sheet.Cell(1, 1).Value("name");
+        sheet.Cell(2, 1).Value("Ann");
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-stream-saves-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            foreach ((string extension, Action<string> savePath, Action<Stream, CancellationToken> saveStream) in new (string, Action<string>, Action<Stream, CancellationToken>)[] {
+                ("xml", path => sheet.SaveAsXml(path), (stream, token) => sheet.SaveAsXml(stream, cancellationToken: token)),
+                ("yaml", path => sheet.SaveAsYaml(path), (stream, token) => sheet.SaveAsYaml(stream, cancellationToken: token))
+            }) {
+                string path = Path.Combine(folder, "people." + extension);
+                savePath(path);
+                using var stream = new MemoryStream();
+                saveStream(stream, CancellationToken.None);
+                Assert.Equal(File.ReadAllBytes(path), stream.ToArray());
+
+                using var cancelled = new MemoryStream();
+                Assert.ThrowsAny<OperationCanceledException>(() => saveStream(cancelled, new CancellationToken(canceled: true)));
+                Assert.Equal(0, cancelled.Length);
+            }
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

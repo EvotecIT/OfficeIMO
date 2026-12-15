@@ -153,7 +153,7 @@ internal static class PdfPrintJobComposer {
                 Scale = dpi / 72, Background = OfficeColor.White, MaxRasterPixels = maximumPixels,
                 ThrowOnImageDecodeFailure = true, CancellationToken = token
             });
-            return OfficePngWriter.Encode(raster, token);
+            return OfficePngWriter.Encode(raster, cancellationToken: token);
         }, maximumBytes, token);
 
     /// <summary>

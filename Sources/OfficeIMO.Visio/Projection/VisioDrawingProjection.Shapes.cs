@@ -18,7 +18,7 @@ internal sealed partial class VisioDrawingProjection {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, imageDiagnostics, location, out OfficeImageProjection image)) {
                     OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);
                     ChargeImagePixels(raster);
-                    byte[] bytes = OfficePngWriter.Encode(raster, _token);
+                    byte[] bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
                     ChargeImageBytes(bytes);
                     drawing.AddClippedImageWithInterpolation(bytes, "image/png", image.Translate(0, projection.ContentOffsetY), true,
                         0, 0, OfficeClipPath.Rectangle(drawing.Width, drawing.Height));

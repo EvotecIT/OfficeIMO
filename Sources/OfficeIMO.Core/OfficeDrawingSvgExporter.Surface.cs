@@ -3,44 +3,21 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeDrawingSvgExporter {
-    /// <summary>
-    /// Converts a drawing to an SVG document with an explicit root size unit.
-    /// </summary>
+    /// <summary>Converts a drawing to an SVG document.</summary>
     /// <param name="drawing">Drawing to export.</param>
     /// <param name="scale">Scale applied to the exported SVG width and height.</param>
     /// <param name="sizeUnit">Unit written on the root width and height attributes.</param>
+    /// <param name="imageCodec">Optional shared codec for source images that require transcoding.</param>
+    /// <param name="resourceIdPrefix">Prefix for every generated resource identifier, for safe inline composition.</param>
+    /// <param name="cancellationToken">Cancels the export between drawing elements.</param>
     /// <returns>SVG markup representing the drawing.</returns>
-    public static string ToSvg(OfficeDrawing drawing, double scale, OfficeSvgSizeUnit sizeUnit) {
-        return ToSvg(drawing, scale, sizeUnit, null);
-    }
-
-    /// <summary>Converts a drawing to SVG and uses an optional shared codec for source images that require transcoding.</summary>
     public static string ToSvg(
         OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec) {
-        return ToSvg(drawing, scale, sizeUnit, imageCodec, null);
-    }
-
-    /// <summary>Converts a drawing to SVG and prefixes every generated resource identifier for safe inline composition.</summary>
-    public static string ToSvg(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec,
-        string? resourceIdPrefix) {
-        return ToSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, CancellationToken.None);
-    }
-
-    /// <summary>Converts a drawing to SVG with bounded cancellation and a safe generated-resource prefix.</summary>
-    public static string ToSvg(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec,
-        string? resourceIdPrefix,
-        CancellationToken cancellationToken) {
+        double scale = 1D,
+        OfficeSvgSizeUnit sizeUnit = OfficeSvgSizeUnit.Point,
+        IOfficeRasterImageCodec? imageCodec = null,
+        string? resourceIdPrefix = null,
+        CancellationToken cancellationToken = default) {
         return ToSvgCore(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null);
     }
 
@@ -124,35 +101,14 @@ public static partial class OfficeDrawingSvgExporter {
         return svg;
     }
 
-    /// <summary>Converts a drawing to UTF-8 SVG bytes with an explicit root size unit.</summary>
-    public static byte[] ToSvgBytes(OfficeDrawing drawing, double scale, OfficeSvgSizeUnit sizeUnit) =>
-        Encoding.UTF8.GetBytes(ToSvg(drawing, scale, sizeUnit));
-
-    /// <summary>Converts a drawing to UTF-8 SVG bytes and uses an optional shared image codec.</summary>
+    /// <summary>Converts a drawing to UTF-8 SVG bytes; the parameters are those of <see cref="ToSvg"/>.</summary>
     public static byte[] ToSvgBytes(
         OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec) =>
-        Encoding.UTF8.GetBytes(ToSvg(drawing, scale, sizeUnit, imageCodec));
-
-    /// <summary>Converts a drawing to UTF-8 SVG bytes and prefixes generated resource identifiers for safe inline composition.</summary>
-    public static byte[] ToSvgBytes(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec,
-        string? resourceIdPrefix) =>
-        Encoding.UTF8.GetBytes(ToSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix));
-
-    /// <summary>Converts a drawing to cancellable UTF-8 SVG bytes and prefixes generated resource identifiers.</summary>
-    public static byte[] ToSvgBytes(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeSvgSizeUnit sizeUnit,
-        IOfficeRasterImageCodec? imageCodec,
-        string? resourceIdPrefix,
-        CancellationToken cancellationToken) {
+        double scale = 1D,
+        OfficeSvgSizeUnit sizeUnit = OfficeSvgSizeUnit.Point,
+        IOfficeRasterImageCodec? imageCodec = null,
+        string? resourceIdPrefix = null,
+        CancellationToken cancellationToken = default) {
         string svg = ToSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = Encoding.UTF8.GetBytes(svg);

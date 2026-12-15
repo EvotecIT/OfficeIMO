@@ -16,177 +16,193 @@ public static partial class ExcelDataConversions {
     // ------------------------------------------------------------------ worksheets and workbooks to data
 
     /// <summary>Returns the worksheet's rows as a JSON array.</summary>
-    public static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(sheet, options, out report));
+    public static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(sheet, options, out report, cancellationToken));
 
     /// <summary>Returns the worksheet's rows as a JSON array, with the conversion report.</summary>
-    internal static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToJson(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report);
+    internal static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToJson(Open(sheet), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report);
 
     /// <summary>Writes the worksheet's rows as JSON, or JSON Lines when the path ends in <c>.jsonl</c>.</summary>
-    public static OfficeConversionReport SaveAsJson(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Json, path, options));
+    public static OfficeConversionReport SaveAsJson(this ExcelSheet sheet, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Json, path, options, cancellationToken));
 
     /// <summary>Writes the worksheet's rows as UTF-8 JSON (or JSON Lines) to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsJson(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Json, stream, options));
+    public static OfficeConversionReport SaveAsJson(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Json, stream, options, cancellationToken));
 
     /// <summary>Returns the worksheet's rows as XML.</summary>
-    public static XDocument ToXml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
+    public static XDocument ToXml(this ExcelSheet sheet, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
-            DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
+            DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as XML.</summary>
-    public static OfficeConversionReport SaveAsXml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Xml, path, options));
+    public static OfficeConversionReport SaveAsXml(this ExcelSheet sheet, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Xml, path, options, cancellationToken));
+
+    /// <summary>Writes the worksheet's rows as UTF-8 XML to a stream, which stays open.</summary>
+    public static OfficeConversionReport SaveAsXml(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Xml, stream, options, cancellationToken));
 
     /// <summary>
     /// Returns the workbook as JSON: an array of rows for one sheet (or <see cref="DataConversionOptions.Sheet"/>), or an
     /// object of arrays keyed by sheet name.
     /// </summary>
-    public static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report));
+    public static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report, cancellationToken));
 
     /// <summary>Returns the workbook as JSON, with the conversion report.</summary>
-    internal static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToJson(Open(document, options), 1, DataFormat.Csv, options, out report).Rename(ref report);
+    internal static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToJson(Open(document, options), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report);
 
     /// <summary>Writes the workbook as JSON, or JSON Lines when the path ends in <c>.jsonl</c>.</summary>
-    public static OfficeConversionReport SaveAsJson(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Json, path, options));
+    public static OfficeConversionReport SaveAsJson(this ExcelDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Json, path, options, cancellationToken));
 
     /// <summary>Writes the workbook as UTF-8 JSON (or JSON Lines) to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsJson(this ExcelDocument document, Stream stream, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Json, stream, options));
+    public static OfficeConversionReport SaveAsJson(this ExcelDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Json, stream, options, cancellationToken));
 
     /// <summary>Writes the workbook as XML.</summary>
-    public static OfficeConversionReport SaveAsXml(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Xml, path, options));
+    public static OfficeConversionReport SaveAsXml(this ExcelDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Xml, path, options, cancellationToken));
+
+    /// <summary>Writes the workbook as UTF-8 XML to a stream, which stays open.</summary>
+    public static OfficeConversionReport SaveAsXml(this ExcelDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Xml, stream, options, cancellationToken));
 
     /// <summary>Returns the worksheet's rows as a YAML sequence of mappings.</summary>
-    public static YamlDocument ToYaml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
+    public static YamlDocument ToYaml(this ExcelSheet sheet, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
-            DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
+            DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as YAML.</summary>
-    public static OfficeConversionReport SaveAsYaml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Yaml, path, options));
+    public static OfficeConversionReport SaveAsYaml(this ExcelSheet sheet, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Yaml, path, options, cancellationToken));
+
+    /// <summary>Writes the worksheet's rows as UTF-8 YAML to a stream, which stays open.</summary>
+    public static OfficeConversionReport SaveAsYaml(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Yaml, stream, options, cancellationToken));
 
     /// <summary>Returns the workbook as YAML: a sequence of rows for one sheet, or a mapping of sequences keyed by sheet name.</summary>
-    public static YamlDocument ToYaml(this ExcelDocument document, DataConversionOptions? options = null) =>
+    public static YamlDocument ToYaml(this ExcelDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
-            DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out report).Rename(ref report));
+            DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report));
 
     /// <summary>Writes the workbook as YAML.</summary>
-    public static OfficeConversionReport SaveAsYaml(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Yaml, path, options));
+    public static OfficeConversionReport SaveAsYaml(this ExcelDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Yaml, path, options, cancellationToken));
+
+    /// <summary>Writes the workbook as UTF-8 YAML to a stream, which stays open.</summary>
+    public static OfficeConversionReport SaveAsYaml(this ExcelDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Yaml, stream, options, cancellationToken));
 
     /// <summary>Returns the worksheet's rows as a TOML document: an array of tables under <see cref="DataConversionOptions.RootName"/>.</summary>
-    public static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(sheet, options, out report));
+    public static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(sheet, options, out report, cancellationToken));
 
     /// <summary>Returns the worksheet's rows as a TOML document, with the conversion report.</summary>
-    internal static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) {
-        TomlDocument document = DataConversionPublishing.ToToml(Open(sheet), 1, DataFormat.Csv, options, out report);
+    internal static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken) {
+        TomlDocument document = DataConversionPublishing.ToToml(Open(sheet), 1, DataFormat.Csv, options, out report, cancellationToken);
         report = Excel(report);
         return document;
     }
 
     /// <summary>Writes the worksheet's rows as TOML.</summary>
-    public static OfficeConversionReport SaveAsToml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Toml, path, options));
+    public static OfficeConversionReport SaveAsToml(this ExcelSheet sheet, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Toml, path, options, cancellationToken));
 
     /// <summary>Writes the worksheet's rows as UTF-8 TOML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsToml(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Toml, stream, options));
+    public static OfficeConversionReport SaveAsToml(this ExcelSheet sheet, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(sheet), 1, DataFormat.Csv, DataFormat.Toml, stream, options, cancellationToken));
 
     /// <summary>
     /// Returns the workbook as TOML: an array of tables under <see cref="DataConversionOptions.RootName"/> for one sheet,
     /// or one array of tables per sheet, keyed by sheet name.
     /// </summary>
-    public static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report));
+    public static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report, cancellationToken));
 
     /// <summary>Returns the workbook as TOML, with the conversion report.</summary>
-    internal static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) {
-        TomlDocument toml = DataConversionPublishing.ToToml(Open(document, options), 1, DataFormat.Csv, options, out report);
+    internal static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken) {
+        TomlDocument toml = DataConversionPublishing.ToToml(Open(document, options), 1, DataFormat.Csv, options, out report, cancellationToken);
         report = Excel(report);
         return toml;
     }
 
     /// <summary>Writes the workbook as TOML.</summary>
-    public static OfficeConversionReport SaveAsToml(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Toml, path, options));
+    public static OfficeConversionReport SaveAsToml(this ExcelDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Toml, path, options, cancellationToken));
 
     /// <summary>Writes the workbook as UTF-8 TOML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsToml(this ExcelDocument document, Stream stream, DataConversionOptions? options = null) =>
-        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Toml, stream, options));
+    public static OfficeConversionReport SaveAsToml(this ExcelDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Toml, stream, options, cancellationToken));
 
     // ------------------------------------------------------------------ data to workbooks
 
     /// <summary>Returns the rows of a JSON value as a workbook: one sheet, or one per member when every root member is an array.</summary>
-    public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(node, options, out report));
+    public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(node, options, out report, cancellationToken));
 
     /// <summary>Returns the rows of a JSON value as a workbook, with the conversion report.</summary>
-    internal static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
-        LoadWorkbook(stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options), out report);
+    internal static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        LoadWorkbook(stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options, cancellationToken), out report);
 
     /// <summary>Writes the rows of a JSON value to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
-    public static OfficeConversionReport SaveAsExcel(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        SaveWorkbook(path, options, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options));
+    public static OfficeConversionReport SaveAsExcel(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveWorkbook(path, options, cancellationToken, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options, cancellationToken));
 
     /// <summary>Writes the rows of a JSON value as an XLSX workbook to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsExcel(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options);
+    public static OfficeConversionReport SaveAsExcel(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options, cancellationToken);
 
     /// <summary>Returns the rows of a YAML document as a workbook. Each document of a stream is a row.</summary>
-    public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
+    public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows of a YAML document as a workbook, with the conversion report.</summary>
-    internal static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        LoadWorkbook(stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options), out report);
+    internal static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        LoadWorkbook(stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options, cancellationToken), out report);
 
     /// <summary>Writes the rows of a YAML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
-    public static OfficeConversionReport SaveAsExcel(this YamlDocument document, string path, DataConversionOptions? options = null) =>
-        SaveWorkbook(path, options, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options));
+    public static OfficeConversionReport SaveAsExcel(this YamlDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveWorkbook(path, options, cancellationToken, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options, cancellationToken));
 
     /// <summary>Writes the rows of a YAML document as an XLSX workbook to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsExcel(this YamlDocument document, Stream stream, DataConversionOptions? options = null) =>
-        Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options);
+    public static OfficeConversionReport SaveAsExcel(this YamlDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options, cancellationToken);
 
     /// <summary>Returns the rows of an XML document as a workbook.</summary>
-    public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
+    public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows of an XML document as a workbook, with the conversion report.</summary>
-    internal static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        LoadWorkbook(stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options), out report);
+    internal static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        LoadWorkbook(stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options, cancellationToken), out report);
 
     /// <summary>Writes the rows of an XML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
-    public static OfficeConversionReport SaveAsExcel(this XDocument document, string path, DataConversionOptions? options = null) =>
-        SaveWorkbook(path, options, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options));
+    public static OfficeConversionReport SaveAsExcel(this XDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveWorkbook(path, options, cancellationToken, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options, cancellationToken));
 
     /// <summary>Writes the rows of an XML document as an XLSX workbook to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsExcel(this XDocument document, Stream stream, DataConversionOptions? options = null) =>
-        Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options);
+    public static OfficeConversionReport SaveAsExcel(this XDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options, cancellationToken);
 
     /// <summary>Returns the rows of a TOML document as a workbook, such as the tables of an <c>[[array]]</c> chosen with <see cref="DataConversionOptions.Select"/>.</summary>
-    public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
+    public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report, cancellationToken));
 
     /// <summary>Returns the rows of a TOML document as a workbook, with the conversion report.</summary>
-    internal static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
-        LoadWorkbook(stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options), out report);
+    internal static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        LoadWorkbook(stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options, cancellationToken), out report);
 
     /// <summary>Writes the rows of a TOML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
-    public static OfficeConversionReport SaveAsExcel(this TomlDocument document, string path, DataConversionOptions? options = null) =>
-        SaveWorkbook(path, options, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options));
+    public static OfficeConversionReport SaveAsExcel(this TomlDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveWorkbook(path, options, cancellationToken, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options, cancellationToken));
 
     /// <summary>Writes the rows of a TOML document as an XLSX workbook to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsExcel(this TomlDocument document, Stream stream, DataConversionOptions? options = null) =>
-        Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options);
+    public static OfficeConversionReport SaveAsExcel(this TomlDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options, cancellationToken);
 
     // ------------------------------------------------------------------ plumbing
 
@@ -211,9 +227,10 @@ public static partial class ExcelDataConversions {
         }));
 
     /// <summary>Writes the rows of a tree source as a workbook through the streaming writer.</summary>
-    internal static OfficeConversionReport Write(DataConversionPublishing.ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options) {
+    internal static OfficeConversionReport Write(DataConversionPublishing.ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options,
+        CancellationToken cancellationToken) {
         if (output == null) throw new ArgumentNullException(nameof(output));
-        var context = new DataConversionContext(options);
+        var context = new DataConversionContext(options, cancellationToken);
         return DataConversionEngine.Write(output, context.Options, context.CancellationToken, limited => {
             using var rows = new StructuredDataReader(open, documents, context, text: false, owned: null);
             return WriteRows(rows, limited, DataFormats.Name(source));
@@ -256,16 +273,16 @@ public static partial class ExcelDataConversions {
             : value.Substring(0, char.IsHighSurrogate(value[length - 1]) ? length - 1 : length);
 
     // Rows stream into an XLSX package. Any other workbook type is encoded from that package.
-    private static OfficeConversionReport SaveWorkbook(string path, DataConversionOptions? options, Func<Stream, OfficeConversionReport> write) {
+    private static OfficeConversionReport SaveWorkbook(string path, DataConversionOptions? options, CancellationToken cancellationToken, Func<Stream, OfficeConversionReport> write) {
         ExcelDocument.RequireDestination(path);
-        if (Path.GetExtension(path).ToLowerInvariant() is "" or ".xlsx") return DataConversionEngine.SaveToPath(path, options, write);
+        if (Path.GetExtension(path).ToLowerInvariant() is "" or ".xlsx") return DataConversionEngine.SaveToPath(path, options, write, cancellationToken);
         OfficeOutputOptions effective = options ?? new DataConversionOptions();
         return DataConversionEngine.SaveToPath(path, options, stream => {
             using ExcelDocument workbook = LoadWorkbook(write, out OfficeConversionReport report);
             byte[] bytes = OfficeConversionOutput.Encode<ExcelSaveOptions>(ref report, effective, save => workbook.EncodeForPath(path, save));
             stream.Write(bytes, 0, bytes.Length);
             return report;
-        });
+        }, cancellationToken);
     }
 
     private static ExcelDocument LoadWorkbook(Func<Stream, OfficeConversionReport> write, out OfficeConversionReport report) {

@@ -75,8 +75,8 @@ public static class EmailAddressBookEntryReader {
             ownsParseStream = false;
         } else {
             parseStream = ReaderInputLimits.EnsureSeekableReadStream(
-                stream, effective.MaxInputBytes, cancellationToken,
-                out ownsParseStream);
+                stream, effective.MaxInputBytes,
+                out ownsParseStream, cancellationToken);
         }
         try {
             using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(

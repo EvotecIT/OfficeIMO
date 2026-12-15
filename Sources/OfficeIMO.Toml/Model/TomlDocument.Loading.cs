@@ -10,11 +10,14 @@ public sealed partial class TomlDocument {
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
-    public static TomlDocument Load(string path, TomlLoadOptions? options = null) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public static TomlDocument Load(string path, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileBufferSize, FileOptions.SequentialScan);
-        TomlDocument document = Load(stream, options);
+        TomlDocument document = Load(stream, options, cancellationToken);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }
@@ -22,26 +25,31 @@ public sealed partial class TomlDocument {
     /// <summary>Loads TOML from a caller-owned stream, reading from its current position to the end. The stream is not disposed.</summary>
     /// <param name="stream">A readable stream.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
-    public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         options ??= TomlLoadOptions.Default;
-        return ReadStream(stream, options, static (bytes, settings) => FromBytes(bytes, settings, CancellationToken.None));
+        return ReadStream(stream, options, (bytes, settings) => FromBytes(bytes, settings, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Reads a stream to its end and decodes it as <see cref="Load(Stream, TomlLoadOptions?)"/> does, without parsing it.</summary>
+    /// <summary>Reads a stream to its end and decodes it as <see cref="Load(Stream, TomlLoadOptions?, CancellationToken)"/> does, without parsing it.</summary>
     internal static string ReadText(Stream stream, TomlLoadOptions options, out bool byteOrderMark) {
         var result = ReadStream(stream, options, static (bytes, _) => (Text: Decode(bytes, out bool bom), Bom: bom));
         byteOrderMark = result.Bom;
         return result.Text;
     }
 
-    private static T ReadStream<T>(Stream stream, TomlLoadOptions options, Func<ReadOnlyMemory<byte>, TomlLoadOptions, T> consume) {
+    private static T ReadStream<T>(Stream stream, TomlLoadOptions options, Func<ReadOnlyMemory<byte>, TomlLoadOptions, T> consume,
+        CancellationToken cancellationToken = default) {
         RequireReadable(stream);
         byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
             int count = 0;
             while (true) {
                 if (count == buffer.Length) buffer = Grow(buffer, count);
+                cancellationToken.ThrowIfCancellationRequested();
                 int read = stream.Read(buffer, count, StructuredInputWindow.ReadSize(buffer.Length - count, count, options.MaxInputBytes));
                 if (read <= 0) break;
                 count += read;
@@ -53,7 +61,7 @@ public sealed partial class TomlDocument {
         }
     }
 
-    /// <summary>Loads a TOML file asynchronously; see <see cref="Load(string, TomlLoadOptions?)"/>.</summary>
+    /// <summary>Loads a TOML file asynchronously; see <see cref="Load(string, TomlLoadOptions?, CancellationToken)"/>.</summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
@@ -66,7 +74,7 @@ public sealed partial class TomlDocument {
         return document;
     }
 
-    /// <summary>Loads TOML from a caller-owned stream asynchronously; see <see cref="Load(Stream, TomlLoadOptions?)"/>.</summary>
+    /// <summary>Loads TOML from a caller-owned stream asynchronously; see <see cref="Load(Stream, TomlLoadOptions?, CancellationToken)"/>.</summary>
     /// <param name="stream">A readable stream. It is not disposed.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>

@@ -677,7 +677,7 @@ public sealed class ProvenanceAssessmentContracts {
         internal OfficeProvenanceVerificationOptions? Options { get; private set; }
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) =>
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             Create(options);
 
         private OfficeProvenanceVerificationResult Create(OfficeProvenanceVerificationOptions? options) {
@@ -693,7 +693,7 @@ public sealed class ProvenanceAssessmentContracts {
         public string Name => "expected";
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) =>
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new OfficeProvenanceVerificationResult(
                 OfficeProvenanceVerificationStatus.Valid,
                 "different",
@@ -709,14 +709,14 @@ public sealed class ProvenanceAssessmentContracts {
         }
         public string Name { get; }
         public OfficeProvenanceSignalKind SignalKind { get; }
-        public OfficeProvenanceSignalResult Detect(string filePath) =>
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
             new OfficeProvenanceSignalResult(Name, SignalKind, _status);
     }
 
     private sealed class InconsistentDetector : IOfficeProvenanceSignalDetector {
         public string Name => "expected";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DurableMediaWatermark;
-        public OfficeProvenanceSignalResult Detect(string filePath) =>
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
             new OfficeProvenanceSignalResult(
                 "different",
                 OfficeProvenanceSignalKind.DurableMediaWatermark,
@@ -732,7 +732,7 @@ public sealed class ProvenanceAssessmentContracts {
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal string? ObservedPath { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             ObservedPath = Path.GetFullPath(filePath);
             File.WriteAllText(_originalPath, "replacement", new UTF8Encoding(false));
             bool detected = File.ReadAllText(filePath).Contains("original marker", StringComparison.Ordinal);
@@ -756,7 +756,7 @@ public sealed class ProvenanceAssessmentContracts {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) {
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             string sidecarPath = Path.Combine(Path.GetDirectoryName(filePath)!, _relativePath);
             bool valid = File.Exists(sidecarPath) && File.ReadAllText(sidecarPath) == _expectedContent;
             return new OfficeProvenanceVerificationResult(
@@ -774,7 +774,7 @@ public sealed class ProvenanceAssessmentContracts {
         public string Name => "snapshot-replacing";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             try {
                 string replacement = filePath + ".replacement";
                 File.WriteAllText(replacement, "replacement", new UTF8Encoding(false));
@@ -796,7 +796,7 @@ public sealed class ProvenanceAssessmentContracts {
         internal bool ObservedReplacement { get; private set; }
         internal UnixFileMode ObservedDirectoryMode { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
                 throw new PlatformNotSupportedException("Snapshot namespace mutation evidence requires Unix file modes.");
             }
@@ -828,7 +828,7 @@ public sealed class ProvenanceAssessmentContracts {
         public string Name => "cancelling";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             _cancellation.Cancel();
             return new OfficeProvenanceSignalResult(Name, SignalKind, OfficeProvenanceSignalStatus.NotDetected);
         }

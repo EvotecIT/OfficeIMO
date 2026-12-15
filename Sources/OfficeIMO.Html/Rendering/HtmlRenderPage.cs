@@ -79,10 +79,7 @@ public sealed partial class HtmlRenderPage {
         new(PageNumber, Width, Height, scene, PageName, _fonts, _runningStrings, Margins, PrintProduction);
 
     /// <summary>Creates a dependency-free drawing snapshot for PNG or SVG rendering.</summary>
-    public OfficeDrawing CreateDrawing() => CreateDrawing(CancellationToken.None);
-
-    /// <summary>Creates a dependency-free drawing snapshot for PNG or SVG rendering with cooperative cancellation.</summary>
-    public OfficeDrawing CreateDrawing(CancellationToken cancellationToken) {
+    public OfficeDrawing CreateDrawing(CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var drawing = new OfficeDrawing(Width, Height);
         drawing.Fonts.AddRange(_fonts);

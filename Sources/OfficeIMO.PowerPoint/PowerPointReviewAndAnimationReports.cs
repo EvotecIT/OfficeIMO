@@ -215,10 +215,8 @@ namespace OfficeIMO.PowerPoint {
 
     public sealed partial class PowerPointDocument {
         /// <summary>Inspects classic and modern comments without mutating review markup.</summary>
-        public PowerPointReviewReport InspectReviewComments() => InspectReviewComments(CancellationToken.None);
-
-        /// <summary>Inspects native comment threads with cancellation between slides, comments and replies.</summary>
-        public PowerPointReviewReport InspectReviewComments(CancellationToken cancellationToken) {
+        /// <param name="cancellationToken">Checked between slides, comments and replies.</param>
+        public PowerPointReviewReport InspectReviewComments(CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
             IReadOnlyList<PowerPointSlide> slides = ReadInspectionSlides();
