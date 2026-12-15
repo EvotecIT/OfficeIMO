@@ -8,12 +8,12 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "DocumentWithLineSpacing.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var par00 = document.AddParagraph("My text");
-                par00.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                par00.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                par00.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                par00.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par01 = document.AddParagraph("My declaration");
-                par01.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                par01.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                par01.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                par01.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par02 = document.AddParagraph("My declaration");
                 par02.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));

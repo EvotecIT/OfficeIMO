@@ -24,11 +24,11 @@ namespace OfficeIMO.Examples.Word
                     var paragraph4 = document.AddParagraph();
                     paragraph4 = paragraph4.AddText("Justified heading with spacing and indentation");
                     paragraph4.Alignment(OfficeAlignment.Justify);
-                    paragraph4.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    paragraph4.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+                    paragraph4.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    paragraph4.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
                     paragraph4.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(2);
-                    paragraph4.IndentationBefore = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
-                    paragraph4.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
+                    paragraph4.IndentStart = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
+                    paragraph4.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
                     paragraph4.Style(WordParagraphStyles.Heading2);
                     var list5 = document.AddList(WordListStyle.Bulleted);
                     int level6 = 0;

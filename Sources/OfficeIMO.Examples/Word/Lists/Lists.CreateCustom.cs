@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word {
                 var levels = wordList1.Numbering.Levels;
                 if (levels.Count > 0) {
                     Console.WriteLine(levels[0].LevelIndex);
-                    Console.WriteLine(checked((int)(levels[0].IndentationHanging.ToTwips())));
+                    Console.WriteLine(checked((int)(levels[0].HangingIndent.ToTwips())));
                     Console.WriteLine(checked((int)(levels[0].IndentationLeft.ToTwips())));
                     Console.WriteLine(levels[0].IndentationLeft.ToCentimeters());
                 }

@@ -74,7 +74,7 @@ internal static class WordTextRunService
         foreach (var run in hyperlink.Runs) {
             if (spec.Bold) run.Bold();
             if (spec.Italic) run.Italic();
-            if (underline.HasValue) run.Underline = underline;
+            if (underline.HasValue) run.UnderlineStyle = underline;
             ApplyAdditionalStyle(run, spec.Strike, spec.Color, spec.BackgroundColor, spec.FontSize, spec.FontName);
             ApplyBaseline(run, spec.Baseline);
         }
@@ -111,7 +111,7 @@ internal static class WordTextRunService
         var value = ResolveBaseline(baseline);
         if (value.HasValue)
         {
-            run.VerticalTextAlignment = value;
+            run.Baseline = value;
         }
     }
 

@@ -144,19 +144,19 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
         if (!string.IsNullOrWhiteSpace(StyleId)) paragraph.StyleId(StyleId!);
         if (Alignment.HasValue) paragraph.Alignment = alignment;
         if (CharacterAlignment.HasValue) paragraph.VerticalCharacterAlignmentOnLine = CharacterAlignment.Value;
-        if (IsBound(nameof(IndentationBefore)) && IndentationBefore.HasValue) paragraph.IndentationBefore = IndentationBefore.Value;
-        if (IsBound(nameof(IndentationAfter)) && IndentationAfter.HasValue) paragraph.IndentationAfter = IndentationAfter.Value;
-        if (IsBound(nameof(IndentationFirstLine)) && IndentationFirstLine.HasValue) paragraph.IndentationFirstLine = IndentationFirstLine.Value;
-        if (IsBound(nameof(IndentationHanging)) && IndentationHanging.HasValue) paragraph.IndentationHanging = IndentationHanging.Value;
+        if (IsBound(nameof(IndentationBefore)) && IndentationBefore.HasValue) paragraph.IndentStart = IndentationBefore.Value;
+        if (IsBound(nameof(IndentationAfter)) && IndentationAfter.HasValue) paragraph.IndentEnd = IndentationAfter.Value;
+        if (IsBound(nameof(IndentationFirstLine)) && IndentationFirstLine.HasValue) paragraph.FirstLineIndent = IndentationFirstLine.Value;
+        if (IsBound(nameof(IndentationHanging)) && IndentationHanging.HasValue) paragraph.HangingIndent = IndentationHanging.Value;
         if (spacingBound) paragraph.LineSpacing = spacing;
-        if (IsBound(nameof(SpacingBefore)) && SpacingBefore.HasValue) paragraph.LineSpacingBefore = SpacingBefore.Value;
-        if (IsBound(nameof(SpacingAfter)) && SpacingAfter.HasValue) paragraph.LineSpacingAfter = SpacingAfter.Value;
+        if (IsBound(nameof(SpacingBefore)) && SpacingBefore.HasValue) paragraph.SpacingBefore = SpacingBefore.Value;
+        if (IsBound(nameof(SpacingAfter)) && SpacingAfter.HasValue) paragraph.SpacingAfter = SpacingAfter.Value;
         if (BoundSwitch(nameof(PageBreakBefore)) is bool pagebreakbefore) paragraph.PageBreakBefore = pagebreakbefore;
         if (BoundSwitch(nameof(KeepWithNext)) is bool keepwithnext) paragraph.KeepWithNext = keepwithnext;
         if (BoundSwitch(nameof(KeepLinesTogether)) is bool keeplinestogether) paragraph.KeepLinesTogether = keeplinestogether;
         if (BoundSwitch(nameof(AvoidWidowAndOrphan)) is bool avoidwidowandorphan) paragraph.AvoidWidowAndOrphan = avoidwidowandorphan;
         if (TextDirection.HasValue) paragraph.TextDirection = TextDirection.Value;
-        if (BoundSwitch(nameof(BiDi)) is bool bidi) paragraph.BiDi = bidi;
+        if (BoundSwitch(nameof(BiDi)) is bool bidi) paragraph.RightToLeft = bidi;
 
         if (PassThru.IsPresent)
         {

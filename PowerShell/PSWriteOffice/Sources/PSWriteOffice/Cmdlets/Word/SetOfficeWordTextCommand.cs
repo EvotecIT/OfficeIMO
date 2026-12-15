@@ -109,15 +109,15 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
         if (!string.IsNullOrWhiteSpace(StyleId)) text.CharacterStyleId(StyleId!);
         if (BoundSwitch(nameof(Bold)) is bool bold) text.Bold = bold;
         if (BoundSwitch(nameof(Italic)) is bool italic) text.Italic = italic;
-        if (Underline.HasValue) text.Underline = Underline.Value;
+        if (Underline.HasValue) text.UnderlineStyle = Underline.Value;
         if (IsBound(nameof(Color))) { if (Color.HasValue) text.Color = Color; else text.Color = null; }
         if (IsBound(nameof(Size))) text.FontSize = Size;
         if (IsBound(nameof(Font))) text.FontFamily = Font;
         if (Highlight.HasValue) text.Highlight = Highlight.Value;
         if (BoundSwitch(nameof(Strikethrough)) is bool strikethrough) text.Strikethrough = strikethrough;
         if (BoundSwitch(nameof(DoubleStrikethrough)) is bool doublestrikethrough) text.DoubleStrikethrough = doublestrikethrough;
-        if (CapsStyle.HasValue) text.CapsStyle = CapsStyle.Value;
-        if (IsBound(nameof(Spacing))) text.Spacing = Spacing.HasValue ? OfficeIMO.OfficeLength.Emus((long)Spacing.Value * 635) : (OfficeIMO.OfficeLength?)null;
+        if (CapsStyle.HasValue) text.Capitalization = CapsStyle.Value;
+        if (IsBound(nameof(Spacing))) text.CharacterSpacing = Spacing.HasValue ? OfficeIMO.OfficeLength.Emus((long)Spacing.Value * 635) : (OfficeIMO.OfficeLength?)null;
         if (BoundSwitch(nameof(Outline)) is bool outline) text.Outline = outline;
         if (BoundSwitch(nameof(Shadow)) is bool shadow) text.Shadow = shadow;
         if (BoundSwitch(nameof(Emboss)) is bool emboss) text.Emboss = emboss;

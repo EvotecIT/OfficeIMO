@@ -40,8 +40,8 @@ namespace OfficeIMO.Examples.Word {
                 firstFooterParagraph.FontSize(global::OfficeIMO.OfficeLength.Points(7)).Bold = false;
                 firstFooterParagraph.Alignment = OfficeAlignment.Right;
                 firstFooterParagraph.Text = "SMA.5.doc 04/10/19";
-                firstFooterParagraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                firstFooterParagraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                firstFooterParagraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                firstFooterParagraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
                 defaultFooter.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PageNumberXofY });
 
                 defaultFooter.AddParagraph();
@@ -50,20 +50,20 @@ namespace OfficeIMO.Examples.Word {
                 secondFooterParagraph.FontSize(global::OfficeIMO.OfficeLength.Points(7)).Bold = false;
                 secondFooterParagraph.Alignment = OfficeAlignment.Center;
                 secondFooterParagraph.Text = "My address";
-                secondFooterParagraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                secondFooterParagraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                secondFooterParagraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                secondFooterParagraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par00 = document.AddParagraph("My text");
                 par00.Alignment = OfficeAlignment.Left;
                 par00.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(10)).Bold = true;
-                par00.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                par00.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                par00.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                par00.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par01 = document.AddParagraph("My declaration");
                 par01.Alignment = OfficeAlignment.Left;
                 par01.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(10)).Bold = true;
-                par01.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                par01.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                par01.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                par01.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

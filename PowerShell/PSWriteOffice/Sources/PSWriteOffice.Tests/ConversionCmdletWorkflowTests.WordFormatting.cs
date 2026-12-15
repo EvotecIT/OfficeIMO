@@ -62,8 +62,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
         paragraph.FontSize = OfficeLength.Points(14);
         paragraph.Color = OfficeColor.Parse("112233");
         paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(18));
-        paragraph.LineSpacingBefore = OfficeLength.Points(6);
-        paragraph.IndentationBefore = OfficeLength.Points(18);
+        paragraph.SpacingBefore = OfficeLength.Points(6);
+        paragraph.IndentStart = OfficeLength.Points(18);
         using var runspace = OpenRunspace();
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
         // Omitting each override preserves it, including through the shared binder.

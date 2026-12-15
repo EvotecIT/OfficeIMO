@@ -59,7 +59,7 @@ public static partial class WordDocumentService
             }
             if (underlineArray != null && t < underlineArray.Length && underlineArray[t].HasValue)
             {
-                para.Underline = underlineArray[t]!.Value;
+                para.UnderlineStyle = underlineArray[t]!.Value;
             }
         }
 

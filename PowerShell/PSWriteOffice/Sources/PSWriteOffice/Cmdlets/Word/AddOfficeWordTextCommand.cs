@@ -160,7 +160,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         if (bold.HasValue) run.Bold = bold.Value;
         if (italic.HasValue) run.Italic = italic.Value;
         if (strike.HasValue) run.Strikethrough = strike.Value;
-        if (underline.HasValue) run.Underline(underline.Value);
+        if (underline.HasValue) run.UnderlineStyle = underline.Value;
         if (size.HasValue) run.FontSize = size;
         if (!string.IsNullOrWhiteSpace(font)) run.FontFamily(font!);
         if (color.HasValue) run.Color = color;
@@ -170,7 +170,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
             } else if (background.HasValue) WordTextRunService.ApplyBackground(run, background.Value.ToString());
             else { run.Highlight = null; run.BackgroundColor = null; }
         }
-        if (baseline.HasValue) run.VerticalTextAlignment = baseline.Value switch {
+        if (baseline.HasValue) run.Baseline = baseline.Value switch {
             OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
             OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
             _ => OfficeTextBaseline.Normal

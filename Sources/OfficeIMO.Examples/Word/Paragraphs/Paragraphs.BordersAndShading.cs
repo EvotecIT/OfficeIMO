@@ -15,7 +15,7 @@ internal static partial class Paragraphs {
             bordered.Borders.LeftSize = OfficeLength.Points(3);
 
             var shaded = document.AddParagraph("Shaded paragraph");
-            shaded.ShadingFillColor = Color.LightGray;
+            shaded.ParagraphFillColor = Color.LightGray;
 
             document.Save();
             if (openWord) document.OpenInApplication();

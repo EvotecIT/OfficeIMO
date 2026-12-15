@@ -53,7 +53,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             var markdownOptions = Assert.IsType<WordMarkdownExportOptions>(output[4].BaseObject);
             Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.IncludeHighlight);
             Assert.Equal(OfficeImageExportMode.Files, markdownOptions.ImageExportMode);
-            Assert.Equal(OfficeTextDecorationStyle.Single, paragraph.Underline);
+            Assert.Equal(OfficeTextDecorationStyle.Single, paragraph.UnderlineStyle);
             Assert.Contains(paragraph, document.Paragraphs);
         } finally { Directory.Delete(root, true); }
     }

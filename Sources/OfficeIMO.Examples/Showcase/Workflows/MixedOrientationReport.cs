@@ -43,8 +43,8 @@ internal static class MixedOrientationReport {
         WordTable table = document.AddTable(evidence, new WordTableOptions { Style = WordTableStyle.ListTable6ColorfulAccent1 });
         table.WidthPercentage(100);
         foreach (WordParagraph paragraph in table.Paragraphs) {
-            paragraph.LineSpacingBefore = OfficeLength.Points(4);
-            paragraph.LineSpacingAfter = OfficeLength.Points(4);
+            paragraph.SpacingBefore = OfficeLength.Points(4);
+            paragraph.SpacingAfter = OfficeLength.Points(4);
         }
         document.Save();
     }

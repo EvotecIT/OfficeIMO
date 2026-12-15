@@ -22,7 +22,7 @@ internal static class Styles {
 
             WordStyle normal = template.Styles.GetOrAdd(WordParagraphStyles.Normal);
             normal.ThemeFont = WordThemeFont.Minor;
-            normal.LineSpacingAfter = OfficeLength.Points(6);
+            normal.SpacingAfter = OfficeLength.Points(6);
 
             WordStyle heading = template.Styles.GetOrAdd(WordParagraphStyles.Heading1);
             heading.ThemeFont = WordThemeFont.Major;
@@ -32,8 +32,8 @@ internal static class Styles {
             heading.Borders.BottomThemeColor = OfficeColorRole.Accent1;
 
             WordStyle note = template.Styles.AddParagraphStyle("CalloutNote", "Callout Note");
-            note.IndentationBefore = OfficeLength.Centimeters(1);
-            note.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
+            note.IndentStart = OfficeLength.Centimeters(1);
+            note.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
             note.Italic = true;
 
             WordStyle noteBody = template.Styles.AddParagraphStyle("CalloutNoteBody", "Callout Note Body");

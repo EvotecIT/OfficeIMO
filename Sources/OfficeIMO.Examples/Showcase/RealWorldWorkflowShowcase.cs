@@ -51,8 +51,8 @@ internal static class RealWorldWorkflowShowcase {
         AddStatusTable(document, NextSteps, 40, 24, 18, 18);
 
         WordParagraph decision = document.AddParagraph("Decision requested: approve the delivery notes so the improvement backlog can start next sprint.");
-        decision.ShadingFillColor = OfficeColor.Parse("EAF1FB");
-        decision.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(8D);
+        decision.ParagraphFillColor = OfficeColor.Parse("EAF1FB");
+        decision.SpacingBefore = global::OfficeIMO.OfficeLength.Points(8D);
         decision.Borders.LeftStyle = WordBorderStyle.Single;
         decision.Borders.LeftColor = OfficeColor.Parse("235FB4");
         decision.Borders.LeftSize = OfficeLength.Points(3);
@@ -93,8 +93,8 @@ internal static class RealWorldWorkflowShowcase {
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(size);
         heading.Bold = true;
         heading.Color(OfficeColor.Parse("17365D"));
-        heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
-        heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
+        heading.SpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
+        heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
         return heading;
     }
 
