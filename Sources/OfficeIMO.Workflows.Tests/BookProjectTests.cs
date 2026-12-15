@@ -208,7 +208,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void ProjectSaveReopensImportedPublicationAndRetainsReviewAcceptance() {
-        var imported = HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script><h1>Two</h1><p>Final</p>").ToEpubAsync().GetAwaiter().GetResult();
+        var imported = HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script><h1>Two</h1><p>Final</p>").ToEpubResult();
         BookProject project = BookProject.FromImport(imported);
         Assert.False(project.CanExport);
         Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
@@ -251,11 +251,11 @@ public sealed class BookProjectTests {
 
     [Fact]
     public void FailedImportCannotBeAcceptedAsReadyForExport() {
-        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><a href='#missing'>Missing</a>").ToEpubAsync().GetAwaiter().GetResult());
+        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><a href='#missing'>Missing</a>").ToEpubResult());
         Assert.False(project.CanExport);
         Assert.Throws<InvalidOperationException>(project.AcknowledgeImportLoss);
         Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
     }
     private static BookProject Source() => BookProject.FromImport(HtmlConversionDocument.Parse(
-        "<title>Book</title><h1 id='one'>One</h1><p><a href='#two'>Next</a></p><h1 id='two'>Two</h1><p><a href='#one'>Back</a></p>").ToEpubAsync().GetAwaiter().GetResult());
+        "<title>Book</title><h1 id='one'>One</h1><p><a href='#two'>Next</a></p><h1 id='two'>Two</h1><p><a href='#one'>Back</a></p>").ToEpubResult());
 }

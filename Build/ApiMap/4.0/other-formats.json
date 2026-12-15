@@ -2988,9 +2988,10 @@
         "HtmlEpubConverterExtensions.ToEpub",
         "HtmlEpubConverterExtensions.ToEpubAsync",
         "EpubManuscriptOptions.OnReport",
-        "OfficeConversionResult<EpubPublication, EpubManuscriptReport>"
+        "OfficeConversionResult<EpubPublication, EpubManuscriptReport>",
+        "EpubManuscriptOptions.LossPolicy"
       ],
-      "replacement": "Convert a parsed HTML manuscript like every other source: `manuscript.ToEpub(options)` returns the `EpubPublication` and hands the `EpubManuscriptReport` to `EpubManuscriptOptions.OnReport`; it throws `OfficeConversionException` when the import fails. `ToEpubAsync` returns `OfficeConversionResult<EpubPublication, EpubManuscriptReport>` and is the one to use with a `ResourceResolver`. `Succeeded` is on the report; `Value` replaces `Publication` and `RequireValue()`. `BookManuscriptImporter` returns the same result type and `BookProject.FromImport` takes it.",
+      "replacement": "Convert a parsed HTML manuscript like every other source: `manuscript.ToEpub(options)` returns the `EpubPublication` and hands the `EpubManuscriptReport` to `EpubManuscriptOptions.OnReport`; it throws `OfficeConversionException` when the import fails. `ToEpubAsync` returns `OfficeConversionResult<EpubPublication, EpubManuscriptReport>` and is the one to use with a `ResourceResolver`. `Succeeded` is on the report; `Value` replaces `Publication` and `RequireValue()`. `EpubManuscriptOptions` derives from `OfficeOutputOptions`, so `LossPolicy = OfficeLossPolicy.Fail` also refuses an import whose report lists lost content. `BookManuscriptImporter` returns the same result type and `BookProject.FromImport` takes it.",
       "renames": [
         {
           "old": "EpubManuscript.ImportHtml(manuscript, options)",

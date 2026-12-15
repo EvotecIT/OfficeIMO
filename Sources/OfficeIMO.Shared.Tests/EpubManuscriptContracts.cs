@@ -16,7 +16,7 @@ public sealed class EpubManuscriptContracts {
             "<ul type='circle'><li>Option</li></ul><dl><dt><a href='#legacy'>Topic</a><dl><dt>Child</dt></dl></dt></dl>" +
             "<dl><dt>Defined</dt><dd>Definition</dd><dt>Undescribed</dt></dl>" +
             "<a name='legacy' id='modern'>Target</a><hr align='left' width='100'>");
-        var result = source.ToEpubAsync().GetAwaiter().GetResult();
+        var result = source.ToEpubResult();
         Assert.True(result.Report.Succeeded);
         XDocument chapter = result.Value.GetContentXml("chapter-1");
         XElement table = Assert.Single(chapter.Descendants(Html + "table"));
@@ -39,7 +39,7 @@ public sealed class EpubManuscriptContracts {
 
     [Fact]
     public void Import_CollectsEmbeddedImagesOnceAndRetainsAlternativeText() {
-        var result = HtmlConversionDocument.Parse("<title>Images</title><h1>First</h1><img alt='A dot' src='" + ImageData + "'><h1>Second</h1><img alt='' src='" + ImageData + "'>").ToEpubAsync().GetAwaiter().GetResult();
+        var result = HtmlConversionDocument.Parse("<title>Images</title><h1>First</h1><img alt='A dot' src='" + ImageData + "'><h1>Second</h1><img alt='' src='" + ImageData + "'>").ToEpubResult();
         result.Report.ThrowIfLoss();
         EpubManifestItem image = Assert.Single(result.Value.Manifest, item => item.MediaType == "image/png");
         Assert.Equal("A dot", (string?)result.Value.GetContentXml("chapter-1").Descendants(Html + "img").Single().Attribute("alt"));
@@ -70,7 +70,7 @@ public sealed class EpubManuscriptContracts {
     [Fact]
     public void Import_RetainsEpubFootnoteVocabularyAndSvgNamespaces() {
         var source = HtmlConversionDocument.Parse("<title>Semantics</title><h1>Chapter</h1><p><a epub:type='noteref' href='#note'>1</a></p><aside epub:type='footnote' id='note'>Note</aside><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><title>A shape</title><rect width='10' height='10'/></svg>");
-        var result = source.ToEpubAsync().GetAwaiter().GetResult();
+        var result = source.ToEpubResult();
         result.Report.ThrowIfLoss();
         XDocument chapter = result.Value.GetContentXml("chapter-1");
         Assert.Equal("noteref", (string?)chapter.Descendants(Html + "a").Single().Attribute(XName.Get("type", "http://www.idpf.org/2007/ops")));
@@ -126,15 +126,28 @@ public sealed class EpubManuscriptContracts {
         });
         Assert.Equal(1, calls);
         Assert.False(result.Report.Succeeded);
-        Assert.Throws<InvalidOperationException>(() => result.Value);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_RESOURCE_MISSING");
         Assert.ThrowsAny<OfficeConversionException>(result.Report.ThrowIfLoss);
     }
 
     [Fact]
+    public void ToEpub_DeliversTheReportOnceAndRefusesAFailedImport() {
+        var reports = new List<OfficeConversionReport>();
+        var book = HtmlConversionDocument.Parse("<title>Book</title><h1>Chapter</h1><p>Text</p>")
+            .ToEpub(new EpubManuscriptOptions { OnReport = reports.Add });
+        Assert.Equal("Book", book.Title);
+        Assert.True(Assert.IsType<EpubManuscriptReport>(Assert.Single(reports)).Succeeded);
+
+        reports.Clear();
+        var failing = HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><p aria-describedby='missing'>First</p>");
+        var error = Assert.Throws<OfficeConversionException>(() => failing.ToEpub(new EpubManuscriptOptions { OnReport = reports.Add }));
+        Assert.Same(Assert.Single(reports), error.Report);
+    }
+
+    [Fact]
     public void Import_SplitsNestedSectionsAndRewritesCrossChapterAnchors() {
         var source = HtmlConversionDocument.Parse("<html lang='pl'><head><title>Book</title></head><body><p>Preface</p><main><section class='prose'><h1 id='one'>First</h1><p><a href='#two'>Next</a> &amp; prose</p><h2>Details</h2><ol><li>List</li></ol><h1 id='two'>Second</h1><table><tr><th scope='col'>Name</th></tr><tr><td>Value</td></tr></table><p><a href='#one'>Back</a></p></section></main></body></html>");
-        OfficeConversionResult<EpubPublication, EpubManuscriptReport> result = source.ToEpubAsync(new EpubManuscriptOptions { Creator = "Author" }).GetAwaiter().GetResult();
+        OfficeConversionResult<EpubPublication, EpubManuscriptReport> result = source.ToEpubResult(new EpubManuscriptOptions { Creator = "Author" });
         result.Report.ThrowIfLoss();
         var book = result.Value;
         Assert.Equal("pl", book.Language);
@@ -153,7 +166,7 @@ public sealed class EpubManuscriptContracts {
     public void Import_EmptyHeadingsDoNotSplitUntilTextOrMediaIsPresent() {
         string html = "<title>Chapters</title>" + string.Concat(Enumerable.Repeat("<h1></h1>", 1024)) +
             "<p>Text</p><h1>Media</h1><img alt='Dot' src='" + ImageData + "'><h1>Final</h1><p>More</p>";
-        OfficeConversionResult<EpubPublication, EpubManuscriptReport> result = HtmlConversionDocument.Parse(html).ToEpubAsync().GetAwaiter().GetResult();
+        OfficeConversionResult<EpubPublication, EpubManuscriptReport> result = HtmlConversionDocument.Parse(html).ToEpubResult();
 
         result.Report.ThrowIfLoss();
         Assert.Equal(3, result.Value.Spine.Count);
@@ -164,7 +177,7 @@ public sealed class EpubManuscriptContracts {
 
     [Fact]
     public void Import_ParsesHtmlVoidsAndEntitiesIntoXmlWithoutLosingText() {
-        var result = HtmlConversionDocument.Parse("<title>Text</title><h1>Heading</h1><p>Zażółć&nbsp;&amp; <strong>bold</strong><br>next <ruby>漢<rt>kan</rt></ruby></p>").ToEpubAsync().GetAwaiter().GetResult();
+        var result = HtmlConversionDocument.Parse("<title>Text</title><h1>Heading</h1><p>Zażółć&nbsp;&amp; <strong>bold</strong><br>next <ruby>漢<rt>kan</rt></ruby></p>").ToEpubResult();
         result.Report.ThrowIfLoss();
         XDocument xml = result.Value.GetContentXml("chapter-1");
         Assert.Equal("bold", xml.Descendants(Html + "strong").Single().Value);
@@ -175,7 +188,7 @@ public sealed class EpubManuscriptContracts {
 
     [Fact]
     public void Import_ReportsActiveContentAndMissingAnchorsBeforePublishing() {
-        var result = HtmlConversionDocument.Parse("<title>Review</title><h1>Chapter</h1><script>danger()</script><iframe src='https://example.com'></iframe><p onclick='danger()'><a href='#absent'>Broken</a></p>").ToEpubAsync().GetAwaiter().GetResult();
+        var result = HtmlConversionDocument.Parse("<title>Review</title><h1>Chapter</h1><script>danger()</script><iframe src='https://example.com'></iframe><p onclick='danger()'><a href='#absent'>Broken</a></p>").ToEpubResult();
         Assert.False(result.Report.Succeeded);
         Assert.True(result.Report.HasLoss);
         Assert.ThrowsAny<OfficeConversionException>(result.Report.ThrowIfLoss);
@@ -189,8 +202,8 @@ public sealed class EpubManuscriptContracts {
     [Fact]
     public void Import_RespectsCancellationAndRequiresReadableContent() {
         var source = HtmlConversionDocument.Parse("<title>Empty</title><body></body>");
-        Assert.Throws<InvalidDataException>(() => source.ToEpubAsync().GetAwaiter().GetResult());
-        Assert.Throws<OperationCanceledException>(() => source.ToEpubAsync(cancellationToken: new CancellationToken(true)).GetAwaiter().GetResult());
-        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToEpubAsync(new EpubManuscriptOptions { ChapterHeadingLevel = 7 }).GetAwaiter().GetResult());
+        Assert.Throws<InvalidDataException>(() => source.ToEpubResult());
+        Assert.Throws<OperationCanceledException>(() => source.ToEpubResult(cancellationToken: new CancellationToken(true)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToEpubResult(new EpubManuscriptOptions { ChapterHeadingLevel = 7 }));
     }
 }

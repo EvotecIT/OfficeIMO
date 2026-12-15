@@ -38,7 +38,7 @@ public sealed class EpubManuscriptBoundaryContracts {
     public void BodyRelationshipsKeepAllContentInOneDocument() {
         var result = HtmlConversionDocument.Parse(
             "<html lang='en'><head><title>Book</title></head><body aria-describedby='description'>" +
-            "<h1>One</h1><p id='description'>Description</p><h1>Two</h1><p>Second</p></body></html>").ToEpubAsync().GetAwaiter().GetResult();
+            "<h1>One</h1><p id='description'>Description</p><h1>Two</h1><p>Second</p></body></html>").ToEpubResult();
         var book = Reopen(result);
         Assert.Single(book.Spine);
         Assert.Equal("description", (string?)book.GetContentXml("chapter-1").Descendants(Html + "body").Single().Attribute("aria-describedby"));
@@ -77,7 +77,7 @@ public sealed class EpubManuscriptBoundaryContracts {
         Assert.DoesNotContain(local.Report.Diagnostics, d => d.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED");
     }
 
-    private static OfficeConversionResult<EpubPublication, EpubManuscriptReport> Import(string body) => HtmlConversionDocument.Parse("<title>Book</title>" + body).ToEpubAsync().GetAwaiter().GetResult();
+    private static OfficeConversionResult<EpubPublication, EpubManuscriptReport> Import(string body) => HtmlConversionDocument.Parse("<title>Book</title>" + body).ToEpubResult();
     private static EpubPublication Reopen(OfficeConversionResult<EpubPublication, EpubManuscriptReport> result) {
         result.ThrowIfLoss();
         return EpubPublication.Load(new MemoryStream(result.Value.Write().Bytes));

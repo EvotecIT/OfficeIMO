@@ -3,8 +3,14 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Epub;
 
 /// <summary>Metadata, chapter boundaries and resource policy for a reflowable manuscript import.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>; <see cref="OfficeLossPolicy.Fail"/> refuses an
+/// import whose report lists lost content. <see cref="OfficeOutputOptions.OnReport"/> receives the report of <c>ToEpub</c>. The import
+/// reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
+/// <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EpubManuscriptOptions {
+public sealed class EpubManuscriptOptions : OfficeOutputOptions {
     /// <summary>Overrides the source document title. A title is required when the source has none.</summary>
     public string? Title { get; set; }
     /// <summary>Overrides the source document language; otherwise its language or English is used.</summary>
@@ -25,8 +31,6 @@ public sealed class EpubManuscriptOptions {
     public EpubTypographyProfile TypographyProfile { get; set; } = EpubTypographyProfile.Basic;
     /// <summary>Optional application resolver. Import never opens files or contacts the network implicitly.</summary>
     public HtmlRenderResourceResolver? ResourceResolver { get; set; }
-    /// <summary>Receives the import report from <see cref="HtmlEpubConverterExtensions.ToEpub"/>, also when nothing was lost.</summary>
-    public Action<OfficeConversionReport>? OnReport { get; set; }
     /// <summary>Maximum encoded bytes accepted for one manuscript resource.</summary>
     public long MaxResourceBytes { get; set; } = 10L * 1024 * 1024;
     /// <summary>Maximum encoded resource bytes accepted for one manuscript.</summary>
@@ -34,19 +38,34 @@ public sealed class EpubManuscriptOptions {
     /// <summary>Maximum distinct resources accepted for one manuscript.</summary>
     public int MaxResourceCount { get; set; } = 256;
     /// <summary>Copies these settings without checking them. The import checks them when it starts.</summary>
-    public EpubManuscriptOptions Clone() => new EpubManuscriptOptions {
+    public EpubManuscriptOptions Clone() => (EpubManuscriptOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EpubManuscriptOptions {
         Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel, ChapterStarts = ChapterStarts,
-        IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, OnReport = OnReport, MaxResourceBytes = MaxResourceBytes,
+        IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
         RetentionLimits = RetentionLimits == null ? null! : new EpubPublicationLoadOptions {
             MaxInputBytes = RetentionLimits.MaxInputBytes, MaxExpandedBytes = RetentionLimits.MaxExpandedBytes,
             MaxEntryBytes = RetentionLimits.MaxEntryBytes, MaxMetadataBytes = RetentionLimits.MaxMetadataBytes, MaxEntries = RetentionLimits.MaxEntries
         }
     };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("EPUB manuscript");
+        if (Progress != null) throw new ArgumentException("EPUB manuscript import reports no progress, so Progress must stay null.", nameof(Progress));
+    }
 
     /// <summary>The checked copy one publishing operation works on.</summary>
     internal EpubManuscriptOptions Snapshot() {
         if (RetentionLimits == null) throw new InvalidOperationException("Retention limits are required.");
-        return Clone();
+        EpubManuscriptOptions copy = Clone();
+        copy.Validate();
+        return copy;
     }
 }

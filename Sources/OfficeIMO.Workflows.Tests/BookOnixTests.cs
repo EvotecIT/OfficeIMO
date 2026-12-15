@@ -38,7 +38,7 @@ public sealed class BookOnixTests {
     [Fact]
     public void ImportReviewAndCancellationCannotBeBypassed() {
         var project = BookProject.FromImport(HtmlConversionDocument.Parse(
-            "<title>Book</title><p>Text</p><script>ignored()</script>").ToEpubAsync().GetAwaiter().GetResult());
+            "<title>Book</title><p>Text</p><script>ignored()</script>").ToEpubResult());
         project.Publication.AddIdentifier("isbn", new EpubIdentifierMetadata { Value = "9780306406157", Kind = EpubIdentifierKind.Isbn13 });
         Assert.Throws<InvalidOperationException>(() => project.ExportOnix(Options(), TestSchema()));
         project.AcknowledgeImportLoss();

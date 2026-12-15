@@ -26,7 +26,7 @@ public sealed class BookPublishingBatchTests {
     [InlineData(true)]
     public async Task ImportReviewCannotBeBypassedAndAcceptedLossRemainsVisible(bool acknowledge) {
         using var scope = new Scope();
-        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>").ToEpubAsync().GetAwaiter().GetResult());
+        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>").ToEpubResult());
         if (acknowledge) project.AcknowledgeImportLoss();
         File.WriteAllBytes(scope.Source, project.ToProjectBytes());
         var items = new List<OfficeBatchItemReport>();

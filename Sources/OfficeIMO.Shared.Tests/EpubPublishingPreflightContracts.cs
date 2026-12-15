@@ -82,7 +82,7 @@ public sealed class EpubPublishingPreflightContracts {
     public void SplitKeepsDocumentLocalRelationshipsTogether(string attribute) {
         var html = HtmlConversionDocument.Parse("<title>Book</title><h1>First</h1><p id='description'>Description</p>" +
             "<h1>Second</h1><section " + attribute + "='description'><p>Content</p></section><h1>Independent</h1><p>Last</p>");
-        var split = html.ToEpubAsync().GetAwaiter().GetResult();
+        var split = html.ToEpubResult();
         split.ThrowIfLoss();
         byte[] bytes = split.Value.Write().Bytes;
         Assert.Contains(split.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED" && item.LossKind == OfficeConversionLossKind.None);
@@ -94,7 +94,7 @@ public sealed class EpubPublishingPreflightContracts {
         Assert.Equal(new[] { "First", "Second" }, content.Descendants().Where(e => e.Name.LocalName == "h1").Select(e => e.Value));
         Assert.Equal("Second", Assert.Single(reopened.Read().TableOfContents[0].Children).Label);
 
-        var whole = html.ToEpubAsync(new EpubManuscriptOptions { ChapterHeadingLevel = 0 }).GetAwaiter().GetResult();
+        var whole = html.ToEpubResult(new EpubManuscriptOptions { ChapterHeadingLevel = 0 });
         whole.ThrowIfLoss();
         Assert.Single(whole.Value.Spine);
         Assert.DoesNotContain(whole.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED");

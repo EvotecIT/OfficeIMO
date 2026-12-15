@@ -56,7 +56,7 @@ public sealed class BookDeliveryTests {
     [Fact]
     public void ImportReviewStillGatesDeliveryAndAcceptedFindingsRemainStructured() {
         var project = BookProject.FromImport(HtmlConversionDocument.Parse(
-            "<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>").ToEpubAsync().GetAwaiter().GetResult());
+            "<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>").ToEpubResult());
         Assert.Throws<InvalidOperationException>(() => project.ToDeliveryBytes());
         project.AcknowledgeImportLoss();
         using var json = JsonDocument.Parse(Entries(project.ToDeliveryBytes())["manifest.json"]);
