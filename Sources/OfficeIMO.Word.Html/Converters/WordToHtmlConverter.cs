@@ -257,6 +257,9 @@ namespace OfficeIMO.Word.Html {
 
             // The section being written, whose text column sizes its tables.
             WordSection? currentSection = null;
+            // The width of one column while a section's body flows through its columns, which then sizes
+            // its tables and tab stops in place of the page's text column.
+            int? currentColumnWidthTwips = null;
             // Runs with no font of their own still follow Normal when body now carries another font.
             string? undirectedRunFont = dominantRunFont != null &&
                 normalStyleFont != null &&
@@ -393,18 +396,32 @@ namespace OfficeIMO.Word.Html {
                 IElement? quote = null;
                 List<(IElement Box, bool Anchored)>? textBoxes = null;
 
+                // Line and column breaks between a run's text are written in their place: a line break as
+                // <br>, a column break as the block that starts the next column.
                 static bool HasTextLineBreaks(WordParagraph run) =>
-                    run.Break != null && run.PageBreak == null && run.Text.IndexOf('\n') >= 0;
+                    run.Break != null && run.PageBreak == null &&
+                    (run.Text.IndexOf('\n') >= 0 || ColumnBreakPositions(run) != null);
+
+                static IReadOnlyDictionary<int, WordBreakType>? ColumnBreakPositions(WordParagraph run) =>
+                    run.GetNonTextBreakPositions() is { } breaks && breaks.Values.Contains(WordBreakType.Column) ? breaks : null;
 
                 INode CreateRunTextNode(WordParagraph run) {
                     if (!HasTextLineBreaks(run)) return htmlDoc.CreateTextNode(run.Text);
+                    string text = run.Text;
+                    IReadOnlyDictionary<int, WordBreakType>? nonTextBreaks = ColumnBreakPositions(run);
                     IDocumentFragment content = htmlDoc.CreateDocumentFragment();
-                    string[] lines = run.Text.Split('\n');
-                    // Each break was counted as a character of text; its element is counted on its own.
-                    ReleaseOutputCharacters(htmlDoc, lines.Length - 1);
-                    for (int line = 0; line < lines.Length; line++) {
-                        if (line > 0) content.AppendChild(CreateOutputElement(htmlDoc, "br"));
-                        if (lines[line].Length > 0) content.AppendChild(htmlDoc.CreateTextNode(lines[line]));
+                    int start = 0;
+                    for (int index = 0; index <= text.Length; index++) {
+                        bool lineBreak = index < text.Length && text[index] == '\n';
+                        bool columnBreak = index < text.Length && nonTextBreaks != null &&
+                            nonTextBreaks.TryGetValue(index, out WordBreakType type) && type == WordBreakType.Column;
+                        if (index < text.Length && !lineBreak && !columnBreak) continue;
+                        if (index > start) content.AppendChild(htmlDoc.CreateTextNode(text.Substring(start, index - start)));
+                        if (index == text.Length) break;
+                        // Each break was counted as a character of text; its element is counted on its own.
+                        ReleaseOutputCharacters(htmlDoc, 1);
+                        content.AppendChild(lineBreak ? CreateOutputElement(htmlDoc, "br") : CreateColumnBreakElement(htmlDoc));
+                        start = index + 1;
                     }
                     return content;
                 }
@@ -610,12 +627,14 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     bool appendedBreak = false;
+                    if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "column") {
+                        target.Add(CreateColumnBreakElement(htmlDoc));
+                        return true;
+                    }
                     if (artifactElement.IsW("cr") || artifactElement.IsW("br")) {
                         var lineBreak = CreateOutputElement(htmlDoc, "br");
                         if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "page")
                             SetOutputAttribute(lineBreak, "style", "break-after:page", "RunBreak:page");
-                        else if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "column")
-                            SetOutputAttribute(lineBreak, "style", "break-after:column", "RunBreak:column");
                         target.Add(lineBreak);
                         return true;
                     }
@@ -1606,7 +1625,7 @@ namespace OfficeIMO.Word.Html {
             void LayOutTabs(IElement element, WordParagraph para, int lineStart, int continuationLineStart) {
                 if (element.TextContent.IndexOf('\t') < 0) return;
                 long before = MeasureSerializedHtmlCharacters(element);
-                LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart, continuationLineStart);
+                LayOutParagraphTabs(htmlDoc, element, para, currentColumnWidthTwips ?? GetTextColumnWidthTwips(currentSection), lineStart, continuationLineStart);
                 long added = MeasureSerializedHtmlCharacters(element) - before;
                 if (added > 0) {
                     ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
@@ -1720,7 +1739,7 @@ namespace OfficeIMO.Word.Html {
                     tableStyles.Add("background-color:" + (tableFill != null ? "#" + tableFill : "transparent"));
                 }
                 var tableWidth = nestingDepth == 0
-                    ? GetTopLevelTableWidthCss(table, currentSection)
+                    ? GetTopLevelTableWidthCss(table, currentColumnWidthTwips ?? GetTextColumnWidthTwips(currentSection ?? table.Document.Sections.FirstOrDefault()))
                     : GetWidthCss(table.Width);
                 if (!string.IsNullOrEmpty(tableWidth)) {
                     tableStyles.Add($"width:{tableWidth}");
@@ -2309,13 +2328,22 @@ namespace OfficeIMO.Word.Html {
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
-                IElement sectionParent = body;
+                IElement sectionContainer = body;
                 if (options.IncludeSectionMetadata) {
                     string? pageName = sectionIndex < pageNames.Count ? pageNames[sectionIndex] : null;
-                    sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName);
-                    body.AppendChild(sectionParent);
+                    sectionContainer = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName);
+                    body.AppendChild(sectionContainer);
                 }
-                AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                // The body of a section set in columns flows through its own multi-column box, so its
+                // header and footer keep the full width. Lists do not continue across that box.
+                IElement sectionParent = sectionContainer;
+                if (CreateSectionColumnsElement(htmlDoc, section, options, out int columnWidthTwips) is { } columnsElement) {
+                    CloseLists();
+                    sectionContainer.AppendChild(columnsElement);
+                    sectionParent = columnsElement;
+                    currentColumnWidthTwips = columnWidthTwips;
+                }
 
                 var elements = section.Elements;
                 if (elements == null || elements.Count == 0) {
@@ -2502,9 +2530,13 @@ namespace OfficeIMO.Word.Html {
                         }
                     }
                 }
+                if (!ReferenceEquals(sectionParent, sectionContainer)) {
+                    CloseLists();
+                    currentColumnWidthTwips = null;
+                }
                 if (options.IncludeHeadersAndFooters) {
                     CloseLists();
-                    AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                    AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
                 if (options.IncludeSectionMetadata) {
                     CloseLists();

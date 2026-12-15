@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Html {
         /// <paramref name="lineStartTwips"/>, and to where its later lines start, as exported, is
         /// <paramref name="continuationLineStartTwips"/>.
         /// </summary>
-        private static void LayOutParagraphTabs(IDocument htmlDocument, IElement element, WordParagraph paragraph, WordSection? section,
+        private static void LayOutParagraphTabs(IDocument htmlDocument, IElement element, WordParagraph paragraph, int textWidth,
             int lineStartTwips, int continuationLineStartTwips) {
             if (element.TextContent.IndexOf('\t') < 0) return;
 
@@ -31,7 +31,6 @@ namespace OfficeIMO.Word.Html {
             bool laidOut = tabs.Count == segments.Count - 1 && !paragraph.BiDi && element.QuerySelector("br") == null;
             List<WordHtmlTabStop> stops = laidOut ? GetEffectiveTabStops(paragraph) : new List<WordHtmlTabStop>();
             int rightIndent = paragraph.IndentationAfter is OfficeLength after ? checked((int)after.ToTwips()) : 0;
-            int textWidth = GetTextColumnWidthTwips(section);
             double fontSizePoints = (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontSize?.ToPoints() ?? 11D;
 
             var output = new List<INode>();
