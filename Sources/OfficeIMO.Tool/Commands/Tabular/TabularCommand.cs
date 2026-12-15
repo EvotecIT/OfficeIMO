@@ -213,7 +213,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         var conversion = new DataConversionOptions {
             Sheet = inputIsWorkbook ? SheetName(options, cancellationToken) : null
         };
-        if (inputIsCsv) conversion.CsvReader = CsvReaderOptions(options, inferSchema: true);
+        if (inputIsCsv) conversion.CsvReader = CsvLoadOptions(options, inferSchema: true);
         if (outputIsCsv) {
             CsvSaveOptions save = IsTsvPath(temporaryPath, options.OutputDelimiter)
                 ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
@@ -255,7 +255,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
     // The reader reads from input, which the caller keeps open until the reader is done.
     private static DbDataReader OpenReader(TabularArguments options, Stream input, CancellationToken cancellationToken) {
         if (IsCsvPath(options.InputPath)) {
-            return CsvDocument.OpenReader(input, CsvReaderOptions(options, inferSchema: true), cancellationToken: cancellationToken);
+            return CsvDocument.OpenReader(input, CsvLoadOptions(options, inferSchema: true), cancellationToken: cancellationToken);
         }
 
         if (IsWorkbookPath(options.InputPath)) {
@@ -272,10 +272,10 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         }, new DataConversionOptions { InferTypes = true, JsonLines = Format(options.InputPath) == DataFormat.JsonLines });
     }
 
-    private static CsvReaderOptions CsvReaderOptions(TabularArguments options, bool inferSchema) {
-        CsvReaderOptions read = IsTsvPath(options.InputPath, options.InputDelimiter)
-            ? CsvProfiles.CreateReaderOptions(CsvProfile.Tsv)
-            : new CsvReaderOptions {
+    private static CsvLoadOptions CsvLoadOptions(TabularArguments options, bool inferSchema) {
+        CsvLoadOptions read = IsTsvPath(options.InputPath, options.InputDelimiter)
+            ? CsvProfiles.CreateLoadOptions(CsvProfile.Tsv)
+            : new CsvLoadOptions {
                 DetectDelimiter = ShouldDetectDelimiter(options),
                 Delimiter = ResolveDelimiter(options.InputPath, options.InputDelimiter)
             };

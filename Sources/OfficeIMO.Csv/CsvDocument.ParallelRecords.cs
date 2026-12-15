@@ -325,7 +325,7 @@ public sealed partial class CsvDocument
     public static IEnumerable<T> ReadTextRowsAsParallel<T>(
         string text,
         CsvRecordFactoryBuilder<T> factoryBuilder,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         ParallelRowMappingOptions? parallelOptions = null,
         CancellationToken cancellationToken = default)
     {
@@ -342,14 +342,14 @@ public sealed partial class CsvDocument
     private static IEnumerable<T> EnumerateTextRowsAsParallel<T>(
         string text,
         CsvRecordFactoryBuilder<T> factoryBuilder,
-        CsvReaderOptions? options,
+        CsvLoadOptions? options,
         ParallelRowMappingOptions? parallelOptions,
         CancellationToken cancellationToken)
     {
         if (options?.ParallelProcessing is not null)
         {
             throw new ArgumentException(
-                "ReadTextRowsAsParallel uses parallelOptions; CsvReaderOptions.ParallelProcessing must be omitted.",
+                "ReadTextRowsAsParallel uses parallelOptions; CsvLoadOptions.ParallelProcessing must be omitted.",
                 nameof(options));
         }
 

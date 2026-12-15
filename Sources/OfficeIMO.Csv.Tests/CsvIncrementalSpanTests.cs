@@ -33,7 +33,7 @@ public class CsvIncrementalSpanTests
         }
         // A final record without a separator takes the canonical EOF path.
         text.Append(9007199254741130L).Append(string.Concat(System.Linq.Enumerable.Repeat(",last", columns - 1)));
-        var options = new CsvReaderOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict };
+        var options = new CsvLoadOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict };
         using var expectedInput = new MemoryStream(Encoding.UTF8.GetBytes(text.ToString()));
         using var expected = CsvDocument.OpenReader(expectedInput, options: options);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text.ToString()), chunk);
@@ -91,7 +91,7 @@ public class CsvIncrementalSpanTests
     public async Task NormalizationAndInterningKeepTheirExistingFieldContracts(bool normalize)
     {
         const string csv = "V\n‘same’\n‘same’\n\"‘same’\"\n";
-        var options = new CsvReaderOptions { NormalizeQuotes = normalize, InternStrings = !normalize };
+        var options = new CsvLoadOptions { NormalizeQuotes = normalize, InternStrings = !normalize };
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), 4096);
         using var reader = await CsvDocument.OpenReaderAsync(input, options: options);
         string expected = normalize ? "'same'" : "‘same’";

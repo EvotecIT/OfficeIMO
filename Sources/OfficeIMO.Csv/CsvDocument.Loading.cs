@@ -11,26 +11,25 @@ public sealed partial class CsvDocument
     /// <remarks>Without options, a <c>.tsv</c> or <c>.tab</c> path (optionally compressed) uses <see cref="CsvProfile.Tsv"/>.</remarks>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Reading options, or <see langword="null"/> for the defaults.</param>
-    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static CsvDocument Load(string path, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        Finish(LoadFromPath(path, LoadSettings(options, path, progress, cancellationToken)), options);
+    public static CsvDocument Load(string path, CsvLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Finish(LoadFromPath(path, LoadSettings(options, path, cancellationToken)), options);
 
     /// <summary>
     /// The settings of one document load: a copy of the options (or the defaults for the path), reading the whole
     /// input, bound to the read's progress and cancellation.
     /// </summary>
-    private static CsvParsingSettings LoadSettings(CsvReaderOptions? options, string? path, IProgress<CsvProgress>? progress, CancellationToken cancellationToken)
+    private static CsvParsingSettings LoadSettings(CsvLoadOptions? options, string? path, CancellationToken cancellationToken)
     {
         CsvParsingSettings settings = options?.Parsing.Clone()
             ?? (path is null ? new CsvParsingSettings() : CsvProfiles.CreateDefaultParsingSettings(path));
         settings.StreamsInput = false;
-        settings.BeginRead(progress, cancellationToken);
+        settings.BeginRead(cancellationToken);
         return settings;
     }
 
     /// <summary>Applies the schema options to a loaded document.</summary>
-    private static CsvDocument Finish(CsvDocument document, CsvReaderOptions? options)
+    private static CsvDocument Finish(CsvDocument document, CsvLoadOptions? options)
     {
         if (options?.Schema is { } schema) document._schema = schema;
         else if (options is { InferSchema: true }) document.EnsureInferredSchema(options.SchemaSampleRows);
@@ -52,13 +51,13 @@ public sealed partial class CsvDocument
     /// <param name="path">Source CSV path.</param>
     /// <param name="rowAction">Action receiving the header and current row values.</param>
     /// <param name="options">Optional load settings.</param>
-    internal static void ReadRows(string path, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvReaderOptions? options = null)
+    internal static void ReadRows(string path, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvLoadOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         ArgumentNullException.ThrowIfNull(rowAction);
 
-        var fileOptions = options?.Clone() ?? new CsvReaderOptions();
+        var fileOptions = options?.Clone() ?? new CsvLoadOptions();
         var readerFactory = () => CsvFile.OpenTextReader(path, fileOptions, FileBufferSize);
         var resolvedOptions = ResolveReaderOptions(readerFactory, fileOptions);
         using var reader = readerFactory();
@@ -71,13 +70,13 @@ public sealed partial class CsvDocument
     /// <param name="path">Source CSV path.</param>
     /// <param name="rowAction">Action receiving the header and current row values. Row values must not be captured after the callback returns.</param>
     /// <param name="options">Optional load settings.</param>
-    internal static void ReadRowsReusable(string path, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvReaderOptions? options = null)
+    internal static void ReadRowsReusable(string path, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvLoadOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         ArgumentNullException.ThrowIfNull(rowAction);
 
-        var fileOptions = options?.Clone() ?? new CsvReaderOptions();
+        var fileOptions = options?.Clone() ?? new CsvLoadOptions();
         var readerFactory = () => CsvFile.OpenTextReader(path, fileOptions, FileBufferSize);
         var resolvedOptions = ResolveReaderOptions(readerFactory, fileOptions);
         using var reader = readerFactory();
@@ -90,13 +89,13 @@ public sealed partial class CsvDocument
     /// <param name="reader">Source text reader.</param>
     /// <param name="rowAction">Action receiving the header and current row values.</param>
     /// <param name="options">Optional load settings.</param>
-    internal static void ReadRows(TextReader reader, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvReaderOptions? options = null)
+    internal static void ReadRows(TextReader reader, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvLoadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
 
         ArgumentNullException.ThrowIfNull(rowAction);
 
-        options ??= new CsvReaderOptions();
+        options ??= new CsvLoadOptions();
         if (options.DetectDelimiter)
         {
             var text = reader.ReadToEnd();
@@ -166,13 +165,13 @@ public sealed partial class CsvDocument
     /// <param name="reader">Source text reader.</param>
     /// <param name="rowAction">Action receiving the header and current row values. Row values must not be captured after the callback returns.</param>
     /// <param name="options">Optional load settings.</param>
-    internal static void ReadRowsReusable(TextReader reader, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvReaderOptions? options = null)
+    internal static void ReadRowsReusable(TextReader reader, Action<IReadOnlyList<string>, IReadOnlyList<string>> rowAction, CsvLoadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
 
         ArgumentNullException.ThrowIfNull(rowAction);
 
-        options ??= new CsvReaderOptions();
+        options ??= new CsvLoadOptions();
         if (options.DetectDelimiter)
         {
             var text = reader.ReadToEnd();
@@ -270,10 +269,9 @@ public sealed partial class CsvDocument
     /// </summary>
     /// <param name="stream">Source stream.</param>
     /// <param name="options">Reading options, or <see langword="null"/> for the defaults.</param>
-    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static CsvDocument Load(Stream stream, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        Finish(LoadFromStream(stream, LoadSettings(options, null, progress, cancellationToken)), options);
+    public static CsvDocument Load(Stream stream, CsvLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Finish(LoadFromStream(stream, LoadSettings(options, null, cancellationToken)), options);
 
     private static CsvDocument LoadFromStream(Stream stream, CsvParsingSettings options)
     {
@@ -300,10 +298,10 @@ public sealed partial class CsvDocument
     }
 
     /// <summary>Asynchronously loads a CSV document from disk.</summary>
-    public static async Task<CsvDocument> LoadAsync(string path, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default)
+    public static async Task<CsvDocument> LoadAsync(string path, CsvLoadOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        CsvParsingSettings resolved = LoadSettings(options, path, progress, cancellationToken);
+        CsvParsingSettings resolved = LoadSettings(options, path, cancellationToken);
         CancellationToken effectiveCancellation = cancellationToken;
         Encoding encoding = resolved.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         using TextReader reader = CsvFile.OpenTextReaderForAsyncRead(path, resolved, FileBufferSize);
@@ -314,11 +312,11 @@ public sealed partial class CsvDocument
     }
 
     /// <summary>Asynchronously loads a CSV document from a caller-owned stream.</summary>
-    public static async Task<CsvDocument> LoadAsync(Stream stream, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default)
+    public static async Task<CsvDocument> LoadAsync(Stream stream, CsvLoadOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
-        CsvParsingSettings resolved = LoadSettings(options, null, progress, cancellationToken);
+        CsvParsingSettings resolved = LoadSettings(options, null, cancellationToken);
         CancellationToken effectiveCancellation = cancellationToken;
         Encoding encoding = resolved.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         byte[] snapshot = await OfficeStreamReader.ReadAllBytesAsync(
@@ -360,10 +358,9 @@ public sealed partial class CsvDocument
     /// </summary>
     /// <param name="text">The CSV text.</param>
     /// <param name="options">Reading options, or <see langword="null"/> for the defaults.</param>
-    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
     /// <param name="cancellationToken">Cancels the parse.</param>
-    public static CsvDocument Parse(string text, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default) =>
-        Finish(ParseText(text, LoadSettings(options, null, progress, cancellationToken)), options);
+    public static CsvDocument Parse(string text, CsvLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Finish(ParseText(text, LoadSettings(options, null, cancellationToken)), options);
 
     private static CsvDocument ParseText(string text, CsvParsingSettings options)
     {

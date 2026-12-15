@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Csv
 cmdlets:
   - Import-OfficeCsv
-limits: "Input-size, field-length, and decompression limits are on `CsvReaderOptions` and `CsvReaderOptions`."
+limits: "Input-size, field-length, and decompression limits are on `CsvLoadOptions` and `CsvLoadOptions`."
 search_terms:
   - read csv
   - parse csv
@@ -81,7 +81,7 @@ With `InferSchema`, the reader samples the first rows and returns typed values (
 using OfficeIMO.Csv;
 
 using CsvDataReader reader = CsvDocument.OpenReader("orders.csv",
-    new CsvReaderOptions { InferSchema = true, SchemaSampleRows = 1000 });
+    new CsvLoadOptions { InferSchema = true, SchemaSampleRows = 1000 });
 
 int amount = reader.GetOrdinal("Amount");
 decimal total = 0;

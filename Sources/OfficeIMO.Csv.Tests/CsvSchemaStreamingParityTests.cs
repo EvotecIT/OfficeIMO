@@ -50,7 +50,7 @@ public sealed class CsvSchemaStreamingParityTests {
     // reports the records it skipped, and MaxParseErrors limits each pass on its own.
     [Fact]
     public void StreamModeReadsEachOwnTheirSkippedRecords() {
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Mode = CsvLoadMode.Stream,
             QuoteParsingMode = CsvQuoteParsingMode.Strict,
             ParseErrorAction = CsvParseErrorAction.SkipRow,
@@ -60,7 +60,7 @@ public sealed class CsvSchemaStreamingParityTests {
         CsvDocument document = CsvDocument.Load(stream, options);
 
         foreach (bool inferSchema in new[] { true, false, true }) {
-            using CsvDataReader reader = document.CreateDataReader(new CsvReaderOptions { InferSchema = inferSchema });
+            using CsvDataReader reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = inferSchema });
             int rows = 0;
             while (reader.Read()) rows++;
             Assert.Equal(2, rows);
@@ -75,16 +75,16 @@ public sealed class CsvSchemaStreamingParityTests {
 
     private static (string Errors, string Progress) ReadReportingErrorsAndProgress(bool inferSchema) {
         var progress = new List<long>();
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             InferSchema = inferSchema,
             QuoteParsingMode = CsvQuoteParsingMode.Strict,
             ParseErrorAction = CsvParseErrorAction.SkipRow,
             MaxParseErrors = 1,
-            ProgressReportInterval = 1
+            ProgressReportInterval = 1,
+            Progress = new SyncProgress<CsvProgress>(report => progress.Add(report.RecordsRead))
         };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,a\n2,\"b\"x\n3,c\n"));
-        using var reader = CsvDocument.OpenReader(stream, options: options,
-            progress: new SyncProgress<CsvProgress>(report => progress.Add(report.RecordsRead)));
+        using var reader = CsvDocument.OpenReader(stream, options: options);
         while (reader.Read()) { }
 
         return (string.Join(" ", reader.ParseErrors.Select(error => error.LineNumber)), string.Join(" ", progress));
@@ -120,12 +120,12 @@ public sealed class CsvSchemaStreamingParityTests {
         var text = new StringBuilder(string.Join(";", kinds)).Append('\n');
         foreach (string value in values) text.Append(string.Join(";", Enumerable.Repeat(value, kinds.Length))).Append('\n');
         string input = text.ToString();
-        var options = new CsvReaderOptions { Schema = builder.Build(), Culture = culture, Delimiter = ';' };
+        var options = new CsvLoadOptions { Schema = builder.Build(), Culture = culture, Delimiter = ';' };
         Assert.Equal(Read(input, fromBytes: false, options), Read(input, fromBytes: true, options));
     }
 
     private static string Observe(string? reader, int sampleRows, string? nullValue) =>
-        Read(reader, new CsvReaderOptions { InferSchema = true, SchemaSampleRows = sampleRows, NullValue = nullValue });
+        Read(reader, new CsvLoadOptions { InferSchema = true, SchemaSampleRows = sampleRows, NullValue = nullValue });
 
     // A general column (a decimal with a default) converts through values; the others convert text directly.
     private static string Observe(string? reader, DataMappingErrorValuePolicy policy, bool trim, bool generalColumn) {
@@ -137,7 +137,7 @@ public sealed class CsvSchemaStreamingParityTests {
         builder.Column("When").AsDateTime();
         builder.Column("Active").AsBoolean();
         builder.Column("Note").AsString();
-        return Read(reader, new CsvReaderOptions {
+        return Read(reader, new CsvLoadOptions {
             Schema = builder.Build(),
             MappingErrorValuePolicy = policy,
             TrimWhitespace = trim,
@@ -146,9 +146,9 @@ public sealed class CsvSchemaStreamingParityTests {
     }
 
     // A null reader selects the UTF-8 byte stream; otherwise the decoded text overload.
-    private static string Read(string? reader, CsvReaderOptions options) => Read(reader ?? Input, fromBytes: reader is null, options);
+    private static string Read(string? reader, CsvLoadOptions options) => Read(reader ?? Input, fromBytes: reader is null, options);
 
-    private static string Read(string input, bool fromBytes, CsvReaderOptions options) {
+    private static string Read(string input, bool fromBytes, CsvLoadOptions options) {
         var result = new StringBuilder();
         try {
             using CsvDataReader data = fromBytes

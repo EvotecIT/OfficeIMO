@@ -6,7 +6,7 @@ public sealed partial class CsvDocument
 
     private static readonly char[] DefaultDelimiterCandidates = { ',', ';', '|', '\t' };
 
-    private static CsvReaderOptions ResolveReaderOptions(Func<TextReader> readerFactory, CsvReaderOptions options, bool useHeaderDiscoveryForDelimiterDetection = true)
+    private static CsvLoadOptions ResolveReaderOptions(Func<TextReader> readerFactory, CsvLoadOptions options, bool useHeaderDiscoveryForDelimiterDetection = true)
     {
         if (!options.DetectDelimiter) return options;
         var resolved = options.Clone();

@@ -71,7 +71,7 @@ public sealed class CsvAggregateTextTests {
                 Assert.Equal(row.GetString(0), row.GetSpan(0).ToString());
             },
             MergeStats,
-            options: new CsvReaderOptions { TrimWhitespace = true, Schema = schema },
+            options: new CsvLoadOptions { TrimWhitespace = true, Schema = schema },
             parallelOptions: Options(4));
         Assert.Equal(2, result.Rows);
         Assert.Equal(203, result.Sum);
@@ -82,7 +82,7 @@ public sealed class CsvAggregateTextTests {
     [InlineData(false)]
     [InlineData(true)]
     public void StaticColumnFallbackExposesEveryResolvedFieldToAggregateAndProjection(bool projection) {
-        var load = new CsvReaderOptions {
+        var load = new CsvLoadOptions {
             StaticColumns = new Dictionary<string, object?> {
                 ["Batch"] = 7, ["Label"] = "Żółć", ["Empty"] = null,
             },
@@ -110,7 +110,7 @@ public sealed class CsvAggregateTextTests {
     [InlineData(true)]
     public void InferredGeneralParserFallbackPreservesSourceTextNullAndMissingFields(bool projection) {
         const string text = "Id,Value\n001,NULL\n002\n003,\n";
-        var load = new CsvReaderOptions { NullValue = "NULL", MaxFieldLength = 20, InferSchema = true, SchemaSampleRows = 2 };
+        var load = new CsvLoadOptions { NullValue = "NULL", MaxFieldLength = 20, InferSchema = true, SchemaSampleRows = 2 };
         if (projection) {
             Assert.Equal(new[] { 1, 2, 3 }, CsvDocument.ReadTextRowsAsParallel<int>(
                 text, _ => row => ValidateInferredFields(row), load, Options(4)));
@@ -158,7 +158,7 @@ public sealed class CsvAggregateTextTests {
                     for (int index = 0; index < left.Length; index++) left[index] += right[index];
                     return left;
                 },
-            options: new CsvReaderOptions { NullValue = "NULL" },
+            options: new CsvLoadOptions { NullValue = "NULL" },
             parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = degree, BatchSize = 1 });
             Assert.Equal(new[] { 1, 1, 1 }, result);
         }
@@ -230,10 +230,10 @@ public sealed class CsvAggregateTextTests {
 
     [Fact]
     public void ReaderLimitsAndStrictWidthErrorsRemainEnforced() {
-        Assert.Throws<InvalidDataException>(() => Count("Value\nlong\n", new CsvReaderOptions { MaxInputBytes = 2 }));
-        Assert.Throws<CsvParseException>(() => Count("V\nlong\n", new CsvReaderOptions { MaxFieldLength = 3 }));
+        Assert.Throws<InvalidDataException>(() => Count("Value\nlong\n", new CsvLoadOptions { MaxInputBytes = 2 }));
+        Assert.Throws<CsvParseException>(() => Count("V\nlong\n", new CsvLoadOptions { MaxFieldLength = 3 }));
         Assert.Throws<CsvException>(() => Count("A,B\n1,2\n3\n",
-            new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict }));
+            new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict }));
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class CsvAggregateTextTests {
         Assert.Equal(1, creates);
     }
 
-    private static int Count(string text, CsvReaderOptions options) => CsvDocument.AggregateTextRowsAsParallel<int>(text,
+    private static int Count(string text, CsvLoadOptions options) => CsvDocument.AggregateTextRowsAsParallel<int>(text,
             static () => 0,
             _ => (ref int count, CsvRecord row) => count++,
             static (left, right) => left + right,

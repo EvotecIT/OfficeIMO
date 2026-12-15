@@ -67,7 +67,7 @@ internal sealed class CsvParallelDataReader : CsvDataReader,
             : new CancellationTokenSource();
     }
 
-    internal static CsvDataReader Apply(CsvDataReader source, CsvReaderOptions options)
+    internal static CsvDataReader Apply(CsvDataReader source, CsvLoadOptions options)
     {
         CsvDataReaderParallelOptions? parallel = options.ParallelProcessing;
         if (parallel is null)

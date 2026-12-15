@@ -19,7 +19,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         using var stream = new MemoryStream(prefix.Concat(payload).ToArray());
         stream.Position = prefix.Length;
         using (DbDataReader reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { MaxInputBytes = payload.Length })) {
+            options: new CsvLoadOptions { MaxInputBytes = payload.Length })) {
             Assert.Equal("Name", reader.GetName(0));
             Assert.True(reader.Read());
             Assert.True(reader.TryGetUtf8Text(0, out var text));
@@ -65,7 +65,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         Assert.Equal("�(", reader.GetString(0));
         using var strictStream = new MemoryStream(data);
         using var strictReader = CsvDocument.OpenReader(strictStream,
-            options: new CsvReaderOptions { Encoding = new UTF8Encoding(false, true) });
+            options: new CsvLoadOptions { Encoding = new UTF8Encoding(false, true) });
         Assert.Throws<DecoderFallbackException>(() => strictReader.Read());
     }
 
@@ -116,7 +116,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         Assert.False(reader.TryGetUtf8Text(0, out _));
         Assert.Equal("Zażółć", reader.GetString(0));
         using var trimmedStream = new MemoryStream(Encoding.UTF8.GetBytes("Name\n  Ada  \n"));
-        using var trimmed = CsvDocument.OpenReader(trimmedStream, options: new CsvReaderOptions { TrimWhitespace = true });
+        using var trimmed = CsvDocument.OpenReader(trimmedStream, options: new CsvLoadOptions { TrimWhitespace = true });
         Assert.True(trimmed.Read());
         Assert.True(trimmed.TryGetUtf8Text(0, out var trimmedText));
         Assert.Equal("Ada"u8.ToArray(), trimmedText.ToArray());
@@ -129,14 +129,14 @@ public sealed class CsvDataReaderUtf8TextTests {
         CsvSchema schema = new CsvSchemaBuilder().Column("Name").AsString()
             .ConvertUsing(value => { calls++; return "mapped:" + value; }).Done().Build();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Name\nAda\n"));
-        using var reader = CsvDocument.OpenReader(stream, options: new CsvReaderOptions { Schema = schema });
+        using var reader = CsvDocument.OpenReader(stream, options: new CsvLoadOptions { Schema = schema });
         Assert.True(reader.Read());
         int before = calls;
         Assert.False(reader.TryGetUtf8Text(0, out _));
         Assert.Equal(before, calls);
         Assert.Equal("mapped:Ada", reader.GetString(0));
         using var nullStream = new MemoryStream(Encoding.UTF8.GetBytes("Name\nNULL\n"));
-        using var nullReader = CsvDocument.OpenReader(nullStream, options: new CsvReaderOptions { NullValue = "NULL" });
+        using var nullReader = CsvDocument.OpenReader(nullStream, options: new CsvLoadOptions { NullValue = "NULL" });
         Assert.True(nullReader.Read());
         Assert.False(nullReader.TryGetUtf8Text(0, out _));
         Assert.True(nullReader.IsDBNull(0));
@@ -145,7 +145,7 @@ public sealed class CsvDataReaderUtf8TextTests {
     [Fact]
     public void HeaderlessStreamRetainsFirstRowWidthAndCursorState() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext,2\n"));
-        using var reader = CsvDocument.OpenReader(stream, options: new CsvReaderOptions { HasHeaderRow = false });
+        using var reader = CsvDocument.OpenReader(stream, options: new CsvLoadOptions { HasHeaderRow = false });
         Assert.Equal(2, reader.FieldCount);
         Assert.Equal("Column1", reader.GetName(0));
         Assert.True(reader.HasRows);
@@ -159,7 +159,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         Assert.Equal(2, reader.GetInt32(1));
         Assert.False(reader.Read());
         using var emptyStream = new MemoryStream();
-        using var empty = CsvDocument.OpenReader(emptyStream, options: new CsvReaderOptions { HasHeaderRow = false });
+        using var empty = CsvDocument.OpenReader(emptyStream, options: new CsvLoadOptions { HasHeaderRow = false });
         Assert.Equal(0, empty.FieldCount);
         Assert.False(empty.HasRows);
         Assert.False(empty.Read());
@@ -169,22 +169,22 @@ public sealed class CsvDataReaderUtf8TextTests {
     public void HeaderlessStreamingKeepsWidthLimitsAndCancellation() {
         using var strictStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext\n"));
         using var strict = CsvDocument.OpenReader(strictStream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             HasHeaderRow = false, ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict,
         });
         Assert.True(strict.Read());
         Assert.Throws<CsvException>(() => strict.Read());
         using var boundedStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\n"));
         Assert.Throws<InvalidDataException>(() => CsvDocument.OpenReader(boundedStream,
-            options: new CsvReaderOptions { HasHeaderRow = false, MaxInputBytes = 2 }));
+            options: new CsvLoadOptions { HasHeaderRow = false, MaxInputBytes = 2 }));
         Assert.True(boundedStream.CanRead);
         using var fieldStream = new MemoryStream(Encoding.UTF8.GetBytes("Name\nlongvalue\n"));
-        using var fieldReader = CsvDocument.OpenReader(fieldStream, options: new CsvReaderOptions { MaxFieldLength = 4 });
+        using var fieldReader = CsvDocument.OpenReader(fieldStream, options: new CsvLoadOptions { MaxFieldLength = 4 });
         Assert.Throws<CsvParseException>(() => fieldReader.Read());
         using var cancellation = new CancellationTokenSource();
         using var canceledStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext,2\n"));
         using var canceled = CsvDocument.OpenReader(canceledStream,
-            options: new CsvReaderOptions { HasHeaderRow = false }, cancellationToken: cancellation.Token);
+            options: new CsvLoadOptions { HasHeaderRow = false }, cancellationToken: cancellation.Token);
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => canceled.Read());
         Assert.True(canceledStream.CanRead);
@@ -209,7 +209,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         ParallelRefillRow[] actual;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(text.ToString()));
         using (var reader = CsvDocument.OpenReader(input,
-            options: new CsvReaderOptions { Culture = CultureInfo.InvariantCulture })) {
+            options: new CsvLoadOptions { Culture = CultureInfo.InvariantCulture })) {
             Assert.True(reader.HasRows);
             actual = reader.RowsAsParallel<ParallelRefillRow>(new ParallelRowMappingOptions {
                 BatchSize = 1024, MaxDegreeOfParallelism = 2,

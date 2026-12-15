@@ -26,7 +26,7 @@ public class CsvIncrementalRefillTests
         string oversized = new string('x', 40000);
         csv.Append("3,").Append(oversized).Append(",,NULL,\n# ignored,,NULL,\n4, final ,,NULL");
         byte[] bytes = Encoding.UTF8.GetBytes(csv.ToString());
-        var options = new CsvReaderOptions
+        var options = new CsvLoadOptions
         {
             TrimWhitespace = true, NullValue = "NULL", SkipCommentRows = true,
             QuoteParsingMode = CsvQuoteParsingMode.Strict
@@ -78,7 +78,7 @@ public class CsvIncrementalRefillTests
         if (lineFeed) csv.Append('\n');
         csv.Append("# ignored\r\nnext\r\nlast");
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv.ToString()), 32768);
-        using var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvReaderOptions { SkipCommentRows = true });
+        using var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvLoadOptions { SkipCommentRows = true });
         Assert.True(await reader.ReadAsync());
         Assert.Equal(padding, reader.GetString(0));
         Assert.True(await reader.ReadAsync());
@@ -105,7 +105,7 @@ public class CsvIncrementalRefillTests
         using var lifetime = new CancellationTokenSource();
         using var operation = new CancellationTokenSource();
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { TrimWhitespace = true },
+            options: new CsvLoadOptions { TrimWhitespace = true },
             cancellationToken: lifetime.Token);
         Assert.True(await reader.ReadAsync());
         string retained = reader.GetString(0);

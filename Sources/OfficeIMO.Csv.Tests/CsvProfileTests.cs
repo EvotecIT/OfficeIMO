@@ -11,9 +11,9 @@ public class CsvProfileTests {
     [InlineData("Id,Name\n1,\"Alice\"tail\n")]
     [InlineData("Id,Id\n1,2\n")]
     public void StrictRejectsMalformedInputAcrossDocumentAndReader(string text) {
-        Assert.ThrowsAny<CsvException>(() => CsvDocument.Parse(text, CsvProfiles.CreateReaderOptions(CsvProfile.Strict)));
+        Assert.ThrowsAny<CsvException>(() => CsvDocument.Parse(text, CsvProfiles.CreateLoadOptions(CsvProfile.Strict)));
         Assert.ThrowsAny<CsvException>(() => {
-            using var reader = CsvDocument.OpenReader(new System.IO.StringReader(text), options: CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+            using var reader = CsvDocument.OpenReader(new System.IO.StringReader(text), options: CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
             while (reader.Read()) reader.GetValues(new object[reader.FieldCount]);
         });
     }
@@ -21,7 +21,7 @@ public class CsvProfileTests {
     [Fact]
     public void CompatibilityRetainsForgivingRowsAndRenamesDuplicateHeaders() {
         var document = CsvDocument.Parse("Id,Id\n1\n2,3,ignored\n",
-            CsvProfiles.CreateReaderOptions(CsvProfile.Compatibility));
+            CsvProfiles.CreateLoadOptions(CsvProfile.Compatibility));
         using var reader = document.CreateDataReader();
         Assert.Equal("Id_2", reader.GetName(1));
         Assert.True(reader.Read());
@@ -34,7 +34,7 @@ public class CsvProfileTests {
     [Fact]
     public void StrictPreservesQuotedWhitespaceMultilineAndLiteralCommentRows() {
         var document = CsvDocument.Parse("Id,Value\r\n#record,\" space \r\nnext \"\r\n",
-            CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+            CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
         using var reader = document.CreateDataReader();
         Assert.True(reader.Read());
         Assert.Equal("#record", reader.GetString(0));
@@ -50,12 +50,12 @@ public class CsvProfileTests {
             .Concat(Encoding.UTF8.GetBytes("Id,Unused\n1,"))
             .Concat(new byte[] { 0xC3, 0x28, 0x0A }).ToArray();
         using var stream = new MemoryStream(bytes);
-        Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(stream, CsvProfiles.CreateReaderOptions(CsvProfile.Strict)));
+        Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(stream, CsvProfiles.CreateLoadOptions(CsvProfile.Strict)));
         string path = Path.GetTempFileName();
         try {
             File.WriteAllBytes(path, bytes);
             Assert.Throws<DecoderFallbackException>(() => {
-                using var reader = CsvDocument.OpenReader(path, options: CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+                using var reader = CsvDocument.OpenReader(path, options: CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
                 while (reader.Read()) reader.GetInt32(0);
             });
         } finally { File.Delete(path); }
@@ -65,18 +65,18 @@ public class CsvProfileTests {
     public void StrictAcceptsUtf8BomAndSpreadsheetDetectsUtf16AndDelimiter() {
         byte[] utf8 = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes("Id,Name\r\n1,Żółć\r\n")).ToArray();
         using var utf8Stream = new MemoryStream(utf8);
-        using var strictReader = CsvDocument.Load(utf8Stream, CsvProfiles.CreateReaderOptions(CsvProfile.Strict)).CreateDataReader();
+        using var strictReader = CsvDocument.Load(utf8Stream, CsvProfiles.CreateLoadOptions(CsvProfile.Strict)).CreateDataReader();
         Assert.True(strictReader.Read());
         Assert.Equal("Żółć", strictReader.GetString(1));
         byte[] utf16 = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("Id;Name\r\n2;Żółć\r\n")).ToArray();
         using var utf16Stream = new MemoryStream(utf16);
-        var spreadsheet = CsvDocument.Load(utf16Stream, CsvProfiles.CreateReaderOptions(CsvProfile.Spreadsheet));
+        var spreadsheet = CsvDocument.Load(utf16Stream, CsvProfiles.CreateLoadOptions(CsvProfile.Spreadsheet));
         Assert.Equal(";", spreadsheet.DelimiterText);
         using var spreadsheetReader = spreadsheet.CreateDataReader();
         Assert.True(spreadsheetReader.Read());
         Assert.Equal("Żółć", spreadsheetReader.GetString(1));
         using var wrongEncoding = new MemoryStream(utf16);
-        Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(wrongEncoding, CsvProfiles.CreateReaderOptions(CsvProfile.Strict)));
+        Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(wrongEncoding, CsvProfiles.CreateLoadOptions(CsvProfile.Strict)));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class CsvProfileTests {
         string path = Path.GetTempFileName();
         try {
             File.WriteAllBytes(path, Encoding.UTF8.GetBytes("Id,Value\n1,plain\n\uFEFF2,\"quoted\"\n"));
-            using var reader = CsvDocument.OpenReader(path, options: CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+            using var reader = CsvDocument.OpenReader(path, options: CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
             Assert.True(reader.Read());
             Assert.True(reader.Read());
             Assert.Equal("\uFEFF2", reader.GetString(0));
@@ -97,14 +97,14 @@ public class CsvProfileTests {
     [InlineData(true)]
     public void FixedNoPreambleEncodingHasSameHeaderOnDocumentAndFastReaderPaths(bool useDefaultEncoding) {
         byte[] bytes = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.UTF8.GetBytes("Id,Value\n1,plain\n")).ToArray();
-        var options = new CsvReaderOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false };
+        var options = new CsvLoadOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false };
         using var source = new MemoryStream(bytes);
         var document = CsvDocument.Load(source, options);
         Assert.Equal("\uFEFFId", document.Header[0]);
         string path = Path.GetTempFileName();
         try {
             File.WriteAllBytes(path, bytes);
-            using var reader = CsvDocument.OpenReader(path, options: new CsvReaderOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false });
+            using var reader = CsvDocument.OpenReader(path, options: new CsvLoadOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false });
             Assert.Equal(document.Header[0], reader.GetName(0));
         } finally { File.Delete(path); }
     }
@@ -129,15 +129,15 @@ public class CsvProfileTests {
 
     [Fact]
     public void CreatedOptionsAreIndependentAndRemainCustomizable() {
-        var first = CsvProfiles.CreateReaderOptions(CsvProfile.Strict);
+        var first = CsvProfiles.CreateLoadOptions(CsvProfile.Strict);
         first.Delimiter = ';';
         first.QuoteParsingMode = CsvQuoteParsingMode.Lenient;
-        var second = CsvProfiles.CreateReaderOptions(CsvProfile.Strict);
+        var second = CsvProfiles.CreateLoadOptions(CsvProfile.Strict);
         Assert.ThrowsAny<CsvException>(() => CsvDocument.Parse("A,B\n1\n", second));
         using var reader = CsvDocument.Parse("A;B\n1;2\n", first).CreateDataReader();
         Assert.True(reader.Read());
         Assert.Equal("2", reader.GetString(1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => CsvProfiles.CreateReaderOptions((CsvProfile)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CsvProfiles.CreateLoadOptions((CsvProfile)99));
         Assert.Throws<ArgumentOutOfRangeException>(() => CsvProfiles.CreateSaveOptions((CsvProfile)99));
     }
 
@@ -148,7 +148,7 @@ public class CsvProfileTests {
     public async Task IncrementalStrictReaderRejectsMalformedRows(string text) {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(text));
         await Assert.ThrowsAnyAsync<CsvException>(async () => {
-            using var reader = await CsvDocument.OpenReaderAsync(source, options: CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+            using var reader = await CsvDocument.OpenReaderAsync(source, options: CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
             while (await reader.ReadAsync()) { }
         });
         Assert.True(source.CanRead);

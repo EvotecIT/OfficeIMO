@@ -40,7 +40,7 @@ public class CsvDocumentTextFormattingTests
             + firstNumber + delimiter + "True" + delimiter + "\"Łódź, \"\"quoted\"\"\nnext;end\"" + delimiter + missing + "\n"
             + secondNumber + delimiter + "False" + delimiter + "plain" + delimiter + missing + "\n";
 
-        Assert.Equal(expected, document.ToString(options));
+        Assert.Equal(expected, document.ToCsv(options));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class CsvDocumentTextFormattingTests
                 .Append(row.ToString(CultureInfo.InvariantCulture)).Append(',').Append(written).Append('\n');
         }
 
-        Assert.Equal(expected.ToString(), document.ToString(options));
+        Assert.Equal(expected.ToString(), document.ToCsv(options));
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class CsvDocumentTextFormattingTests
         var value = new GrowingValue();
         var document = CsvDocument.Create().AddRow(value);
 
-        string text = document.ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" });
+        string text = document.ToCsv(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" });
 
         Assert.Equal("x\n", text);
         Assert.Equal(1, value.Calls);
@@ -87,7 +87,7 @@ public class CsvDocumentTextFormattingTests
         };
         var document = CsvDocument.Create().AddRow(new ShortFormattedValue());
 
-        Assert.Equal("\"" + number + ",\"\"quoted\"\"\"\n", document.ToString(options));
+        Assert.Equal("\"" + number + ",\"\"quoted\"\"\"\n", document.ToCsv(options));
     }
 
     [Fact]

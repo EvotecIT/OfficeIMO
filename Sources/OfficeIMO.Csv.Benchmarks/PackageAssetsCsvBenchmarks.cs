@@ -40,7 +40,7 @@ public class PackageAssetsCsvBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
     public CsvReadObservation OfficeIMO() {
         using DbDataReader reader = CsvDocument.OpenReader(new MemoryStream(_input, writable: false),
-            new CsvReaderOptions { DetectDelimiter = false, HasHeaderRow = false });
+            new CsvLoadOptions { DetectDelimiter = false, HasHeaderRow = false });
         return Validate(PackageAssetsCsvObservation.Observe(reader));
     }
 
@@ -104,7 +104,7 @@ public class PackageAssetsSpacesQuotesCsvBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
     public CsvReadObservation OfficeIMO() {
         using DbDataReader reader = CsvDocument.OpenReader(new MemoryStream(_input, writable: false),
-            new CsvReaderOptions { DetectDelimiter = false, HasHeaderRow = false, TrimWhitespace = true });
+            new CsvLoadOptions { DetectDelimiter = false, HasHeaderRow = false, TrimWhitespace = true });
         return Validate(PackageAssetsCsvObservation.Observe(reader));
     }
 

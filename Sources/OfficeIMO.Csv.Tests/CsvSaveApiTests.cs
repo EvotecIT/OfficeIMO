@@ -122,17 +122,17 @@ public class CsvSaveApiTests
     {
         CsvDocument document = CsvDocument.Parse("Name\nZo\u00eb\n");
         var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(false), MaxOutputBytes = 10 };
-        Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
+        Assert.Equal("Name\nZo\u00eb\n", document.ToCsv(options));
         options.MaxOutputBytes = 9;
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToCsv(options)).LimitName);
 
         // A fallback that writes several characters for one counts in full.
         options.Encoding = Encoding.GetEncoding("us-ascii", new EncoderReplacementFallback("[unknown]"), DecoderFallback.ReplacementFallback);
         options.LossPolicy = OfficeLossPolicy.Report;
         options.MaxOutputBytes = 16;
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToCsv(options)).LimitName);
         options.MaxOutputBytes = 17;
-        Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
+        Assert.Equal("Name\nZo\u00eb\n", document.ToCsv(options));
     }
 
     [Fact]

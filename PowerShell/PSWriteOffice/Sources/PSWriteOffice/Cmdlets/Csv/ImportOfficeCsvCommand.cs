@@ -463,7 +463,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                     }
                     else
                     {
-                        using var reader = CsvDocument.OpenReader(resolved, options, Progress, _cancellation.Token);
+                        using var reader = CsvDocument.OpenReader(resolved, options, _cancellation.Token);
                         _rowWriter.WriteDataReaderRows(reader, _asHashtable, this);
                         WriteSkippedRecords(resolved, reader.ParseErrors);
                     }
@@ -471,7 +471,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                     continue;
                 }
 
-                document = CsvDocument.Load(resolved, CreateReaderInputOptions(), Progress, _cancellation.Token);
+                document = CsvDocument.Load(resolved, CreateReaderInputOptions(), _cancellation.Token);
                 _rowWriter.Reset();
                 WriteDocumentRows(document, System.IO.Path.GetFileNameWithoutExtension(resolved));
                 WriteSkippedRecords(resolved, document.ParseErrors);
@@ -507,9 +507,9 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         WriteObject(PSObject.AsPSObject(document.ToDataTable(CreateDataTableOptions(tableName))), enumerateCollection: false);
     }
 
-    private void WriteDataTable(string path, CsvReaderOptions options, string? tableName)
+    private void WriteDataTable(string path, CsvLoadOptions options, string? tableName)
     {
-        using var reader = CsvDocument.OpenReader(path, ConfigureReaderOptions(options), Progress, _cancellation.Token);
+        using var reader = CsvDocument.OpenReader(path, ConfigureReaderOptions(options), _cancellation.Token);
         var table = new DataTable(tableName ?? string.Empty);
         table.Load(reader);
         WriteObject(PSObject.AsPSObject(table), enumerateCollection: false);
@@ -521,7 +521,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         WriteObject(PSObject.AsPSObject(document.CreateDataReader(CreateDataReaderOptions(), _cancellation.Token)), enumerateCollection: false);
     }
 
-    private void WriteDataReader(string path, CsvReaderOptions options)
+    private void WriteDataReader(string path, CsvLoadOptions options)
     {
         WriteObject(PSObject.AsPSObject(CsvDocument.OpenReader(path, ConfigureReaderOptions(options), cancellationToken: _cancellation.Token)), enumerateCollection: false);
     }
@@ -587,9 +587,9 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         }
     }
 
-    private CsvReaderOptions CreateReaderInputOptions()
+    private CsvLoadOptions CreateReaderInputOptions()
     {
-        var options = new CsvReaderOptions
+        var options = new CsvLoadOptions
         {
             HasHeaderRow = Header is null && !NoHeader.IsPresent,
             Header = Header,
@@ -606,6 +606,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
             RecognizeW3CFieldsHeader = !NoW3CFieldsHeader,
             ColumnCountMismatchPolicy = ColumnCountMismatchPolicy,
             ProgressReportInterval = ProgressInterval ?? 0,
+            Progress = Progress,
             ParseErrorAction = ParseErrorAction,
             MaxParseErrors = MaxParseErrors,
             MaxFieldLength = MaxFieldLength,

@@ -82,8 +82,8 @@ internal static class CsvReaderAdapter {
     }
 
     // TSV follows the IANA rule (quotes are data, one record per line); ragged rows stay readable.
-    private static CsvReaderOptions CreateCsvReaderOptions(bool tsv, CancellationToken cancellationToken) {
-        CsvReaderOptions options = tsv ? CsvProfiles.CreateReaderOptions(CsvProfile.Tsv) : new CsvReaderOptions();
+    private static CsvLoadOptions CreateCsvReaderOptions(bool tsv, CancellationToken cancellationToken) {
+        CsvLoadOptions options = tsv ? CsvProfiles.CreateLoadOptions(CsvProfile.Tsv) : new CsvLoadOptions();
         options.CancellationToken = cancellationToken;
         options.HasHeaderRow = false;
         options.SkipCommentRowsBeforeHeader = false;

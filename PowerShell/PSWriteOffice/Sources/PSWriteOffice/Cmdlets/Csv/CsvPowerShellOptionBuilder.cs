@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Csv;
 internal static class CsvPowerShellOptionBuilder
 {
     public static void ApplyLoadOptions(
-        CsvReaderOptions options,
+        CsvLoadOptions options,
         CsvDuplicateHeaderBehavior duplicateHeaderBehavior,
         string? nullValue,
         string[]? dateTimeFormats,
@@ -26,7 +26,7 @@ internal static class CsvPowerShellOptionBuilder
     }
 
     public static void ApplyTextLoadOptions(
-        CsvReaderOptions options,
+        CsvLoadOptions options,
         CsvDuplicateHeaderBehavior duplicateHeaderBehavior,
         string? nullValue,
         string[]? dateTimeFormats,

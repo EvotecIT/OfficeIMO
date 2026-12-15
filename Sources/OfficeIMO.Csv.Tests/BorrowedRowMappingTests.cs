@@ -147,7 +147,7 @@ public sealed class BorrowedRowMappingTests {
             .Column("Name").AsString().ConvertUsing(value => "mapped:" + value).Done()
             .Column("Id").AsInt32().Default(42).Done().Build();
         using var reader = CsvDocument.OpenReader(new System.IO.StringReader("Name,Id\nfirst,-1\n"),
-            options: new CsvReaderOptions { NullValue = "-1", Schema = schema });
+            options: new CsvLoadOptions { NullValue = "-1", Schema = schema });
         int count = 0;
         foreach (BorrowedTextRecord row in reader.RowsAsBorrowed<BorrowedTextRecord>(record => {
             Assert.False(record.TryGetUtf8Text(0, out _));

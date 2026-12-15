@@ -41,7 +41,7 @@ public class CsvStreamingTests
 
             CsvDocument document = await CsvDocument.LoadAsync(
                 path,
-                new CsvReaderOptions { CompressionType = CsvCompressionType.GZip });
+                new CsvLoadOptions { CompressionType = CsvCompressionType.GZip });
 
             Assert.Equal("Alice", Assert.Single(document.AsEnumerable()).AsString("Name"));
         }
@@ -63,7 +63,7 @@ public class CsvStreamingTests
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
             await Assert.ThrowsAsync<InvalidDataException>(() =>
-                CsvDocument.LoadAsync(path, new CsvReaderOptions { MaxDecompressedBytes = 4 }));
+                CsvDocument.LoadAsync(path, new CsvLoadOptions { MaxDecompressedBytes = 4 }));
         }
         finally
         {
@@ -78,9 +78,9 @@ public class CsvStreamingTests
         try
         {
             File.WriteAllText(path, "Id,Name\n1,Alice\n", Encoding.UTF8);
-            var options = new CsvReaderOptions { MaxInputBytes = 8 };
+            var options = new CsvLoadOptions { MaxInputBytes = 8 };
 
-            Assert.Throws<InvalidDataException>(() => CsvDocument.Load(path, new CsvReaderOptions { MaxInputBytes = 8 }));
+            Assert.Throws<InvalidDataException>(() => CsvDocument.Load(path, new CsvLoadOptions { MaxInputBytes = 8 }));
             Assert.Throws<InvalidDataException>(() =>
                 CsvDocument.ReadRows(path, (_, _) => { }, options));
             Assert.Throws<InvalidDataException>(() =>
@@ -96,11 +96,11 @@ public class CsvStreamingTests
                 CsvDocument.ReadRowFieldSpans(path, ref visitor, options);
             });
 #endif
-            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.LoadAsync(path, new CsvReaderOptions { MaxInputBytes = 8 }));
+            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.LoadAsync(path, new CsvLoadOptions { MaxInputBytes = 8 }));
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 CsvDocument.OpenReader(path,
-            options: new CsvReaderOptions { Mode = CsvLoadMode.Stream, MaxInputBytes = 0, InferSchema = true }));
+            options: new CsvLoadOptions { Mode = CsvLoadMode.Stream, MaxInputBytes = 0, InferSchema = true }));
         }
         finally
         {
@@ -113,7 +113,7 @@ public class CsvStreamingTests
     {
         // The stream reports more than the in-memory default without holding those bytes.
         static Stream Large() => new ReportedLengthStream(Encoding.UTF8.GetBytes("Id,Name\n1,Alice\n2,Bob\n"),
-            CsvReaderOptions.DefaultMaxInputBytes + 1);
+            CsvLoadOptions.DefaultMaxInputBytes + 1);
 
         using (var reader = CsvDocument.OpenReader(Large()))
         {
@@ -185,13 +185,13 @@ public class CsvStreamingTests
         using var syncStream = new MemoryStream(bytes);
         syncStream.Position = 3;
         Assert.Throws<InvalidDataException>(() =>
-            CsvDocument.Load(syncStream, new CsvReaderOptions { MaxInputBytes = 8 }));
+            CsvDocument.Load(syncStream, new CsvLoadOptions { MaxInputBytes = 8 }));
         Assert.Equal(3, syncStream.Position);
 
         using var asyncStream = new MemoryStream(bytes);
         asyncStream.Position = 4;
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            CsvDocument.LoadAsync(asyncStream, new CsvReaderOptions { MaxInputBytes = 8 }));
+            CsvDocument.LoadAsync(asyncStream, new CsvLoadOptions { MaxInputBytes = 8 }));
         Assert.Equal(4, asyncStream.Position);
     }
 
@@ -203,7 +203,7 @@ public class CsvStreamingTests
         {
             File.WriteAllText(tempPath, "Id,Name\n1,Alice\n2,Bob\n3,Charlie\n");
 
-            var options = new CsvReaderOptions { Mode = CsvLoadMode.Stream };
+            var options = new CsvLoadOptions { Mode = CsvLoadMode.Stream };
             var doc = CsvDocument.Load(tempPath, options);
 
             var rows = doc.AsEnumerable().ToList();
@@ -230,7 +230,7 @@ public class CsvStreamingTests
                 .AddRow(1, "Alice")
                 .Save(tempPath, new CsvSaveOptions { NewLine = "\n" });
 
-            var options = new CsvReaderOptions { Mode = CsvLoadMode.Stream };
+            var options = new CsvLoadOptions { Mode = CsvLoadMode.Stream };
             var doc = CsvDocument.Load(tempPath, options);
 
             options.CompressionType = CsvCompressionType.None;
@@ -260,7 +260,7 @@ public class CsvStreamingTests
             };
             var doc = CsvDocument.Load(
                 tempPath,
-                new CsvReaderOptions {
+                new CsvLoadOptions {
                     Mode = CsvLoadMode.Stream,
                     StaticColumns = staticColumns
                 });
@@ -284,7 +284,7 @@ public class CsvStreamingTests
     public void StreamingMode_Disallows_FilterUntilMaterialized()
     {
         var csv = "Id,Value\n1,A\n2,B\n";
-        var doc = CsvDocument.Parse(csv, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var doc = CsvDocument.Parse(csv, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         Assert.Throws<InvalidOperationException>(() => doc.Filter(_ => true));
     }
 
@@ -311,7 +311,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowsReusable(
             reader,
             (_, values) => rows.Add(values.ToArray()),
-            new CsvReaderOptions { Delimiter = '\u00FF' });
+            new CsvLoadOptions { Delimiter = '\u00FF' });
 
         var row = Assert.Single(rows);
         Assert.Equal(new[] { value, "1" }, row);
@@ -327,7 +327,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowsReusable(
             reader,
             (_, values) => rows.Add(values.ToArray()),
-            new CsvReaderOptions { Delimiter = '\0' });
+            new CsvLoadOptions { Delimiter = '\0' });
 
         var row = Assert.Single(rows);
         Assert.Equal(new[] { value, "1" }, row);
@@ -338,7 +338,7 @@ public class CsvStreamingTests
     {
         string value = new string('A', 16) + '\u0100' + new string('B', 16);
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Name\u00FFValue\n" + value + "\u00FF1\n"),
-            options: new CsvReaderOptions { Delimiter = '\u00FF' });
+            options: new CsvLoadOptions { Delimiter = '\u00FF' });
 
         Assert.True(reader.Read());
         Assert.Equal(value, reader.GetString(0));
@@ -355,7 +355,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowsReusable(
             reader,
             (_, values) => rows.Add(values.ToArray()),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         var row = Assert.Single(rows);
         Assert.Equal(new[] { "Alpha", "1" }, row);
@@ -375,7 +375,7 @@ public class CsvStreamingTests
                 headers.Add(header.ToArray());
                 rows.Add(values.ToArray());
             },
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -400,7 +400,7 @@ public class CsvStreamingTests
                 headers.Add(header.ToArray());
                 rows.Add(values.ToArray());
             },
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -420,7 +420,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRecordsReusable(
             reader,
             values => records.Add(values.ToArray()),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(2, records.Count);
         Assert.Equal(new[] { "Name", "Value" }, records[0]);
@@ -538,7 +538,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 StaticColumns = new Dictionary<string, object?> {
                     ["SourceFile"] = "input.csv"
                 }
@@ -637,7 +637,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpansFromText(
             "#note\nmetadata,with,commas\nName;Value\nAlpha;1\n",
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -662,7 +662,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpansFromText(
             "Alpha;1\n",
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 Delimiter = ';',
                 Header = new[] { "Name", "Value" }
             });
@@ -688,7 +688,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -714,7 +714,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { Delimiter = ' ' });
+            new CsvLoadOptions { Delimiter = ' ' });
 
         Assert.Equal(
             new[]
@@ -738,7 +738,7 @@ public class CsvStreamingTests
         CsvDocument.ReadRowFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { HasHeaderRow = false });
+            new CsvLoadOptions { HasHeaderRow = false });
 
         Assert.Equal(
             new[]
@@ -765,7 +765,7 @@ public class CsvStreamingTests
         Assert.Throws<CsvException>(() => CsvDocument.ReadRowFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict }));
+            new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict }));
     }
 
     [Fact]
@@ -797,7 +797,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             new[] { "0:0:Name", "0:1:Value", "1:0:Alpha", "1:1:1" },
@@ -815,7 +815,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             values.Select((value, index) => $"0:{index}:{value}").ToArray(),
@@ -850,7 +850,7 @@ public class CsvStreamingTests
 
                 fieldCount++;
             },
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(rowCount * 2, fieldCount);
     }
@@ -867,7 +867,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             text,
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             Enumerable.Range(0, rowCount).Select(index => $"{index}:39:\u012C\u010A\u010D-{index}"),
@@ -892,7 +892,7 @@ public class CsvStreamingTests
                         cancellation.Cancel();
                     }
                 },
-                new CsvReaderOptions {
+                new CsvLoadOptions {
                     SkipInitialRecords = 1,
                     CancellationToken = cancellation.Token
                 }));
@@ -975,7 +975,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "\u2003Alpha\u2003,\u00a0\" inside \"\u00a0\n",
             (recordIndex, fieldIndex, value) => fields.Add(value.ToString()),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 HasHeaderRow = false,
                 TrimWhitespace = true
             });
@@ -991,7 +991,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "\"\"\"\"\"\",\"a\"\"b\"\"c\",\"\"\"start\",\"end\"\"\"\n",
             (recordIndex, fieldIndex, value) => fields.Add(value.ToString()),
-            new CsvReaderOptions { HasHeaderRow = false });
+            new CsvLoadOptions { HasHeaderRow = false });
 
         Assert.Equal(new[] { "\"\"", "a\"b\"c", "\"start", "end\"" }, fields);
     }
@@ -1004,7 +1004,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "one,two\nthree,four\n",
             (recordIndex, fieldIndex, value) => fields.Add(value.ToString()),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 HasHeaderRow = false,
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
             });
@@ -1029,7 +1029,7 @@ public class CsvStreamingTests
                         cancellation.Cancel();
                     }
                 },
-                new CsvReaderOptions {
+                new CsvLoadOptions {
                     HasHeaderRow = false,
                     CancellationToken = cancellation.Token
                 }));
@@ -1053,7 +1053,7 @@ public class CsvStreamingTests
                 text.ToString(),
                 (recordIndex, fieldIndex, value) =>
                     visitedFields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-                new CsvReaderOptions {
+                new CsvLoadOptions {
                     HasHeaderRow = false,
                     QuoteParsingMode = CsvQuoteParsingMode.Strict
                 }));
@@ -1073,7 +1073,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "0:1:one\ntwo" }, fields);
     }
@@ -1087,7 +1087,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "0:1:one \"quoted\" value" }, fields);
     }
@@ -1101,7 +1101,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "0:1:1" }, fields);
     }
@@ -1115,7 +1115,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 SkipInitialRecords = 1,
                 TrimWhitespace = true
             });
@@ -1132,7 +1132,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 Delimiter = '\t',
                 SkipInitialRecords = 1,
                 TrimWhitespace = true
@@ -1152,7 +1152,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -1170,7 +1170,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "metadata\nName,Value\nAlpha,1\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             new[] { "0:0:Name", "0:1:Value", "1:0:Alpha", "1:1:1" },
@@ -1185,7 +1185,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "# generated \"by tool\nName,Value\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipCommentRows = true });
+            new CsvLoadOptions { SkipCommentRows = true });
 
         Assert.Equal(new[] { "0:0:Name", "0:1:Value" }, fields);
     }
@@ -1198,7 +1198,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note\nAlpha,\"one\n\"\"two\"\"\"\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "0:1:one\n\"two\"" }, fields);
     }
@@ -1211,7 +1211,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note,Value\nA,b\"c\nd\",E\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:A", "0:1:bc\nd", "0:2:E" }, fields);
     }
@@ -1225,7 +1225,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:A", "0:1:bc\nd", "0:2:E" }, fields);
     }
@@ -1239,7 +1239,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:A", "0:1:b\ncx", "0:2:D" }, fields);
     }
@@ -1252,7 +1252,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note\nAlpha,\"one\"two\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "0:1:onetwo" }, fields);
     }
@@ -1266,7 +1266,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note\nAlpha,\"one \"\"quoted\"\" value\"\n",
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             new[] { "field:0:0:Alpha", "escaped:0:1:one \"\"quoted\"\" value:18" },
@@ -1281,7 +1281,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Value\n\n   \t  \nAlpha,1\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 SkipInitialRecords = 1,
                 TrimWhitespace = true
             });
@@ -1297,7 +1297,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "metadata,with,commas\nName;Value\nAlpha;1\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = true,
                 SkipInitialRecords = 1
             });
@@ -1315,7 +1315,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note,Value\nAlpha,\"one\"  ,1\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 SkipInitialRecords = 1,
                 TrimWhitespace = true
             });
@@ -1332,7 +1332,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "  Alpha  ,  \"  inside  \"  ,\"quote \"\"one\"\"\"\n",
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 HasHeaderRow = false,
                 TrimWhitespace = true
             });
@@ -1354,7 +1354,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Id,Name,Department,Region,Note,Empty,Value\n1,Alpha,Ops,EU,\"one\",,1\n",
             (recordIndex, fieldIndex, value) => fields.Add($"{recordIndex}:{fieldIndex}:{value.ToString()}"),
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(
             new[] { "0:0:1", "0:1:Alpha", "0:2:Ops", "0:3:EU", "0:4:one", "0:5:", "0:6:1" },
@@ -1368,7 +1368,7 @@ public class CsvStreamingTests
             CsvDocument.ReadFieldSpansFromText(
                 "Id,Name,Department,Region,Note,Value\n1,Alpha,Ops,EU,\"one\"x,1\n",
                 static (_, _, _) => { },
-                new CsvReaderOptions {
+                new CsvLoadOptions {
                     SkipInitialRecords = 1,
                     QuoteParsingMode = CsvQuoteParsingMode.Strict
                 }));
@@ -1384,7 +1384,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:0:Alpha", "1:0:Beta" }, fields);
     }
@@ -1398,7 +1398,7 @@ public class CsvStreamingTests
         CsvDocument.ReadFieldSpansFromText(
             "Name,Note,Value\nAlpha,\"one \"\"quoted\"\" value\",1\nBeta,two,2\n",
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         Assert.Equal(new[] { "0:2:1", "1:2:2" }, fields);
     }
@@ -1411,7 +1411,7 @@ public class CsvStreamingTests
         var bytes = Encoding.UTF8.GetBytes("Id,Name\n1,Alice\n2,Bob\n");
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var doc = CsvDocument.Load(stream, new CsvReaderOptions { Mode = CsvLoadMode.InMemory });
+        var doc = CsvDocument.Load(stream, new CsvLoadOptions { Mode = CsvLoadMode.InMemory });
         var rows = doc.AsEnumerable().ToList();
 
         Assert.Equal(2, rows.Count);
@@ -1424,7 +1424,7 @@ public class CsvStreamingTests
         var bytes = Encoding.UTF8.GetBytes("Id,Name\n1,Alice\n2,Bob\n");
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var doc = CsvDocument.Load(stream, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var doc = CsvDocument.Load(stream, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         var firstPass = doc.AsEnumerable().Select(r => r.AsString("Name")).ToArray();
         var secondPass = doc.AsEnumerable().Select(r => r.AsString("Name")).ToArray();
 
@@ -1440,7 +1440,7 @@ public class CsvStreamingTests
         var stream = new MemoryStream(bytes, writable: false);
         stream.Position = stream.Length;
 
-        var doc = CsvDocument.Load(stream, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var doc = CsvDocument.Load(stream, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         var rows = doc.AsEnumerable().ToList();
 
         Assert.Single(rows);
@@ -1455,7 +1455,7 @@ public class CsvStreamingTests
         var bytes = Encoding.UTF8.GetBytes("Id,Name\n1,Alice\n2,Bob\n");
         using var stream = new NonSeekableReadStream(bytes);
 
-        var doc = CsvDocument.Load(stream, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var doc = CsvDocument.Load(stream, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         var firstPass = doc.AsEnumerable().Select(r => r.AsString("Name")).ToArray();
         var secondPass = doc.AsEnumerable().Select(r => r.AsString("Name")).ToArray();
 

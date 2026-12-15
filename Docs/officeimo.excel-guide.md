@@ -1389,7 +1389,7 @@ RowModel[] parallel = document.RowsAsParallel<RowModel>(
 All three mapping shapes have ordered parallel overloads. Their argument order
 is `parallelOptions`, format `options`, then `cancellationToken`, after the
 configure callback or factory when supplied. The same document-level shape is
-available on `CsvDocument` with `CsvReaderOptions`.
+available on `CsvDocument` with `CsvLoadOptions`.
 
 ### Charts and dashboard recipes
 

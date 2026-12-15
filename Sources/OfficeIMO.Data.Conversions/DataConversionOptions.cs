@@ -88,7 +88,7 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
     /// CSV and TSV parsing settings, used as given for both. Null uses the strict profile with a header row for CSV and
     /// the TSV profile (<c>CsvProfile.Tsv</c>) for TSV.
     /// </summary>
-    public OfficeIMO.Csv.CsvReaderOptions? CsvReader { get; set; }
+    public OfficeIMO.Csv.CsvLoadOptions? CsvReader { get; set; }
 
     /// <summary>
     /// CSV and TSV output settings, used for both. Null writes comma-separated UTF-8 with a header row and CRLF line endings for

@@ -33,7 +33,7 @@ public sealed class CsvStreamParallelMappingTests
     public void InternedStringsRemainSharedAcrossParallelBatches()
     {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Name\nshared-value\nshared-value\nshared-value\n"));
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions { InternStrings = true, DetectDelimiter = false });
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions { InternStrings = true, DetectDelimiter = false });
         var rows = reader.RowsAsParallel<MappedRow>(new ParallelRowMappingOptions {
             BatchSize = 1, MaxDegreeOfParallelism = 2,
         }).ToArray();

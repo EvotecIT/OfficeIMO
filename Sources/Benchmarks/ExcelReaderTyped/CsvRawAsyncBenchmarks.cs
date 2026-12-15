@@ -2,7 +2,7 @@ using BenchmarkDotNet.Attributes;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Csv;
 using OfficeIMO.Csv;
-using CsvReaderOptions = OfficeIMO.Csv.CsvReaderOptions;
+using CsvLoadOptions = OfficeIMO.Csv.CsvLoadOptions;
 using Sylvan.Data.Csv;
 using System.Data.Common;
 using System.Globalization;
@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         [Benchmark]
         public async Task<long> OfficeIMOAsync() {
             await using MemoryStream stream = new MemoryStream(_data, false);
-            using DbDataReader reader = await CsvDocument.OpenReaderAsync(stream, options: new CsvReaderOptions { HasHeaderRow = false });
+            using DbDataReader reader = await CsvDocument.OpenReaderAsync(stream, options: new CsvLoadOptions { HasHeaderRow = false });
             return await ReadAsync(reader);
         }
 

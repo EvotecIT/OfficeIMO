@@ -59,7 +59,7 @@ public class CsvProjectedParallelBenchmarks {
                 TicketCount = row.GetInt32(tickets)
             };
         },
-        options: new CsvReaderOptions { Culture = CultureInfo.InvariantCulture },
+        options: new CsvLoadOptions { Culture = CultureInfo.InvariantCulture },
         parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = DegreeOfParallelism }).ToArray();
 
     [Benchmark]

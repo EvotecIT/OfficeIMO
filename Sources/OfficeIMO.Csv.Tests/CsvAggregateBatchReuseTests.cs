@@ -65,7 +65,7 @@ public sealed class CsvAggregateBatchReuseTests {
                 left.Rows.AddRange(right.Rows);
                 return left;
             },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 TrimWhitespace = true, NullValue = "NULL",
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.PadMissingFieldsAndIgnoreExtraFields,
             },

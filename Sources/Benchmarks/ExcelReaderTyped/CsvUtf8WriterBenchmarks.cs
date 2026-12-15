@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                        new global::Sylvan.Data.Csv.CsvDataReaderOptions { HasHeaders = false }))
                 ValidateFields(reader, rows, expected);
             stream.Position = 0;
-            using (DbDataReader reader = CsvDocument.OpenReader(stream, options: new CsvReaderOptions { HasHeaderRow = false }))
+            using (DbDataReader reader = CsvDocument.OpenReader(stream, options: new CsvLoadOptions { HasHeaderRow = false }))
                 ValidateFields(reader, rows, expected);
         }
 

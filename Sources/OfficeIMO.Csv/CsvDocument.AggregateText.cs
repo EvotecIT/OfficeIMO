@@ -49,7 +49,7 @@ public sealed partial class CsvDocument
         Func<TAccumulator> createAccumulator,
         CsvRecordAccumulatorBuilder<TAccumulator> accumulatorBuilder,
         Func<TAccumulator, TAccumulator, TAccumulator> merge,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         ParallelRowMappingOptions? parallelOptions = null,
         CancellationToken cancellationToken = default)
     {
@@ -60,13 +60,13 @@ public sealed partial class CsvDocument
         if (options?.ParallelProcessing is not null)
         {
             throw new ArgumentException(
-                "AggregateTextRowsAsParallel uses parallelOptions; CsvReaderOptions.ParallelProcessing must be omitted.",
+                "AggregateTextRowsAsParallel uses parallelOptions; CsvLoadOptions.ParallelProcessing must be omitted.",
                 nameof(options));
         }
         var parallel = parallelOptions ?? new ParallelRowMappingOptions();
         int degree = parallel.GetDegreeOfParallelism();
         int batchSize = parallel.GetBatchSize(CsvParser.GetPreferredTextParallelBatchSize());
-        var parsing = options?.Clone() ?? new CsvReaderOptions();
+        var parsing = options?.Clone() ?? new CsvLoadOptions();
         CancellationToken loadCancellationToken = parsing.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         loadCancellationToken.ThrowIfCancellationRequested();

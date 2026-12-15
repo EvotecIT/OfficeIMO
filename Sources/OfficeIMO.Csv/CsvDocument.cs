@@ -166,23 +166,12 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="writer">Destination text writer.</param>
     /// <param name="reader">Source data reader positioned before the first row.</param>
     /// <param name="options">Optional save settings.</param>
-    public static OfficeConversionReport WriteDataReader(TextWriter writer, IDataReader reader, CsvSaveOptions? options = null)
-    {
-        return WriteDataReader(writer, reader, options, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Writes an <see cref="IDataReader"/> directly as CSV without materializing a <see cref="CsvDocument"/>.
-    /// </summary>
-    /// <param name="writer">Destination text writer.</param>
-    /// <param name="reader">Source data reader positioned before the first row.</param>
-    /// <param name="options">Optional save settings.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
     public static OfficeConversionReport WriteDataReader(
         TextWriter writer,
         IDataReader reader,
-        CsvSaveOptions? options,
-        CancellationToken cancellationToken)
+        CsvSaveOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(writer);
 
@@ -211,23 +200,12 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="path">Destination CSV path.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
-    public static OfficeConversionReport WriteDataReader(string path, IDataReader reader, CsvSaveOptions? options = null)
-    {
-        return WriteDataReader(path, reader, options, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Writes an open data reader to a CSV file.
-    /// </summary>
-    /// <param name="path">Destination CSV path.</param>
-    /// <param name="reader">Open data reader positioned before the first row.</param>
-    /// <param name="options">CSV serialization options.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
     public static OfficeConversionReport WriteDataReader(
         string path,
         IDataReader reader,
-        CsvSaveOptions? options,
-        CancellationToken cancellationToken)
+        CsvSaveOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(reader);
@@ -245,30 +223,13 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
-    public static OfficeConversionReport WriteDataReader(
-        Stream destination,
-        IDataReader reader,
-        CsvSaveOptions? options = null,
-        bool leaveOpen = true)
-    {
-        return WriteDataReader(destination, reader, options, leaveOpen, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
-    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
-    /// </summary>
-    /// <param name="destination">Writable destination stream.</param>
-    /// <param name="reader">Open data reader positioned before the first row.</param>
-    /// <param name="options">CSV serialization options.</param>
-    /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
     public static OfficeConversionReport WriteDataReader(
         Stream destination,
         IDataReader reader,
-        CsvSaveOptions? options,
-        bool leaveOpen,
-        CancellationToken cancellationToken)
+        CsvSaveOptions? options = null,
+        bool leaveOpen = true,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(destination);
 
@@ -368,11 +329,14 @@ public sealed partial class CsvDocument : IDisposable
         set => _mappingErrorValuePolicy = value;
     }
 
-    /// <summary>
-    /// Serializes the document to a string using the provided save options.
-    /// </summary>
-    public string ToString(CsvSaveOptions? options) =>
-        OfficeReportDelivery.Complete(options, "CSV", () => WriteText(ResolveSaveOptions(options)));
+    /// <summary>Returns the document as CSV text.</summary>
+    /// <param name="options">Save settings, or null to keep the document's dialect.</param>
+    /// <param name="cancellationToken">Cancels the serialization before it starts.</param>
+    public string ToCsv(CsvSaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Complete(options, "CSV", () => WriteText(ResolveSaveOptions(options)));
+    }
 
     private string WriteText(CsvSaveOptions options)
     {
@@ -385,8 +349,8 @@ public sealed partial class CsvDocument : IDisposable
         return OfficeOutputBytes.Check(writer.ToString(), options.Encoding, options);
     }
 
-    /// <inheritdoc />
-    public override string ToString() => ToString(null);
+    /// <summary>Returns the document as CSV text in its own dialect; the same as <see cref="ToCsv"/> without options.</summary>
+    public override string ToString() => ToCsv();
 
     /// <summary>The rows held in memory, or null while a stream-mode source still supplies them.</summary>
     internal List<CsvRow>? InMemoryRows => _mode == CsvLoadMode.InMemory || _streamingSource is null ? _rows : null;
