@@ -77,10 +77,10 @@ public sealed class PdfInspectionProjectionConversionScopeTests {
             case "word": using (logical.ConvertToWordWithEvidence().Value) { } break;
             case "excel": using (logical.ConvertToExcelWithEvidence().Value) { } break;
             case "powerpoint-tables": using (logical.ConvertToPowerPointWithEvidence(new PdfPowerPointExportOptions {
-                Mode = PowerPointPdfImportMode.EditableTables, ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) }
+                Mode = PowerPointPdfImportMode.EditableTables, ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) }
             }).Value) { } break;
             case "powerpoint-editable": using (logical.ConvertToPowerPointWithEvidence(new PdfPowerPointExportOptions {
-                Mode = PowerPointPdfImportMode.EditableContent, ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) }
+                Mode = PowerPointPdfImportMode.EditableContent, ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) }
             }).Value) { } break;
             case "html-semantic": logical.ToHtmlResult(); break;
             case "html-positioned": logical.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile()); break;

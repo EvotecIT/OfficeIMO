@@ -39,7 +39,7 @@ public sealed class PdfOcrMergeOptions {
     /// <summary>Optional explicit perspective corners, relative to each selected region or full page. Applied before affine cleanup.</summary>
     public OfficeIMO.Drawing.OfficeScanPerspectiveOptions? Perspective { get; set; }
     /// <summary>Optional OCR rectangles, at most one per page. A nonempty list sends only these pages and cropped pixels to the provider.
-    /// Every region page must also belong to ReadOptions.PageSelection when it is supplied.</summary>
+    /// Every region page must also belong to ReadOptions.PageSelector when it is supplied.</summary>
     public IReadOnlyList<PdfOcrPageRegion> Regions { get; set; } = Array.Empty<PdfOcrPageRegion>();
     /// <summary>Requests provider orientation evidence before cleanup. Unsupported or inconclusive detection retains the source orientation.</summary>
     public bool DetectOrientation { get; set; }
@@ -131,7 +131,7 @@ public sealed class PdfOcrMergeOptions {
     public int[] GetSelectedPages(int pageCount) {
         Validate();
         ArgumentOutOfRangeException.ThrowIfNegative(pageCount);
-        int[] pages = ReadOptions.PageSelection?.ToPageNumbers(pageCount, nameof(ReadOptions.PageSelection))
+        int[] pages = ReadOptions.PageSelector?.Resolve(pageCount).ToArray()
             ?? Enumerable.Range(1, pageCount).ToArray();
         if (Regions.Count > 0) {
             var regionPages = new HashSet<int>(Regions.Select(region => region.PageNumber));

@@ -3,27 +3,6 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
-    /// <summary>Updates metadata with cooperative cancellation, preserving the source document and its captured read limits.</summary>
-    public PdfDocument UpdateProperties(CancellationToken cancellationToken, string? title = null, string? author = null,
-        string? subject = null, string? keywords = null) =>
-        UpdateMetadata(title, author, subject, keywords, ReadOptions, cancellationToken);
-
-    /// <summary>Replaces metadata with cooperative cancellation through parsing, rewriting and output adoption.</summary>
-    public PdfDocument ReplaceProperties(PdfDocumentProperties metadata, CancellationToken cancellationToken) {
-        Guard.NotNull(metadata, nameof(metadata));
-        return ReplaceMetadata(metadata, ReadOptions, cancellationToken);
-    }
-
-    /// <summary>Synchronizes Info and XMP with cooperative cancellation, retaining the source document unchanged.</summary>
-    public PdfDocument SynchronizeMetadata(CancellationToken cancellationToken, string? title = null, string? author = null,
-        string? subject = null, string? keywords = null, bool createXmpMetadata = true) =>
-        SynchronizeMetadata(title, author, subject, keywords, createXmpMetadata, ReadOptions, cancellationToken);
-
-    /// <summary>Appends a metadata revision with cancellation through planning, serialization and output adoption.</summary>
-    public PdfDocument AppendMetadataRevision(CancellationToken cancellationToken, string? title = null, string? author = null,
-        string? subject = null, string? keywords = null, bool createXmpMetadata = false) =>
-        AppendMetadataRevision(title, author, subject, keywords, ReadOptions, createXmpMetadata, cancellationToken);
-
     /// <summary>Attempts metadata updating through the planner-selected path; requested cancellation propagates to the caller.</summary>
     internal PdfOperationResult<PdfDocument> UpdateMetadataResult(CancellationToken cancellationToken, string? title = null,
         string? author = null, string? subject = null, string? keywords = null, PdfLoadOptions? options = null) =>

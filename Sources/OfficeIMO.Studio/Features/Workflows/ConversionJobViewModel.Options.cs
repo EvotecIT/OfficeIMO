@@ -57,7 +57,7 @@ public sealed partial class ConversionJobViewModel {
             Excel = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(PdfProfile) : null,
             PowerPoint = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
             PdfLoad = SupportsPageSelection && !string.IsNullOrWhiteSpace(PageRanges)
-                ? new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) } : null,
+                ? new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) } : null,
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
             PdfPowerPoint = IsPowerPointImport ? new PdfPowerPointExportOptions { Mode = PowerPointMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
             PdfHtml = IsHtmlExport ? new PdfHtmlExportOptions { Profile = HtmlProfile } : null,

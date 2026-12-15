@@ -670,13 +670,7 @@ public sealed class PdfLogicalTableContinuationGroup {
 
 public sealed partial class PdfDocumentReadResult {
     /// <summary>Returns bounded cross-page table continuation groups in document order.</summary>
-    public IReadOnlyList<PdfLogicalTableContinuationGroup> GetTableContinuationGroups(
-        PdfLogicalTableContinuationOptions? options = null) =>
-        PdfLogicalTableContinuations.Group(this, options);
-
-    /// <summary>Returns bounded cross-page table continuation groups with cooperative cancellation.</summary>
-    public IReadOnlyList<PdfLogicalTableContinuationGroup> GetTableContinuationGroups(
-        PdfLogicalTableContinuationOptions? options,
-        CancellationToken cancellationToken) =>
+    public IReadOnlyList<PdfLogicalTableContinuationGroup> GetTableContinuationGroups(PdfLogicalTableContinuationOptions? options = null, CancellationToken cancellationToken = default) =>
         PdfLogicalTableContinuations.Group(this, options, cancellationToken);
+
 }

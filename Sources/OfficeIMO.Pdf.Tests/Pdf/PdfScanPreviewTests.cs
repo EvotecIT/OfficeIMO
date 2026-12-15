@@ -12,7 +12,7 @@ public sealed class PdfScanPreviewTests {
         byte[] source = document.ToBytes();
         var options = new PdfOcrMergeOptions {
             Dpi = 72, Regions = new[] { new PdfOcrPageRegion(2, .25, .25, .5, .5) },
-            ReadOptions = new() { PageSelection = PdfPageSelection.From(1, 2) }
+            ReadOptions = new() { PageSelector = OfficePageSelector.From(1, 2) }
         };
         Assert.Equal(new[] { 2 }, options.GetSelectedPages(2));
         var preview = await document.PreviewScanAsync(2, options);
@@ -35,7 +35,7 @@ public sealed class PdfScanPreviewTests {
     public async Task PreviewRejectsExcludedPagesInvalidRegionsBudgetsAndCancellation() {
         var document = Source();
         await Assert.ThrowsAsync<ArgumentException>(() => document.PreviewScanAsync(1,
-            new() { ReadOptions = new() { PageSelection = PdfPageSelection.From(2) } }));
+            new() { ReadOptions = new() { PageSelector = OfficePageSelector.From(2) } }));
         await Assert.ThrowsAsync<ArgumentException>(() => document.PreviewScanAsync(1,
             new() { Regions = new[] { new PdfOcrPageRegion(3, 0, 0, 1, 1) } }));
         await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.PreviewScanAsync(1,

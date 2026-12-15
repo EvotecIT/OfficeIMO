@@ -463,22 +463,6 @@ internal static class PdfCommandUtilities
         return result;
     }
 
-    internal static void ApplyPageRange(PdfTextStampOptions options, string? pageRange)
-    {
-        if (!string.IsNullOrWhiteSpace(pageRange))
-        {
-            options.PageRanges(PdfPageRange.ParseMany(pageRange!));
-        }
-    }
-
-    internal static void ApplyPageRange(PdfImageStampOptions options, string? pageRange)
-    {
-        if (!string.IsNullOrWhiteSpace(pageRange))
-        {
-            options.PageRanges(PdfPageRange.ParseMany(pageRange!));
-        }
-    }
-
     private static string[] GetPropertyNames(
         object item,
         PowerShellObjectNormalizerOptions normalizationOptions)

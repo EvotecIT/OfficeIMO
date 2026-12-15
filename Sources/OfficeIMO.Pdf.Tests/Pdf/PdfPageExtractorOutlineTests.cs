@@ -15,7 +15,7 @@ public sealed class PdfPageExtractorOutlineTests {
         byte[] source = BuildCompressedOutlinePdf();
         PdfDocumentInfo sourceInfo = PdfInspector.Inspect(source);
 
-        using PdfDocument extracted = PdfDocument.Load(source).Pages.Extract("1-3");
+        using PdfDocument extracted = PdfDocument.Load(source).Pages.Extract(OfficePageSelector.FromRange(1, 3));
 
         byte[] output = extracted.ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(output);
@@ -30,7 +30,7 @@ public sealed class PdfPageExtractorOutlineTests {
     public void ExtractSubsetPrunesOutlineItemsForRemovedPagesAndReportsEachChange() {
         byte[] source = BuildCompressedOutlinePdf();
 
-        using PdfDocument extracted = PdfDocument.Load(source).Pages.Extract("1-2");
+        using PdfDocument extracted = PdfDocument.Load(source).Pages.Extract(OfficePageSelector.FromRange(1, 2));
 
         byte[] output = extracted.ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(output);
@@ -58,7 +58,7 @@ public sealed class PdfPageExtractorOutlineTests {
     public void SplitReportsNavigationRemovedFromEachPart() {
         byte[] source = BuildCompressedOutlinePdf();
 
-        IReadOnlyList<PdfDocument> parts = PdfDocument.Load(source).Pages.Split("1-2,3");
+        IReadOnlyList<PdfDocument> parts = PdfDocument.Load(source).Pages.Split(new[] { OfficePageSelector.FromRange(1, 2), OfficePageSelector.From(3) });
 
         Assert.Equal(4, parts[0].Pipeline.Steps.Last().Diagnostics.Count);
         PdfDocumentInfo last = PdfInspector.Inspect(parts[1].ToBytes());
@@ -77,7 +77,7 @@ public sealed class PdfPageExtractorOutlineTests {
         byte[] source = BuildCompressedOutlinePdf(chapterOneExtra: " /SE 99 0 R");
         using PdfDocument document = PdfDocument.Load(source);
 
-        var blocked = Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Extract("1-3"));
+        var blocked = Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Extract(OfficePageSelector.FromRange(1, 3)));
 
         Assert.Contains("FullRewrite.InvalidObjectReferences", blocked.Plan.BlockerCodes);
         Assert.Contains(blocked.Plan.Diagnostics, diagnostic => diagnostic.Contains("PDF object 99 was referenced but not found.", StringComparison.Ordinal));

@@ -340,7 +340,7 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                     : OfficeFileConflictPolicy.Fail,
                 Scan.ApplyTo(new PdfOcrMergeOptions {
                     ReadOptions = new PdfLoadOptions {
-                        PageSelection = string.IsNullOrWhiteSpace(Pages) ? null : PdfPageSelection.Parse(Pages)
+                        PageSelector = string.IsNullOrWhiteSpace(Pages) ? null : OfficePageSelector.Parse(Pages)
                     },
                     Dpi = RenderDpi,
                     MinConfidence = MinimumConfidencePercent / 100D

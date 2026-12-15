@@ -49,7 +49,7 @@ internal sealed class OfficeBatchPortableSettings {
         EpubSave = EpubReaderProfile == EpubReaderProfile.Standard && !EpubGrayscale ? null
             : new EpubSaveOptions { ReaderProfile = EpubReaderProfile, GrayscaleImages = EpubGrayscale },
         LossPolicy = LossPolicy, Word = CaptureWord(Word), WordLoad = WordLossPolicy == OfficeLossPolicy.Fail ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail } : null, CompressPdfOutput = CompressPdfOutput,
-        PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
+        PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) },
         PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(new PdfWordExportOptions().PageImages, RasterDpi) },
         PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(new PdfPowerPointExportOptions().PageImages, RasterDpi) },
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
@@ -68,7 +68,7 @@ internal sealed class OfficeBatchPortableSettings {
             EpubReaderProfile = options.EpubProfile, EpubGrayscale = options.EpubSave?.GrayscaleImages == true,
             SourceFormat = options.SourceFormat, SourceExtension = OfficeConverter.NormalizeSourceExtension(options.SourceExtension),
             Word = CaptureWord(options.Word),
-            LossPolicy = options.LossPolicy, WordLossPolicy = options.WordLoad?.LossPolicy ?? OfficeLossPolicy.Report, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),
+            LossPolicy = options.LossPolicy, WordLossPolicy = options.WordLoad?.LossPolicy ?? OfficeLossPolicy.Report, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelector?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
             RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,

@@ -430,14 +430,14 @@ public class PdfPermissionPolicyTests {
 
         PdfDocument appended = PdfDocument.Load(target).Pages.Append(
             source,
-            PdfPageSelection.From(2),
+            OfficePageSelector.From(2),
             importOptions);
         PdfDocument prepended = PdfDocument.Load(target).Pages.Prepend(source, importOptions);
         PdfDocument encryptedSourceDocument = PdfDocument.Load(source, sourceReadOptions);
         PdfOperationResult<PdfDocument> inserted = PdfDocument.Load(target).Pages.InsertResult(
             1,
             encryptedSourceDocument,
-            PdfPageSelection.From(3),
+            OfficePageSelector.From(3),
             new PdfPageImportOptions());
 
         Assert.Equal(2, appended.Inspect().PageCount);
@@ -503,11 +503,11 @@ public class PdfPermissionPolicyTests {
         Assert.StartsWith("Page three", reordered.Reader.Text(), StringComparison.Ordinal);
         Assert.Equal(4, duplicated.Inspect().PageCount);
 
-        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source).Pages.RotateResult(180, PdfPageSelection.From(2), options);
+        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source).Pages.RotateResult(180, OfficePageSelector.From(2), options);
         Assert.True(explicitOptions.Succeeded, string.Join(Environment.NewLine, explicitOptions.Diagnostics));
         Assert.Equal(180, explicitOptions.RequireValue().Inspect().Pages[1].RotationDegrees);
 
-        PdfOperationResult<PdfDocument> explicitDuplicateOptions = PdfDocument.Load(source).Pages.DuplicateResult(PdfPageSelection.From(1), options);
+        PdfOperationResult<PdfDocument> explicitDuplicateOptions = PdfDocument.Load(source).Pages.DuplicateResult(OfficePageSelector.From(1), options);
         Assert.True(explicitDuplicateOptions.Succeeded, string.Join(Environment.NewLine, explicitDuplicateOptions.Diagnostics));
         Assert.Equal(4, explicitDuplicateOptions.RequireValue().Inspect().PageCount);
 

@@ -60,6 +60,25 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         return new OfficePageSelector(normalized, terms);
     }
 
+    /// <summary>Selects one-based pages in the given order; a page listed twice is selected twice.</summary>
+    public static OfficePageSelector From(params int[] pageNumbers) {
+        ArgumentNullException.ThrowIfNull(pageNumbers);
+        if (pageNumbers.Length == 0) throw new ArgumentException("At least one page number must be specified.", nameof(pageNumbers));
+        var parts = new string[pageNumbers.Length];
+        for (int i = 0; i < pageNumbers.Length; i++) {
+            if (pageNumbers[i] < 1) throw new ArgumentOutOfRangeException(nameof(pageNumbers), "Page numbers must be 1 or greater.");
+            parts[i] = pageNumbers[i].ToString(CultureInfo.InvariantCulture);
+        }
+        return Parse(string.Join(",", parts));
+    }
+
+    /// <summary>Selects an inclusive one-based page range; a first page after the last page selects the pages in reverse order.</summary>
+    public static OfficePageSelector FromRange(int firstPage, int lastPage) {
+        if (firstPage < 1) throw new ArgumentOutOfRangeException(nameof(firstPage), "Page numbers must be 1 or greater.");
+        if (lastPage < 1) throw new ArgumentOutOfRangeException(nameof(lastPage), "Page numbers must be 1 or greater.");
+        return Parse(firstPage.ToString(CultureInfo.InvariantCulture) + "-" + lastPage.ToString(CultureInfo.InvariantCulture));
+    }
+
     /// <summary>Attempts to parse a document-relative page selector.</summary>
     public static bool TryParse(string? expression, out OfficePageSelector? selector) {
         selector = null;

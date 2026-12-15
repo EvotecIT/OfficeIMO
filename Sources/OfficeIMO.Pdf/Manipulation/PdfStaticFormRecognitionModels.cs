@@ -54,7 +54,7 @@ public sealed class PdfStaticFormTextEvidence {
 [PowerForge.Fluent.Fluent]
 public sealed class PdfStaticFormRecognitionOptions {
     /// <summary>Pages to inspect; null inspects every page within the page limit.</summary>
-    public PdfPageSelection? PageSelection { get; set; }
+    public OfficePageSelector? PageSelector { get; set; }
     /// <summary>Maximum selected pages.</summary>
     public int MaxPages { get; set; } = 50;
     /// <summary>Maximum proposals retained across the document.</summary>

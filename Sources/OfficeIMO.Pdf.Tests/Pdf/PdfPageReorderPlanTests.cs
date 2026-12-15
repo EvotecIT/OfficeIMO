@@ -44,8 +44,8 @@ public sealed class PdfPageReorderPlanTests {
 
     [Fact]
     public void RangeResolutionPreservesOrderAndBoundsWithoutOverflowingAtTheLastInteger() {
-        Assert.Equal(new[] { 3, 1, 2, 3 }, PdfPageSelection.Parse("3,1-3").Resolve(3));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PdfPageSelection.Parse("1-4").Resolve(3));
-        Assert.Equal(new[] { int.MaxValue }, PdfPageSelection.From(int.MaxValue).Resolve(int.MaxValue));
+        Assert.Equal(new[] { 3, 1, 2, 3 }, OfficePageSelector.Parse("3,1-3").Resolve(3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OfficePageSelector.Parse("1-4").Resolve(3));
+        Assert.Equal(new[] { int.MaxValue }, OfficePageSelector.From(int.MaxValue).Resolve(int.MaxValue));
     }
 }

@@ -42,25 +42,6 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     }
 
     /// <summary>
-    /// Selects an inclusive one-based page range to stamp.
-    /// </summary>
-    [PowerForge.Fluent.FluentMutator("PageRange")]
-    internal PdfImageStampOptions UsePageRange(PdfPageRange pageRange) {
-        PageNumbers = PdfStampPageSelection.BuildInclusivePageRange(pageRange);
-        return this;
-    }
-
-    /// <summary>
-    /// Selects inclusive one-based page ranges to stamp.
-    /// Overlapping ranges are treated as one page selection set in first-seen order.
-    /// </summary>
-    [PowerForge.Fluent.FluentMutator("PageRanges")]
-    internal PdfImageStampOptions UsePageRanges(params PdfPageRange[] pageRanges) {
-        PageNumbers = PdfStampPageSelection.BuildInclusivePageRanges(pageRanges);
-        return this;
-    }
-
-    /// <summary>
     /// Physical X coordinate of the image origin from the unrotated PDF origin.
     /// When null, stamps sit 36 points from the lower-left corner of the displayed page. Use <see cref="PdfDocumentStamper.Watermark"/> for a watermark centered on the page.
     /// </summary>

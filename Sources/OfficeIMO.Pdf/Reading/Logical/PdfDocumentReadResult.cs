@@ -1145,7 +1145,7 @@ public sealed partial class PdfDocumentReadResult {
         Guard.NotNull(pdf, nameof(pdf));
         return PdfDocument.LoadSnapshot(pdf).Read(new PdfLoadOptions {
             LayoutOptions = options ?? new PdfTextLayoutOptions(),
-            PageSelection = PdfPageSelection.FromRanges(pageRanges)
+            PageSelector = PdfPageSelection.FromRanges(pageRanges).ToPageSelector()
         });
     }
 
@@ -1159,7 +1159,7 @@ public sealed partial class PdfDocumentReadResult {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
         return PdfDocument.Load(path).Read(new PdfLoadOptions {
             LayoutOptions = options ?? new PdfTextLayoutOptions(),
-            PageSelection = PdfPageSelection.FromRanges(pageRanges)
+            PageSelector = PdfPageSelection.FromRanges(pageRanges).ToPageSelector()
         });
     }
 
@@ -1179,7 +1179,7 @@ public sealed partial class PdfDocumentReadResult {
         Guard.NotNull(stream, nameof(stream));
         return PdfDocument.Load(stream).Read(new PdfLoadOptions {
             LayoutOptions = options ?? new PdfTextLayoutOptions(),
-            PageSelection = PdfPageSelection.FromRanges(pageRanges)
+            PageSelector = PdfPageSelection.FromRanges(pageRanges).ToPageSelector()
         });
     }
 
@@ -1208,7 +1208,7 @@ public sealed partial class PdfDocumentReadResult {
         Guard.NotNull(document, nameof(document));
         return PdfDocumentReadEngine.Read(document, new PdfLoadOptions {
             LayoutOptions = options ?? new PdfTextLayoutOptions(),
-            PageSelection = PdfPageSelection.FromRanges(pageRanges)
+            PageSelector = PdfPageSelection.FromRanges(pageRanges).ToPageSelector()
         });
     }
 

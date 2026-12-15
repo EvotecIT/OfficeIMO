@@ -14,7 +14,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         copy.LossPolicy = source.LossPolicy;
         copy.CompressPdfOutput = source.CompressPdfOutput;
         copy.LegacyDocLossPolicy = source.WordLoad?.LossPolicy == OfficeLossPolicy.Fail ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow;
-        copy.PageRanges = source.PdfLoad?.PageSelection?.ToString();
+        copy.PageRanges = source.PdfLoad?.PageSelector?.ToString();
         copy.WordMode = source.PdfWord?.Mode; copy.PowerPointMode = source.PdfPowerPoint?.Mode;
         copy.RasterDpi = (source.PdfWord?.PageImages.Scale ?? source.PdfPowerPoint?.PageImages.Scale) * 96D;
         copy.WorksheetLayout = source.Excel?.WorksheetLayout; copy.HtmlProfile = source.PdfHtml?.Profile;

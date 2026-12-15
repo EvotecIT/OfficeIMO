@@ -176,7 +176,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         if (!(copy.PageRanges == null || string.IsNullOrWhiteSpace(copy.PageRanges))) {
             if (!route.SupportsPageSelection) throw new ArgumentException("Page ranges require a PDF input route.");
             if (copy.PageRanges.Length > 2048) throw new ArgumentException("The page selection is too long.");
-            _ = PdfPageSelection.Parse(copy.PageRanges);
+            _ = OfficePageSelector.Parse(copy.PageRanges);
         }
         if (copy.WordMode.HasValue && (route.Id != "pdf-docx" || !OfficeRuntimeCompatibility.IsDefined(copy.WordMode.Value)))
             throw new ArgumentException("Choose a supported PDF-to-Word import mode.");
@@ -204,5 +204,5 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         ?? Rtf?.PdfOptions ?? Draw?.PdfOptions ?? Visio?.PdfOptions ?? PlainText?.PdfOptions ?? Xps?.PdfOptions ?? DjVu?.PdfOptions ?? PublisherPdf;
 
     internal PdfLoadOptions? CreateReadOptions() => (PageRanges == null || string.IsNullOrWhiteSpace(PageRanges)) ? null
-        : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) };
+        : new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) };
 }

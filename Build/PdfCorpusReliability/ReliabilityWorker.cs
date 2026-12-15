@@ -118,7 +118,7 @@ internal static class ReliabilityWorker {
         // extracting every page into a new document and comparing that output.
         if (response.PageCount is int total && total > 0) {
             Run(Operations.Rewrite, () => {
-                PdfDocument rewritten = loaded.Pages.Extract("1-" + total.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                PdfDocument rewritten = loaded.Pages.Extract(OfficeIMO.OfficePageSelector.FromRange(1, total));
                 byte[] output = rewritten.ToBytes();
                 response.RewrittenBytes = output.LongLength;
                 CompareRoundTrip(output, password, total, sourceText);

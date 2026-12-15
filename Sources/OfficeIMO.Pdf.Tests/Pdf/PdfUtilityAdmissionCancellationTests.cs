@@ -122,14 +122,13 @@ public class PdfUtilityAdmissionCancellationTests {
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         Action[] routes = {
-            () => document.Pages.Extract(PdfPageRange.From(1, 1), cancelled.Token),
-            () => document.Pages.Extract(PdfPageSelection.From(1), cancelled.Token),
-            () => document.Pages.Extract("1", cancelled.Token),
+            () => document.Pages.Extract(OfficePageSelector.FromRange(1, 1), cancelled.Token),
+            () => document.Pages.Extract(OfficePageSelector.From(1), cancelled.Token),
             () => document.Pages.Extract(OfficePageSelector.Parse("last"), cancelled.Token),
             () => document.Pages.Split(cancelled.Token),
             () => document.Pages.Split(1, cancelled.Token),
-            () => document.Pages.Split(new[] { PdfPageSelection.From(1) }, cancelled.Token),
-            () => document.Pages.Split("1", cancelled.Token)
+            () => document.Pages.Split(new[] { OfficePageSelector.From(1) }, cancelled.Token),
+            () => document.Pages.Split(new[] { OfficePageSelector.FromRange(1, 1) }, cancelled.Token)
         };
         foreach (var route in routes) Assert.Throws<OperationCanceledException>(route);
 
@@ -139,9 +138,9 @@ public class PdfUtilityAdmissionCancellationTests {
             cancellation.Cancel();
             yield return PdfPageRange.From(1, 1);
         }
-        Assert.Throws<OperationCanceledException>(() => document.Pages.Split(Ranges(), cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => document.Pages.SplitResult(Ranges(), cancellation.Token));
         Assert.Equal(pdf, document.ToBytes());
-        Assert.Contains("Utility admission", document.Pages.Extract("1", CancellationToken.None).Read().Text, StringComparison.Ordinal);
+        Assert.Contains("Utility admission", document.Pages.Extract(OfficePageSelector.From(1), CancellationToken.None).Read().Text, StringComparison.Ordinal);
         Assert.Single(document.Pages.Split(1, CancellationToken.None));
     }
 
@@ -150,8 +149,8 @@ public class PdfUtilityAdmissionCancellationTests {
         byte[] source = CreatePdf();
         PdfDocument document = PdfDocument.Load(source);
         Action[] nullInputs = {
-            () => document.Pages.ExtractResult((PdfPageSelection)null!, CancellationToken.None),
             () => document.Pages.ExtractResult((OfficePageSelector)null!, CancellationToken.None),
+            () => document.Pages.ExtractResult((PdfPageSelection)null!, CancellationToken.None),
             () => document.Pages.SplitResult((IReadOnlyList<PdfPageSelection>)null!, CancellationToken.None),
             () => document.Pages.SplitResult((IEnumerable<PdfPageRange>)null!, CancellationToken.None)
         };
@@ -380,10 +379,10 @@ public class PdfUtilityAdmissionCancellationTests {
         var metadata = new PdfDocumentProperties { Title = "Changed" };
         var encryption = new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes128 };
         Func<CancellationToken, object>[] routes = {
-            token => document.UpdateProperties(token, title: "Changed"),
+            token => document.UpdateProperties(title: "Changed", cancellationToken: token),
             token => document.ReplaceProperties(metadata, token),
-            token => document.SynchronizeMetadata(token, title: "Changed"),
-            token => document.AppendMetadataRevision(token, title: "Changed"),
+            token => document.SynchronizeMetadata(title: "Changed", cancellationToken: token),
+            token => document.AppendMetadataRevision(title: "Changed", cancellationToken: token),
             token => document.UpdateMetadataResult(token, title: "Changed"),
             token => document.ReplaceMetadataResult(metadata, token),
             token => document.SynchronizeMetadataResult(token, title: "Changed"),
@@ -401,9 +400,9 @@ public class PdfUtilityAdmissionCancellationTests {
             Assert.Throws<OperationCanceledException>(() => route(cancellation.Token));
             Assert.Equal(pdf, document.ToBytes());
         }
-        Assert.Equal("Changed", document.UpdateProperties(CancellationToken.None, title: "Changed").Inspect().Metadata.Title);
-        Assert.Equal("Changed", document.SynchronizeMetadata(CancellationToken.None, title: "Changed").Inspect().Metadata.Title);
-        byte[] revision = document.AppendMetadataRevision(CancellationToken.None, title: "Changed").ToBytes();
+        Assert.Equal("Changed", document.UpdateProperties(title: "Changed", cancellationToken: CancellationToken.None).Inspect().Metadata.Title);
+        Assert.Equal("Changed", document.SynchronizeMetadata(title: "Changed", cancellationToken: CancellationToken.None).Inspect().Metadata.Title);
+        byte[] revision = document.AppendMetadataRevision(title: "Changed", cancellationToken: CancellationToken.None).ToBytes();
         Assert.Equal(pdf, revision.Take(pdf.Length).ToArray());
         PdfSecurityMutationResult protectedResult = document.Security.Encrypt(encryption, CancellationToken.None);
         PdfSecurityMutationResult unlocked = protectedResult.ToDocument().Security.Decrypt("owner", CancellationToken.None);

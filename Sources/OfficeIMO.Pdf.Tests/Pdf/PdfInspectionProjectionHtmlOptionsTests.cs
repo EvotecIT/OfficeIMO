@@ -16,8 +16,8 @@ public sealed class PdfInspectionProjectionHtmlOptionsTests {
             skipImages ? new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 20 } } : null);
         var options = new PdfHtmlExportOptions {
             ReadOptions = new PdfLoadOptions { IncludeImages = !skipImages, IncludeFormWidgets = skipImages,
-                PageSelection = PdfPageSelection.From(1) },
-            PageRanges = usePageRanges ? new[] { PdfPageRange.From(1, 1) } : null
+                PageSelector = OfficePageSelector.From(1) },
+            PageSelector = usePageRanges ? OfficePageSelector.FromRange(1, 1) : null
         };
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => pdf.ToHtmlResult(options));
         Assert.Contains("unrequested projection", error.Message);
@@ -30,7 +30,7 @@ public sealed class PdfInspectionProjectionHtmlOptionsTests {
         Assert.Throws<OfficeLimitExceededException>(() => pdf.ToHtmlResult());
         var options = new PdfHtmlExportOptions {
             ReadOptions = new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false },
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         };
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => pdf.ToHtmlResult(options));
         Assert.Contains("unrequested projection", error.Message);
@@ -40,7 +40,7 @@ public sealed class PdfInspectionProjectionHtmlOptionsTests {
     public void OpenedHtmlExportFullDefaultRetainsSelectedImagesAndWidgets() {
         PdfDocument pdf = PdfDocument.Load(PdfInspectionProjectionFixture.Build());
         PdfHtmlConversionResult result = pdf.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         Assert.Contains("Native page text", result.Value);
         Assert.Equal(new[] { 1 }, result.Summary.PageNumbers);

@@ -91,7 +91,7 @@ public sealed class PdfProductionPreflightTests {
 
         PdfProductionPreflightReport report = source.Proof.PreflightProduction(new PdfProductionPreflightOptions {
             Profile = PdfProductionPreflightProfile.PdfX1aCandidate,
-            PageSelection = PdfPageSelection.From(2),
+            PageSelector = OfficePageSelector.From(2),
             MaxPages = 1
         });
 

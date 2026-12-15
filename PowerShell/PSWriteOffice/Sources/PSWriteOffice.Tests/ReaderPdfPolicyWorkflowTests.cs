@@ -43,7 +43,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             Assert.Equal(PdfPermissionPolicy.Enforce, options.PermissionPolicy);
             Assert.Equal(PdfReadProfile.Structured, policy.Profile);
             Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
-            Assert.Null(policy.PageSelection);
+            Assert.Null(policy.PageSelector);
             layout.ForceSingleColumn = false;
             Assert.True(options.LayoutOptions.ForceSingleColumn);
             shell.Commands.Clear(); shell.Streams.Error.Clear();

@@ -38,7 +38,7 @@ public sealed class PdfEpubOptions {
     public IOcrEngine? OcrEngine { get; set; }
 
     /// <summary>Optional one-based source pages eligible for OCR. Only selected pages without body text are recognized.</summary>
-    public PdfPageSelection? OcrPages { get; set; }
+    public OfficePageSelector? OcrPages { get; set; }
 
     /// <summary>
     /// OCR recognition settings used with <see cref="OcrEngine"/>: language, rendering resolution, confidence thresholds,

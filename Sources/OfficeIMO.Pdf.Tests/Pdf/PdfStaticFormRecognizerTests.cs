@@ -278,7 +278,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
             new PdfFormFieldCreateOptions { Name = "customer.name", PageNumber = 2, X = 20D, Y = 20D, Width = 100D, Height = 20D }));
 
         PdfStaticFormRecognitionReport report = withExistingField.ToDocument().Forms.RecognizeStaticLayout(
-            new PdfStaticFormRecognitionOptions { PageSelection = PdfPageSelection.From(1) });
+            new PdfStaticFormRecognitionOptions { PageSelector = OfficePageSelector.From(1) });
 
         PdfStaticFormFieldProposal proposal = Assert.Single(report.Proposals);
         Assert.Equal("customer_2", proposal.SuggestedName);

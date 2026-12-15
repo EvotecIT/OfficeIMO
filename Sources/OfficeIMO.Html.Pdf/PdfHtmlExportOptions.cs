@@ -46,7 +46,7 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     /// <summary>
     /// Semantic-read settings (page selection, pipeline and profile) used when exporting an opened
     /// <see cref="PdfCore.PdfDocument"/>. Pages are parsed with the settings the document was opened with.
-    /// <see cref="PageRanges"/> overrides the configured <see cref="PdfCore.PdfLoadOptions.PageSelection"/> when both are
+    /// <see cref="PageSelector"/> overrides the configured <see cref="PdfCore.PdfLoadOptions.PageSelector"/> when both are
     /// supplied. This setting is not used when the source is already a <see cref="PdfCore.PdfDocumentReadResult"/>.
     /// </summary>
     public PdfCore.PdfLoadOptions ReadOptions {
@@ -71,9 +71,9 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     public OfficeTheme? Theme { get; set; }
 
     /// <summary>
-    /// Optional selected source page ranges. When omitted, all pages are exported.
+    /// Optional selected source pages, in selector order. When omitted, all pages are exported.
     /// </summary>
-    public IReadOnlyList<PdfCore.PdfPageRange>? PageRanges { get; set; }
+    public OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>
     /// Whether semantic HTML should use the shared crop-, rotation-, and column-aware logical reading order.
@@ -161,7 +161,7 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         DocumentOutput = DocumentOutput.Clone(),
         Style = Style,
         Theme = Theme,
-        PageRanges = PageRanges?.ToArray(),
+        PageSelector = PageSelector,
         SharedPageReadingOrder = SharedPageReadingOrder,
         IncludeRunningContent = IncludeRunningContent,
         IncludeMetadata = IncludeMetadata,

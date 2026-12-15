@@ -22,7 +22,7 @@ public sealed class PdfHtmlPageSelectionTests {
             ReadOptions = new PdfLoadOptions {
                 Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 1 }
             },
-            PageRanges = new[] { PdfPageRange.From(1001, 1001) }
+            PageSelector = OfficePageSelector.FromRange(1001, 1001)
         };
 
         PdfHtmlConversionResult result = document.ToHtmlResult(options);
@@ -79,9 +79,9 @@ public sealed class PdfHtmlPageSelectionTests {
             .Layer("Selected layer", layer => layer.Paragraph(paragraph => paragraph.AddText("Layered page")))
             .ToBytes()));
         PdfWordExportOptions wordOptions = PdfWordExportOptions.CreateVisualPages();
-        wordOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(pageNumber) };
+        wordOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(pageNumber) };
         PdfPowerPointExportOptions powerPointOptions = PdfPowerPointExportOptions.CreateVisualPages();
-        powerPointOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(pageNumber) };
+        powerPointOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(pageNumber) };
         PdfWordConversionResult word = document.ConvertToWordWithEvidence(wordOptions);
         PdfPowerPointConversionResult powerPoint = document.ConvertToPowerPointWithEvidence(powerPointOptions);
         using (word.Value)
@@ -126,16 +126,16 @@ public sealed class PdfHtmlPageSelectionTests {
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source));
 
         PdfHtmlConversionResult firstPage = document.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         PdfHtmlConversionResult secondPage = document.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(2, 2) }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         });
         PdfDocumentReadResult firstPageLogical = document.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
         PdfDocumentReadResult secondPageLogical = document.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(2)
+            PageSelector = OfficePageSelector.From(2)
         });
         PdfWordConversionResult firstPageWord = firstPageLogical.ConvertToWordWithEvidence();
         PdfWordConversionResult secondPageWord = secondPageLogical.ConvertToWordWithEvidence();

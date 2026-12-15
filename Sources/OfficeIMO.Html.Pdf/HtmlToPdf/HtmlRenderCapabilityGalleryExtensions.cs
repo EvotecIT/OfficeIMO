@@ -10,18 +10,7 @@ public static class HtmlRenderCapabilityGalleryExtensions {
     /// <summary>
     /// Writes the exact HTML input, paged PDF, selected or all-page previews, and manifests with artifact-specific evidence.
     /// </summary>
-    public static HtmlCapabilityGalleryManifest SaveRenderCapabilityGallery(
-        this HtmlConversionDocument document,
-        string directoryPath,
-        HtmlRenderCapabilityGalleryOptions options) =>
-        SaveRenderCapabilityGallery(document, directoryPath, options, CancellationToken.None);
-
-    /// <summary>Writes a gallery while observing cancellation and the shared rendering deadline and preview budgets.</summary>
-    public static HtmlCapabilityGalleryManifest SaveRenderCapabilityGallery(
-        this HtmlConversionDocument document,
-        string directoryPath,
-        HtmlRenderCapabilityGalleryOptions options,
-        CancellationToken cancellationToken) {
+    public static HtmlCapabilityGalleryManifest SaveRenderCapabilityGallery(this HtmlConversionDocument document, string directoryPath, HtmlRenderCapabilityGalleryOptions options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);

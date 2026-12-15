@@ -146,7 +146,7 @@ public class PdfPageOverlayTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Rotated source"))
             .ToBytes();
-        source = PdfDocument.Load(source).Pages.Rotate(90, "1").ToBytes();
+        source = PdfDocument.Load(source).Pages.Rotate(90, 1).ToBytes();
         byte[] target = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Target"))
             .ToBytes();

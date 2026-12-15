@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.Pdf {
             PdfDocument merged = PdfDocument.Load(sourceAPath)
                 .Append(sourceBPath);
             merged.Save(mergedPath);
-            merged.Pages.Extract(PdfPageRange.From(2, 2))
+            merged.Pages.Extract(OfficePageSelector.FromRange(2, 2))
                 .Save(extractedPath);
             // The sources carry no page numbers; the merged pack is numbered once, after the merge,
             // right-aligned on the right margin like the footers of the other examples.

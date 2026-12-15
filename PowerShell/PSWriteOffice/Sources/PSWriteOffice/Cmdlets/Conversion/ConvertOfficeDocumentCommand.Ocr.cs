@@ -82,7 +82,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             throw new PSArgumentException("OCR provider sessions and reviews are execution-only and cannot be used with portable jobs, plans, reports or checkpoints.");
         _ocrSettings ??= OfficeReadOcr.Capture(OcrOptions ?? new OfficeOcrOptions());
         _ocrEngine ??= new Lazy<Task<OfficeIMO.Ocr.IOcrEngine>>(() => OfficeReadOcr.CreateEngineAsync(_ocrSettings, CancelToken));
-        if (Page != null) _ocrSettings.RecognitionOptions.ReadOptions.PageSelection = Page.Selection;
+        if (Page != null) _ocrSettings.RecognitionOptions.ReadOptions.PageSelector = Page.Selection;
         if (Dpi.HasValue) _ocrSettings.RecognitionOptions.Dpi = Dpi.Value;
     }
 
@@ -118,7 +118,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (UsesOcr || Page == null && !Dpi.HasValue) return;
         if (routes.Count == 0 || routes.Any(route => !route.SourceExtensions.Contains(".pdf", StringComparer.OrdinalIgnoreCase)))
             throw new PSArgumentException("Page and Dpi require a supported PDF source route, or OCR.");
-        if (Page != null) (options.PdfLoad ??= new PdfLoadOptions()).PageSelection = Page.Selection;
+        if (Page != null) (options.PdfLoad ??= new PdfLoadOptions()).PageSelector = Page.Selection;
         if (Dpi.HasValue) {
             foreach (var route in routes) {
                 if (route.TargetExtension == ".docx") (options.PdfWord ??= new OfficeIMO.Pdf.Word.PdfWordExportOptions()).PageImages.Scale = Dpi.Value / 96D;
@@ -142,7 +142,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (captured.SourceFormat != null || captured.SourceExtension != null)
             throw new PSArgumentException("OCR admits original image or PDF files by their native source contract; omit From and source-codec overrides.");
         var load = (captured.PdfLoad ?? recognition.RecognitionOptions.ReadOptions).Clone(reader.MaxInputBytes, reader.OpenPassword);
-        if (Page != null) load.PageSelection = Page.Selection;
+        if (Page != null) load.PageSelector = Page.Selection;
         return await OfficeReadOcr.ReadReviewAsync(input, _ => _ocrEngine!.Value,
             recognition, reader, load, token).ConfigureAwait(false);
     }

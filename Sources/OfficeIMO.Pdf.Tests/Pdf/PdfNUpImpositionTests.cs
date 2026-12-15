@@ -25,9 +25,9 @@ public sealed class PdfNUpImpositionTests {
         Assert.Equal(18, result.Placements[1].Cell.Bottom);
         Assert.Equal(277.5, result.Placements[0].Cell.Width);
         Assert.Equal(364, result.Placements[0].Cell.Height);
-        Assert.Contains("First page", result.ToDocument().Reader.Text(PdfPageSelection.From(1)));
-        Assert.Contains("Second page", result.ToDocument().Reader.Text(PdfPageSelection.From(1)));
-        Assert.Contains("Third page", result.ToDocument().Reader.Text(PdfPageSelection.From(2)));
+        Assert.Contains("First page", result.ToDocument().Reader.Text(OfficePageSelector.From(1)));
+        Assert.Contains("Second page", result.ToDocument().Reader.Text(OfficePageSelector.From(1)));
+        Assert.Contains("Third page", result.ToDocument().Reader.Text(OfficePageSelector.From(2)));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class PdfNUpImpositionTests {
         }));
 
         PdfImpositionResult result = PdfDocument.Load(source).Pages.ImposeNUp(
-            new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1), PdfPageSelection.From(1));
+            new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1), OfficePageSelector.From(1));
 
         Assert.Equal(PdfImpositionSourceFeatureLoss.None, result.SourceFeatureLoss);
     }
@@ -254,7 +254,7 @@ public sealed class PdfNUpImpositionTests {
         var options = new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1) { MaxOutputBytes = 12000 };
         PdfDocument document = PdfDocument.Load(source);
 
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Pages.ImposeNUp(options, PdfPageSelection.From(1, 1))).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Pages.ImposeNUp(options, OfficePageSelector.From(1, 1))).LimitName);
     }
 
     [Fact]
@@ -268,9 +268,9 @@ public sealed class PdfNUpImpositionTests {
         PdfDocument document = PdfDocument.Load(source);
         var layout = new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1);
 
-        PdfImpositionResult nup = document.Pages.ImposeNUp(layout, PdfPageSelection.From(1));
+        PdfImpositionResult nup = document.Pages.ImposeNUp(layout, OfficePageSelector.From(1));
         PdfImpositionResult booklet = document.Pages.ImposeBooklet(
-            new PdfBookletOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400))), PdfPageSelection.From(1));
+            new PdfBookletOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400))), OfficePageSelector.From(1));
 
         Assert.Equal(PdfImpositionSourceFeatureLoss.None, nup.SourceFeatureLoss);
         Assert.Equal(PdfImpositionSourceFeatureLoss.None, booklet.SourceFeatureLoss);
@@ -437,11 +437,11 @@ public sealed class PdfNUpImpositionTests {
         Assert.Equal(new[] { (1, 1, 1), (2, 2, 0), (3, 3, 1), (4, 4, 0), (5, 4, 1) },
             result.Placements.Select(static placement => (placement.SourcePageNumber, placement.SheetPageNumber, placement.Column)));
         PdfDocument imposed = result.ToDocument();
-        Assert.Contains("Leaf 1", imposed.Reader.Text(PdfPageSelection.From(1)));
-        Assert.Contains("Leaf 2", imposed.Reader.Text(PdfPageSelection.From(2)));
-        Assert.Contains("Leaf 3", imposed.Reader.Text(PdfPageSelection.From(3)));
-        Assert.Contains("Leaf 4", imposed.Reader.Text(PdfPageSelection.From(4)));
-        Assert.Contains("Leaf 5", imposed.Reader.Text(PdfPageSelection.From(4)));
+        Assert.Contains("Leaf 1", imposed.Reader.Text(OfficePageSelector.From(1)));
+        Assert.Contains("Leaf 2", imposed.Reader.Text(OfficePageSelector.From(2)));
+        Assert.Contains("Leaf 3", imposed.Reader.Text(OfficePageSelector.From(3)));
+        Assert.Contains("Leaf 4", imposed.Reader.Text(OfficePageSelector.From(4)));
+        Assert.Contains("Leaf 5", imposed.Reader.Text(OfficePageSelector.From(4)));
     }
 
     [Fact]

@@ -12,12 +12,8 @@ public sealed partial class PdfDocument {
     /// Generated documents use layout evidence; opened documents use artifact readback evidence.
     /// </summary>
     /// <param name="profile">Compliance profile to assess without enabling formal profile generation.</param>
-    public PdfComplianceReadinessReport AssessCompliance(PdfComplianceProfile profile) =>
-        AssessCompliance(profile, default);
-
-    /// <summary>Analyzes a compliance profile while observing cancellation during opened-PDF readback.</summary>
-    public PdfComplianceReadinessReport AssessCompliance(
-        PdfComplianceProfile profile, System.Threading.CancellationToken cancellationToken) {
+    /// <param name="cancellationToken">Cancels the assessment.</param>
+    public PdfComplianceReadinessReport AssessCompliance(PdfComplianceProfile profile, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_source is not null) {
             var snapshot = GetReadSnapshot(cancellationToken: cancellationToken);

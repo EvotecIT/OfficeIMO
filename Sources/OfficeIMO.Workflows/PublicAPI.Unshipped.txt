@@ -275,3 +275,15 @@ static OfficeIMO.Workflows.PdfSplitPlan.Create(int pageCount, int pagesPerDocume
 static OfficeIMO.Workflows.PdfSplitPlan.FromStarts(int pageCount, System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.PdfSplitStart!>! starts, int maxParts = 1000) -> OfficeIMO.Workflows.PdfSplitPlan!
 *REMOVED*static OfficeIMO.Workflows.OfficeWorkflowBuilderFluent.Limits(this OfficeIMO.Workflows.OfficeWorkflowBuilder! officeWorkflowBuilder, long maximumInputBytes, long maximumOutputBytes) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!
 static OfficeIMO.Workflows.OfficeWorkflowBuilderFluent.Limits(this OfficeIMO.Workflows.OfficeWorkflowBuilder! officeWorkflowBuilder, long maxInputBytes, long maxOutputBytes) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.PdfAConversion.get -> OfficeIMO.Pdf.PdfAConversionOptions?
+*REMOVED*OfficeIMO.Workflows.PdfEpubOptions.OcrPages.get -> OfficeIMO.Pdf.PdfPageSelection?
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflow.ConvertToPdfA(string! inputPath, OfficeIMO.Pdf.PdfAConversionOptions? options = null) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfAConversionOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfAConversionOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+*REMOVED*static OfficeIMO.Workflows.PdfEpubOptionsFluent.OcrPages(this OfficeIMO.Workflows.PdfEpubOptions! pdfEpubOptions, OfficeIMO.Pdf.PdfPageSelection? value) -> OfficeIMO.Workflows.PdfEpubOptions!
+OfficeIMO.Workflows.OfficeWorkflowRequest.PdfAConversion.get -> OfficeIMO.Pdf.PdfAExportOptions?
+OfficeIMO.Workflows.PdfEpubOptions.OcrPages.get -> OfficeIMO.OfficePageSelector?
+static OfficeIMO.Workflows.OfficeWorkflow.ConvertToPdfA(string! inputPath, OfficeIMO.Pdf.PdfAExportOptions? options = null) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfAExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfAExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.PdfEpubOptionsFluent.OcrPages(this OfficeIMO.Workflows.PdfEpubOptions! pdfEpubOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Workflows.PdfEpubOptions!

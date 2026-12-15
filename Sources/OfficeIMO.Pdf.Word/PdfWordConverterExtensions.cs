@@ -16,8 +16,8 @@ namespace OfficeIMO.Pdf.Word {
             operation.CancellationToken = cancellationToken;
             // The page limit applies before any page is read or rendered, to the pages the read selects: the conversion's
             // own selection, or else the one the document was opened with.
-            int selectedPageCount = operation.ReadOptions.PageSelection?.PageCount ??
-                document.Inspect(options: null, cancellationToken).PageCount;
+            int pageCount = document.Inspect(options: null, cancellationToken).PageCount;
+            int selectedPageCount = operation.ReadOptions.PageSelector?.Resolve(pageCount).Count ?? pageCount;
             cancellationToken.ThrowIfCancellationRequested();
             EnsureWithinPageLimit(selectedPageCount, operation);
             if (operation.Mode == WordPdfImportMode.VisualPages) return PdfWordConverter.ConvertVisualPages(document, operation);

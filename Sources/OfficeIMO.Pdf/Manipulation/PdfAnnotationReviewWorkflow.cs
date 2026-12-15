@@ -276,19 +276,7 @@ public static class PdfAnnotationReviewEditor {
     }
 
     /// <summary>Sets a standard review state on one indirect annotation and validates readback.</summary>
-    public static PdfAnnotationEditResult SetState(
-        byte[] pdf,
-        int annotationObjectNumber,
-        PdfAnnotationReviewState state,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
-        bool allowResidualDataInAppendOnly = false,
-        PdfLoadOptions? readOptions = null) =>
-        SetState(pdf, annotationObjectNumber, state, executionPreference, allowResidualDataInAppendOnly, readOptions, CancellationToken.None);
-
-    /// <summary>Sets a review state and validates readback with cooperative cancellation.</summary>
-    public static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state,
-        PdfMutationExecutionPreference executionPreference, bool allowResidualDataInAppendOnly,
-        PdfLoadOptions? readOptions, CancellationToken cancellationToken) {
+    public static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
         return PdfAnnotationEditor.UpdateAnnotation(pdf, annotationObjectNumber, new PdfAnnotationUpdateOptions {
             CancellationToken = cancellationToken,
             ReviewState = state,
@@ -296,4 +284,5 @@ public static class PdfAnnotationReviewEditor {
             AllowResidualDataInAppendOnly = allowResidualDataInAppendOnly
         }, readOptions, cancellationToken: cancellationToken);
     }
+
 }
