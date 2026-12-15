@@ -225,6 +225,23 @@ namespace OfficeIMO.Tests {
             Assert.Contains("float:right", image.GetAttribute("style"), StringComparison.Ordinal);
         }
 
+        // A header spans the text width over a body set in columns, so a column-relative offset there is measured
+        // against the whole text area: a 40pt shape 180pt in sits left of its middle.
+        [Fact]
+        public void Test_WordToHtml_ColumnRelativeShapeInAHeaderFloatsByTheTextAreasMiddle() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].ColumnCount = 2;
+            document.Sections[0].ColumnsSpace = OfficeLength.Points(8);
+            document.AddParagraph("Body.");
+            WordShape shape = document.Sections[0].PageSetup.Header.AddParagraph("Header text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
+            shape.FillColor = OfficeColor.Parse("#336699");
+            PlaceAt(shape, "column", OfficeLength.Points(180));
+
+            IElement image = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true })).QuerySelectorAll("img"));
+
+            Assert.Contains("float:left", image.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
         // The drawing is padded for its outline, but the shape sits where its own extent puts it: an 80pt shape whose
         // middle is at 233.9pt of a 468pt text area is left of centre.
         [Fact]

@@ -37,7 +37,7 @@ namespace OfficeIMO.Word.Html {
                     styles.Add($"border-{side}:{WordBorderCss.FormatPoints(width)} {WordBorderCss.ToCssStyle(token)} {(color != null ? "#" + color : "black")}");
                     visible = true;
                     // These styles have a CSS style of their own; art borders and the other patterns take the nearest one.
-                    approximated |= token is not ("single" or "dashed" or "dotted" or "double" or "threeDEngrave" or "threeDEmboss" or "inset" or "outset");
+                    approximated |= token is not ("single" or "thick" or "dashed" or "dotted" or "double" or "threeDEngrave" or "threeDEmboss" or "inset" or "outset");
                 }
                 double inset = fromPage ? space : Math.Max(0D, margins[index] / 20D - space - width);
                 insets.Add($"{side}:{WordBorderCss.FormatPoints(inset)}");

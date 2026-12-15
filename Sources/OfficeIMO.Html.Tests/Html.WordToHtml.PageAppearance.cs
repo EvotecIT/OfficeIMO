@@ -203,10 +203,13 @@ namespace OfficeIMO.Tests {
             Assert.Single(diagnostics, "word-page-border-pattern-approximated");
         }
 
-        // Styles CSS draws as they are need no report.
-        [Fact]
-        public void Test_WordToHtml_PlainPageBorders_ReportNoApproximation() {
+        // Styles CSS draws as they are need no report: a thick border is one solid line of its own width.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_WordToHtml_PlainPageBorders_ReportNoApproximation(bool thick) {
             using WordDocument document = CreateBorderedPage();
+            if (thick) document.Sections[0].Borders.TopStyle = WordBorderStyle.Thick;
             var diagnostics = new List<string>();
 
             document.ToHtml(new WordHtmlExportOptions {

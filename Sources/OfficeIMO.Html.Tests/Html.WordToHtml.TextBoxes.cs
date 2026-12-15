@@ -212,6 +212,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal("\u2011", paragraphs[1].TextContent);
         }
 
+        // A VML text box keeps its frame when its run also holds text or a hyphen control.
+        [Theory]
+        [InlineData("t")]
+        [InlineData("noBreakHyphen")]
+        public void Test_WordToHtml_VmlTextBoxBesideRunTextKeepsItsFrame(string control) {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBoxVml("Boxed");
+            var run = textBox.VmlTextBoxNode.AncestorOrSelf(WordXml.W, "r");
+            var beside = run.Append(run.CreateElement(WordXml.W, control));
+            if (control == "t") beside.SetInnerText("Beside");
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement box = Assert.Single(body.QuerySelectorAll("div.officeimo-textbox"));
+            Assert.Equal("Boxed", box.TextContent.Trim());
+            Assert.Contains(control == "t" ? "Beside" : "\u2011", body.TextContent, StringComparison.Ordinal);
+        }
+
         // A rotated text box turns with its text.
         [Fact]
         public void Test_WordToHtml_RotatedTextBoxTurns() {

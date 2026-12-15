@@ -156,6 +156,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal(themeFont, text.GetAttribute("font-family"));
         }
 
+        // Latin text takes the ASCII font; a high-ANSI theme selection beside it does not replace it.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunKeepsItsAsciiFontOverAHighAnsiTheme() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Fancy", new WordArtOptions { Warp = WordTextWarp.Wave });
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                foreach (W.Run run in WordPackageFixture.Body(package).Descendants<W.Run>().Where(_ => _.InnerText == "Fancy").ToList()) {
+                    W.RunProperties properties = run.RunProperties ?? run.PrependChild(new W.RunProperties());
+                    properties.RemoveAllChildren<W.RunFonts>();
+                    properties.PrependChild(new W.RunFonts { Ascii = "Impact", HighAnsiTheme = W.ThemeFontValues.MajorHighAnsi });
+                }
+            });
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            Assert.Equal("Impact", text.GetAttribute("font-family"));
+        }
+
         // A malformed shadow color leaves the shadow black rather than failing the export.
         [Fact]
         public void Test_WordToHtml_WordArtShadowWithAMalformedColorIsBlack() {

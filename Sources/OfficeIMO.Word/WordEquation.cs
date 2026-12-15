@@ -297,12 +297,12 @@ namespace OfficeIMO.Word {
             element.Is(OfficeXmlNamespaces.Vml, "imagedata") ||
             IsVmlShapeArtifact(element);
 
-        // A VML shape drawn on its own: one with a text box or picture keeps its content, and a group's shapes go with it.
+        // A VML shape drawn on its own, a text box's frame included: one with a picture keeps it as the artifact, and a
+        // group's shapes go with it.
         private static bool IsVmlShapeArtifact(OfficeXmlNode element) =>
             element.NamespaceId == OfficeXmlNamespaces.Vml &&
             element.LocalName is "rect" or "roundrect" or "oval" or "line" or "polyline" or "shape" &&
             element.AncestorOrSelf(OfficeXmlNamespaces.Vml, "group").IsNone &&
-            !element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any() &&
             !element.Elements(OfficeXmlNamespaces.Vml, "imagedata").Any();
 
         private static bool HasSupportedSdtArtifact(OfficeXmlNode sdt) {

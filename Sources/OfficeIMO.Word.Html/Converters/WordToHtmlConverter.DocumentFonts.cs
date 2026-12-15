@@ -75,10 +75,12 @@ namespace OfficeIMO.Word.Html {
             }
             string? ascii = fonts.WAttr("ascii");
             string? highAnsi = fonts.WAttr("hAnsi");
-            // A theme font selection takes precedence over the family name cached beside it, as in Word.
-            string? themeFont = fonts.WAttr("asciiTheme") ?? fonts.WAttr("hAnsiTheme");
+            // A theme font selection takes precedence over the family name cached beside it, as in Word. Latin text
+            // takes the ASCII slot first, so a high-ANSI theme applies only when the ASCII slot names no font.
+            string? themeFont = fonts.WAttr("asciiTheme");
+            if (themeFont == null && !string.IsNullOrWhiteSpace(ascii)) return ascii!.Trim();
+            themeFont ??= fonts.WAttr("hAnsiTheme");
             if (themeFont == null) {
-                if (!string.IsNullOrWhiteSpace(ascii)) return ascii!.Trim();
                 return string.IsNullOrWhiteSpace(highAnsi) ? null : highAnsi!.Trim();
             }
 

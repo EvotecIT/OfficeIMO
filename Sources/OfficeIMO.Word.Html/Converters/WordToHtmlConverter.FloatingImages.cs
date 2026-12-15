@@ -141,7 +141,9 @@ namespace OfficeIMO.Word.Html {
             double left = section.PageSetup.Margins.Left?.ToEmus() ?? 0D;
             double right = section.PageSetup.Margins.Right?.ToEmus() ?? 0D;
             double textWidth = pageWidth.ToEmus() - left - right;
-            return relativeFrom == "column" ? GetColumnWidthEmus(section, textWidth) : textWidth;
+            // Headers and footers span the page's text width whatever columns the body below them uses.
+            bool inBodyColumns = occurrence.AncestorOrSelf(WordXml.W, "hdr").IsNone && occurrence.AncestorOrSelf(WordXml.W, "ftr").IsNone;
+            return relativeFrom == "column" && inBodyColumns ? GetColumnWidthEmus(section, textWidth) : textWidth;
         }
 
         /// <summary>
