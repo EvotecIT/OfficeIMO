@@ -1,10 +1,14 @@
 using AngleSharp.Dom;
 using OfficeIMO.Html;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.Html;
 
 internal partial class HtmlToWordConverter {
+    // Paragraphs whose CSS line-height multiple still has to become a Word multiple, each once: a blockquote and
+    // its paragraph can both set the line height of the same Word paragraph.
     private readonly List<WordParagraph> _fontRelativeLineHeights = new();
+    private readonly HashSet<OfficeXmlNode> _fontRelativeLineHeightNodes = new();
 
     /// <summary>Replays effective values through the importer's existing paint and border mappings.</summary>
     private static void LowerMappedLayerValues(IElement element, Dictionary<string, string> properties) {
@@ -55,7 +59,9 @@ internal partial class HtmlToWordConverter {
         paragraph.LineSpacing = WordLineSpacing.Read(
             parsed.LineHeight.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
             parsed.LineHeightRule);
-        if (paragraph.LineSpacing?.MultipleValue != null) _fontRelativeLineHeights.Add(paragraph);
+        if (paragraph.LineSpacing?.MultipleValue != null && _fontRelativeLineHeightNodes.Add(paragraph.Node())) {
+            _fontRelativeLineHeights.Add(paragraph);
+        }
     }
 
     /// <summary>
@@ -64,11 +70,18 @@ internal partial class HtmlToWordConverter {
     /// CSS multiple is divided by that font's single line height.
     /// </summary>
     private void ResolveFontRelativeLineHeights() {
+        // Read every font before writing any spacing: a write changes the tree, and the next read would rebuild the
+        // story index, so interleaving them grows with the square of the paragraph count.
+        var resolved = new List<(WordParagraph Paragraph, double Multiple)>(_fontRelativeLineHeights.Count);
         foreach (WordParagraph paragraph in _fontRelativeLineHeights) {
             if (paragraph.LineSpacing?.MultipleValue is not double cssMultiple) continue;
             double ratio = WordLineHeight.GetSingleLineRatio(WordLineHeight.GetParagraphFontFamily(paragraph));
-            paragraph.LineSpacing = WordLineSpacing.Multiple(Math.Round(cssMultiple * 240D / ratio, MidpointRounding.AwayFromZero) / 240D);
+            resolved.Add((paragraph, Math.Round(cssMultiple * 240D / ratio, MidpointRounding.AwayFromZero) / 240D));
+        }
+        foreach ((WordParagraph paragraph, double multiple) in resolved) {
+            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
         }
         _fontRelativeLineHeights.Clear();
+        _fontRelativeLineHeightNodes.Clear();
     }
 }

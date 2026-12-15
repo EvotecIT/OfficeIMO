@@ -37,6 +37,17 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedLine, paragraph.NativeLineSpacingValue);
         }
 
+        // The blockquote and its paragraph both set the line height of one Word paragraph; it is divided once.
+        [Fact]
+        public void HtmlToWord_NestedLineHeight_IsDividedOnce() {
+            const string html = "<blockquote style=\"line-height:1.5\"><p style=\"font-family:Calibri;line-height:1.5\">Quoted</p></blockquote>";
+
+            using WordDocument document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            WordParagraph paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Quoted");
+            Assert.Equal(295, paragraph.NativeLineSpacingValue);
+        }
+
         [Theory]
         [InlineData("Calibri", 1D)]
         [InlineData("Arial", 1.5D)]
