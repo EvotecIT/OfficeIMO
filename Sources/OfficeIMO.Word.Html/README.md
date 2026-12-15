@@ -147,6 +147,10 @@ for another page.
 Images are embedded by default. `ImageExportMode = OfficeImageExportMode.Files`
 writes them to `<name>.assets` beside the saved page, or to `ImageDirectory`, and
 links them.
+`ImageSourceResolver` maps each stored image to your own URL instead, for example
+after uploading it; a null result keeps the chosen mode. Resolver URLs and linked
+image targets must be web, relative or data URLs, so local file paths never reach
+the page.
 
 The other `Style` values, a `Theme`, and both factories use the shared responsive OfficeIMO stylesheet. It styles headings, tables, forms, figures, code, document regions, compact screens, and print output. It does not enable JavaScript, remote execution, or live browser behavior.
 

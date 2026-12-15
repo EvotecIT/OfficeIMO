@@ -210,6 +210,14 @@ namespace OfficeIMO.Word.Html {
         public OfficeImageExportMode ImageExportMode { get; set; }
 
         /// <summary>
+        /// Optional callback that stores or maps a document image and returns its HTML source URL,
+        /// for example after writing the image's bytes to your own storage. It is called for every
+        /// image stored in the document; a null result falls back to <see cref="ImageExportMode"/>.
+        /// Returned URLs must be web, relative or data URLs; others are rejected and reported.
+        /// </summary>
+        public Func<WordImage, string?>? ImageSourceResolver { get; set; }
+
+        /// <summary>
         /// Folder for image files. When null, a path save uses an <c>.assets</c> folder beside the HTML file. Text and stream output
         /// need a folder to write image files, and link them by file name.
         /// </summary>
@@ -274,6 +282,7 @@ namespace OfficeIMO.Word.Html {
                 IncludeSectionMetadata = IncludeSectionMetadata,
                 IncludeTableColumnGroups = IncludeTableColumnGroups,
                 ImageExportMode = ImageExportMode,
+                ImageSourceResolver = ImageSourceResolver,
                 ImageDirectory = ImageDirectory,
                 ImagePathPrefix = ImagePathPrefix,
                 ImageFileNamePrefix = ImageFileNamePrefix

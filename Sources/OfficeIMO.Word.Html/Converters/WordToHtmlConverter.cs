@@ -350,7 +350,8 @@ namespace OfficeIMO.Word.Html {
                                 : includeAll ? run.Image : null) is WordImage imgObj) {
                         var ext = Path.GetExtension(imgObj.FileName)?.ToLowerInvariant();
                         if (ext == ".svg") {
-                            if (options.ImageExportMode != OfficeImageExportMode.Files && !imgObj.IsExternal) {
+                            bool svgLinked = TryGetLinkedImageSource(imgObj, options, out string? linkedSvgSource);
+                            if (!svgLinked && options.ImageExportMode != OfficeImageExportMode.Files) {
                                 byte[] svgBytes = ReadEmbeddedImageBytes(
                                     imgObj,
                                     imgObj.FileName ?? "image.svg",
@@ -375,13 +376,10 @@ namespace OfficeIMO.Word.Html {
                                 }
                             } else {
                                 var imgSvg = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                                string srcSvg;
-                                if (imgObj.IsExternal && imgObj.ExternalUri != null) {
-                                    srcSvg = imgObj.ExternalUri.ToString();
-                                } else {
-                                    srcSvg = WriteImageFile(imgObj);
+                                string? srcSvg = svgLinked ? linkedSvgSource : WriteImageFile(imgObj);
+                                if (srcSvg != null) {
+                                    SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
                                 }
-                                SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
                                 if (imgObj.Width is { } displayWidth) {
                                     SetOutputAttribute(imgSvg, "width", ((int)Math.Round(displayWidth.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:width");
                                 }
@@ -400,21 +398,18 @@ namespace OfficeIMO.Word.Html {
                             }
                         } else {
                             var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                            string src;
-                            if (imgObj.IsExternal && imgObj.ExternalUri != null) {
-                                src = imgObj.ExternalUri.ToString();
+                            if (TryGetLinkedImageSource(imgObj, options, out string? linkedSource)) {
+                                if (linkedSource != null) {
+                                    SetOutputAttribute(htmlDoc, img, "src", linkedSource, "Image:src");
+                                }
                             } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
-                                src = WriteImageFile(imgObj);
+                                SetOutputAttribute(htmlDoc, img, "src", WriteImageFile(imgObj), "Image:src");
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
                                     : imgObj.ContentType;
                                 var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
-                                src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
-                            }
-                            if (imgObj.IsExternal || options.ImageExportMode == OfficeImageExportMode.Files) {
-                                SetOutputAttribute(htmlDoc, img, "src", src, "Image:src");
-                            } else {
+                                string src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
                                 SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                             }
                             if (imgObj.Width is { } displayWidth) {

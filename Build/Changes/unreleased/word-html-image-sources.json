@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4539,
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML no longer copies a linked image's local file path into the page: linked image targets must be web, relative or data URLs, and other targets leave the image without a source and are reported. The new WordHtmlExportOptions.ImageSourceResolver maps each stored image to your own URL; a null result keeps the ImageExportMode behaviour, and a failure or an unsafe URL keeps it too and is reported."
+}
