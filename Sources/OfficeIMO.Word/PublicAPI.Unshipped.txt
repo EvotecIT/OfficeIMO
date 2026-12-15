@@ -1750,11 +1750,16 @@ OfficeIMO.Word.WordChart.SaveAsImage(string! path, OfficeIMO.OfficeChartImageExp
 OfficeIMO.Word.WordChart.SetDataPointStyle(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartPointStyle? style) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChart.SetPieSliceColor(int index, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChart.SetSeriesColor(int seriesIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetSeriesDataLabels(int seriesIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetSeriesDataLabels(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetSeriesDataLabels(string! seriesName, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetSeriesDataLabels(string! seriesName, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChart.ToImage(OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
 OfficeIMO.Word.WordChart.TryGetOfficeSnapshot(out OfficeIMO.OfficeChartSnapshot! snapshot) -> bool
 OfficeIMO.Word.WordChart.UpdateData(OfficeIMO.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChartScope.CategoryAxisTitle(string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
+OfficeIMO.Word.WordChartScope.DataLabels(OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.Legend(OfficeIMO.OfficeChartLegendPosition position, bool overlay = false) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.RadialLayout(OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChartScope!
@@ -2679,6 +2684,7 @@ static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCapt
 static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordChartFluent.CategoryAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.CategoryAxisTitleTextStyle(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
+static OfficeIMO.Word.WordChartFluent.DataLabels(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.Legend(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartLegendPosition position, bool overlay = false) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!

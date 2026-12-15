@@ -78,7 +78,7 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         return series;
     }
 
-    private static string? ReadSeriesName(OfficeXmlNode series) {
+    internal static string? ReadSeriesName(OfficeXmlNode series) {
         OfficeXmlNode text = series.Child(NsC, "tx");
         if (text.IsNone) return null;
         string? direct = text.ChildText(NsC, "v");

@@ -638,7 +638,7 @@ Appending comments to older DOCX files assigns missing paragraph identities to e
 - Inspects and manages VBA and embedded package/OLE/ActiveX payload bytes without executing active content.
 - Creates and validates cross-platform OPC XML package signatures and managed VBA legacy, agile, and V3 signatures through an explicitly supplied `IOfficeSecurityProvider`; structural inspection remains provider-free.
 - Exports document page ranges as managed PNG, JPEG, TIFF, WebP or SVG pages through `ToImages(...)` and `SaveAsImages(...)`.
-- Charts are created with their data by `AddChart(type, data, options)` and changed with `UpdateData(data)`, `Legend(...)`/`HideLegend()`, `CategoryAxisTitle`/`ValueAxisTitle` and the series and point color methods, the same members Excel and PowerPoint charts use.
+- Charts are created with their data by `AddChart(type, data, options)` and changed with `UpdateData(data)`, `Legend(...)`/`HideLegend()`, `CategoryAxisTitle`/`ValueAxisTitle`, `DataLabels`/`SetSeriesDataLabels` and the series and point color methods, the same members Excel and PowerPoint charts use.
 - Keeps Office automation out of the runtime path, making it suitable for services, scheduled jobs, CI, desktop apps, and automation hosts.
 - Uses one object model for paragraphs, tables, lists, charts, images, and content blocks.
 - Uses `OfficeIMO.Drawing` for shared colors, image metadata, page rendering, and the reusable math expression tree.
@@ -1269,7 +1269,7 @@ worksheet together, keeping the chart type, drawing dimensions, title, name, and
 The chart type carries the bar direction, grouping and 3-D shape, and series and slice colors go
 on `OfficeSeries.Color` and `PointColors`. `Legend(position)` and `HideLegend()` show or remove the
 legend, `CategoryAxisTitle(...)` and `ValueAxisTitle(...)` title the axes of either axis group and
-their `...TextStyle(...)` methods format those titles. Series and point indexes are zero-based in plot order.
+their `...TextStyle(...)` methods format those titles. New charts have no data labels; `DataLabels(template)` turns them on for the whole chart and `SetSeriesDataLabels(...)` for one series or one point, by index or by name, with the same `OfficeChartDataLabelTemplate` Excel and PowerPoint charts take. Series and point indexes are zero-based in plot order.
 Existing embedded packages must be XLSX; updates reject other package formats before changing
 native data or package bytes.
 External or unresolved workbook links also reject the update; embed an XLSX

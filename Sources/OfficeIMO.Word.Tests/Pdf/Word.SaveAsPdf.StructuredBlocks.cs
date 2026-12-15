@@ -1336,12 +1336,7 @@ public partial class Word {
                 new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 1, 0, 0 }) }),
                 new WordChartOptions { Title = "Word PDF Pie Labels", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(220) });
             document.AddParagraph("After pie labels");
-            WordChartXml.Edit(document, chart, chartSpace => {
-                foreach (DataLabels labels in chartSpace.Descendants<DataLabels>()) {
-                    labels.GetFirstChild<ShowValue>()!.Val = true;
-                    labels.GetFirstChild<ShowPercent>()!.Val = true;
-                }
-            });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowPercent = true });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1407,15 +1402,13 @@ public partial class Word {
                 new WordChartOptions { Title = "Word PDF Bar Labels", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(220) });
             document.AddParagraph("After bar labels");
 
+            chart.DataLabels(new OfficeChartDataLabelTemplate {
+                ShowValue = true,
+                ShowCategoryName = true,
+                Position = OfficeChartDataLabelPosition.Center,
+                NumberFormat = "0.0"
+            });
             WordChartXml.Edit(document, chart, chartSpace => {
-                DataLabels labels = chartSpace.Descendants<DataLabels>().First();
-                labels.GetFirstChild<ShowValue>()!.Val = true;
-                labels.GetFirstChild<ShowCategoryName>()!.Val = true;
-                labels.InsertBefore(new DataLabelPosition { Val = DataLabelPositionValues.Center }, labels.GetFirstChild<ShowLegendKey>());
-                labels.InsertBefore(new DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat {
-                    FormatCode = "0.0",
-                    SourceLinked = false
-                }, labels.GetFirstChild<ShowLegendKey>());
                 ValueAxis valueAxis = chartSpace.Descendants<ValueAxis>().First();
                 valueAxis.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat>()!.FormatCode = "#,##0.0";
             });

@@ -1540,9 +1540,11 @@
         "WordChartFluent.ValueAxisTitleTextStyle",
         "WordChart.SetSeriesColor(int, OfficeColor)",
         "WordChart.SetPieSliceColor(int, OfficeColor)",
-        "WordChart.SetDataPointStyle(int, int, OfficeChartPointStyle?)"
+        "WordChart.SetDataPointStyle(int, int, OfficeChartPointStyle?)",
+        "WordChartFluent.DataLabels",
+        "WordChart.SetSeriesDataLabels"
       ],
-      "replacement": "A Word chart is created with all of its data by `AddChart(type, data, options)`, as in Excel and PowerPoint. The chart type carries the bar direction, grouping and 3-D shape (`BarStacked`, `ColumnStacked100`, `Column3DClustered`, `Pie3D`, ...), and series and slice colors go on `OfficeSeries.Color` and `PointColors`, so the per-kind `Add...` builders, `AddCategories`, `BarGrouping`, `BarDirection` and `ApplyPalette` are gone. `UpdateData(data)` replaces the categories and series of an existing or loaded chart and keeps its type, title and size; it replaces `TrySetCategories`, `TrySetSeriesName`, `TrySetSeriesValues` and `Data(type, data)`. The legend and axis titles use the PowerPoint names: `Legend(position)`, `HideLegend()`, `CategoryAxisTitle`, `ValueAxisTitle` and their `...TextStyle` methods. Series and point indexes are `int`, zero-based in plot order.",
+      "replacement": "A Word chart is created with all of its data by `AddChart(type, data, options)`, as in Excel and PowerPoint. The chart type carries the bar direction, grouping and 3-D shape (`BarStacked`, `ColumnStacked100`, `Column3DClustered`, `Pie3D`, ...), and series and slice colors go on `OfficeSeries.Color` and `PointColors`, so the per-kind `Add...` builders, `AddCategories`, `BarGrouping`, `BarDirection` and `ApplyPalette` are gone. `UpdateData(data)` replaces the categories and series of an existing or loaded chart and keeps its type, title and size; it replaces `TrySetCategories`, `TrySetSeriesName`, `TrySetSeriesValues` and `Data(type, data)`. The legend and axis titles use the PowerPoint names: `Legend(position)`, `HideLegend()`, `CategoryAxisTitle`, `ValueAxisTitle` and their `...TextStyle` methods. Series and point indexes are `int`, zero-based in plot order. Data labels are off on a new chart, as in Excel and PowerPoint; the old builders always added value labels. Turn them on with `chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true })` for the whole chart, or `SetSeriesDataLabels(series, template)` and `SetSeriesDataLabels(series, point, template)` for one series or point, by index or by name.",
       "renames": [
         {
           "old": "chart.AddLegend(position)",

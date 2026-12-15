@@ -506,10 +506,10 @@ namespace OfficeIMO.Tests {
             WordDocumentConversionException blocked = Assert.Throws<WordDocumentConversionException>(() =>
                 WordDocument.Convert(sourcePath, blockedPath));
 
-            // Without a visual fallback, the chart, its embedded workbook and the SmartArt are each listed as content the DOC would leave out.
+            // Without a visual fallback, the chart (with its embedded workbook) and the SmartArt are each listed once as content the DOC would leave out.
             Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
             Assert.True(blocked.Result.Report.HasLoss);
-            Assert.Equal(3, blocked.Result.Report.NativeDiagnostics.Count(finding => finding.Code == "word-doc-write-omitted"
+            Assert.Equal(2, blocked.Result.Report.NativeDiagnostics.Count(finding => finding.Code == "word-doc-write-omitted"
                 && finding.CompatibilityState == OfficeCompatibilityState.Blocked));
             Assert.False(File.Exists(blockedPath));
 

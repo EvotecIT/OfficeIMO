@@ -161,8 +161,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             return relationship is { IsExternal: false, PartName: { } target } && _package.PartExists(target) ? target : null;
         }
 
-        /// <summary>The relationship types of every part the main part reaches, directly or through other parts.</summary>
-        internal bool ReachesRelationshipType(Func<string, bool> matches) {
+        /// <summary>
+        /// Whether a part the main part reaches, directly or through other parts, has a relationship
+        /// <paramref name="matches"/> accepts. The parts behind relationships <paramref name="skipTargetsOf"/> accepts are not searched.
+        /// </summary>
+        internal bool ReachesRelationshipType(Func<string, bool> matches, Func<string, bool>? skipTargetsOf = null) {
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MainPartName };
             var pending = new Stack<string>();
             pending.Push(MainPartName);
@@ -170,6 +173,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 foreach (OfficeOpcRelationship relationship in Relationships(pending.Pop())) {
                     if (relationship.IsExternal || relationship.TargetPartName == null || !_package.PartExists(relationship.TargetPartName)) continue;
                     if (matches(relationship.Type)) return true;
+                    if (skipTargetsOf?.Invoke(relationship.Type) == true) continue;
                     if (visited.Add(relationship.TargetPartName)) pending.Push(relationship.TargetPartName);
                 }
             }
