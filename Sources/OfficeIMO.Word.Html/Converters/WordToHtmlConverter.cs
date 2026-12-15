@@ -15,6 +15,9 @@ namespace OfficeIMO.Word.Html {
             options ??= new WordHtmlExportOptions();
             lock (document) {
                 ExportInspection exportInspection = InspectExport(document, options);
+                // Finding an imported table of contents can split the paragraph before its field, so it runs
+                // before the list markers are resolved for every paragraph the export writes.
+                _ = document.TableOfContent;
                 Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
                     ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
