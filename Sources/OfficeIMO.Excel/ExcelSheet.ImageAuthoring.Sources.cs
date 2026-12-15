@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static async Task<ImageSource> LoadImageSourceAsync(Uri uri, OfficeRemoteImageLoadOptions? options, CancellationToken cancellationToken) {
+        private static async Task<ImageSource> LoadImageSourceAsync(Uri uri, OfficeRemoteLoadOptions? options, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                 throw new ArgumentException("Use an absolute HTTP or HTTPS image URI; local files use the path overload.", nameof(uri));

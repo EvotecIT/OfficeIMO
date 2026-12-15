@@ -454,7 +454,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal async Task SetHeaderImageFromUrlCoreAsync(ExcelHeaderFooterPosition position, string url,
-            OfficeRemoteImageLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
+            OfficeRemoteLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
             CancellationToken cancellationToken) {
             if (width.HasValue && width.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height.HasValue && height.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
@@ -479,7 +479,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal async Task SetFooterImageFromUrlCoreAsync(ExcelHeaderFooterPosition position, string url,
-            OfficeRemoteImageLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
+            OfficeRemoteLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
             CancellationToken cancellationToken) {
             if (width.HasValue && width.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height.HasValue && height.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));

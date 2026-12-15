@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Header.Center.SetImageFromUrlAsync(url, new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Header.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Footer.Center.SetImageFromUrlAsync(url, new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Footer.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {

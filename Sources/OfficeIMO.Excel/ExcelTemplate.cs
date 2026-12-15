@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Creates a template image using an explicit remote-network policy.</summary>
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-        public static Task<ExcelTemplateImage> FromUrlAsync(string url, OfficeRemoteImageLoadOptions remoteImageOptions,
+        public static Task<ExcelTemplateImage> FromUrlAsync(string url, OfficeRemoteLoadOptions remoteImageOptions,
 #pragma warning restore RS0026
             OfficeLength? width = null, OfficeLength? height = null, OfficeLength offsetX = default, OfficeLength offsetY = default,
             string? name = null, string? altText = null, bool lockAspectRatio = true,
@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static async Task<ExcelTemplateImage> FromUrlCoreAsync(string url,
-            OfficeRemoteImageLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
+            OfficeRemoteLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
             OfficeLength offsetX, OfficeLength offsetY, string? name, string? altText, bool lockAspectRatio,
             CancellationToken cancellationToken) {
             OfficeRemoteImage remote = await OfficeRemoteImageLoader.LoadAsync(

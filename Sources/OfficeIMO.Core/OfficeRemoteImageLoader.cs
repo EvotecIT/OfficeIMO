@@ -15,7 +15,7 @@ internal static class OfficeRemoteImageLoader {
     /// </summary>
     public static Task<OfficeRemoteImage> LoadAsync(
         string url,
-        OfficeRemoteImageLoadOptions? options = null,
+        OfficeRemoteLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
 
@@ -31,13 +31,13 @@ internal static class OfficeRemoteImageLoader {
     /// </summary>
     public static async Task<OfficeRemoteImage> LoadAsync(
         Uri uri,
-        OfficeRemoteImageLoadOptions? options = null,
+        OfficeRemoteLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(uri);
         ValidateHttpUri(uri, nameof(uri));
 
-        OfficeRemoteImageLoadOptions.Snapshot snapshot =
-            (options ?? new OfficeRemoteImageLoadOptions()).CreateSnapshot();
+        OfficeRemoteLoadOptions.Snapshot snapshot =
+            (options ?? new OfficeRemoteLoadOptions()).CreateSnapshot();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         if (snapshot.Timeout != System.Threading.Timeout.InfiniteTimeSpan) {
             timeout.CancelAfter(snapshot.Timeout);
@@ -62,14 +62,19 @@ internal static class OfficeRemoteImageLoader {
             }
 
             response.EnsureSuccessStatusCode();
-            string contentType = NormalizeImageContentType(response.Content.Headers.ContentType?.MediaType);
+            string? declaredContentType = response.Content.Headers.ContentType?.MediaType;
+            if (snapshot.AllowedContentTypes.Count > 0
+                && (declaredContentType == null || !snapshot.AllowedContentTypes.Contains(declaredContentType))) {
+                throw new InvalidDataException("The remote image content type is outside the configured allowlist.");
+            }
+            string contentType = NormalizeImageContentType(declaredContentType);
             long? contentLength = response.Content.Headers.ContentLength;
-            if (contentLength.HasValue && contentLength.Value > snapshot.MaxBytes) {
-                throw new InvalidDataException($"The remote image exceeds the {snapshot.MaxBytes}-byte limit.");
+            if (contentLength.HasValue && contentLength.Value > snapshot.MaxResponseBytes) {
+                throw new InvalidDataException($"The remote image exceeds the {snapshot.MaxResponseBytes}-byte limit.");
             }
 
             using Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-            byte[] bytes = await ReadBoundedAsync(input, snapshot.MaxBytes, timeout.Token).ConfigureAwait(false);
+            byte[] bytes = await ReadBoundedAsync(input, snapshot.MaxResponseBytes, timeout.Token).ConfigureAwait(false);
             string fileName = Path.GetFileName(current.LocalPath);
             if (string.IsNullOrWhiteSpace(fileName)) {
                 fileName = "image" + OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromContentType(contentType));
@@ -82,15 +87,29 @@ internal static class OfficeRemoteImageLoader {
     private static async Task<HttpResponseMessage> SendAsync(
         HttpClient client,
         Uri uri,
-        OfficeRemoteImageLoadOptions.Snapshot options,
+        OfficeRemoteLoadOptions.Snapshot options,
         OfficeHttpCookieScope cookies,
         CancellationToken cancellationToken) {
         try {
             using HttpRequestMessage request = await OfficeNetworkAddressPolicy.CreateRequestAsync(
                 HttpMethod.Get, uri, options.AllowPrivateNetworkAddresses, cancellationToken).ConfigureAwait(false);
+            ApplyHeaders(request, options);
             return await cookies.SendAsync(client, request, uri, cancellationToken).ConfigureAwait(false);
         } catch (Exception exception) when (OfficeNetworkAddressPolicy.TryGetRejection(exception, out OfficeNetworkAddressException rejection)) {
             throw new InvalidDataException("Remote images cannot target localhost or non-public network addresses.", rejection);
+        }
+    }
+
+    private static void ApplyHeaders(HttpRequestMessage request, OfficeRemoteLoadOptions.Snapshot options) {
+        bool hasUserAgent = false;
+        foreach (KeyValuePair<string, string> header in options.Headers) {
+            if (!request.Headers.TryAddWithoutValidation(header.Key, header.Value)) {
+                throw new ArgumentException("Header '" + header.Key + "' is not valid for an HTTP request.");
+            }
+            hasUserAgent |= string.Equals(header.Key, "User-Agent", StringComparison.OrdinalIgnoreCase);
+        }
+        if (!hasUserAgent && options.UserAgent != null && !request.Headers.TryAddWithoutValidation("User-Agent", options.UserAgent)) {
+            throw new ArgumentException("UserAgent is not valid for an HTTP request.");
         }
     }
 
@@ -147,7 +166,7 @@ internal static class OfficeRemoteImageLoader {
 
     private static void ValidateAllowedHost(
         Uri uri,
-        OfficeRemoteImageLoadOptions.Snapshot options) {
+        OfficeRemoteLoadOptions.Snapshot options) {
         string host = uri.IdnHost.TrimEnd('.');
         if (options.AllowedHosts.Count > 0 && !options.AllowedHosts.Contains(host)) {
             throw new InvalidDataException("The remote image host is outside the configured allowlist.");
