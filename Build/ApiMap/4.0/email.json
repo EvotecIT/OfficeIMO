@@ -4,7 +4,10 @@
   "id": "email",
   "title": "OfficeIMO.Email",
   "packages": [
-    "OfficeIMO.Email"
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html",
+    "OfficeIMO.Email.Pdf",
+    "OfficeIMO.Mhtml"
   ],
   "entries": [
     {
@@ -480,6 +483,19 @@
         {
           "old": "IcsDocument.Load(filePath: path)",
           "new": "IcsDocument.Load(path: path)"
+        }
+      ]
+    },
+    {
+      "id": "email-pdf-package",
+      "title": "`OfficeIMO.Email.Image` → `OfficeIMO.Email.Pdf`",
+      "action": "package",
+      "replacement": "The package that renders email messages to PDF and images is now `OfficeIMO.Email.Pdf`, like the other `{Format}.Pdf` packages that host PDF and image export. Change the package reference. The extension methods stay in the `OfficeIMO.Email` namespace, so code that calls `ToPdf`, `SaveAsPdf`, `ToImages` or `SaveAsImages` on an `EmailDocument` compiles unchanged.",
+      "renames": [
+        {
+          "old": "OfficeIMO.Email.Image",
+          "new": "OfficeIMO.Email.Pdf",
+          "note": "Package ID and assembly."
         }
       ]
     }

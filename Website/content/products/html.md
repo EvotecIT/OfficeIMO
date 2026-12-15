@@ -40,7 +40,7 @@ byte[] png = source.ToImage(new HtmlRenderOptions { ViewportWidth = 720 }).Bytes
 - Convert semantic content to Word and Markdown through their focused adapter packages.
 - Add `OfficeIMO.Html.Rtf` only for HTML/RTF conversion.
 - Add `OfficeIMO.Mhtml` for bounded MHT/MHTML load and save, and `OfficeIMO.Mhtml.Pdf` for archive-to-PDF conversion.
-- Add `OfficeIMO.Email.Image` only when an email body must be rendered to images.
+- Add `OfficeIMO.Email.Pdf` only when an email body must be rendered to images.
 - Apply URL, media, size, node, and depth policies before untrusted web content enters a document workflow.
 - Require a no-loss render when a static template must stay inside the declared contract; otherwise every unsupported value remains visible through stable diagnostics.
 

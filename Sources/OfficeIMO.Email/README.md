@@ -981,7 +981,7 @@ instances while keeping source lifetime and property-stream access in the owning
 Install the optional `OfficeIMO.Email.Html` bridge when a consumer needs one shared body-selection, RTF-fallback,
 sanitization, and resource-resolution contract. It chooses HTML, RTF, or plain text under an explicit policy, blocks
 remote resources by default, resolves CID/content-location/filename references, and exposes bounded operation-scoped
-resources plus a prepared `HtmlConversionDocument`. `OfficeIMO.Email.Image` and `OfficeIMO.Reader.Email` consume this
+resources plus a prepared `HtmlConversionDocument`. `OfficeIMO.Email.Pdf` and `OfficeIMO.Reader.Email` consume this
 same bridge; Reader can then project the prepared safe document to text or Markdown. The core `OfficeIMO.Email` package
 does not reference AngleSharp or another HTML engine.
 

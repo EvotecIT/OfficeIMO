@@ -5,12 +5,12 @@ meta.seo_title: "Email and Outlook in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Email"
   - "OfficeIMO.Email.Html"
-  - "OfficeIMO.Email.Image"
+  - "OfficeIMO.Email.Pdf"
 search_terms:
   - "Email and Outlook"
   - "OfficeIMO.Email"
   - "OfficeIMO.Email.Html"
-  - "OfficeIMO.Email.Image"
+  - "OfficeIMO.Email.Pdf"
   - "Email"
   - "EML"
   - "JPEG"
@@ -32,7 +32,7 @@ search_terms:
 | --- | --- | --- | --- |
 | `OfficeIMO.Email` | [OfficeIMO.Email API](/api/email/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EML, MSG, OFT, PST, TNEF |
 | `OfficeIMO.Email.Html` | [OfficeIMO.Email.Html API](/api/email-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Email.Image` | [OfficeIMO.Email.Image API](/api/email-image/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Email.Pdf` | [OfficeIMO.Email.Pdf API](/api/email-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
 
 ## PowerShell cmdlets
 

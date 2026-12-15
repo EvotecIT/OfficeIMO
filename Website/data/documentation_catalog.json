@@ -869,17 +869,17 @@
       ]
     },
     {
-      "name": "OfficeIMO.Email.Image",
-      "packageId": "OfficeIMO.Email.Image",
+      "name": "OfficeIMO.Email.Pdf",
+      "packageId": "OfficeIMO.Email.Pdf",
       "category": "Formats and interoperability",
       "description": "HTML-backed image and PDF rendering for OfficeIMO email documents.",
       "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj",
+      "projectPath": "Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj",
       "sourceFileCount": 6,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/email/",
-      "apiUrl": "/api/email-image/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Email.Image",
+      "apiUrl": "/api/email-pdf/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Email.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",

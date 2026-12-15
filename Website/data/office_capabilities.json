@@ -2766,7 +2766,7 @@
       ]
     },
     {
-      "id": "OfficeIMO.Email.Image",
+      "id": "OfficeIMO.Email.Pdf",
       "slug": "email-image",
       "capabilityCount": 5,
       "formats": [

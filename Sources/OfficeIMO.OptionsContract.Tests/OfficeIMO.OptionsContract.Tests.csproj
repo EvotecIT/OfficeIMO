@@ -49,7 +49,7 @@
     <ProjectReference Include="../OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj" />
     <ProjectReference Include="../OfficeIMO.Drawing.ImageIO/OfficeIMO.Drawing.ImageIO.csproj" />
     <ProjectReference Include="../OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj" />
-    <ProjectReference Include="../OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj" />
+    <ProjectReference Include="../OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Email/OfficeIMO.Email.csproj" />
     <ProjectReference Include="../OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj" />
     <ProjectReference Include="../OfficeIMO.Epub/OfficeIMO.Epub.csproj" />

@@ -32,7 +32,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Html.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Rtf" />
     <InternalsVisibleTo Include="OfficeIMO.Mhtml" />
-    <InternalsVisibleTo Include="OfficeIMO.Email.Image" />
+    <InternalsVisibleTo Include="OfficeIMO.Email.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Email.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Mhtml.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Html" />

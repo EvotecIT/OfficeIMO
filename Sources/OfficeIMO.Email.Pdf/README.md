@@ -1,9 +1,9 @@
-# OfficeIMO.Email.Image
+# OfficeIMO.Email.Pdf
 
-`OfficeIMO.Email.Image` renders `EmailDocument` messages and inline MIME resources through the shared OfficeIMO HTML pipeline, as images or as a styled PDF.
+`OfficeIMO.Email.Pdf` renders `EmailDocument` messages and inline MIME resources through the shared OfficeIMO HTML pipeline, as images or as a styled PDF.
 
 ```powershell
-dotnet add package OfficeIMO.Email.Image
+dotnet add package OfficeIMO.Email.Pdf
 ```
 
 The public APIs remain in the `OfficeIMO.Email` namespace:
@@ -57,5 +57,5 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Export | 0 | 5 | 0 | 0 | 0 | 0 |
 
-The complete rows for `OfficeIMO.Email.Image` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
+The complete rows for `OfficeIMO.Email.Pdf` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

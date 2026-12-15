@@ -1410,7 +1410,7 @@
       "packages": [
         "OfficeIMO.Email",
         "OfficeIMO.Email.Html",
-        "OfficeIMO.Email.Image"
+        "OfficeIMO.Email.Pdf"
       ],
       "entryTypes": []
     },

@@ -5,7 +5,7 @@ meta.seo_title: "Convert EML, MSG, OFT, TNEF, and winmail.dat in .NET"
 order: 37
 packages:
   - OfficeIMO.Email
-  - OfficeIMO.Email.Image
+  - OfficeIMO.Email.Pdf
 cmdlets:
   - Open-OfficeEmail
   - Save-OfficeEmail
@@ -25,7 +25,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`EmailDocument` is one model for EML/MIME, Outlook MSG and OFT, and TNEF payloads such as `winmail.dat`. It keeps recipients, bodies, attachments, inline resources, embedded messages, MAPI properties, and typed Outlook item fields. `OfficeIMO.Email.Image` adds PDF and image rendering of a message.
+`EmailDocument` is one model for EML/MIME, Outlook MSG and OFT, and TNEF payloads such as `winmail.dat`. It keeps recipients, bodies, attachments, inline resources, embedded messages, MAPI properties, and typed Outlook item fields. `OfficeIMO.Email.Pdf` adds PDF and image rendering of a message.
 
 ## Read a message
 

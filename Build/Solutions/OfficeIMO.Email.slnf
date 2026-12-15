@@ -4,7 +4,7 @@
     "projects": [
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
       "Sources\\OfficeIMO.Email.Html\\OfficeIMO.Email.Html.csproj",
-      "Sources\\OfficeIMO.Email.Image\\OfficeIMO.Email.Image.csproj",
+      "Sources\\OfficeIMO.Email.Pdf\\OfficeIMO.Email.Pdf.csproj",
       "Sources\\OfficeIMO.Email.Tests\\OfficeIMO.Email.Tests.csproj",
       "Sources\\OfficeIMO.Email\\OfficeIMO.Email.csproj",
       "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",

@@ -4,7 +4,7 @@
   "packages": [
     "OfficeIMO.Email",
     "OfficeIMO.Email.Html",
-    "OfficeIMO.Email.Image",
+    "OfficeIMO.Email.Pdf",
     "OfficeIMO.OneNote.Markdown",
     "OfficeIMO.Reporting",
     "OfficeIMO.Reporting.Csv",
