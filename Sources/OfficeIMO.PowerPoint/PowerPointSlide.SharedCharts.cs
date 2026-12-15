@@ -14,9 +14,9 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(data);
             var placement = options as PowerPointChartOptions;
             bool automatic = placement?.Left == null && placement?.Top == null && options?.Width == null && options?.Height == null;
-            PowerPointLayoutBox defaults = placement?.Left is OfficeLength x && placement?.Top is OfficeLength y &&
+            OfficeRect defaults = placement?.Left is OfficeLength x && placement?.Top is OfficeLength y &&
                 options?.Width is OfficeLength w && options?.Height is OfficeLength h
-                ? new PowerPointLayoutBox(x, y, w, h) : GetAuthoringContentBounds(automatic);
+                ? new OfficeRect(x, y, w, h) : GetAuthoringContentBounds(automatic);
             long nativeLeft = (placement?.Left ?? defaults.Left).ToEmus();
             long nativeTop = (placement?.Top ?? defaults.Top).ToEmus();
             long nativeWidth = (options?.Width ?? defaults.Width).ToEmus();

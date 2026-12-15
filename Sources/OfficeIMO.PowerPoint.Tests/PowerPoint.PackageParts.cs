@@ -145,13 +145,13 @@ public class PowerPointPackagePartTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         PowerPointSlide slide = presentation.AddSlide();
-        slide.AddShape(OfficePresetShapeType.Rectangle).Fill = new PowerPointPictureFill(red, OfficeImageFormat.Png);
+        slide.AddShape(OfficePresetShapeType.Rectangle).Fill = OfficeShapeFill.Picture(red, "image/png");
         PowerPointPackagePart image = Assert.Single(presentation.PackageParts, part => part.ContentType == "image/png");
         image.ReplaceBytes(blue);
 
         PowerPointAutoShape second = presentation.Slides[0].AddShape(OfficePresetShapeType.Ellipse);
-        second.Fill = new PowerPointPictureFill(red, OfficeImageFormat.Png);
-        Assert.Equal(red, Assert.IsType<PowerPointPictureFill>(second.Fill).ImageBytes);
+        second.Fill = OfficeShapeFill.Picture(red, "image/png");
+        Assert.Equal(red, second.Fill!.ImageBytes);
     }
 
     // Adding a part and its relationship changes no slide content, so slides and shapes a caller holds keep working.

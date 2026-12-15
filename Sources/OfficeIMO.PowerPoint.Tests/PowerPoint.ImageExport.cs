@@ -277,8 +277,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape rectangle = slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
             rectangle.FillColor = OfficeColor.Parse("22AA66");
-            rectangle.OutlineColor = OfficeColor.Parse("114433");
-            rectangle.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1D);
+            rectangle.StrokeColor = OfficeColor.Parse("114433");
+            rectangle.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1D);
 
             PowerPointTextBox textBox = slide.AddTextBox("Shared renderer",global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(54),global::OfficeIMO.OfficeLength.Points(150),global::OfficeIMO.OfficeLength.Points(36));
             textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
 
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.TitleOnly);
-            var bounds = new PowerPointLayoutBox(
+            var bounds = new OfficeRect(
                 global::OfficeIMO.OfficeLength.Points(20),                global::OfficeIMO.OfficeLength.Points(24),                global::OfficeIMO.OfficeLength.Points(180),                global::OfficeIMO.OfficeLength.Points(32));
             PowerPointTextBox layoutTitle = presentation.EnsureLayoutPlaceholderTextBox(0, layoutIndex, PowerPointPlaceholderType.Title, bounds: bounds);
             presentation.SetLayoutPlaceholderBounds(0, layoutIndex, PowerPointPlaceholderType.Title, bounds);
@@ -607,7 +607,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
 
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.TitleOnly);
-            var bounds = new PowerPointLayoutBox(
+            var bounds = new OfficeRect(
                 global::OfficeIMO.OfficeLength.Points(20),                global::OfficeIMO.OfficeLength.Points(24),                global::OfficeIMO.OfficeLength.Points(180),                global::OfficeIMO.OfficeLength.Points(32));
             PowerPointTextBox layoutTitle = presentation.EnsureLayoutPlaceholderTextBox(0, layoutIndex, PowerPointPlaceholderType.Title, bounds: bounds);
             presentation.SetLayoutPlaceholderBounds(0, layoutIndex, PowerPointPlaceholderType.Title, bounds);

@@ -23,8 +23,8 @@ public sealed class PowerPointOdpImageCropTests {
         foreach (double width in new[] { 120D, 240D }) {
             using var stream = new MemoryStream(bytes);
             PowerPointImage picture = slide.AddImage(stream, OfficeImageFormat.Png,
-                new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(90)));
-            picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(width), OfficeLength.Points(90));
+                new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(90)));
+            picture.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(width), OfficeLength.Points(90));
             picture.Crop(25, 12.5, 12.5, 12.5);
         }
 
@@ -136,8 +136,8 @@ public sealed class PowerPointOdpImageCropTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointSlide slide = source.AddSlide();
         using var stream = new MemoryStream(bytes);
-        slide.AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)))
-            .Bounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
+        slide.AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)))
+            .Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
         using var fixture = new PowerPointPptxFixture(source);
         Picture raw = fixture.Package.PresentationPart!.SlideParts.Single().Slide!.Descendants<Picture>().Single();
         raw.BlipFill!.SourceRectangle = new A.SourceRectangle();
@@ -160,8 +160,8 @@ public sealed class PowerPointOdpImageCropTests {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"80\"><rect width=\"160\" height=\"80\" fill=\"red\"/></svg>");
         using PowerPointDocument source = PowerPointDocument.Create();
         using var stream = new MemoryStream(bytes);
-        PowerPointImage picture = source.AddSlide().AddImage(stream, OfficeImageFormat.Svg, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
-        picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
+        PowerPointImage picture = source.AddSlide().AddImage(stream, OfficeImageFormat.Svg, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
+        picture.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
         picture.Crop(25, 0, 0, 0);
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
@@ -183,7 +183,7 @@ public sealed class PowerPointOdpImageCropTests {
         byte[] bytes = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Red));
         using PowerPointDocument source = PowerPointDocument.Create();
         using var stream = new MemoryStream(bytes);
-        source.AddSlide().AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90))).Crop(99.999, 0, 0, 0);
+        source.AddSlide().AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90))).Crop(99.999, 0, 0, 0);
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);

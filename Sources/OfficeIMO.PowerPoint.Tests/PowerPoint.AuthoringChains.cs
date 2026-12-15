@@ -57,7 +57,7 @@ public sealed class PowerPointAuthoringChainsTests {
         var slide = document.AddSlide();
         var shape = slide.AddTextBox("Styled");
         shape.FillColor = OfficeColor.Accent1;
-        shape.OutlineColor = OfficeColor.Parse("33669980");
+        shape.StrokeColor = OfficeColor.Parse("33669980");
         var chart = slide.AddChart(OfficeChartType.Line,
             new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) }));
         chart.DataLabelShapeStyle(noFill: true, noLine: true)
@@ -78,7 +78,7 @@ public sealed class PowerPointAuthoringChainsTests {
         Assert.Equal("accent2", labelShape.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText);
         using var restored = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(OfficeColor.Accent1, restored.Slides[0].TextBoxes.First().FillColor);
-        Assert.Equal(OfficeColor.Parse("33669980"), restored.Slides[0].TextBoxes.First().OutlineColor);
+        Assert.Equal(OfficeColor.Parse("33669980"), restored.Slides[0].TextBoxes.First().StrokeColor);
     }
 
     [Fact]

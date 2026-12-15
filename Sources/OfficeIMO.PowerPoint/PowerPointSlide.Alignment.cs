@@ -1,16 +1,10 @@
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        /// <summary>
-        ///     Aligns shapes within their selection bounds.
-        /// </summary>
-        public void AlignShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeAlignment alignment) {
-            AlignShapes(shapes, alignment, GetSelectionBounds(shapes));
-        }
-
-        /// <summary>
-        ///     Aligns shapes within a custom bounding box.
-        /// </summary>
-        public void AlignShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeAlignment alignment, PowerPointLayoutBox bounds) {
+        /// <summary>Aligns shapes within a region.</summary>
+        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
+        /// <param name="alignment">Alignment within the region on the applicable axis.</param>
+        /// <param name="bounds">Region to align within. Null uses the bounds of the shapes themselves; use <see cref="GetContentBox"/> for the slide.</param>
+        public void AlignShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeAlignment alignment, OfficeRect? bounds = null) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             List<PowerPointShape> list = NormalizeShapes(shapes);
@@ -18,152 +12,79 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            ValidateLayoutBounds(bounds);
+            OfficeRect region = bounds ?? GetSelectionBounds(list);
+            ValidateLayoutBounds(region);
             if (alignment < PowerPointShapeAlignment.Left || alignment > PowerPointShapeAlignment.Bottom) {
                 throw new ArgumentOutOfRangeException(nameof(alignment));
             }
 
             foreach (PowerPointShape shape in list) {
-                switch (alignment) {
-                    case PowerPointShapeAlignment.Left:
-                        shape.Left= OfficeIMO.OfficeLength.Emus(bounds.Left.ToEmus());
-                        break;
-                    case PowerPointShapeAlignment.Center:
-                        shape.Left= OfficeIMO.OfficeLength.Emus(bounds.Left.ToEmus() + (long)Math.Round((bounds.Width.ToEmus() - shape.Width.ToEmus()) / 2d));
-                        break;
-                    case PowerPointShapeAlignment.Right:
-                        shape.Left= OfficeIMO.OfficeLength.Emus(bounds.Right.ToEmus() - shape.Width.ToEmus());
-                        break;
-                    case PowerPointShapeAlignment.Top:
-                        shape.Top= OfficeIMO.OfficeLength.Emus(bounds.Top.ToEmus());
-                        break;
-                    case PowerPointShapeAlignment.Middle:
-                        shape.Top= OfficeIMO.OfficeLength.Emus(bounds.Top.ToEmus() + (long)Math.Round((bounds.Height.ToEmus() - shape.Height.ToEmus()) / 2d));
-                        break;
-                    case PowerPointShapeAlignment.Bottom:
-                        shape.Top= OfficeIMO.OfficeLength.Emus(bounds.Bottom.ToEmus() - shape.Height.ToEmus());
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(alignment));
-                }
+                AlignShape(shape, alignment, region);
             }
         }
 
-        /// <summary>
-        ///     Aligns shapes within the full slide bounds.
-        /// </summary>
-        public void AlignShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeAlignment alignment) {
-            AlignShapes(shapes, alignment, GetSlideBounds());
-        }
-
-        /// <summary>
-        ///     Aligns shapes within the slide content bounds using a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void AlignShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeAlignment alignment,
-            OfficeLength margin) {
-            AlignShapes(shapes, alignment, GetSlideContentBounds(margin));
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within their selection bounds.        
-        /// </summary>
-        public void DistributeShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution) {
-            DistributeShapes(shapes, distribution, GetSelectionBounds(shapes));
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within their selection bounds and aligns them on the cross axis.
-        /// </summary>
-        public void DistributeShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            PowerPointShapeAlignment crossAxisAlignment) {
-            DistributeShapes(shapes, distribution, GetSelectionBounds(shapes), crossAxisAlignment);
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within a custom bounding box.
-        /// </summary>
-        public void DistributeShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution, PowerPointLayoutBox bounds) {
-            ArgumentNullException.ThrowIfNull(shapes);
-
-            List<PowerPointShape> list = NormalizeShapes(shapes);
-            if (list.Count < 2) {
-                return;
-            }
-
-            ValidateLayoutBounds(bounds);
-            ValidateDistributionLayout(distribution);
-            switch (distribution) {
-                case PowerPointShapeDistribution.Horizontal:
-                    DistributeHorizontal(list, bounds);
+        private static void AlignShape(PowerPointShape shape, PowerPointShapeAlignment alignment, OfficeRect bounds) {
+            switch (alignment) {
+                case PowerPointShapeAlignment.Left:
+                    shape.Left = OfficeLength.Emus(bounds.Left.ToEmus());
                     break;
-                case PowerPointShapeDistribution.Vertical:
-                    DistributeVertical(list, bounds);
+                case PowerPointShapeAlignment.Center:
+                    shape.Left = OfficeLength.Emus(bounds.Left.ToEmus() + (long)Math.Round((bounds.Width.ToEmus() - shape.Width.ToEmus()) / 2d));
+                    break;
+                case PowerPointShapeAlignment.Right:
+                    shape.Left = OfficeLength.Emus(bounds.Right.ToEmus() - shape.Width.ToEmus());
+                    break;
+                case PowerPointShapeAlignment.Top:
+                    shape.Top = OfficeLength.Emus(bounds.Top.ToEmus());
+                    break;
+                case PowerPointShapeAlignment.Middle:
+                    shape.Top = OfficeLength.Emus(bounds.Top.ToEmus() + (long)Math.Round((bounds.Height.ToEmus() - shape.Height.ToEmus()) / 2d));
+                    break;
+                case PowerPointShapeAlignment.Bottom:
+                    shape.Top = OfficeLength.Emus(bounds.Bottom.ToEmus() - shape.Height.ToEmus());
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(distribution));
+                    throw new ArgumentOutOfRangeException(nameof(alignment));
             }
         }
 
-        /// <summary>
-        ///     Distributes shapes evenly within a custom bounding box and aligns them on the cross axis.
-        /// </summary>
+        /// <summary>Gets the slide region inside a margin on every side.</summary>
+        /// <param name="margin">Nonnegative inset on every side of the slide. The default returns the whole slide.</param>
+        /// <remarks>A slide that does not belong to a presentation uses the bounds of its shapes.</remarks>
+        public OfficeRect GetContentBox(OfficeLength margin = default) => GetSlideContentBounds(margin);
+
+        /// <summary>Distributes shapes evenly within a region.</summary>
+        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
+        /// <param name="distribution">Axis along which shapes are distributed.</param>
+        /// <param name="bounds">Region to distribute within. Null uses the bounds of the shapes themselves.</param>
+        /// <param name="crossAxisAlignment">Optional alignment on the axis perpendicular to the distribution.</param>
         public void DistributeShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            PowerPointLayoutBox bounds, PowerPointShapeAlignment crossAxisAlignment) {
+            OfficeRect? bounds = null, PowerPointShapeAlignment? crossAxisAlignment = null) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             List<PowerPointShape> list = NormalizeShapes(shapes);
-            if (list.Count == 0) {
+            if (list.Count == 0 || (list.Count < 2 && crossAxisAlignment == null)) {
                 return;
             }
 
-            ValidateLayoutBounds(bounds);
+            OfficeRect region = bounds ?? GetSelectionBounds(list);
+            ValidateLayoutBounds(region);
             ValidateDistributionLayout(distribution, crossAxisAlignment: crossAxisAlignment);
-            DistributeShapes(list, distribution, bounds);
-            ApplyCrossAxisAlignment(list, distribution, bounds, crossAxisAlignment);
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within the full slide bounds.
-        /// </summary>
-        public void DistributeShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution) {
-            DistributeShapes(shapes, distribution, GetSlideBounds());
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within the full slide bounds and aligns them on the cross axis.
-        /// </summary>
-        public void DistributeShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            PowerPointShapeAlignment crossAxisAlignment) {
-            DistributeShapes(shapes, distribution, GetSlideBounds(), crossAxisAlignment);
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within the slide content bounds using a margin and aligns them on the cross axis.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="distribution">Axis along which shapes are distributed.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="crossAxisAlignment">Alignment on the axis perpendicular to distribution.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void DistributeShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            OfficeLength margin, PowerPointShapeAlignment crossAxisAlignment) {
-            DistributeShapes(shapes, distribution, GetSlideContentBounds(margin), crossAxisAlignment);
-        }
-
-        /// <summary>
-        ///     Distributes shapes evenly within the slide content bounds using a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="distribution">Axis along which shapes are distributed.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void DistributeShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            OfficeLength margin) {
-            DistributeShapes(shapes, distribution, GetSlideContentBounds(margin));
+            if (list.Count >= 2) {
+                switch (distribution) {
+                    case PowerPointShapeDistribution.Horizontal:
+                        DistributeHorizontal(list, region);
+                        break;
+                    case PowerPointShapeDistribution.Vertical:
+                        DistributeVertical(list, region);
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(distribution));
+                }
+            }
+            if (crossAxisAlignment.HasValue) {
+                ApplyCrossAxisAlignment(list, distribution, region, crossAxisAlignment.Value);
+            }
         }
 
         // Validate both axes before distribution or scaling changes a shape.
@@ -187,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
                 : alignment == PowerPointShapeAlignment.Top || alignment == PowerPointShapeAlignment.Middle || alignment == PowerPointShapeAlignment.Bottom;
         }
 
-        private static void ValidateLayoutBounds(PowerPointLayoutBox bounds) {
+        private static void ValidateLayoutBounds(OfficeRect bounds) {
             if (bounds.Width < OfficeLength.Zero || bounds.Height < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(bounds), "Layout dimensions cannot be negative.");
             }
@@ -200,27 +121,27 @@ namespace OfficeIMO.PowerPoint {
             return shapes.Where(s => s != null).ToList();
         }
 
-        private static PowerPointLayoutBox GetSelectionBounds(IEnumerable<PowerPointShape> shapes) {
+        private static OfficeRect GetSelectionBounds(IEnumerable<PowerPointShape> shapes) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             List<PowerPointShape> list = NormalizeShapes(shapes);
             if (list.Count == 0) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0));
             }
 
             long left = list.Min(s => s.Left.ToEmus());
             long top = list.Min(s => s.Top.ToEmus());
             long right = list.Max(s => s.Left.ToEmus() + s.Width.ToEmus());
             long bottom = list.Max(s => s.Top.ToEmus() + s.Height.ToEmus());
-            return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(left),OfficeIMO.OfficeLength.Emus(top),OfficeIMO.OfficeLength.Emus(right - left),OfficeIMO.OfficeLength.Emus(bottom - top));
+            return new OfficeRect(OfficeIMO.OfficeLength.Emus(left),OfficeIMO.OfficeLength.Emus(top),OfficeIMO.OfficeLength.Emus(right - left),OfficeIMO.OfficeLength.Emus(bottom - top));
         }
 
-        private PowerPointLayoutBox GetSlideBounds() =>
+        private OfficeRect GetSlideBounds() =>
             OwnerDocument is { } document
-                ? new PowerPointLayoutBox(OfficeLength.Zero, OfficeLength.Zero, document.SlideSize.Width, document.SlideSize.Height)
+                ? new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, document.SlideSize.Width, document.SlideSize.Height)
                 : GetSelectionBounds(ShapeList);
 
-        private static void DistributeHorizontal(IReadOnlyList<PowerPointShape> shapes, PowerPointLayoutBox bounds) {
+        private static void DistributeHorizontal(IReadOnlyList<PowerPointShape> shapes, OfficeRect bounds) {
             List<PowerPointShape> ordered = shapes.OrderBy(s => s.Left.ToEmus()).ToList();
             long totalWidth = ordered.Sum(s => s.Width.ToEmus());
             double available = bounds.Width.ToEmus() - totalWidth;
@@ -238,7 +159,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void DistributeVertical(IReadOnlyList<PowerPointShape> shapes, PowerPointLayoutBox bounds) {
+        private static void DistributeVertical(IReadOnlyList<PowerPointShape> shapes, OfficeRect bounds) {
             List<PowerPointShape> ordered = shapes.OrderBy(s => s.Top.ToEmus()).ToList();
             long totalHeight = ordered.Sum(s => s.Height.ToEmus());
             double available = bounds.Height.ToEmus() - totalHeight;
@@ -257,7 +178,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ApplyCrossAxisAlignment(IReadOnlyList<PowerPointShape> shapes, PowerPointShapeDistribution distribution,
-            PowerPointLayoutBox bounds, PowerPointShapeAlignment alignment) {
+            OfficeRect bounds, PowerPointShapeAlignment alignment) {
             switch (distribution) {
                 case PowerPointShapeDistribution.Horizontal:
                     foreach (PowerPointShape shape in shapes) {
@@ -274,7 +195,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static long ResolveCrossAxisTop(PowerPointLayoutBox bounds, PowerPointShape shape,
+        private static long ResolveCrossAxisTop(OfficeRect bounds, PowerPointShape shape,
             PowerPointShapeAlignment alignment) {
             return alignment switch {
                 PowerPointShapeAlignment.Top => bounds.Top.ToEmus(),
@@ -285,7 +206,7 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
-        private static long ResolveCrossAxisLeft(PowerPointLayoutBox bounds, PowerPointShape shape,
+        private static long ResolveCrossAxisLeft(OfficeRect bounds, PowerPointShape shape,
             PowerPointShapeAlignment alignment) {
             return alignment switch {
                 PowerPointShapeAlignment.Left => bounds.Left.ToEmus(),

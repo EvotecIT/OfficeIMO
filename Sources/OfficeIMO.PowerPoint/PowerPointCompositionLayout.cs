@@ -36,9 +36,9 @@ namespace OfficeIMO.PowerPoint {
     /// </summary>
     public sealed class PowerPointCompositionLayout {
         internal PowerPointCompositionLayout(PowerPointCompositionPreset preset, PowerPointCompositionVariant variant,
-            PowerPointLayoutBox content, PowerPointLayoutBox primary, PowerPointLayoutBox secondary,
-            PowerPointLayoutBox visual, PowerPointLayoutBox metrics, PowerPointLayoutBox supporting,
-            IReadOnlyList<PowerPointLayoutBox> grid) {
+            OfficeRect content, OfficeRect primary, OfficeRect secondary,
+            OfficeRect visual, OfficeRect metrics, OfficeRect supporting,
+            IReadOnlyList<OfficeRect> grid) {
             Preset = preset;
             Variant = variant;
             Content = content;
@@ -63,40 +63,40 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Full content region used to derive the preset.
         /// </summary>
-        public PowerPointLayoutBox Content { get; }
+        public OfficeRect Content { get; }
 
         /// <summary>
         ///     Main narrative or primary content region.
         /// </summary>
-        public PowerPointLayoutBox Primary { get; }
+        public OfficeRect Primary { get; }
 
         /// <summary>
         ///     Secondary narrative or supporting content region.
         /// </summary>
-        public PowerPointLayoutBox Secondary { get; }
+        public OfficeRect Secondary { get; }
 
         /// <summary>
         ///     Preferred region for a visual frame, map, proof wall, or custom illustration.
         /// </summary>
-        public PowerPointLayoutBox Visual { get; }
+        public OfficeRect Visual { get; }
 
         /// <summary>
         ///     Preferred region for metrics or compact quantified proof.
         /// </summary>
-        public PowerPointLayoutBox Metrics { get; }
+        public OfficeRect Metrics { get; }
 
         /// <summary>
         ///     Preferred region for a callout, note, or supporting text.
         /// </summary>
-        public PowerPointLayoutBox Supporting { get; }
+        public OfficeRect Supporting { get; }
 
         /// <summary>
         ///     Reusable grid regions supplied by the preset.
         /// </summary>
-        public IReadOnlyList<PowerPointLayoutBox> Grid { get; }
+        public IReadOnlyList<OfficeRect> Grid { get; }
 
         internal static PowerPointCompositionLayout Create(PowerPointCompositionPreset preset,
-            PowerPointCompositionVariant variant, PowerPointLayoutBox content, PowerPointSlideDensity density) {
+            PowerPointCompositionVariant variant, OfficeRect content, PowerPointSlideDensity density) {
             double gutter = GutterFor(density);
             PowerPointCompositionVariant resolvedVariant = variant == PowerPointCompositionVariant.Auto
                 ? PowerPointCompositionVariant.Standard
@@ -114,40 +114,40 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static PowerPointCompositionLayout CreateBalancedColumns(PowerPointLayoutBox content, double gutter,
+        private static PowerPointCompositionLayout CreateBalancedColumns(OfficeRect content, double gutter,
             PowerPointSlideDensity density, PowerPointCompositionVariant variant) {
             double metricsHeight = MetricHeightFor(content, density);
             bool evidenceLead = variant == PowerPointCompositionVariant.EvidenceLead;
-            PowerPointLayoutBox metrics = Box(content.Left.ToCentimeters(),
+            OfficeRect metrics = Box(content.Left.ToCentimeters(),
                 evidenceLead ? content.Top.ToCentimeters() : content.Bottom.ToCentimeters() - metricsHeight,
                 content.Width.ToCentimeters(), metricsHeight);
-            PowerPointLayoutBox main = Box(content.Left.ToCentimeters(),
+            OfficeRect main = Box(content.Left.ToCentimeters(),
                 evidenceLead ? metrics.Bottom.ToCentimeters() + gutter : content.Top.ToCentimeters(),
                 content.Width.ToCentimeters(), content.Height.ToCentimeters() - metricsHeight - gutter);
-            PowerPointLayoutBox[] columns = main.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutter));
+            OfficeRect[] columns = main.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutter));
             bool mirrored = IsMirrored(variant);
-            PowerPointLayoutBox primary = mirrored ? columns[1] : columns[0];
-            PowerPointLayoutBox secondary = mirrored ? columns[0] : columns[1];
+            OfficeRect primary = mirrored ? columns[1] : columns[0];
+            OfficeRect secondary = mirrored ? columns[0] : columns[1];
 
             return new PowerPointCompositionLayout(PowerPointCompositionPreset.BalancedColumns, variant, content,
                 primary, secondary, secondary, metrics, metrics,
                 new[] { primary, secondary, metrics });
         }
 
-        private static PowerPointCompositionLayout CreateVisualSplit(PowerPointLayoutBox content, double gutter,
+        private static PowerPointCompositionLayout CreateVisualSplit(OfficeRect content, double gutter,
             PowerPointCompositionVariant variant) {
             bool visualLead = IsMirrored(variant);
             double primaryWidth = variant == PowerPointCompositionVariant.VisualLead
                 ? content.Width.ToCentimeters() * 0.36
                 : content.Width.ToCentimeters() * 0.42;
             double visualWidth = content.Width.ToCentimeters() - primaryWidth - gutter;
-            PowerPointLayoutBox primary = visualLead
+            OfficeRect primary = visualLead
                 ? Box(content.Left.ToCentimeters() + visualWidth + gutter, content.Top.ToCentimeters(), primaryWidth, content.Height.ToCentimeters())
                 : Box(content.Left.ToCentimeters(), content.Top.ToCentimeters(), primaryWidth, content.Height.ToCentimeters());
-            PowerPointLayoutBox visual = visualLead
+            OfficeRect visual = visualLead
                 ? Box(content.Left.ToCentimeters(), content.Top.ToCentimeters(), visualWidth, content.Height.ToCentimeters())
                 : Box(content.Left.ToCentimeters() + primaryWidth + gutter, content.Top.ToCentimeters(), visualWidth, content.Height.ToCentimeters());
-            PowerPointLayoutBox supporting = Box(primary.Left.ToCentimeters(), primary.Bottom.ToCentimeters() - Math.Min(1.45, primary.Height.ToCentimeters() * 0.28),
+            OfficeRect supporting = Box(primary.Left.ToCentimeters(), primary.Bottom.ToCentimeters() - Math.Min(1.45, primary.Height.ToCentimeters() * 0.28),
                 primary.Width.ToCentimeters(), Math.Min(1.45, primary.Height.ToCentimeters() * 0.28));
 
             return new PowerPointCompositionLayout(PowerPointCompositionPreset.VisualSplit, variant, content,
@@ -155,7 +155,7 @@ namespace OfficeIMO.PowerPoint {
                 new[] { primary, visual, supporting });
         }
 
-        private static PowerPointCompositionLayout CreateMetricStory(PowerPointLayoutBox content, double gutter,
+        private static PowerPointCompositionLayout CreateMetricStory(OfficeRect content, double gutter,
             PowerPointSlideDensity density, PowerPointCompositionVariant variant) {
             double metricsHeight = MetricHeightFor(content, density) + 0.25;
             bool evidenceLead = variant == PowerPointCompositionVariant.EvidenceLead;
@@ -166,13 +166,13 @@ namespace OfficeIMO.PowerPoint {
                 ? content.Width.ToCentimeters() * 0.46
                 : content.Width.ToCentimeters() * 0.38;
             double primaryWidth = content.Width.ToCentimeters() - visualWidth - gutter;
-            PowerPointLayoutBox primary = visualLead
+            OfficeRect primary = visualLead
                 ? Box(content.Left.ToCentimeters() + visualWidth + gutter, storyTop, primaryWidth, storyHeight)
                 : Box(content.Left.ToCentimeters(), storyTop, primaryWidth, storyHeight);
-            PowerPointLayoutBox visual = visualLead
+            OfficeRect visual = visualLead
                 ? Box(content.Left.ToCentimeters(), storyTop, visualWidth, storyHeight)
                 : Box(primary.Right.ToCentimeters() + gutter, storyTop, visualWidth, storyHeight);
-            PowerPointLayoutBox metrics = Box(content.Left.ToCentimeters(),
+            OfficeRect metrics = Box(content.Left.ToCentimeters(),
                 evidenceLead ? content.Top.ToCentimeters() : content.Bottom.ToCentimeters() - metricsHeight,
                 content.Width.ToCentimeters(), metricsHeight);
 
@@ -181,13 +181,13 @@ namespace OfficeIMO.PowerPoint {
                 new[] { primary, visual, metrics });
         }
 
-        private static PowerPointCompositionLayout CreateDashboardGrid(PowerPointLayoutBox content, double gutter,
+        private static PowerPointCompositionLayout CreateDashboardGrid(OfficeRect content, double gutter,
             PowerPointCompositionVariant variant) {
-            PowerPointLayoutBox[,] grid = content.SplitGrid(2,2,OfficeIMO.OfficeLength.Centimeters(gutter),OfficeIMO.OfficeLength.Centimeters(gutter));
-            PowerPointLayoutBox primary;
-            PowerPointLayoutBox secondary;
-            PowerPointLayoutBox visual;
-            PowerPointLayoutBox metrics;
+            OfficeRect[,] grid = content.SplitGrid(2,2,OfficeIMO.OfficeLength.Centimeters(gutter),OfficeIMO.OfficeLength.Centimeters(gutter));
+            OfficeRect primary;
+            OfficeRect secondary;
+            OfficeRect visual;
+            OfficeRect metrics;
 
             switch (variant) {
                 case PowerPointCompositionVariant.Mirrored:
@@ -216,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
                     break;
             }
 
-            PowerPointLayoutBox[] flat = {
+            OfficeRect[] flat = {
                 primary,
                 secondary,
                 visual,
@@ -227,7 +227,7 @@ namespace OfficeIMO.PowerPoint {
                 primary, secondary, visual, metrics, metrics, flat);
         }
 
-        private static PowerPointLayoutBox Box(double left, double top, double width, double height) {
+        private static OfficeRect Box(double left, double top, double width, double height) {
             if (width <= 0) {
                 throw new InvalidOperationException("Composition region width is not positive.");
             }
@@ -235,7 +235,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("Composition region height is not positive.");
             }
 
-            return new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(left),OfficeIMO.OfficeLength.Centimeters(top),OfficeIMO.OfficeLength.Centimeters(width),OfficeIMO.OfficeLength.Centimeters(height));
+            return new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(left),OfficeIMO.OfficeLength.Centimeters(top),OfficeIMO.OfficeLength.Centimeters(width),OfficeIMO.OfficeLength.Centimeters(height));
         }
 
         private static double GutterFor(PowerPointSlideDensity density) {
@@ -249,7 +249,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static double MetricHeightFor(PowerPointLayoutBox content, PowerPointSlideDensity density) {
+        private static double MetricHeightFor(OfficeRect content, PowerPointSlideDensity density) {
             double preferred;
             switch (density) {
                 case PowerPointSlideDensity.Compact:

@@ -1,9 +1,9 @@
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private readonly List<(PowerPointShape Shape, PowerPointLayoutBox Applied)> _authoringContent = new();
+        private readonly List<(PowerPointShape Shape, OfficeRect Applied)> _authoringContent = new();
         private PowerPointLayoutSlide? _authoringHeader;
         // The text box under the title: added by AddSubtitle, or split from a title too long for its frame.
-        private (PowerPointTextBox Shape, PowerPointLayoutBox Applied, bool FromTitle)? _authoringSubtitle;
+        private (PowerPointTextBox Shape, OfficeRect Applied, bool FromTitle)? _authoringSubtitle;
 
         private PowerPointLayoutContext AuthoringContext() {
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("Automatic placement requires an attached slide.");
@@ -37,11 +37,11 @@ namespace OfficeIMO.PowerPoint {
                 ? new PowerPointLayoutRect(left, top, width, height) : null;
         }
 
-        private PowerPointLayoutBox GetAuthoringTitleBounds(string text) {
+        private OfficeRect GetAuthoringTitleBounds(string text) {
             PowerPointLayoutContext context = AuthoringContext();
             PowerPointLayoutSlide content = AuthoringHeader(text);
             PowerPointLayoutEngine.HeaderGeometry header = PowerPointLayoutEngine.MeasureHeader(context, content);
-            PowerPointLayoutBox? template = PowerPointLayoutEngine.TemplateTitleBounds(context, content);
+            OfficeRect? template = PowerPointLayoutEngine.TemplateTitleBounds(context, content);
             return template ?? PowerPointLayoutEngine.PhysicalBox(new PowerPointLayoutRect(context.Grid.X(1), header.TitleY,
                 context.Grid.W(10), header.TitleLines * header.TitleSize * context.Style(PowerPointTextRole.Title).LineHeight + 8D));
         }
@@ -163,7 +163,7 @@ namespace OfficeIMO.PowerPoint {
                 Math.Max(AuthoringHeaderBottom(), (top + height).ToPoints()));
         }
 
-        private PowerPointLayoutBox GetAuthoringContentBounds(bool automatic) {
+        private OfficeRect GetAuthoringContentBounds(bool automatic) {
             if (automatic) {
                 PruneAuthoringContent();
                 if (_authoringContent.Count >= 2)
@@ -183,7 +183,7 @@ namespace OfficeIMO.PowerPoint {
         private void PruneAuthoringContent() => _authoringContent.RemoveAll(entry =>
             !Shapes.Contains(entry.Shape) || !SameAuthoringBounds(entry.Shape.Bounds, entry.Applied));
 
-        private static bool SameAuthoringBounds(PowerPointLayoutBox left, PowerPointLayoutBox right) =>
+        private static bool SameAuthoringBounds(OfficeRect left, OfficeRect right) =>
             left.Left == right.Left && left.Top == right.Top && left.Width == right.Width && left.Height == right.Height;
 
         private void ReflowAuthoringContent() {

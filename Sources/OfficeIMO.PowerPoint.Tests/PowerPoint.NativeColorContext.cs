@@ -29,7 +29,7 @@ public sealed class PowerPointNativeColorContextTests {
         cell.Runs[0].BackgroundColor = role;
         var box = slide.AddTextBox("Text");
         box.FillColor = role;
-        box.OutlineColor = role;
+        box.StrokeColor = role;
         box.Color(role);
         box.Paragraphs[0].Color(role);
         box.ApplyTextStyle(new PowerPointTextStyle(color: role, backgroundColor: role), applyToRuns: true);

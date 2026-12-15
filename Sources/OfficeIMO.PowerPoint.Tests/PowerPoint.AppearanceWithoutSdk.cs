@@ -56,7 +56,7 @@ public class PowerPointAppearanceWithoutSdkTests {
         using var loaded = PowerPointDocument.Load(new MemoryStream(source));
         PowerPointShape shape = loaded.Slides[0].Shapes.Single();
 
-        Assert.Equal(50, shape.FillTransparency);
+        Assert.Equal(0.5D, shape.FillOpacity!.Value, 3);
         OfficeColor exported = shape.ResolveFillColorForExport()!.Value;
         Assert.Equal((255, 0, 0, 128), (exported.R, exported.G, exported.B, exported.A));
     }
@@ -66,11 +66,14 @@ public class PowerPointAppearanceWithoutSdkTests {
             PowerPointShape[] shapes = slide.Shapes.ToArray();
             PowerPointShape first = shapes[0], second = shapes[1];
             first.FillColor = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);
-            first.FillTransparency = 25;
-            first.OutlineColor = OfficeColor.Accent2;
-            first.OutlineWidth = OfficeLength.Points(2);
-            first.OutlineDash = PowerPointLineDashStyle.Dash;
-            first.LineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Oval, PowerPointLineEndWidth.Large);
+            first.FillOpacity = 0.75D;
+            first.StrokeColor = OfficeColor.Accent2;
+            first.StrokeWidth = OfficeLength.Points(2);
+            first.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
+            first.StartArrow = OfficeLineMarkerKind.Triangle;
+            first.EndArrow = OfficeLineMarkerKind.Oval;
+            first.StartArrowWidth = OfficeLineMarkerSize.Large;
+            first.EndArrowWidth = OfficeLineMarkerSize.Large;
             first.Rotation = 15;
             first.HorizontalFlip = true;
             first.Shadow(OfficeColor.FromRgb(0, 0, 0));
@@ -79,14 +82,14 @@ public class PowerPointAppearanceWithoutSdkTests {
             first.Blur(OfficeLength.Points(1), grow: true);
             first.Reflection();
             first.ClearGlow();
-            second.FillTransparency = 40;
-            second.OutlineTransparency = 30;
+            second.FillOpacity = 0.6D;
+            second.StrokeOpacity = 0.7D;
             second.VerticalFlip = true;
         }
     }
 
     private static string Describe(PowerPointShape shape) => string.Join(";",
-        shape.FillColor, shape.FillTransparency, shape.OutlineColor, shape.OutlineTransparency, shape.OutlineWidth?.ToEmus(), shape.OutlineDash,
+        shape.FillColor, shape.FillOpacity, shape.StrokeColor, shape.StrokeOpacity, shape.StrokeWidth?.ToEmus(), shape.StrokeDashStyle,
         shape.Rotation, shape.HorizontalFlip, shape.VerticalFlip, shape.ResolveFillColorForExport(), shape.ResolveOutlineColorForExport(), shape.UnsupportedFillKindForExport);
 
     private static byte[] CreateDeck() {

@@ -294,7 +294,7 @@ namespace OfficeIMO.PowerPoint {
                         projectedShape = slide.AddImage(image,
                             GetLegacyPicturePartType(shape.Picture.ContentType), OfficeLength.Emus(left),
                             OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
-                        projectedShape.Bounds = new PowerPointLayoutBox(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
+                        projectedShape.Bounds = new OfficeRect(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
                     }
                     break;
                 case LegacyPptShapeKind.OleObject:

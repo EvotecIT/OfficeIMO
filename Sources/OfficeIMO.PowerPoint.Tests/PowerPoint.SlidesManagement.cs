@@ -319,7 +319,7 @@ namespace OfficeIMO.Tests {
             using var source = PowerPointDocument.Create();
             PowerPointSlideLayout layout = source.SlideMasters[0].AddLayout("Imported package layout");
             layout.AddPlaceholder(PowerPointPlaceholderType.Title,
-                new PowerPointLayoutBox(OfficeLength.Points(30), OfficeLength.Points(15), OfficeLength.Points(640), OfficeLength.Points(40)));
+                new OfficeRect(OfficeLength.Points(30), OfficeLength.Points(15), OfficeLength.Points(640), OfficeLength.Points(40)));
             var authored = source.AddSlide(layout);
             authored.AddTextBox("Imported text").BindToPlaceholder(PowerPointPlaceholderType.Title);
             using var destination = PowerPointDocument.Create();

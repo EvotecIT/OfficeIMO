@@ -422,7 +422,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (kind == LegacyPptShapeKind.OleObject) {
                 return shape is PowerPointOleObject;
             }
-            if (kind == LegacyPptShapeKind.Connector) return shape is PowerPointConnectionShape;
+            if (kind == LegacyPptShapeKind.Connector) return shape is PowerPointConnector;
             if (kind == LegacyPptShapeKind.Table) return shape is PowerPointTable;
             if (kind == LegacyPptShapeKind.Group) return shape is PowerPointGroupShape;
             if (shape is not PowerPointAutoShape autoShape) return false;

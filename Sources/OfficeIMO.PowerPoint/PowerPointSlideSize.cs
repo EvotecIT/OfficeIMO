@@ -105,21 +105,21 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Gets a content region that respects the specified margin.</summary>
-        public PowerPointLayoutBox GetContentBox(OfficeLength margin) {
+        public OfficeRect GetContentBox(OfficeLength margin) {
             if (margin < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(margin));
             if (margin.ToEmus() > Width.ToEmus() / 2 || margin.ToEmus() > Height.ToEmus() / 2)
                 throw new ArgumentOutOfRangeException(nameof(margin), "Margin exceeds slide size.");
-            return new PowerPointLayoutBox(margin, margin, Width - margin * 2, Height - margin * 2);
+            return new OfficeRect(margin, margin, Width - margin * 2, Height - margin * 2);
         }
 
         /// <summary>Creates equal columns inside the slide's content region.</summary>
-        public PowerPointLayoutBox[] GetColumns(int columnCount, OfficeLength margin, OfficeLength gutter) {
+        public OfficeRect[] GetColumns(int columnCount, OfficeLength margin, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columnCount);
             return GetContentBox(margin).SplitColumns(columnCount, gutter);
         }
 
         /// <summary>Creates equal rows inside the slide's content region.</summary>
-        public PowerPointLayoutBox[] GetRows(int rowCount, OfficeLength margin, OfficeLength gutter) {
+        public OfficeRect[] GetRows(int rowCount, OfficeLength margin, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rowCount);
             return GetContentBox(margin).SplitRows(rowCount, gutter);
         }

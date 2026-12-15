@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("All shapes must share the same parent.");
             }
 
-            PowerPointLayoutBox bounds = GetSelectionBounds(ordered);
+            OfficeRect bounds = GetSelectionBounds(ordered);
             string baseName = string.IsNullOrWhiteSpace(name) ? "Group" : name!;
             string groupName = GenerateUniqueName(baseName);
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Ungroups a group shape back into its child shapes.
         /// </summary>
         /// <exception cref="InvalidOperationException">The group owns extension or compatibility markup that cannot be moved to the slide.</exception>
-        public IReadOnlyList<PowerPointShape> UngroupShape(PowerPointGroupShape groupShape) {
+        internal IReadOnlyList<PowerPointShape> UngroupShape(PowerPointGroupShape groupShape) {
             ArgumentNullException.ThrowIfNull(groupShape);
 
             int index = EnsureShapeOnSlide(groupShape);

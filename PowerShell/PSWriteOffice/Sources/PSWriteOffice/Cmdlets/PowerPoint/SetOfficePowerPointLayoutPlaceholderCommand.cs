@@ -126,7 +126,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
             if (X.HasValue || Y.HasValue || Width.HasValue || Height.HasValue) {
                 var bounds = document.GetEffectiveLayoutPlaceholderBounds(layout.MasterIndex, layout.LayoutIndex, Type, Index)
                     ?? box.Bounds;
-                box.Bounds = new PowerPointLayoutBox(X ?? bounds.Left, Y ?? bounds.Top, Width ?? bounds.Width, Height ?? bounds.Height);
+                box.Bounds = new OfficeRect(X ?? bounds.Left, Y ?? bounds.Top, Width ?? bounds.Width, Height ?? bounds.Height);
             }
             if (TextMargin != null) {
                 OfficeLength top = TextMargin[0], right = TextMargin.Length == 1 ? top : TextMargin[1];

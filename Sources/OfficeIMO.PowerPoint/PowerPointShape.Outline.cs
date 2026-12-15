@@ -12,9 +12,9 @@ namespace OfficeIMO.PowerPoint {
             new[] { 0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5 });
 
         /// <summary>
-        ///     Gets or sets the local outline color, retaining native theme slots and opacity.
+        ///     Gets or sets the local stroke (outline) color, retaining native theme slots and opacity.
         /// </summary>
-        public OfficeColor? OutlineColor {
+        public OfficeColor? StrokeColor {
             get => PowerPointDrawingColor.Read(GetOutline().Child(D, "solidFill"));
             set {
                 OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(value) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
@@ -31,9 +31,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the outline transparency percentage (0-100). 0 is opaque and 100 is fully transparent.
+        ///     Gets or sets the stroke opacity, from 0 (fully transparent) to 1 (opaque). Null when the stroke sets none.
         /// </summary>
-        public int? OutlineTransparency {
+        public double? StrokeOpacity {
             get {
                 OfficeXmlNode outline = GetOutline();
                 if (!outline.IsNone && HasExplicitFillChoice(outline)) {
@@ -41,24 +41,18 @@ namespace OfficeIMO.PowerPoint {
                     if (localColors.Count == 0) return null;
                     int? localAlpha = AlphaOf(localColors[0]);
                     if (localAlpha == null || localColors.Any(color => AlphaOf(color) != localAlpha)) return null;
-                    return (int)Math.Round((100000 - localAlpha.Value) / 1000D);
+                    return localAlpha.Value / 100000D;
                 }
                 int? alpha = AlphaOf(ShapeStyleLineColorChoice(createPlaceholder: false));
-                return alpha == null ? null : (int)Math.Round((100000 - alpha.Value) / 1000D);
+                return alpha == null ? null : alpha.Value / 100000D;
             }
-            set {
-                if (value is < 0 or > 100) {
-                    throw new ArgumentOutOfRangeException(nameof(value), "Transparency must be between 0 and 100.");
-                }
-
-                SetOutlineOpacity(value == null ? null : (100D - value.Value) / 100D);
-            }
+            set => SetOutlineOpacity(value);
         }
 
         /// <summary>
-        ///     Gets or sets the outline width.
+        ///     Gets or sets the stroke width.
         /// </summary>
-        public OfficeLength? OutlineWidth {
+        public OfficeLength? StrokeWidth {
             get {
                 int? width = GetOutline().Int32Attribute("w");
                 return width != null ? OfficeLength.Emus(width.Value) : null;
@@ -98,11 +92,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the outline dash preset.
+        ///     Gets or sets the stroke dash style. Null when the stroke sets none and inherits it.
         /// </summary>
-        public PowerPointLineDashStyle? OutlineDash {
-            get => GetOutline().Child(D, "prstDash").Attribute("val") is string token
-                   && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointLineDashStyle dash) ? dash : null;
+        public OfficeStrokeDashStyle? StrokeDashStyle {
+            get => PowerPointStrokeDash.Parse(GetOutline().Child(D, "prstDash").Attribute("val"));
             set {
                 OfficeXmlNode outline = GetOutline(create: value != null);
                 if (outline.IsNone) return;
@@ -111,23 +104,73 @@ namespace OfficeIMO.PowerPoint {
                     if (!dash.IsNone) dash.Remove();
                 } else {
                     if (dash.IsNone) dash = outline.InsertOrdered(outline.CreateElement(D, "prstDash"), OutlineOrder);
-                    dash.SetAttribute("val", value.Value.ToOpenXmlToken());
+                    dash.SetAttribute("val", PowerPointStrokeDash.ToToken(value.Value));
                 }
                 OwnerPartRef.MarkEdited();
             }
         }
 
-        /// <summary>
-        ///     Sets arrowheads for line-based shapes.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetLineEnds(OfficeLineMarkerKind? startType, OfficeLineMarkerKind? endType, PowerPointLineEndWidth? width = null, PowerPointLineEndLength? length = null) {
-            bool create = startType != null || endType != null || width != null || length != null;
-            OfficeXmlNode outline = GetOutline(create: create);
-            if (outline.IsNone) return;
+        /// <summary>Gets or sets the arrowhead at the start of a line or connector. Null when the stroke sets none.</summary>
+        public OfficeLineMarkerKind? StartArrow {
+            get => ReadLineEnd("headEnd", "type", out OfficeLineMarkerKind kind) ? kind : null;
+            set => SetLineEnd("headEnd", "type", value?.ToOpenXmlToken());
+        }
 
-            ApplyLineEnd(outline, "headEnd", startType, width, length);
-            ApplyLineEnd(outline, "tailEnd", endType, width, length);
+        /// <summary>Gets or sets the arrowhead at the end of a line or connector. Null when the stroke sets none.</summary>
+        public OfficeLineMarkerKind? EndArrow {
+            get => ReadLineEnd("tailEnd", "type", out OfficeLineMarkerKind kind) ? kind : null;
+            set => SetLineEnd("tailEnd", "type", value?.ToOpenXmlToken());
+        }
+
+        /// <summary>Gets or sets the width of the start arrowhead. Null when it takes the default.</summary>
+        public OfficeLineMarkerSize? StartArrowWidth {
+            get => ReadLineEnd("headEnd", "w", out OfficeLineMarkerSize size) ? size : null;
+            set => SetLineEnd("headEnd", "w", value?.ToOpenXmlToken());
+        }
+
+        /// <summary>Gets or sets the length of the start arrowhead. Null when it takes the default.</summary>
+        public OfficeLineMarkerSize? StartArrowLength {
+            get => ReadLineEnd("headEnd", "len", out OfficeLineMarkerSize size) ? size : null;
+            set => SetLineEnd("headEnd", "len", value?.ToOpenXmlToken());
+        }
+
+        /// <summary>Gets or sets the width of the end arrowhead. Null when it takes the default.</summary>
+        public OfficeLineMarkerSize? EndArrowWidth {
+            get => ReadLineEnd("tailEnd", "w", out OfficeLineMarkerSize size) ? size : null;
+            set => SetLineEnd("tailEnd", "w", value?.ToOpenXmlToken());
+        }
+
+        /// <summary>Gets or sets the length of the end arrowhead. Null when it takes the default.</summary>
+        public OfficeLineMarkerSize? EndArrowLength {
+            get => ReadLineEnd("tailEnd", "len", out OfficeLineMarkerSize size) ? size : null;
+            set => SetLineEnd("tailEnd", "len", value?.ToOpenXmlToken());
+        }
+
+        private bool ReadLineEnd(string localName, string attribute, out OfficeLineMarkerKind kind) {
+            kind = default;
+            return GetOutline().Child(D, localName).Attribute(attribute) is { } token
+                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out kind);
+        }
+
+        private bool ReadLineEnd(string localName, string attribute, out OfficeLineMarkerSize size) {
+            size = default;
+            return GetOutline().Child(D, localName).Attribute(attribute) is { } token
+                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out size);
+        }
+
+        // Sets one attribute of a:headEnd or a:tailEnd; the element goes once it sets nothing.
+        private void SetLineEnd(string localName, string attribute, string? token) {
+            OfficeXmlNode outline = GetOutline(create: token != null);
+            if (outline.IsNone) return;
+            OfficeXmlNode end = outline.Child(D, localName);
+            if (token == null) {
+                if (end.IsNone) return;
+                end.RemoveAttribute(attribute);
+                if (end.Attribute("type") == null && end.Attribute("w") == null && end.Attribute("len") == null) end.Remove();
+            } else {
+                if (end.IsNone) end = outline.InsertOrdered(outline.CreateElement(D, localName), OutlineOrder);
+                end.SetAttribute(attribute, token);
+            }
             OwnerPartRef.MarkEdited();
         }
 
@@ -244,18 +287,6 @@ namespace OfficeIMO.PowerPoint {
                 color.SetAttribute("val", "phClr");
             }
             return color;
-        }
-
-        private static void ApplyLineEnd(OfficeXmlNode outline, string localName, OfficeLineMarkerKind? type, PowerPointLineEndWidth? width, PowerPointLineEndLength? length) {
-            OfficeXmlNode end = outline.Child(D, localName);
-            if (type == null && width == null && length == null) {
-                if (!end.IsNone) end.Remove();
-                return;
-            }
-            if (end.IsNone) end = outline.InsertOrdered(outline.CreateElement(D, localName), OutlineOrder);
-            end.SetAttribute("type", (type ?? OfficeLineMarkerKind.None).ToOpenXmlToken());
-            if (width != null) end.SetAttribute("w", width.Value.ToOpenXmlToken());
-            if (length != null) end.SetAttribute("len", length.Value.ToOpenXmlToken());
         }
     }
 }

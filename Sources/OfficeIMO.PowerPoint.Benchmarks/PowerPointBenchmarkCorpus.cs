@@ -65,8 +65,8 @@ internal static class PowerPointBenchmarkCorpus {
             PowerPointAutoShape panel = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(40 + card * 220), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(190), OfficeIMO.OfficeLength.Points(72), $"Metric {card + 1}");
             panel.FillColor = OfficeColor.Parse(colors[(card + index) % colors.Length]);
-            panel.OutlineColor = OfficeColor.Parse("CBD5E1");
-            panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1);
+            panel.StrokeColor = OfficeColor.Parse("CBD5E1");
+            panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1);
         }
 
         if (index % 3 == 0) AddTable(slide, index);
@@ -111,7 +111,7 @@ internal static class PowerPointBenchmarkCorpus {
             PowerPointAutoShape panel = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(224 + row * 72), OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(54), $"Detail {row + 1}");
             panel.FillColor = OfficeColor.Parse(row % 2 == 0 ? "FFFFFF" : "F8FAFC");
-            panel.OutlineColor = OfficeColor.Parse("CBD5E1");
+            panel.StrokeColor = OfficeColor.Parse("CBD5E1");
             PowerPointTextBox value = slide.AddTextBox(
                 $"Workstream {row + 1}: checkpoint {index + row + 1}",                global::OfficeIMO.OfficeLength.Points(56),global::OfficeIMO.OfficeLength.Points(239 + row * 72),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(24));
             value.FontSize = global::OfficeIMO.OfficeLength.Points(12);

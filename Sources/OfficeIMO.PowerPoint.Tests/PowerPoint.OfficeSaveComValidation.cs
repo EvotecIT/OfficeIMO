@@ -94,7 +94,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         text.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: OfficeLength.Points(2));
         PowerPointTextBox callout = formatted.AddTextBox("Centered callout", OfficeLength.Points(660), OfficeLength.Points(100), OfficeLength.Points(240), OfficeLength.Points(120));
         callout.FillColor = OfficeColor.Parse("E7F7FF");
-        callout.OutlineColor = Brand;
+        callout.StrokeColor = Brand;
         callout.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         callout.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(Brand));
 
@@ -168,17 +168,18 @@ public sealed class PowerPointOfficeSaveComValidationTests {
             OfficeLength.Points(300), OfficeLength.Points(160), OfficeLength.Points(140), OfficeLength.Points(80));
         PowerPointTextBox publish = flow.AddTextShape(OfficePresetShapeType.Ellipse, "Publish",
             OfficeLength.Points(540), OfficeLength.Points(300), OfficeLength.Points(140), OfficeLength.Points(70));
-        flow.AddConnector(draft, review, PowerPointConnectorKind.Straight).LineEnds(null, OfficeLineMarkerKind.Triangle);
-        PowerPointConnectionShape approved = flow.AddConnector(review, 3, publish, 0, PowerPointConnectorKind.Elbow);
-        approved.Stroke(Brand, OfficeLength.Points(2));
-        flow.AddConnector(publish, 2, draft, 2, PowerPointConnectorKind.Curved).OutlineDash = PowerPointLineDashStyle.Dash;
+        flow.AddConnector(draft, review, new PowerPointConnectorOptions { EndArrow = OfficeLineMarkerKind.Triangle });
+        PowerPointConnector approved = flow.AddConnector(review, publish, new PowerPointConnectorOptions { StartSite = 3, EndSite = 0, Kind = OfficeConnectorKind.Elbow });
+        approved.StrokeColor = Brand;
+        approved.StrokeWidth = OfficeLength.Points(2);
+        flow.AddConnector(publish, draft, new PowerPointConnectorOptions { StartSite = 2, EndSite = 2, Kind = OfficeConnectorKind.Curved }).StrokeDashStyle = OfficeStrokeDashStyle.Dash;
 
         PowerPointSlideMaster master = presentation.SlideMasters[0];
         PowerPointSlideLayout layout = master.AddLayout("Picture and content");
         OfficeLength width = presentation.SlideSize.Width;
-        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
             OfficeLength.Points(40), OfficeLength.Points(30), width - OfficeLength.Points(80), OfficeLength.Points(50)));
-        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(
+        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(
             OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(260), OfficeLength.Points(300)));
         PowerPointSlide custom = presentation.AddSlide(layout);
         custom.AddTextBox("Custom layout").BindToPlaceholder(PowerPointPlaceholderType.Title);

@@ -243,7 +243,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeColor? ResolveBackgroundColor(PowerPointSlide slide, PowerPointTextBox textBox,
             IReadOnlyList<PowerPointShape> shapes) {
-            if (textBox.ResolveFillColorForExport() is OfficeColor ownFill && (textBox.FillTransparency ?? 0) < 50) {
+            if (textBox.ResolveFillColorForExport() is OfficeColor ownFill && (textBox.FillOpacity ?? 1D) > 0.5D) {
                 return ownFill;
             }
             int textBoxIndex = IndexOfReference(shapes, textBox);
@@ -253,7 +253,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointShape? containingShape = earlierShapes
                 .Where(shape => !ReferenceEquals(shape, textBox) && !shape.Hidden &&
                                 shape.ResolveFillColorForExport().HasValue &&
-                                (shape.FillTransparency ?? 0) < 50 && Contains(shape, textBox))
+                                (shape.FillOpacity ?? 1D) > 0.5D && Contains(shape, textBox))
                 .LastOrDefault();
             if (containingShape != null) return containingShape.ResolveFillColorForExport();
             PowerPointSlideBackground background = slide.GetBackground();

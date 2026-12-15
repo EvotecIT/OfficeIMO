@@ -242,7 +242,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (shape is PowerPointGroupShape group) {
                 return TryReadGroupForWrite(group, out _, out _);
             }
-            if (shape is PowerPointConnectionShape connector) {
+            if (shape is PowerPointConnector connector) {
                 return TryReadOfficeArtShapeType(connector,
                     requireConnector: true, out _, out _);
             }

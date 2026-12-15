@@ -110,8 +110,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(slide.Shapes.OfType<PowerPointAutoShape>(),
                 shape => shape.ShapeType == OfficePresetShapeType.Hexagon);
 
-            PowerPointConnectionShape[] connectors = slide.Shapes
-                .OfType<PowerPointConnectionShape>()
+            PowerPointConnector[] connectors = slide.Shapes
+                .OfType<PowerPointConnector>()
                 .ToArray();
             Assert.Equal(3, connectors.Length);
             Assert.Contains(connectors, shape => shape.ShapeType == OfficePresetShapeType.StraightConnector1);
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument presentation = PowerPointDocument.Load(ShapeFixturePath);
             PowerPointSlide slide = presentation.Slides[0];
-            PowerPointConnectionShape connector = slide.Shapes.OfType<PowerPointConnectionShape>()
+            PowerPointConnector connector = slide.Shapes.OfType<PowerPointConnector>()
                 .Single(shape => shape.ShapeType == OfficePresetShapeType.StraightConnector1);
             PowerPointGroupShape group = Assert.Single(slide.Shapes.OfType<PowerPointGroupShape>());
             connector.Left+= OfficeIMO.OfficeLength.Emus(15875);
@@ -439,8 +439,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             PowerPointTextBox start = slide.TextBoxes.Single(shape => shape.Text == "Start");
             PowerPointTextBox end = slide.TextBoxes.Single(shape => shape.Text == "End");
-            PowerPointConnectionShape connector = Assert.Single(
-                slide.Shapes.OfType<PowerPointConnectionShape>());
+            PowerPointConnector connector = Assert.Single(
+                slide.Shapes.OfType<PowerPointConnector>());
             P.ConnectionShape element = new P.ConnectionShape(Encoding.UTF8.GetString(connector.XmlElement.OuterXml()));
             A.StartConnection startConnection = Assert.IsType<A.StartConnection>(element
                 .NonVisualConnectionShapeProperties!.NonVisualConnectorShapeDrawingProperties!
@@ -461,8 +461,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ImportedConnectorAttachmentEdit_RemainsLossBlocked() {
             using PowerPointDocument presentation = PowerPointDocument.Load(ConnectedFixturePath);
-            PowerPointConnectionShape connector = Assert.Single(presentation.Slides[0].Shapes
-                .OfType<PowerPointConnectionShape>());
+            PowerPointConnector connector = Assert.Single(presentation.Slides[0].Shapes
+                .OfType<PowerPointConnector>());
             var start = connector.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvCxnSpPr")
                 .Child(OfficeXmlNamespaces.PresentationML, "cNvCxnSpPr").Child(OfficeXmlNamespaces.DrawingML, "stCxn");
             Assert.True(start.Exists);

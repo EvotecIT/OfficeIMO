@@ -78,7 +78,7 @@ internal static class DocumentDelivery {
             slide.BackgroundColor = OfficeIMO.OfficeColor.Parse(colors.Background.ToHex());
             Text(slide, Heading(specimen), 36D, 16D, slideWidth - 72D, 30D, Style.HeadingSize.ToPoints(), colors.Foreground.ToHex());
             slide.AddVisualArtifact(specimen.Artifact,
-                new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(36D),OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(slideWidth - 72D),OfficeIMO.OfficeLength.Points(slideHeight - 130D)));
+                new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(36D),OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(slideWidth - 72D),OfficeIMO.OfficeLength.Points(slideHeight - 130D)));
             Text(slide, specimen.Caption, 36D, slideHeight - 52D,
                 slideWidth - 72D, 36D, Style.CaptionSize.ToPoints(), colors.Foreground.ToHex());
         }

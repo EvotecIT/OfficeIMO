@@ -178,13 +178,13 @@ namespace OfficeIMO.Tests {
         private static void AddMetricCard(PowerPointSlide slide, string label, string value, string color, double left, double top) {
             PowerPointAutoShape card = slide.AddRectangle(OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(86), OfficeIMO.OfficeLength.Points(46));
             card.FillColor = OfficeColor.Parse("F8FAFC");
-            card.OutlineColor = OfficeColor.Parse(color);
-            card.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.5D);
+            card.StrokeColor = OfficeColor.Parse(color);
+            card.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.5D);
 
             PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(4), OfficeIMO.OfficeLength.Points(46));
             accent.FillColor = OfficeColor.Parse(color);
-            accent.OutlineColor = OfficeColor.Parse(color);
-            accent.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0D);
+            accent.StrokeColor = OfficeColor.Parse(color);
+            accent.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0D);
 
             PowerPointTextBox labelBox = slide.AddTextBox(label,global::OfficeIMO.OfficeLength.Points(left + 8),global::OfficeIMO.OfficeLength.Points(top + 7),global::OfficeIMO.OfficeLength.Points(68),global::OfficeIMO.OfficeLength.Points(12));
             labelBox.FontSize = global::OfficeIMO.OfficeLength.Points(8);
@@ -198,8 +198,8 @@ namespace OfficeIMO.Tests {
         private static void AddProcessNode(PowerPointSlide slide, string label, string color, double left, double top) {
             PowerPointAutoShape node = slide.AddShape(OfficePresetShapeType.RoundRectangle, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(66), OfficeIMO.OfficeLength.Points(36));
             node.FillColor = OfficeColor.Parse(color);
-            node.OutlineColor = OfficeColor.Parse("0F172A");
-            node.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1D);
+            node.StrokeColor = OfficeColor.Parse("0F172A");
+            node.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1D);
 
             PowerPointTextBox text = slide.AddTextBox(label,global::OfficeIMO.OfficeLength.Points(left + 4),global::OfficeIMO.OfficeLength.Points(top + 11),global::OfficeIMO.OfficeLength.Points(58),global::OfficeIMO.OfficeLength.Points(12));
             text.TextMarginLeft = text.TextMarginRight = global::OfficeIMO.OfficeLength.Points(0D);
@@ -210,8 +210,8 @@ namespace OfficeIMO.Tests {
 
         private static void AddConnector(PowerPointSlide slide, double left, double top, double width, double height) {
             PowerPointAutoShape connector = slide.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-            connector.OutlineColor = OfficeColor.Parse("0F172A");
-            connector.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.2D);
+            connector.StrokeColor = OfficeColor.Parse("0F172A");
+            connector.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.2D);
         }
 
         private static int CountNonBackgroundPixels(OfficeRasterImage image, OfficeColor background) {

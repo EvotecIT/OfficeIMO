@@ -46,8 +46,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         if (OfficeColor.TryParse(style.FillColor, out var fillColor)) textBox.FillColor = fillColor;
 
         if (OfficeColor.TryParse(style.BorderColor, out var borderColor)) {
-            textBox.OutlineColor = borderColor;
-            textBox.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+            textBox.StrokeColor = borderColor;
+            textBox.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
         }
 
         textBox.TextAutoFit(
@@ -112,8 +112,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (!string.IsNullOrWhiteSpace(borderColor)) {
-            panel.OutlineColor = OfficeColor.Parse(borderColor!);
-            panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+            panel.StrokeColor = OfficeColor.Parse(borderColor!);
+            panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
         }
     }
 }

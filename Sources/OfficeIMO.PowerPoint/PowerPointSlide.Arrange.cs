@@ -188,7 +188,7 @@ namespace OfficeIMO.PowerPoint {
                         ? new PowerPointTextBox(owner, element)
                         : new PowerPointAutoShape(owner, element);
                 case "cxnSp":
-                    return new PowerPointConnectionShape(owner, element);
+                    return new PowerPointConnector(owner, element);
                 case "pic":
                     return slide && PowerPointMedia.ReadKind(element) is { } kind
                         ? new PowerPointMedia(owner, element, kind)

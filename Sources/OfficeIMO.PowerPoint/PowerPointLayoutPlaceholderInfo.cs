@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a layout placeholder info entry.
         /// </summary>
-        public PowerPointLayoutPlaceholderInfo(string name, PowerPointPlaceholderType? placeholderType, uint? placeholderIndex, PowerPointLayoutBox? bounds) {
+        public PowerPointLayoutPlaceholderInfo(string name, PowerPointPlaceholderType? placeholderType, uint? placeholderIndex, OfficeRect? bounds) {
             Name = name ?? string.Empty;
             PlaceholderType = placeholderType;
             PlaceholderIndex = placeholderIndex;
@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Placeholder bounds if present in the layout.
         /// </summary>
-        public PowerPointLayoutBox? Bounds { get; }
+        public OfficeRect? Bounds { get; }
 
         /// <summary>
         ///     Returns a display-friendly string.

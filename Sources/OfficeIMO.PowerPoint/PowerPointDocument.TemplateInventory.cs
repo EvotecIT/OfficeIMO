@@ -25,8 +25,8 @@ namespace OfficeIMO.PowerPoint {
             var assets = new List<PowerPointTemplateAssetInfo>();
             var footerContents = new List<string>();
             PowerPointPartRef presentation = ReadInspectionPresentationPart();
-            PowerPointLayoutBox slideBounds = new(OfficeLength.Emus(0L), OfficeLength.Emus(0L), SlideSize.Width, SlideSize.Height);
-            PowerPointLayoutBox fallbackSafeArea = SlideSize.GetContentBox(OfficeLength.Centimeters(1D));
+            OfficeRect slideBounds = new(OfficeLength.Emus(0L), OfficeLength.Emus(0L), SlideSize.Width, SlideSize.Height);
+            OfficeRect fallbackSafeArea = SlideSize.GetContentBox(OfficeLength.Centimeters(1D));
 
             foreach (PowerPointPartRef master in presentation.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType)) {
                 int masterIndex = masters.Count;
@@ -59,8 +59,8 @@ namespace OfficeIMO.PowerPoint {
                         if (role == PowerPointTemplatePlaceholderRole.Footer && defaultText != null) footerContents.Add(defaultText);
                     }
 
-                    PowerPointLayoutBox safeArea = ResolveSafeArea(placeholders, fallbackSafeArea, slideBounds);
-                    PowerPointLayoutBox? titleArea = placeholders.FirstOrDefault(placeholder =>
+                    OfficeRect safeArea = ResolveSafeArea(placeholders, fallbackSafeArea, slideBounds);
+                    OfficeRect? titleArea = placeholders.FirstOrDefault(placeholder =>
                         placeholder.Role == PowerPointTemplatePlaceholderRole.Title)?.Bounds;
                     PowerPointSlideLayoutType? layoutType = PowerPointSlideLayoutTypeTokens.TryParse(layout.Attribute("type"),
                         out PowerPointSlideLayoutType parsedLayout) ? parsedLayout : null;
@@ -111,10 +111,10 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static PowerPointLayoutBox ResolveSafeArea(
-            IList<PowerPointTemplatePlaceholderInfo> placeholders, PowerPointLayoutBox fallback,
-            PowerPointLayoutBox slideBounds) {
-            List<PowerPointLayoutBox> contentBounds = placeholders
+        private static OfficeRect ResolveSafeArea(
+            IList<PowerPointTemplatePlaceholderInfo> placeholders, OfficeRect fallback,
+            OfficeRect slideBounds) {
+            List<OfficeRect> contentBounds = placeholders
                 .Where(placeholder => placeholder.Bounds.HasValue &&
                     placeholder.Role != PowerPointTemplatePlaceholderRole.Footer &&
                     placeholder.Role != PowerPointTemplatePlaceholderRole.Date &&
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
             long right = Math.Min(slideBounds.Right.ToEmus(), contentBounds.Max(bounds => bounds.Right.ToEmus()));
             long bottom = Math.Min(slideBounds.Bottom.ToEmus(), contentBounds.Max(bounds => bounds.Bottom.ToEmus()));
             return right > left && bottom > top
-                ? new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(left),OfficeIMO.OfficeLength.Emus(top),OfficeIMO.OfficeLength.Emus(right - left),OfficeIMO.OfficeLength.Emus(bottom - top))
+                ? new OfficeRect(OfficeIMO.OfficeLength.Emus(left),OfficeIMO.OfficeLength.Emus(top),OfficeIMO.OfficeLength.Emus(right - left),OfficeIMO.OfficeLength.Emus(bottom - top))
                 : fallback;
         }
 
@@ -190,7 +190,7 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
-        private static PowerPointLayoutBox? GetTemplateElementBounds(OfficeXmlNode element, TemplateBoundsMapping mapping) {
+        private static OfficeRect? GetTemplateElementBounds(OfficeXmlNode element, TemplateBoundsMapping mapping) {
             const int p = OfficeXmlNamespaces.PresentationML;
             const int a = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode transform = element.Is(p, "graphicFrame")
@@ -199,9 +199,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode offset = transform.Child(a, "off"), extent = transform.Child(a, "ext");
             if (offset.Int64Attribute("x") is not long x || offset.Int64Attribute("y") is not long y ||
                 extent.Int64Attribute("cx") is not long width || extent.Int64Attribute("cy") is not long height) return null;
-            var bounds = new PowerPointLayoutBox(OfficeLength.Emus(x), OfficeLength.Emus(y),
+            var bounds = new OfficeRect(OfficeLength.Emus(x), OfficeLength.Emus(y),
                 OfficeLength.Emus(width), OfficeLength.Emus(height));
-            return mapping.TryMap(bounds, out PowerPointLayoutBox mapped) ? mapped : null;
+            return mapping.TryMap(bounds, out OfficeRect mapped) ? mapped : null;
         }
 
         private static TemplateBoundsMapping CreateTemplateGroupMapping(OfficeXmlNode group) {
@@ -238,7 +238,7 @@ namespace OfficeIMO.PowerPoint {
 
             internal static TemplateBoundsMapping Identity => new(0D, 0D, 1D, 1D);
 
-            internal bool TryMap(PowerPointLayoutBox bounds, out PowerPointLayoutBox mapped) {
+            internal bool TryMap(OfficeRect bounds, out OfficeRect mapped) {
                 double left = _offsetX + (bounds.Left.ToEmus() * _scaleX);
                 double top = _offsetY + (bounds.Top.ToEmus() * _scaleY);
                 double width = bounds.Width.ToEmus() * _scaleX;
@@ -247,7 +247,7 @@ namespace OfficeIMO.PowerPoint {
                     mapped = default;
                     return false;
                 }
-                mapped = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(Round(left)),OfficeIMO.OfficeLength.Emus(Round(top)),OfficeIMO.OfficeLength.Emus(Round(width)),OfficeIMO.OfficeLength.Emus(Round(height)));
+                mapped = new OfficeRect(OfficeIMO.OfficeLength.Emus(Round(left)),OfficeIMO.OfficeLength.Emus(Round(top)),OfficeIMO.OfficeLength.Emus(Round(width)),OfficeIMO.OfficeLength.Emus(Round(height)));
                 return true;
             }
 

@@ -68,8 +68,8 @@ public sealed class AddOfficePowerPointShapeCommand : OfficeCmdlet {
             var horizontal = PowerPointManualPlacement.Horizontal(target.Slide, X, Width, Column, Span);
             shape = target.Slide.AddShape(Type, horizontal.X, Y, horizontal.Width, Height, Name);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(FillColor))) shape.FillColor = FillColor;
-            if (MyInvocation.BoundParameters.ContainsKey(nameof(OutlineColor))) shape.OutlineColor = OutlineColor;
-            if (OutlineWidth.HasValue) shape.OutlineWidth = OutlineWidth;
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(OutlineColor))) shape.StrokeColor = OutlineColor;
+            if (OutlineWidth.HasValue) shape.StrokeWidth = OutlineWidth;
             target.Scope?.TrackFixedFigure(shape);
             if (PassThru) WriteObject(shape);
         } catch (Exception error) {

@@ -995,7 +995,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape transparentShape = transparent
                 .AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
             transparentShape.FillColor = OfficeColor.Parse("FF0000");
-            transparentShape.FillTransparency = 100;
+            transparentShape.FillOpacity = 0D;
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, transparent));
 

@@ -18,36 +18,36 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 OfficeLength.Points(80), OfficeLength.Points(40), "Exact outline");
             shape.Stroke(OfficeColor.Parse("123456"), OfficeLength.Emus(1));
             shape.Stroke(OfficeColor.Parse("654321"));
-            Assert.Equal(OfficeLength.Emus(1), shape.OutlineWidth);
+            Assert.Equal(OfficeLength.Emus(1), shape.StrokeWidth);
             var inherited = slide.AddRectangle(OfficeLength.Points(100), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Inherited width");
-            inherited.OutlineWidth = OfficeLength.Points(2);
-            inherited.OutlineWidth = null;
-            Assert.Null(inherited.OutlineWidth);
+            inherited.StrokeWidth = OfficeLength.Points(2);
+            inherited.StrokeWidth = null;
+            Assert.Null(inherited.StrokeWidth);
             var zero = slide.AddRectangle(OfficeLength.Points(190), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Zero width");
             zero.Stroke(OfficeColor.Parse("ABCDEF"), OfficeLength.Zero);
             var connector = slide.AddConnectionShape(OfficePresetShapeType.StraightConnector1, 1, 2, 3, 4);
             connector.Stroke(OfficeColor.Parse("123456"), OfficeLength.Points(1584));
             connector.Stroke(OfficeColor.Parse("654321"));
-            Assert.Equal(OfficeLength.Points(1584), connector.OutlineWidth);
+            Assert.Equal(OfficeLength.Points(1584), connector.StrokeWidth);
             var table = slide.AddTable(1, 2);
             table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), OfficeLength.Emus(1));
             var cell = table.GetCell(0, 0);
             cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("654321"), OfficeLength.Points(1584));
             cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
-            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
+            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, OfficeStrokeDashStyle.Dash);
 
             string before = PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => shape.OutlineWidth = OfficeLength.Emus(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeWidth = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => connector.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
             Assert.Throws<ArgumentOutOfRangeException>(() => cell.Borders(
-                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), PowerPointLineDashStyle.Dash));
+                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), OfficeStrokeDashStyle.Dash));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
-                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (PowerPointLineDashStyle)int.MaxValue));
+                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (OfficeStrokeDashStyle)int.MaxValue));
             Assert.Equal(before, PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml);
             document.Save(output);
         }
@@ -74,7 +74,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
         }
         output.Position = 0;
         using var loaded = PowerPointDocument.Load(output);
-        Assert.Equal(OfficeLength.Emus(1), loaded.Slides[0].Shapes.Single(shape => shape.Name == "Exact outline").OutlineWidth);
+        Assert.Equal(OfficeLength.Emus(1), loaded.Slides[0].Shapes.Single(shape => shape.Name == "Exact outline").StrokeWidth);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
     [Fact]
     public void CompositionDefaultsAndExplicitRegionsSaveWithoutLosingSingleEmus() {
         using var document = PowerPointDocument.Create();
-        PowerPointLayoutBox expected = default;
+        OfficeRect expected = default;
         var plan = new PowerPointDeckPlan().AddCustom("Geometry", context => {
             var area = context.ContentArea();
             Assert.True(area.Top > OfficeLength.Zero);

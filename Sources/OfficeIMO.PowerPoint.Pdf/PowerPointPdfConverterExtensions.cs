@@ -464,7 +464,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static bool IsLineShape(PptCore.PowerPointShape shape) {
         OfficePresetShapeType? type = shape switch {
             PptCore.PowerPointAutoShape autoShape => autoShape.ShapeType,
-            PptCore.PowerPointConnectionShape connection => connection.ShapeType,
+            PptCore.PowerPointConnector connection => connection.ShapeType,
             _ => null
         };
         return type == OfficePresetShapeType.Line || type == OfficePresetShapeType.StraightConnector1;

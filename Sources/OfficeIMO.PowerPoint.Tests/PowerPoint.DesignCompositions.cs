@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
                         new PowerPointCardContent("Card " + index, new[] { "One", "Two" })),
                     options: new PowerPointCardGridSlideOptions { MaxColumns = 3 });
 
-                PowerPointLayoutBox slideBounds = new(OfficeLength.Zero, OfficeLength.Zero, presentation.SlideSize.Width, presentation.SlideSize.Height);
+                OfficeRect slideBounds = new(OfficeLength.Zero, OfficeLength.Zero, presentation.SlideSize.Width, presentation.SlideSize.Height);
                 for (int i = 1; i <= 6; i++) {
                     PowerPointShape? card = slide.GetShape("Card " + i);
                     Assert.NotNull(card);
@@ -1067,7 +1067,7 @@ namespace OfficeIMO.Tests {
                     .AddSection("Mixed plan", "Semantic structure with a custom detail slide.", "cover")
                     .AddCustom("Custom detail", composer => {
                         composer.AddTitle("Custom detail", "A raw composition can live inside the plan.");
-                        PowerPointLayoutBox[] columns = composer.ContentColumns(2);
+                        OfficeRect[] columns = composer.ContentColumns(2);
                         composer.AddCardGrid(new[] {
                             new PowerPointCardContent("Choice", new[] { "Semantic plan" }),
                             new PowerPointCardContent("Escape hatch", new[] { "Raw composer" })
@@ -1308,7 +1308,7 @@ namespace OfficeIMO.Tests {
                         }, new PowerPointCardGridSlideOptions {
                             Variant = PowerPointCardGridLayoutVariant.SoftTiles
                         });
-                        composer.AddVisualFrame(new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(20.5),OfficeIMO.OfficeLength.Centimeters(9.6),OfficeIMO.OfficeLength.Centimeters(5.6),OfficeIMO.OfficeLength.Centimeters(3.0)));
+                        composer.AddVisualFrame(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(20.5),OfficeIMO.OfficeLength.Centimeters(9.6),OfficeIMO.OfficeLength.Centimeters(5.6),OfficeIMO.OfficeLength.Centimeters(3.0)));
                     }, theme, new PowerPointDesignerSlideOptions {
                         Eyebrow = "OfficeIMO.PowerPoint",
                         FooterLeft = "OFFICEIMO",

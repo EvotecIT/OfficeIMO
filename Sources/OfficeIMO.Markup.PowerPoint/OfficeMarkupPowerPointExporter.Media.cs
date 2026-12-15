@@ -148,9 +148,9 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(Math.Max(0.5, bottom - top)),
             name);
         panel.FillColor = OfficeColor.Parse("FFFFFF");
-        panel.FillTransparency = 4;
-        panel.OutlineColor = OfficeColor.Parse("D9E2EF");
-        panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+        panel.FillOpacity = 0.96D;
+        panel.StrokeColor = OfficeColor.Parse("D9E2EF");
+        panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
     }
 
     private static PowerPointImage AddImage(PowerPointSlide slide, string path, LayoutCursor box, string? fit) {

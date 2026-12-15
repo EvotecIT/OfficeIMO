@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Template placeholder with its semantic role and authored bounds.</summary>
     public sealed class PowerPointTemplatePlaceholderInfo {
         internal PowerPointTemplatePlaceholderInfo(string name, PowerPointPlaceholderType? placeholderType,
-            uint? placeholderIndex, PowerPointTemplatePlaceholderRole role, PowerPointLayoutBox? bounds,
+            uint? placeholderIndex, PowerPointTemplatePlaceholderRole role, OfficeRect? bounds,
             string? defaultText) {
             Name = name ?? string.Empty;
             PlaceholderType = placeholderType;
@@ -61,7 +61,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointTemplatePlaceholderRole Role { get; }
 
         /// <summary>Authored placeholder bounds.</summary>
-        public PowerPointLayoutBox? Bounds { get; }
+        public OfficeRect? Bounds { get; }
 
         /// <summary>Default text carried by the layout placeholder, when present.</summary>
         public string? DefaultText { get; }
@@ -73,7 +73,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Picture asset discovered on a template master or layout.</summary>
     public sealed class PowerPointTemplateAssetInfo {
         internal PowerPointTemplateAssetInfo(PowerPointTemplateAssetKind kind, int masterIndex, int? layoutIndex,
-            string name, string? description, string? contentType, PowerPointLayoutBox? bounds) {
+            string name, string? description, string? contentType, OfficeRect? bounds) {
             Kind = kind;
             MasterIndex = masterIndex;
             LayoutIndex = layoutIndex;
@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint {
         public string? ContentType { get; }
 
         /// <summary>Authored asset bounds.</summary>
-        public PowerPointLayoutBox? Bounds { get; }
+        public OfficeRect? Bounds { get; }
     }
 
     /// <summary>One slide layout discovered in a template.</summary>
@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal PowerPointTemplateLayoutInfo(int masterIndex, int layoutIndex, string name,
             PowerPointSlideLayoutType? type, IList<PowerPointTemplatePlaceholderInfo> placeholders,
-            PowerPointLayoutBox safeArea, PowerPointLayoutBox? titleArea) {
+            OfficeRect safeArea, OfficeRect? titleArea) {
             MasterIndex = masterIndex;
             LayoutIndex = layoutIndex;
             Name = name ?? string.Empty;
@@ -138,10 +138,10 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointTemplatePlaceholderInfo> Placeholders => _placeholders;
 
         /// <summary>Best content safe area derived from non-footer placeholders or a slide-margin fallback.</summary>
-        public PowerPointLayoutBox SafeArea { get; }
+        public OfficeRect SafeArea { get; }
 
         /// <summary>Title safe area, when a title placeholder is present.</summary>
-        public PowerPointLayoutBox? TitleArea { get; }
+        public OfficeRect? TitleArea { get; }
 
         /// <summary>Resolves one placeholder by semantic role and rejects ambiguous matches.</summary>
         public PowerPointTemplatePlaceholderInfo ResolvePlaceholder(PowerPointTemplatePlaceholderRole role) {
@@ -243,7 +243,7 @@ namespace OfficeIMO.PowerPoint {
         private readonly ReadOnlyCollection<PowerPointTemplateAssetInfo> _assets;
         private readonly ReadOnlyCollection<string> _footerContents;
 
-        internal PowerPointTemplateInventory(string? sourcePath, int sourceSlideCount, PowerPointLayoutBox slideBounds,
+        internal PowerPointTemplateInventory(string? sourcePath, int sourceSlideCount, OfficeRect slideBounds,
             IList<PowerPointTemplateMasterInfo> masters, IList<PowerPointTemplateAssetInfo> assets,
             IList<string> footerContents) {
             SourcePath = sourcePath;
@@ -264,7 +264,7 @@ namespace OfficeIMO.PowerPoint {
         public int SourceSlideCount { get; }
 
         /// <summary>Template slide canvas bounds.</summary>
-        public PowerPointLayoutBox SlideBounds { get; }
+        public OfficeRect SlideBounds { get; }
 
         /// <summary>Template masters and layouts.</summary>
         public IReadOnlyList<PowerPointTemplateMasterInfo> Masters => _masters;

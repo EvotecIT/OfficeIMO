@@ -18,8 +18,8 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointTable AddTable(int rows, int columns, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null) {
             bool automatic = !left.HasValue && !top.HasValue && !width.HasValue && !height.HasValue;
-            PowerPointLayoutBox defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
-                ? new PowerPointLayoutBox(left.Value, top.Value, width.Value, height.Value) : GetAuthoringContentBounds(automatic);
+            OfficeRect defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
+                ? new OfficeRect(left.Value, top.Value, width.Value, height.Value) : GetAuthoringContentBounds(automatic);
             long nativeLeft = (left ?? defaults.Left).ToEmus();
             long nativeTop = (top ?? defaults.Top).ToEmus();
             long nativeWidth = (width ?? defaults.Width).ToEmus();
@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a table using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTable AddTable(int rows, int columns, PowerPointLayoutBox layout) {
+        public PowerPointTable AddTable(int rows, int columns, OfficeRect layout) {
             return AddTable(rows, columns, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
@@ -399,7 +399,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a table using explicit column bindings and a layout box.
         /// </summary>
         public PowerPointTable AddTable<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            PowerPointLayoutBox layout, bool includeHeaders = true) {
+            OfficeRect layout, bool includeHeaders = true) {
             return AddTable(data, columns, includeHeaders, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 

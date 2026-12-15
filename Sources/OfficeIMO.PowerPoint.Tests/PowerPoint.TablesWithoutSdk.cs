@@ -191,7 +191,7 @@ public class PowerPointTablesWithoutSdkTests {
         PowerPointTableCell cell = table.GetCell(1, 0);
         cell.AddParagraph("Second", run: run => run.Italic = true);
         cell.SetBullets(new[] { "One", "Two" });
-        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), PowerPointLineDashStyle.Dash);
+        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), OfficeStrokeDashStyle.Dash);
         cell.HideBorders(PowerPointTableCellBorders.DiagonalDown);
         cell.PaddingLeft = OfficeLength.Points(6);
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;

@@ -381,9 +381,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies border styling, retaining the existing width or dash when omitted.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, PowerPointLineDashStyle? dash = null) {
+        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, OfficeStrokeDashStyle? dash = null) {
             ValidateBorderStyle(borders, color, width);
-            string? dashToken = dash?.ToOpenXmlToken();
+            string? dashToken = dash is { } dashStyle ? PowerPointStrokeDash.ToToken(dashStyle) : null;
             int? lineWidth = width.HasValue ? PowerPointShape.ToDrawingLineWidth(width.Value, nameof(width)) : null;
             OfficeTheme? theme = ThemeFor(color);
 

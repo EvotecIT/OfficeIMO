@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
         ///     formatting. Title placeholders have no index; other types get the next free index when none is given.
         ///     Slide number and date placeholders carry their native fields.
         /// </summary>
-        public PowerPointTextBox AddPlaceholder(PowerPointPlaceholderType placeholderType, PowerPointLayoutBox bounds,
+        public PowerPointTextBox AddPlaceholder(PowerPointPlaceholderType placeholderType, OfficeRect bounds,
             uint? index = null, string? name = null) {
             ThrowIfRemoved();
             if (GetPlaceholder(placeholderType, index) != null && (index != null || IsSingleton(placeholderType))) {

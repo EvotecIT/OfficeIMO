@@ -43,7 +43,7 @@ namespace OfficeIMO.Examples.Barcodes {
             using var presentation = PowerPointDocument.Create(path);
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Slides and recording", OfficeLength.Inches(0.75), OfficeLength.Inches(0.6), OfficeLength.Inches(8), OfficeLength.Inches(0.8));
-            var box = new PowerPointLayoutBox(OfficeLength.Inches(3.5), OfficeLength.Inches(1.8), OfficeLength.Inches(3), OfficeLength.Inches(3));
+            var box = new OfficeRect(OfficeLength.Inches(3.5), OfficeLength.Inches(1.8), OfficeLength.Inches(3), OfficeLength.Inches(3));
             slide.AddQrCode("https://evotec.xyz/talks/officeimo", box);
             presentation.Save();
         }

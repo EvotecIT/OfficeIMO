@@ -5,7 +5,7 @@ using PptCore = OfficeIMO.PowerPoint;
 namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
-    private static void RenderConnection(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointConnectionShape source,
+    private static void RenderConnection(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointConnector source,
         double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         string? preset = GetShapePresetName(source.ShapeType);
         OfficeShape? shape;

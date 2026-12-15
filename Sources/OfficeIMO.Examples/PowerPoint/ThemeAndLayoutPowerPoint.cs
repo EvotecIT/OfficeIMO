@@ -12,10 +12,10 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double marginCm = 1.5;
             const double titleHeightCm = 1.6;
             const double bodyGapCm = 0.8;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-            PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect titleBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-            PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
             string themeName = string.IsNullOrWhiteSpace(presentation.ThemeName) ? "Office Theme" : presentation.ThemeName;
 
@@ -23,20 +23,20 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox title = first.AddTitle("Theme and Layout",titleBox);
             title.FontSize = global::OfficeIMO.OfficeLength.Points(30);
             title.Color = OfficeColor.Parse("1F4E79");
-            PowerPointLayoutBox summaryBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect summaryBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(1.1));
             PowerPointTextBox details = first.AddTextBox(
                 "Uses the built-in Office theme, layout placeholders, and content boxes.",                summaryBox);
             details.FontSize = global::OfficeIMO.OfficeLength.Points(18);
             details.Color = OfficeColor.Parse("1F4E79");
-            PowerPointLayoutBox themeBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect themeBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters() + 1.6),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(0.9));
             first.AddTextBox($"Theme: {themeName}",themeBox);
 
-            PowerPointLayoutBox swatchBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect swatchBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters() + 3.0),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(1.2));
             string[] swatches = { "1F4E79", "5B9BD5", "ED7D31", "A5A5A5", "FFC000" };
-            PowerPointLayoutBox[] swatchColumns = swatchBox.SplitColumns(swatches.Length,OfficeIMO.OfficeLength.Centimeters(0.4));
+            OfficeRect[] swatchColumns = swatchBox.SplitColumns(swatches.Length,OfficeIMO.OfficeLength.Centimeters(0.4));
             for (int i = 0; i < swatches.Length; i++) {
                 first.AddRectangle(
                         swatchColumns[i].Left,
@@ -71,7 +71,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             } else {
                 // The slide has no body placeholder of its own: place the text in the layout's body area instead.
                 PowerPointLayoutPlaceholderInfo? layoutBody = second.GetLayoutPlaceholder(PowerPointPlaceholderType.Body);
-                PowerPointTextBox body = layoutBody?.Bounds is PowerPointLayoutBox bounds
+                PowerPointTextBox body = layoutBody?.Bounds is OfficeRect bounds
                     ? second.AddTextBox(string.Empty, bounds)
                     : second.AddTextBox(string.Empty, OfficeLength.Centimeters(marginCm), OfficeLength.Centimeters(3.4), OfficeLength.Centimeters(content.Width.ToCentimeters()), OfficeLength.Centimeters(4));
                 body.AddBullets(new[] {
@@ -86,24 +86,24 @@ namespace OfficeIMO.Examples.PowerPoint {
             // Slide 3: custom layout with content boxes
             PowerPointSlide third = presentation.AddSlide();
             third.AddTitle("Content Box Layout",titleBox);
-            PowerPointLayoutBox[] rows = bodyBox.SplitRows(2,OfficeIMO.OfficeLength.Centimeters(0.6));
-            PowerPointLayoutBox[] topColumns = rows[0].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.6));
+            OfficeRect[] rows = bodyBox.SplitRows(2,OfficeIMO.OfficeLength.Centimeters(0.6));
+            OfficeRect[] topColumns = rows[0].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.6));
 
             PowerPointTextBox leftCard = third.AddTextBox("Left column\n(overview)",topColumns[0]);
             leftCard.FillColor = OfficeColor.Parse("E7F7FF");
-            leftCard.OutlineColor = OfficeColor.Parse("5B9BD5");
+            leftCard.StrokeColor = OfficeColor.Parse("5B9BD5");
             leftCard.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             leftCard.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("1F4E79")));
 
             PowerPointTextBox rightCard = third.AddTextBox("Right column\n(details)",topColumns[1]);
             rightCard.FillColor = OfficeColor.Parse("FFF4E5");
-            rightCard.OutlineColor = OfficeColor.Parse("C48A00");
+            rightCard.StrokeColor = OfficeColor.Parse("C48A00");
             rightCard.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             rightCard.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("7F6000")));
 
             PowerPointTextBox footer = third.AddTextBox("Content boxes keep spacing consistent across slides.",rows[1]);
             footer.FillColor = OfficeColor.Parse("F3F3F3");
-            footer.OutlineColor = OfficeColor.Parse("CCCCCC");
+            footer.StrokeColor = OfficeColor.Parse("CCCCCC");
             footer.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             presentation.Save();

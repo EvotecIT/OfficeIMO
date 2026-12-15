@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds an image using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(string imagePath, PowerPointLayoutBox layout) {
+        public PowerPointImage AddImage(string imagePath, OfficeRect layout) {
             return AddImage(imagePath, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds an image from a stream using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(Stream image, OfficeIMO.OfficeImageFormat imageType, PowerPointLayoutBox layout) {
+        public PowerPointImage AddImage(Stream image, OfficeIMO.OfficeImageFormat imageType, OfficeRect layout) {
             return AddImage(image, imageType, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 

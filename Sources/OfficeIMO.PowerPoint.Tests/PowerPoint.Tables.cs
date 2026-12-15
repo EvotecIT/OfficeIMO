@@ -561,7 +561,7 @@ namespace OfficeIMO.Tests {
                     table.RowHeightsByRatio(1, 1, 1);
                     table.CellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1));
                     table.CellAlignment(PowerPointTextAlignment.Center, OfficeTextVerticalAlignment.Center);
-                    table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("4472C4"), width: global::OfficeIMO.OfficeLength.Points(0.75), dash: PowerPointLineDashStyle.Dash);
+                    table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("4472C4"), width: global::OfficeIMO.OfficeLength.Points(0.75), dash: OfficeStrokeDashStyle.Dash);
 
                     PowerPointTableCell header = table.GetCell(0, 0);
                     header.Text = "Header";

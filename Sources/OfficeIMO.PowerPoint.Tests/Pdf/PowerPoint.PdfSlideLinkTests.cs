@@ -22,7 +22,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         PowerPointAutoShape line = helper
             ? first.AddLine(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(vertical ? 20 : 220), OfficeIMO.OfficeLength.Points(vertical ? 200 : 40))
             : first.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(vertical ? 0 : 200), OfficeIMO.OfficeLength.Points(vertical ? 160 : 0));
-        line.OutlineColor = OfficeColor.Parse("000000"); line.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
+        line.StrokeColor = OfficeColor.Parse("000000"); line.StrokeWidth = global::OfficeIMO.OfficeLength.Points(2);
         line.Hyperlink(second);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
@@ -41,7 +41,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
         PowerPointSlide first = presentation.AddSlide(), second = presentation.AddSlide();
         PowerPointAutoShape line = first.AddShape(OfficePresetShapeType.StraightConnector1, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(0));
-        line.OutlineColor = OfficeColor.Parse("000000"); line.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
+        line.StrokeColor = OfficeColor.Parse("000000"); line.StrokeWidth = global::OfficeIMO.OfficeLength.Points(2);
         line.Rotation = rotation; line.Hyperlink(second);
         PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
         OfficeTransform transform = new OfficeImageFrameTransform(rotation, 120, 40, false, false).CreateDestinationTransform();

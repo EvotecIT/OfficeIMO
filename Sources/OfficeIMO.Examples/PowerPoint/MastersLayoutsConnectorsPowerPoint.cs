@@ -27,13 +27,13 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             // A custom layout with a title, a picture placeholder and a content placeholder.
             PowerPointSlideLayout layout = master.AddLayout("Picture and content");
-            layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+            layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
                 OfficeLength.Points(40), OfficeLength.Points(30), slideWidth - OfficeLength.Points(80), OfficeLength.Points(50)));
-            layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(
+            layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(
                 OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(260), OfficeLength.Points(300)));
-            layout.AddPlaceholder(PowerPointPlaceholderType.Object, new PowerPointLayoutBox(
+            layout.AddPlaceholder(PowerPointPlaceholderType.Object, new OfficeRect(
                 OfficeLength.Points(330), OfficeLength.Points(100), slideWidth - OfficeLength.Points(370), OfficeLength.Points(300)));
-            layout.AddPlaceholder(PowerPointPlaceholderType.SlideNumber, new PowerPointLayoutBox(
+            layout.AddPlaceholder(PowerPointPlaceholderType.SlideNumber, new OfficeRect(
                 OfficeLength.Points(40), slideHeight - OfficeLength.Points(36), OfficeLength.Points(60), OfficeLength.Points(20)));
 
             // A darker copy of the layout; slides using it can be moved back when it is removed.
@@ -64,14 +64,15 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             foreach (PowerPointTextBox step in new[] { draft, review, publish }) {
                 step.FillColor = OfficeColor.Parse("DDEBF7");
-                step.OutlineColor = brand;
+                step.StrokeColor = brand;
             }
 
-            flow.AddConnector(draft, review, PowerPointConnectorKind.Straight).LineEnds(null, OfficeLineMarkerKind.Triangle);
-            PowerPointConnectionShape approved = flow.AddConnector(review, 3, publish, 0, PowerPointConnectorKind.Elbow);
-            approved.Stroke(brand, OfficeLength.Points(2));
-            approved.LineEnds(null, OfficeLineMarkerKind.Triangle);
-            flow.AddConnector(publish, 2, draft, 2, PowerPointConnectorKind.Curved).OutlineDash = PowerPointLineDashStyle.Dash;
+            flow.AddConnector(draft, review, new PowerPointConnectorOptions { EndArrow = OfficeLineMarkerKind.Triangle });
+            PowerPointConnector approved = flow.AddConnector(review, publish, new PowerPointConnectorOptions { StartSite = 3, EndSite = 0, Kind = OfficeConnectorKind.Elbow });
+            approved.StrokeColor = brand;
+            approved.StrokeWidth = OfficeLength.Points(2);
+            approved.EndArrow = OfficeLineMarkerKind.Triangle;
+            flow.AddConnector(publish, draft, new PowerPointConnectorOptions { StartSite = 2, EndSite = 2, Kind = OfficeConnectorKind.Curved }).StrokeDashStyle = OfficeStrokeDashStyle.Dash;
 
             // Moving a glued shape reroutes its connectors.
             publish.MoveBy(OfficeLength.Points(0), OfficeLength.Points(20));

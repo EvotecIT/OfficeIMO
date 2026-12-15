@@ -80,7 +80,7 @@ public sealed class AddOfficePowerPointImageCommand : OfficeVisualCommandBase {
             OfficeLength height = Height ?? visual?.Height ?? OfficeLength.Points(150);
             OfficeLength left = horizontal.X ?? OfficeLength.Zero, top = Y ?? OfficeLength.Zero;
             picture = visual == null ? target.Slide.AddImage(path!, left, top, width, height)
-                : target.Slide.AddVisualArtifact(visual, new PowerPointLayoutBox(left, top, width, height));
+                : target.Slide.AddVisualArtifact(visual, new OfficeRect(left, top, width, height));
             if (AlternativeText != null) picture.AltText = AlternativeText;
             if (Title != null) picture.Title = Title;
             bool fixedPlacement = Slide != null || Column.HasValue || Span.HasValue

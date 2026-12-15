@@ -960,7 +960,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out string? reason) {
             shapeType = 0;
             OfficePresetShapeType? preset = shape switch {
-                PowerPointConnectionShape connector => connector.ShapeType,
+                PowerPointConnector connector => connector.ShapeType,
                 PowerPointAutoShape autoShape => autoShape.ShapeType,
                 _ => ReadPresetGeometry(ShapeXml(shape))
             };

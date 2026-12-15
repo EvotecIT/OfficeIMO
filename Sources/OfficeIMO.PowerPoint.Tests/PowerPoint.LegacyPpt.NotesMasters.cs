@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_WritesNotesMasterDrawingsAndPlaceholders() {
             using PowerPointDocument seed = PowerPointDocument.Create();
             seed.AddSlide(PowerPointSlideLayoutType.Blank);
-            var slideBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(4200000),OfficeIMO.OfficeLength.Emus(2500000));
-            var bodyBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(3300000),                OfficeIMO.OfficeLength.Emus(8100000),OfficeIMO.OfficeLength.Emus(2800000));
+            var slideBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(4200000),OfficeIMO.OfficeLength.Emus(2500000));
+            var bodyBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(3300000),                OfficeIMO.OfficeLength.Emus(8100000),OfficeIMO.OfficeLength.Emus(2800000));
             using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
                 NotesMasterPart notesMasterPart = package.PresentationPart!.NotesMasterPart!;
                 P.ShapeTree tree = notesMasterPart.NotesMaster!.CommonSlideData!
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                     CreateNotesMasterShape(3U, "Notes body", bodyBounds,
                         P.PlaceholderValues.Body, "Notes body default"),
                     CreateNotesMasterShape(4U, "Notes decoration",
-                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8200000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
+                        new OfficeRect(OfficeIMO.OfficeLength.Emus(8200000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
                         placeholder: null, text: null,
                         shapeType: A.ShapeTypeValues.Ellipse));
             });
@@ -109,26 +109,26 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = seed.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             slide.Notes.Text = "Handout topology note";
-            var dateBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(2600000),OfficeIMO.OfficeLength.Emus(450000));
+            var dateBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(2600000),OfficeIMO.OfficeLength.Emus(450000));
             using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
                 HandoutMasterPart handoutMasterPart = CreateHandoutMaster(package);
                 P.CommonSlideData commonSlideData = handoutMasterPart.HandoutMaster!
                     .CommonSlideData!;
                 P.ShapeTree tree = commonSlideData.ShapeTree!;
-                var headerBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(3200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(5700000),OfficeIMO.OfficeLength.Emus(450000));
+                var headerBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(3200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(5700000),OfficeIMO.OfficeLength.Emus(450000));
                 tree.Append(
                     CreateNotesMasterShape(2U, "Handout date", dateBounds,
                         P.PlaceholderValues.DateAndTime, "July 2026"),
                     CreateNotesMasterShape(3U, "Handout header", headerBounds,
                         P.PlaceholderValues.Header, "Quarterly review"),
                     CreateNotesMasterShape(4U, "Handout footer",
-                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(6000000),OfficeIMO.OfficeLength.Emus(450000)),
+                        new OfficeRect(OfficeIMO.OfficeLength.Emus(350000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(6000000),OfficeIMO.OfficeLength.Emus(450000)),
                         P.PlaceholderValues.Footer, "Confidential"),
                     CreateNotesMasterShape(5U, "Handout slide number",
-                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8300000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(600000),OfficeIMO.OfficeLength.Emus(450000)),
+                        new OfficeRect(OfficeIMO.OfficeLength.Emus(8300000),OfficeIMO.OfficeLength.Emus(6200000),OfficeIMO.OfficeLength.Emus(600000),OfficeIMO.OfficeLength.Emus(450000)),
                         P.PlaceholderValues.SlideNumber, "1"),
                     CreateNotesMasterShape(6U, "Handout decoration",
-                        new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(8450000),OfficeIMO.OfficeLength.Emus(950000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
+                        new OfficeRect(OfficeIMO.OfficeLength.Emus(8450000),OfficeIMO.OfficeLength.Emus(950000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(400000)),
                         placeholder: null, text: null,
                         shapeType: A.ShapeTypeValues.Ellipse));
                 commonSlideData.Background = new P.Background(
@@ -438,7 +438,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static P.Shape CreateNotesMasterShape(uint id, string name,
-            PowerPointLayoutBox bounds, P.PlaceholderValues? placeholder,
+            OfficeRect bounds, P.PlaceholderValues? placeholder,
             string? text = null,
             A.ShapeTypeValues? shapeType = null) {
             var applicationProperties =

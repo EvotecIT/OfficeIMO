@@ -522,7 +522,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             || shape is PowerPointGroupShape group
             && LegacyPptWriter.TryReadGroupForWrite(group,
                 out _, out _)
-            || shape is PowerPointConnectionShape connector
+            || shape is PowerPointConnector connector
             && LegacyPptWriter.TryReadOfficeArtShapeType(connector,
                 requireConnector: true, out _, out _)
             || shape is PowerPointAutoShape autoShape

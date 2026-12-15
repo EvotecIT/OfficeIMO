@@ -14,10 +14,10 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 Console.WriteLine($"  Initial slides: {presentation.Slides.Count} (expected: 0)");
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-                PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+                OfficeRect titleBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-                PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                    OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
 
                 PowerPointSlide intro = presentation.AddSlide();
@@ -42,10 +42,10 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             // Reopen and append more content
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-                PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+                OfficeRect titleBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-                PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                    OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
                 Console.WriteLine($"  Reopened slides: {presentation.Slides.Count} (expected: 2)");
 

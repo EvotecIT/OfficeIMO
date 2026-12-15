@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
 
-                slide.FitShapesToBounds(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(600),OfficeIMO.OfficeLength.Emus(300)));
+                slide.FitShapesToBounds(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(600),OfficeIMO.OfficeLength.Emus(300)));
 
                 Assert.Equal(0, a.Left.ToEmus());
                 Assert.Equal(0, a.Top.ToEmus());
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
 
-                slide.FitShapesToBounds(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(600),OfficeIMO.OfficeLength.Emus(300)),
+                slide.FitShapesToBounds(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(600),OfficeIMO.OfficeLength.Emus(300)),
                     preserveAspect: true, center: true);
 
                 Assert.Equal(150, a.Left.ToEmus());
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(1), OfficeIMO.OfficeLength.Zero,
                 OfficeIMO.OfficeLength.Emus(1), OfficeIMO.OfficeLength.Emus(1));
 
-            slide.FitShapesToBounds(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(-1),
+            slide.FitShapesToBounds(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(-1),
                 OfficeIMO.OfficeLength.Emus(-3), OfficeIMO.OfficeLength.Emus(3), OfficeIMO.OfficeLength.Emus(1)));
 
             Assert.Equal(-1, first.Left.ToEmus());
@@ -77,22 +77,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void FitShapesToSlideContent_UsesPhysicalMarginAndRejectsNegativeMarginBeforeMutation() {
+        public void FitShapesToBounds_ContentBoxUsesPhysicalMarginAndRejectsNegativeMarginBeforeMutation() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20));
             OfficeIMO.OfficeLength margin = OfficeIMO.OfficeLength.Centimeters(1);
-            PowerPointLayoutBox expected = presentation.SlideSize.GetContentBox(margin);
+            OfficeRect expected = presentation.SlideSize.GetContentBox(margin);
 
-            slide.FitShapesToSlideContent(slide.Shapes, margin);
+            slide.FitShapesToBounds(slide.Shapes, slide.GetContentBox(margin));
             Assert.Equal(expected.Left, shape.Left);
             Assert.Equal(expected.Top, shape.Top);
             Assert.Equal(expected.Width, shape.Width);
             Assert.Equal(expected.Height, shape.Height);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => slide.FitShapesToSlideContent(slide.Shapes,
-                OfficeIMO.OfficeLength.Emus(-1)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slide.FitShapesToBounds(slide.Shapes,
+                slide.GetContentBox(OfficeIMO.OfficeLength.Emus(-1))));
             Assert.Equal(expected.Left, shape.Left);
             Assert.Equal(expected.Width, shape.Width);
 

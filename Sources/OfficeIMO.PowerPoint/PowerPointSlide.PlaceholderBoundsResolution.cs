@@ -11,13 +11,13 @@ public partial class PowerPointSlide {
     /// Resolves an omitted placeholder transform (<paramref name="placeholder"/> is its <c>p:ph</c>) through the layout,
     /// matched by index, and then the master, matched by type.
     /// </summary>
-    internal static PowerPointLayoutBox? GetExportPlaceholderBounds(PowerPointPartRef layout, OfficeXmlNode placeholder) {
+    internal static OfficeRect? GetExportPlaceholderBounds(PowerPointPartRef layout, OfficeXmlNode placeholder) {
         string type = placeholder.Attribute("type") ?? "body";
         uint index = placeholder.UInt32Attribute("idx") ?? 0U;
         foreach (OfficeXmlNode element in ShapeTreeOf(layout).Children()) {
             OfficeXmlNode candidate = PlaceholderOf(element);
             if (candidate.IsNone || (candidate.UInt32Attribute("idx") ?? 0U) != index) continue;
-            PowerPointLayoutBox? local = ElementBounds(element);
+            OfficeRect? local = ElementBounds(element);
             if (local.HasValue) return local;
             type = candidate.Attribute("type") ?? "body";
             break;
@@ -47,14 +47,14 @@ public partial class PowerPointSlide {
     }
 
     // The offset and extents of a shape's or picture's a:xfrm, or a graphic frame's p:xfrm, when all four are set.
-    private static PowerPointLayoutBox? ElementBounds(OfficeXmlNode element) {
+    private static OfficeRect? ElementBounds(OfficeXmlNode element) {
         OfficeXmlNode transform = element.LocalName == "graphicFrame"
             ? element.Child(PresentationNamespace, "xfrm")
             : element.Child(PresentationNamespace, "spPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
         OfficeXmlNode offset = transform.Child(OfficeXmlNamespaces.DrawingML, "off"), extents = transform.Child(OfficeXmlNamespaces.DrawingML, "ext");
         long? x = offset.Int64Attribute("x"), y = offset.Int64Attribute("y"), cx = extents.Int64Attribute("cx"), cy = extents.Int64Attribute("cy");
         if (x == null || y == null || cx == null || cy == null) return null;
-        return new PowerPointLayoutBox(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
+        return new OfficeRect(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
     }
 
     private static bool SamePlaceholderType(string left, string right) => left == right ||

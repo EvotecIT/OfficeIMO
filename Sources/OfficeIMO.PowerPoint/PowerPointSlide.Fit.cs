@@ -3,7 +3,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Scales and repositions shapes to fit within a target bounding box.
         /// </summary>
-        public void FitShapesToBounds(IEnumerable<PowerPointShape> shapes, PowerPointLayoutBox bounds,
+        public void FitShapesToBounds(IEnumerable<PowerPointShape> shapes, OfficeRect bounds,
             bool preserveAspect = false, bool center = false) {
             ArgumentNullException.ThrowIfNull(shapes);
 
@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             ValidateLayoutBounds(bounds);
-            PowerPointLayoutBox source = GetSelectionBounds(list);
+            OfficeRect source = GetSelectionBounds(list);
             if (source.Width.ToEmus() == 0 || source.Height.ToEmus() == 0) {
                 return;
             }
@@ -51,27 +51,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>
-        ///     Scales and repositions shapes to fit the slide bounds.
-        /// </summary>
-        public void FitShapesToSlide(IEnumerable<PowerPointShape> shapes, bool preserveAspect = false, bool center = false) {
-            FitShapesToBounds(shapes, GetSlideBounds(), preserveAspect, center);
-        }
-
-        /// <summary>
-        ///     Scales and repositions shapes to fit the slide content bounds with a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="preserveAspect">Whether to retain each shape's aspect ratio when scaling.</param>
-        /// <param name="center">Whether to center the arranged shapes within the target bounds.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void FitShapesToSlideContent(IEnumerable<PowerPointShape> shapes, OfficeLength margin,
-            bool preserveAspect = false, bool center = false) {
-            FitShapesToBounds(shapes, GetSlideContentBounds(margin), preserveAspect, center);
-        }
-
-        private PowerPointLayoutBox GetSlideContentBounds(OfficeLength margin) {
+        private OfficeRect GetSlideContentBounds(OfficeLength margin) {
             if (margin < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(margin));
             return OwnerDocument is { } document
                 ? document.SlideSize.GetContentBox(margin)

@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
                     candidate => candidate.Name == "Grouped Logo" &&
                                  candidate.Kind == PowerPointTemplateAssetKind.Logo);
                 Assert.Equal("image/png", asset.ContentType);
-                PowerPointLayoutBox bounds = Assert.IsType<PowerPointLayoutBox>(asset.Bounds);
+                OfficeRect bounds = Assert.IsType<OfficeRect>(asset.Bounds);
                 Assert.Equal(2200000L, bounds.Left.ToEmus());
                 Assert.Equal(1100000L, bounds.Top.ToEmus());
                 Assert.Equal(400000L, bounds.Width.ToEmus());
@@ -735,11 +735,11 @@ namespace OfficeIMO.Tests {
             presentation.ThemeLatinFonts("Aptos Display", "Aptos");
 
             PowerPointTextBox primary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,
-                PowerPointPlaceholderType.Body, 20, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(1.5),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(18),OfficeIMO.OfficeLength.Centimeters(7)),
+                PowerPointPlaceholderType.Body, 20, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1.5),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(18),OfficeIMO.OfficeLength.Centimeters(7)),
                 "Executive Summary Body");
             primary.Name = "Executive Summary Body";
             PowerPointTextBox secondary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,
-                PowerPointPlaceholderType.Body, 21, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(20),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(5),OfficeIMO.OfficeLength.Centimeters(7)),
+                PowerPointPlaceholderType.Body, 21, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(20),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(5),OfficeIMO.OfficeLength.Centimeters(7)),
                 "Supporting Body");
             secondary.Name = "Supporting Body";
             presentation.EnsureLayoutFooterPlaceholderTextBox(0, 0, "CONFIDENTIAL");

@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
             const double marginCm = 1.5;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
 
             PowerPointSlide overview = presentation.AddSlide();
             AddTitleAndBody(
@@ -70,7 +70,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);
         }
 
-        private static void AddTitleAndBody(PowerPointSlide slide, PowerPointLayoutBox content, string title, string body) {
+        private static void AddTitleAndBody(PowerPointSlide slide, OfficeRect content, string title, string body) {
             PowerPointTextBox titleBox = slide.AddTitle(title,global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
             if (titleBox.Paragraphs.Count > 0) {
                 PowerPointTextStyle.Title.WithColor(OfficeColor.Parse("1F4E79")).Apply(titleBox.Paragraphs[0]);

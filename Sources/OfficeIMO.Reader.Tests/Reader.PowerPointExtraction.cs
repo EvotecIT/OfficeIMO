@@ -154,13 +154,13 @@ public sealed class ReaderPowerPointExtractionTests {
         PowerPointTextBox innerFrame = slide.AddTextBox("Inner frame",
             OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(30));
         PowerPointGroupShape inner = slide.GroupShapes(new PowerPointShape[] { target, innerFrame });
-        inner.Bounds = new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(50),
+        inner.Bounds = new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(50),
             OfficeLength.Points(100), OfficeLength.Points(60));
 
         PowerPointTextBox outerFrame = slide.AddTextBox("Outer frame",
             OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(80));
         PowerPointGroupShape outer = slide.GroupShapes(new PowerPointShape[] { inner, outerFrame });
-        outer.Bounds = new PowerPointLayoutBox(OfficeLength.Points(200), OfficeLength.Points(100),
+        outer.Bounds = new OfficeRect(OfficeLength.Points(200), OfficeLength.Points(100),
             OfficeLength.Points(240), OfficeLength.Points(240));
         outer.HorizontalFlip = true;
         outer.Rotation = 90D;

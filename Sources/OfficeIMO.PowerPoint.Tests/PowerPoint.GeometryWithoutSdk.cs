@@ -41,12 +41,12 @@ public class PowerPointGeometryWithoutSdkTests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointShape from = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(40));
             PowerPointShape to = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(300), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(40));
-            slide.AddConnector(from, to, PowerPointConnectorKind.Straight);
+            slide.AddConnector(from, to, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
             source = presentation.ToBytes();
         }
 
         using var loaded = PowerPointDocument.Load(new MemoryStream(source));
-        PowerPointConnectionShape connector = loaded.Slides[0].Shapes.OfType<PowerPointConnectionShape>().Single();
+        PowerPointConnector connector = loaded.Slides[0].Shapes.OfType<PowerPointConnector>().Single();
         OfficeLength before = connector.Height;
         loaded.Slides[0].Shapes.OfType<PowerPointAutoShape>().Last().Top = OfficeLength.Points(200);
 
@@ -61,15 +61,15 @@ public class PowerPointGeometryWithoutSdkTests {
             OfficeLength.Points(80), OfficeLength.Points(40), "From");
         PowerPointAutoShape to = slide.AddRectangle(OfficeLength.Points(280), OfficeLength.Points(35),
             OfficeLength.Points(80), OfficeLength.Points(40), "To");
-        PowerPointConnectionShape connector = slide.AddConnector(from, to, PowerPointConnectorKind.Straight);
+        PowerPointConnector connector = slide.AddConnector(from, to, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
         slide.GroupShapes(new PowerPointShape[] { from, to, connector });
         slide.AddShape(OfficePresetShapeType.Ellipse, name: "Unrelated");
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(original.ToBytes()));
         PowerPointSlide loaded = reopened.Slides.Single();
         loaded.GetShapeByName("Unrelated")!.Top = OfficeLength.Points(90);
-        loaded.UngroupShape(loaded.Shapes.OfType<PowerPointGroupShape>().Single());
-        PowerPointConnectionShape ungrouped = loaded.Shapes.OfType<PowerPointConnectionShape>().Single();
+        loaded.Shapes.OfType<PowerPointGroupShape>().Single().Ungroup();
+        PowerPointConnector ungrouped = loaded.Shapes.OfType<PowerPointConnector>().Single();
         OfficeLength before = ungrouped.Height;
 
         loaded.GetShapeByName("To")!.Top = OfficeLength.Points(200);
@@ -83,7 +83,7 @@ public class PowerPointGeometryWithoutSdkTests {
         PowerPointSlide slide = source.AddSlide();
         PowerPointAutoShape target = slide.AddShape(OfficePresetShapeType.Rectangle);
         slide.AddConnector(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(60),
-            PowerPointConnectorKind.Straight);
+            new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
         using var original = new ZipArchive(new MemoryStream(source.ToBytes()), ZipArchiveMode.Read);
         using var output = new MemoryStream();
         XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
@@ -106,7 +106,7 @@ public class PowerPointGeometryWithoutSdkTests {
 
         output.Position = 0;
         using var loaded = PowerPointDocument.Load(output);
-        PowerPointConnectionShape connector = loaded.Slides.Single().Shapes.OfType<PowerPointConnectionShape>().Single();
+        PowerPointConnector connector = loaded.Slides.Single().Shapes.OfType<PowerPointConnector>().Single();
 
         Assert.Null(connector.StartShape);
         Assert.Null(connector.StartSite);

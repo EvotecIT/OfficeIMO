@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a semantic image with deterministic fit/fill behavior, focal-point crop, and alternative text.
         /// </summary>
-        public PowerPointImage AddImage(PowerPointImageAsset asset, PowerPointLayoutBox bounds) {
+        public PowerPointImage AddImage(PowerPointImageAsset asset, OfficeRect bounds) {
             ArgumentNullException.ThrowIfNull(asset);
             asset.Validate();
             PowerPointImage picture = AddImage(asset.Path,bounds);

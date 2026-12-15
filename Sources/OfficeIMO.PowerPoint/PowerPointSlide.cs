@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Retrieves shapes that are within or intersect the provided bounds.
         /// </summary>
-        public IReadOnlyList<PowerPointShape> GetShapesInBounds(PowerPointLayoutBox bounds, bool includePartial) {
+        public IReadOnlyList<PowerPointShape> GetShapesInBounds(OfficeRect bounds, bool includePartial) {
             if (includePartial) {
                 return ShapeList
                     .Where(shape =>
@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Retrieves shapes using an explicit position and size.</summary>
         public IReadOnlyList<PowerPointShape> GetShapesInBounds(OfficeLength left, OfficeLength top,
             OfficeLength width, OfficeLength height, bool includePartial = true) =>
-            GetShapesInBounds(new PowerPointLayoutBox(left, top, width, height), includePartial);
+            GetShapesInBounds(new OfficeRect(left, top, width, height), includePartial);
 
         /// <summary>
         ///     Notes associated with the slide.

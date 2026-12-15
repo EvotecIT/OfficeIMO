@@ -265,7 +265,7 @@ namespace OfficeIMO.PowerPoint {
                 return null;
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "grpSp")) return new PowerPointGroupShape(this, slide, element);
-            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "cxnSp")) return new PowerPointConnectionShape(this, slide, element);
+            if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "cxnSp")) return new PowerPointConnector(this, slide, element);
             return null;
         }
     }

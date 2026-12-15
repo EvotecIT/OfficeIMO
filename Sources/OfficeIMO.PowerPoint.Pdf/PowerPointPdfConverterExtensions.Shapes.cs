@@ -80,7 +80,7 @@ public static partial class PowerPointPdfConverterExtensions {
             return;
         }
 
-        if (shape is PptCore.PowerPointConnectionShape connection) {
+        if (shape is PptCore.PowerPointConnector connection) {
             if (options.Includes(PowerPointPdfContent.AutoShapes)) {
                 RenderConnection(canvas, connection, x, y, width, height, slideNumber, options);
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);

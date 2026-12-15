@@ -440,7 +440,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             var layout = PowerPointTemplate.Inspect(presentation).Masters[0].Layouts.Single(item => item.Name == "Title and Content");
             presentation.SetLayoutPlaceholderBounds(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title,
-                new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(120)));
+                new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(120)));
             presentation.SetLayoutPlaceholderTextStyle(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title,
                 new PowerPointTextStyle(fontSize: OfficeLength.Points(36), fontFamily: "Arial", bold: false, italic: true)
                     .WithUnderlineStyle(PowerPointUnderlineStyle.Double).WithColor(OfficeColor.Parse("336699")).WithBackgroundColor(OfficeColor.Parse("FFFF0080")));

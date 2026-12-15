@@ -23,8 +23,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(Math.Max(0.5, bottom - top)),
             "OfficeIMO Markup Chart Panel");
         panel.FillColor = OfficeColor.Parse("F8FAFC");
-        panel.OutlineColor = OfficeColor.Parse("D9E2EF");
-        panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+        panel.StrokeColor = OfficeColor.Parse("D9E2EF");
+        panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
     }
 
     private static void ApplyChartStyle(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, OfficeChartData data) {

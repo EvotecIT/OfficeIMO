@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                     body.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                     PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(205), OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(18), "Decorative accent");
                     accent.FillColor = OfficeColor.Parse("0098C8");
-                    accent.OutlineColor = OfficeColor.Parse("0098C8");
+                    accent.StrokeColor = OfficeColor.Parse("0098C8");
                     accent.Decorative = true;
                     presentation.Save();
 

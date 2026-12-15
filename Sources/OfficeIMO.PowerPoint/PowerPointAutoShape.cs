@@ -23,20 +23,14 @@ namespace OfficeIMO.PowerPoint {
             && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficePresetShapeType type) ? type : null;
 
         /// <summary>
-        ///     Sets the fill color.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetFill(OfficeColor color) => FillColor = color;
-
-        /// <summary>
         ///     Sets the outline color and, when given, its physical width.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal void SetStroke(OfficeColor color, OfficeLength? width = null) {
             if (width.HasValue) ToDrawingLineWidth(width.Value, nameof(width));
-            OutlineColor = color;
+            StrokeColor = color;
             if (width.HasValue) {
-                OutlineWidth = width;
+                StrokeWidth = width;
             }
         }
     }

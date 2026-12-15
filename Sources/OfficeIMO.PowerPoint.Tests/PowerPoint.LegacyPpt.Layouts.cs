@@ -207,8 +207,8 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_MaterializesLayoutPlaceholderGeometry() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Text);
-            var titleBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(250000),                OfficeIMO.OfficeLength.Emus(7200000),OfficeIMO.OfficeLength.Emus(900000));
-            var bodyBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(850000),OfficeIMO.OfficeLength.Emus(1450000),                OfficeIMO.OfficeLength.Emus(6500000),OfficeIMO.OfficeLength.Emus(4100000));
+            var titleBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(250000),                OfficeIMO.OfficeLength.Emus(7200000),OfficeIMO.OfficeLength.Emus(900000));
+            var bodyBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(850000),OfficeIMO.OfficeLength.Emus(1450000),                OfficeIMO.OfficeLength.Emus(6500000),OfficeIMO.OfficeLength.Emus(4100000));
             presentation.SetLayoutPlaceholderBounds(0, layoutIndex,
                 PowerPointPlaceholderType.Title, titleBounds, index: 0);
             presentation.SetLayoutPlaceholderBounds(0, layoutIndex,
@@ -254,8 +254,8 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_PrefersSlidePlaceholderOverLayoutPlaceholder() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Text);
-            var layoutTitleBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(250000),                OfficeIMO.OfficeLength.Emus(7200000),OfficeIMO.OfficeLength.Emus(900000));
-            var slideTitleBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(900000),OfficeIMO.OfficeLength.Emus(450000),                OfficeIMO.OfficeLength.Emus(6400000),OfficeIMO.OfficeLength.Emus(700000));
+            var layoutTitleBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(250000),                OfficeIMO.OfficeLength.Emus(7200000),OfficeIMO.OfficeLength.Emus(900000));
+            var slideTitleBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(900000),OfficeIMO.OfficeLength.Emus(450000),                OfficeIMO.OfficeLength.Emus(6400000),OfficeIMO.OfficeLength.Emus(700000));
             presentation.SetLayoutPlaceholderBounds(0, layoutIndex,
                 PowerPointPlaceholderType.Title, layoutTitleBounds, index: 0);
             PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Text);
             PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
-            var decorationBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(1400000),OfficeIMO.OfficeLength.Emus(240000));
+            var decorationBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(200000),OfficeIMO.OfficeLength.Emus(300000),                OfficeIMO.OfficeLength.Emus(1400000),OfficeIMO.OfficeLength.Emus(240000));
             PowerPointPackageFixture.AppendShape(PowerPointPackageFixture.LayoutPart(slide), new P.Shape(
                 new P.NonVisualShapeProperties(
                     new P.NonVisualDrawingProperties {

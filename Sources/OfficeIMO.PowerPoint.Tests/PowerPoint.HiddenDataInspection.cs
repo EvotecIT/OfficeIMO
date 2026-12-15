@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlideLayout layout = presentation.SlideMasters[0].AddLayout("Titled");
             layout.AddPlaceholder(PowerPointPlaceholderType.Title,
-                new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(600), OfficeLength.Points(40)));
+                new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(600), OfficeLength.Points(40)));
             PowerPointSlide slide = presentation.AddSlide(layout);
             slide.AddTextBox("Quarterly results").BindToPlaceholder(PowerPointPlaceholderType.Title);
 

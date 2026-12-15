@@ -109,11 +109,11 @@ public sealed partial class PowerPointContentWorkflowTests {
         var signal = Assert.IsType<PowerPointAutoShape>(Assert.Single(slide.Shapes, shape => shape.Name == "Signal"));
         Assert.Equal(OfficeIMO.Drawing.OfficePresetShapeType.Ellipse, signal.ShapeType);
         Assert.Equal(OfficeIMO.OfficeColor.Parse("112233"), signal.FillColor);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse("445566"), signal.OutlineColor);
+        Assert.Equal(OfficeIMO.OfficeColor.Parse("445566"), signal.StrokeColor);
         Assert.Equal(720000L, signal.Left.ToEmus());
         Assert.Equal(720000L, signal.Width.ToEmus());
         Assert.Equal(2520000L, signal.Top.ToEmus());
-        Assert.Equal(18000L, signal.OutlineWidth!.Value.ToEmus());
+        Assert.Equal(18000L, signal.StrokeWidth!.Value.ToEmus());
     }
 
     [Fact]

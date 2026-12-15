@@ -13,8 +13,8 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(text);
             if (!left.HasValue && !top.HasValue && !width.HasValue && !height.HasValue)
                 return AddAuthoringTitle(text);
-            PowerPointLayoutBox defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
-                ? new PowerPointLayoutBox(left.Value, top.Value, width.Value, height.Value) : GetAuthoringTitleBounds(text);
+            OfficeRect defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
+                ? new OfficeRect(left.Value, top.Value, width.Value, height.Value) : GetAuthoringTitleBounds(text);
             long nativeLeft = (left ?? defaults.Left).ToEmus();
             long nativeTop = (top ?? defaults.Top).ToEmus();
             long nativeWidth = (width ?? defaults.Width).ToEmus();
@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a title textbox using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTextBox AddTitle(string text, PowerPointLayoutBox layout) {
+        public PowerPointTextBox AddTitle(string text, OfficeRect layout) {
             return AddTitle(text, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a textbox using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTextBox AddTextBox(string text, PowerPointLayoutBox layout) {
+        public PowerPointTextBox AddTextBox(string text, OfficeRect layout) {
             return AddTextBox(text, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds an empty textbox using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTextBox AddTextBox(PowerPointLayoutBox layout) {
+        public PowerPointTextBox AddTextBox(OfficeRect layout) {
             return AddTextBox(string.Empty, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 

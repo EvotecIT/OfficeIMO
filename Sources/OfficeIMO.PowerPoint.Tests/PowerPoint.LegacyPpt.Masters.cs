@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.ClearThemeTextDefaults();
             presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            var titleBounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(650000),OfficeIMO.OfficeLength.Emus(400000),                OfficeIMO.OfficeLength.Emus(7600000),OfficeIMO.OfficeLength.Emus(900000));
+            var titleBounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(650000),OfficeIMO.OfficeLength.Emus(400000),                OfficeIMO.OfficeLength.Emus(7600000),OfficeIMO.OfficeLength.Emus(900000));
             using var fixture = PowerPointPackageFixture.LoadEdited(presentation, package => {
                 SlideMasterPart masterPart = package
                     .PresentationPart!.SlideMasterParts.First();

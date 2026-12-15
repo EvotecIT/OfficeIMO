@@ -16,8 +16,8 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             var slide = presentation.AddSlide();
             var line = slide.AddLine(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
-            line.OutlineColor = OfficeColor.Parse("111111");
-            line.OutlineWidth = OfficeLength.Points(2);
+            line.StrokeColor = OfficeColor.Parse("111111");
+            line.StrokeWidth = OfficeLength.Points(2);
             var native = PowerPointPackageFixture.ReadShapeMarkup(line);
             var outline = native.ShapeProperties!.GetFirstChild<A.Outline>()!;
             outline.RemoveAllChildren<A.PresetDash>();

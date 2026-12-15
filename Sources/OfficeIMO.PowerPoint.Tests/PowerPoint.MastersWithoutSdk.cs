@@ -95,7 +95,7 @@ public class PowerPointMastersWithoutSdkTests {
         PowerPointTextBox? title = presentation.GetLayoutPlaceholderTextBox(0, 1, PowerPointPlaceholderType.Title);
         Assert.NotNull(title);
         presentation.SetLayoutPlaceholderBounds(0, 1, PowerPointPlaceholderType.Title,
-            new PowerPointLayoutBox(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(400), OfficeLength.Points(50)));
+            new OfficeRect(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(400), OfficeLength.Points(50)));
     }
 
     [Fact]
@@ -192,12 +192,12 @@ public class PowerPointMastersWithoutSdkTests {
         layout.Name = "Content";
         layout.ShowMasterShapes = false;
         layout.BackgroundColor = OfficeColor.Accent1;
-        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(OfficeLength.Points(500), OfficeLength.Points(120), OfficeLength.Points(300), OfficeLength.Points(200)));
+        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(OfficeLength.Points(500), OfficeLength.Points(120), OfficeLength.Points(300), OfficeLength.Points(200)));
         layout.Placeholders[0].Text = "Title here";
         master.Layouts[2].ClearBackground();
 
         presentation.SetLayoutPlaceholderBounds(0, 1, PowerPointPlaceholderType.Title,
-            new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(20), OfficeLength.Points(800), OfficeLength.Points(60)));
+            new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(20), OfficeLength.Points(800), OfficeLength.Points(60)));
         presentation.EnsureLayoutFooterPlaceholderTextBox(0, 1, "Footer text");
         presentation.SetLayoutPlaceholderTextStyle(0, 1, PowerPointPlaceholderType.Title, new PowerPointTextStyle(bold: true, color: OfficeColor.Accent2));
 

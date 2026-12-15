@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reads layout geometry in native inheritance order before a partial edit materializes a local transform.</summary>
-        internal PowerPointLayoutBox? GetEffectiveLayoutPlaceholderBounds(int masterIndex, int layoutIndex,
+        internal OfficeRect? GetEffectiveLayoutPlaceholderBounds(int masterIndex, int layoutIndex,
             PowerPointPlaceholderType placeholderType, uint? index = null) {
             ThrowIfDisposed();
             PowerPointPartRef layoutPart = RequireLayoutPartRef(masterIndex, layoutIndex);
@@ -111,12 +111,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The offset and extents of a layout shape's own transform, when all four are set.
-        private static PowerPointLayoutBox? LocalBounds(OfficeXmlNode shape) {
+        private static OfficeRect? LocalBounds(OfficeXmlNode shape) {
             OfficeXmlNode transform = shape.Child(LayoutPresentationNamespace, "spPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
             OfficeXmlNode offset = transform.Child(OfficeXmlNamespaces.DrawingML, "off"), extents = transform.Child(OfficeXmlNamespaces.DrawingML, "ext");
             long? x = offset.Int64Attribute("x"), y = offset.Int64Attribute("y"), cx = extents.Int64Attribute("cx"), cy = extents.Int64Attribute("cy");
             if (x == null || y == null || cx == null || cy == null) return null;
-            return new PowerPointLayoutBox(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
+            return new OfficeRect(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ namespace OfficeIMO.PowerPoint {
         ///     <paramref name="index"/>, or the next index no other placeholder of the layout uses.
         /// </summary>
         public PowerPointTextBox EnsureLayoutPlaceholderTextBox(int masterIndex, int layoutIndex, PowerPointPlaceholderType placeholderType,
-            uint? index = null, PowerPointLayoutBox? bounds = null, string? name = null) {
+            uint? index = null, OfficeRect? bounds = null, string? name = null) {
             ThrowIfDisposed();
             PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
             OfficeXmlNode shape = FindLayoutPlaceholderShape(layout, placeholderType, index);
@@ -148,7 +148,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             string resolvedName = name ?? $"{placeholderType} Placeholder";
-            PowerPointLayoutBox resolvedBounds = bounds ?? GetFallbackPlaceholderBounds(placeholderType);
+            OfficeRect resolvedBounds = bounds ?? GetFallbackPlaceholderBounds(placeholderType);
 
             OfficeXmlNode created = tree.InsertBefore(CreateLayoutPlaceholderShape(tree, shapeId, resolvedName, typeToken, resolvedIndex, resolvedBounds),
                 PowerPointSlide.FindTerminalExtension(tree, LayoutPresentationNamespace));
@@ -160,7 +160,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets layout placeholder bounds.
         /// </summary>
         public void SetLayoutPlaceholderBounds(int masterIndex, int layoutIndex, PowerPointPlaceholderType placeholderType,
-            PowerPointLayoutBox bounds, uint? index = null, bool createIfMissing = false) {
+            OfficeRect bounds, uint? index = null, bool createIfMissing = false) {
             ThrowIfDisposed();
             PowerPointTextBox? textBox = createIfMissing
                 ? EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, bounds)
@@ -233,7 +233,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Ensures a native footer placeholder exists on the specified slide layout.
         /// </summary>
         public PowerPointTextBox EnsureLayoutFooterPlaceholderTextBox(int masterIndex = 0, int layoutIndex = 0,
-            string? text = null, PowerPointLayoutBox? bounds = null, uint? index = null) {
+            string? text = null, OfficeRect? bounds = null, uint? index = null) {
             return EnsureLayoutHeaderFooterPlaceholderTextBox(masterIndex, layoutIndex, PowerPointPlaceholderType.Footer,
                 text, bounds, index ?? 10U, "Footer Placeholder");
         }
@@ -242,7 +242,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Ensures a native date/time placeholder exists on the specified slide layout.
         /// </summary>
         public PowerPointTextBox EnsureLayoutDateTimePlaceholderTextBox(int masterIndex = 0, int layoutIndex = 0,
-            string? text = null, PowerPointLayoutBox? bounds = null, uint? index = null) {
+            string? text = null, OfficeRect? bounds = null, uint? index = null) {
             return EnsureLayoutHeaderFooterPlaceholderTextBox(masterIndex, layoutIndex, PowerPointPlaceholderType.DateAndTime,
                 text, bounds, index ?? 11U, "Date Placeholder");
         }
@@ -251,7 +251,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Ensures a native slide-number placeholder exists on the specified slide layout.
         /// </summary>
         public PowerPointTextBox EnsureLayoutSlideNumberPlaceholderTextBox(int masterIndex = 0, int layoutIndex = 0,
-            string? text = null, PowerPointLayoutBox? bounds = null, uint? index = null) {
+            string? text = null, OfficeRect? bounds = null, uint? index = null) {
             return EnsureLayoutHeaderFooterPlaceholderTextBox(masterIndex, layoutIndex, PowerPointPlaceholderType.SlideNumber,
                 text, bounds, index ?? 12U, "Slide Number Placeholder");
         }
@@ -304,7 +304,7 @@ namespace OfficeIMO.PowerPoint {
 
         // A placeholder shape as the model adds it to a layout: a rectangle at the bounds with one empty run.
         private static OfficeXmlNode CreateLayoutPlaceholderShape(OfficeXmlNode context, uint id, string name, string typeToken, uint index,
-            PowerPointLayoutBox bounds) {
+            OfficeRect bounds) {
             const int P = LayoutPresentationNamespace, D = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode shape = context.CreateElement(P, "sp");
             OfficeXmlNode nonVisual = shape.Append(shape.CreateElement(P, "nvSpPr"));
@@ -334,18 +334,18 @@ namespace OfficeIMO.PowerPoint {
             return shape;
         }
 
-        private static PowerPointLayoutBox GetFallbackPlaceholderBounds(PowerPointPlaceholderType placeholderType) {
+        private static OfficeRect GetFallbackPlaceholderBounds(PowerPointPlaceholderType placeholderType) {
             if (placeholderType == PowerPointPlaceholderType.Title || placeholderType == PowerPointPlaceholderType.CenteredTitle) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(365125L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(1470025L));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(365125L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(1470025L));
             }
             if (placeholderType == PowerPointPlaceholderType.SubTitle) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(2174875L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(1470025L));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(2174875L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(1470025L));
             }
-            return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(2174875L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(3962400L));
+            return new OfficeRect(OfficeIMO.OfficeLength.Emus(838200L),OfficeIMO.OfficeLength.Emus(2174875L),OfficeIMO.OfficeLength.Emus(7772400L),OfficeIMO.OfficeLength.Emus(3962400L));
         }
 
         private PowerPointTextBox EnsureLayoutHeaderFooterPlaceholderTextBox(int masterIndex, int layoutIndex,
-            PowerPointPlaceholderType placeholderType, string? text, PowerPointLayoutBox? bounds, uint index, string name) {
+            PowerPointPlaceholderType placeholderType, string? text, OfficeRect? bounds, uint index, string name) {
             ThrowIfDisposed();
 
             PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
@@ -375,7 +375,7 @@ namespace OfficeIMO.PowerPoint {
             EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, GetDefaultHeaderFooterBounds(placeholderType), name);
         }
 
-        private PowerPointLayoutBox GetDefaultHeaderFooterBounds(PowerPointPlaceholderType placeholderType) {
+        private OfficeRect GetDefaultHeaderFooterBounds(PowerPointPlaceholderType placeholderType) {
             long slideWidth = SlideSize.Width.ToEmus();
             long slideHeight = SlideSize.Height.ToEmus();
             long margin = PowerPointUnits.FromCentimeters(0.6);
@@ -385,14 +385,14 @@ namespace OfficeIMO.PowerPoint {
             long centerWidth = Math.Max(PowerPointUnits.FromCentimeters(4.0), slideWidth / 3);
 
             if (placeholderType == PowerPointPlaceholderType.DateAndTime) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(margin),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(sideWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(margin),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(sideWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
             }
 
             if (placeholderType == PowerPointPlaceholderType.SlideNumber) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(slideWidth - margin - sideWidth),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(sideWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(slideWidth - margin - sideWidth),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(sideWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
             }
 
-            return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus((slideWidth - centerWidth) / 2),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(centerWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
+            return new OfficeRect(OfficeIMO.OfficeLength.Emus((slideWidth - centerWidth) / 2),OfficeIMO.OfficeLength.Emus(footerTop),OfficeIMO.OfficeLength.Emus(centerWidth),OfficeIMO.OfficeLength.Emus(footerHeight));
         }
 
         // Shows the footer, date or slide number on the layout's header/footer settings (p:hf), added before the

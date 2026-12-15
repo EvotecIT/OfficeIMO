@@ -45,7 +45,7 @@ public sealed class PowerPointCardAdmissionTests {
         foreach (var layout in template.GetSlideLayouts()) {
             if (template.GetLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title) != null)
                 template.SetLayoutPlaceholderBounds(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title,
-                    new PowerPointLayoutBox(OfficeLength.Points(48), OfficeLength.Points(50), OfficeLength.Points(864), OfficeLength.Points(150)));
+                    new OfficeRect(OfficeLength.Points(48), OfficeLength.Points(50), OfficeLength.Points(864), OfficeLength.Points(150)));
         }
         using var document = PowerPointDocument.Load(new MemoryStream(template.ToBytes()));
         var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "template-admission"));

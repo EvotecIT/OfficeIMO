@@ -7,14 +7,14 @@ namespace OfficeIMO.PowerPoint {
     ///     Represents a native PowerPoint connection shape.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointConnectionShape : PowerPointShape {
-        internal PowerPointConnectionShape(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
+    public sealed class PowerPointConnector : PowerPointShape {
+        internal PowerPointConnector(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
-        internal PowerPointConnectionShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
+        internal PowerPointConnector(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
-        internal PowerPointConnectionShape(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        internal PowerPointConnector(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 
         private const int Presentation = OfficeXmlNamespaces.PresentationML;
@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
                 ? type : null;
 
         /// <summary>Connector family (straight, elbow or curved), or <see langword="null" /> for other line geometry.</summary>
-        public PowerPointConnectorKind? Kind =>
+        public OfficeConnectorKind? Kind =>
             PowerPointConnectorGeometry.KindOf(ShapeType);
 
         /// <summary>Shape the connector starts at, when its start is glued.</summary>
@@ -50,8 +50,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Recomputes the connector's path from its glued ends. Moving or resizing a glued shape through this API
         ///     does this automatically; call it after editing shape geometry another way.
         /// </summary>
-        public PowerPointConnectionShape Reroute() {
-            RouteGlued(Kind ?? PowerPointConnectorKind.Straight);
+        public PowerPointConnector Reroute() {
+            RouteGlued(Kind ?? OfficeConnectorKind.Straight);
             return this;
         }
 
@@ -73,15 +73,15 @@ namespace OfficeIMO.PowerPoint {
             OwnerPartRef.MarkEdited();
         }
 
-        internal void RouteGlued(PowerPointConnectorKind kind) => RouteGlued(kind, strict: true);
+        internal void RouteGlued(OfficeConnectorKind kind) => RouteGlued(kind, strict: true);
 
         /// <summary>
         ///     Reroutes after a glued shape changed. A glued end whose sites cannot be resolved (for example a preset
         ///     without known sites in a loaded deck) leaves the connector as stored instead of failing the edit.
         /// </summary>
-        internal void RerouteAfterShapeChange() => RouteGlued(Kind ?? PowerPointConnectorKind.Straight, strict: false);
+        internal void RerouteAfterShapeChange() => RouteGlued(Kind ?? OfficeConnectorKind.Straight, strict: false);
 
-        private void RouteGlued(PowerPointConnectorKind kind, bool strict) {
+        private void RouteGlued(OfficeConnectorKind kind, bool strict) {
             PowerPointShape? start = StartShape, end = EndShape;
             if (start == null && end == null) return;
 
@@ -131,17 +131,21 @@ namespace OfficeIMO.PowerPoint {
             endY = (long)Math.Round(centerY - sy);
         }
 
-        /// <summary>
-        ///     Sets the outline color (and optional physical width) and returns the shape for chaining.
-        /// </summary>
-        public PowerPointConnectionShape Stroke(OfficeColor color, OfficeLength? width = null) {
+        /// <summary>Sets the stroke color and, when given, its physical width.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetStroke(OfficeColor color, OfficeLength? width = null) {
             if (width.HasValue) ToDrawingLineWidth(width.Value, nameof(width));
-            OutlineColor = color;
-            if (width.HasValue) {
-                OutlineWidth = width;
-            }
+            StrokeColor = color;
+            if (width.HasValue) StrokeWidth = width;
+        }
 
-            return this;
+        internal void Apply(PowerPointConnectorOptions options) {
+            if (options.Name != null) Name = options.Name;
+            if (options.StrokeColor is { } color) StrokeColor = color;
+            if (options.StrokeWidth is { } width) StrokeWidth = width;
+            if (options.StrokeDashStyle is { } dash) StrokeDashStyle = dash;
+            if (options.StartArrow is { } start) StartArrow = start;
+            if (options.EndArrow is { } end) EndArrow = end;
         }
     }
 }

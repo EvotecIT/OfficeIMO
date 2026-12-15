@@ -162,7 +162,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         using var stream = new MemoryStream(bytes);
         PptCore.PowerPointImage picture = slide.AddImage(stream, imagePartType, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(pictureTop), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         // Reconstruction keeps the authored frame, including deliberate stretching and crop.
-        picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(left), OfficeLength.Points(pictureTop), OfficeLength.Points(width), OfficeLength.Points(height));
+        picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(left), OfficeLength.Points(pictureTop), OfficeLength.Points(width), OfficeLength.Points(height));
         string label = NormalizeText(item.QuerySelector(".officeimo-feature-label")?.TextContent);
         string alt = NormalizeText(image.GetAttribute("alt"));
         if (label.Length > 0) {

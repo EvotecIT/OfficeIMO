@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LayoutKeepsSingleEmuInsetsAndGridRemainders() {
-            var bounds = new PowerPointLayoutBox(OfficeLength.Emus(11), OfficeLength.Emus(23), OfficeLength.Emus(101), OfficeLength.Emus(61));
+            var bounds = new OfficeRect(OfficeLength.Emus(11), OfficeLength.Emus(23), OfficeLength.Emus(101), OfficeLength.Emus(61));
             var inner = bounds.Inset(OfficeLength.Emus(1));
             Assert.Equal(OfficeLength.Emus(12), inner.Left);
             Assert.Equal(OfficeLength.Emus(99), inner.Width);

@@ -18,12 +18,12 @@ public class PowerPointConnectorGeometryBenchmarks {
         }
         using var authored = PowerPointDocument.Load(new MemoryStream(AddAndSaveShapes(), writable: false));
         if (authored.Slides.Count != SlideCount || authored.Slides.Any(slide =>
-                slide.Shapes.Count != 8 || slide.Shapes.OfType<PowerPointConnectionShape>().Count() != 3)) {
+                slide.Shapes.Count != 8 || slide.Shapes.OfType<PowerPointConnector>().Count() != 3)) {
             throw new InvalidOperationException("The authoring benchmark did not save the expected shapes and connectors.");
         }
         using var rerouted = PowerPointDocument.Load(new MemoryStream(RerouteAndSaveConnectors(), writable: false));
         if (rerouted.Slides.Count != SlideCount || rerouted.Slides.Any(slide => {
-                var connector = slide.Shapes.OfType<PowerPointConnectionShape>().Single();
+                var connector = slide.Shapes.OfType<PowerPointConnector>().Single();
                 return connector.EndShape?.Top != OfficeLength.Points(175) || connector.Height.ToEmus() == 0;
             })) {
             throw new InvalidOperationException("The edit benchmark did not reroute all its connectors.");
@@ -36,7 +36,7 @@ public class PowerPointConnectorGeometryBenchmarks {
             PowerPointSlide slide = document.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointAutoShape left = AddBox(slide, OfficePresetShapeType.Rectangle, "Left", 30, 45);
             PowerPointAutoShape right = AddBox(slide, OfficePresetShapeType.Ellipse, "Right", 340, 45);
-            slide.AddConnector(left, right, PowerPointConnectorKind.Straight);
+            slide.AddConnector(left, right, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
         }
         return document.ToBytes();
     }
@@ -53,9 +53,9 @@ public class PowerPointConnectorGeometryBenchmarks {
         geometry.StrokeWidth = 2.25;
         slide.AddCustomGeometry(geometry, OfficeLength.Points(130), OfficeLength.Points(190), OfficeLength.Points(90),
             OfficeLength.Points(70), "Freeform");
-        slide.AddConnector(left, right, PowerPointConnectorKind.Elbow);
+        slide.AddConnector(left, right, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow });
         slide.AddConnector(OfficeLength.Points(450), OfficeLength.Points(300), OfficeLength.Points(220), OfficeLength.Points(130),
-            PowerPointConnectorKind.Curved);
+            new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Curved });
     }
 
     private static PowerPointAutoShape AddBox(PowerPointSlide slide, OfficePresetShapeType type, string name, int x, int y) =>
@@ -64,8 +64,8 @@ public class PowerPointConnectorGeometryBenchmarks {
     [Benchmark]
     public int ReadConnectorGeometry() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        return document.Slides.SelectMany(slide => slide.Shapes.OfType<PowerPointConnectionShape>())
-            .Count(connector => connector.Kind == PowerPointConnectorKind.Straight &&
+        return document.Slides.SelectMany(slide => slide.Shapes.OfType<PowerPointConnector>())
+            .Count(connector => connector.Kind == OfficeConnectorKind.Straight &&
                 connector.StartShape?.Name == "Left" && connector.EndShape?.Name == "Right");
     }
 

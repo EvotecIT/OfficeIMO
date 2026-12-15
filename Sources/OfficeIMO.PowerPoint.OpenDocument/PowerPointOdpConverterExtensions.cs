@@ -155,7 +155,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     CopyShapeAppearance(autoShape, converted, effective);
                     autoShapes++;
-                } else if (shape is PowerPointConnectionShape connection) {
+                } else if (shape is PowerPointConnector connection) {
                     OdpLine converted = targetSlide.AddLine(OdfLength.Points(connection.Left.ToPoints()), OdfLength.Points(connection.Top.ToPoints()),
                         OdfLength.Points(connection.Right.ToPoints()), OdfLength.Points(connection.Bottom.ToPoints()), connection.Name);
                     CopyShapeAppearance(connection, converted, effective);
@@ -348,7 +348,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                     unsupportedPlaceholderRoles++;
                 if (shape is OdpTextBox textBox) {
-                    if (!TryToPowerPointBox(textBox.Bounds, out PowerPointLayoutBox textBoxBounds)) {
+                    if (!TryToPowerPointBox(textBox.Bounds, out OfficeRect textBoxBounds)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -386,7 +386,7 @@ public static partial class PowerPointOdpConverterExtensions {
                             unsupportedPictures++;
                             continue;
                         }
-                        if (!TryToPowerPointBox(image.Bounds, out PowerPointLayoutBox imageBounds)) {
+                        if (!TryToPowerPointBox(image.Bounds, out OfficeRect imageBounds)) {
                             unsupportedMeasurements++;
                             unsupportedPictures++;
                             continue;
@@ -404,7 +404,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedPictures++;
                     }
                 } else if (shape is OdpTable table) {
-                    if (!TryToPowerPointBox(table.Bounds, out PowerPointLayoutBox tableBounds)) {
+                    if (!TryToPowerPointBox(table.Bounds, out OfficeRect tableBounds)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -809,12 +809,12 @@ public static partial class PowerPointOdpConverterExtensions {
         OdfLength.Points(shape.Left.ToPoints()), OdfLength.Points(shape.Top.ToPoints()),
         OdfLength.Points(Math.Max(0.01D, shape.Width.ToPoints())), OdfLength.Points(Math.Max(0.01D, shape.Height.ToPoints())));
 
-    private static bool TryToPowerPointBox(OdfRect bounds, out PowerPointLayoutBox box) {
+    private static bool TryToPowerPointBox(OdfRect bounds, out OfficeRect box) {
         if (!TryGetRectPoints(bounds, out double x, out double y, out double width, out double height)) {
             box = default;
             return false;
         }
-        box = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(x),OfficeIMO.OfficeLength.Points(y),OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
+        box = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(x),OfficeIMO.OfficeLength.Points(y),OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
         return true;
     }
 

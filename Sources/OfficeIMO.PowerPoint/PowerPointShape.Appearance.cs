@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
             get => PowerPointDrawingColor.Read(ShapePropertiesElement(create: false).Child(D, "solidFill"));
             set {
                 if (value != null) {
-                    if (!ShapePropertiesElement(create: true).IsNone) Fill = new PowerPointSolidFill(value.Value);
+                    if (!ShapePropertiesElement(create: true).IsNone) Fill = OfficeShapeFill.Solid(value.Value);
                     return;
                 }
                 OfficeXmlNode properties = ShapePropertiesElement(create: false);
@@ -31,11 +31,16 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the shape's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the shape
-        ///     inherits its fill from its style, layout or theme; setting null removes the local fill.
+        ///     Gets or sets the shape's local fill: solid, gradient, pattern, picture or no fill. Null when the shape inherits its
+        ///     fill from its group, style, layout or theme; setting null removes the local fill.
         /// </summary>
-        /// <remarks>A picture fill adds its image to the presentation; the image of a replaced picture fill goes when nothing else uses it.</remarks>
-        public PowerPointFill? Fill {
+        /// <remarks>
+        ///     A picture fill adds its image to the presentation; the image of a replaced picture fill goes when nothing else uses it.
+        ///     A fill with details the model can't hold, such as a colour transform or a picture effect, reads as its closest
+        ///     description, and assigning that value back to a shape of the same slide keeps the original markup. A picture fill
+        ///     with the image the shape already shows keeps its crop and placement.
+        /// </remarks>
+        public OfficeShapeFill? Fill {
             get => PowerPointFillXml.Read(ShapePropertiesElement(create: false), OwnerPartRef);
             set {
                 OfficeXmlNode properties = ShapePropertiesElement(create: value != null);
@@ -51,29 +56,24 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the fill transparency percentage (0-100). 0 = opaque, 100 = fully transparent.
+        ///     Gets or sets the fill opacity, from 0 (fully transparent) to 1 (opaque). Null when the fill sets none.
         /// </summary>
-        public int? FillTransparency {
+        public double? FillOpacity {
             get {
                 OfficeXmlNode properties = ShapePropertiesElement(create: false);
                 if (!properties.IsNone && HasExplicitFillChoice(properties)) {
                     int? imageAmount = OfficeDrawingColorTransforms.ParsePercentage(properties.Child(D, "blipFill").Child(D, "blip").Child(D, "alphaModFix").Attribute("amt"));
-                    if (imageAmount is int amount) return (int)Math.Round((100000 - amount) / 1000D);
+                    if (imageAmount is int amount) return amount / 100000D;
                     List<OfficeXmlNode> localColors = FillColorChoices(properties);
                     if (localColors.Count == 0) return null;
                     int? localAlpha = AlphaOf(localColors[0]);
                     if (localAlpha == null || localColors.Any(color => AlphaOf(color) != localAlpha)) return null;
-                    return (int)Math.Round((100000 - localAlpha.Value) / 1000D);
+                    return localAlpha.Value / 100000D;
                 }
                 int? alpha = AlphaOf(ShapeStyleFillColorChoice(createPlaceholder: false));
-                return alpha == null ? null : (int)Math.Round((100000 - alpha.Value) / 1000D);
+                return alpha == null ? null : alpha.Value / 100000D;
             }
-            set {
-                if (value is < 0 or > 100) {
-                    throw new ArgumentOutOfRangeException(nameof(value), "Transparency must be between 0 and 100.");
-                }
-                SetFillOpacity(value == null ? null : 1D - value.Value / 100D);
-            }
+            set => SetFillOpacity(value);
         }
 
         internal void SetFillOpacity(double? opacity) {

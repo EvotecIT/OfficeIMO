@@ -171,9 +171,9 @@ namespace OfficeIMO.Tests {
                     shape.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(6), distance: OfficeIMO.OfficeLength.Points(3), transparencyPercent: 55);
                     shape.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(3), transparencyPercent: 30);
                     shape.FillColor = OfficeColor.Parse("EFE8DA");
-                    shape.FillTransparency = 8;
-                    shape.OutlineColor = OfficeColor.Parse("6B6EA8");
-                    shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.2);
+                    shape.FillOpacity = 0.92D;
+                    shape.StrokeColor = OfficeColor.Parse("6B6EA8");
+                    shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.2);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());

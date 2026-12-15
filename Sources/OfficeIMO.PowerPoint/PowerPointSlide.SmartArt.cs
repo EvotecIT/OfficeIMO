@@ -67,13 +67,13 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a native SmartArt diagram to the slide using a layout box.
         /// </summary>
-        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, PowerPointLayoutBox layout) {
+        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, OfficeRect layout) {
             return AddSmartArt(type, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
         /// <summary>Adds populated native SmartArt using a layout box.</summary>
         public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, IEnumerable<string> nodeTexts,
-            PowerPointLayoutBox layout) {
+            OfficeRect layout) {
             return AddSmartArt(type, nodeTexts, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 

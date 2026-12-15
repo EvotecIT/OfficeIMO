@@ -103,8 +103,8 @@ namespace OfficeIMO.Tests {
                 .Stroke(OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.5D));
             using (var stream = new MemoryStream(image, writable: false)) {
                 PowerPointImage picture = first.AddImage(stream, OfficeImageFormat.Png,
-                    new PowerPointLayoutBox(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90)));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90));
+                    new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90)));
+                picture.Bounds = new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90));
             }
             first.Notes.Text = "LibreOffice round-trip notes " + marker;
             first.Transition = PowerPointSlideTransition.Fade;
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape rectangle = Assert.Single(
                 presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>());
             Assert.Equal(OfficeColor.Parse("D9EAF7"), rectangle.FillColor);
-            Assert.Equal(OfficeColor.Parse("2563EB"), rectangle.OutlineColor);
+            Assert.Equal(OfficeColor.Parse("2563EB"), rectangle.StrokeColor);
             Assert.Equal(PowerPointSlideTransition.Fade,
                 presentation.Slides[0].Transition);
             var errors = presentation.ValidateWithSchema();

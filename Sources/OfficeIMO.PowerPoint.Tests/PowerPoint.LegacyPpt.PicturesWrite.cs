@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             PowerPointGroupShape projectedGroup = Assert.Single(
                 projectedSlide.Shapes.OfType<PowerPointGroupShape>());
             PowerPointImage projectedPicture = Assert.Single(
-                projectedSlide.GetGroupImages(projectedGroup));
+                projectedGroup.Images);
             Assert.Equal(image, projectedPicture.GetImageBytes());
             Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
@@ -194,8 +194,8 @@ namespace OfficeIMO.Tests {
                 fifth.TransparentColor = OfficeColor.CornflowerBlue;
                 fifth.Rotation = 15D;
                 fifth.HorizontalFlip = true;
-                fifth.OutlineColor = OfficeColor.Parse("203864");
-                fifth.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2D);
+                fifth.StrokeColor = OfficeColor.Parse("203864");
+                fifth.StrokeWidth = global::OfficeIMO.OfficeLength.Points(2D);
                 fifth.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(2D),
                     distance: OfficeIMO.OfficeLength.Points(2D), angleDegrees: 90D,
                     transparencyPercent: 40);
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
             projectedPictureModels[4].Rotation = 33D;
             projectedPictureModels[4].HorizontalFlip = false;
             projectedPictureModels[4].VerticalFlip = true;
-            projectedPictureModels[4].OutlineColor = OfficeColor.Parse("A5A5A5");
+            projectedPictureModels[4].StrokeColor = OfficeColor.Parse("A5A5A5");
             projectedPictureModels[4].ClearShadow();
             projectedPictureModels[5].RecolorColor = OfficeColor.Red;
             PptWritePreflightReport editPreflight = projected

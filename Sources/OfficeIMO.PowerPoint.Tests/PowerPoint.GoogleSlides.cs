@@ -729,9 +729,9 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = presentation.AddSlide().AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(40));
             shape.HorizontalFlip = true;
             shape.FillColor = OfficeColor.Parse("336699");
-            shape.FillTransparency = 25;
-            shape.OutlineColor = OfficeColor.Parse("CC3300");
-            shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(3);
+            shape.FillOpacity = 0.75D;
+            shape.StrokeColor = OfficeColor.Parse("CC3300");
+            shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(3);
             string? batchBody = null;
             using var httpClient = new HttpClient(new DelegateHandler(async request => {
                 string uri = request.RequestUri!.AbsoluteUri;
@@ -1065,9 +1065,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape importedShape = Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
                 Assert.Equal(OfficePresetShapeType.Rectangle, importedShape.ShapeType);
                 Assert.Equal(OfficeColor.Parse("CC6633BF"), importedShape.FillColor);
-                Assert.Equal(25, importedShape.FillTransparency);
-                Assert.Equal(OfficeColor.Parse("336699"), importedShape.OutlineColor);
-                Assert.Equal(2.5d, importedShape.OutlineWidth?.ToPoints());
+                Assert.Equal(0.75D, importedShape.FillOpacity!.Value, 3);
+                Assert.Equal(OfficeColor.Parse("336699"), importedShape.StrokeColor);
+                Assert.Equal(2.5d, importedShape.StrokeWidth?.ToPoints());
                 Assert.Equal("Cell", Assert.Single(slide.Tables).Rows[0].Cells[0].Text);
                 Assert.Equal("Imported notes", slide.Notes.Text);
                 Assert.Equal("r4", imported.Source.RevisionId);
@@ -1297,7 +1297,7 @@ namespace OfficeIMO.Tests {
             slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45.5D);
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(30.5D), OfficeIMO.OfficeLength.Points(160.75D), OfficeIMO.OfficeLength.Points(90.125D));
             shape.Rotation = 22.5D;
-            shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
+            shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
             using var imageStream = new MemoryStream(imageBytes);
             PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
             picture.Crop(10, 5, 0, 0);

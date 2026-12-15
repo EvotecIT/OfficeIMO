@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests {
                     HandoutMasterPart handoutPart = CreateHandoutMaster(package);
                     handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!.Append(
                         CreateNotesMasterShape(2U, "Handout marker",
-                            new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
+                            new OfficeRect(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
                             placeholder: null, text: null,
                             shapeType: A.ShapeTypeValues.Ellipse));
                 });

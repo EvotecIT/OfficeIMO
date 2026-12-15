@@ -4,9 +4,6 @@ param(
 
 $types = @(
     'PowerPointChartGrouping'
-    'PowerPointLineEndLength'
-    'PowerPointLineEndWidth'
-    'PowerPointLineDashStyle'
     'PowerPointRectangleAlignment'
     'PowerPointTextAlignment'
     'PowerPointNumberingScheme'
@@ -18,7 +15,6 @@ $types = @(
     'PowerPointPlaceholderSize'
     'PowerPointPlaceholderType'
     'PowerPointSlideSizeType'
-    'PowerPointPatternType'
 )
 
 $sharedTypes = @(
@@ -33,6 +29,8 @@ $sharedTypes = @(
     'OfficeChartTrendlineType'
     'OfficeLineMarkerKind'
     'OfficePresetShapeType'
+    'OfficePresetPatternType'
+    'OfficeLineMarkerSize'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `

@@ -50,7 +50,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointDeckPreflightOptions options, IList<PowerPointDeckPreflightFinding> findings,
             ref int inspectedShapeCount) {
             InspectShapeTree(slide, slide.Shapes, slideIndex,
-                new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(slideWidth),OfficeIMO.OfficeLength.Emus(slideHeight)), options, findings, null,
+                new OfficeRect(OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(0L),OfficeIMO.OfficeLength.Emus(slideWidth),OfficeIMO.OfficeLength.Emus(slideHeight)), options, findings, null,
                 0, ref inspectedShapeCount);
 
             if (options.IncludeVisualSnapshotDiagnostics) {
@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void InspectShapeTree(PowerPointSlide slide, IReadOnlyList<PowerPointShape> shapes,
-            int slideIndex, PowerPointLayoutBox canvas, PowerPointDeckPreflightOptions options,
+            int slideIndex, OfficeRect canvas, PowerPointDeckPreflightOptions options,
             IList<PowerPointDeckPreflightFinding> findings, int? containingShapeIndex, int groupDepth,
             ref int inspectedShapeCount) {
             if (groupDepth > options.MaxGroupDepth) {
@@ -117,9 +117,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void InspectBounds(PowerPointShape shape, int shapeIndex, int slideIndex,
-            PowerPointLayoutBox canvas, PowerPointDeckPreflightOptions options,
+            OfficeRect canvas, PowerPointDeckPreflightOptions options,
             IList<PowerPointDeckPreflightFinding> findings) {
-            PowerPointLayoutBox bounds = shape.Bounds;
+            OfficeRect bounds = shape.Bounds;
             // A placeholder without its own transform takes its geometry from the layout or master; it has no
             // slide-level bounds to check.
             if (bounds.Width.ToEmus() <= 0L && bounds.Height.ToEmus() <= 0L && InheritsGeometry(shape)) return;
@@ -246,8 +246,8 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointShape right = shapes[rightIndex];
                     if (ShouldSkipCollisionShape(right)) continue;
 
-                    PowerPointLayoutBox leftBounds = left.Bounds;
-                    PowerPointLayoutBox rightBounds = right.Bounds;
+                    OfficeRect leftBounds = left.Bounds;
+                    OfficeRect rightBounds = right.Bounds;
                     if (options.IgnoreContainedShapeCollisions &&
                         (Contains(leftBounds, rightBounds, tolerance) || Contains(rightBounds, leftBounds, tolerance))) {
                         continue;
@@ -283,7 +283,7 @@ namespace OfficeIMO.PowerPoint {
             shape.Hidden || shape.ShapeContentType == PowerPointShapeContentType.Connector ||
             shape.ShapeContentType == PowerPointShapeContentType.Group;
 
-        private static bool Contains(PowerPointLayoutBox outer, PowerPointLayoutBox inner, double tolerance) =>
+        private static bool Contains(OfficeRect outer, OfficeRect inner, double tolerance) =>
             inner.Left.ToEmus() >= outer.Left.ToEmus() - tolerance && inner.Top.ToEmus() >= outer.Top.ToEmus() - tolerance &&
             inner.Right.ToEmus() <= outer.Right.ToEmus() + tolerance && inner.Bottom.ToEmus() <= outer.Bottom.ToEmus() + tolerance;
 
@@ -320,7 +320,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static PowerPointDeckPreflightFinding CreateFinding(OfficeDiagnosticSeverity severity,
             string code, string message, int slideIndex, int shapeIndex, PowerPointShape shape,
-            PowerPointLayoutBox bounds, double? resolvedFontSize = null) =>
+            OfficeRect bounds, double? resolvedFontSize = null) =>
             new PowerPointDeckPreflightFinding(severity, code, message, slideIndex, shapeIndex, shape.Id,
                 shape.Name, bounds, resolvedFontSize);
     }

@@ -189,7 +189,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
                 if (clientData != null) children.Add(clientData);
-            } else if (shape is PowerPointConnectionShape connector) {
+            } else if (shape is PowerPointConnector connector) {
                 if (!TryReadOfficeArtShapeType(connector,
                         requireConnector: true, out shapeType,
                         out string? reason)) {

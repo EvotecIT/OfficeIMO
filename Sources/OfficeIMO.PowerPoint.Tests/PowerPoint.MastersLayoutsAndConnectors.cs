@@ -20,11 +20,11 @@ namespace OfficeIMO.Tests {
 
                 PowerPointSlideLayout agenda = master.AddLayout("Agenda");
                 agenda.AddPlaceholder(PowerPointPlaceholderType.Title,
-                    new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(640), OfficeLength.Points(60)));
+                    new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(640), OfficeLength.Points(60)));
                 agenda.AddPlaceholder(PowerPointPlaceholderType.Picture,
-                    new PowerPointLayoutBox(OfficeLength.Points(400), OfficeLength.Points(110), OfficeLength.Points(280), OfficeLength.Points(240)));
+                    new OfficeRect(OfficeLength.Points(400), OfficeLength.Points(110), OfficeLength.Points(280), OfficeLength.Points(240)));
                 agenda.AddPlaceholder(PowerPointPlaceholderType.SlideNumber,
-                    new PowerPointLayoutBox(OfficeLength.Points(620), OfficeLength.Points(500), OfficeLength.Points(60), OfficeLength.Points(20)));
+                    new OfficeRect(OfficeLength.Points(620), OfficeLength.Points(500), OfficeLength.Points(60), OfficeLength.Points(20)));
                 agenda.BackgroundColor = OfficeColor.FromRgb(245, 245, 245);
 
                 PowerPointSlideLayout copy = agenda.Duplicate("Agenda (dark)");
@@ -140,12 +140,12 @@ namespace OfficeIMO.Tests {
                 OfficeLength.Points(400), OfficeLength.Points(20)).Fill(Band);
             PowerPointSlideLayout layout = master.AddLayout("Plain");
             PowerPointTextBox body = layout.AddPlaceholder(PowerPointPlaceholderType.Body,
-                new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(60), OfficeLength.Points(200), OfficeLength.Points(100)));
+                new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(60), OfficeLength.Points(200), OfficeLength.Points(100)));
             layout.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(330), OfficeLength.Points(230),
                 OfficeLength.Points(50), OfficeLength.Points(50)).Fill(OfficeColor.FromRgb(20, 120, 40));
             PowerPointSlide slide = presentation.AddSlide(layout);
 
-            body.Bounds = new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(300), OfficeLength.Points(120));
+            body.Bounds = new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(300), OfficeLength.Points(120));
             Assert.Equal(OfficeLength.Points(300).ToEmus(), slide.GetLayoutPlaceholderBounds(PowerPointPlaceholderType.Body, body.PlaceholderIndex)!.Value.Width.ToEmus());
 
             OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions());
@@ -163,11 +163,11 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
                 PowerPointSlideLayout layout = presentation.SlideMasters[0].AddLayout("Picture and table");
                 PowerPointTextBox layoutTitle = layout.AddPlaceholder(PowerPointPlaceholderType.Title,
-                    new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(330), OfficeLength.Points(600), OfficeLength.Points(40)));
-                PowerPointLayoutBox pictureBox = new(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(300));
+                    new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(330), OfficeLength.Points(600), OfficeLength.Points(40)));
+                OfficeRect pictureBox = new(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(300));
                 pictureIndex = layout.AddPlaceholder(PowerPointPlaceholderType.Picture, pictureBox).PlaceholderIndex!.Value;
                 layout.AddPlaceholder(PowerPointPlaceholderType.Object,
-                    new PowerPointLayoutBox(OfficeLength.Points(260), OfficeLength.Points(20), OfficeLength.Points(400), OfficeLength.Points(200)));
+                    new OfficeRect(OfficeLength.Points(260), OfficeLength.Points(20), OfficeLength.Points(400), OfficeLength.Points(200)));
                 PowerPointSlide slide = presentation.AddSlide(layout);
                 int placeholdersBefore = slide.Shapes.Count(shape => shape.ShapePlaceholderIndex == pictureIndex);
 
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                 slide.AddTable(2, 2).BindToPlaceholder(PowerPointPlaceholderType.Object);
                 PowerPointShape title = slide.AddTextBox("Review").BindToPlaceholder(PowerPointPlaceholderType.Title);
                 Assert.Empty(title.ConnectionSites);
-                Assert.Throws<NotSupportedException>(() => slide.AddConnector(title, picture, PowerPointConnectorKind.Straight));
+                Assert.Throws<NotSupportedException>(() => slide.AddConnector(title, picture, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight }));
                 // The bound title has no local geometry, so moving the layout placeholder moves it.
                 layoutTitle.Top = OfficeLength.Points(350);
                 Assert.True(slide.GetPlaceholder(PowerPointPlaceholderType.Title)!.TryGetExportBoundsPoints(out _, out double titleTop, out _, out _));
@@ -213,15 +213,15 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(4, left.ConnectionSites.Count);
                 Assert.Equal(8, right.ConnectionSites.Count);
 
-                PowerPointConnectionShape elbow = slide.AddConnector(left, 3, right, 0, PowerPointConnectorKind.Elbow);
-                elbow.LineEnds(null, OfficeLineMarkerKind.Triangle);
+                PowerPointConnector elbow = slide.AddConnector(left, right, new PowerPointConnectorOptions { StartSite = 3, EndSite = 0, Kind = OfficeConnectorKind.Elbow });
+                elbow.EndArrow = OfficeLineMarkerKind.Triangle;
                 AssertEnds(elbow, left.ConnectionSites[3], right.ConnectionSites[0]);
-                PowerPointConnectionShape auto = slide.AddConnector(left, right, PowerPointConnectorKind.Curved);
+                PowerPointConnector auto = slide.AddConnector(left, right, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Curved });
 
                 right.MoveBy(OfficeLength.Points(-40), OfficeLength.Points(20));
                 left.Rotation = 90;
                 AssertEnds(elbow, left.ConnectionSites[3], right.ConnectionSites[0]);
-                Assert.Equal(PowerPointConnectorKind.Curved, auto.Kind);
+                Assert.Equal(OfficeConnectorKind.Curved, auto.Kind);
                 Assert.Same(right, auto.EndShape);
 
                 OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions());
@@ -233,8 +233,8 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
                 PowerPointSlide slide = reopened.Slides[0];
-                PowerPointConnectionShape elbow = slide.Shapes.OfType<PowerPointConnectionShape>().First();
-                Assert.Equal(PowerPointConnectorKind.Elbow, elbow.Kind);
+                PowerPointConnector elbow = slide.Shapes.OfType<PowerPointConnector>().First();
+                Assert.Equal(OfficeConnectorKind.Elbow, elbow.Kind);
                 Assert.Equal(3, elbow.StartSite);
                 Assert.Equal(0, elbow.EndSite);
                 PowerPointShape right = elbow.EndShape!;
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape left = slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(40));
                 PowerPointAutoShape right = slide.AddRectangle(OfficeLength.Points(260), OfficeLength.Points(180), OfficeLength.Points(80), OfficeLength.Points(60));
-                slide.AddConnector(left, 3, right, 1, PowerPointConnectorKind.Elbow);
+                slide.AddConnector(left, right, new PowerPointConnectorOptions { StartSite = 3, EndSite = 1, Kind = OfficeConnectorKind.Elbow });
                 // Another producer glued the connector to a preset whose sites this library does not know.
                 right.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
                     .Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "hexagon");
@@ -260,11 +260,11 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointSlide reloaded = reopened.Slides[0];
-            PowerPointConnectionShape connector = reloaded.Shapes.OfType<PowerPointConnectionShape>().Single();
+            PowerPointConnector connector = reloaded.Shapes.OfType<PowerPointConnector>().Single();
             byte[] before = connector.XmlElement.OuterXml();
             PowerPointShape hexagon = connector.EndShape!;
 
-            hexagon.Bounds = new PowerPointLayoutBox(OfficeLength.Points(300), OfficeLength.Points(200), OfficeLength.Points(90), OfficeLength.Points(70));
+            hexagon.Bounds = new OfficeRect(OfficeLength.Points(300), OfficeLength.Points(200), OfficeLength.Points(90), OfficeLength.Points(70));
 
             Assert.Equal(OfficeLength.Points(90).ToEmus(), hexagon.Width.ToEmus());
             Assert.Equal(before, connector.XmlElement.OuterXml());
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(only, slide.Layout);
         }
 
-        private static void AssertEnds(PowerPointConnectionShape connector, PowerPointConnectionSite start, PowerPointConnectionSite end) {
+        private static void AssertEnds(PowerPointConnector connector, PowerPointConnectionSite start, PowerPointConnectionSite end) {
             var element = new ConnectionShape(System.Text.Encoding.UTF8.GetString(connector.XmlElement.OuterXml()));
             A.Transform2D transform = element.ShapeProperties!.Transform2D!;
             double x = transform.Offset!.X!.Value, y = transform.Offset.Y!.Value;

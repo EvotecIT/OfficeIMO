@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
             if (found && width > 0D && height > 0D) return true;
             OfficeXmlNode placeholder = ShapePlaceholderElement;
             if (OwnerSlide != null && !placeholder.IsNone) {
-                PowerPointLayoutBox? bounds = PowerPointSlide.GetExportPlaceholderBounds(
+                OfficeRect? bounds = PowerPointSlide.GetExportPlaceholderBounds(
                     OwnerSlide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType), placeholder);
                 if (bounds.HasValue) {
                     left = bounds.Value.Left.ToPoints();

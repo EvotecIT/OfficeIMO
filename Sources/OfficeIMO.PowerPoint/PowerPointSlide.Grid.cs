@@ -1,37 +1,22 @@
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        /// <summary>
-        ///     Arranges shapes into a grid within their selection bounds.
-        /// </summary>
+        /// <summary>Arranges shapes into a fixed grid within a region.</summary>
         /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
         /// <param name="columns">Number of grid columns, greater than zero.</param>
         /// <param name="rows">Number of grid rows, greater than zero.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
+        /// <param name="bounds">Region to arrange within. Null uses the bounds of the shapes themselves; use <see cref="GetContentBox"/> for the slide.</param>
+        /// <param name="options">Gutters, resizing and fill order, or null for the defaults. The automatic column settings are ignored.</param>
         /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
         public void ArrangeShapesInGrid(IEnumerable<PowerPointShape> shapes, int columns, int rows,
-            OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGrid(shapes, GetSelectionBounds(shapes), columns, rows, gutterX, gutterY, resizeToCell, flow);
+            OfficeRect? bounds = null, PowerPointShapeGridOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(shapes);
+            PowerPointShapeGridOptions resolvedOptions = options ?? new PowerPointShapeGridOptions();
+            ArrangeShapesInGridCore(shapes, bounds ?? GetSelectionBounds(shapes), columns, rows, resolvedOptions.GutterX,
+                resolvedOptions.GutterY, resolvedOptions.ResizeToCell, resolvedOptions.Flow);
         }
 
-        /// <summary>
-        ///     Arranges shapes into a grid within a custom bounding box.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="columns">Number of grid columns, greater than zero.</param>
-        /// <param name="rows">Number of grid rows, greater than zero.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGrid(IEnumerable<PowerPointShape> shapes, PowerPointLayoutBox bounds, int columns,
-            int rows, OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
+        private static void ArrangeShapesInGridCore(IEnumerable<PowerPointShape> shapes, OfficeRect bounds, int columns,
+            int rows, OfficeLength gutterX, OfficeLength gutterY, bool resizeToCell, PowerPointShapeGridFlow flow) {
             ArgumentNullException.ThrowIfNull(shapes);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
@@ -45,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
 
             ValidateLayoutBounds(bounds);
             ValidateGridFlow(flow);
-            PowerPointLayoutBox[,] grid = BuildGrid(bounds, columns, rows, gutterX.ToEmus(), gutterY.ToEmus());
+            OfficeRect[,] grid = BuildGrid(bounds, columns, rows, gutterX.ToEmus(), gutterY.ToEmus());
             int max = Math.Min(list.Count, columns * rows);
 
             for (int i = 0; i < max; i++) {
@@ -53,103 +38,23 @@ namespace OfficeIMO.PowerPoint {
                     ? (i / columns, i % columns)
                     : (i % rows, i / rows);
 
-                PowerPointLayoutBox cell = grid[row, col];
+                OfficeRect cell = grid[row, col];
                 PowerPointShape shape = list[i];
                 if (resizeToCell) {
-                    cell.ApplyTo(shape);
+                    shape.Bounds = cell;
                 } else {
-                    shape.Left= OfficeIMO.OfficeLength.Emus(cell.Left.ToEmus());
-                    shape.Top= OfficeIMO.OfficeLength.Emus(cell.Top.ToEmus());
+                    shape.Left = OfficeLength.Emus(cell.Left.ToEmus());
+                    shape.Top = OfficeLength.Emus(cell.Top.ToEmus());
                 }
             }
         }
 
-        /// <summary>
-        ///     Arranges shapes into a grid that spans the slide bounds.        
-        /// </summary>
+        /// <summary>Arranges shapes into a grid whose column count is chosen from the shape count and region.</summary>
         /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="columns">Number of grid columns, greater than zero.</param>
-        /// <param name="rows">Number of grid rows, greater than zero.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridToSlide(IEnumerable<PowerPointShape> shapes, int columns, int rows,
-            OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {  
-            ArrangeShapesInGrid(shapes, GetSlideBounds(), columns, rows, gutterX, gutterY, resizeToCell, flow);
-        }
-
-        /// <summary>
-        ///     Arranges shapes into a grid that spans the slide content bounds using a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="columns">Number of grid columns, greater than zero.</param>
-        /// <param name="rows">Number of grid rows, greater than zero.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridToSlideContent(IEnumerable<PowerPointShape> shapes, int columns, int rows,
-            OfficeLength margin, OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGrid(shapes, GetSlideContentBounds(margin), columns, rows, gutterX, gutterY,
-                resizeToCell, flow);
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid within their selection bounds.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridAuto(IEnumerable<PowerPointShape> shapes, OfficeLength gutterX = default, OfficeLength gutterY = default,
-            bool resizeToCell = true, PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGridAuto(shapes, GetSelectionBounds(shapes),
-                new PowerPointShapeGridOptions {
-                    GutterX = gutterX,
-                    GutterY = gutterY,
-                    ResizeToCell = resizeToCell,
-                    Flow = flow
-                });
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid within a custom bounding box.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridAuto(IEnumerable<PowerPointShape> shapes, PowerPointLayoutBox bounds,
-            OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGridAuto(shapes, bounds,
-                new PowerPointShapeGridOptions {
-                    GutterX = gutterX,
-                    GutterY = gutterY,
-                    ResizeToCell = resizeToCell,
-                    Flow = flow
-                });
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid within a custom bounding box using options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void ArrangeShapesInGridAuto(IEnumerable<PowerPointShape> shapes, PowerPointLayoutBox bounds,
-            PowerPointShapeGridOptions? options) {
+        /// <param name="bounds">Region to arrange within. Null uses the bounds of the shapes themselves; use <see cref="GetContentBox"/> for the slide.</param>
+        /// <param name="options">Column limits, target cell aspect, gutters, resizing and fill order, or null for the defaults.</param>
+        public void ArrangeShapesInGridAuto(IEnumerable<PowerPointShape> shapes, OfficeRect? bounds = null,
+            PowerPointShapeGridOptions? options = null) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             List<PowerPointShape> list = NormalizeShapes(shapes);
@@ -157,80 +62,18 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
+            OfficeRect region = bounds ?? GetSelectionBounds(list);
             PowerPointShapeGridOptions resolvedOptions = options ?? new PowerPointShapeGridOptions();
-            ValidateLayoutBounds(bounds);
+            ValidateLayoutBounds(region);
             if (resolvedOptions.GutterX < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options), "Horizontal gutter cannot be negative.");
             if (resolvedOptions.GutterY < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options), "Vertical gutter cannot be negative.");
             ValidateGridFlow(resolvedOptions.Flow);
-            int columns = GetAutoGridColumns(list.Count, bounds, resolvedOptions.GutterX.ToEmus(), resolvedOptions.GutterY.ToEmus(),
+            int columns = GetAutoGridColumns(list.Count, region, resolvedOptions.GutterX.ToEmus(), resolvedOptions.GutterY.ToEmus(),
                 resolvedOptions.MinColumns, resolvedOptions.MaxColumns, resolvedOptions.TargetCellAspect);
             int rows = (int)Math.Ceiling(list.Count / (double)columns);
 
-            ArrangeShapesInGrid(list, bounds, columns, rows, resolvedOptions.GutterX, resolvedOptions.GutterY,
+            ArrangeShapesInGridCore(list, region, columns, rows, resolvedOptions.GutterX, resolvedOptions.GutterY,
                 resolvedOptions.ResizeToCell, resolvedOptions.Flow);
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid that spans the slide bounds.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridAutoToSlide(IEnumerable<PowerPointShape> shapes, OfficeLength gutterX = default, OfficeLength gutterY = default,
-            bool resizeToCell = true, PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGridAuto(shapes, GetSlideBounds(),
-                new PowerPointShapeGridOptions {
-                    GutterX = gutterX,
-                    GutterY = gutterY,
-                    ResizeToCell = resizeToCell,
-                    Flow = flow
-            });
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid that spans the slide bounds using options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void ArrangeShapesInGridAutoToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeGridOptions? options) {
-            ArrangeShapesInGridAuto(shapes, GetSlideBounds(), options);
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid that spans the slide content bounds using a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridAutoToSlideContent(IEnumerable<PowerPointShape> shapes, OfficeLength margin,
-            OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArrangeShapesInGridAuto(shapes, GetSlideContentBounds(margin),
-                new PowerPointShapeGridOptions {
-                    GutterX = gutterX,
-                    GutterY = gutterY,
-                    ResizeToCell = resizeToCell,
-                    Flow = flow
-                });
-        }
-
-        /// <summary>
-        ///     Arranges shapes into an auto-sized grid that spans the slide content bounds using a margin and options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeShapesInGridAutoToSlideContent(IEnumerable<PowerPointShape> shapes, OfficeLength margin,
-            PowerPointShapeGridOptions? options) {
-            ArrangeShapesInGridAuto(shapes, GetSlideContentBounds(margin), options);
         }
 
         private static void ValidateGridFlow(PowerPointShapeGridFlow flow) {
@@ -239,12 +82,12 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static PowerPointLayoutBox[,] BuildGrid(PowerPointLayoutBox bounds, int columns, int rows,
+        private static OfficeRect[,] BuildGrid(OfficeRect bounds, int columns, int rows,
             long gutterX, long gutterY) {
             return bounds.SplitGrid(rows,columns,OfficeIMO.OfficeLength.Emus(gutterY),OfficeIMO.OfficeLength.Emus(gutterX));
         }
 
-        private static int GetAutoGridColumns(int count, PowerPointLayoutBox bounds, long gutterX, long gutterY,
+        private static int GetAutoGridColumns(int count, OfficeRect bounds, long gutterX, long gutterY,
             int? minColumns, int? maxColumns, double? targetCellAspect) {
             if (count <= 1) {
                 return 1;

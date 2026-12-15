@@ -157,12 +157,12 @@ namespace OfficeIMO.Tests {
             PowerPointGroupShape group = owner.GroupShapes(owner.Shapes);
             PowerPointSlide other = deck.AddSlide();
 
-            Assert.Single(other.GetGroupImages(group)).UpdateImage(replacement);
+            Assert.Single(group.Images).UpdateImage(replacement);
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
             PowerPointSlide first = reopened.Slides[0];
             PowerPointGroupShape reopenedGroup = Assert.Single(first.Shapes.OfType<PowerPointGroupShape>());
-            Assert.Equal(File.ReadAllBytes(replacement), Assert.Single(first.GetGroupImages(reopenedGroup)).GetImageBytes());
+            Assert.Equal(File.ReadAllBytes(replacement), Assert.Single(reopenedGroup.Images).GetImageBytes());
             Assert.Empty(reopened.Slides[1].Images);
         }
 

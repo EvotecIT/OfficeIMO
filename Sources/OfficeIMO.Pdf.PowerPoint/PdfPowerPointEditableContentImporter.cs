@@ -298,16 +298,16 @@ public static partial class PdfPowerPointConverterExtensions {
                 ? OfficeColorTransforms.ModulateAlpha(source.FillColor.Value, source.FillOpacity ?? 1D)
                 : OfficeColor.Transparent;
         }
-        target.OutlineColor = source.StrokeColor.HasValue
+        target.StrokeColor = source.StrokeColor.HasValue
             ? OfficeColorTransforms.ModulateAlpha(source.StrokeColor.Value, source.StrokeOpacity ?? 1D)
             : OfficeColor.Transparent;
-        target.OutlineWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, source.StrokeWidth));
-        target.OutlineDash = source.StrokeDashStyle switch {
-            OfficeStrokeDashStyle.Dash => PptCore.PowerPointLineDashStyle.Dash,
-            OfficeStrokeDashStyle.Dot => PptCore.PowerPointLineDashStyle.Dot,
-            OfficeStrokeDashStyle.DashDot => PptCore.PowerPointLineDashStyle.DashDot,
-            OfficeStrokeDashStyle.DashDotDot => PptCore.PowerPointLineDashStyle.LargeDashDotDot,
-            _ => PptCore.PowerPointLineDashStyle.Solid
+        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, source.StrokeWidth));
+        target.StrokeDashStyle = source.StrokeDashStyle switch {
+            OfficeStrokeDashStyle.Dash => OfficeStrokeDashStyle.Dash,
+            OfficeStrokeDashStyle.Dot => OfficeStrokeDashStyle.Dot,
+            OfficeStrokeDashStyle.DashDot => OfficeStrokeDashStyle.DashDot,
+            OfficeStrokeDashStyle.DashDotDot => OfficeStrokeDashStyle.LongDashDotDot,
+            _ => OfficeStrokeDashStyle.Solid
         };
     }
 
@@ -396,7 +396,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 picture.HorizontalFlip = sourcePlacement.A < 0D;
                 picture.VerticalFlip = sourcePlacement.D < 0D;
                 if (assessment.HasNonDefaultOpacity) {
-                    picture.FillTransparency = assessment.MappedTransparencyPercent;
+                    picture.FillOpacity = assessment.MappedTransparencyPercent;
                 }
                 AddEditableImagePlacementWarning(warnings, image, assessment);
                 imported++;
@@ -576,9 +576,9 @@ public static partial class PdfPowerPointConverterExtensions {
             textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
             textBox.DisableTextWrapping();
             textBox.FillColor = OfficeColor.White;
-            textBox.FillTransparency = 100;
-            textBox.OutlineColor = OfficeColor.White;
-            textBox.OutlineTransparency = 100;
+            textBox.FillOpacity = 0D;
+            textBox.StrokeColor = OfficeColor.White;
+            textBox.StrokeOpacity = 0D;
             ApplyEditableTextRuns(
                 textBox,
                 block,

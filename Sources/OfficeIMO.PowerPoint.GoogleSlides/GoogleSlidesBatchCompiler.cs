@@ -400,11 +400,11 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         private static void PreserveShapeStyle(GoogleSlidesShapeStyle target, PowerPointShape source) {
             OfficeColor? fill = source.ResolveFillColorForExport();
             target.FillColorHex = fill?.ToRgbHex();
-            target.FillTransparencyPercent = source.FillTransparency
+            target.FillTransparencyPercent = (source.FillOpacity is double opacity ? (int?)Math.Round((1d - opacity) * 100d) : null)
                 ?? (fill.HasValue && fill.Value.A < byte.MaxValue
                     ? (int?)Math.Round((1d - fill.Value.A / 255d) * 100d) : null);
             target.OutlineColorHex = source.ResolveOutlineColorForExport()?.ToRgbHex();
-            target.OutlineWidthPoints = source.OutlineWidth?.ToPoints();
+            target.OutlineWidthPoints = source.StrokeWidth?.ToPoints();
         }
 
         private static bool IsSupportedSlidesBackgroundImage(PowerPointSlideBackground background) =>

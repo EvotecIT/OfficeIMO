@@ -105,7 +105,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddTextBox(drawing, textBox, diagnostics, mapping, colorScheme, cancellationToken: token);
             } else if (shape is PowerPointAutoShape autoShape) {
                 AddAutoShape(drawing, autoShape, diagnostics, mapping, colorScheme);
-            } else if (shape is PowerPointConnectionShape connectionShape) {
+            } else if (shape is PowerPointConnector connectionShape) {
                 AddAutoShape(drawing, connectionShape, diagnostics, mapping, colorScheme);
             } else if (shape is PowerPointOleObject) {
                 AddUnsupportedShapeDiagnostic(diagnostics, shape,

@@ -15,14 +15,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double gutterCm = 1.0;
             const double titleHeightCm = 1.4;
             const double bodyGapCm = 0.8;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-            PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect titleBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-            PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
-            PowerPointLayoutBox[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
-            PowerPointLayoutBox leftColumn = columns[0];
-            PowerPointLayoutBox rightColumn = columns[1];
+            OfficeRect[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
+            OfficeRect leftColumn = columns[0];
+            OfficeRect rightColumn = columns[1];
 
             List<KpiRow> kpis = new() {
                 new KpiRow { Metric = "Revenue", Current = 2.4, Target = 2.8 },
@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox title = slide1.AddTitle("Advanced PowerPoint Example",titleBox);
             title.FontSize = global::OfficeIMO.OfficeLength.Points(30);
             title.Color = OfficeColor.Parse("1F4E79");
-            PowerPointLayoutBox introBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect introBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(1.1));
             PowerPointTextBox intro = slide1.AddTextBox(
                 "Shows layout, charts, tables, images, notes, and transitions.",                introBox);
@@ -60,9 +60,9 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double captionHeightCm = 1.0;
             const double captionGapCm = 0.4;
             double mediaHeightCm = rightColumn.Height.ToCentimeters() - captionHeightCm - captionGapCm;
-            PowerPointLayoutBox mediaBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect mediaBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(mediaHeightCm));
-            PowerPointLayoutBox captionBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect captionBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters() + mediaHeightCm + captionGapCm),                OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(captionHeightCm));
 
             string imagePath = Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg");
@@ -74,7 +74,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             } else {
                 PowerPointTextBox placeholder = slide2.AddTextBox("(image placeholder)",mediaBox);
                 placeholder.FillColor = OfficeColor.Parse("F3F3F3");
-                placeholder.OutlineColor = OfficeColor.Parse("CCCCCC");
+                placeholder.StrokeColor = OfficeColor.Parse("CCCCCC");
                 placeholder.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
                 placeholder.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("777777")));
             }

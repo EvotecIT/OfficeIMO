@@ -59,7 +59,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static bool HasVisibleFrame(PowerPointShape source, OfficeXmlNode colorScheme) {
-        return (source.FillTransparency != 100
+        return (source.FillOpacity != 0D
                 && (HasShapeFillGradient(source)
                     || TryResolveShapeFillColor(source, colorScheme, out _))) ||
             TryResolveShapeOutlineColor(source, colorScheme, out _);

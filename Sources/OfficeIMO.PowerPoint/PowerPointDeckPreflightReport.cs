@@ -14,7 +14,7 @@ namespace OfficeIMO.PowerPoint {
             int? shapeIndex = null,
             uint? shapeId = null,
             string? shapeName = null,
-            PowerPointLayoutBox? bounds = null,
+            OfficeRect? bounds = null,
             double? resolvedFontSizePoints = null) {
             Severity = severity;
             Code = string.IsNullOrWhiteSpace(code) ? "preflight-unknown" : code;
@@ -49,7 +49,7 @@ namespace OfficeIMO.PowerPoint {
         public string? ShapeName { get; }
 
         /// <summary>Authored shape bounds, when available.</summary>
-        public PowerPointLayoutBox? Bounds { get; }
+        public OfficeRect? Bounds { get; }
 
         /// <summary>Resolved measured font size, when the finding concerns text fit.</summary>
         public OfficeLength? ResolvedFontSize { get; }
@@ -209,14 +209,14 @@ namespace OfficeIMO.PowerPoint {
             if (comma) json.Append(',');
         }
 
-        private static void AppendBounds(StringBuilder json, PowerPointLayoutBox? bounds) {
+        private static void AppendBounds(StringBuilder json, OfficeRect? bounds) {
             json.Append("\"boundsPoints\":");
             if (!bounds.HasValue) {
                 json.Append("null");
                 return;
             }
 
-            PowerPointLayoutBox value = bounds.Value;
+            OfficeRect value = bounds.Value;
             json.Append('{');
             AppendDouble(json, "left", value.Left.ToPoints(), true);
             AppendDouble(json, "top", value.Top.ToPoints(), true);

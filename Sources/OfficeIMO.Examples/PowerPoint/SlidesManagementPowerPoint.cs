@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             string filePath = Path.Combine(folderPath, "Slides Management.pptx");
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
             const double marginCm = 1.5;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
 
             PowerPointSlide slide1 = presentation.AddSlide();
             ConfigureSlide(slide1, content, "Original Slide 1", "This slide is created first.");
@@ -31,7 +31,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             string sourcePath = Path.Combine(folderPath, "Slides Management - Source.pptx");
             using (PowerPointDocument sourcePresentation = PowerPointDocument.Create(sourcePath)) {
-                PowerPointLayoutBox sourceContent = sourcePresentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+                OfficeRect sourceContent = sourcePresentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
                 PowerPointSlide sourceSlide = sourcePresentation.AddSlide();
                 ConfigureSlide(sourceSlide, sourceContent, "Imported Slide", "This slide is imported from another presentation.");
                 PowerPointTextBox sourceBadge = sourceSlide.AddTextBox(
@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);
         }
 
-        private static void ConfigureSlide(PowerPointSlide slide, PowerPointLayoutBox content, string title, string body) {
+        private static void ConfigureSlide(PowerPointSlide slide, OfficeRect content, string title, string body) {
             PowerPointTextBox titleBox = slide.AddTitle(title,global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
             if (titleBox.Paragraphs.Count > 0) {
                 PowerPointTextStyle.Title.WithColor(OfficeColor.Parse("1F4E79")).Apply(titleBox.Paragraphs[0]);

@@ -220,9 +220,9 @@ namespace OfficeIMO.Tests {
                 OfficeLength.Points(10), OfficeLength.Points(10), "Added shape");
             PowerPointTextBox text = reopened.AddTextBox("Added text");
             reopened.AddConnector(OfficeLength.Points(0), OfficeLength.Points(0),
-                OfficeLength.Points(50), OfficeLength.Points(50), PowerPointConnectorKind.Straight);
+                OfficeLength.Points(50), OfficeLength.Points(50), new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
             reopened.AddImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
-            reopened.AddTable(1, 1, new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(20),
+            reopened.AddTable(1, 1, new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(20),
                 OfficeLength.Points(90), OfficeLength.Points(40)));
             reopened.AddChart();
             PowerPointSmartArt diagram = reopened.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Original" });
@@ -400,7 +400,7 @@ namespace OfficeIMO.Tests {
 
             using var document = PowerPointDocument.Load(edited);
             PowerPointSlide loaded = document.Slides.Single();
-            loaded.UngroupShape(Assert.IsType<PowerPointGroupShape>(Assert.Single(loaded.Shapes)));
+            Assert.IsType<PowerPointGroupShape>(Assert.Single(loaded.Shapes)).Ungroup();
             loaded.DuplicateShape(loaded.GetShapeByName("Carried")!);
             byte[] saved = document.ToBytes();
 

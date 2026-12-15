@@ -65,7 +65,7 @@ public partial class PowerPoint {
         using PowerPointDocument created = PowerPointDocument.Create();
         int layout = created.GetLayoutIndex(PowerPointSlideLayoutType.Text);
         created.SetLayoutPlaceholderBounds(0, layout, PowerPointPlaceholderType.SubTitle,
-            new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(top), OfficeLength.Points(600), OfficeLength.Points(90)), createIfMissing: true);
+            new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(top), OfficeLength.Points(600), OfficeLength.Points(90)), createIfMissing: true);
         created.AddSlide(0, layout);
         using PowerPointDocument template = PowerPointDocument.Load(new MemoryStream(created.ToBytes()));
         PowerPointSlide slide = template.AddSlide(0, layout);

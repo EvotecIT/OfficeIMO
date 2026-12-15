@@ -440,7 +440,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PptCore.PowerPointImage picture = slide.AddImage(image, page.Format == OfficeImageExportFormat.Jpeg ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png,
                 OfficeLength.Points(placement.Left), OfficeLength.Points(placement.Top),
                 OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
-            picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(placement.Left),
+            picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(placement.Left),
                 OfficeLength.Points(placement.Top), OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
         } else {
             slide.AddTitle("PDF page " + page.PageNumber.ToString(CultureInfo.InvariantCulture));

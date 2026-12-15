@@ -124,8 +124,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Four Colors", picture.Name);
             Assert.Equal("Blue field with a yellow circle", picture.AltText);
 
-            PowerPointConnectionShape connector = Assert.Single(
-                slide.Shapes.OfType<PowerPointConnectionShape>());
+            PowerPointConnector connector = Assert.Single(
+                slide.Shapes.OfType<PowerPointConnector>());
             Assert.Equal("Trend Link", connector.Name);
             Assert.Equal("Connector from summary to picture", connector.AltText);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
                     shape => shape.Text == "Summary"),
                 "picture" => Assert.Single(presentation.Slides[0].Images),
                 "connector" => Assert.Single(presentation.Slides[0].Shapes
-                    .OfType<PowerPointConnectionShape>()),
+                    .OfType<PowerPointConnector>()),
                 _ => throw new ArgumentOutOfRangeException(nameof(shapeKind))
             };
             string editedName = $"Edited {shapeKind} name";
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
                     global::OfficeIMO.OfficeLength.Points(60));
                 picture.Name = "Chart preview";
                 picture.AltText = "Blue chart preview";
-                PowerPointConnectionShape connector = slide
+                PowerPointConnector connector = slide
                     .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                         global::OfficeIMO.OfficeLength.Points(25).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(145).ToEmus(),

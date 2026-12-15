@@ -7,42 +7,63 @@ namespace OfficeIMO.PowerPoint {
         private bool? _hasGluedConnectors;
 
         /// <summary>
-        ///     Adds a connector glued to the closest facing connection sites of two shapes. Moving or resizing either
-        ///     shape through this API keeps the connector attached.
+        ///     Adds a connector glued to two top-level shapes of this slide. Moving or resizing either shape through this
+        ///     API keeps the connector attached.
         /// </summary>
-        public PowerPointConnectionShape AddConnector(PowerPointShape from, PowerPointShape to, PowerPointConnectorKind kind) {
-            ValidateGlueTarget(from, nameof(from));
-            ValidateGlueTarget(to, nameof(to));
-            (int start, int end) = PowerPointConnectorGeometry.ChooseSites(from, to);
-            return AddConnector(from, start, to, end, kind);
-        }
-
-        /// <summary>
-        ///     Adds a connector glued to the given connection sites (see <see cref="PowerPointShape.ConnectionSites" />).
-        ///     Moving or resizing either shape through this API keeps the connector attached.
-        /// </summary>
-        public PowerPointConnectionShape AddConnector(PowerPointShape from, int fromSite, PowerPointShape to, int toSite,
-            PowerPointConnectorKind kind) {
+        /// <param name="from">The shape the connector starts at.</param>
+        /// <param name="to">The shape the connector ends at.</param>
+        /// <param name="options">
+        ///     The connector's kind, the connection sites (see <see cref="PowerPointShape.ConnectionSites" />; the closest
+        ///     facing sites when omitted), stroke and arrowheads.
+        /// </param>
+        public PowerPointConnector AddConnector(PowerPointShape from, PowerPointShape to, PowerPointConnectorOptions? options = null) {
             ValidateGlueTarget(from, nameof(from));
             ValidateGlueTarget(to, nameof(to));
             if (ReferenceEquals(from, to)) throw new ArgumentException("A connector needs two different shapes.", nameof(to));
-            PowerPointConnectorGeometry.GetSite(from, fromSite, nameof(fromSite));
-            PowerPointConnectorGeometry.GetSite(to, toSite, nameof(toSite));
+            options ??= new PowerPointConnectorOptions();
+            int fromSite, toSite;
+            if (options.StartSite == null || options.EndSite == null) {
+                (int start, int end) = PowerPointConnectorGeometry.ChooseSites(from, to);
+                fromSite = options.StartSite ?? start;
+                toSite = options.EndSite ?? end;
+            } else {
+                fromSite = options.StartSite.Value;
+                toSite = options.EndSite.Value;
+            }
+            PowerPointConnectorGeometry.GetSite(from, fromSite, nameof(PowerPointConnectorOptions.StartSite));
+            PowerPointConnectorGeometry.GetSite(to, toSite, nameof(PowerPointConnectorOptions.EndSite));
+            ValidateOptions(options);
 
-            PowerPointConnectionShape connector = AddConnectorShape();
+            PowerPointConnector connector = AddConnectorShape();
             connector.GlueEnds(from.Id!.Value, fromSite, to.Id!.Value, toSite);
             _hasGluedConnectors = true;
-            connector.RouteGlued(kind);
+            connector.RouteGlued(options.Kind);
+            connector.Apply(options);
             return connector;
         }
 
         /// <summary>Adds a free connector between two points.</summary>
-        public PowerPointConnectionShape AddConnector(OfficeLength startX, OfficeLength startY, OfficeLength endX,
-            OfficeLength endY, PowerPointConnectorKind kind) {
-            PowerPointConnectionShape connector = AddConnectorShape();
-            PowerPointConnectorGeometry.Route(connector, kind, startX.ToEmus(), startY.ToEmus(),
+        /// <param name="startX">The horizontal position of the start.</param>
+        /// <param name="startY">The vertical position of the start.</param>
+        /// <param name="endX">The horizontal position of the end.</param>
+        /// <param name="endY">The vertical position of the end.</param>
+        /// <param name="options">The connector's kind, stroke and arrowheads. Connection sites don't apply to a free connector.</param>
+        public PowerPointConnector AddConnector(OfficeLength startX, OfficeLength startY, OfficeLength endX,
+            OfficeLength endY, PowerPointConnectorOptions? options = null) {
+            options ??= new PowerPointConnectorOptions();
+            if (options.StartSite != null || options.EndSite != null) {
+                throw new ArgumentException("Connection sites apply only to a connector glued to shapes.", nameof(options));
+            }
+            ValidateOptions(options);
+            PowerPointConnector connector = AddConnectorShape();
+            PowerPointConnectorGeometry.Route(connector, options.Kind, startX.ToEmus(), startY.ToEmus(),
                 endX.ToEmus(), endY.ToEmus(), null, null);
+            connector.Apply(options);
             return connector;
+        }
+
+        private static void ValidateOptions(PowerPointConnectorOptions options) {
+            if (options.StrokeWidth is { } width) PowerPointShape.ToDrawingLineWidth(width, nameof(options.StrokeWidth));
         }
 
         internal PowerPointShape? FindTopLevelShape(uint id) =>
@@ -50,10 +71,10 @@ namespace OfficeIMO.PowerPoint {
 
         internal void RerouteConnectorsAttachedTo(PowerPointShape shape) {
             // Read through the element handle, so a slide without glued connectors does no further work.
-            if (shape is PowerPointConnectionShape || !shape.XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree")) return;
+            if (shape is PowerPointConnector || !shape.XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree")) return;
             _hasGluedConnectors ??= HasGluedConnectors();
             if (_hasGluedConnectors != true || shape.Id is not uint id) return;
-            foreach (PowerPointConnectionShape connector in ShapeList.OfType<PowerPointConnectionShape>()) {
+            foreach (PowerPointConnector connector in ShapeList.OfType<PowerPointConnector>()) {
                 if (connector.StartShapeId == id || connector.EndShapeId == id) connector.RerouteAfterShapeChange();
             }
         }
@@ -75,14 +96,14 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private PowerPointConnectionShape AddConnectorShape() =>
+        private PowerPointConnector AddConnectorShape() =>
             AppendConnectionShape(OfficePresetShapeType.StraightConnector1.ToOpenXmlToken(), 0L, 0L, 0L, 0L, standardOutline: true);
 
-        internal PowerPointConnectionShape AddConnectionShape(OfficePresetShapeType shapeType, long left,
+        internal PowerPointConnector AddConnectionShape(OfficePresetShapeType shapeType, long left,
             long top, long width, long height) =>
             AppendConnectionShape(shapeType.ToOpenXmlToken(), left, top, width, height, standardOutline: false);
 
-        private PowerPointConnectionShape AppendConnectionShape(string preset, long left, long top, long width, long height, bool standardOutline) {
+        private PowerPointConnector AppendConnectionShape(string preset, long left, long top, long width, long height, bool standardOutline) {
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
             uint id = AllocateShapeId();
             string name = GenerateUniqueName("Connector");
@@ -117,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
 
             connector = tree.InsertBefore(connector, FindTerminalPresentationExtension(tree));
             part.MarkEdited();
-            return TrackShape((PowerPointConnectionShape)WrapSlideShape(connector, part)!);
+            return TrackShape((PowerPointConnector)WrapSlideShape(connector, part)!);
         }
     }
 }

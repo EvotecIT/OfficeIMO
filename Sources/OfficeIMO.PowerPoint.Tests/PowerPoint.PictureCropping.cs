@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointImage picture = slide.AddImage(imagePath,global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(2000000));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Emus(0), OfficeLength.Emus(0), OfficeLength.Emus(2000000), OfficeLength.Emus(2000000));
+                picture.Bounds = new OfficeRect(OfficeLength.Emus(0), OfficeLength.Emus(0), OfficeLength.Emus(2000000), OfficeLength.Emus(2000000));
                 picture.FitToBox(400, 200, crop: false);
                 presentation.Save();
             }

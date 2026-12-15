@@ -4,14 +4,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        /// <summary>
-        ///     Returns the child shapes of a group shape.
-        /// </summary>
-        public IReadOnlyList<PowerPointShape> GetGroupChildren(PowerPointGroupShape groupShape) =>
-            GetGroupChildren(groupShape, int.MaxValue);
-
         internal IReadOnlyList<PowerPointShape> GetGroupChildren(PowerPointGroupShape groupShape,
-            int maximumChildren) {
+            int maximumChildren = int.MaxValue) {
             ArgumentNullException.ThrowIfNull(groupShape);
             ArgumentOutOfRangeException.ThrowIfNegative(maximumChildren);
 
@@ -76,228 +70,63 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>
-        ///     Returns the child textboxes of a group shape.
-        /// </summary>
-        public IReadOnlyList<PowerPointTextBox> GetGroupTextBoxes(PowerPointGroupShape groupShape) {
-            return GetGroupChildren(groupShape).OfType<PowerPointTextBox>().ToList();
-        }
-
-        /// <summary>
-        ///     Returns the child images of a group shape.
-        /// </summary>
-        public IReadOnlyList<PowerPointImage> GetGroupImages(PowerPointGroupShape groupShape) {
-            return GetGroupChildren(groupShape).OfType<PowerPointImage>().ToList();
-        }
-
-        /// <summary>
-        ///     Returns the child tables of a group shape.
-        /// </summary>
-        public IReadOnlyList<PowerPointTable> GetGroupTables(PowerPointGroupShape groupShape) {
-            return GetGroupChildren(groupShape).OfType<PowerPointTable>().ToList();
-        }
-
-        /// <summary>
-        ///     Returns the child charts of a group shape.
-        /// </summary>
-        public IReadOnlyList<PowerPointChart> GetGroupCharts(PowerPointGroupShape groupShape) {
-            return GetGroupChildren(groupShape).OfType<PowerPointChart>().ToList();
-        }
-
-        /// <summary>
-        ///     Gets the layout bounds used by a group for its children as OfficeLength values.
-        /// </summary>
-        /// <param name="groupShape">Group whose native child coordinate space is inspected.</param>
-        /// <returns>The native child region, or the selection bounds when no complete child transform exists.</returns>
-        public PowerPointLayoutBox GetGroupChildBounds(PowerPointGroupShape groupShape) {
+        private List<PowerPointShape> GroupLayoutChildren(PowerPointGroupShape groupShape, out OfficeRect bounds) {
             ArgumentNullException.ThrowIfNull(groupShape);
-
-            IReadOnlyList<PowerPointShape> children = GetGroupChildren(groupShape);
-            return GetGroupChildBounds(groupShape, children);
+            List<PowerPointShape> children = GetGroupChildren(groupShape, int.MaxValue).ToList();
+            bounds = GetGroupChildBounds(groupShape, children);
+            return children;
         }
 
-        /// <summary>
-        ///     Aligns child shapes within the group's bounds.
-        /// </summary>
+        /// <summary>Aligns the shapes of a group within the group's child bounds.</summary>
         public void AlignGroupChildren(PowerPointGroupShape groupShape, PowerPointShapeAlignment alignment) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            AlignShapes(children, alignment, GetGroupChildBounds(groupShape, children));
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count == 0) return;
+            AlignShapes(children, alignment, bounds);
         }
 
-        /// <summary>
-        ///     Distributes child shapes within the group's bounds.
-        /// </summary>
-        public void DistributeGroupChildren(PowerPointGroupShape groupShape, PowerPointShapeDistribution distribution) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count < 2) {
-                return;
-            }
-
-            DistributeShapes(children, distribution, GetGroupChildBounds(groupShape, children));
-        }
-
-        /// <summary>
-        ///     Distributes child shapes within the group's bounds and aligns on the cross axis.
-        /// </summary>
+        /// <summary>Distributes the shapes of a group evenly within the group's child bounds.</summary>
+        /// <param name="groupShape">Group whose shapes are arranged.</param>
+        /// <param name="distribution">Axis along which shapes are distributed.</param>
+        /// <param name="crossAxisAlignment">Optional alignment on the axis perpendicular to the distribution.</param>
         public void DistributeGroupChildren(PowerPointGroupShape groupShape, PowerPointShapeDistribution distribution,
-            PowerPointShapeAlignment crossAxisAlignment) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count < 2) {
-                return;
-            }
-
-            DistributeShapes(children, distribution, GetGroupChildBounds(groupShape, children), crossAxisAlignment);
+            PowerPointShapeAlignment? crossAxisAlignment = null) {
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count < 2) return;
+            DistributeShapes(children, distribution, bounds, crossAxisAlignment);
         }
 
-        /// <summary>
-        ///     Distributes child shapes with fixed spacing within the group's bounds.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="distribution">Axis along which shapes are distributed.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="center">Whether to center the arranged shapes within the target bounds.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
+        /// <summary>Distributes the shapes of a group with a fixed spacing within the group's child bounds.</summary>
         public void DistributeGroupChildrenWithSpacing(PowerPointGroupShape groupShape, PowerPointShapeDistribution distribution,
-            OfficeLength spacing, bool center = false) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count < 2) {
-                return;
-            }
-
-            DistributeShapesWithSpacing(children, distribution, GetGroupChildBounds(groupShape, children),
-                spacing, center);
+            PowerPointShapeSpacingOptions? options = null) {
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count < 2) return;
+            DistributeShapesWithSpacing(children, distribution, bounds, options);
         }
 
-        /// <summary>
-        ///     Distributes child shapes with fixed spacing within the group's bounds using options.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="distribution">Axis along which shapes are distributed.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void DistributeGroupChildrenWithSpacing(PowerPointGroupShape groupShape, PowerPointShapeDistribution distribution,
-            PowerPointShapeSpacingOptions? options) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count < 2) {
-                return;
-            }
-
-            DistributeShapesWithSpacing(children, distribution, GetGroupChildBounds(groupShape, children), options);
-        }
-
-        /// <summary>
-        ///     Stacks child shapes within the group's bounds.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackGroupChildren(PowerPointGroupShape groupShape, PowerPointShapeStackDirection direction, OfficeLength spacing) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            StackShapes(children, direction, GetGroupChildBounds(groupShape, children), spacing);
-        }
-
-        /// <summary>
-        ///     Stacks child shapes within the group's bounds using options.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
+        /// <summary>Stacks the shapes of a group within the group's child bounds.</summary>
         public void StackGroupChildren(PowerPointGroupShape groupShape, PowerPointShapeStackDirection direction,
-            PowerPointShapeStackOptions? options) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            StackShapes(children, direction, GetGroupChildBounds(groupShape, children), options);
+            PowerPointShapeStackOptions? options = null) {
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count == 0) return;
+            StackShapes(children, direction, bounds, options);
         }
 
-        /// <summary>
-        ///     Arranges child shapes into a grid within the group's bounds.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="columns">Number of grid columns, greater than zero.</param>
-        /// <param name="rows">Number of grid rows, greater than zero.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
+        /// <summary>Arranges the shapes of a group into a fixed grid within the group's child bounds.</summary>
         public void ArrangeGroupChildrenInGrid(PowerPointGroupShape groupShape, int columns, int rows,
-            OfficeLength gutterX = default, OfficeLength gutterY = default, bool resizeToCell = true,
-            PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            ArrangeShapesInGrid(children, GetGroupChildBounds(groupShape, children), columns, rows,
-                gutterX, gutterY, resizeToCell, flow);
+            PowerPointShapeGridOptions? options = null) {
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count == 0) return;
+            ArrangeShapesInGrid(children, columns, rows, bounds, options);
         }
 
-        /// <summary>
-        ///     Arranges child shapes into an auto-sized grid within the group's bounds.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="gutterX">Nonnegative horizontal gap between cells. The default is zero.</param>
-        /// <param name="gutterY">Nonnegative vertical gap between cells. The default is zero.</param>
-        /// <param name="resizeToCell">Whether each shape is resized to its grid cell.</param>
-        /// <param name="flow">Order used to fill grid cells.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void ArrangeGroupChildrenInGridAuto(PowerPointGroupShape groupShape, OfficeLength gutterX = default, OfficeLength gutterY = default,
-            bool resizeToCell = true, PowerPointShapeGridFlow flow = PowerPointShapeGridFlow.RowMajor) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            ArrangeShapesInGridAuto(children, GetGroupChildBounds(groupShape, children),
-                gutterX, gutterY, resizeToCell, flow);
+        /// <summary>Arranges the shapes of a group into an automatically sized grid within the group's child bounds.</summary>
+        public void ArrangeGroupChildrenInGridAuto(PowerPointGroupShape groupShape, PowerPointShapeGridOptions? options = null) {
+            List<PowerPointShape> children = GroupLayoutChildren(groupShape, out OfficeRect bounds);
+            if (children.Count == 0) return;
+            ArrangeShapesInGridAuto(children, bounds, options);
         }
 
-        /// <summary>
-        ///     Arranges child shapes into an auto-sized grid within the group's bounds using options.
-        /// </summary>
-        /// <param name="groupShape">Group whose children are arranged in their native child coordinate space.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void ArrangeGroupChildrenInGridAuto(PowerPointGroupShape groupShape, PowerPointShapeGridOptions? options) {
-            ArgumentNullException.ThrowIfNull(groupShape);
-
-            List<PowerPointShape> children = GetGroupChildren(groupShape).ToList();
-            if (children.Count == 0) {
-                return;
-            }
-
-            ArrangeShapesInGridAuto(children, GetGroupChildBounds(groupShape, children), options);
-        }
-
-        internal static PowerPointLayoutBox GetGroupChildBounds(PowerPointGroupShape groupShape,
+        internal static OfficeRect GetGroupChildBounds(PowerPointGroupShape groupShape,
             IReadOnlyList<PowerPointShape> children) {
             const int drawing = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode transform = groupShape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(drawing, "xfrm");
@@ -309,11 +138,11 @@ namespace OfficeIMO.PowerPoint {
             long? cy = extents.Int64Attribute("cy");
 
             if (x.HasValue && y.HasValue && cx.HasValue && cy.HasValue) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(x.Value),OfficeIMO.OfficeLength.Emus(y.Value),OfficeIMO.OfficeLength.Emus(cx.Value),OfficeIMO.OfficeLength.Emus(cy.Value));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(x.Value),OfficeIMO.OfficeLength.Emus(y.Value),OfficeIMO.OfficeLength.Emus(cx.Value),OfficeIMO.OfficeLength.Emus(cy.Value));
             }
 
             if (children.Count == 0) {
-                return new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0));
+                return new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0));
             }
 
             return GetSelectionBounds(children);

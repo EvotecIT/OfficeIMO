@@ -87,7 +87,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
     public void PowerPointQrCodeFillsLayoutBoxCenteredAndConvertsToScannablePdf() {
         const string payload = "WIFI:T:WPA;S:Guest;P:welcome-2026;;";
         string path = Path.Combine(_directory, "qr.pptx");
-        var box = new PowerPointLayoutBox(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(2));
+        var box = new OfficeRect(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(2));
         using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddQrCode(payload, box, options => options.AlternativeText = "Guest Wi-Fi");
