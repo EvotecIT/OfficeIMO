@@ -37,7 +37,7 @@ public class OpenDocumentSchemaArtifactTests {
                 text.AddTrackedParagraphInsertion("Tracked schema proof", "OfficeIMO", new DateTimeOffset(2026, 7, 10, 0, 0, 0, TimeSpan.Zero));
                 text.AddParagraph("Embedded image").AddImage(TinyPng, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
                 text.Save(Path.Combine(output, "schema-proof-1.4.odt"));
-                text.SaveFlatXml(Path.Combine(output, "schema-proof-1.4.fodt"));
+                text.Save(Path.Combine(output, "schema-proof-1.4.fodt"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 text.Save(Path.Combine(output, "schema-proof-1.3.odt"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
                 Assert.True(text.Validate().IsValid);
             }
@@ -66,7 +66,7 @@ public class OpenDocumentSchemaArtifactTests {
                 conditional.BackgroundColor = OdfColor.Parse("#FFFFFF");
                 formula.StyleName = conditional.Name;
                 spreadsheet.Save(Path.Combine(output, "schema-proof-1.4.ods"));
-                spreadsheet.SaveFlatXml(Path.Combine(output, "schema-proof-1.4.fods"));
+                spreadsheet.Save(Path.Combine(output, "schema-proof-1.4.fods"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 spreadsheet.Save(Path.Combine(output, "schema-proof-1.3.ods"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
                 Assert.True(spreadsheet.Validate().IsValid);
             }
@@ -117,7 +117,7 @@ public class OpenDocumentSchemaArtifactTests {
                 image.AddParagraph("First caption").FontSize = OdfLength.Points(12);
                 image.AddParagraph("Second caption").FontSize = OdfLength.Points(10);
                 drawing.Save(Path.Combine(output, "schema-proof-1.4.odg"));
-                drawing.SaveFlatXml(Path.Combine(output, "schema-proof-1.4.fodg"));
+                drawing.Save(Path.Combine(output, "schema-proof-1.4.fodg"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 drawing.Save(Path.Combine(output, "schema-proof-1.3.odg"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
                 Assert.True(drawing.Validate().IsValid);
             }
@@ -144,7 +144,7 @@ public class OpenDocumentSchemaArtifactTests {
                 slide.TransitionType = "automatic";
                 slide.TransitionStyle = "fade-from-center";
                 presentation.Save(Path.Combine(output, "schema-proof-1.4.odp"));
-                presentation.SaveFlatXml(Path.Combine(output, "schema-proof-1.4.fodp"));
+                presentation.Save(Path.Combine(output, "schema-proof-1.4.fodp"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 presentation.Save(Path.Combine(output, "schema-proof-1.3.odp"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
                 Assert.True(presentation.Validate().IsValid);
             }

@@ -14,7 +14,7 @@ public sealed class DrawLossEvidenceCommandTests {
             drawing.AddPage("First").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
                 .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
             drawing.AddPage("Second").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), char.ConvertFromUtf32(0x10FFFF));
-            drawing.SaveFlatXml(input);
+            drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             byte[] originalSource = File.ReadAllBytes(input), original = { 1, 2, 3 };
             File.WriteAllBytes(destination, original);
             using var output = new MemoryStream();

@@ -183,7 +183,7 @@ public class OpenDocumentOdgNativeRoutingTests {
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString(), document.GetXml("settings.xml").ToString() };
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; yield return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OfficePathCommand[] Route(params OfficePoint[] points) => points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
     private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));

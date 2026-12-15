@@ -54,7 +54,7 @@ public class OpenDocumentOdgLayerEditTests {
         .Where(item => (string?)item.Attribute(Config + "name") == name).ToArray();
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString(), document.GetXml("settings.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(stream) };
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(stream) };
     }
 }

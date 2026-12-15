@@ -2469,8 +2469,8 @@
     {
       "id": "opendocument-workshop-agenda-source",
       "path": "/downloads/showcase/workflows/opendocument-workshop-agenda/OpenWorkshopAgenda.cs.txt",
-      "bytes": 2770,
-      "sha256": "5ed1236c69f0eb82faa140e144c0ed29235e81bb646b25fe35cf6512b7bd559e",
+      "bytes": 2767,
+      "sha256": "be40421dffcd2e3be7fe4e180f80b228fe3e0cc99601a013360fb7dd9dbcfc0f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

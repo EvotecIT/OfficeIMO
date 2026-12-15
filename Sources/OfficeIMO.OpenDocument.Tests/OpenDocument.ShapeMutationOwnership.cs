@@ -98,7 +98,7 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
         Assert.Throws<InvalidOperationException>(() => shape.XmlId = null);
         foreach (bool flat in new[] { false, true }) {
             OdpPresentation reopened;
-            if (flat) { using var stream = new MemoryStream(); presentation.SaveFlatXml(stream); stream.Position = 0; reopened = OdpPresentation.LoadFlatXml(stream); }
+            if (flat) { using var stream = new MemoryStream(); presentation.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; reopened = OdpPresentation.Load(stream); }
             else reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
             var actual = reopened.Slides[0]; var target = actual.Shapes[0];
             Assert.Equal("renamed", target.XmlId); Assert.Equal(target.XmlId, Assert.Single(actual.Animations).TargetElement);
@@ -129,6 +129,6 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
                 new XAttribute(OdfNamespaces.Svg + "stroke-color", stroke), new XAttribute(OdfNamespaces.Svg + "stroke-width", width))));
     private static OdgDocument Reopen(OdgDocument document, bool flat) {
         if (!flat) return OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; return OdgDocument.Load(stream);
     }
 }

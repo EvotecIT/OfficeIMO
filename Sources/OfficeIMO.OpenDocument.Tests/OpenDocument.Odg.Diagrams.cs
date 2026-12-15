@@ -14,8 +14,8 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Empty(document.Pages[0].ToDrawing(forPrint: true).Value.Elements);
         document.Layers.Find("V--")!.Display = OdgLayerDisplay.Printer;
         document.Layers.Find("V-L")!.IsProtected = false;
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        var reopened = OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var reopened = OdgDocument.Load(flat);
         Assert.Equal(OdgLayerDisplay.Printer, reopened.Layers.Find("V--")!.Display);
         Assert.False(reopened.Layers.Find("V-L")!.IsProtected);
         // The legacy producer reads its saved-view masks; confirm the edit survives without explicit attributes too.
@@ -40,8 +40,8 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Equal("renamed", connector.StartShapeId);
         Assert.Equal(6, connector.X1.ToCentimeters(), 3); Assert.Equal(5, connector.Y1.ToCentimeters(), 3);
         Assert.Throws<InvalidOperationException>(() => connector.X1 = OdfLength.Points(50));
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        var reopened = OdgDocument.LoadFlatXml(flat); var read = reopened.Pages[0].Shapes[2];
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var reopened = OdgDocument.Load(flat); var read = reopened.Pages[0].Shapes[2];
         Assert.Equal(6, read.X1.ToCentimeters(), 3);
         reopened.Pages[0].Shapes.RemoveAt(0);
         Assert.Null(read.StartShapeId); Assert.Equal(6, read.X1.ToCentimeters(), 3);

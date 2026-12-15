@@ -8,8 +8,8 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 15, 5);
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(p => document.GetXml(p).ToString()).ToArray();
     private static OdgDocument[] Copies(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
     private static OfficeDrawingRichText Text(OdgPage page) => Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
 
@@ -147,7 +147,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var doc = OdgDocument.Create(); var p = doc.AddPage().Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
         p.FontSize = OdfLength.Points(14);
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".") });
-        using var output = new MemoryStream(); doc.SaveFlatXml(output); output.Position = 0;
+        using var output = new MemoryStream(); doc.Save(output, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); output.Position = 0;
         var xml = XDocument.Load(output);
         var style = Assert.Single(xml.Descendants(OdfNamespaces.Style + "style"), e => (string?)e.Attribute(OdfNamespaces.Style + "name") == p.StyleName);
         var properties = style.Elements().Select(e => e.Name).ToArray();

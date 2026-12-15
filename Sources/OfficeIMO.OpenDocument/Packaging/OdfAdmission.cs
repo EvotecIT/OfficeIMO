@@ -7,8 +7,8 @@ internal static class OdfAdmission {
     internal static OfficeLimitExceededException Limit(string name, long maximum, Exception? inner = null) =>
         OfficeInspectionLimit.Exceeded("opendocument", name, maximum, inner);
 
-    internal static byte[] ReadSnapshot(Stream stream, long maximum) {
-        try { return OfficeStreamReader.ReadAllBytes(stream, maximum); }
+    internal static byte[] ReadSnapshot(Stream stream, long maximum, CancellationToken cancellationToken = default) {
+        try { return OfficeStreamReader.ReadAllBytes(stream, cancellationToken, maximum); }
         catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw Limit(nameof(OdfLoadOptions.MaxPackageBytes), maximum, exception);
         }

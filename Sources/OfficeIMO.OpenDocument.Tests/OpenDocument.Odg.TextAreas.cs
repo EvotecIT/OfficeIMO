@@ -27,8 +27,8 @@ public sealed class OpenDocumentOdgTextAreaTests {
     [InlineData("right", false, OfficeTextAreaAlignment.Right)]
     public void IntrinsicAreasRetainParagraphAlignmentAcrossBothContainers(string area, bool rectangle, OfficeTextAreaAlignment expected) {
         var doc = Document(area, rectangle);
-        using var flat = new MemoryStream(); doc.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var loaded in new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); doc.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var loaded in new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes())), OdgDocument.Load(flat) }) {
             string before = loaded.GetXml("content.xml").ToString();
             var result = loaded.Pages[0].ToDrawing().RequireSupported();
             var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
@@ -45,7 +45,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
     [InlineData("libreoffice-intrinsic-rectangle-areas.fodg", false)]
     [InlineData("libreoffice-intrinsic-textbox-areas.fodg", true)]
     public void NativeResavesRetainTheDistinctRectangleAndTextBoxWrapProfiles(string fixture, bool wrapped) {
-        var doc = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture));
+        var doc = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture));
         string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ToDrawing();
         var texts = result.Value.Elements.OfType<OfficeDrawingRichText>().ToArray(); Assert.Equal(36, texts.Length);
         Assert.All(texts, text => { Assert.NotEqual(OfficeTextAreaAlignment.FullWidth, text.TextAreaAlignment); Assert.Equal(wrapped, text.WrapText); });

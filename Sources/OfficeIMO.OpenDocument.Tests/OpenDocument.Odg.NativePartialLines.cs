@@ -33,8 +33,8 @@ public class OpenDocumentOdgNativePartialLineTests {
             OfficePathCommand.LineTo(connector.X2.ToPoints(), connector.Y2.ToPoints())
         });
 
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var reopened in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var reopened in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             var saved = Shapes(reopened.Pages[0], master).Single(shape => shape.IsConnector);
             var savedTarget = Shapes(reopened.Pages[0], master).Single(shape => !shape.IsConnector);
             Assert.Equal(savedTarget.XmlId, start ? saved.StartShapeId : saved.EndShapeId);

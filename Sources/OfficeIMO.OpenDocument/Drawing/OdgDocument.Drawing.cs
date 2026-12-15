@@ -7,22 +7,24 @@ public sealed partial class OdgDocument {
     /// <param name="lossPolicy"><see cref="OfficeLossPolicy.Fail"/> rejects approximated shapes too; to accept those, keep <see cref="OfficeLossPolicy.Report"/> and call <see cref="OdfConversionReport.RequireNoSkippedOrUnsupported"/>.</param>
     /// <param name="forPrint">Selects print-visible layers instead of screen-visible layers.</param>
     /// <param name="maxPages">Maximum source page count accepted before projecting any page.</param>
+    /// <param name="dateTimeFields">One date/time field settings snapshot for every page, or null to keep the stored field text.</param>
     /// <param name="cancellationToken">Cooperative cancellation between pages and shapes.</param>
     public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        int maxPages = 1000, CancellationToken cancellationToken = default) =>
-        ToDrawings(lossPolicy, forPrint, maxPages, cancellationToken, null);
-
-    /// <summary>Projects all pages using one explicit date/time field settings snapshot.</summary>
-    public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OfficeLossPolicy lossPolicy,
-        bool forPrint, int maxPages, CancellationToken cancellationToken, OdfDateTimeFieldProjectionOptions? dateTimeFields) =>
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false, int maxPages = 1000,
+        OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) =>
         ToDrawings(lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields, null, null);
 
     /// <summary>Projects pages using caller-supplied fonts and shaping for both layout decisions and the returned drawings.</summary>
     /// <remarks>The immutable profile owns a font snapshot. Later changes to a returned drawing's fonts or shaping can change its layout without updating this operation's loss report.</remarks>
+    /// <param name="renderingProfile">Fonts and shaping used for layout decisions and the returned drawings.</param>
+    /// <param name="lossPolicy"><see cref="OfficeLossPolicy.Fail"/> rejects approximated shapes too.</param>
+    /// <param name="forPrint">Selects print-visible layers instead of screen-visible layers.</param>
+    /// <param name="maxPages">Maximum source page count accepted before projecting any page.</param>
+    /// <param name="dateTimeFields">One date/time field settings snapshot for every page, or null to keep the stored field text.</param>
+    /// <param name="cancellationToken">Cooperative cancellation between pages and shapes.</param>
     public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OfficeRenderingProfile renderingProfile,
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        int maxPages = 1000, CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) {
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false, int maxPages = 1000,
+        OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(renderingProfile);
         return ToDrawings(lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields, renderingProfile, null);
     }

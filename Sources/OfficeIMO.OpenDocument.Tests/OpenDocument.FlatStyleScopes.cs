@@ -25,7 +25,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         Assert.NotEqual("Shared", bodyName); Assert.NotEqual("Shared_flatCommon1", bodyName);
         Assert.Equal("Shared", (string?)flat.Descendants(OdfNamespaces.Style + "header").Single().Element(OdfNamespaces.Text + "p")!.Attribute(OdfNamespaces.Text + "style-name"));
         using var stream = new MemoryStream(); flat.Save(stream); stream.Position = 0;
-        var read = OdtDocument.LoadFlatXml(stream);
+        var read = OdtDocument.Load(stream);
         Assert.True(read.Paragraphs[0].Bold); Assert.NotEqual(true, read.Paragraphs[0].Italic);
         Assert.True(read.PageLayout.Header.Paragraphs[0].Italic); Assert.NotEqual(true, read.PageLayout.Header.Paragraphs[0].Bold);
     }
@@ -36,7 +36,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         page.MasterShapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Header", "BodyDate");
         source.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
             new XElement(OdfNamespaces.Number + "date-style", new XAttribute(OdfNamespaces.Style + "name", "BodyDate"), new XElement(OdfNamespaces.Number + "year")));
-        using var flat = new MemoryStream(); source.SaveFlatXml(flat); flat.Position = 0; var read = OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); source.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0; var read = OdgDocument.Load(flat);
         Assert.Null(read.Styles.FindDataStyle("BodyDate", "styles.xml")); Assert.NotNull(read.Styles.FindDataStyle("BodyDate"));
     }
 
@@ -53,7 +53,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         Assert.DoesNotContain(flat.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Elements(), element =>
             (string?)element.Attribute(OdfNamespaces.Style + "name") == "TargetDate");
         using var stream = new MemoryStream(); flat.Save(stream); stream.Position = 0;
-        var read = OdgDocument.LoadFlatXml(stream);
+        var read = OdgDocument.Load(stream);
         AssertConditionalTarget(read, read.Pages[0]);
         Assert.Equal(before, new[] { "content.xml", "styles.xml" }.Select(part => source.GetXml(part).ToString()));
     }
@@ -118,7 +118,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdtDocument loaded = OdtDocument.LoadFlatXml(stream);
+        OdtDocument loaded = OdtDocument.Load(stream);
         Assert.True(loaded.ContentBlocks.Single().Paragraph!.Bold);
         Assert.True(loaded.PageLayout.Header.Paragraphs.Single().Bold);
         Assert.True(loaded.Validate().IsValid);
@@ -142,7 +142,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdtDocument loaded = OdtDocument.LoadFlatXml(stream);
+        OdtDocument loaded = OdtDocument.Load(stream);
         Assert.True(loaded.ContentBlocks.Single().Paragraph!.Bold);
         Assert.Null(loaded.ContentBlocks.Single().Paragraph!.Italic);
         Assert.True(loaded.PageLayout.Header.Paragraphs.Single().Italic);
@@ -180,7 +180,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         using var stream = new MemoryStream();
         source.ToFlatXml().Save(stream);
         stream.Position = 0;
-        OdtDocument loaded = OdtDocument.LoadFlatXml(stream);
+        OdtDocument loaded = OdtDocument.Load(stream);
         Assert.True(loaded.ContentBlocks.Single().Paragraph!.Bold);
         OdtParagraph loadedHeader = loaded.PageLayout.Header.Paragraphs.Single();
         Assert.True(loadedHeader.Italic);

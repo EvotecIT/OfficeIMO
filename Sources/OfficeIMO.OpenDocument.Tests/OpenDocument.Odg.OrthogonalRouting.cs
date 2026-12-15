@@ -129,7 +129,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
     private static IEnumerable<OdgShape> FailingObstacles(OdgShape first) { yield return first; throw new InvalidOperationException("Obstacle source failed."); }
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; yield return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
     private static void AssertClose(double expected, double actual) => Assert.InRange(Math.Abs(expected - actual), 0, 0.1);

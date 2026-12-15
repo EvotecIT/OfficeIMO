@@ -11,14 +11,17 @@ public sealed partial class OdpPresentation : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 presentation.</summary>
     public static OdpPresentation Create() => new OdpPresentation(OdfPackage.Create(OdfDocumentKind.Presentation), null);
 
-    /// <summary>Loads an ODP document from a path.</summary>
-    public new static OdpPresentation Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
+    /// <summary>Creates an empty ODF 1.4 presentation associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
+    public static OdpPresentation Create(string path) => (OdpPresentation)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Presentation });
+
+    /// <summary>Loads an ODP package or flat .fodp document from a path.</summary>
+    public new static OdpPresentation Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+        OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdpPresentation(package, fullPath);
     });
 
-    /// <summary>Loads an ODP document from a stream.</summary>
-    public new static OdpPresentation Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdpPresentation(OdfPackage.Load(stream, options), null));
+    /// <summary>Loads an ODP package or flat ODP XML from a stream.</summary>
+    public new static OdpPresentation Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdpPresentation(OdfPackage.Load(stream, options, cancellationToken), null));
 
     /// <summary>Asynchronously loads an ODP document from a path.</summary>
     public new static Task<OdpPresentation> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {

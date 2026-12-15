@@ -241,9 +241,9 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         yield return document;
         yield return OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));
         using var flat = new MemoryStream();
-        document.SaveFlatXml(flat);
+        document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         flat.Position = 0;
-        yield return OdgDocument.LoadFlatXml(flat);
+        yield return OdgDocument.Load(flat);
     }
 
     private static OfficePoint Center((OfficeDrawingRichText Text, double X, double Y, OfficeTransform Transform) frame) =>

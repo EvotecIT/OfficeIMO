@@ -172,7 +172,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
     }
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         yield return Reopen(document);
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; yield return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OdfLength P(double value) => OdfLength.Points(value);
     private static OdfRect R(double x, double y, double width, double height) => new OdfRect(P(x), P(y), P(width), P(height));

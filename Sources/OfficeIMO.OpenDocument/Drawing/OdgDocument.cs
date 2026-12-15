@@ -10,19 +10,16 @@ public sealed partial class OdgDocument : OdfDocument {
 
     /// <summary>Creates an empty ODF 1.4 drawing.</summary>
     public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
-    /// <summary>Loads an ODG package from a path.</summary>
-    public new static OdgDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
+
+    /// <summary>Creates an empty ODF 1.4 drawing associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
+    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Graphics });
+    /// <summary>Loads an ODG package or flat .fodg drawing from a path.</summary>
+    public new static OdgDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+        OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdgDocument(package, fullPath);
     });
-    /// <summary>Loads an ODG package from a caller-owned stream.</summary>
-    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdgDocument(OdfPackage.Load(stream, options), null));
-    /// <summary>Loads a flat OpenDocument drawing (FODG).</summary>
-    public new static OdgDocument LoadFlatXml(string path, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(path, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing."));
-    /// <summary>Loads FODG from a caller-owned stream.</summary>
-    public new static OdgDocument LoadFlatXml(Stream stream, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(stream, options) as OdgDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument drawing."));
+    /// <summary>Loads an ODG package or flat ODG XML from a caller-owned stream.</summary>
+    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdgDocument(OdfPackage.Load(stream, options, cancellationToken), null));
     /// <summary>Asynchronously loads an ODG package from a path.</summary>
     public new static Task<OdgDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false) as OdgDocument

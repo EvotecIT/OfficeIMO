@@ -67,7 +67,7 @@ public sealed class DrawPdfCommandTests {
             page.Layers.Add("Print", OdgLayerDisplay.Printer);
             page.Shapes.AddTextBox(Bounds(20), "ScreenOnly").Layer = "Screen";
             page.Shapes.AddTextBox(Bounds(100), "PrintOnly").Layer = "Print";
-            drawing.SaveFlatXml(input);
+            drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             string[] args = layers is null ? ["convert", input, destination]
                 : ["convert", input, destination, "--diagram-layers", layers];
             await using var output = new MemoryStream();
@@ -221,6 +221,6 @@ public sealed class DrawPdfCommandTests {
         drawing.AddPage("Main", OdfLength.Points(360), OdfLength.Points(220))
             .Shapes.AddTextBox(Bounds(20), "Draw CLI caption");
         drawing.AddPage("Blank", OdfLength.Points(180), OdfLength.Points(120));
-        if (Path.GetExtension(path) == ".fodg") drawing.SaveFlatXml(path); else drawing.Save(path);
+        if (Path.GetExtension(path) == ".fodg") drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(path);
     }
 }

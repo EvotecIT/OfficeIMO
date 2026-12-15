@@ -14,8 +14,8 @@ public class OpenDocumentOdgContourTests {
     public void NativeShapeClosureAndDrawableContourEndpointsSurviveBothContainers(string data, int markers) {
         var (document, page, path) = Path(data); Bind(path);
         string before = document.GetXml("content.xml").ToString(); string styles = document.GetXml("styles.xml").ToString();
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             var result = read.Pages[0].ToDrawing().RequireSupported();
             Assert.Equal(markers, result.Value.Elements.OfType<OfficeDrawingEffectGroup>().Count());
             Assert.Equal(data, read.Pages[0].Shapes[0].PathData);

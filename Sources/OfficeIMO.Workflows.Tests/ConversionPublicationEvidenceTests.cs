@@ -16,7 +16,7 @@ public sealed class ConversionPublicationEvidenceTests {
             if (extension == "pub") File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Publisher", "Sample.pub"), input);
             else {
                 OdgDocument source = OdgDocument.Create();
-                source.AddPage("First"); source.AddPage("Second"); source.SaveFlatXml(input);
+                source.AddPage("First"); source.AddPage("Second"); source.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             }
             byte[] sentinel = [1, 2, 3]; File.WriteAllBytes(output, sentinel);
             using var cancellation = new CancellationTokenSource();

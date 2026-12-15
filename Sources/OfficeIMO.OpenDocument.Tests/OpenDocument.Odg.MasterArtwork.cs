@@ -41,7 +41,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             Assert.Equal(OfficeColor.Parse("#ff0000"), bitmap.GetPixel(20, 20));
             Assert.Equal(OfficeColor.Parse("#00ff00"), bitmap.GetPixel(50, 50));
             Assert.Equal(before, Parts(read)); Assert.Single(read.Pages[0].Shapes);
-            Assert.Throws<OperationCanceledException>(() => read.Pages[0].ToDrawing(OfficeLossPolicy.Report, false, new CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() => read.Pages[0].ToDrawing(OfficeLossPolicy.Report, false, cancellationToken: new CancellationToken(true)));
             Assert.Equal(before, Parts(read));
         }
     }
@@ -165,7 +165,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
     private static void Mark(OdgDocument document) { document.MarkPartDirty("content.xml"); document.MarkPartDirty("styles.xml"); }
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         byte[] package = document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource });
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.Load(flat) };
     }
 }
