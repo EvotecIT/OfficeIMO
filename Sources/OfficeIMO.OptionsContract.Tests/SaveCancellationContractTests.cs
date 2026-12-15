@@ -8,6 +8,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.IWork;
+using OfficeIMO.Invoicing;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Latex;
 using OfficeIMO.Markdown;
@@ -53,6 +54,10 @@ public sealed class SaveCancellationContractTests {
         ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide().AddText("Reopened", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(60))),
         ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "Reopened"))),
         ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Reopened")),
+        ["Invoice"] = () => InvoiceSourceDocument.Load(System.Text.Encoding.UTF8.GetBytes(
+            "<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\" " +
+            "xmlns:ram=\"urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100\">" +
+            "<rsm:ExchangedDocument><ram:ID>Reopened</ram:ID></rsm:ExchangedDocument></rsm:CrossIndustryInvoice>")),
         ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Reopened"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
         ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}"),
         ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),

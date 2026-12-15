@@ -7,9 +7,7 @@ using Xunit;
 namespace OfficeIMO.Invoicing.Pdf.Tests;
 
 public class PdfInvoiceReadabilityTests {
-    private static InvoiceXmlOptions Contract() => new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931,
-        InvoiceProjectionPolicy.RejectDataLoss);
+    private static InvoiceXmlOptions Contract() => new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931, LossPolicy = OfficeLossPolicy.Fail };
 
     private static PdfCreateOptions Options() {
         string fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!;

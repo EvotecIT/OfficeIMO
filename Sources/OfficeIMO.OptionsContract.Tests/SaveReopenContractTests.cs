@@ -63,6 +63,7 @@ public sealed class SaveReopenContractTests {
         ["Keynote"] = saved => IWorkSourceDocument.Load(saved).ReadKeynote().Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Content.PlainText),
         ["Numbers"] = saved => IWorkSourceDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
         ["Pages"] = saved => IWorkSourceDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
+        ["Invoice"] = saved => new[] { OfficeIMO.Invoicing.InvoiceSourceDocument.Load(saved).Number },
         ["Jupyter"] = saved => JupyterDocument.Load(saved).Cells.Select(cell => cell.Source),
         ["Latex"] = saved => new[] { LatexDocument.Load(saved).ToLatex() },
         ["Markdown"] = saved => new[] { MarkdownDocument.Load(saved).ToMarkdown() },

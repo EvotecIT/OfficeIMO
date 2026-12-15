@@ -20,7 +20,7 @@ public sealed partial class PdfInvoiceDocument {
                             style: null,
                             linkUri: null,
                             linkContents: null,
-                            altText: _layout.LogoAlternativeText);
+                            altText: _layout.LogoAltText);
                     } else {
                         column.H2(_invoice.Seller.Name, OfficeAlignment.Left, theme.Text, style: SectionHeadingStyle());
                     }

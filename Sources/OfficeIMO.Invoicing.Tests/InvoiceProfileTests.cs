@@ -60,7 +60,7 @@ public class InvoiceProfileTests {
     [Fact]
     public void ProfileInspectionDoesNotExpandDtdOrAcceptExcessiveDepth() {
         Assert.Throws<XmlException>(() => InvoiceProfileDeclaration.Read(Encoding.UTF8.GetBytes("<!DOCTYPE invoice [<!ENTITY a 'x'>]><invoice>&a;</invoice>")));
-        Assert.Throws<InvalidDataException>(() => InvoiceProfileDeclaration.Read(new byte[InvoiceProfileDeclaration.MaxXmlBytes + 1]));
+        Assert.Throws<InvalidDataException>(() => InvoiceProfileDeclaration.Read(new byte[InvoiceLoadOptions.MaxInputBytesCeiling + 1]));
         string deep = string.Concat(Enumerable.Repeat("<a>", 130)) + string.Concat(Enumerable.Repeat("</a>", 130));
         Assert.Throws<InvalidDataException>(() => InvoiceProfileDeclaration.Read(Encoding.UTF8.GetBytes(deep)));
     }

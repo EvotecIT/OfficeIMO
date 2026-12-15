@@ -76,7 +76,7 @@ public static partial class InvoiceParser {
         if (type != null) c.Loss(reference, "Supporting document type is outside the supported UBL mapping.");
         XElement? attachment = c.Child(reference, Cac + "Attachment"), binary = c.Child(attachment, Cbc + "EmbeddedDocumentBinaryObject");
         c.AddTo(invoice.SupportingDocuments, new InvoiceSupportingDocument { Reference = c.Value(identifier) ?? string.Empty, Description = c.Text(reference, Cbc + "DocumentDescription"),
-            ExternalUri = c.Text(c.Child(attachment, Cac + "ExternalReference"), Cbc + "URI"), Data = Binary(c, binary), FileName = c.Attribute(binary, "filename"), MimeType = c.Attribute(binary, "mimeCode") });
+            ExternalUri = c.Text(c.Child(attachment, Cac + "ExternalReference"), Cbc + "URI"), Bytes = Binary(c, binary), FileName = c.Attribute(binary, "filename"), ContentType = c.Attribute(binary, "mimeCode") });
     }
     private static InvoiceTaxCategory UblTaxCategory(InvoiceXmlReadContext c, XElement? element) {
         c.Expected(c.Require(c.Child(element, Cac + "TaxScheme"), Cbc + "ID"), "VAT");

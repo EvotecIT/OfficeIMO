@@ -21,7 +21,7 @@ public class KsefReceiptTests {
         Assert.True(receipt.IsBound); Assert.False(receipt.RetrievedThroughAuthenticatedApi);
         Assert.Equal(InvoiceValidationStatus.Invalid, receipt.SchemaStatus);
         Assert.Contains(receipt.Diagnostics, diagnostic => diagnostic.Code == "XSD" && diagnostic.Message.IndexOf("NazwaPodmiotuPrzyjmujacego", StringComparison.Ordinal) >= 0);
-        Assert.Equal(xml, receipt.GetBytes());
+        Assert.Equal(xml, receipt.ToBytes());
     }
     [Theory]
     [InlineData(KsefContextKind.Nip, "5265877635", "Nip")]

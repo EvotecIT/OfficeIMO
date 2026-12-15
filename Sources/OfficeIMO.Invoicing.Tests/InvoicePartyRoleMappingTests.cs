@@ -16,7 +16,7 @@ public class InvoicePartyRoleMappingTests {
     [InlineData(InvoiceSyntax.Ubl, "TaxRepresentative", "TaxRegistration", "TaxRepresentative.TaxRegistrations[1]")]
     public void RoleSourceFieldsArePreservedAndUnsupportedTargetsAreExplicit(InvoiceSyntax syntax, string role, string field, string? unsupportedLocation) {
         var options = InvoiceTestContracts.En16931(syntax);
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(InvoiceFixture.Rich(), options)));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(InvoiceFixture.Rich(), options)));
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
         XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
@@ -41,10 +41,10 @@ public class InvoicePartyRoleMappingTests {
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(read.Invoice, options);
         if (unsupportedLocation == null) {
             Assert.Empty(diagnostics);
-            Assert.Contains("unsupported", Encoding.UTF8.GetString(read.Write(options)), StringComparison.Ordinal);
+            Assert.Contains("unsupported", Encoding.UTF8.GetString(InvoiceTestContracts.Rewrite(read, options)), StringComparison.Ordinal);
         } else {
             Assert.Contains(diagnostics, diagnostic => diagnostic.Location == unsupportedLocation);
-            Assert.Throws<InvalidDataException>(() => read.Write(options));
+            Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, options));
             Assert.False(InvoiceConverter.Convert(xml, options).Succeeded);
         }
     }

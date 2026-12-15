@@ -121,20 +121,9 @@ public sealed class Fa3Order {
     public IReadOnlyList<InvoiceLine> Lines { get; }
 }
 
-/// <summary>Explicit FA(3) authoring declarations, separate from EN profiles and releases.</summary>
-/// <remarks>
-/// The issuer supplies the kind, creation instant and annotations explicitly; <see cref="CreatedAt"/> has no default and a write
-/// without it fails validation. <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on
-/// every save; the writer rejects what it cannot map instead of dropping it, so there is nothing to block.
-/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path writes and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits
-/// the encoded XML. FA(3) values are written in the schema's invariant form and the writer reports no progress, so
-/// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
-/// </remarks>
-public sealed class Fa3InvoiceWriteOptions : OfficeOutputOptions {
-    /// <summary>Creates write options. Set <see cref="Kind"/>, <see cref="CreatedAt"/> and <see cref="Annotations"/> before writing.</summary>
-    public Fa3InvoiceWriteOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
-    }
+/// <summary>Explicit FA(3) authoring declarations, separate from EN profiles and releases, used when <see cref="InvoiceXmlOptions.Syntax"/> is <see cref="InvoiceSyntax.Fa3"/>.</summary>
+/// <remarks>The issuer supplies the kind, creation instant and annotations explicitly; <see cref="CreatedAt"/> has no default and a write without it fails validation.</remarks>
+public sealed class Fa3InvoiceDeclarations {
     /// <summary>National document kind. Defaults to <see cref="Fa3InvoiceKind.TaxInvoice"/>.</summary>
     public Fa3InvoiceKind Kind { get; set; }
     /// <summary>Creation instant, emitted in UTC. Required.</summary>
@@ -165,11 +154,8 @@ public sealed class Fa3InvoiceWriteOptions : OfficeOutputOptions {
     public IDictionary<string, string> LineTaxLabels { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>Creates an independent copy.</summary>
-    public Fa3InvoiceWriteOptions Clone() => (Fa3InvoiceWriteOptions)CloneCore();
-
-    /// <inheritdoc />
-    protected override OfficeOutputOptions CloneCore() {
-        var copy = new Fa3InvoiceWriteOptions {
+    public Fa3InvoiceDeclarations Clone() {
+        var copy = new Fa3InvoiceDeclarations {
             Kind = Kind, CreatedAt = CreatedAt, Annotations = Annotations?.Clone()!, SystemInfo = SystemInfo, PlaceOfIssue = PlaceOfIssue,
             FiscalAmounts = FiscalAmounts, CorrectionReason = CorrectionReason, CorrectionTimingCode = CorrectionTimingCode,
             Order = Order?.Copy(), PreviousAdvanceOrSettlementTotal = PreviousAdvanceOrSettlementTotal
@@ -178,24 +164,12 @@ public sealed class Fa3InvoiceWriteOptions : OfficeOutputOptions {
         foreach (Fa3AdvanceInvoiceReference reference in AdvanceInvoiceReferences) copy.AdvanceInvoiceReferences.Add(reference);
         foreach (KeyValuePair<string, string> pair in UnitLabels) copy.UnitLabels.Add(pair.Key, pair.Value);
         foreach (KeyValuePair<string, string> pair in LineTaxLabels) copy.LineTaxLabels.Add(pair.Key, pair.Value);
-        CopyOutputOptionsTo(copy);
         return copy;
     }
 
-    /// <inheritdoc />
-    protected override void ValidateCore() {
+    internal void Validate() {
         if (!Enum.IsDefined(typeof(Fa3InvoiceKind), Kind)) throw new ArgumentOutOfRangeException(nameof(Kind), Kind, "Unknown FA(3) invoice kind.");
         if (CreatedAt == default) throw new ArgumentException("Supply the FA(3) creation instant.", nameof(CreatedAt));
         if (Annotations is null) throw new ArgumentException("Annotations cannot be null.", nameof(Annotations));
-        RejectCulture("FA(3)");
-        if (Progress != null) throw new ArgumentException("FA(3) writing reports no progress, so Progress must stay null.", nameof(Progress));
-    }
-
-    /// <summary>The validated copy one write works on.</summary>
-    internal static Fa3InvoiceWriteOptions Snapshot(Fa3InvoiceWriteOptions options) {
-        ArgumentNullException.ThrowIfNull(options);
-        Fa3InvoiceWriteOptions copy = options.Clone();
-        copy.Validate();
-        return copy;
     }
 }

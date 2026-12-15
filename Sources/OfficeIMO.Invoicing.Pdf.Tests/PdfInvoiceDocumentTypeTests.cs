@@ -19,7 +19,7 @@ public sealed class PdfInvoiceDocumentTypeTests {
         var invoice = InvoiceFixture.Create(); invoice.TypeCode = code;
         if (code == InvoiceDocumentTypes.CorrectedInvoice) invoice.PrecedingInvoices.Add(new("ORIGINAL-001", invoice.IssueDate.AddDays(-1)));
         var layout = new InvoicePdfLayoutOptions { Theme = modern ? new InvoicePdfTheme() : null };
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
         var snapshot = PdfInvoiceDocument.Create(invoice, contract, layout);
         byte[] font = File.ReadAllBytes(OfficeIMO.Tests.Pdf.PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Source Serif")

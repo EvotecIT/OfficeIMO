@@ -19,7 +19,7 @@ public partial class InvoiceStandardsTests {
         if (syntax == InvoiceSyntax.Cii) invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-2"));
         var options = InvoiceTestContracts.For(syntax, profile);
         var validator = new InvoiceValidator(Bundle(), Runner());
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceValidationReport report = await validator.ValidateAsync(xml, PaymentProfileRelease(profile));
         Assert.True(report.IsValid, Report(report));
         InvoiceReadResult read = InvoiceParser.Read(xml);
@@ -64,7 +64,7 @@ public partial class InvoiceStandardsTests {
         invoice.Payments[0].CreditorIdentifier = "DE98ZZZ09999999999";
         invoice.Payments[0].DebitedAccount = "DE89370400440532013000";
         var options = InvoiceTestContracts.For(syntax, profile);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         var validator = new InvoiceValidator(Bundle(), Runner());
         InvoiceValidationReport report = await validator.ValidateAsync(xml, PaymentProfileRelease(profile));
         Assert.True(report.IsValid, Report(report));
@@ -88,7 +88,7 @@ public partial class InvoiceStandardsTests {
             if (required) {
                 string path = field == 0 ? "Payments[0].MandateReference" : field == 1 ? "Payments[0].CreditorIdentifier" : "Payments[0].DebitedAccount";
                 Assert.Contains(conversion.Diagnostics, d => d.Location == path);
-                Assert.Throws<InvalidDataException>(() => read.Write(options));
+                Assert.Throws<InvalidDataException>(() => OfficeIMO.Invoicing.Tests.InvoiceTestContracts.Rewrite(read, options));
             }
         }
     }

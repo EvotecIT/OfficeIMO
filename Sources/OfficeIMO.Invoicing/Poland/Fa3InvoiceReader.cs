@@ -4,20 +4,15 @@ using System.Xml.Linq;
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Bounded FA(3) reading with exact national amounts and explicit common-model projection limits.</summary>
-public static partial class Fa3InvoiceReader {
+internal static partial class Fa3InvoiceReader {
     /// <summary>Namespace of the FA(3) schema published on 25 June 2025.</summary>
-    public const string NamespaceUri = "http://crd.gov.pl/wzor/2025/06/25/13775/";
-    private static readonly XNamespace Ns = NamespaceUri;
+    internal const string NamespaceUri = "http://crd.gov.pl/wzor/2025/06/25/13775/";
+    internal static readonly XNamespace Ns = NamespaceUri;
     private static readonly string[] TaxSuffixes = { "1", "2", "3", "4", "5", "6_1", "6_2", "6_3", "7", "8", "9", "10", "11" };
 
-    /// <summary>Reads a defensive snapshot, rejecting DTDs, ambiguous scalar fields and inputs over 16 MiB or depth 128.</summary>
+    /// <summary>Reads a parsed FA(3) document, rejecting ambiguous scalar fields.</summary>
     /// <remarks>National VAT buckets and P_15 are retained verbatim. No rounding, exchange rate or advance settlement is invented.</remarks>
-    public static Fa3InvoiceReadResult Read(byte[] xml) {
-        ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes)
-            throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
-        byte[] snapshot = (byte[])xml.Clone();
-        XElement root = InvoiceXml.Parse(snapshot).Root ?? throw new InvalidDataException("Missing FA(3) root.");
+    internal static InvoiceReadResult Read(XElement root, byte[] snapshot) {
         if (root.Name != Ns + "Faktura") throw new InvalidDataException("Expected the pinned FA(3) Faktura namespace.");
         var c = new InvoiceXmlReadContext(); c.Consume(root);
         var projection = new InvoiceDiagnosticBuffer();
@@ -72,8 +67,8 @@ public static partial class Fa3InvoiceReader {
         for (int i = 0; i < invoice.Payments.Count; i++)
             InvoiceModelValidator.CheckProvider(invoice.Payments[i], "Payments[" + i + "]", projection);
         new InvoiceModelLimits().Check(invoice);
-        return new Fa3InvoiceReadResult(snapshot, invoice, kind, created, system, place, total,
-            taxes.AsReadOnly(), lines.AsReadOnly(), c.Finish(root), projection.ToList().AsReadOnly());
+        var details = new Fa3InvoiceDetails(kind, created, system, place, total, taxes.AsReadOnly(), lines.AsReadOnly(), projection.ToList().AsReadOnly());
+        return new InvoiceReadResult(invoice, InvoiceProfileDeclaration.Fa3, snapshot, c.Finish(root), details);
     }
 
     private static Fa3InvoiceKind ReadKind(string code) => code switch {

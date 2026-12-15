@@ -48,8 +48,8 @@ public static partial class InvoiceSerializer {
         Identifier(Cbc + "ID", identifier), new XElement(Cbc + "DocumentTypeCode", "130"));
     private static XElement UblSupportingDocument(InvoiceSupportingDocument document) => new XElement(Cac + "AdditionalDocumentReference",
         Text(Cbc + "ID", document.Reference), Text(Cbc + "DocumentDescription", document.Description),
-        document.Data == null && document.ExternalUri == null ? null : new XElement(Cac + "Attachment",
-            document.Data == null ? null : new XElement(Cbc + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", document.MimeType!), new XAttribute("filename", document.FileName!), Convert.ToBase64String(document.Data)),
+        document.Bytes == null && document.ExternalUri == null ? null : new XElement(Cac + "Attachment",
+            document.Bytes == null ? null : new XElement(Cbc + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", document.ContentType!), new XAttribute("filename", document.FileName!), Convert.ToBase64String(document.Bytes)),
             document.ExternalUri == null ? null : new XElement(Cac + "ExternalReference", Text(Cbc + "URI", document.ExternalUri))));
     private static XElement? UblPeriod(InvoicePeriod? period, string? taxPointCode = null) => period == null && taxPointCode == null ? null :
         new XElement(Cac + "InvoicePeriod", UblDate("StartDate", period?.Start), UblDate("EndDate", period?.End), Text(Cbc + "DescriptionCode", taxPointCode));

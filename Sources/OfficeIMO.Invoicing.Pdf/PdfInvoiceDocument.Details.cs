@@ -60,7 +60,7 @@ public sealed partial class PdfInvoiceDocument {
         }
         if (_invoice.SupportingDocuments.Count != 0) {
             TableGroup(content, Label(InvoicePdfText.SupportingDocuments), _invoice.SupportingDocuments.Select(document => new[] {
-                document.Reference, Join(document.Description, document.FileName, document.MimeType, document.ExternalUri)
+                document.Reference, Join(document.Description, document.FileName, document.ContentType, document.ExternalUri)
             }), theme);
         }
     }

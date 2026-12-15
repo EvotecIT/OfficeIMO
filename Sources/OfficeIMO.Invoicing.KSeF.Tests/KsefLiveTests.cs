@@ -51,7 +51,7 @@ public class KsefLiveTests {
         await client.CloseOnlineSessionAsync(credentials, session, timeout.Token);
         Assert.True((await Wait(async () => (await client.GetInvoiceStatusAsync(credentials, submission, timeout.Token)).Status)).IsSuccessful);
         KsefReceipt receipt = await client.GetInvoiceReceiptAsync(credentials, submission, timeout.Token);
-        using (var output = new FileStream(Path.Combine(receiptDirectory, submission.ReferenceNumber + ".upo.xml"), FileMode.CreateNew, FileAccess.Write)) output.Write(receipt.GetBytes());
+        using (var output = new FileStream(Path.Combine(receiptDirectory, submission.ReferenceNumber + ".upo.xml"), FileMode.CreateNew, FileAccess.Write)) output.Write(receipt.ToBytes());
         Assert.True(receipt.RetrievedThroughAuthenticatedApi); Assert.True(receipt.IsBound);
         Assert.Equal(InvoiceValidationStatus.Passed, receipt.SchemaStatus);
     }

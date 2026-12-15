@@ -139,12 +139,12 @@ public static partial class InvoiceModelValidator {
         foreach (InvoiceSupportingDocument document in invoice.SupportingDocuments) {
             if (document == null) { check.Error("INV-NULL", "Supporting document is null.", "SupportingDocuments"); continue; }
             check.Required(document.Reference, "SupportingDocuments.Reference");
-            if (document.Data != null) {
+            if (document.Bytes != null) {
                 check.Required(document.FileName, "SupportingDocuments.FileName");
-                check.Required(document.MimeType, "SupportingDocuments.MimeType");
-                if (document.Data.Length == 0 || document.Data.Length > 8 * 1024 * 1024)
-                    check.Error("INV-ATTACHMENT-SIZE", "Embedded document must contain between 1 byte and 8 MiB.", "SupportingDocuments.Data");
-            } else if (document.FileName != null || document.MimeType != null) {
+                check.Required(document.ContentType, "SupportingDocuments.ContentType");
+                if (document.Bytes.Length == 0 || document.Bytes.Length > 8 * 1024 * 1024)
+                    check.Error("INV-ATTACHMENT-SIZE", "Embedded document must contain between 1 byte and 8 MiB.", "SupportingDocuments.Bytes");
+            } else if (document.FileName != null || document.ContentType != null) {
                 check.Error("INV-ATTACHMENT", "File name and media type require embedded bytes.", "SupportingDocuments");
             }
             if (document.ExternalUri != null && (!Uri.TryCreate(document.ExternalUri, UriKind.Absolute, out Uri? uri) || !uri.IsWellFormedOriginalString()))

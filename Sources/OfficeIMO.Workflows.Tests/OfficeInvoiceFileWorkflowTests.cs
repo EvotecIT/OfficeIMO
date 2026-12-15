@@ -5,7 +5,7 @@ using Xunit;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class OfficeInvoiceFileWorkflowTests {
-    private static InvoiceXmlOptions Target => new(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Ubl, InvoiceProfile.En16931);
+    private static InvoiceXmlOptions Target => new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Ubl, Profile = InvoiceProfile.En16931 };
     [Fact]
     public async Task SourceHierarchyCollisionPreventsEarlierOutputPublication() {
         using var files = new Files(); string output = Path.Combine(files.Root, "output.xml");
@@ -54,7 +54,7 @@ public sealed class OfficeInvoiceFileWorkflowTests {
         internal string Input => Path.Combine(Root, "source.xml");
         internal Files() {
             Directory.CreateDirectory(Root);
-            File.WriteAllBytes(Input, InvoiceSerializer.Write(InvoiceFixture.Create(), new(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931)));
+            File.WriteAllBytes(Input, InvoiceSerializer.ToBytes(InvoiceFixture.Create(), new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 }));
         }
         public void Dispose() => Directory.Delete(Root, true);
     }

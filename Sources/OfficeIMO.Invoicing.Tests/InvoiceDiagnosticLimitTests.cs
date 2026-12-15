@@ -44,7 +44,7 @@ public class InvoiceDiagnosticLimitTests {
 
     [Fact]
     public void MappedMalformedXmlCannotAmplifyConversionDiagnostics() {
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(InvoiceFixture.Create(), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(InvoiceFixture.Create(), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
         XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         XElement item = document.Descendants(cac + "Item").First();

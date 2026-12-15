@@ -112,7 +112,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         Assert.Contains("999 AUTHORED-MEANS-MARKER", text);
     }
 
-    private static InvoiceXmlOptions Contract() => new(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+    private static InvoiceXmlOptions Contract() => new() { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
     private static PdfCreateOptions Options() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         return new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Source Serif").EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Source Serif");

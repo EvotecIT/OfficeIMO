@@ -14,7 +14,7 @@ public class InvoiceTaxTotalMappingTests {
         invoice.TypeCode = creditNote ? "381" : "380";
         if (creditNote) invoice.DueDate = null;
         var options = InvoiceTestContracts.En16931(InvoiceSyntax.Ubl);
-        byte[] original = InvoiceSerializer.Write(invoice, options);
+        byte[] original = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceReadResult expected = InvoiceParser.Read(original);
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(original));
         XElement coherent = document.Root!.Elements().Single(e => e.Name.LocalName == "TaxTotal");
@@ -27,9 +27,9 @@ public class InvoiceTaxTotalMappingTests {
         Assert.Contains(read.UnmappedData, d => d.Message.Contains("duplicated"));
         Assert.Equal(expected.Invoice.DeclaredTotals!.TaxTotal, read.Invoice.DeclaredTotals!.TaxTotal);
         Assert.Equal(expected.Invoice.DeclaredTaxes.Count, read.Invoice.DeclaredTaxes.Count);
-        Assert.Throws<InvalidDataException>(() => read.Write(options));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, options));
         foreach (InvoiceSyntax target in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
-            InvoiceReadResult rewritten = InvoiceParser.Read(read.Write(InvoiceTestContracts.En16931(target), allowUnmappedDataLoss: true));
+            InvoiceReadResult rewritten = InvoiceParser.Read(InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(target)));
             Assert.True(rewritten.HasCompleteMapping);
             Assert.Equal(expected.Invoice.DeclaredTotals.TaxTotal, rewritten.Invoice.DeclaredTotals!.TaxTotal);
             Assert.Equal(expected.Invoice.DeclaredTaxes.Count, rewritten.Invoice.DeclaredTaxes.Count);
@@ -63,7 +63,7 @@ public class InvoiceTaxTotalMappingTests {
         invoice.TaxCurrency = "USD";
         invoice.TaxAmountInAccountingCurrency = 25m;
         var options = InvoiceTestContracts.En16931(syntax);
-        byte[] original = InvoiceSerializer.Write(invoice, options);
+        byte[] original = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceReadResult expected = InvoiceParser.Read(original);
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(original));
         string currency = accountingCurrency ? invoice.TaxCurrency : invoice.Currency;
@@ -86,13 +86,13 @@ public class InvoiceTaxTotalMappingTests {
         Assert.Equal(expected.Invoice.TaxAmountInAccountingCurrency, read.Invoice.TaxAmountInAccountingCurrency);
         Assert.Equal(expected.Invoice.DeclaredTaxes.Count, read.Invoice.DeclaredTaxes.Count);
         Assert.True(InvoiceModelValidator.Validate(read.Invoice).IsValid);
-        Assert.Throws<InvalidDataException>(() => read.Write(options));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, options));
         foreach (InvoiceSyntax target in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
             var targetOptions = InvoiceTestContracts.En16931(target);
             InvoiceConversionResult conversion = InvoiceConverter.Convert(source, targetOptions);
             Assert.False(conversion.Succeeded);
             Assert.Null(conversion.Xml);
-            InvoiceReadResult rewritten = InvoiceParser.Read(read.Write(targetOptions, allowUnmappedDataLoss: true));
+            InvoiceReadResult rewritten = InvoiceParser.Read(InvoiceSerializer.ToBytes(read.Invoice, targetOptions));
             Assert.True(rewritten.HasCompleteMapping);
             Assert.Equal(expected.Invoice.DeclaredTotals.TaxTotal, rewritten.Invoice.DeclaredTotals!.TaxTotal);
             Assert.Equal(expected.Invoice.TaxAmountInAccountingCurrency, rewritten.Invoice.TaxAmountInAccountingCurrency);

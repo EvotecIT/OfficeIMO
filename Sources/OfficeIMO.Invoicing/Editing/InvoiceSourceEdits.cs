@@ -1,6 +1,6 @@
 namespace OfficeIMO.Invoicing;
 
-/// <summary>Captures up to five independent source-field replacements. Null means retain the field; no field is inserted or removed.</summary>
+/// <summary>Captures up to five independent source-field replacements for <see cref="InvoiceSourceDocument.With"/>. Null means retain the field; no field is inserted or removed.</summary>
 public sealed class InvoiceSourceEdits {
     /// <summary>Creates a captured edit request. Dates use their calendar day; time and timezone are ignored. Text replacements must contain 1 to 4096 characters.</summary>
     public InvoiceSourceEdits(string? number = null, DateTime? issueDate = null, DateTime? dueDate = null, string? buyerReference = null, string? paymentReference = null) {
@@ -27,40 +27,9 @@ public sealed class InvoiceSourceEdits {
     }
 }
 
-/// <summary>Result of an atomic source edit. Failure retains the original and returns no edited document.</summary>
-public sealed class InvoiceSourceEditResult {
-    internal InvoiceSourceEditResult(InvoiceSourceDocument? document, IReadOnlyList<InvoiceDiagnostic> diagnostics) { Document = document; Diagnostics = Array.AsReadOnly(diagnostics.ToArray()); }
-    /// <summary>Edited immutable source, or null when any requested field could not be replaced safely.</summary>
-    public InvoiceSourceDocument? Document { get; }
-    /// <summary>True when every requested replacement completed.</summary>
-    public bool Succeeded => Document != null;
-    /// <summary>Operation findings. They do not establish model or standards validity.</summary>
-    public IReadOnlyList<InvoiceDiagnostic> Diagnostics { get; }
-}
-
-/// <summary>Applies bounded preservation-aware source edits without rebuilding a partial semantic model.</summary>
-public static class InvoiceSourceEditor {
-    /// <summary>Replaces only existing, unique plaintext fields. Rejects XML signatures, nested/annotated fields and unsupported dates before mutation. Number changes do not infer payment-reference changes.</summary>
-    public static InvoiceSourceEditResult Apply(InvoiceSourceDocument source, InvoiceSourceEdits edits) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(edits);
-        var replacements = new List<InvoiceSourceScalarEdit>();
-        void Add(InvoiceSourceField field, string? value) { if (value != null) replacements.Add(new InvoiceSourceScalarEdit(field, value)); }
-        Add(InvoiceSourceField.DocumentId, edits.Number);
-        Add(InvoiceSourceField.IssueDate, edits.IssueDate.HasValue ? source.FormatDate(edits.IssueDate.Value) : null);
-        Add(InvoiceSourceField.DueDate, edits.DueDate.HasValue ? source.FormatDate(edits.DueDate.Value) : null);
-        Add(InvoiceSourceField.BuyerReference, edits.BuyerReference);
-        Add(InvoiceSourceField.PaymentReference, edits.PaymentReference);
-        try {
-            InvoiceSourceDocument output = replacements.Count == 0 ? source : source.Apply(replacements);
-            return new InvoiceSourceEditResult(output, new[] { new InvoiceDiagnostic("INV-SOURCE-EDIT-VALIDATION-REQUIRED",
-                "Source XML content is retained. Validate the edited business data and exact XML against the intended standards release; related fields are changed only when explicitly requested.", "Source", OfficeDiagnosticSeverity.Information) });
-        } catch (Exception exception) when (exception is InvalidDataException || exception is InvalidOperationException || exception is NotSupportedException || exception is System.Xml.XmlException || exception is ArgumentException) {
-            string location = exception is InvoiceSourceFieldException fieldException ? fieldException.Field switch {
-                InvoiceSourceField.DocumentId => "Number", InvoiceSourceField.IssueDate => "IssueDate", InvoiceSourceField.DueDate => "DueDate",
-                InvoiceSourceField.BuyerReference => "BuyerReference", InvoiceSourceField.PaymentReference => "PaymentReference", _ => "Source"
-            } : source.HasXmlSignature ? "Source.Signature" : "Source";
-            return new InvoiceSourceEditResult(null, new[] { new InvoiceDiagnostic("INV-SOURCE-EDIT-BLOCKED", exception.Message, location) });
-        }
-    }
+/// <summary>Thrown by <see cref="InvoiceSourceDocument.With"/> when a requested field can't be replaced safely. The source document is unchanged.</summary>
+public sealed class InvoiceSourceEditException : InvalidOperationException {
+    internal InvoiceSourceEditException(string message, string location, Exception innerException) : base(message, innerException) => Location = location;
+    /// <summary>The field that blocked the edit, such as <c>Number</c> or <c>PaymentReference</c>; <c>Source.Signature</c> for signed XML, or <c>Source</c>.</summary>
+    public string Location { get; }
 }

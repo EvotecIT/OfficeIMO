@@ -50,14 +50,14 @@ public class InvoiceEntityTests {
             : new InvoiceTaxRegistration("5260001246", "NIP", InvoiceTaxRegistrationKind.Fiscal);
         party.TaxRegistrations[0] = registration;
         var options = Fa3InvoiceFixture.Options();
-        var valid = Fa3InvoiceWriter.Write(invoice, options);
+        var valid = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var source = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(valid).Replace("5260001246", "5260001247"));
-        var read = Fa3InvoiceReader.Read(source);
+        var read = InvoiceParser.Read(source);
         Assert.Equal("5260001247", (seller ? read.Invoice.Seller : read.Invoice.Buyer).TaxRegistrations[0].Identifier);
         string path = seller ? "Seller" : "Buyer";
-        Assert.Contains(read.CommonMappingDiagnostics, d => d.Code == "INV-IDENTIFIER-INVALID" && d.Location.StartsWith(path, StringComparison.Ordinal));
+        Assert.Contains(read.Fa3!.CommonMappingDiagnostics, d => d.Code == "INV-IDENTIFIER-INVALID" && d.Location.StartsWith(path, StringComparison.Ordinal));
         registration.Identifier = seller ? "PL5260001247" : "5260001247";
-        Assert.Throws<InvalidDataException>(() => Fa3InvoiceWriter.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options)));
     }
 
     [Fact]
@@ -66,6 +66,6 @@ public class InvoiceEntityTests {
         invoice.Payments.Add(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount {
             Identifier = "PL61109010140000071219812874", ProviderIdentifier = "BANKZZ22"
         } });
-        Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, Fa3InvoiceFixture.Options()), d => d.Location == "Payments[0].Account.ProviderIdentifier");
+        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(Fa3InvoiceFixture.Options())), d => d.Location == "Payments[0].Account.ProviderIdentifier");
     }
 }

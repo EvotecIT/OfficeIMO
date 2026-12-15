@@ -15,9 +15,9 @@ public class InvoiceSerializationTests {
         CultureInfo saved = CultureInfo.CurrentCulture;
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pl-PL");
-            byte[] first = InvoiceSerializer.Write(invoice, options);
+            byte[] first = InvoiceSerializer.ToBytes(invoice, options);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            Assert.Equal(first, InvoiceSerializer.Write(invoice, options));
+            Assert.Equal(first, InvoiceSerializer.ToBytes(invoice, options));
             Assert.False(first.Take(3).SequenceEqual(new byte[] { 0xef, 0xbb, 0xbf }));
             Assert.DoesNotContain("\r", Encoding.UTF8.GetString(first));
             Assert.Contains("12.345", Encoding.UTF8.GetString(first));
@@ -34,6 +34,6 @@ public class InvoiceSerializationTests {
         invoice.ProjectReference = "project";
         var options = InvoiceTestContracts.En16931(InvoiceSyntax.Ubl);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), d => d.Location == "ProjectReference");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 }

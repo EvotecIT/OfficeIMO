@@ -5,10 +5,11 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 
 internal sealed class InvoiceComparisonScenario {
-    private static readonly InvoiceXmlOptions Contract = new(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-        InvoiceSyntax.Cii,
-        InvoiceProfile.En16931);
+    private static readonly InvoiceXmlOptions Contract = new() {
+        Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+        Syntax = InvoiceSyntax.Cii,
+        Profile = InvoiceProfile.En16931
+    };
 
     private InvoiceComparisonScenario(
         Invoice invoice,
@@ -91,7 +92,7 @@ internal sealed class InvoiceComparisonScenario {
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
         layout.LogoBytes = logo;
-        layout.LogoAlternativeText = "Evotec";
+        layout.LogoAltText = "Evotec";
         DateTime approvalDate = issueDate ?? new DateTime(2026, 9, 17);
         layout.Approvals.Add(new InvoicePdfApproval("Prepared by", "Marta Nowak", "Finance", approvalDate));
         layout.Approvals.Add(new InvoicePdfApproval("Approved by", "Daniel Reed", "Delivery lead", approvalDate));

@@ -59,7 +59,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
             byte[]? xml = null;
             PdfInvoiceDocument? pdf = null;
             if (request.Operation == OfficeInvoiceWorkflowOperation.Convert)
-                xml = source.Write(request.Target!);
+                xml = InvoiceSerializer.ToBytes(source.Invoice, request.Target!);
             else if (writes) {
                 pdf = PdfInvoiceDocument.Create(source.Invoice, request.Target!, request.Layout);
                 xml = pdf.ToXmlBytes();

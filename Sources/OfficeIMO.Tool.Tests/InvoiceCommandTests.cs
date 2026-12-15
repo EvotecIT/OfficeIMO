@@ -170,8 +170,8 @@ public sealed class InvoiceCommandTests {
         internal Files() => Directory.CreateDirectory(Root);
         internal string Path(string name) => System.IO.Path.Combine(Root, name);
         internal string Invoice(string name) {
-            string path = Path(name); File.WriteAllBytes(path, InvoiceSerializer.Write(InvoiceFixture.Create(),
-                new(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931))); return path;
+            string path = Path(name); File.WriteAllBytes(path, InvoiceSerializer.ToBytes(InvoiceFixture.Create(),
+                new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 })); return path;
         }
         public void Dispose() => Directory.Delete(Root, recursive: true);
     }

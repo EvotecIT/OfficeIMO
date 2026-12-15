@@ -25,7 +25,7 @@ public class KsefIntegrationTests {
         Assert.Equal(calls, harness.Requests.Count);
     }
     private static Fa3SchemaValidator Validator() => new(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
-    private static byte[] InvoiceBytes() => Fa3InvoiceWriter.Write(Fa3InvoiceFixture.Create(), Fa3InvoiceFixture.Options());
+    private static byte[] InvoiceBytes() => InvoiceSerializer.ToBytes(Fa3InvoiceFixture.Create(), Fa3InvoiceFixture.Target(Fa3InvoiceFixture.Options()));
     private static async Task<KsefCredentials> Authenticate(KsefClient client, KsefHarness harness) {
         harness.ExpectedToken = "fictional-ksef-token";
         using var secret = new KsefSecret(harness.ExpectedToken); using KsefAuthentication authentication = await client.BeginTokenAuthenticationAsync(new KsefContext(KsefContextKind.Nip, "9999999999"), secret);
@@ -44,7 +44,7 @@ public class KsefIntegrationTests {
         harness.PendingInvoice = false; Assert.True((await client.GetInvoiceStatusAsync(credentials, submission)).IsAccepted);
         KsefReceipt receipt = await client.GetInvoiceReceiptAsync(credentials, submission);
         Assert.True(receipt.IsBound); Assert.True(receipt.RetrievedThroughAuthenticatedApi); Assert.Equal(InvoiceValidationStatus.Passed, receipt.SchemaStatus);
-        byte[] exposed = receipt.GetBytes(); exposed[0] ^= 1; Assert.NotEqual(exposed, receipt.GetBytes());
+        byte[] exposed = receipt.ToBytes(); exposed[0] ^= 1; Assert.NotEqual(exposed, receipt.ToBytes());
         await client.CloseOnlineSessionAsync(credentials, session);
         Assert.True((await client.GetSessionStatusAsync(credentials, session.ReferenceNumber)).IsSuccessful);
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.SubmitAsync(credentials, session, original, Validator()));

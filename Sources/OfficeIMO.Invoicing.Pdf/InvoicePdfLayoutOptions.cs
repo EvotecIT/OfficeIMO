@@ -88,7 +88,7 @@ public sealed class InvoicePdfLayoutOptions {
     }
 
     /// <summary>Alternate text for the logo when tagged PDF output is enabled.</summary>
-    public string? LogoAlternativeText { get; set; }
+    public string? LogoAltText { get; set; }
 
     /// <summary>
     /// Visible prepared/approved blocks placed after payment details. They do not create cryptographic PDF signatures.
@@ -153,7 +153,7 @@ public sealed class InvoicePdfLayoutOptions {
             LogoWidth = LogoWidth,
             LogoHeight = LogoHeight,
             LogoFit = LogoFit,
-            LogoAlternativeText = LogoAlternativeText,
+            LogoAltText = LogoAltText,
             MaxInvoiceXmlBytes = MaxInvoiceXmlBytes,
             MaxLineTextCharacters = MaxLineTextCharacters,
             MaxInvoiceLines = MaxInvoiceLines

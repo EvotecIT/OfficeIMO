@@ -54,9 +54,6 @@ public class PdfInvoiceProfileConsistencyTests {
         Assert.Throws<ArgumentException>(() => options.FacturX(Cii(InvoiceProfile.En16931), "BASIC"));
         Assert.Empty(options.EmbeddedFiles);
         Assert.Null(options.ElectronicInvoiceMetadata);
-        var invoice = PdfCiiInvoiceDocument.Load(Cii(InvoiceProfile.Basic));
-        Assert.Throws<ArgumentException>(() => options.FacturXDocument(invoice, "EN 16931"));
-        Assert.Equal("BASIC", options.FacturXDocument(invoice).ElectronicInvoiceMetadata!.ConformanceLevel);
     }
 
     [Fact]

@@ -19,10 +19,8 @@ public sealed class PdfInvoiceExternalProofTests {
     public void HybridInvoicePreservesRequestedProfilesAndExactXml(string name, InvoiceProfile profile, PdfComplianceProfile archival,
         bool accessible, string conformance) {
         Invoice invoice = InvoiceFixture.Create();
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, profile,
-            profile is InvoiceProfile.En16931 or InvoiceProfile.Extended
-                ? InvoiceProjectionPolicy.RejectDataLoss : InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = profile is InvoiceProfile.En16931 or InvoiceProfile.Extended
+                ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report };
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, contract);
         byte[] xml = snapshot.ToXmlBytes();
         string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
@@ -78,8 +76,7 @@ public sealed class PdfInvoiceExternalProofTests {
     [InlineData(InvoiceProfile.Basic, false)]
     public void StrictLowerProfileGateRejectsMissingGrandTotalOrInconsistentTaxBasis(
         InvoiceProfile profile, bool missingGrandTotal) {
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = OfficeLossPolicy.Report };
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(
             PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract).ToXmlBytes()));
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
@@ -106,8 +103,7 @@ public sealed class PdfInvoiceExternalProofTests {
 
     [Fact]
     public void StrictMinimumGateAcceptsOmittedTaxTotalAndIndependentAmountDue() {
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, InvoiceProfile.Minimum, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.Minimum, LossPolicy = OfficeLossPolicy.Report };
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(
             PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract).ToXmlBytes()));
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
@@ -138,8 +134,7 @@ public sealed class PdfInvoiceExternalProofTests {
     [InlineData(PdfComplianceProfile.PdfA3U, "PDF/A-3u", "PDF/A-3b")]
     public void InvoiceProofMatchesTheBackingArchivalProfileForPassedAndFailedResults(
         PdfComplianceProfile archival, string expectedProfile, string wrongProfile) {
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, InvoiceProfile.En16931);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
         var options = new PdfCreateOptions().PdfA(archival);
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")

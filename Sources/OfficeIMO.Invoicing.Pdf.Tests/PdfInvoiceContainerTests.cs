@@ -178,8 +178,8 @@ public sealed class PdfInvoiceContainerTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Number = "INV-PRINTED-1";
         if (scenario == "space grouping") invoice.Lines[0].Quantity = 20m;
-        byte[] xml = InvoiceSerializer.Write(invoice,
-            new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice,
+            new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
         // Use the amount declared by the real serializer while keeping the PDF presentation independent.
         decimal payable = InvoiceParser.Read(xml).Invoice.DeclaredTotals!.PayableAmount!.Value;
         // fr-FR groups digits with a no-break space; the printed text uses an ordinary space, as extraction reports it.
@@ -233,8 +233,7 @@ public sealed class PdfInvoiceContainerTests {
     }
 
     private static PdfInvoiceDocument Snapshot() => PdfInvoiceDocument.Create(InvoiceFixture.Create(),
-        new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
 
     private static PdfCreateOptions Options() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);

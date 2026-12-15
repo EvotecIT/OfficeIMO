@@ -24,8 +24,8 @@ public class OfficeInvoiceStandardsWorkflowTests {
         var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!,
             Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_JAVA") ?? "java");
         var validator = new InvoiceValidator(bundle, runner);
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.En16931_1_3_16, syntax, InvoiceProfile.En16931);
-        byte[] xml = InvoiceSerializer.Write(InvoiceFixture.Create(), contract);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = syntax, Profile = InvoiceProfile.En16931 };
+        byte[] xml = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), contract);
         if (extension) {
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
             document.Root!.Add(new System.Xml.Linq.XElement("{urn:example:extension}Unmapped", "retain"));
@@ -55,10 +55,10 @@ public class OfficeInvoiceStandardsWorkflowTests {
         var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!,
             Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_JAVA") ?? "java");
         var validator = new InvoiceValidator(bundle, runner);
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
         var invoice = InvoiceFixture.Create();
         if (!schemaInvalid) invoice.TypeCode = "999";
-        byte[] xml = InvoiceSerializer.Write(invoice, contract);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, contract);
         if (schemaInvalid) {
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
             document.Root!.Add(new System.Xml.Linq.XElement("{urn:example:extension}Unmapped", "retain"));
@@ -87,9 +87,9 @@ public class OfficeInvoiceStandardsWorkflowTests {
         var runner = runRules ? new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!,
             Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_JAVA") ?? "java") : null;
         var validator = new InvoiceValidator(bundle, runner);
-        var sourceContract = new InvoiceXmlOptions(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Ubl, InvoiceProfile.En16931);
-        var target = new InvoiceXmlOptions(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931);
-        byte[] source = InvoiceSerializer.Write(InvoiceFixture.Create(), sourceContract);
+        var sourceContract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Ubl, Profile = InvoiceProfile.En16931 };
+        var target = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
+        byte[] source = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), sourceContract);
         OfficeInvoiceWorkflowResult result = await OfficeInvoiceBufferWorkflow.RunAsync(new(source, OfficeInvoiceWorkflowOperation.Convert,
             target, target.Release), validator);
         Assert.Equal(InvoiceValidationStatus.Passed, result.SchemaStatus);

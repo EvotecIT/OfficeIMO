@@ -93,7 +93,7 @@ public static partial class InvoiceParser {
         if (type != "916") c.Loss(reference, "Supporting document type is not 916.");
         XElement? binary = c.Child(reference, Ram + "AttachmentBinaryObject");
         c.AddTo(invoice.SupportingDocuments, new InvoiceSupportingDocument { Reference = number, Description = c.Text(reference, Ram + "Name"), ExternalUri = c.Text(reference, Ram + "URIID"),
-            Data = Binary(c, binary), FileName = c.Attribute(binary, "filename"), MimeType = c.Attribute(binary, "mimeCode") });
+            Bytes = Binary(c, binary), FileName = c.Attribute(binary, "filename"), ContentType = c.Attribute(binary, "mimeCode") });
     }
 
     private static InvoiceTaxCategory CiiTaxCategory(InvoiceXmlReadContext c, XElement? element) {

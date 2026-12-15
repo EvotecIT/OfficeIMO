@@ -17,7 +17,7 @@ public class InvoiceRequiredTermsTests {
         invoice.Lines[0].Tax.ExemptionReason = null;
         invoice.Lines[0].Tax.ExemptionReasonCode = "VATEX-EU-132";
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
-            InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
             Assert.True(read.HasCompleteMapping);
             Assert.Equal("VATEX-EU-132", Assert.Single(read.Invoice.DeclaredTaxes).Category.ExemptionReasonCode);
             Assert.Null(read.Invoice.Payments[0].Account);
@@ -35,13 +35,13 @@ public class InvoiceRequiredTermsTests {
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
         invoice.Lines[0].Tax.ExemptionReason = null;
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
-            byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+            byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
             InvoiceReadResult read = InvoiceParser.Read(xml);
             Assert.True(read.HasCompleteMapping);
             Assert.Equal("Exemption applies", Assert.Single(read.Invoice.DeclaredTaxes).Category.ExemptionReason);
             read.Invoice.Lines[0].UnitPrice = 150m;
             InvoiceCalculator.UpdateDeclaredAmounts(read.Invoice);
-            InvoiceReadResult edited = InvoiceParser.Read(read.Write(InvoiceTestContracts.En16931(syntax)));
+            InvoiceReadResult edited = InvoiceParser.Read(InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(syntax)));
             Assert.Equal("Exemption applies", Assert.Single(edited.Invoice.DeclaredTaxes).Category.ExemptionReason);
             Assert.Equal(150m, Assert.Single(edited.Invoice.DeclaredTaxes).TaxableAmount);
         }
@@ -56,12 +56,12 @@ public class InvoiceRequiredTermsTests {
     public void MissingHeaderExemptionBlocksRewriteAndConversion(string code) {
         Invoice invoice = InvoiceFixture.WithTaxCategory(code);
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
-            var xml = System.Xml.Linq.XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax))));
+            var xml = System.Xml.Linq.XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax))));
             xml.Descendants().Where(e => e.Name.LocalName == "ExemptionReason" || e.Name.LocalName == "TaxExemptionReason").Remove();
             byte[] bytes = Encoding.UTF8.GetBytes(xml.ToString());
             InvoiceReadResult read = InvoiceParser.Read(bytes);
             Assert.Contains(InvoiceModelValidator.Validate(read.Invoice).Diagnostics, d => d.Code == "INV-VAT-EXEMPTION");
-            Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931(syntax), allowUnmappedDataLoss: true));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(syntax)));
             Assert.False(InvoiceConverter.Convert(bytes, InvoiceTestContracts.En16931(syntax == InvoiceSyntax.Cii ? InvoiceSyntax.Ubl : InvoiceSyntax.Cii)).Succeeded);
         }
     }
@@ -114,7 +114,7 @@ public class InvoiceRequiredTermsTests {
         }
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-VAT-IDENTIFIER" || d.Code == "INV-VAT-DELIVERY" || d.Code == "INV-VAT-MIX");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Theory]
@@ -130,7 +130,7 @@ public class InvoiceRequiredTermsTests {
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("other-tax-id", InvoiceTaxRegistration.TaxScheme));
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-SELLER-ID");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public class InvoiceRequiredTermsTests {
         invoice.Payments[0].Account = null;
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-PAYMENT-ACCOUNT");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Theory]
@@ -154,7 +154,7 @@ public class InvoiceRequiredTermsTests {
         invoice.Lines[0].Tax = new InvoiceTaxCategory { Code = "E", Rate = 0m, ExemptionReason = reason, ExemptionReasonCode = reason };
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-VAT-EXEMPTION");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     private static void RemoveVat(InvoiceParty party) {

@@ -30,7 +30,7 @@ public sealed record OfficeInvoiceStorageWorkflowRequest {
     /// <summary>Host authorization for output locations, including active-document and recovery protection.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; init; }
     /// <summary>Input capture limit, at most 16 MiB.</summary>
-    public long MaxInputBytes { get; init; } = InvoiceProfileDeclaration.MaxXmlBytes;
+    public long MaxInputBytes { get; init; } = new InvoiceLoadOptions().MaxInputBytes;
     /// <summary>Returned and published artifact limit; defaults to 64 MiB.</summary>
     public long MaxOutputBytes { get; init; } = 64L * 1024 * 1024;
     /// <summary>Rendering layout, cloned before input acquisition.</summary>

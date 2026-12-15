@@ -30,7 +30,7 @@ public sealed class OfficeInvoiceFileWorkflowRequest {
         OfficeInvoiceWorkflowRequest.ValidateContract(operation, target, validationRelease, sourceEdits);
         bool writes = operation is OfficeInvoiceWorkflowOperation.Convert or OfficeInvoiceWorkflowOperation.RenderHybridPdf or OfficeInvoiceWorkflowOperation.RenderPresentationPdf or OfficeInvoiceWorkflowOperation.EditSource;
         if (writes != (OutputPath != null)) throw new ArgumentException("Only writing operations require and accept an output path.", nameof(outputPath));
-        Operation = operation; Target = target; ValidationRelease = validationRelease; SourceEdits = sourceEdits;
+        Operation = operation; Target = target?.Clone(); ValidationRelease = validationRelease; SourceEdits = sourceEdits;
         Layout = (layout ?? new()).Clone(); PdfOptions = pdfOptions?.Clone();
     }
     /// <summary>Captures source edits for publication to a new XML file. Source syntax/profile and unmapped XML are retained.</summary>
@@ -129,7 +129,7 @@ public static class OfficeInvoiceFileWorkflow {
             cancellationToken.ThrowIfCancellationRequested();
             using var stream = new FileStream(request.InputPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             long length = stream.Length;
-            if (length == 0 || length > InvoiceProfileDeclaration.MaxXmlBytes || length > limits.MaxInputBytes - inputBytes)
+            if (length == 0 || length > new InvoiceLoadOptions().MaxInputBytes || length > limits.MaxInputBytes - inputBytes)
                 throw new InvalidDataException("Invoice input exceeds the individual or combined input limit.");
             byte[] xml = new byte[(int)length];
             await stream.ReadExactlyAsync(xml, cancellationToken).ConfigureAwait(false);

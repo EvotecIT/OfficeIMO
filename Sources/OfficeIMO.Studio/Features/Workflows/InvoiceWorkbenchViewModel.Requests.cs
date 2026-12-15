@@ -13,8 +13,10 @@ namespace OfficeIMO.Studio.Features.Workflows;
 public sealed partial class InvoiceWorkbenchViewModel {
     private OfficeInvoiceStorageWorkflowRequest CaptureRequest() {
         var operation = SelectedOperation.Value;
-        InvoiceXmlOptions? target = NeedsTarget ? new(SelectedTarget.Options.Release, SelectedTarget.Options.Syntax, SelectedTarget.Options.Profile,
-            AllowProfileLoss ? InvoiceProjectionPolicy.AllowProfileDefinedDataLoss : InvoiceProjectionPolicy.RejectDataLoss) : null;
+        InvoiceXmlOptions? target = NeedsTarget ? new() {
+            Release = SelectedTarget.Options.Release, Syntax = SelectedTarget.Options.Syntax, Profile = SelectedTarget.Options.Profile,
+            LossPolicy = AllowProfileLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
+        } : null;
         InvoiceSourceEdits? edits = null;
         if (IsEditing) {
             edits = new(Nonempty(EditNumber), Date(EditIssueDate), Date(EditDueDate), Nonempty(EditBuyerReference), Nonempty(EditPaymentReference));

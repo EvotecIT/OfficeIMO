@@ -129,8 +129,7 @@ public sealed class PdfOptimizerExternalProofTests {
             case "pdfa2b": options.PdfA(PdfComplianceProfile.PdfA2B); break;
             case "invoice-pdfa3b-ua1":
                 options.PdfA(PdfComplianceProfile.PdfA3B).PdfUa();
-                var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-                    InvoiceSyntax.Cii, InvoiceProfile.En16931);
+                var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
                 PdfInvoiceDocument invoice = PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract);
                 xml = invoice.ToXmlBytes();
                 return invoice.ToPdf(new InvoicePdfExportOptions { PdfOptions = options }).ToBytes();

@@ -18,14 +18,14 @@ public partial class InvoiceStandardsTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.TaxCurrency = "USD";
         invoice.TaxAmountInAccountingCurrency = 25m;
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
         XElement[] totals = document.Root!.Elements().Where(e => e.Name.LocalName == "TaxTotal").ToArray();
         XElement subtotal = new XElement(totals[0].Elements().Single(e => e.Name.LocalName == "TaxSubtotal"));
         foreach (XAttribute currency in subtotal.Descendants().Attributes("currencyID")) currency.Value = "USD";
         totals[1].Add(subtotal);
         InvoiceReadResult read = InvoiceParser.Read(Encoding.UTF8.GetBytes(document.ToString()));
         Assert.False(read.HasCompleteMapping);
-        byte[] rewritten = read.Write(InvoiceTestContracts.En16931(target), allowUnmappedDataLoss: true);
+        byte[] rewritten = InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(target));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(rewritten, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(report.IsValid, Report(report));
     }
@@ -38,7 +38,7 @@ public partial class InvoiceStandardsTests {
     public async Task NonHttpSupportingDocumentLocationsPassAuthorityRules(InvoiceSyntax syntax, string uri) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(report.IsValid, Report(report));
     }
@@ -52,7 +52,7 @@ public partial class InvoiceStandardsTests {
         invoice.Payments[0].Reference = referenceIndex == 0 ? reference : null;
         invoice.Payments.Add(new InvoicePayment { MeansCode = invoice.Payments[0].MeansCode, Reference = referenceIndex == 1 ? reference : null,
             Account = new InvoiceBankAccount { Identifier = "DE89370400440532013000" } });
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         var validator = new InvoiceValidator(Bundle(), Runner());
         InvoiceValidationReport original = await validator.ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(original.IsValid, Report(original));
@@ -70,7 +70,7 @@ public partial class InvoiceStandardsTests {
         InvoicePayment payment = invoice.Payments[0];
         invoice.Payments.Add(new InvoicePayment { MeansCode = payment.MeansCode,
             Account = new InvoiceBankAccount { Identifier = "DE89370400440532013000", Name = "Second account" } });
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(report.IsValid, Report(report));
     }
@@ -79,7 +79,7 @@ public partial class InvoiceStandardsTests {
     [InlineData(true)]
     [InlineData(false)]
     public async Task ExcessiveContentFailuresRemainInvalidInsteadOfEngineFailure(bool schemaErrors) {
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(InvoiceFixture.Create(), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(InvoiceFixture.Create(), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
         XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         XElement template = document.Root!.Element(cac + "InvoiceLine")!;
@@ -111,7 +111,7 @@ public partial class InvoiceStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSpecificationRelease.En16931_1_3_16)]
     public async Task MissingRuntimeIsAnEngineFailureAndCancellationIsPreserved(InvoiceSpecificationRelease release) {
-        byte[] xml = InvoiceSerializer.Write(InvoiceFixture.Create(), InvoiceTestContracts.En16931());
+        byte[] xml = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), InvoiceTestContracts.En16931());
         string jar = Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!;
         var validator = new InvoiceValidator(Bundle(), new SaxonInvoiceRulesRunner(jar, "officeimo-nonexistent-java-" + Guid.NewGuid().ToString("N")));
         InvoiceValidationReport report = await validator.ValidateAsync(xml, release);
@@ -137,7 +137,7 @@ public partial class InvoiceStandardsTests {
             invoice.Seller.ElectronicAddress = new InvoiceIdentifier("1234567890128", "0088");
             invoice.Buyer.ElectronicAddress = new InvoiceIdentifier("1234567890135", "0088");
         }
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.For(syntax, profile));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.For(syntax, profile));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, release);
         Assert.True(report.IsValid, Report(report));
         Assert.Equal(OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)), report.Sha256);
@@ -161,9 +161,9 @@ public partial class InvoiceStandardsTests {
         invoice.BusinessProcessId = null;
         var options = InvoiceTestContracts.FacturX(profile,
             profile == InvoiceProfile.En16931 || profile == InvoiceProfile.Extended
-                ? InvoiceProjectionPolicy.RejectDataLoss
-                : InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+                ? OfficeLossPolicy.Fail
+                : OfficeLossPolicy.Report);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         var validator = new InvoiceValidator(Bundle(), Runner());
         InvoiceValidationReport report = await validator.ValidateAsync(xml, InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2);
         Assert.True(report.IsValid, Report(report));
@@ -184,7 +184,7 @@ public partial class InvoiceStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData(false)]
     public async Task ReleaseProfileMismatchDoesNotClaimThatSchemaValidationRan(bool _) {
-        byte[] xml = InvoiceSerializer.Write(InvoiceFixture.Create(), InvoiceTestContracts.En16931());
+        byte[] xml = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), InvoiceTestContracts.En16931());
 
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner())
             .ValidateAsync(xml, InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31);
@@ -202,13 +202,13 @@ public partial class InvoiceStandardsTests {
     [InlineData(InvoiceSyntax.Ubl, true)]
     public async Task RichInvoicesAndCreditNotesPassSchemaRulesAndRoundTrip(InvoiceSyntax syntax, bool credit) {
         Invoice invoice = InvoiceFixture.Rich(credit);
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         var validator = new InvoiceValidator(Bundle(), Runner());
         var report = await validator.ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(report.IsValid, Report(report));
         InvoiceReadResult read = InvoiceParser.Read(xml);
         Assert.True(read.HasCompleteMapping, string.Join("\n", read.UnmappedData.Select(d => d.Location + ": " + d.Message)));
-        Assert.Equal(xml, read.Write(InvoiceTestContracts.En16931(syntax)));
+        Assert.Equal(xml, OfficeIMO.Invoicing.Tests.InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(syntax)));
         var conversion = InvoiceConverter.Convert(xml, InvoiceTestContracts.En16931(syntax == InvoiceSyntax.Cii ? InvoiceSyntax.Ubl : InvoiceSyntax.Cii));
         Assert.True(conversion.Succeeded, string.Join("\n", conversion.Diagnostics.Select(d => d.Location + ": " + d.Message)));
         var convertedReport = await validator.ValidateAsync(conversion.Xml!, InvoiceSpecificationRelease.En16931_1_3_16);
@@ -236,7 +236,7 @@ public partial class InvoiceStandardsTests {
     [InlineData(InvoiceSyntax.Cii)]
     [InlineData(InvoiceSyntax.Ubl)]
     public async Task SchemaOnlyNeverClaimsBusinessRuleSuccessAndWrongAmountsFailRules(InvoiceSyntax syntax) {
-        byte[] xml = InvoiceSerializer.Write(InvoiceFixture.Create(), InvoiceTestContracts.En16931(syntax));
+        byte[] xml = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), InvoiceTestContracts.En16931(syntax));
         InvoiceRuleBundle bundle = Bundle();
         var partial = await new InvoiceValidator(bundle).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.Equal(InvoiceValidationStatus.Passed, partial.SchemaStatus);

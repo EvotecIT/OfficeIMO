@@ -44,7 +44,7 @@ public sealed partial class PdfInvoiceDocument {
         ArgumentNullException.ThrowIfNull(contract);
         if (contract.Syntax != InvoiceSyntax.Cii)
             throw new NotSupportedException("Factur-X PDF authoring requires a CII output contract.");
-        return new PdfInvoiceDocument(InvoiceSerializer.Write(invoice, contract), contract, layout ?? new InvoicePdfLayoutOptions());
+        return new PdfInvoiceDocument(InvoiceSerializer.ToBytes(invoice, contract), contract, layout ?? new InvoicePdfLayoutOptions());
     }
 
     /// <summary>Captured invoice number.</summary>

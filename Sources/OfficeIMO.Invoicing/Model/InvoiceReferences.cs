@@ -39,11 +39,11 @@ public sealed class InvoiceSupportingDocument {
     /// <summary>Well-formed absolute document URI (BT-124), including non-HTTP schemes; the engine never fetches it.</summary>
     public string? ExternalUri { get; set; }
     /// <summary>Embedded document bytes (BT-125).</summary>
-    public byte[]? Data { get; set; }
+    public byte[]? Bytes { get; set; }
     /// <summary>Embedded file name.</summary>
     public string? FileName { get; set; }
     /// <summary>Embedded file media type.</summary>
-    public string? MimeType { get; set; }
+    public string? ContentType { get; set; }
 }
 
 /// <summary>Delivery information separate from the buyer's legal address.</summary>

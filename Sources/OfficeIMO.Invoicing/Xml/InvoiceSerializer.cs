@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Invoicing;
 
@@ -14,16 +15,66 @@ public static partial class InvoiceSerializer {
     private static readonly XNamespace Cbc = InvoiceXml.Cbc;
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
 
-    /// <summary>Validates the model and writes UTF-8 XML without a BOM. Identical models and options produce identical bytes.</summary>
-    public static byte[] Write(Invoice invoice, InvoiceXmlOptions options) {
+    /// <summary>Validates the model and writes UTF-8 XML without a BOM to a file, publishing it only after the XML is complete.</summary>
+    /// <param name="invoice">Invoice to write.</param>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Output contract and settings.</param>
+    /// <param name="cancellationToken">Cancels the write before the destination changes.</param>
+    /// <returns>What was written, including any profile-defined reduction <see cref="OfficeLossPolicy.Report"/> allowed.</returns>
+    /// <remarks>Identical models and options produce identical bytes. FA(3) output does not establish fiscal correctness or KSeF acceptance.</remarks>
+    public static OfficeConversionReport Write(Invoice invoice, string path, InvoiceXmlOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(invoice);
-        ArgumentNullException.ThrowIfNull(options);
+        InvoiceXmlOptions settings = InvoiceXmlOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToPath(settings.FormatName, path, settings, 1, saved => Encode(invoice, settings, saved), cancellationToken, requireAtomicReplacement: true);
+    }
+
+    /// <summary>Validates the model and writes UTF-8 XML without a BOM to a stream, which stays open. A seekable stream is replaced and rewound.</summary>
+    /// <param name="invoice">Invoice to write.</param>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Output contract and settings.</param>
+    /// <param name="cancellationToken">Cancels the write before the destination changes.</param>
+    /// <returns>What was written, including any profile-defined reduction <see cref="OfficeLossPolicy.Report"/> allowed.</returns>
+    public static OfficeConversionReport Write(Invoice invoice, Stream stream, InvoiceXmlOptions options, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(invoice);
+        InvoiceXmlOptions settings = InvoiceXmlOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream(settings.FormatName, stream, settings, 1, saved => Encode(invoice, settings, saved), cancellationToken);
+    }
+
+    /// <summary>Validates the model and returns UTF-8 XML without a BOM. The report goes to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
+    /// <param name="invoice">Invoice to write.</param>
+    /// <param name="options">Output contract and settings.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public static byte[] ToBytes(Invoice invoice, InvoiceXmlOptions options, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(invoice);
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Write(invoice, output, options, cancellationToken));
+        InvoiceXmlOptions settings = InvoiceXmlOptions.Snapshot(options!);
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeOutputBytes.Check(Encode(invoice, settings, null), settings);
+    }
+
+    /// <summary>Validates the model and reports unsupported target mappings without writing or silently discarding information.</summary>
+    /// <remarks>Under <see cref="OfficeLossPolicy.Report"/>, profile-defined Factur-X reduction is listed as warnings rather than errors.</remarks>
+    public static IReadOnlyList<InvoiceDiagnostic> InspectTarget(Invoice invoice, InvoiceXmlOptions options) {
+        ArgumentNullException.ThrowIfNull(invoice);
+        InvoiceXmlOptions settings = InvoiceXmlOptions.Snapshot(options);
+        if (settings.Syntax == InvoiceSyntax.Fa3) return Fa3InvoiceWriter.Inspect(invoice, settings.Fa3);
+        InvoiceModelValidationResult validation = InvoiceModelValidator.ValidateForTarget(invoice, settings);
+        if (!validation.IsValid) return validation.Diagnostics;
+        return GetWriteDiagnostics(invoice, settings, validation.Calculation!).AsReadOnly();
+    }
+
+    /// <summary>Encodes validated options. Reduction allowed under <see cref="OfficeLossPolicy.Report"/> is added to <paramref name="saved"/>.</summary>
+    internal static byte[] Encode(Invoice invoice, InvoiceXmlOptions options, OfficeSaveReport? saved) {
+        if (options.Syntax == InvoiceSyntax.Fa3) return Fa3InvoiceWriter.Encode(invoice, options.Fa3);
         InvoiceModelValidationResult validation = InvoiceModelValidator.ValidateForTarget(invoice, options);
         validation.ThrowIfInvalid();
         List<InvoiceDiagnostic> mapping = GetWriteDiagnostics(invoice, options, validation.Calculation!);
         if (mapping.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException(string.Join(Environment.NewLine, mapping.Where(item => item.Severity == OfficeDiagnosticSeverity.Error)
                 .Select(item => item.Location + ": " + item.Message)));
+        if (saved != null)
+            foreach (InvoiceDiagnostic item in mapping.Where(item => item.Code == "INV-TARGET-PROJECTION"))
+                saved.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, item.Severity, item.Message, item.Location, options.FormatName, OfficeConversionLossKind.Omission));
         XDocument document = options.Syntax == InvoiceSyntax.Cii
             ? WriteCii(invoice, validation.Calculation!, options)
             : WriteUbl(invoice, validation.Calculation!, options);
@@ -35,20 +86,11 @@ public static partial class InvoiceSerializer {
         return output.ToArray();
     }
 
-    /// <summary>Validates the model and reports unsupported target mappings without writing or silently discarding information.</summary>
-    public static IReadOnlyList<InvoiceDiagnostic> InspectTarget(Invoice invoice, InvoiceXmlOptions options) {
-        ArgumentNullException.ThrowIfNull(invoice);
-        ArgumentNullException.ThrowIfNull(options);
-        InvoiceModelValidationResult validation = InvoiceModelValidator.ValidateForTarget(invoice, options);
-        if (!validation.IsValid) return validation.Diagnostics;
-        return GetWriteDiagnostics(invoice, options, validation.Calculation!).AsReadOnly();
-    }
-
     private static List<InvoiceDiagnostic> GetWriteDiagnostics(Invoice invoice, InvoiceXmlOptions options, InvoiceCalculation calculation) {
         var diagnostics = new InvoiceDiagnosticBuffer();
         void Unsupported(string path, string text) => diagnostics.Add("INV-TARGET-UNSUPPORTED", text, path);
         void Projection(string path, string text) => diagnostics.Add("INV-TARGET-PROJECTION", text, path,
-            options.ProjectionPolicy == InvoiceProjectionPolicy.AllowProfileDefinedDataLoss ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
+            options.LossPolicy == OfficeLossPolicy.Report ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
         void RequiredProjection(string path, string text) => diagnostics.Add("INV-TARGET-PROJECTION", text, path);
         if (!IsReducedFacturX(options)) CheckIndependentPaymentData(invoice, options, Unsupported);
         if (invoice.Payments.Count != 0 && !IsReducedFacturX(options)) {

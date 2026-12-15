@@ -301,7 +301,7 @@ public class PdfInvoiceDocumentTests {
 
     [Fact]
     public void UnknownProfileIsRejectedByTheExplicitContract() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => Contract((InvoiceProfile)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract((InvoiceProfile)999)));
 
     [Theory]
     [InlineData("Delivery")]
@@ -516,9 +516,8 @@ public class PdfInvoiceDocumentTests {
     }
 
     private static InvoiceXmlOptions Contract(InvoiceProfile profile = InvoiceProfile.En16931) => profile switch {
-        InvoiceProfile.XRechnung => new InvoiceXmlOptions(InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31, InvoiceSyntax.Cii, profile),
-        InvoiceProfile.PeppolBis => new InvoiceXmlOptions(InvoiceSpecificationRelease.PeppolBis_3_0_21, InvoiceSyntax.Ubl, profile),
-        _ => new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, profile,
-            profile == InvoiceProfile.En16931 || profile == InvoiceProfile.Extended ? InvoiceProjectionPolicy.RejectDataLoss : InvoiceProjectionPolicy.AllowProfileDefinedDataLoss)
+        InvoiceProfile.XRechnung => new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31, Syntax = InvoiceSyntax.Cii, Profile = profile },
+        InvoiceProfile.PeppolBis => new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.PeppolBis_3_0_21, Syntax = InvoiceSyntax.Ubl, Profile = profile },
+        _ => new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = profile == InvoiceProfile.En16931 || profile == InvoiceProfile.Extended ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }
     };
 }

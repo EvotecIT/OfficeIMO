@@ -62,19 +62,14 @@ public sealed class Fa3InvoiceLineData {
     public bool IsPreviousState { get; }
 }
 
-/// <summary>FA(3) source data and a partial common invoice projection. Parsing does not establish fiscal or KSeF acceptance.</summary>
-public sealed class Fa3InvoiceReadResult {
-    private readonly byte[] _source;
-    internal Fa3InvoiceReadResult(byte[] source, Invoice invoice, Fa3InvoiceKind kind, DateTimeOffset created,
-        string? systemInfo, string? place, decimal total, IReadOnlyList<Fa3TaxSummary> taxes,
-        IReadOnlyList<Fa3InvoiceLineData> lines, IReadOnlyList<InvoiceDiagnostic> unmapped,
-        IReadOnlyList<InvoiceDiagnostic> projection) {
-        _source = source; Invoice = invoice; Kind = kind; CreatedAt = created; SystemInfo = systemInfo;
-        PlaceOfIssue = place; DeclaredTotal = total; TaxSummaries = taxes; Lines = lines;
-        UnmappedData = unmapped; CommonMappingDiagnostics = projection;
+/// <summary>National FA(3) data read alongside the partial common invoice projection in <see cref="InvoiceReadResult.Fa3"/>.</summary>
+/// <remarks>Parsing does not establish fiscal or KSeF acceptance.</remarks>
+public sealed class Fa3InvoiceDetails {
+    internal Fa3InvoiceDetails(Fa3InvoiceKind kind, DateTimeOffset created, string? systemInfo, string? place, decimal total,
+        IReadOnlyList<Fa3TaxSummary> taxes, IReadOnlyList<Fa3InvoiceLineData> lines, IReadOnlyList<InvoiceDiagnostic> projection) {
+        Kind = kind; CreatedAt = created; SystemInfo = systemInfo; PlaceOfIssue = place; DeclaredTotal = total;
+        TaxSummaries = taxes; Lines = lines; CommonMappingDiagnostics = projection;
     }
-    /// <summary>Editable common fields. This projection can be incomplete; inspect both diagnostic collections before using it.</summary>
-    public Invoice Invoice { get; }
     /// <summary>Explicit national document kind.</summary>
     public Fa3InvoiceKind Kind { get; }
     /// <summary>DataWytworzeniaFa, including its explicit UTC offset.</summary>
@@ -89,17 +84,6 @@ public sealed class Fa3InvoiceReadResult {
     public IReadOnlyList<Fa3TaxSummary> TaxSummaries { get; }
     /// <summary>Every observed FaWiersz, including previous-state and partially specified rows.</summary>
     public IReadOnlyList<Fa3InvoiceLineData> Lines { get; }
-    /// <summary>Business fields outside the supported national/common read mapping, with indexed namespace-aware locations.</summary>
-    public IReadOnlyList<InvoiceDiagnostic> UnmappedData { get; }
-    /// <summary>National semantics that cannot safely be expressed by the common invoice projection.</summary>
+    /// <summary>National semantics that cannot safely be expressed by the common invoice projection. Errors block conversion to CII or UBL.</summary>
     public IReadOnlyList<InvoiceDiagnostic> CommonMappingDiagnostics { get; }
-    /// <summary>Returns the original bytes unchanged, even after common-model edits. This is preservation, not a model rewrite.</summary>
-    public byte[] GetOriginalBytes() => (byte[])_source.Clone();
-    /// <summary>Converts common fields only when no observed business data or national semantics would be discarded.</summary>
-    public byte[] WriteCommonInvoice(InvoiceXmlOptions target) {
-        ArgumentNullException.ThrowIfNull(target);
-        if (UnmappedData.Count != 0 || CommonMappingDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
-            throw new InvalidDataException("FA(3) conversion is blocked by unmapped data or national semantics. Inspect both diagnostic collections.");
-        return InvoiceSerializer.Write(Invoice, target);
-    }
 }

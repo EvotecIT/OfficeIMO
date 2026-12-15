@@ -18,7 +18,7 @@ public class InvoiceParsingTests {
         InvoiceNote note = Assert.Single(read.Invoice.Notes);
         Assert.Equal(code, note.SubjectCode);
         Assert.Equal(text, note.Text);
-        XDocument written = XDocument.Parse(System.Text.Encoding.UTF8.GetString(read.Write(InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
+        XDocument written = XDocument.Parse(System.Text.Encoding.UTF8.GetString(InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
         Assert.Equal(sourceNote, written.Root!.Element(cbc + "Note")!.Value);
         InvoiceConversionResult converted = InvoiceConverter.Convert(xml, InvoiceTestContracts.En16931(InvoiceSyntax.Cii));
         Assert.True(converted.Succeeded);
@@ -36,16 +36,16 @@ public class InvoiceParsingTests {
         invoice.Period = new InvoicePeriod { Start = invoice.IssueDate, End = invoice.IssueDate.AddDays(10) };
         invoice.Lines[0].Classifications.Add(new InvoiceItemClassification { Value = "123", ListId = "ZZZ", ListVersion = "1" });
         invoice.Lines[0].Attributes.Add(new InvoiceItemAttribute { Name = "Colour", Value = "Blue" });
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "terms", Description = "Terms", Data = new byte[] { 1, 2, 3 }, FileName = "terms.bin", MimeType = "application/octet-stream" });
-        byte[] original = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "terms", Description = "Terms", Bytes = new byte[] { 1, 2, 3 }, FileName = "terms.bin", ContentType = "application/octet-stream" });
+        byte[] original = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceReadResult read = InvoiceParser.Read(original);
         Assert.True(read.HasCompleteMapping, string.Join("\n", read.UnmappedData.Select(d => d.Location + ": " + d.Message)));
         Assert.Equal(invoice.Number, read.Invoice.Number);
         Assert.Equal(invoice.Lines[0].Attributes[0].Value, read.Invoice.Lines[0].Attributes[0].Value);
-        Assert.Equal(invoice.SupportingDocuments[0].Data, read.Invoice.SupportingDocuments[0].Data);
+        Assert.Equal(invoice.SupportingDocuments[0].Bytes, read.Invoice.SupportingDocuments[0].Bytes);
         Assert.Equal(original, read.GetOriginalBytes());
         read.Invoice.Number = "EDITED";
-        Assert.Equal("EDITED", InvoiceParser.Read(read.Write(InvoiceTestContracts.En16931(syntax))).Invoice.Number);
+        Assert.Equal("EDITED", InvoiceParser.Read(InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(syntax))).Invoice.Number);
         Assert.Equal(original, read.GetOriginalBytes());
         var result = InvoiceConverter.Convert(original, InvoiceTestContracts.En16931(syntax == InvoiceSyntax.Cii ? InvoiceSyntax.Ubl : InvoiceSyntax.Cii));
         Assert.True(result.Succeeded, string.Join("\n", result.Diagnostics.Select(d => d.Location + ": " + d.Message)));
@@ -72,7 +72,7 @@ public class InvoiceParsingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void UnknownElementsAndAttributesBlockRewritingAndConversion(bool attribute) {
-        byte[] original = InvoiceSerializer.Write(InvoiceCalculationTests.Example(), InvoiceTestContracts.En16931());
+        byte[] original = InvoiceSerializer.ToBytes(InvoiceCalculationTests.Example(), InvoiceTestContracts.En16931());
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(original));
         XNamespace extension = "urn:unmapped:test";
         if (attribute) document.Root!.SetAttributeValue(extension + "businessFlag", "important");
@@ -82,7 +82,7 @@ public class InvoiceParsingTests {
         Assert.False(read.HasCompleteMapping);
         Assert.Contains(read.UnmappedData, d => d.Code == "INV-UNMAPPED");
         Assert.Equal(source, read.GetOriginalBytes());
-        Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931()));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931()));
         var conversion = InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         Assert.False(conversion.Succeeded);
         Assert.Null(conversion.Xml);
@@ -90,7 +90,7 @@ public class InvoiceParsingTests {
 
     [Fact]
     public void DuplicateAmountsAndInvalidNumbersAreNotSilentlySelectedOrRounded() {
-        string source = Encoding.UTF8.GetString(InvoiceSerializer.Write(InvoiceCalculationTests.Example(), InvoiceTestContracts.En16931()));
+        string source = Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(InvoiceCalculationTests.Example(), InvoiceTestContracts.En16931()));
         Assert.Throws<InvalidDataException>(() => InvoiceParser.Read(Encoding.UTF8.GetBytes(source.Replace("<ram:DuePayableAmount>119.00</ram:DuePayableAmount>",
             "<ram:DuePayableAmount>119.00</ram:DuePayableAmount><ram:DuePayableAmount>0</ram:DuePayableAmount>"))));
         Assert.Throws<InvalidDataException>(() => InvoiceParser.Read(Encoding.UTF8.GetBytes(source.Replace("<ram:ChargeAmount>100</ram:ChargeAmount>", "<ram:ChargeAmount>1e1000</ram:ChargeAmount>"))));

@@ -5,6 +5,7 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfAIdentificationMetadataTests {
+    private const int InvoiceXmlLimit = 16 * 1024 * 1024;
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -271,7 +272,7 @@ public class PdfAIdentificationMetadataTests {
 
     [Fact]
     public void FacturXInvoiceXmlBytesRejectOversizedPayloadBeforeOptionsMutation() {
-        byte[] oversized = new byte[PdfCiiInvoiceDocument.MaxXmlBytes + 1];
+        byte[] oversized = new byte[InvoiceXmlLimit + 1];
         var options = new PdfCreateOptions();
 
         Assert.Throws<InvalidDataException>(() => options.AddFacturXInvoiceXml(oversized));
@@ -283,7 +284,7 @@ public class PdfAIdentificationMetadataTests {
     public void FacturXInvoiceXmlFileHelpersRejectOversizedPayloadBeforeReading() {
         string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-facturx-limit-" + Guid.NewGuid().ToString("N") + ".xml");
         using (var stream = System.IO.File.Create(path)) {
-            stream.SetLength(PdfCiiInvoiceDocument.MaxXmlBytes + 1L);
+            stream.SetLength(InvoiceXmlLimit + 1L);
         }
         try {
             var options = new PdfCreateOptions();

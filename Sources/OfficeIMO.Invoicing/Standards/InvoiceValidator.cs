@@ -13,7 +13,7 @@ public sealed class InvoiceValidator {
     /// <summary>Runs local schema and configured Schematron validation, preserving cancellation and distinguishing engine failure from invalid input.</summary>
     public async Task<InvoiceValidationReport> ValidateAsync(byte[] xml, InvoiceSpecificationRelease release, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
+        if (xml.Length == 0 || xml.Length > InvoiceLoadOptions.MaxInputBytesCeiling) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
         if (!OfficeRuntimeCompatibility.IsDefined(release)) throw new ArgumentOutOfRangeException(nameof(release));
         cancellationToken.ThrowIfCancellationRequested();
         byte[] snapshot = (byte[])xml.Clone();
@@ -32,7 +32,7 @@ public sealed class InvoiceValidator {
             diagnostics.Add(new InvoiceDiagnostic("INV-RULESET-PROFILE", "Invoice syntax/guideline does not match the explicitly selected validation release.", "Guideline"));
             return Report();
         }
-        try { _ = new InvoiceXmlOptions(release, declaration.Syntax, declaration.Profile.Value); }
+        try { InvoiceSpecificationContracts.Validate(release, declaration.Syntax, declaration.Profile.Value); }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException) {
             diagnostics.Add(new InvoiceDiagnostic("INV-RULESET-PROFILE", exception.Message, "Guideline"));
             return Report();

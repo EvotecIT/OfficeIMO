@@ -12,7 +12,7 @@ public class InvoiceBankIdentityTests {
         invoice.Payments[0].Account!.Identifier = identifier;
         invoice.Payments[0].Account!.IsIban = true;
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Ubl, InvoiceSyntax.Cii }) {
-            InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
             Assert.True(result.HasCompleteMapping);
             InvoiceBankAccount account = Assert.IsType<InvoiceBankAccount>(result.Invoice.Payments[0].Account);
             Assert.True(account.IsIban);
@@ -32,7 +32,7 @@ public class InvoiceBankIdentityTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Payments[0].Account!.Identifier = identifier;
         invoice.Payments[0].Account!.IsIban = false;
-        byte[] source = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
+        byte[] source = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         InvoiceReadResult read = InvoiceParser.Read(source);
         Assert.True(read.HasCompleteMapping);
         Assert.False(read.Invoice.Payments[0].Account!.IsIban);
@@ -42,11 +42,11 @@ public class InvoiceBankIdentityTests {
         Assert.Contains("<ram:ProprietaryID>" + identifier + "</ram:ProprietaryID>", Encoding.UTF8.GetString(cii.Xml!));
 
         invoice.Payments[0].Account!.IsIban = true;
-        Assert.Contains("Payments[0].Account", Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931())).Message);
+        Assert.Contains("Payments[0].Account", Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931())).Message);
         invoice.Payments[0].Account!.IsIban = false;
         invoice.Payments[0].MeansCode = "49";
         invoice.Payments[0].DebitedAccount = identifier;
-        source = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
+        source = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         cii = InvoiceConverter.Convert(source, InvoiceTestContracts.En16931());
         Assert.False(cii.Succeeded);
         Assert.Null(cii.Xml);
@@ -59,8 +59,8 @@ public class InvoiceBankIdentityTests {
     public void AsciiCaseAndSpacingRemainSupported(string identifier) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Payments[0].Account!.Identifier = identifier;
-        Assert.NotEmpty(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931()));
-        Assert.True(InvoiceParser.Read(InvoiceSerializer.Write(invoice,
+        Assert.NotEmpty(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931()));
+        Assert.True(InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice,
             InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))).Invoice.Payments[0].Account!.IsIban);
     }
 
@@ -75,7 +75,7 @@ public class InvoiceBankIdentityTests {
     public void NonAsciiCharactersAndInvalidCheckDigitsAreNotIbans(string identifier) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Payments[0].Account!.Identifier = identifier;
-        Assert.Contains("Payments[0].Account", Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931())).Message);
+        Assert.Contains("Payments[0].Account", Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931())).Message);
     }
 
     private static string WithChecksum(string country, string bban) {

@@ -11,7 +11,7 @@ public class InvoiceEditingRegressionTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Payments.Clear();
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931())));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931())));
         XElement settlement = document.Descendants(ram + "ApplicableHeaderTradeSettlement").Single();
         XElement parent = element == "DirectDebitMandateID" ? settlement.Element(ram + "SpecifiedTradePaymentTerms")! : settlement;
         parent.Add(new XElement(ram + element, "standalone-value"));
@@ -39,11 +39,11 @@ public class InvoiceEditingRegressionTests {
         invoice.Payments.Clear();
         invoice.CreditorIdentifier = "creditor-1";
         InvoiceXmlOptions options = InvoiceTestContracts.En16931(InvoiceSyntax.Ubl);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceReadResult read = InvoiceParser.Read(xml);
         Assert.Empty(read.Invoice.Payments);
         Assert.Equal("creditor-1", read.Invoice.CreditorIdentifier);
-        Assert.Equal(xml, read.Write(options));
+        Assert.Equal(xml, InvoiceTestContracts.Rewrite(read, options));
         Assert.True(InvoiceConverter.Convert(xml, InvoiceTestContracts.En16931()).Succeeded);
     }
 
@@ -53,7 +53,7 @@ public class InvoiceEditingRegressionTests {
         invoice.PaymentReference = "different";
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931()),
             diagnostic => diagnostic.Location == "Payments[0].Reference");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931()));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931()));
     }
 
     [Theory]
@@ -64,14 +64,14 @@ public class InvoiceEditingRegressionTests {
         invoice.Seller = null!;
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-REQUIRED" && d.Location == "Seller");
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(syntax)), d => d.Location == "Seller");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Fact]
     public void AggregatePrepaymentAndRoundingEditsRebuildPayableWithoutFabricatingLines() {
         Invoice invoice = InvoiceFixture.Create();
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(InvoiceProfile.BasicWithoutLines, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        Invoice aggregate = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).Invoice;
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(InvoiceProfile.BasicWithoutLines, OfficeLossPolicy.Report);
+        Invoice aggregate = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options)).Invoice;
         aggregate.PrepaidAmount = 20m;
         aggregate.RoundingAmount = 0.01m;
         InvoiceCalculation calculation = InvoiceCalculator.UpdateDeclaredAmounts(aggregate);
@@ -82,7 +82,7 @@ public class InvoiceEditingRegressionTests {
         Assert.Contains(InvoiceSerializer.InspectTarget(aggregate, options), d => d.Location == "RoundingAmount");
         aggregate.RoundingAmount = 0m;
         InvoiceCalculator.UpdateDeclaredAmounts(aggregate);
-        Assert.Equal(99m, InvoiceParser.Read(InvoiceSerializer.Write(aggregate, options)).Invoice.DeclaredTotals!.PayableAmount);
+        Assert.Equal(99m, InvoiceParser.Read(InvoiceSerializer.ToBytes(aggregate, options)).Invoice.DeclaredTotals!.PayableAmount);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class InvoiceEditingRegressionTests {
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
         Assert.Null(invoice.TaxAmountInAccountingCurrency);
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-TAX-CURRENCY");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931()));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931()));
         invoice.TaxAmountInAccountingCurrency = 44m;
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
     }
@@ -153,8 +153,8 @@ public class InvoiceEditingRegressionTests {
     [Fact]
     public void AggregateNullTaxCategoryReturnsDiagnosticsWithoutThrowing() {
         Invoice invoice = InvoiceFixture.Create();
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(InvoiceProfile.BasicWithoutLines, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        Invoice aggregate = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).Invoice;
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(InvoiceProfile.BasicWithoutLines, OfficeLossPolicy.Report);
+        Invoice aggregate = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options)).Invoice;
         aggregate.DeclaredTaxes[0].Category = null!;
         Assert.Contains(InvoiceSerializer.InspectTarget(aggregate, options), d => d.Location == "DeclaredTaxes[0].Category");
         Assert.False(InvoiceEditor.Recalculate(aggregate).Succeeded);
@@ -173,7 +173,7 @@ public class InvoiceEditingRegressionTests {
         invoice.CreditorIdentifier = "DE98ZZZ09999999999";
         InvoiceXmlOptions options = InvoiceTestContracts.For(syntax, profile);
         Assert.DoesNotContain(InvoiceSerializer.InspectTarget(invoice, options), d => d.Severity == OfficeDiagnosticSeverity.Error);
-        Invoice read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).Invoice;
+        Invoice read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options)).Invoice;
         Assert.Equal("header-mandate", read.Payments[0].MandateReference);
         Assert.Equal("DE98ZZZ09999999999", read.Payments[0].CreditorIdentifier);
     }
@@ -191,7 +191,7 @@ public class InvoiceEditingRegressionTests {
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(invoice, options);
         Assert.Contains(diagnostics, d => d.Location == "Payments[0].CreditorIdentifier");
         Assert.Contains(diagnostics, d => d.Location == "Payments[0].DebitedAccount");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Fact]

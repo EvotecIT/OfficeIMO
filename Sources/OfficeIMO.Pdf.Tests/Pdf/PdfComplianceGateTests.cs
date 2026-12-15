@@ -497,10 +497,7 @@ public class PdfComplianceGateTests {
     }
 
     private static PdfDocument CreateElectronicInvoiceDocument(PdfComplianceProfile profile) {
-        // Exercise preservation-based editing in the same artifacts sent to external invoice validators.
-        byte[] invoiceXml = PdfCiiInvoiceDocument.Load(CreateElectronicInvoiceXml())
-            .WithIssueDate(new DateTime(2026, 6, 4))
-            .ToBytes();
+        byte[] invoiceXml = CreateElectronicInvoiceXml();
         return PdfDocument.Create(CreateEinvoiceOptions(profile, invoiceXml))
             .WithInfo(title: "OfficeIMO " + (profile == PdfComplianceProfile.FacturX ? "Factur-X" : "ZUGFeRD") + " Invoice", author: "OfficeIMO")
             .Language("en-US")

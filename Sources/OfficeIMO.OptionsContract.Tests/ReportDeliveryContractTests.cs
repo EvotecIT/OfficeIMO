@@ -38,8 +38,10 @@ public sealed class ReportDeliveryContractTests {
             && (method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)) || ConfiguredByConstructor(method));
     }
 
-    // A writer that receives its options through the constructor delivers from its instance calls.
+    // A writer that receives its options through the constructor delivers from its instance calls. A request only carries
+    // the options to the run that uses them, so returning its captured input is not a conversion.
     private static bool ConfiguredByConstructor(MethodInfo method) => !method.IsStatic
+        && !method.DeclaringType!.Name.EndsWith("Request", StringComparison.Ordinal)
         && method.DeclaringType!.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)));
 
     private static bool CarriesAReport(Type type) => typeof(OfficeConversionReport).IsAssignableFrom(type)

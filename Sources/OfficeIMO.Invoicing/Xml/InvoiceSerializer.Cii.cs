@@ -69,7 +69,7 @@ public static partial class InvoiceSerializer {
         CiiReference("ContractReferencedDocument", invoice.ContractReference),
         invoice.SupportingDocuments.Select(document => new XElement(Ram + "AdditionalReferencedDocument",
             Text(Ram + "IssuerAssignedID", document.Reference), Text(Ram + "URIID", document.ExternalUri), new XElement(Ram + "TypeCode", "916"), Text(Ram + "Name", document.Description),
-            document.Data == null ? null : new XElement(Ram + "AttachmentBinaryObject", new XAttribute("mimeCode", document.MimeType!), new XAttribute("filename", document.FileName!), Convert.ToBase64String(document.Data)))),
+            document.Bytes == null ? null : new XElement(Ram + "AttachmentBinaryObject", new XAttribute("mimeCode", document.ContentType!), new XAttribute("filename", document.FileName!), Convert.ToBase64String(document.Bytes)))),
         CiiReference("AdditionalReferencedDocument", invoice.TenderReference, "50"), CiiObjectReference(invoice.ObjectIdentifier),
         invoice.ProjectReference == null ? null : new XElement(Ram + "SpecifiedProcuringProject", Text(Ram + "ID", invoice.ProjectReference), new XElement(Ram + "Name", invoice.ProjectReference)));
 

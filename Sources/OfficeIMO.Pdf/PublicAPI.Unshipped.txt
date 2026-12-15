@@ -138,16 +138,21 @@ OfficeIMO.Pdf.PdfCellBorder.HiddenTopColumnSegments.get -> System.Collections.Ge
 *REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Middle = 1 -> OfficeIMO.Pdf.PdfCellVerticalAlign
 *REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Top = 0 -> OfficeIMO.Pdf.PdfCellVerticalAlign
 *REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream) -> void
-OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path) -> void
-OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 *REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes() -> byte[]!
-OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes(OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions
-OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.Clone() -> OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions!
-OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.PdfCiiInvoiceSaveOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.CurrencyCode.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.DocumentId.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.GuidelineId.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.HasXmlSignature.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.IssueDate.get -> System.DateTime?
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.TypeCode.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.WithDocumentId(string! documentId) -> OfficeIMO.Pdf.PdfCiiInvoiceDocument!
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.WithIssueDate(System.DateTime issueDate) -> OfficeIMO.Pdf.PdfCiiInvoiceDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfCiiInvoiceDocument.Load(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfCiiInvoiceDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfCiiInvoiceDocument.Load(byte[]! xml) -> OfficeIMO.Pdf.PdfCiiInvoiceDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfCiiInvoiceDocument.Load(string! path) -> OfficeIMO.Pdf.PdfCiiInvoiceDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfCreateOptionsFluent.FacturXDocument(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfCiiInvoiceDocument! invoice, string? conformanceLevel = null, string! version = "1.0", OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship = OfficeIMO.Pdf.PdfAssociatedFileRelationship.Data, string? description = "Factur-X/ZUGFeRD invoice XML", OfficeIMO.Pdf.PdfTextFallbackFeatures textFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.DocumentFont) -> OfficeIMO.Pdf.PdfCreateOptions!
 *REMOVED*OfficeIMO.Pdf.PdfCmsSignatureCryptographyProvider.RevocationFetcher.init -> void
 OfficeIMO.Pdf.PdfCmsSignatureCryptographyProvider.RevocationFetcher.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfContentBuilder.CheckBox(string! name, bool isChecked = false, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null, string! checkedValueName = "Yes", OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!
@@ -1617,9 +1622,6 @@ static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf
 static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.Alignment(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
 *REMOVED*static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlign(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.Pdf.PdfVerticalAlign value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
 static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlAttributes.get -> int
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlBytes.get -> int
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlNodes.get -> int
 static OfficeIMO.Pdf.PdfConversionProofOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfConversionProofOptions! pdfConversionProofOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfConversionProofOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfConversionProofOptionsFluent.RequireLosslessConversion(this OfficeIMO.Pdf.PdfConversionProofOptions! pdfConversionProofOptions, bool value = true) -> OfficeIMO.Pdf.PdfConversionProofOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string? value) -> OfficeIMO.Pdf.PdfCreateOptions!
