@@ -846,6 +846,8 @@ namespace OfficeIMO.Word.Html {
                                     break;
                                 }
 
+                                anchor = ResolveBookmarkAnchor(anchor);
+
                                 currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                                 var fmtAnchor = formatting;
                                 ApplySpanStyles(element, ref fmtAnchor);

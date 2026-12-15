@@ -22,8 +22,26 @@ namespace OfficeIMO.Word.Html {
             Revert
         }
 
+        /// <summary>
+        /// Records the bookmarks an export renamed because their Word name was taken, so links to the new id
+        /// reach the bookmark under its Word name.
+        /// </summary>
+        private void CaptureRenamedBookmarks(IDocument document) {
+            foreach (IElement element in document.QuerySelectorAll("[id][" + HtmlWordRoundTripMarkers.BookmarkNameAttribute + "]")) {
+                string name = element.GetAttribute(HtmlWordRoundTripMarkers.BookmarkNameAttribute)!;
+                if (name.Length > 0) _renamedBookmarks[element.GetAttribute("id")!] = name;
+            }
+        }
+
+        private string ResolveBookmarkAnchor(string anchor) =>
+            _renamedBookmarks.TryGetValue(anchor, out string? name) ? name : anchor;
+
         private static void AddBookmarkIfPresent(IElement element, WordParagraph paragraph) {
-            var id = element.GetAttribute("id");
+            // A bookmark the export renamed keeps its Word name beside the new id.
+            var id = element.GetAttribute(HtmlWordRoundTripMarkers.BookmarkNameAttribute);
+            if (string.IsNullOrEmpty(id)) {
+                id = element.GetAttribute("id");
+            }
             if (string.IsNullOrEmpty(id)) {
                 id = element.GetAttribute("name");
             }

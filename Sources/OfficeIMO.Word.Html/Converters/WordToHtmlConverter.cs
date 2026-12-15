@@ -766,6 +766,8 @@ namespace OfficeIMO.Word.Html {
                         if (IsExportableLink(href, options, "Hyperlink")) {
                             var a = CreateOutputElement(htmlDoc, "a");
                             SetOutputAttribute(htmlDoc, a, "href", href!, "Hyperlink:href");
+                            // A relative link such as #name stays in this page, so it follows a renamed bookmark.
+                            if (run.Hyperlink.Uri == null || !run.Hyperlink.Uri.IsAbsoluteUri) MarkBookmarkLink(a);
                             a.AppendChild(node);
                             node = a;
                         }
@@ -919,6 +921,8 @@ namespace OfficeIMO.Word.Html {
             // Headings get ids only when a table of contents needs link targets, so other output is unchanged.
             bool documentHasTableOfContents = document.TableOfContent != null;
             var renderedHeadingIds = new Dictionary<OfficeXmlNode, string>();
+            // Headings whose id is a Word bookmark name; their table of contents links follow a renamed bookmark.
+            var bookmarkHeadings = new HashSet<OfficeXmlNode>();
             var usedHeadingIds = new HashSet<string>(StringComparer.Ordinal);
 
             void RecordHeadingId(IElement element, OfficeXmlNode heading) {
@@ -932,6 +936,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(element, "id", id, "Heading:id");
                 } else {
                     usedHeadingIds.Add(id!);
+                    if (IsBookmarkElement(element)) bookmarkHeadings.Add(heading);
                 }
 
                 renderedHeadingIds[heading] = id!;
@@ -999,6 +1004,7 @@ namespace OfficeIMO.Word.Html {
                 foreach (var (anchor, heading) in tableOfContentsLinks) {
                     if (renderedHeadingIds.TryGetValue(heading, out var id)) {
                         SetOutputAttribute(anchor, "href", "#" + id, "TableOfContents:href");
+                        if (bookmarkHeadings.Contains(heading)) MarkBookmarkLink(anchor);
                     }
                 }
             }
@@ -2219,6 +2225,7 @@ namespace OfficeIMO.Word.Html {
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
             AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
+            ResolveBookmarkIds(htmlDoc, document);
 
             using var outputWriter = new BoundedHtmlWriter(
                 options.MaxOutputCharacters,

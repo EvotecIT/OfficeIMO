@@ -319,6 +319,8 @@ namespace OfficeIMO.Word.Html {
 
             IElement anchor = CreateOutputElement(htmlDocument, "a");
             SetOutputAttribute(htmlDocument, anchor, "href", href!, "EquationHyperlink:href");
+            // A relative link such as #name stays in this page, so it follows a renamed bookmark.
+            if (hyperlink.Uri == null || !hyperlink.Uri.IsAbsoluteUri) MarkBookmarkLink(anchor);
             if (!string.IsNullOrEmpty(hyperlink.Tooltip)) {
                 SetOutputAttribute(htmlDocument, anchor, "title", hyperlink.Tooltip!, "EquationHyperlink:title");
             }

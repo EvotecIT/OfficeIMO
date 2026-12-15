@@ -26,6 +26,8 @@ namespace OfficeIMO.Word.Html {
 
         // The link from a footnote or endnote back to its reference.
         internal const string NoteBackLinkClass = "word-note-backref";
+        // The Word name of a bookmark whose id was renamed because the page already used its name.
+        internal const string BookmarkNameAttribute = "data-word-bookmark";
 
         internal const string ListItemTableTag = "OfficeIMO:7D728D6B:Html:ListItemTable:v1";
 

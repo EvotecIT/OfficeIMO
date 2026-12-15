@@ -30,6 +30,8 @@ namespace OfficeIMO.Word.Html {
         private readonly Dictionary<string, HtmlCommentInfo> _commentMap = new(StringComparer.OrdinalIgnoreCase);
         // The first run each exported comment range covers, by Word comment id, until its comment is added.
         private readonly Dictionary<string, OfficeXmlNode> _commentRangeStarts = new(StringComparer.Ordinal);
+        // Exported ids of renamed bookmarks, to their Word names.
+        private readonly Dictionary<string, string> _renamedBookmarks = new(StringComparer.Ordinal);
         private readonly HashSet<string> _unsupportedCssDiagnosticKeys = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<IElement> _processedRadioInputs = new();
         private readonly List<ICssStyleRule> _cssRules = new();
@@ -252,6 +254,7 @@ namespace OfficeIMO.Word.Html {
             _endnoteMap.Clear();
             _commentMap.Clear();
             _commentRangeStarts.Clear();
+            _renamedBookmarks.Clear();
             _unsupportedCssDiagnosticKeys.Clear();
             _processedRadioInputs.Clear();
             _cssRules.Clear();
@@ -294,6 +297,7 @@ namespace OfficeIMO.Word.Html {
             await PrefetchRemoteImagesAsync(document, options, cancellationToken).ConfigureAwait(false);
             CaptureNoteSections(document, cancellationToken);
             CaptureCommentSections(document, cancellationToken);
+            CaptureRenamedBookmarks(document);
         }
 
         private void RegisterNativeRoleTableElement(IElement source, IElement native) {
