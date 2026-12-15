@@ -220,6 +220,41 @@ namespace OfficeIMO.Tests {
             Assert.Contains("min-width:324pt", leaderBox.GetAttribute("style"), StringComparison.Ordinal);
         }
 
+        // A picture 216pt wide runs past the 144pt stop, so its tab goes to the 288pt stop, as in Word.
+        [Fact]
+        public void WordToHtml_TabAfterContentWiderThanTheStop_GoesToTheNextStop() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.AddTabStop(OfficeLength.Points(144));
+            paragraph.AddTabStop(OfficeLength.Points(288));
+            using (var picture = new MemoryStream(Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))) {
+                paragraph.AddImage(picture, "wide.png", OfficeLength.Points(216), OfficeLength.Points(12));
+            }
+            paragraph.AddTab();
+            paragraph.AddText("After");
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("5760", box.GetAttribute("data-word-tab-position"));
+            Assert.Contains("min-width:288pt", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.NotNull(box.QuerySelector("img"));
+        }
+
+        [Fact]
+        public void WordToHtml_TabAfterTextSurelyPastTheStop_GoesToTheNextStop() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph(new string('W', 60));
+            paragraph.AddTabStop(OfficeLength.Points(72));
+            paragraph.AddTabStop(OfficeLength.Points(432));
+            paragraph.AddTab();
+            paragraph.AddText("After");
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("8640", box.GetAttribute("data-word-tab-position"));
+        }
+
         private static IElement[] TabBoxes(WordDocument document) =>
             new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
     }

@@ -29,13 +29,17 @@ namespace OfficeIMO.Word.Html {
             bool laidOut = tabs.Count == segments.Count - 1 && !paragraph.BiDi && element.QuerySelector("br") == null;
             List<WordHtmlTabStop> stops = laidOut ? GetEffectiveTabStops(paragraph) : new List<WordHtmlTabStop>();
             int textWidth = GetTextColumnWidthTwips(section);
+            double fontSizePoints = (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontSize?.ToPoints() ?? 11D;
 
             var output = new List<INode>();
             List<INode> pending = segments[0];
             int anchor = lineStartTwips;
             for (int index = 1; index < segments.Count; index++) {
                 List<INode> following = segments[index];
-                WordHtmlTabStop? stop = laidOut ? ResolveTabStop(tabs[index - 1], stops, anchor, textWidth) : null;
+                // Word goes to the first stop past where the text before the tab ends. Its width is not known
+                // here, so a lower bound picks the stop: content that surely runs past a stop goes to a later one.
+                int contentEnd = anchor + EstimateMinimumWidthTwips(pending, fontSizePoints);
+                WordHtmlTabStop? stop = laidOut ? ResolveTabStop(tabs[index - 1], stops, contentEnd, textWidth) : null;
                 if (stop is not { } target || target.Position <= anchor) {
                     // The text before a default tab has no known width, so later stops can't be placed either.
                     laidOut = false;
@@ -112,6 +116,34 @@ namespace OfficeIMO.Word.Html {
                 // The line sits near the baseline; a middle dot sits half way up the text.
                 : "flex:1 0 auto;align-self:flex-end;margin:0 .15em " + (leader == "middleDot" ? ".45em" : ".25em") + ";border-bottom:" + line);
             return filler;
+        }
+
+        // A width no ordinary text is narrower than: the narrowest letters and a space are about a quarter of an em.
+        private const double MinimumCharacterWidthEm = 0.25D;
+
+        /// <summary>
+        /// A lower bound of the width of inline content, in twips: pictures at their exported width and text at a
+        /// quarter of an em a character.
+        /// </summary>
+        private static int EstimateMinimumWidthTwips(IEnumerable<INode> nodes, double fontSizePoints) {
+            double twips = 0D;
+            foreach (INode node in nodes) Measure(node);
+            return (int)Math.Min(int.MaxValue / 2D, twips);
+
+            void Measure(INode node) {
+                if (node is IText text) {
+                    twips += text.Data.Length * fontSizePoints * MinimumCharacterWidthEm * 20D;
+                } else if (node is IElement element) {
+                    if (element.LocalName is "img" or "svg") {
+                        // Pictures carry their width in CSS pixels, 15 twips each.
+                        if (double.TryParse(element.GetAttribute("width"), NumberStyles.Float, CultureInfo.InvariantCulture, out double pixels) && pixels > 0) {
+                            twips += pixels * 15D;
+                        }
+                        return;
+                    }
+                    foreach (INode child in element.ChildNodes) Measure(child);
+                }
+            }
         }
 
         private static string FormatTabPoints(int twips) =>
