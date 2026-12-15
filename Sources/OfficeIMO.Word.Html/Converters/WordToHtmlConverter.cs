@@ -473,7 +473,7 @@ namespace OfficeIMO.Word.Html {
                                     metafileBytes = svg;
                                     metafileMime = "image/svg+xml";
                                 }
-                                SetOutputAttribute(htmlDoc, img, "src", $"data:{metafileMime};base64,{System.Convert.ToBase64String(metafileBytes)}", "Image:src");
+                                SetOutputAttribute(htmlDoc, img, "src", Base64DataUri("data:" + metafileMime + ";base64,", metafileBytes), "Image:src");
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
