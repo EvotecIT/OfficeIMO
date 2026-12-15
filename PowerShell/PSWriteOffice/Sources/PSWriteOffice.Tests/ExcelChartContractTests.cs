@@ -189,7 +189,8 @@ public sealed class ExcelChartContractTests {
         using var artifact = Save(book);
         using (var saved = ExcelDocument.Load(artifact)) {
             var chart = Assert.Single(saved["Sales"].Charts);
-            Assert.True(chart.TryGetData(out var data));
+            Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+            var data = snapshot.Data;
             Assert.Equal(new[] { "North", "South" }, data.Categories);
             Assert.Equal(new[] { 100d, 150d }, Assert.Single(data.Series).Values);
         }
@@ -303,7 +304,8 @@ public sealed class ExcelChartContractTests {
     }
 
     private static void AssertData(ExcelChart chart, string[] categories, string[] names, params double[][] values) {
-        Assert.True(chart.TryGetData(out var data));
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        var data = snapshot.Data;
         Assert.Equal(categories, data.Categories);
         Assert.Equal(names, data.Series.Select(series => series.Name));
         Assert.Equal(values.Length, data.Series.Count);

@@ -106,7 +106,7 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
         if (Point.HasValue) {
             int series = Name != null ? Chart.FindSeriesIndex(Name, !CaseSensitive) : Index - 1;
             if (series < 0) throw new PSArgumentException($"Series '{Name}' was not found.");
-            Chart.SetDataPointStyle(series, Point.Value - 1, new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth));
+            Chart.SetDataPointStyle(series, checked((int)Point.Value) - 1, new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth));
         } else {
             if (FillColor.HasValue) {
                 if (Name != null) Chart.SetSeriesFillColor(Name, FillColor.Value, !CaseSensitive);

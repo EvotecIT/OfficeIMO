@@ -3258,7 +3258,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Point Colors" });
             chart.SetSeriesFillColor(0, OfficeColor.Parse("22C55E"));
-            chart.SetSeriesPointFillColor(0, 1, OfficeColor.Parse("A855F7"));
+            chart.SetDataPointStyle(0, 1, new OfficeChartPointStyle(OfficeColor.Parse("A855F7")));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
@@ -4323,7 +4323,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Trendline" });
-            chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true, lineColor: OfficeColor.Parse("FF0000"), lineWidth: OfficeLength.Points(1));
+            chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true, color: OfficeColor.Parse("FF0000"), width: OfficeLength.Points(1)));
 
             OfficeImageExportResult svg = sheet.Range("A1:J14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string markup = System.Text.Encoding.UTF8.GetString(svg.Bytes);

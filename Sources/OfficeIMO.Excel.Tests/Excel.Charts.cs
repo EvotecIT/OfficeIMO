@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests
 
                 ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Quarterly" });
 
-                chart.SetDataPointColor("Sales", pointIndex: 1, fillColor: OfficeColor.Parse("#C00000"), lineColor: OfficeColor.Parse("#7030A0"), lineWidth: OfficeLength.Points(1.25));
+                chart.SetDataPointStyle(chart.FindSeriesIndex("Sales"), 1, new OfficeChartPointStyle(OfficeColor.Parse("#C00000"), outlineColor: OfficeColor.Parse("#7030A0"), outlineWidth: OfficeLength.Points(1.25)));
                 document.Save();
             }
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests
                     ChartType = OfficeChartType.Radar,
                     AxisGroup = OfficeChartAxisGroup.Primary
                 } }));
-                chart.SetSeriesLineColor("Current", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Target", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12"));
+                chart.SetSeriesLineColor("Current", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarker("Target", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12"));
                 document.Save();
             }
 
@@ -757,7 +757,7 @@ namespace OfficeIMO.Tests
                     ChartType = OfficeChartType.LineStacked,
                     AxisGroup = OfficeChartAxisGroup.Primary
                 } }));
-                stackedChart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
+                stackedChart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarker("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
                 sheet.AddChart(OfficeChartType.LineStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "100% Stacked Line", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -850,7 +850,7 @@ namespace OfficeIMO.Tests
                     ChartType = OfficeChartType.Line3D,
                     AxisGroup = OfficeChartAxisGroup.Primary
                 } }));
-                chart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
+                chart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarker("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
                 document.Save();
             }
 
@@ -1459,8 +1459,8 @@ namespace OfficeIMO.Tests
                           .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
                 comboChart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
                           .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
-                comboChart.SetSeriesTrendline(1, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
-                    lineColor: OfficeColor.Parse("A5A5A5"), lineWidth: OfficeLength.Points(1));
+                comboChart.SetSeriesTrendline(1, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
+                    color: OfficeColor.Parse("A5A5A5"), width: OfficeLength.Points(1)));
                 var labelTemplate = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     Position = OfficeChartDataLabelPosition.Top,
@@ -1469,7 +1469,7 @@ namespace OfficeIMO.Tests
                     TextColor = OfficeColor.Parse("404040"),
                     Separator = " - "
                 };
-                comboChart.SetSeriesDataLabelTemplate(1, labelTemplate)
+                comboChart.SetSeriesDataLabels(1, labelTemplate)
                           .SetSeriesDataLabels(1, 2, new OfficeChartDataLabelTemplate { ShowValue = true, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0.00" })
                           .SetSeriesDataLabels(1, 2, new OfficeChartDataLabelTemplate { Separator = " | " })
                           .SetSeriesDataLabels(1, 2, new OfficeChartDataLabelTemplate { FontSize = OfficeLength.Points(11), Bold = true, TextColor = OfficeColor.Parse("FF0000") });
@@ -2445,8 +2445,8 @@ namespace OfficeIMO.Tests
                     new[] { new OfficeSeries("Sales", new[] { 10d, 20d, 30d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Trendline" });
-                chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Polynomial, order: 2,
-                    displayEquation: true, displayRSquared: true, lineColor: OfficeColor.Parse("FF0000"), lineWidth: OfficeLength.Points(1.5));
+                chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 2,
+                    displayEquation: true, displayRSquared: true, color: OfficeColor.Parse("FF0000"), width: OfficeLength.Points(1.5)));
                 document.Save();
             }
 

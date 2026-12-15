@@ -16,8 +16,8 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         using var document = LoadWithEditedChart(created, space => {
             C.PieChartSeries[] series = space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().ToArray();
-            series[0].AddChild(new C.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = new C.ShowValue { Val = true } }), true);
-            series[1].AddChild(new C.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = new C.ShowCategoryName { Val = true } }), true);
+            series[0].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+            series[1].AddChild(new C.DataLabels(new C.ShowCategoryName { Val = true }), true);
         });
         ExcelChart chart = document["Results"].Charts.Single();
 
@@ -32,7 +32,10 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
                 new OfficeSeries("Outer", new[] { 4d, 1d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         using var document = LoadWithEditedChart(created, space =>
-            space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().Last().AddChild(new C.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, ShowCategoryName = new C.ShowCategoryName { Val = true }, ShowSeriesName = new C.ShowLeaderLines { Val = true } }), true));
+            space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().Last().AddChild(new C.DataLabels(
+                new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd },
+                new C.ShowCategoryName { Val = true },
+                new C.ShowLeaderLines { Val = true }), true));
         ExcelChart chart = document["Results"].Charts.Single();
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
@@ -50,7 +53,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
                 new OfficeSeries("Status", new[] { 3d, 4d, 5d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         using var document = LoadWithEditedChart(created, space => {
-            var labels = new C.DataLabels(new OfficeChartDataLabelTemplate());
+            var labels = new C.DataLabels();
             labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
             labels.AddChild(new C.ShowCategoryName { Val = true }, true);
             labels.AddChild(new C.ShowLeaderLines { Val = showLeaderLines }, true);
@@ -117,7 +120,7 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
         using var document = LoadWithEditedChart(created, space => {
             C.PieChartSeries[] series = space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().ToArray();
             for (int index = 0; index < series.Length; index++) {
-                var labels = new C.DataLabels(new OfficeChartDataLabelTemplate());
+                var labels = new C.DataLabels();
                 labels.AddChild(new C.ShowCategoryName { Val = true }, true);
                 labels.AddChild(new C.ShowLeaderLines { Val = index == 0 }, true);
                 series[index].AddChild(labels, true);
