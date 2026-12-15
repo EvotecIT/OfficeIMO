@@ -175,6 +175,51 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordBorderStyle.Dotted, borders.BottomStyle);
         }
 
+        // A side without a colour of its own draws in the text colour, as a CSS border does, not in black.
+        [Fact]
+        public void Test_HtmlToWord_PageBorderWithoutAColor_TakesTheTextColor() {
+            string html = ExportedBorderedPage("24 0 12 0", ";color:#0000ff;border-top:1pt solid");
+
+            using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions {
+                SectionTagHandling = WordHtmlSectionTagHandling.WordSection
+            }).Value;
+
+            Assert.Equal(OfficeColor.Parse("#0000FF"), Assert.Single(roundTrip.Sections).Borders.TopColor);
+        }
+
+        // A page border pattern CSS has no style for is drawn in the nearest one, and the export says so once.
+        [Fact]
+        public void Test_WordToHtml_PageBorderPatterns_ReportTheirApproximation() {
+            using WordDocument document = CreateBorderedPage();
+            document.Sections[0].Borders.TopStyle = WordBorderStyle.Triple;
+            document.Sections[0].Borders.BottomStyle = WordBorderStyle.Wave;
+            var diagnostics = new List<string>();
+
+            document.ToHtml(new WordHtmlExportOptions {
+                IncludeSectionMetadata = true,
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            });
+
+            Assert.Single(diagnostics, "word-page-border-pattern-approximated");
+        }
+
+        // Styles CSS draws as they are need no report: a thick border is one solid line of its own width.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_WordToHtml_PlainPageBorders_ReportNoApproximation(bool thick) {
+            using WordDocument document = CreateBorderedPage();
+            if (thick) document.Sections[0].Borders.TopStyle = WordBorderStyle.Thick;
+            var diagnostics = new List<string>();
+
+            document.ToHtml(new WordHtmlExportOptions {
+                IncludeSectionMetadata = true,
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            });
+
+            Assert.DoesNotContain("word-page-border-pattern-approximated", diagnostics);
+        }
+
         // Only the box's borders and placement are exempt from strict CSS; other declarations still count.
         [Fact]
         public void Test_HtmlToWord_PageBorderBox_ChecksOtherDeclarations() {

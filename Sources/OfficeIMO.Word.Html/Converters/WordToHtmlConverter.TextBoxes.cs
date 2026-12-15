@@ -23,15 +23,17 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
-        /// Whether a run holds text or a line break of its own as well as a text box, shape or shape group. Its content then
-        /// goes through the converter's segment path in child order, because the run's text includes the box's.
+        /// Whether a run holds text, a tab, a hyphen control or a line break of its own as well as a text box, shape or
+        /// shape group. Its content then goes through the converter's segment path in child order, because the run's
+        /// text includes the box's.
         /// </summary>
         private static bool HasOwnTextBesideDrawing(WordParagraph run, OfficeXmlNode runNode, IReadOnlyList<OfficeXmlNode>? visibleChildren) {
             if (runNode.IsNone) return false;
             IEnumerable<OfficeXmlNode> children = visibleChildren ?? runNode.Elements();
             bool hasText = false, hasGraphic = false;
             foreach (OfficeXmlNode child in children) {
-                if (child.IsW("t") || child.IsW("tab") || child.IsW("sym") || child.IsW("br") || child.IsW("cr")) hasText = true;
+                if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("br") || child.IsW("cr") ||
+                    child.IsW("noBreakHyphen") || child.IsW("softHyphen")) hasText = true;
                 else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) hasGraphic = true;
             }
             return hasText && hasGraphic && (run.GetTextBoxes().Any() || run.EnumerateShapes().Any() || run.IsShapeGroup);
@@ -96,6 +98,9 @@ namespace OfficeIMO.Word.Html {
                 // A box that anchors its text to the middle or bottom keeps its flex display; only the margins apply.
                 if (layout != null) styles.AddRange(!flexLayout ? layout : layout.Where(style => style != "display:block"));
             }
+            // A rotated box turns with its text, as a rotated shape does.
+            double rotation = shape == null ? 0D : vml ? shape.Rotation ?? 0D : WordShapeDrawing.GetDrawingRotation(shape.DrawingShapeNode);
+            if (rotation != 0D) styles.Add("transform:rotate(" + rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
             return styles;
         }
 

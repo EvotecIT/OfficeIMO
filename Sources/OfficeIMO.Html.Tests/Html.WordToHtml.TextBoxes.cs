@@ -186,5 +186,96 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("background-color:#33669980", style, StringComparison.Ordinal);
         }
+
+        // Text beside a text box in one run goes through the run's children in order, positional tabs and hyphen
+        // controls included.
+        [Fact]
+        public void Test_WordToHtml_RunBesideATextBoxKeepsItsPositionalTabsAndHyphens() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+            var run = textBox.DrawingNode.AncestorOrSelf(WordXml.W, "r");
+            run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Left");
+            var tab = run.Append(run.CreateElement(WordXml.W, "ptab"));
+            tab.SetAttribute(WordXml.W, "relativeTo", "margin");
+            tab.SetAttribute(WordXml.W, "alignment", "right");
+            tab.SetAttribute(WordXml.W, "leader", "none");
+            run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Right");
+            WordTextBox hyphenBox = document.AddParagraph().AddTextBox("Other", WordImageTextWrapping.InLineWithText);
+            var hyphenRun = hyphenBox.DrawingNode.AncestorOrSelf(WordXml.W, "r");
+            hyphenRun.Append(hyphenRun.CreateElement(WordXml.W, "noBreakHyphen"));
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement[] paragraphs = body.Children.Where(child => child.LocalName == "p").ToArray();
+            Assert.Equal(2, paragraphs.Length);
+            Assert.NotNull(paragraphs[0].QuerySelector("span.officeimo-tab"));
+            Assert.Equal("\u2011", paragraphs[1].TextContent);
+        }
+
+        // A VML text box keeps its frame when its run also holds text or a hyphen control.
+        [Theory]
+        [InlineData("t")]
+        [InlineData("noBreakHyphen")]
+        public void Test_WordToHtml_VmlTextBoxBesideRunTextKeepsItsFrame(string control) {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBoxVml("Boxed");
+            var run = textBox.VmlTextBoxNode.AncestorOrSelf(WordXml.W, "r");
+            var beside = run.Append(run.CreateElement(WordXml.W, control));
+            if (control == "t") beside.SetInnerText("Beside");
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement box = Assert.Single(body.QuerySelectorAll("div.officeimo-textbox"));
+            Assert.Equal("Boxed", box.TextContent.Trim());
+            Assert.Contains(control == "t" ? "Beside" : "\u2011", body.TextContent, StringComparison.Ordinal);
+        }
+
+        // A rotated text box turns with its text.
+        [Fact]
+        public void Test_WordToHtml_RotatedTextBoxTurns() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Turned", WordImageTextWrapping.InLineWithText);
+            var properties = textBox.ShapePropertiesNode;
+            var transform = properties.Child(WordXml.A, "xfrm");
+            if (transform.IsNone) transform = properties.InsertBefore(properties.CreateElement(WordXml.A, "xfrm"), properties.FirstChild);
+            transform.SetAttribute("rot", "5400000");
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("div.officeimo-textbox")?.GetAttribute("style");
+
+            Assert.Contains("transform:rotate(90deg)", style, StringComparison.Ordinal);
+        }
+
+        // A fixed-width table in a text box keeps its width rather than taking a share of the page's text column,
+        // which the browser would read as a share of the box.
+        [Fact]
+        public void Test_WordToHtml_TextBoxTableKeepsItsFixedWidth() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+            WordTable table = document.AddTable(1, 1);
+            table.Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Points(144));
+            var tableNode = table.TableNode;
+            tableNode.Remove();
+            textBox.BoxContentNode.Append(tableNode);
+            textBox.BoxContentNode.Append(textBox.BoxContentNode.CreateElement(WordXml.W, "p"));
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement exported = Assert.Single(body.QuerySelectorAll("div.officeimo-textbox table"));
+            Assert.Contains("width:192px", exported.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // Text boxes nested deeper than the nesting limit stop the export with a clear error instead of exhausting
+        // the stack.
+        [Fact]
+        public void Test_WordToHtml_TextBoxesNestedPastTheLimitAreRejected() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Level 0", WordImageTextWrapping.InLineWithText);
+            for (int level = 1; level < 6; level++) {
+                textBox = textBox.Paragraphs[0].AddTextBox("Level " + level, WordImageTextWrapping.InLineWithText);
+            }
+
+            Assert.Contains("Level 5", document.ToHtml(), StringComparison.Ordinal);
+            Assert.Throws<InvalidDataException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTableNestingDepth = 4 }));
+        }
     }
 }

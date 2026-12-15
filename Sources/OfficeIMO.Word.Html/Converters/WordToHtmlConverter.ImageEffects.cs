@@ -150,7 +150,8 @@ namespace OfficeIMO.Word.Html {
         private static bool IsCropGeometryDeclaration(string declaration) {
             int colon = declaration.IndexOf(':');
             string property = (colon < 0 ? declaration : declaration.Substring(0, colon)).Trim().ToLowerInvariant();
-            return property is "display" or "max-width" or "width" or "height" or "margin" ||
+            // Size limits are geometry too: a kept max-height would hold the picture smaller than its crop frame.
+            return property is "display" or "width" or "height" or "min-width" or "min-height" or "max-width" or "max-height" or "margin" ||
                 property.StartsWith("margin-", StringComparison.Ordinal);
         }
 

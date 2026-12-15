@@ -58,6 +58,15 @@ namespace OfficeIMO.Word.Html {
             IElement textElement = svg.AppendChild(CreateOutputSvgElement(owner, "text")) as IElement ?? throw new InvalidOperationException();
             SetOutputAttribute(textElement, "text-anchor", "middle", "WordArt:textPath");
             List<(string Name, string Value)> textFormatting = GetWordArtRunFormatting(sources, textBox.Document);
+            var runFormatting = new List<List<(string Name, string Value)>>();
+            foreach ((WordParagraph run, _) in segments) {
+                runFormatting.Add(GetWordArtRunFormatting(WordRunFormatting.EnumerateEffectiveRunPropertySources(run).ToList(), textBox.Document));
+            }
+            // A run without a font of its own draws in the page's font, so when the runs' fonts differ each run names
+            // its own and the text element names none for the others to inherit.
+            if (runFormatting.Select(_ => _.FirstOrDefault(attribute => attribute.Name == "font-family").Value).Distinct(StringComparer.Ordinal).Skip(1).Any()) {
+                textFormatting.RemoveAll(attribute => attribute.Name == "font-family");
+            }
             // SVG's own defaults are left unwritten on the text element; spans state them when they differ from it.
             foreach ((string name, string value) in textFormatting) {
                 if (value is not ("normal" or "none") || name == "fill") SetOutputAttribute(textElement, name, value, "WordArt:font");
@@ -71,10 +80,8 @@ namespace OfficeIMO.Word.Html {
 
             // Runs formatted as the first one share the text element's formatting; the others are spans on the same path.
             var runs = new List<(string Text, List<(string Name, string Value)> Overrides)>();
-            foreach ((WordParagraph run, string runText) in segments) {
-                List<(string Name, string Value)> formatting = GetWordArtRunFormatting(
-                    WordRunFormatting.EnumerateEffectiveRunPropertySources(run).ToList(), textBox.Document);
-                runs.Add((runText, GetWordArtFormattingOverrides(textFormatting, formatting)));
+            for (int index = 0; index < segments.Count; index++) {
+                runs.Add((segments[index].Text, GetWordArtFormattingOverrides(textFormatting, runFormatting[index])));
             }
             if (runs.All(_ => _.Overrides.Count == 0)) {
                 textPath.TextContent = text;
@@ -135,8 +142,13 @@ namespace OfficeIMO.Word.Html {
         /// <summary>A WordArt run's font, size, weight, style, fill and outline as SVG presentation attributes.</summary>
         private static List<(string Name, string Value)> GetWordArtRunFormatting(List<OfficeXmlNode> sources, WordDocument document) {
             var attributes = new List<(string Name, string Value)>();
-            if (ReadRunProperty(sources, _ => _.WChild("rFonts")).Attribute(WordXml.W, "ascii") is { Length: > 0 } family) {
-                attributes.Add(("font-family", family));
+            // An rFonts without a Latin font, as clearing a run's font leaves, does not hide the font a style gives it,
+            // while a theme font selection does, ahead of any family name cached beside it.
+            foreach (OfficeXmlNode properties in sources) {
+                if (ResolveRunFonts(properties.WChild("rFonts"), document) is { Length: > 0 } family) {
+                    attributes.Add(("font-family", family));
+                    break;
+                }
             }
             attributes.Add(("font-size", FormatSvgNumber(GetWordArtFontSize(sources))));
             attributes.Add(("font-weight", ReadRunProperty(sources, _ => _.WChild("b")) is { Exists: true } bold && bold.IsOn() ? "bold" : "normal"));
@@ -242,7 +254,7 @@ namespace OfficeIMO.Word.Html {
             double blur = (W14Int64(shadow, "blurRad") ?? 0L) / EmusPerPoint;
             double direction = (W14Int64(shadow, "dir") ?? 0L) / 60000D * Math.PI / 180D;
             OfficeXmlNode color = shadow.Child(WordXml.W14, "srgbClr");
-            string rgb = W14Attribute(color, "val") is { Length: 6 } value ? value : "000000";
+            string rgb = W14Attribute(color, "val") is { Length: 6 } value && value.All(Uri.IsHexDigit) ? value : "000000";
             // A w14 alpha is the color's transparency, unlike a DrawingML alpha, which is its opacity.
             double alpha = 1D - (W14Int64(color.Child(WordXml.W14, "alpha"), "val") ?? 0L) / 100000D;
             int red = int.Parse(rgb.Substring(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);

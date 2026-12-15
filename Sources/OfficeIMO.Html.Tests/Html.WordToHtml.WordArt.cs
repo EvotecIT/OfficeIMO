@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests {
     public partial class HtmlWordToHtml {
@@ -113,6 +114,80 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Two lines", svg.GetAttribute("aria-label"));
             Assert.Equal("Two lines", svg.QuerySelector("textPath")!.TextContent);
+        }
+
+        // A run without a font of its own draws in the page's font, not in the font of the run before it.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunWithoutAFontDoesNotTakeThePreviousRunsFont() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox wordArt = document.AddParagraph().AddWordArt("Fancy", new WordArtOptions { Warp = WordTextWarp.Wave });
+            wordArt.Paragraphs[0].FontFamily = "Impact";
+            wordArt.Paragraphs[0].AddText(" plain").FontFamily = null;
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            IElement[] spans = text.QuerySelectorAll("tspan").ToArray();
+            Assert.Equal(new[] { "Fancy", "plain" }, spans.Select(_ => _.TextContent.Trim()).ToArray());
+            Assert.Equal("Impact", spans[0].GetAttribute("font-family"));
+            Assert.NotEqual("Impact", spans[1].GetAttribute("font-family") ?? text.GetAttribute("font-family"));
+        }
+
+        // A run's theme font selection takes precedence over a Latin font named lower down, as in the document defaults.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunKeepsItsThemeFontOverALowerFont() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Themed", new WordArtOptions { Warp = WordTextWarp.Wave });
+            string? themeFont = null;
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                themeFont = package.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface!.Value;
+                var defaults = WordPackageFixture.Styles(package).DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                defaults.RemoveAllChildren<W.RunFonts>();
+                defaults.PrependChild(new W.RunFonts { Ascii = "Impact", HighAnsi = "Impact" });
+                foreach (W.Run run in WordPackageFixture.Body(package).Descendants<W.Run>().Where(_ => _.InnerText == "Themed").ToList()) {
+                    W.RunProperties properties = run.RunProperties ?? run.PrependChild(new W.RunProperties());
+                    properties.RemoveAllChildren<W.RunFonts>();
+                    properties.PrependChild(new W.RunFonts { AsciiTheme = W.ThemeFontValues.MajorHighAnsi });
+                }
+            });
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            Assert.False(string.IsNullOrEmpty(themeFont));
+            Assert.Equal(themeFont, text.GetAttribute("font-family"));
+        }
+
+        // Latin text takes the ASCII font; a high-ANSI theme selection beside it does not replace it.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunKeepsItsAsciiFontOverAHighAnsiTheme() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Fancy", new WordArtOptions { Warp = WordTextWarp.Wave });
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                foreach (W.Run run in WordPackageFixture.Body(package).Descendants<W.Run>().Where(_ => _.InnerText == "Fancy").ToList()) {
+                    W.RunProperties properties = run.RunProperties ?? run.PrependChild(new W.RunProperties());
+                    properties.RemoveAllChildren<W.RunFonts>();
+                    properties.PrependChild(new W.RunFonts { Ascii = "Impact", HighAnsiTheme = W.ThemeFontValues.MajorHighAnsi });
+                }
+            });
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            Assert.Equal("Impact", text.GetAttribute("font-family"));
+        }
+
+        // A malformed shadow color leaves the shadow black rather than failing the export.
+        [Fact]
+        public void Test_WordToHtml_WordArtShadowWithAMalformedColorIsBlack() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Shadowed", new WordArtOptions { Warp = WordTextWarp.SlantUp, Shadow = true });
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                foreach (var color in WordPackageFixture.Body(package).Descendants().Where(_ => _.LocalName == "srgbClr" && _.Parent?.LocalName == "shadow")) {
+                    color.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w14", "val", "http://schemas.microsoft.com/office/word/2010/wordml", "GG0000"));
+                }
+            });
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("svg")?.GetAttribute("style");
+
+            Assert.Contains("rgba(0,0,0,", style, StringComparison.Ordinal);
         }
     }
 }

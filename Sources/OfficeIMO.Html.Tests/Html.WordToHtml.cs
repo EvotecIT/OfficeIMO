@@ -1670,6 +1670,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "screen and (max-width: 700px) => 0 important", "print => 0 important" }, resets);
         }
 
+        // On narrow screens a section drops its margins and is no longer a page, so its page borders are hidden
+        // rather than drawn a margin away from its text.
+        [Fact]
+        public void Test_WordToHtml_SectionMetadata_ShellHidesPageBordersOnNarrowScreens() {
+            using var doc = WordDocument.Create();
+            doc.AddParagraph("Only section");
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            options.IncludeSectionMetadata = true;
+
+            var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));
+            var sheet = new AngleSharp.Css.Parser.CssParser().ParseStyleSheet(
+                string.Concat(page.QuerySelectorAll("style").Select(_ => _.TextContent)));
+
+            var hidden = sheet.Rules.OfType<AngleSharp.Css.Dom.ICssMediaRule>()
+                .SelectMany(media => media.Rules.OfType<AngleSharp.Css.Dom.ICssStyleRule>()
+                    .Where(rule => rule.SelectorText == "body.officeimo-html .word-page-border")
+                    .Select(rule => media.ConditionText + " => " + rule.Style.GetPropertyValue("display")))
+                .ToArray();
+            Assert.Equal(new[] { "screen and (max-width: 700px) => none" }, hidden);
+        }
+
         [Fact]
         public void Test_WordToHtml_SectionMetadata_RoundTripsWithoutExtraInitialSectionUnderStrictCss() {
             using var doc = WordDocument.Create();

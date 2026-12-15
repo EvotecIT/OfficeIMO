@@ -94,7 +94,8 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// A Word 2010 effect color: an RGB or theme color with its DrawingML transforms (the lumMod and lumOff Word's
-        /// theme presets write). Its <c>alpha</c> is the effect's transparency, the reverse of DrawingML's opacity.
+        /// theme presets write, and the absolute hue, sat and lum). Its <c>alpha</c> is the effect's transparency, the
+        /// reverse of DrawingML's opacity.
         /// </summary>
         private static OfficeColor? GetTextEffectColor(OfficeXmlNode parent, WordDocument document) {
             if (parent.IsNone) return null;
@@ -114,7 +115,8 @@ namespace OfficeIMO.Word.Html {
                 string? value = GetW14Attribute(transform, "val");
                 if (name == "alpha") {
                     if (OfficeDrawingColorTransforms.TryReadValue(value, out double transparency)) opacity = 1D - OfficeDrawingColorTransforms.ClampUnit(transparency);
-                } else if (OfficeDrawingColorTransforms.IsKnown(name) && name is not ("alphaMod" or "alphaOff")) {
+                } else if ((OfficeDrawingColorTransforms.IsKnown(name) || OfficeDrawingColorTransforms.IsAbsoluteHsl(name)) &&
+                    name is not ("alphaMod" or "alphaOff")) {
                     transforms.Apply(name, value);
                 }
             }

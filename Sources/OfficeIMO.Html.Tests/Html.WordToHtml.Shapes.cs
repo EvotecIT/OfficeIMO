@@ -208,5 +208,113 @@ namespace OfficeIMO.Tests {
             Assert.StartsWith(prefix, source, StringComparison.Ordinal);
             return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(source.Substring(prefix.Length)));
         }
+
+        // A column-relative offset is measured against the column, not the whole text area: in two 230pt columns a
+        // 40pt shape 180pt into its column sits right of the column's middle.
+        [Fact]
+        public void Test_WordToHtml_ColumnRelativeShapeFloatsByTheColumnsMiddle() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].ColumnCount = 2;
+            document.Sections[0].ColumnsSpace = OfficeLength.Points(8);
+            WordShape shape = document.AddParagraph("Wrapped text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
+            shape.FillColor = OfficeColor.Parse("#336699");
+            PlaceAt(shape, "column", OfficeLength.Points(180));
+
+            IElement image = Assert.Single(ParseBody(document.ToHtml()).QuerySelectorAll("img"));
+
+            Assert.Contains("float:right", image.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // A header spans the text width over a body set in columns, so a column-relative offset there is measured
+        // against the whole text area: a 40pt shape 180pt in sits left of its middle.
+        [Fact]
+        public void Test_WordToHtml_ColumnRelativeShapeInAHeaderFloatsByTheTextAreasMiddle() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].ColumnCount = 2;
+            document.Sections[0].ColumnsSpace = OfficeLength.Points(8);
+            document.AddParagraph("Body.");
+            WordShape shape = document.Sections[0].PageSetup.Header.AddParagraph("Header text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
+            shape.FillColor = OfficeColor.Parse("#336699");
+            PlaceAt(shape, "column", OfficeLength.Points(180));
+
+            IElement image = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true })).QuerySelectorAll("img"));
+
+            Assert.Contains("float:left", image.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // The drawing is padded for its outline, but the shape sits where its own extent puts it: an 80pt shape whose
+        // middle is at 233.9pt of a 468pt text area is left of centre.
+        [Fact]
+        public void Test_WordToHtml_OutlinedShapeFloatsByItsOwnWidth() {
+            using WordDocument document = WordDocument.Create();
+            WordShape shape = document.AddParagraph("Wrapped text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(80), OfficeLength.Points(40));
+            shape.FillColor = OfficeColor.Parse("#336699");
+            shape.StrokeColor = OfficeColor.Parse("#000000");
+            shape.StrokeWeight = OfficeLength.Points(2);
+            PlaceAt(shape, "margin", OfficeLength.Points(193.9));
+
+            IElement image = Assert.Single(ParseBody(document.ToHtml()).QuerySelectorAll("img"));
+
+            Assert.Contains("float:left", image.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // A line whose ends meet has nothing to draw; the rest of its group is still drawn.
+        [Fact]
+        public void Test_WordToHtml_ShapeGroupLineWithMeetingEndsIsLeftOut() {
+            using WordDocument document = WordDocument.Create();
+            WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
+                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)) {
+                    FillColor = OfficeColor.Parse("#0000FF")
+                },
+                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(70), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)),
+            });
+            var properties = group.DrawingNode.DescendantElements(WordXml.Wps, "wsp").Last().Elements(WordXml.Wps, "spPr").First();
+            properties.Child(WordXml.A, "prstGeom").SetAttribute("prst", "line");
+            var extent = properties.Child(WordXml.A, "xfrm").Child(WordXml.A, "ext");
+            extent.SetAttribute("cx", "0");
+            extent.SetAttribute("cy", "0");
+            var diagnostics = new List<string>();
+
+            IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions {
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            }));
+
+            Assert.Contains("<rect", DecodeSvgImage(Assert.Single(body.QuerySelectorAll("img"))), StringComparison.Ordinal);
+            Assert.Contains("word-shape-group-content-omitted", diagnostics);
+        }
+
+        // A text box with a custom frame keeps its text over the group's drawing, but its frame is still missing.
+        [Fact]
+        public void Test_WordToHtml_ShapeGroupTextBoxWithACustomFrameReportsTheFrame() {
+            using WordDocument document = WordDocument.Create();
+            WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
+                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(40)),
+                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(80), OfficeLength.Points(30)),
+            });
+            var labelledShape = group.DrawingNode.DescendantElements(WordXml.Wps, "wsp").Last();
+            var properties = labelledShape.Elements(WordXml.Wps, "spPr").First();
+            var preset = properties.Child(WordXml.A, "prstGeom");
+            preset.InsertAfterSelf(properties.CreateElement(WordXml.A, "custGeom"));
+            preset.Remove();
+            var textBox = labelledShape.InsertBefore(labelledShape.CreateElement(WordXml.Wps, "txbx", "wps"), labelledShape.Elements(WordXml.Wps, "bodyPr").First());
+            textBox.Append(textBox.CreateElement(WordXml.W, "txbxContent")).Append(textBox.CreateElement(WordXml.W, "p"))
+                .Append(textBox.CreateElement(WordXml.W, "r")).Append(textBox.CreateElement(WordXml.W, "t")).SetInnerText("Label");
+            var diagnostics = new List<string>();
+
+            IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions {
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            }));
+
+            Assert.Equal("Label", body.QuerySelector("div.officeimo-textbox")?.TextContent.Trim());
+            Assert.Contains("word-shape-group-content-omitted", diagnostics);
+        }
+
+        private static void PlaceAt(WordShape shape, string relativeFrom, OfficeLength offset) {
+            WordWrapTextImage.Write(shape.ShapeDrawingNode, WordImageTextWrapping.Square, nullAllowedOnInline: false);
+            var position = shape.ShapeDrawingNode.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "positionH");
+            position.SetAttribute("relativeFrom", relativeFrom);
+            position.Child(WordXml.Wp, "align").Remove();
+            position.Append(position.CreateElement(WordXml.Wp, "posOffset")).SetInnerText(Convert.ToInt64(offset.ToEmus()).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
     }
 }

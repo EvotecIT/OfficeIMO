@@ -218,6 +218,29 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Georgia", NearestFontFamily(html.QuerySelector("ruby")!));
         }
 
+        // A run whose character class is not written names its character style's font, which wins over the font its
+        // paragraph's class supplies.
+        [Fact]
+        public void Test_WordToHtml_RunMarkup_CharacterStyleFontWinsOverParagraphClassFont() {
+            using WordDocument document = CreateArialDominantDocument();
+            WordPartXml.EditStyles(document, styles => styles.Append(new Wordprocessing.Style(
+                new Wordprocessing.StyleName { Val = "Calibri Body" },
+                new Wordprocessing.StyleRunProperties(new Wordprocessing.RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" })) {
+                Type = Wordprocessing.StyleValues.Paragraph,
+                StyleId = "CalibriBody"
+            }));
+            AddGeorgiaStyle(document, "GeorgiaChar", Wordprocessing.StyleValues.Character);
+            document.AddParagraph().StyleId("CalibriBody").Edit(xml => xml.Append(new Wordprocessing.Run(
+                new Wordprocessing.RunProperties(new Wordprocessing.RunStyle { Val = "GeorgiaChar" }),
+                new Wordprocessing.Text("Styled"))));
+
+            var html = ParseWordHtml(document, new WordHtmlExportOptions { IncludeParagraphClasses = true, IncludeRunClasses = false });
+
+            IElement text = html.QuerySelectorAll("p").Single(_ => _.TextContent == "Styled")
+                .Descendants<IText>().Single().ParentElement!;
+            Assert.Contains("Georgia", NearestFontFamily(text));
+        }
+
         // A fragment has no body, so its runs keep their own fonts.
         [Fact]
         public void Test_WordToHtml_RunMarkup_FragmentKeepsRunFonts() {

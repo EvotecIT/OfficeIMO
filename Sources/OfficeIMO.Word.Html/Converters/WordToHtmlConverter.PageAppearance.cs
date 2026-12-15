@@ -12,7 +12,8 @@ namespace OfficeIMO.Word.Html {
         /// from the text sits its space outside the margins; one measured from the page sits its space
         /// inside the page edge. Returns null when the section has no visible page border.
         /// </summary>
-        private static IElement? CreatePageBorders(IDocument htmlDoc, WordSection section, long marginTop, long marginRight, long marginBottom, long marginLeft) {
+        private static IElement? CreatePageBorders(IDocument htmlDoc, WordSection section, long marginTop, long marginRight, long marginBottom, long marginLeft,
+            WordHtmlExportOptions options) {
             OfficeXmlNode borders = WordSection.FindSectionChild(section.SectionNode, "pgBorders");
             if (borders.IsNone) return null;
 
@@ -21,7 +22,7 @@ namespace OfficeIMO.Word.Html {
             var styles = new List<string> { "position:absolute", "pointer-events:none" };
             var insets = new List<string>();
             var spaces = new List<string>();
-            bool visible = false;
+            bool visible = false, approximated = false;
             for (int index = 0; index < PageBorderSides.Length; index++) {
                 string side = PageBorderSides[index];
                 OfficeXmlNode edge = borders.WChild(side);
@@ -35,12 +36,20 @@ namespace OfficeIMO.Word.Html {
                     string? color = NormalizeSixDigitHexColor(WordConverterNodes.ResolveBorderColorHex(edge, section._document));
                     styles.Add($"border-{side}:{WordBorderCss.FormatPoints(width)} {WordBorderCss.ToCssStyle(token)} {(color != null ? "#" + color : "black")}");
                     visible = true;
+                    // These styles have a CSS style of their own; art borders and the other patterns take the nearest one.
+                    approximated |= token is not ("single" or "thick" or "dashed" or "dotted" or "double" or "threeDEngrave" or "threeDEmboss" or "inset" or "outset");
                 }
                 double inset = fromPage ? space : Math.Max(0D, margins[index] / 20D - space - width);
                 insets.Add($"{side}:{WordBorderCss.FormatPoints(inset)}");
                 spaces.Add(space.ToString("0.##", CultureInfo.InvariantCulture));
             }
             if (!visible) return null;
+            const string patternCode = "word-page-border-pattern-approximated";
+            if (approximated && !options.ConversionReport.Diagnostics.Any(diagnostic => diagnostic.Code == patternCode)) {
+                AddExportDiagnostic(options, patternCode,
+                    "Word page border patterns and art borders without a CSS equivalent are represented by the nearest CSS border style.",
+                    OfficeConversionLossKind.Approximation);
+            }
 
             IElement element = CreateOutputElement(htmlDoc, "div");
             SetOutputAttribute(htmlDoc, element, "class", HtmlWordRoundTripMarkers.PageBorderClass, "PageBorders:class");

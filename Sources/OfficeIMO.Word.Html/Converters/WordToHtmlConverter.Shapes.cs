@@ -31,7 +31,8 @@ namespace OfficeIMO.Word.Html {
             var styles = new List<string>();
             double rotation = vml ? shape.Rotation ?? 0D : WordShapeDrawing.GetDrawingRotation(shape.DrawingShapeNode);
             if (rotation != 0D) styles.Add("transform:rotate(" + rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
-            if (!vml && GetDrawingFloatStyles(drawingNode, drawing.Width, document) is { } placement) styles.AddRange(placement);
+            // The drawing is padded for its outline; where the shape sits is decided by the shape's own width.
+            if (!vml && GetDrawingFloatStyles(drawingNode, shape.Width.ToPoints(), document) is { } placement) styles.AddRange(placement);
             if (styles.Count > 0) SetOutputAttribute(image, "style", string.Join(";", styles), "WordShape:style");
 
             AddExportDiagnostic(options, "word-shape-rendered-as-image",

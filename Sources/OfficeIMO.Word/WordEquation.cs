@@ -244,14 +244,18 @@ namespace OfficeIMO.Word {
                     return;
                 }
                 if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
-                    AddSegment(WordEquationContentSegment.FromRunArtifact(source, element));
+                    // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
+                    string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
+                        ? string.Concat(element.ContentDescendants(W, "t").Select(node => node.InnerText))
+                        : null;
+                    AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));
                     return;
                 }
 
                 string? text = element.NamespaceId != W ? null : element.LocalName switch {
                     "t" => element.InnerText,
                     "delText" when includeDeletedRevisions => element.InnerText,
-                    "tab" => "\t",
+                    "tab" or "ptab" => "\t",
                     "noBreakHyphen" => "\u2011",
                     "softHyphen" => "\u00ad",
                     _ => null
@@ -297,12 +301,12 @@ namespace OfficeIMO.Word {
             element.Is(OfficeXmlNamespaces.Vml, "imagedata") ||
             IsVmlShapeArtifact(element);
 
-        // A VML shape drawn on its own: one with a text box or picture keeps its content, and a group's shapes go with it.
+        // A VML shape drawn on its own, a text box's frame included: one with a picture keeps it as the artifact, and a
+        // group's shapes go with it.
         private static bool IsVmlShapeArtifact(OfficeXmlNode element) =>
             element.NamespaceId == OfficeXmlNamespaces.Vml &&
             element.LocalName is "rect" or "roundrect" or "oval" or "line" or "polyline" or "shape" &&
             element.AncestorOrSelf(OfficeXmlNamespaces.Vml, "group").IsNone &&
-            !element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any() &&
             !element.Elements(OfficeXmlNamespaces.Vml, "imagedata").Any();
 
         private static bool HasSupportedSdtArtifact(OfficeXmlNode sdt) {

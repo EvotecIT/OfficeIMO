@@ -30,6 +30,22 @@ namespace OfficeIMO.Tests {
             Assert.Equal("text-shadow:0.05em 0.05em 0 rgba(0,0,0,0.4)", TextEffectSpan(document)?.GetAttribute("style"));
         }
 
+        // The shadow's em offsets follow the run's own font size, so the effects sit inside the size, also for a run
+        // written piece by piece beside a reference.
+        [Fact]
+        public void Test_WordToHtml_TextEffectBesideAReferenceSitsInsideTheRunsFontSize() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph run = document.AddParagraph("Noted");
+            run.Shadow = true;
+            run.FontSize = OfficeIMO.OfficeLength.Points(36);
+            var reference = run.RunNode().Append(run.RunNode().CreateElement(WordXml.W, "commentReference"));
+            reference.SetAttribute(WordXml.W, "id", "0");
+
+            IElement effects = TextEffectSpan(document)!;
+
+            Assert.Contains(effects.Ancestors<IElement>(), _ => (_.GetAttribute("style") ?? string.Empty).Contains("font-size:36pt", StringComparison.Ordinal));
+        }
+
         [Fact]
         public void Test_WordToHtml_EmbossLightsTheTextFromTheTopLeft() {
             using WordDocument document = WordDocument.Create();
@@ -60,6 +76,31 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("color:#c00000;-webkit-text-stroke:2pt #203864", effects?.GetAttribute("style"));
             Assert.Equal("color:#000000", effects?.ParentElement?.GetAttribute("style"));
+        }
+
+        // An absolute saturation or luminance sets that channel of the color outright.
+        [Fact]
+        public void Test_WordToHtml_TextEffectColorsKeepAbsoluteSaturationAndLuminance() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph run = document.AddParagraph("Gray");
+            var properties = run.EditRunProperties();
+            var outline = properties.Append(properties.CreateElement(WordXml.W14, "textOutline", "w14"));
+            WordXmlNodes.SetAttribute(outline, "w14", WordXml.W14, "w", "25400");
+            var outlineFill = outline.Append(outline.CreateElement(WordXml.W14, "solidFill", "w14"));
+            var outlineColor = outlineFill.Append(outlineFill.CreateElement(WordXml.W14, "srgbClr", "w14"));
+            WordXmlNodes.SetAttribute(outlineColor, "w14", WordXml.W14, "val", "203864");
+            var luminance = outlineColor.Append(outlineColor.CreateElement(WordXml.W14, "lum", "w14"));
+            WordXmlNodes.SetAttribute(luminance, "w14", WordXml.W14, "val", "0");
+            var textFill = properties.Append(properties.CreateElement(WordXml.W14, "textFill", "w14"));
+            var solidFill = textFill.Append(textFill.CreateElement(WordXml.W14, "solidFill", "w14"));
+            var fillColor = solidFill.Append(solidFill.CreateElement(WordXml.W14, "srgbClr", "w14"));
+            WordXmlNodes.SetAttribute(fillColor, "w14", WordXml.W14, "val", "FF0000");
+            var saturation = fillColor.Append(fillColor.CreateElement(WordXml.W14, "sat", "w14"));
+            WordXmlNodes.SetAttribute(saturation, "w14", WordXml.W14, "val", "0");
+
+            IElement? effects = TextEffectSpan(document);
+
+            Assert.Equal("color:#808080;-webkit-text-stroke:2pt #000000", effects?.GetAttribute("style"));
         }
 
         [Fact]

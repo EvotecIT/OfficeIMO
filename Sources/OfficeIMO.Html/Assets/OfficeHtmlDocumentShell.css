@@ -437,6 +437,11 @@ body.officeimo-html hr {
         padding: 0 !important;
     }
 
+    /* Without its margins a section is no longer a page, so it has no page edge for page borders to frame. */
+    body.officeimo-html .word-page-border {
+        display: none !important;
+    }
+
     .officeimo-panel,
     .officeimo-sheet,
     .officeimo-slide {

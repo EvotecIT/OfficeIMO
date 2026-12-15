@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Html {
             if (pageName != null) {
                 styles.Add("page:" + pageName);
             }
-            IElement? pageBorders = CreatePageBorders(htmlDoc, section, top ?? 0, right, bottom ?? 0, left);
+            IElement? pageBorders = CreatePageBorders(htmlDoc, section, top ?? 0, right, bottom ?? 0, left, options);
             if (pageBorders != null) {
                 styles.Add("position:relative");
             }
@@ -198,6 +198,41 @@ namespace OfficeIMO.Word.Html {
         private const int DefaultColumnGapTwips = 720;
 
         /// <summary>
+        /// The columns a section's body is laid out in as HTML: their count, the one gap CSS columns share (the
+        /// first gap for explicit Word columns), whether explicit columns differ in width or gap and whether a
+        /// separator line is drawn. Throws when the section's column settings cannot be read.
+        /// </summary>
+        private static (int Count, long GapTwips, bool Uneven, bool Separator) ReadSectionColumns(WordSection section) {
+            int count = section.ColumnCount ?? 1;
+            IReadOnlyList<WordSectionColumn> definitions = section.ColumnDefinitions;
+            OfficeLength? space = section.ColumnsSpace;
+            bool separator = section.HasColumnSeparator;
+            if (definitions.Count > 0) {
+                count = definitions.Count;
+            }
+
+            long gapTwips = space is { } equalGap ? checked((long)equalGap.ToTwips()) : DefaultColumnGapTwips;
+            bool uneven = false;
+            if (definitions.Count > 0) {
+                gapTwips = definitions[0].SpaceAfter is { } firstGap ? checked((long)firstGap.ToTwips()) : 0;
+                for (int i = 1; i < definitions.Count; i++) {
+                    // The last column's gap is never drawn.
+                    bool gapDiffers = i < definitions.Count - 1 && definitions[i].SpaceAfter != definitions[0].SpaceAfter;
+                    uneven |= definitions[i].Width != definitions[0].Width || gapDiffers;
+                }
+            }
+            return (count, Math.Max(0, gapTwips), uneven, separator);
+        }
+
+        /// <summary>
+        /// The width of one of <paramref name="count"/> equal columns sharing <paramref name="textWidth"/> with
+        /// <paramref name="gap"/> between them, in the unit of its arguments, never below zero.
+        /// </summary>
+        private static double GetEqualColumnWidth(double textWidth, int count, double gap) {
+            return Math.Max(0D, (textWidth - gap * (count - 1)) / count);
+        }
+
+        /// <summary>
         /// Creates the multi-column box for a section set in two or more columns, or null for one column.
         /// CSS columns share one width and one gap, so unequal Word columns keep their count and first gap
         /// and are reported as approximated. <paramref name="columnWidthTwips"/> is the width of one column
@@ -205,46 +240,28 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static IElement? CreateSectionColumnsElement(IDocument htmlDoc, WordSection section, WordHtmlExportOptions options, out int columnWidthTwips) {
             columnWidthTwips = 0;
-            int count;
-            IReadOnlyList<WordSectionColumn> definitions;
-            OfficeLength? space;
-            bool separator;
+            (int Count, long GapTwips, bool Uneven, bool Separator) columns;
             try {
-                count = section.ColumnCount ?? 1;
-                definitions = section.ColumnDefinitions;
-                space = section.ColumnsSpace;
-                separator = section.HasColumnSeparator;
+                columns = ReadSectionColumns(section);
             } catch (Exception exception) when (exception is FormatException or OverflowException or InvalidDataException) {
                 AddExportDiagnostic(options, "word-section-columns-unreadable",
                     "A section's column settings could not be read, so its content is written in one column.",
                     OfficeConversionLossKind.Approximation);
                 return null;
             }
-            if (definitions.Count > 0) {
-                count = definitions.Count;
-            }
-            if (count < 2) {
+            if (columns.Count < 2) {
                 return null;
             }
-
-            long gapTwips = space is { } equalGap ? checked((long)equalGap.ToTwips()) : DefaultColumnGapTwips;
-            if (definitions.Count > 0) {
-                gapTwips = definitions[0].SpaceAfter is { } firstGap ? checked((long)firstGap.ToTwips()) : 0;
-                bool uneven = false;
-                for (int i = 1; i < definitions.Count; i++) {
-                    // The last column's gap is never drawn.
-                    bool gapDiffers = i < definitions.Count - 1 && definitions[i].SpaceAfter != definitions[0].SpaceAfter;
-                    uneven |= definitions[i].Width != definitions[0].Width || gapDiffers;
-                }
-                if (uneven) {
-                    AddExportDiagnostic(options, "word-section-columns-approximated",
-                        "A section's columns have different widths or gaps; HTML columns share one width and gap, so they are written evenly.",
-                        OfficeConversionLossKind.Approximation);
-                }
+            if (columns.Uneven) {
+                AddExportDiagnostic(options, "word-section-columns-approximated",
+                    "A section's columns have different widths or gaps; HTML columns share one width and gap, so they are written evenly.",
+                    OfficeConversionLossKind.Approximation);
             }
 
-            gapTwips = Math.Max(0, gapTwips);
-            columnWidthTwips = (int)Math.Max(0, (GetTextColumnWidthTwips(section) - gapTwips * (count - 1)) / count);
+            long gapTwips = columns.GapTwips;
+            bool separator = columns.Separator;
+            int count = columns.Count;
+            columnWidthTwips = (int)GetEqualColumnWidth(GetTextColumnWidthTwips(section), count, gapTwips);
 
             var element = CreateOutputElement(htmlDoc, "div");
             SetOutputAttribute(htmlDoc, element, "class", "word-columns", "SectionColumns:class");

@@ -1126,7 +1126,8 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            if (WordConverterNodes.IsInlineContentControl(artifact) &&
+            // A content control or VML text box Markdown has no element for keeps its text.
+            if ((WordConverterNodes.IsInlineContentControl(artifact) || artifact.NamespaceId == WordXml.V) &&
                 !string.IsNullOrEmpty(segment.ArtifactVisibleText)) {
                 AppendRunInlines(
                     sequence,

@@ -140,7 +140,26 @@ namespace OfficeIMO.Word.Html {
             if (relativeFrom == "page") return pageWidth.ToEmus();
             double left = section.PageSetup.Margins.Left?.ToEmus() ?? 0D;
             double right = section.PageSetup.Margins.Right?.ToEmus() ?? 0D;
-            return pageWidth.ToEmus() - left - right;
+            double textWidth = pageWidth.ToEmus() - left - right;
+            // Headers and footers span the page's text width whatever columns the body below them uses.
+            bool inBodyColumns = occurrence.AncestorOrSelf(WordXml.W, "hdr").IsNone && occurrence.AncestorOrSelf(WordXml.W, "ftr").IsNone;
+            return relativeFrom == "column" && inBodyColumns ? GetColumnWidthEmus(section, textWidth) : textWidth;
+        }
+
+        /// <summary>
+        /// The width of one column of a section set in columns, as the HTML lays them out: an equal share of the text
+        /// area, since CSS columns share one width and the column a drawing is anchored in is known only after layout.
+        /// </summary>
+        private static double GetColumnWidthEmus(WordSection section, double textWidth) {
+            (int Count, long GapTwips, bool Uneven, bool Separator) columns;
+            try {
+                columns = ReadSectionColumns(section);
+            } catch (Exception exception) when (exception is FormatException or OverflowException or InvalidDataException) {
+                return textWidth;
+            }
+            if (columns.Count < 2) return textWidth;
+            double width = GetEqualColumnWidth(textWidth, columns.Count, columns.GapTwips * 635D);
+            return width > 0D ? width : textWidth;
         }
 
         private static string FormatEmusAsPixels(long? emus) {

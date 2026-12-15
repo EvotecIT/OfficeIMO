@@ -339,6 +339,30 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("1. Three", markdown, StringComparison.Ordinal);
         }
 
+        // A VML text box in a hyperlink beside an equation keeps its text: the paragraph is read in segments there.
+        [Fact]
+        public void WordToMarkdown_Keeps_Vml_TextBox_Text_In_A_Hyperlink_Beside_An_Equation() {
+            const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x=1</m:t></m:r></m:oMath>";
+            using var doc = WordDocument.Create();
+            WordParagraph paragraph = doc.AddParagraph("Before ");
+            WordTextBox textBox = paragraph.AddTextBoxVml("Boxed");
+            paragraph.AddEquation(omml);
+            var picture = textBox.VmlTextBoxNode.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "pict");
+            var paragraphNode = picture.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "p");
+            var hyperlink = paragraphNode.Append(paragraphNode.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "hyperlink"));
+            hyperlink.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "anchor", "target");
+            var boxRun = hyperlink.Append(paragraphNode.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "r"));
+            picture.Remove();
+            boxRun.Append(picture);
+
+            string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep
+            }).ToMarkdown();
+
+            Assert.Contains("x=1", markdown, StringComparison.Ordinal);
+            Assert.Contains("Boxed", markdown, StringComparison.Ordinal);
+        }
+
         [Fact]
         public void WordToMarkdown_Projects_Equation_To_Math_Fence_In_List_Item() {
             const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath></m:oMathPara>";

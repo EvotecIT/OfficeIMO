@@ -97,7 +97,8 @@ namespace OfficeIMO.Word.Html {
         public long MaxOutputCharacters { get; set; } = 64_000_000;
 
         /// <summary>
-        /// Maximum nested table depth exported from a Word document. The default is 128.
+        /// Maximum nested table depth exported from a Word document. Text boxes count as a level too, together with the
+        /// tables around and inside them. The default is 128.
         /// </summary>
         public int MaxTableNestingDepth { get; set; } = 128;
 
