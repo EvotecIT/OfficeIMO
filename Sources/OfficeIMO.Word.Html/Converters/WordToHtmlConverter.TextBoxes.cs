@@ -23,10 +23,10 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
-        /// Whether a run holds text or a line break of its own as well as a text box. Its content then goes through the
-        /// converter's segment path in child order, because the run's text includes the box's.
+        /// Whether a run holds text or a line break of its own as well as a text box, shape or shape group. Its content then
+        /// goes through the converter's segment path in child order, because the run's text includes the box's.
         /// </summary>
-        private static bool HasOwnTextBesideTextBox(WordParagraph run, OfficeXmlNode runNode, IReadOnlyList<OfficeXmlNode>? visibleChildren) {
+        private static bool HasOwnTextBesideDrawing(WordParagraph run, OfficeXmlNode runNode, IReadOnlyList<OfficeXmlNode>? visibleChildren) {
             if (runNode.IsNone) return false;
             IEnumerable<OfficeXmlNode> children = visibleChildren ?? runNode.Elements();
             bool hasText = false, hasGraphic = false;
@@ -34,14 +34,16 @@ namespace OfficeIMO.Word.Html {
                 if (child.IsW("t") || child.IsW("tab") || child.IsW("sym") || child.IsW("br") || child.IsW("cr")) hasText = true;
                 else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) hasGraphic = true;
             }
-            return hasText && hasGraphic && run.GetTextBoxes().Any();
+            return hasText && hasGraphic && (run.GetTextBoxes().Any() || run.EnumerateShapes().Any() || run.IsShapeGroup);
         }
 
         /// <summary>Whether the run artifact the converter was handed holds this text box.</summary>
-        private static bool HostsTextBox(OfficeXmlNode artifactElement, WordTextBox textBox) {
-            OfficeXmlNode host = textBox.DrawingNode.IsNone ? textBox.VmlTextBoxNode : textBox.DrawingNode;
-            return !host.IsNone && (host.Equals(artifactElement) || host.Ancestors().Any(ancestor => ancestor.Equals(artifactElement)));
-        }
+        private static bool HostsTextBox(OfficeXmlNode artifactElement, WordTextBox textBox) =>
+            HostsDrawing(artifactElement, textBox.DrawingNode.IsNone ? textBox.VmlTextBoxNode : textBox.DrawingNode);
+
+        /// <summary>Whether the run artifact the converter was handed is, or holds, a drawing's element.</summary>
+        private static bool HostsDrawing(OfficeXmlNode artifactElement, OfficeXmlNode host) =>
+            !host.IsNone && (host.Equals(artifactElement) || host.Ancestors().Any(ancestor => ancestor.Equals(artifactElement)));
 
         /// <summary>
         /// The CSS for a text box's own frame (its size, fill, outline, text insets and vertical text anchoring)
@@ -66,7 +68,9 @@ namespace OfficeIMO.Word.Html {
 
             if (shape != null) {
                 OfficeColor fill = shape.FillColor;
-                if (fill != OfficeColor.Transparent) styles.Add("background-color:#" + fill.ToRgbHex().ToLowerInvariant());
+                // A VML box with its fill turned off keeps its color for when the fill is turned back on.
+                bool fillOff = vml && shape.VmlShapeNode.Attribute("filled") is "f" or "false" or "0" or "off";
+                if (fill != OfficeColor.Transparent && !fillOff) styles.Add("background-color:#" + fill.ToRgbHex().ToLowerInvariant());
 
                 OfficeColor stroke = shape.StrokeColor;
                 if (vml && stroke == OfficeColor.Transparent && string.IsNullOrEmpty(shape.VmlShapeNode.Attribute("strokecolor"))) {
@@ -79,19 +83,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
-            (double left, double top, double right, double bottom) = GetTextBoxInsets(textBox, vml);
-            styles.Add($"padding:{FormatPoints(top)} {FormatPoints(right)} {FormatPoints(bottom)} {FormatPoints(left)}");
-
-            string? justify = GetTextBoxVerticalAnchor(textBox, vml) switch {
-                "ctr" or "middle" or "middle-center" => "center",
-                "b" or "bottom" or "bottom-center" => "flex-end",
-                _ => null,
-            };
-            if (justify != null) {
-                styles.Add("display:flex");
-                styles.Add("flex-direction:column");
-                styles.Add("justify-content:" + justify);
-            }
+            bool flexLayout = AddTextFrameStyles(styles, GetTextBoxInsets(textBox, vml), GetTextBoxVerticalAnchor(textBox, vml));
 
             if (!vml && !textBox.AnchorNode.IsNone) {
                 WordImageTextWrapping? wrap;
@@ -102,24 +94,16 @@ namespace OfficeIMO.Word.Html {
                 }
                 List<string>? layout = GetFloatingLayoutStyles(textBox.AnchorNode, wrap, width * EmusPerPoint, occurrence, document);
                 // A box that anchors its text to the middle or bottom keeps its flex display; only the margins apply.
-                if (layout != null) styles.AddRange(justify == null ? layout : layout.Where(style => style != "display:block"));
+                if (layout != null) styles.AddRange(!flexLayout ? layout : layout.Where(style => style != "display:block"));
             }
             return styles;
         }
 
         private static (double Left, double Top, double Right, double Bottom) GetTextBoxInsets(WordTextBox textBox, bool vml) {
+            if (!vml) return GetBodyInsets(textBox.BodyPropertiesNode);
             double left = DefaultTextBoxSideInsetPoints, top = DefaultTextBoxEndInsetPoints;
             double right = DefaultTextBoxSideInsetPoints, bottom = DefaultTextBoxEndInsetPoints;
-            if (!vml) {
-                OfficeXmlNode body = textBox.BodyPropertiesNode;
-                left = Inset("lIns", left);
-                top = Inset("tIns", top);
-                right = Inset("rIns", right);
-                bottom = Inset("bIns", bottom);
-
-                double Inset(string name, double fallback) =>
-                    body.Int64Attribute(name) is long emus && emus >= 0 ? emus / EmusPerPoint : fallback;
-            } else if (textBox.VmlTextBoxNode.Attribute("inset") is { Length: > 0 } inset) {
+            if (textBox.VmlTextBoxNode.Attribute("inset") is { Length: > 0 } inset) {
                 string[] parts = inset.Split(',');
                 left = Part(0, left);
                 top = Part(1, top);
@@ -132,6 +116,34 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             return (left, top, right, bottom);
+        }
+
+        /// <summary>The text insets a DrawingML shape's body properties give, in points, with Word's defaults.</summary>
+        private static (double Left, double Top, double Right, double Bottom) GetBodyInsets(OfficeXmlNode body) {
+            return (Inset("lIns", DefaultTextBoxSideInsetPoints), Inset("tIns", DefaultTextBoxEndInsetPoints),
+                Inset("rIns", DefaultTextBoxSideInsetPoints), Inset("bIns", DefaultTextBoxEndInsetPoints));
+
+            double Inset(string name, double fallback) =>
+                body.Int64Attribute(name) is long emus && emus >= 0 ? emus / EmusPerPoint : fallback;
+        }
+
+        /// <summary>
+        /// The CSS that sets a text frame's insets and lays its text at the top, middle or bottom. True when the frame
+        /// uses a flex layout to place its text at the middle or bottom.
+        /// </summary>
+        private static bool AddTextFrameStyles(List<string> styles, (double Left, double Top, double Right, double Bottom) insets, string? anchor) {
+            styles.Add($"padding:{FormatPoints(insets.Top)} {FormatPoints(insets.Right)} {FormatPoints(insets.Bottom)} {FormatPoints(insets.Left)}");
+            string? justify = anchor switch {
+                "ctr" or "middle" or "middle-center" => "center",
+                "b" or "bottom" or "bottom-center" => "flex-end",
+                _ => null,
+            };
+            if (justify != null) {
+                styles.Add("display:flex");
+                styles.Add("flex-direction:column");
+                styles.Add("justify-content:" + justify);
+            }
+            return justify != null;
         }
 
         private static string? GetTextBoxVerticalAnchor(WordTextBox textBox, bool vml) =>

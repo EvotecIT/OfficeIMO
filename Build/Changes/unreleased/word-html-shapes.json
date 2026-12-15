@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4544,
+  "description": "Word to HTML exports shapes and shape groups as SVG images with their geometry, fill, outline and rotation, floating anchored shapes beside their paragraph, and lays a group's text boxes over its drawing as document text, instead of dropping them."
+}

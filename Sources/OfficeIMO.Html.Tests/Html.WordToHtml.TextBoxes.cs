@@ -92,6 +92,18 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_WordToHtml_VmlTextBoxWithItsFillTurnedOffHasNoBackground() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBoxVml("Legacy");
+            textBox.VmlShapeNode.SetAttribute("fillcolor", "#ff0000");
+            textBox.VmlShapeNode.SetAttribute("filled", "f");
+
+            IElement box = Assert.Single(ParseBody(document.ToHtml()).Children);
+
+            Assert.DoesNotContain("background-color", box.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void Test_WordToHtml_VmlTextBoxDrawsVmlDefaultOutline() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().AddTextBoxVml("Legacy");

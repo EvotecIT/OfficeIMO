@@ -1,5 +1,6 @@
 using AngleSharp;
 using AngleSharp.Dom;
+using OfficeIMO.Drawing;
 using AngleSharp.Html;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
@@ -430,14 +431,27 @@ namespace OfficeIMO.Word.Html {
                         return true;
                     }
 
-                    if (includeAll || artifactElement.IsW("drawing") || artifactElement.IsW("pict") || artifactElement.Is(WordXml.Mc, "AlternateContent")) {
-                        bool appendedTextBox = false;
+                    if ((includeAll || artifactElement.IsW("drawing") || artifactElement.IsW("pict") || artifactElement.Is(WordXml.Mc, "AlternateContent") ||
+                        artifactElement.NamespaceId == WordXml.V) && HasGraphicContent(run)) {
+                        bool appendedDrawing = false;
                         foreach (WordTextBox textBox in run.GetTextBoxes()) {
                             if (!includeAll && !HostsTextBox(artifactElement, textBox)) continue;
                             (textBoxes ??= new()).Add((CreateTextBoxElement(textBox), IsAnchoredTextBox(textBox)));
-                            appendedTextBox = true;
+                            appendedDrawing = true;
                         }
-                        if (appendedTextBox) return true;
+                        foreach (WordShape shape in run.EnumerateShapes()) {
+                            if (!includeAll && !HostsDrawing(artifactElement, shape.VmlShapeNode.IsNone ? shape.ShapeDrawingNode : shape.VmlShapeNode)) continue;
+                            if (CreateShapeImage(htmlDoc, shape, options, ref embeddedImageBytes, document) is { } shapeImage) target.Add(shapeImage);
+                            appendedDrawing = true;
+                        }
+                        if (run.ShapeGroup is { } shapeGroup && (includeAll || HostsDrawing(artifactElement, shapeGroup.DrawingNode))) {
+                            if (CreateShapeGroupElement(run, shapeGroup.DrawingNode) is { } groupElement) {
+                                if (groupElement.Block) (textBoxes ??= new()).Add((groupElement.Element, groupElement.Anchored));
+                                else target.Add(groupElement.Element);
+                            }
+                            appendedDrawing = true;
+                        }
+                        if (appendedDrawing) return true;
                     }
 
                     // The runs of an expanded control come to the run loop on their own. Only a check box, list or
@@ -808,7 +822,7 @@ namespace OfficeIMO.Word.Html {
                         (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) ?? 0;
                     // A picture or reference beside text in one run is written in its place, so neither hides the other.
                     bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text) ||
-                        HasOwnTextBesideTextBox(run, selectedRun, visibleRunSourceChildren);
+                        HasOwnTextBesideDrawing(run, selectedRun, visibleRunSourceChildren);
                     if ((run.IsChart || HasExtendedChart(selectedRun) ||
                         selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || mixedContent) && selectedRun.Exists) {
                         foreach (INode expandedNode in CreateExpandedEquationContainerNodes(selectedRun,
@@ -2159,10 +2173,96 @@ namespace OfficeIMO.Word.Html {
                 var container = CreateOutputElement(htmlDoc, "div");
                 SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
                 SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                AppendStoryElements(container, textBox.Elements);
+                return container;
+            }
+
+            // A shape group as one SVG drawing of its shapes. Its text boxes are laid over the drawing at their places,
+            // in a positioned block that, like a text box, goes beside its paragraph rather than in it.
+            (IElement Element, bool Anchored, bool Block)? CreateShapeGroupElement(WordParagraph run, OfficeXmlNode drawing) {
+                if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) {
+                    AddShapeGroupOmittedDiagnostic();
+                    return null;
+                }
+                double width = layout.Width.ToPoints(), height = layout.Height.ToPoints();
+                var groupTextBoxes = new List<WordShapeGroupTextBox>();
+                OfficeDrawing? scene = WordShapeDrawing.CreateGroupDrawing(run, drawing, width, height, groupTextBoxes,
+                    out bool omittedContent, cancellationToken);
+                if (omittedContent) {
+                    AddExportDiagnostic(options, "word-shape-group-content-omitted",
+                        "Pictures, custom geometry or other content in a Word shape group were not drawn in HTML.",
+                        OfficeConversionLossKind.Omission);
+                }
+                if (scene == null) return null;
+                IElement? image = CreateDrawingImage(htmlDoc, () => scene, options, ref embeddedImageBytes, "shape group", "WordShapeGroup");
+                if (image == null) {
+                    AddShapeGroupOmittedDiagnostic();
+                } else {
+                    SetOutputAttribute(image, "alt", GetDrawingDescription(drawing) ?? string.Empty, "WordShapeGroup:alt");
+                    SetOutputAttribute(image, "width", FormatPixels(width), "WordShapeGroup:width");
+                    SetOutputAttribute(image, "height", FormatPixels(height), "WordShapeGroup:height");
+                    AddExportDiagnostic(options, "word-shape-rendered-as-image",
+                        "A Word shape is represented by a static SVG image; its editable geometry is not preserved in HTML.",
+                        OfficeConversionLossKind.Approximation);
+                }
+                bool anchored = layout.Placement != WordDrawingPlacementKind.Inline;
+                List<string>? placement = anchored ? GetDrawingFloatStyles(drawing, width, document) : null;
+                // A rotated group turns as a whole, its text boxes with it, as a rotated shape does.
+                double rotation = WordShapeDrawing.GetGroupRotation(drawing);
+                if (rotation != 0D) {
+                    (placement ??= new List<string>()).Insert(0, "transform:rotate(" + rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
+                }
+                if (groupTextBoxes.Count == 0) {
+                    if (image == null) return null;
+                    if (placement != null) SetOutputAttribute(image, "style", string.Join(";", placement), "WordShapeGroup:style");
+                    return (image, anchored, false);
+                }
+
+                var container = CreateOutputElement(htmlDoc, "div");
+                SetOutputAttribute(container, "class", "officeimo-shape-group", "WordShapeGroup:class");
+                var containerStyles = new List<string> { "position:relative", "width:" + FormatPoints(width), "height:" + FormatPoints(height) };
+                if (placement != null) containerStyles.AddRange(placement);
+                SetOutputAttribute(container, "style", string.Join(";", containerStyles), "WordShapeGroup:style");
+                if (image != null) {
+                    SetOutputAttribute(image, "style", "position:absolute;left:0;top:0;width:100%;height:100%", "WordShapeGroup:image");
+                    container.AppendChild(image);
+                }
+                foreach (WordShapeGroupTextBox groupTextBox in groupTextBoxes) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var box = CreateOutputElement(htmlDoc, "div");
+                    SetOutputAttribute(box, "class", "officeimo-textbox", "TextBox:class");
+                    OfficeXmlNode body = groupTextBox.Shape.Elements(WordXml.Wps, "bodyPr").FirstOrDefault();
+                    var boxStyles = new List<string> {
+                        "position:absolute",
+                        "left:" + FormatPoints(groupTextBox.X),
+                        "top:" + FormatPoints(groupTextBox.Y),
+                        "width:" + FormatPoints(groupTextBox.Width),
+                        "height:" + FormatPoints(groupTextBox.Height),
+                        "box-sizing:border-box",
+                    };
+                    AddTextFrameStyles(boxStyles, GetBodyInsets(body), body.Attribute("anchor"));
+                    if (groupTextBox.Rotation != 0D) {
+                        boxStyles.Add("transform:rotate(" + groupTextBox.Rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
+                    }
+                    SetOutputAttribute(box, "style", string.Join(";", boxStyles), "TextBox:style");
+                    AppendStoryElements(box, WordDocumentTraversal.ProjectStoryElements(document, groupTextBox.Content));
+                    container.AppendChild(box);
+                }
+                return (container, anchored, true);
+            }
+
+            void AddShapeGroupOmittedDiagnostic() =>
+                AddExportDiagnostic(options, "word-shape-omitted",
+                    "A Word shape group was not drawn in HTML because its frame or drawing could not be read.",
+                    OfficeConversionLossKind.Omission);
+
+            // A story's paragraphs, lists and tables convert as the body's do. Its lists are its own, so a story in a list
+            // item does not close or continue the item's list.
+            void AppendStoryElements(IElement container, IReadOnlyList<WordElement> storyElements) {
                 var lists = new Stack<IElement>();
                 var items = new Stack<IElement>();
                 var numberIds = new Stack<int>();
-                IReadOnlyList<WordElement> elements = textBox.Elements;
+                IReadOnlyList<WordElement> elements = storyElements;
                 IReadOnlyList<WordElement> projected = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
                 if (!ReferenceEquals(projected, elements)) {
                     AddExportDiagnostic(options, "block-content-control-flattened",
@@ -2193,7 +2293,6 @@ namespace OfficeIMO.Word.Html {
                         AppendTable(container, table);
                     }
                 }
-                return container;
             }
 
             var processedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);

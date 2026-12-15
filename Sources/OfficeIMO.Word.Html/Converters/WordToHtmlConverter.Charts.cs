@@ -18,6 +18,36 @@ namespace OfficeIMO.Word.Html {
                 return null;
             }
 
+            var image = CreateDrawingImage(owner, () => {
+                var rendering = OfficeChartDrawingRenderer.RenderWithQuality(snapshot, useMinimumCanvas: false);
+                if (rendering.QualityReport.HasIssues) {
+                    AddExportDiagnostic(options, "word-chart-rendering-approximation",
+                        "A Word chart was rendered with shared drawing quality warnings.", OfficeConversionLossKind.Approximation);
+                }
+                return rendering.Drawing;
+            }, options, ref embeddedImageBytes, "chart", "WordChart");
+            if (image == null) {
+                AddExportDiagnostic(options, "word-chart-omitted", "A Word chart could not be rendered as an HTML image.",
+                    OfficeConversionLossKind.Omission);
+                return null;
+            }
+            string alternativeText = !string.IsNullOrWhiteSpace(chart.AltText) ? chart.AltText! :
+                string.IsNullOrWhiteSpace(snapshot.Title) ? "Word chart" : snapshot.Title!;
+            SetOutputAttribute(image, "alt", alternativeText, "WordChart:alt");
+            SetOutputAttribute(image, "width", Math.Round(snapshot.Width.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:width");
+            SetOutputAttribute(image, "height", Math.Round(snapshot.Height.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:height");
+            AddExportDiagnostic(options, "word-chart-rendered-as-image",
+                "A Word chart is represented by a static SVG image; its editable data and native layout are not preserved in HTML.",
+                OfficeConversionLossKind.Approximation);
+            return image;
+        }
+
+        /// <summary>
+        /// A drawing as an SVG image with a base64 data URI, within the embedded-image and output budgets. Null when the
+        /// drawing cannot be rendered; a breached budget raises the export limit.
+        /// </summary>
+        private static IElement? CreateDrawingImage(IDocument owner, Func<OfficeDrawing> render, WordHtmlExportOptions options,
+            ref long embeddedImageBytes, string subject, string source) {
             const string prefix = "data:image/svg+xml;base64,";
             long remainingImages = options.MaxTotalEmbeddedImageBytes - embeddedImageBytes;
             long outputBytes = Math.Max(0, (GetRemainingOutputCharacters(owner) - prefix.Length) / 4L) * 3L;
@@ -30,16 +60,11 @@ namespace OfficeIMO.Word.Html {
                 long actual = limitCode == "word-html-output-limit-exceeded"
                     ? SaturatingAdd(options.MaxOutputCharacters - GetRemainingOutputCharacters(owner), prefix.Length + 4L)
                     : limitCode == "word-image-total-size-limit-exceeded" ? SaturatingAdd(embeddedImageBytes, 1L) : 1L;
-                ThrowExportLimitExceeded(options, limitCode, "A rendered chart cannot fit within the configured HTML export limits.", "WordChart", actual, limit);
+                ThrowExportLimitExceeded(options, limitCode, $"A rendered {subject} cannot fit within the configured HTML export limits.", source, actual, limit);
             }
             byte[] bytes;
             try {
-                var rendering = OfficeChartDrawingRenderer.RenderWithQuality(snapshot, useMinimumCanvas: false);
-                if (rendering.QualityReport.HasIssues) {
-                    AddExportDiagnostic(options, "word-chart-rendering-approximation",
-                        "A Word chart was rendered with shared drawing quality warnings.", OfficeConversionLossKind.Approximation);
-                }
-                bytes = OfficeDrawingSvgExporter.ToSvgBytes(rendering.Drawing, 1D, OfficeSvgSizeUnit.Point,
+                bytes = OfficeDrawingSvgExporter.ToSvgBytes(render(), 1D, OfficeSvgSizeUnit.Point,
                     null, null, maximumBytes, System.Threading.CancellationToken.None);
             } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.ImageExportBatch) {
                 long actual = ex.Actual ?? maximumBytes;
@@ -52,35 +77,25 @@ namespace OfficeIMO.Word.Html {
                     actual = SaturatingAdd(options.MaxOutputCharacters - GetRemainingOutputCharacters(owner), SaturatingAdd(prefix.Length, encoded));
                     limit = options.MaxOutputCharacters;
                 }
-                ThrowExportLimitExceeded(options, limitCode, "A rendered chart exceeds the configured HTML export limits.",
-                    "WordChart", actual, limit);
+                ThrowExportLimitExceeded(options, limitCode, $"A rendered {subject} exceeds the configured HTML export limits.",
+                    source, actual, limit);
                 throw;
             } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } || ex is NotSupportedException) {
-                AddExportDiagnostic(options, "word-chart-omitted", "A Word chart could not be rendered as an HTML image.",
-                    OfficeConversionLossKind.Omission);
                 return null;
             }
 
             if (bytes.LongLength > options.MaxEmbeddedImageBytes)
-                ThrowExportLimitExceeded(options, "word-image-size-limit-exceeded", "A rendered chart exceeds the per-image HTML export limit.",
-                    "WordChart", bytes.LongLength, options.MaxEmbeddedImageBytes);
+                ThrowExportLimitExceeded(options, "word-image-size-limit-exceeded", $"A rendered {subject} exceeds the per-image HTML export limit.",
+                    source, bytes.LongLength, options.MaxEmbeddedImageBytes);
             if (bytes.LongLength > options.MaxTotalEmbeddedImageBytes - embeddedImageBytes)
-                ThrowExportLimitExceeded(options, "word-image-total-size-limit-exceeded", "Rendered charts and embedded images exceed the aggregate HTML export limit.",
-                    "WordChart", SaturatingAdd(embeddedImageBytes, bytes.LongLength), options.MaxTotalEmbeddedImageBytes);
+                ThrowExportLimitExceeded(options, "word-image-total-size-limit-exceeded", "Rendered drawings and embedded images exceed the aggregate HTML export limit.",
+                    source, SaturatingAdd(embeddedImageBytes, bytes.LongLength), options.MaxTotalEmbeddedImageBytes);
 
             long characters = prefix.Length + ((bytes.LongLength + 2L) / 3L) * 4L;
-            ReserveOutputCharacters(owner, characters, "A rendered chart exceeds the HTML output-character limit.", "WordChart:src");
+            ReserveOutputCharacters(owner, characters, $"A rendered {subject} exceeds the HTML output-character limit.", source + ":src");
             var image = CreateOutputElement(owner, "img");
-            SetOutputAttributeAfterValueReservation(owner, image, "src", Base64DataUri(prefix, bytes), "WordChart:src");
-            string alternativeText = !string.IsNullOrWhiteSpace(chart.AltText) ? chart.AltText! :
-                string.IsNullOrWhiteSpace(snapshot.Title) ? "Word chart" : snapshot.Title!;
-            SetOutputAttribute(image, "alt", alternativeText, "WordChart:alt");
-            SetOutputAttribute(image, "width", Math.Round(snapshot.Width.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:width");
-            SetOutputAttribute(image, "height", Math.Round(snapshot.Height.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:height");
+            SetOutputAttributeAfterValueReservation(owner, image, "src", Base64DataUri(prefix, bytes), source + ":src");
             embeddedImageBytes += bytes.LongLength;
-            AddExportDiagnostic(options, "word-chart-rendered-as-image",
-                "A Word chart is represented by a static SVG image; its editable data and native layout are not preserved in HTML.",
-                OfficeConversionLossKind.Approximation);
             return image;
         }
     }
