@@ -6,8 +6,13 @@ namespace OfficeIMO.Excel {
         /// Opens an XLSX, XLSM, XLTX, XLTM, XLAM, XLSB, or BIFF8 XLS workbook as a forward-only data reader.
         /// Worksheets are exposed in workbook order through <see cref="DbDataReader.NextResult"/>.
         /// </summary>
-        public static ExcelWorkbookDataReader OpenReader(string path, ExcelReaderOptions? options = null) =>
-            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(path, options));
+        /// <param name="path">Workbook path.</param>
+        /// <param name="options">Workbook reader options.</param>
+        /// <param name="cancellationToken">Cancels opening the workbook and reading its rows.</param>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public static ExcelWorkbookDataReader OpenReader(string path, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) =>
+        #pragma warning restore RS0026, RS0027
+            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(path, (options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken)));
 
         private static ExcelWorkbookDataReader OpenReaderCore(string path, ExcelReaderOptions? options) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -47,9 +52,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="stream">Readable workbook stream positioned at the workbook bytes to read.</param>
         /// <param name="options">Workbook reader options.</param>
+        /// <param name="cancellationToken">Cancels opening the workbook and reading its rows.</param>
         /// <returns>A forward-only reader whose results follow workbook worksheet order.</returns>
-        public static ExcelWorkbookDataReader OpenReader(Stream stream, ExcelReaderOptions? options = null) =>
-            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(stream, options));
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public static ExcelWorkbookDataReader OpenReader(Stream stream, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) =>
+        #pragma warning restore RS0026, RS0027
+            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(stream, (options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken)));
 
         private static ExcelWorkbookDataReader OpenReaderCore(Stream stream, ExcelReaderOptions? options) {
             ArgumentNullException.ThrowIfNull(stream);
@@ -102,8 +110,13 @@ namespace OfficeIMO.Excel {
         /// Creates a forward-only data reader over this open workbook document.
         /// The returned reader does not close the document.
         /// </summary>
-        public ExcelWorkbookDataReader CreateDataReader(ExcelReaderOptions? options = null) {
-            ExcelReaderOptions effectiveOptions = options ?? new ExcelReaderOptions();
+        /// <param name="options">Workbook reader options.</param>
+        /// <param name="cancellationToken">Cancels reading rows.</param>
+        public ExcelWorkbookDataReader CreateDataReader(ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) =>
+            CreateDataReaderCore((options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken));
+
+        internal ExcelWorkbookDataReader CreateDataReaderCore(ExcelReaderOptions options) {
+            ExcelReaderOptions effectiveOptions = options;
             effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
             ExcelSheet? selected = effectiveOptions.SheetName is string name ? TryGetExistingSheet(name) : null;

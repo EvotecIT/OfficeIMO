@@ -11,49 +11,29 @@ namespace OfficeIMO.Excel {
         public ExcelUriSchemePolicy SchemePolicy { get; set; } = ExcelUriSchemePolicy.HttpsOnly;
 
         /// <summary>
-        /// Gets or sets the maximum number of response bytes that may be downloaded.
+        /// Gets or sets the network settings for <see cref="ExcelDocument.LoadAsync(Uri, ExcelLoadOptions?, CancellationToken)"/>
+        /// and the URI reader APIs: response size and time limits, redirects, host and content-type allowlists, headers and
+        /// user agent. Defaults: 100 MiB, 100 seconds, 10 redirects, user agent <c>OfficeIMO.Excel</c>, public hosts only.
         /// </summary>
-        /// <remarks>URI load/read APIs apply this ceiling alongside their native input and package-security limits.
-        /// HTTP or read-input byte failures report OfficeLimitExceededException with owner excel and
-        /// the binding property name (MaxBytes or MaxInputBytes). A binding PackageSecurity.MaxPackageBytes policy
-        /// retains OfficePackageSecurityException with its PackageSize rule. Ordinary transport failures retain their original errors.</remarks>
-        public long MaxBytes { get; set; } = 100L * 1024L * 1024L;
+        /// <remarks>URI load and read APIs apply <see cref="OfficeRemoteLoadOptions.MaxResponseBytes"/> alongside
+        /// <see cref="MaxInputBytes"/> and the package-security limits. A byte failure reports OfficeLimitExceededException with
+        /// owner excel and the binding property name (MaxResponseBytes or MaxInputBytes). A binding
+        /// PackageSecurity.MaxPackageBytes policy keeps OfficePackageSecurityException with its PackageSize rule. When
+        /// <see cref="OfficeRemoteLoadOptions.AllowedContentTypes"/> is not empty, a response that declares another media type
+        /// is refused.</remarks>
+        public OfficeRemoteLoadOptions Remote {
+            get => _remote ??= CreateDefaultRemote();
+            set => _remote = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
-        /// <summary>
-        /// Gets or sets the timeout applied to the HTTP request and response copy.
-        /// </summary>
-        public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
+        private OfficeRemoteLoadOptions? _remote;
 
-        /// <summary>
-        /// Gets or sets the user agent sent when a User-Agent header is not provided in <see cref="Headers"/>.
-        /// Set to <see langword="null"/> to suppress the default user agent.
-        /// </summary>
-        public string? UserAgent { get; set; } = "OfficeIMO.Excel";
-
-        /// <summary>
-        /// Gets headers to send with the HTTP GET request.
-        /// </summary>
-        public IDictionary<string, string> Headers { get; private set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Gets allowed remote workbook host names. When empty, any host is allowed.
-        /// Entries are host names only; schemes, paths, and ports are not accepted.
-        /// </summary>
-        public ISet<string> AllowedHosts { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Gets or sets whether a remote workbook may be loaded from a loopback, private, link-local or other
-        /// non-public network address. Default: false. Enable it only for trusted internal sources.
-        /// </summary>
-        /// <remarks>
-        /// Every address a host name resolves to is checked, on the first request and on each redirect. On .NET 8 and
-        /// later the check runs when the connection is made and the socket connects to the checked address. Older
-        /// frameworks check the resolved addresses before each request, send HTTP requests to the checked address and
-        /// rely on certificate validation to bind HTTPS connections to the host name. While non-public addresses are
-        /// refused, requests connect directly, without a proxy. Browser (WebAssembly) builds cannot resolve names, so
-        /// they screen IP literals and localhost names only.
-        /// </remarks>
-        public bool AllowPrivateNetworkAddresses { get; set; }
+        internal static OfficeRemoteLoadOptions CreateDefaultRemote() => new OfficeRemoteLoadOptions {
+            MaxResponseBytes = 100L * 1024L * 1024L,
+            Timeout = TimeSpan.FromSeconds(100),
+            MaxRedirects = 10,
+            UserAgent = "OfficeIMO.Excel"
+        };
 
         /// <summary>
         /// Gets or sets whether a download must begin with a ZIP, compound Excel, or supported raw BIFF workbook header.
@@ -61,29 +41,9 @@ namespace OfficeIMO.Excel {
         public bool ValidateZipHeader { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether response Content-Type should be validated when present.
-        /// </summary>
-        public bool ValidateContentTypeWhenPresent { get; set; }
-
-        /// <summary>
-        /// Gets the accepted media types used when <see cref="ValidateContentTypeWhenPresent"/> is enabled.
-        /// </summary>
-        public ISet<string> AllowedContentTypes { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "application/vnd.ms-excel.sheet.macroenabled.12",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
-            "application/vnd.ms-excel.template.macroenabled.12",
-            "application/vnd.ms-excel.addin.macroenabled.12",
-            "application/vnd.ms-excel",
-            "application/octet-stream"
-        };
-
-        /// <summary>
         /// Gets or sets an optional progress sink invoked as response bytes are copied.
         /// </summary>
         public IProgress<ExcelHttpLoadProgress>? Progress { get; set; }
-
-        internal ExcelLoadOptions? HttpOptions => this;
 
         internal HttpMessageHandler? HttpMessageHandler { get; set; }
     }

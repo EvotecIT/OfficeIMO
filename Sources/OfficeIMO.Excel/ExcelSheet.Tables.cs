@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="range">Address of the table range (for example, "A1:D10") whose totals row should be displayed.</param>
         /// <param name="byHeader">Mapping of table header names to the totals function that should be applied for each column.</param>
-        public void SetTableTotals(string range, System.Collections.Generic.Dictionary<string, ExcelTableTotalsFunction> byHeader) {
+        internal void SetTableTotals(string range, System.Collections.Generic.Dictionary<string, ExcelTableTotalsFunction> byHeader) {
             if (string.IsNullOrWhiteSpace(range)) throw new System.ArgumentNullException(nameof(range));
             System.ArgumentNullException.ThrowIfNull(byHeader);
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="tableName">Table name or display name.</param>
         /// <param name="byHeader">Mapping of table header names to totals functions.</param>
-        public void SetTableTotalsByName(string tableName, System.Collections.Generic.IDictionary<string, ExcelTableTotalsFunction> byHeader) {
+        internal void SetTableTotalsByName(string tableName, System.Collections.Generic.IDictionary<string, ExcelTableTotalsFunction> byHeader) {
             if (string.IsNullOrWhiteSpace(tableName)) throw new System.ArgumentNullException(nameof(tableName));
             System.ArgumentNullException.ThrowIfNull(byHeader);
 
@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
         /// Clears totals-row settings for the table identified by range, name, or display name.
         /// </summary>
         /// <param name="tableOrRange">Table range, name, or display name.</param>
-        public void ClearTableTotals(string tableOrRange) {
+        internal void ClearTableTotals(string tableOrRange) {
             if (string.IsNullOrWhiteSpace(tableOrRange)) throw new System.ArgumentNullException(nameof(tableOrRange));
             MaterializePendingDirectCellValues();
 
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal void SetTableStyle(
             string tableOrRange,
-            ExcelTableStyle style,
+            ExcelTableStyle? style,
             bool? showFirstColumn = null,
             bool? showLastColumn = null,
             bool? showRowStripes = null,
@@ -98,10 +98,10 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(tableOrRange)) throw new System.ArgumentNullException(nameof(tableOrRange));
 
             WriteLock(() => {
-                bool updatedDirectMetadata = _excelDocument.TrySetDirectTableStyleMetadata(
+                bool updatedDirectMetadata = style.HasValue && _excelDocument.TrySetDirectTableStyleMetadata(
                     this,
                     tableOrRange,
-                    style,
+                    style.Value,
                     showFirstColumn,
                     showLastColumn,
                     showRowStripes,
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
                     styleInfo = table.InsertBefore(table.CreateElement(spreadsheet, "tableStyleInfo"), table.Child(spreadsheet, "extLst"));
                 }
 
-                styleInfo.SetAttribute("name", style == ExcelTableStyle.None ? null : style.ToString());
+                if (style.HasValue) styleInfo.SetAttribute("name", style.Value == ExcelTableStyle.None ? null : style.Value.ToString());
                 if (showFirstColumn.HasValue) styleInfo.SetBooleanAttribute("showFirstColumn", showFirstColumn);
                 if (showLastColumn.HasValue) styleInfo.SetBooleanAttribute("showLastColumn", showLastColumn);
                 if (showRowStripes.HasValue) styleInfo.SetBooleanAttribute("showRowStripes", showRowStripes);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="tableName">Table name or display name.</param>
         /// <returns>The table reference, or <c>null</c> when no matching table exists.</returns>
-        public string? GetTableRange(string tableName) {
+        internal string? GetTableRange(string tableName) {
             if (string.IsNullOrWhiteSpace(tableName)) {
                 return null;
             }

@@ -27,7 +27,7 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>
     public bool FileBacked { get; set; }
     /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
-    public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+    internal int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum style definitions. Default: 4096.</summary>
     public int MaxStyles { get; set; } = 4096;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum defined names across all scopes. Default: 10,000.</summary>
@@ -50,7 +50,7 @@ public sealed partial class ExcelLoadOptions {
     public bool PreserveExternalWorkbookLinks { get; set; }
 
     internal ExcelSpreadsheetXmlOptions CreateSpreadsheetXmlOptions() => new ExcelSpreadsheetXmlOptions {
-        MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+        MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
         MaxCells = MaxCells,
         MaxWorksheets = MaxWorksheets,
         MaxStyles = MaxStyles,
@@ -62,7 +62,7 @@ public sealed partial class ExcelLoadOptions {
     };
 
     internal LegacyXls.LegacyXlsImportOptions CreateLegacyXlsOptions() => new LegacyXls.LegacyXlsImportOptions {
-        MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+        MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
         MaxDecodedImageBytes = MaxDecodedImageBytes,
         ReportUnsupportedContent = ReportUnsupportedContent,
         PreserveExternalWorkbookLinks = PreserveExternalWorkbookLinks,

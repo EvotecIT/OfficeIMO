@@ -3,7 +3,7 @@ namespace OfficeIMO.Excel {
     /// Options for copying worksheets between workbooks.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelWorksheetCopyOptions {
+    public sealed class ExcelSheetImportOptions {
         /// <summary>
         /// Gets or sets the copy strategy. Package copy preserves worksheet XML and avoids object materialization.
         /// </summary>

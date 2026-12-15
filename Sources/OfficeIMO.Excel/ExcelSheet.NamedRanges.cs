@@ -17,19 +17,8 @@ namespace OfficeIMO.Excel {
         /// <param name="range">A1 range (e.g. "A1:B5").</param>
         /// <param name="save">When true, saves the workbook after the change.</param>
         /// <param name="hidden">When true, marks the defined name as hidden.</param>
-        public void SetNamedRange(string name, string range, bool save = true, bool hidden = false) {
-            _excelDocument.SetNamedRange(name, range, this, save, hidden);
-        }
-
-        /// <summary>
-        /// Creates or updates a named range in the workbook, scoped to this sheet, with validation control.
-        /// </summary>
-        /// <param name="name">Defined name to create or update.</param>
-        /// <param name="range">A1 range (e.g. "A1:B5").</param>
-        /// <param name="save">When true, saves the workbook after the change.</param>
-        /// <param name="hidden">When true, marks the defined name as hidden.</param>
         /// <param name="validationMode">Controls how the name and range are validated: Sanitize (default) clamps/adjusts; Strict throws on invalid input.</param>
-        public void SetNamedRange(string name, string range, bool save, bool hidden, ExcelDefinedNameValidationMode validationMode) {
+        public void SetNamedRange(string name, string range, bool save = true, bool hidden = false, ExcelDefinedNameValidationMode validationMode = ExcelDefinedNameValidationMode.Sanitize) {
             _excelDocument.SetNamedRange(name, range, this, save, hidden, validationMode);
         }
 
@@ -45,11 +34,12 @@ namespace OfficeIMO.Excel {
         internal string? GetNamedRangeText(string name) => _excelDocument.GetNamedRangeText(name, this);
 
         /// <summary>
-        /// Returns all defined names visible to this sheet with their A1 ranges.
+        /// Returns the defined names scoped to this sheet.
         /// </summary>
-        public System.Collections.Generic.IReadOnlyDictionary<string, string> GetAllNamedRanges() {
-            return _excelDocument.GetAllNamedRanges(this);
-        }
+        /// <param name="includeBuiltIn">Whether to include Excel built-in names such as <c>_xlnm.Print_Area</c>.</param>
+        /// <param name="includeHidden">Whether to include names hidden from Excel's name manager.</param>
+        public System.Collections.Generic.IReadOnlyList<ExcelNamedRangeInfo> GetNamedRanges(bool includeBuiltIn = true, bool includeHidden = true) =>
+            _excelDocument.GetNamedRanges(this, includeBuiltIn, includeHidden);
 
         /// <summary>
         /// Removes a defined name scoped to this sheet.

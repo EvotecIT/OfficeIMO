@@ -27,8 +27,8 @@ internal static class SpreadsheetXmlRichText {
                 case "I": run.Italic = true; break;
                 case "U": run.Underline = true; break;
                 case "S": run.Strikethrough = true; break;
-                case "Sub": run.VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript; break;
-                case "Sup": run.VerticalTextAlignment = ExcelVerticalTextAlignment.Superscript; break;
+                case "Sub": run.VerticalTextAlignment = OfficeTextBaseline.Subscript; break;
+                case "Sup": run.VerticalTextAlignment = OfficeTextBaseline.Superscript; break;
                 case "Font":
                     foreach (XAttribute attribute in element.Attributes()) {
                         if (attribute.IsNamespaceDeclaration) continue;

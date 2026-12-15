@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
             return formula.IsNone ? null : formula.Child(ExcelFormulaNamespace, "f").InnerText;
         }
 
-        private static ExcelDataValidationInfo ReadDataValidationInfo(OfficeXmlNode rule, bool extended) => new ExcelDataValidationInfo {
+        internal static ExcelDataValidationInfo ReadDataValidationInfo(OfficeXmlNode rule, bool extended) => new ExcelDataValidationInfo {
             Range = ReadDataValidationReferences(rule, extended),
             Type = rule.Attribute("type") ?? "none",
             Operator = rule.Attribute("operator"),

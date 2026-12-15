@@ -153,12 +153,16 @@ namespace OfficeIMO.Excel {
                         worksheetSnapshot.AddColumn(column);
                     }
 
-                    var tableSnapshots = new List<ExcelTableInspectionInfo>();
+                    var tableSnapshots = new List<ExcelTableInfo>();
+                    var autoFilters = new List<ExcelAutoFilterInfo>();
+                    ExcelSheet.AddAutoFilter(worksheet, null, autoFilters);
                     foreach (ExcelPartRef tableDefinitionPart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
-                        var tableSnapshot = BuildTableSnapshot(tableDefinitionPart.Root);
-                        if (tableSnapshot != null) {
-                            tableSnapshots.Add(tableSnapshot);
-                        }
+                        OfficeXmlNode tableRoot = tableDefinitionPart.Root;
+                        if (tableRoot.IsNone) continue;
+                        ExcelTableInfo tableSnapshot = ReadTableInfo(tableRoot, sheetName, sheetIndex);
+                        if (tableSnapshot.StartRow <= 0) continue;
+                        tableSnapshots.Add(tableSnapshot);
+                        ExcelSheet.AddAutoFilter(tableRoot, tableRoot.Attribute("displayName") ?? tableRoot.Attribute("name"), autoFilters);
                     }
 
                     ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
@@ -266,13 +270,13 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    worksheetSnapshot.AutoFilter = BuildAutoFilterSnapshot(worksheet.Child(spreadsheet, "autoFilter"));
+                    worksheetSnapshot.AutoFilters = autoFilters.Where(filter => filter.StartRow > 0).ToList().AsReadOnly();
                     worksheetSnapshot.Protection = BuildWorksheetProtectionSnapshot(worksheet.Child(spreadsheet, "sheetProtection"));
                     foreach (var validation in BuildDataValidationSnapshots(worksheet)) {
                         worksheetSnapshot.AddValidation(validation);
                     }
 
-                    foreach (ExcelTableInspectionInfo tableSnapshot in tableSnapshots) {
+                    foreach (ExcelTableInfo tableSnapshot in tableSnapshots) {
                         worksheetSnapshot.AddTable(tableSnapshot);
                     }
 
@@ -287,12 +291,12 @@ namespace OfficeIMO.Excel {
                             continue;
                         }
 
-                        snapshot.AddNamedRange(new ExcelNamedRangeInspectionInfo {
-                            Name = name!,
-                            ReferenceA1 = definedName.InnerText,
-                            SheetName = ResolveLocalSheetName(sheetElements, definedName),
-                            IsBuiltIn = name!.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase),
-                        });
+                        snapshot.AddNamedRange(new ExcelNamedRangeInfo(
+                            name!,
+                            definedName.InnerText,
+                            ResolveLocalSheetName(sheetElements, definedName),
+                            definedName.BooleanAttribute("hidden") ?? false,
+                            name!.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase)));
                     }
                 }
             }
@@ -473,7 +477,7 @@ namespace OfficeIMO.Excel {
             return !(protection.BooleanAttribute(lockFlag) ?? lockedWhenOmitted);
         }
 
-        private static void AddCommentOnlyCells(ExcelWorksheetInfo worksheetSnapshot, IReadOnlyDictionary<string, ExcelCommentInspectionInfo> commentMap) {
+        private static void AddCommentOnlyCells(ExcelWorksheetInfo worksheetSnapshot, IReadOnlyDictionary<string, ExcelCommentInfo> commentMap) {
             if (commentMap.Count == 0) {
                 return;
             }
@@ -503,106 +507,11 @@ namespace OfficeIMO.Excel {
         private static ExcelCellStyleInfo? BuildCellStyleSnapshot(StyleInspectionContext context, uint? styleIndex) =>
             styleIndex.HasValue ? context.GetStyle(styleIndex.Value) : null;
 
-        private static ExcelAutoFilterInspectionInfo? BuildAutoFilterSnapshot(OfficeXmlNode autoFilter) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            var reference = autoFilter.Attribute("ref");
-            if (string.IsNullOrWhiteSpace(reference)) {
-                return null;
-            }
-
-            int rowStart;
-            int columnStart;
-            int rowEnd;
-            int columnEnd;
-            if (!ExcelA1.TryParseRange(reference!, out rowStart, out columnStart, out rowEnd, out columnEnd)) {
-                return null;
-            }
-
-            var snapshot = new ExcelAutoFilterInspectionInfo {
-                A1Range = reference!,
-                StartRow = rowStart,
-                EndRow = rowEnd,
-                StartColumn = columnStart,
-                EndColumn = columnEnd,
-            };
-
-            foreach (OfficeXmlNode filterColumn in autoFilter.Children(spreadsheet, "filterColumn")) {
-                var columnId = checked((int)(filterColumn.UInt32Attribute("colId") ?? 0U));
-                var columnSnapshot = new ExcelFilterColumnInfo {
-                    ColumnId = columnId,
-                };
-
-                OfficeXmlNode filters = filterColumn.Child(spreadsheet, "filters");
-                if (filters.Exists) {
-                    foreach (OfficeXmlNode filter in filters.Children(spreadsheet, "filter")) {
-                        var value = filter.Attribute("val");
-                        if (!string.IsNullOrWhiteSpace(value)) {
-                            columnSnapshot.AddValue(value!);
-                        }
-                    }
-                }
-
-                OfficeXmlNode customFilters = filterColumn.Child(spreadsheet, "customFilters");
-                if (customFilters.Exists) {
-                    var customFiltersSnapshot = new ExcelCustomFiltersInfo {
-                        MatchAll = customFilters.BooleanAttribute("and") == true,
-                    };
-
-                    foreach (OfficeXmlNode customFilter in customFilters.Children(spreadsheet, "customFilter")) {
-                        var value = customFilter.Attribute("val");
-                        if (string.IsNullOrWhiteSpace(value)) {
-                            continue;
-                        }
-
-                        customFiltersSnapshot.AddCondition(new ExcelCustomFilterConditionInfo {
-                            Operator = GetOpenXmlAttributeValue(customFilter, "operator"),
-                            Value = value!,
-                        });
-                    }
-
-                    if (customFiltersSnapshot.Conditions.Count > 0) {
-                        columnSnapshot.CustomFilters = customFiltersSnapshot;
-                    }
-                }
-
-                snapshot.AddColumn(columnSnapshot);
-            }
-
-            return snapshot;
-        }
-
-        private static IReadOnlyList<ExcelDataValidationInspectionInfo> BuildDataValidationSnapshots(OfficeXmlNode worksheet) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            var snapshots = new List<ExcelDataValidationInspectionInfo>();
+        private static IReadOnlyList<ExcelDataValidationInfo> BuildDataValidationSnapshots(OfficeXmlNode worksheet) {
+            var snapshots = new List<ExcelDataValidationInfo>();
             foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
-                OfficeXmlNode dataValidation = extended ? ExcelSheet.ToStandardDataValidationForm(rule) : rule;
-                var snapshot = new ExcelDataValidationInspectionInfo {
-                    Type = GetOpenXmlAttributeValue(dataValidation, "type")?.ToLowerInvariant(),
-                    Operator = GetOpenXmlAttributeValue(dataValidation, "operator"),
-                    AllowBlank = dataValidation.BooleanAttribute("allowBlank") == true,
-                    SuppressDropDown = dataValidation.BooleanAttribute("showDropDown") == true,
-                    Formula1 = dataValidation.ChildText(spreadsheet, "formula1"),
-                    Formula2 = dataValidation.ChildText(spreadsheet, "formula2"),
-                    ShowInputMessage = dataValidation.BooleanAttribute("showInputMessage") == true,
-                    PromptTitle = dataValidation.Attribute("promptTitle"),
-                    Prompt = dataValidation.Attribute("prompt"),
-                    ShowErrorMessage = dataValidation.BooleanAttribute("showErrorMessage") == true,
-                    ErrorTitle = dataValidation.Attribute("errorTitle"),
-                    Error = dataValidation.Attribute("error"),
-                    ErrorStyle = GetOpenXmlAttributeValue(dataValidation, "errorStyle"),
-                };
-
-                var sequenceOfReferences = dataValidation.Attribute("sqref");
-                if (!string.IsNullOrWhiteSpace(sequenceOfReferences)) {
-                    foreach (var range in sequenceOfReferences!
-                                 .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                                 .Select(value => value.Trim())
-                                 .Where(value => !string.IsNullOrWhiteSpace(value))) {
-                        snapshot.AddRange(range);
-                    }
-                }
-
-                if (snapshot.A1Ranges.Count > 0) {
+                ExcelDataValidationInfo snapshot = ExcelSheet.ReadDataValidationInfo(rule, extended);
+                if (snapshot.Ranges.Count > 0) {
                     snapshots.Add(snapshot);
                 }
             }
@@ -616,13 +525,13 @@ namespace OfficeIMO.Excel {
         /// restarts the sweep.
         /// </summary>
         private sealed class TableRowSweep {
-            private readonly List<ExcelTableInspectionInfo> _byStartRow;
-            private readonly List<ExcelTableInspectionInfo> _active = new();
+            private readonly List<ExcelTableInfo> _byStartRow;
+            private readonly List<ExcelTableInfo> _active = new();
             private int _next;
             private int _row;
 
-            internal TableRowSweep(List<ExcelTableInspectionInfo> tables) {
-                _byStartRow = new List<ExcelTableInspectionInfo>(tables);
+            internal TableRowSweep(List<ExcelTableInfo> tables) {
+                _byStartRow = new List<ExcelTableInfo>(tables);
                 _byStartRow.Sort((left, right) => left.StartRow.CompareTo(right.StartRow));
             }
 
@@ -635,7 +544,7 @@ namespace OfficeIMO.Excel {
                 _row = row;
                 _active.RemoveAll(table => table.EndRow < row);
                 while (_next < _byStartRow.Count && _byStartRow[_next].StartRow <= row) {
-                    ExcelTableInspectionInfo table = _byStartRow[_next++];
+                    ExcelTableInfo table = _byStartRow[_next++];
                     if (table.EndRow >= row) {
                         _active.Add(table);
                     }
@@ -644,7 +553,7 @@ namespace OfficeIMO.Excel {
 
             internal bool Contains(int column) {
                 for (int index = 0; index < _active.Count; index++) {
-                    ExcelTableInspectionInfo table = _active[index];
+                    ExcelTableInfo table = _active[index];
                     if (column >= table.StartColumn && column <= table.EndColumn) {
                         return true;
                     }
@@ -652,57 +561,6 @@ namespace OfficeIMO.Excel {
 
                 return false;
             }
-        }
-
-        private static ExcelTableInspectionInfo? BuildTableSnapshot(OfficeXmlNode table) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            if (table.IsNone) {
-                return null;
-            }
-
-            var range = table.Attribute("ref");
-            if (string.IsNullOrWhiteSpace(range)) {
-                return null;
-            }
-
-            int rowStart;
-            int columnStart;
-            int rowEnd;
-            int columnEnd;
-            if (!ExcelA1.TryParseRange(range!, out rowStart, out columnStart, out rowEnd, out columnEnd)) {
-                return null;
-            }
-
-            var snapshot = new ExcelTableInspectionInfo {
-                Name = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty,
-                A1Range = range!,
-                StartRow = rowStart,
-                EndRow = rowEnd,
-                StartColumn = columnStart,
-                EndColumn = columnEnd,
-                StyleName = table.Child(spreadsheet, "tableStyleInfo").Attribute("name"),
-                HasHeaderRow = (table.UInt32Attribute("headerRowCount") ?? 0U) > 0,
-                TotalsRowShown = table.BooleanAttribute("totalsRowShown") == true,
-                AutoFilter = BuildAutoFilterSnapshot(table.Child(spreadsheet, "autoFilter")),
-            };
-
-            foreach (OfficeXmlNode tableColumn in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
-                snapshot.AddColumn(new ExcelTableColumnInspectionInfo {
-                    Index = checked((int)(tableColumn.UInt32Attribute("id") ?? 0U)),
-                    Name = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty),
-                    TotalsRowFunction = GetOpenXmlAttributeValue(tableColumn, "totalsRowFunction"),
-                });
-            }
-
-            return snapshot;
-        }
-
-        private static string? GetOpenXmlAttributeValue(OfficeXmlNode element, string localName) {
-            if (element.IsNone) throw new ArgumentNullException(nameof(element));
-            ArgumentException.ThrowIfNullOrWhiteSpace(localName);
-
-            var attribute = element.Attributes().FirstOrDefault(a => string.Equals(a.LocalName, localName, StringComparison.OrdinalIgnoreCase));
-            return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
         }
 
         private static int ConvertToInt(double? value) {

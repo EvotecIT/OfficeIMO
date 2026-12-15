@@ -151,7 +151,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static ExcelTableInfo ReadTableInfo(OfficeXmlNode table, string sheetName, int sheetIndex) {
+        internal static ExcelTableInfo ReadTableInfo(OfficeXmlNode table, string sheetName, int sheetIndex) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             List<OfficeXmlAttribute> attributes = table.Attributes();
             string? displayName = Attribute("displayName");

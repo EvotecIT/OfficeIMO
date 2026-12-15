@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Applies a native Excel underline style to a single cell.</summary>
-        internal void CellUnderline(int row, int column, ExcelUnderlineStyle underlineStyle) {
+        internal void CellUnderline(int row, int column, OfficeTextDecorationStyle underlineStyle) {
             ExcelStyleOperation operation = ExcelStyleOperation.Underline(underlineStyle);
             if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Applies baseline, superscript, or subscript alignment to a single cell.</summary>
-        internal void CellVerticalTextAlignment(int row, int column, ExcelVerticalTextAlignment alignment) {
+        internal void CellVerticalTextAlignment(int row, int column, OfficeTextBaseline alignment) {
             ExcelStyleOperation operation = ExcelStyleOperation.VerticalTextAlignment(alignment);
             if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }

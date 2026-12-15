@@ -11,23 +11,6 @@ namespace OfficeIMO.Excel {
         /// Copies a worksheet within this workbook.
         /// Self-qualified references in the copy target the new worksheet; references to other sheets remain unchanged.
         /// </summary>
-        /// <param name="sourceSheetName">Name of the worksheet to copy.</param>
-        /// <param name="newSheetName">Requested name for the copied worksheet.</param>
-        /// <param name="validationMode">How to validate or sanitize <paramref name="newSheetName"/>.</param>
-        /// <returns>The copied worksheet.</returns>
-        /// <remarks>
-        /// The copy keeps the source worksheet's hidden or very hidden state. A workbook needs a visible sheet, so a copy
-        /// that would leave none is shown, and when the active worksheet is hidden after the copy, the first visible
-        /// worksheet becomes active.
-        /// </remarks>
-        public ExcelSheet CopyWorksheet(string sourceSheetName, string newSheetName, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize) {
-            return CopyWorksheet(GetSheet(sourceSheetName), newSheetName, validationMode);
-        }
-
-        /// <summary>
-        /// Copies a worksheet within this workbook.
-        /// Self-qualified references in the copy target the new worksheet; references to other sheets remain unchanged.
-        /// </summary>
         /// <param name="sourceSheet">Worksheet to copy.</param>
         /// <param name="newSheetName">Requested name for the copied worksheet.</param>
         /// <param name="validationMode">How to validate or sanitize <paramref name="newSheetName"/>.</param>
@@ -37,14 +20,14 @@ namespace OfficeIMO.Excel {
         /// that would leave none is shown, and when the active worksheet is hidden after the copy, the first visible
         /// worksheet becomes active.
         /// </remarks>
-        public ExcelSheet CopyWorksheet(ExcelSheet sourceSheet, string newSheetName, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize) {
+        public ExcelSheet DuplicateSheet(ExcelSheet sourceSheet, string newSheetName, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize) {
             ArgumentNullException.ThrowIfNull(sourceSheet);
             if (!ReferenceEquals(sourceSheet.Document, this)) {
-                throw new ArgumentException("Source worksheet must belong to this workbook. Use CopyWorksheetFrom to copy between workbooks.", nameof(sourceSheet));
+                throw new ArgumentException("Source worksheet must belong to this workbook. Use ImportSheet to copy between workbooks.", nameof(sourceSheet));
             }
             if (IsPackageDeferred && TryCopyOwnedWorksheet(sourceSheet, newSheetName, validationMode) is { } ownedCopy) return ownedCopy;
 
-            var limits = new ExcelWorksheetCopyOptions();
+            var limits = new ExcelSheetImportOptions();
             var inCellImageContext = new InCellImageCopyContext(
                 limits.MaxInCellImages,
                 limits.MaxInCellImageBytes,
@@ -63,7 +46,7 @@ namespace OfficeIMO.Excel {
         private WorksheetPackageCopyResult CopyWorksheetWithinWorkbook(ExcelSheet sourceSheet, string newSheetName, ExcelSheetNameValidationMode validationMode) {
             ArgumentNullException.ThrowIfNull(sourceSheet);
             if (!ReferenceEquals(sourceSheet.Document, this)) {
-                throw new ArgumentException("Source worksheet must belong to this workbook. Use CopyWorksheetFrom to copy between workbooks.", nameof(sourceSheet));
+                throw new ArgumentException("Source worksheet must belong to this workbook. Use ImportSheet to copy between workbooks.", nameof(sourceSheet));
             }
 
             return Locking.ExecuteWrite(EnsureLock(), () => {
@@ -93,25 +76,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Copies a worksheet from another workbook into this workbook.
         /// </summary>
-        /// <param name="sourceDocument">Workbook containing the source worksheet.</param>
-        /// <param name="sourceSheetName">Name of the worksheet to copy.</param>
-        /// <param name="newSheetName">Requested name for the copied worksheet.</param>
-        /// <param name="validationMode">How to validate or sanitize <paramref name="newSheetName"/>.</param>
-        /// <returns>The copied worksheet.</returns>
-        /// <remarks>
-        /// The copy keeps the source worksheet's hidden or very hidden state. A workbook needs a visible sheet, so a copy
-        /// that would leave none is shown, and when the active worksheet is hidden after the copy, the first visible
-        /// worksheet becomes active.
-        /// </remarks>
-        public ExcelSheet CopyWorksheetFrom(ExcelDocument sourceDocument, string sourceSheetName, string newSheetName, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize) {
-            return CopyWorksheetFrom(sourceDocument, sourceSheetName, newSheetName, validationMode, options: null);
-        }
-
-        /// <summary>
-        /// Copies a worksheet from another workbook into this workbook.
-        /// </summary>
-        /// <param name="sourceDocument">Workbook containing the source worksheet.</param>
-        /// <param name="sourceSheetName">Name of the worksheet to copy.</param>
+        /// <param name="sourceSheet">Worksheet in another workbook to copy.</param>
         /// <param name="newSheetName">Requested name for the copied worksheet.</param>
         /// <param name="validationMode">How to validate or sanitize <paramref name="newSheetName"/>.</param>
         /// <param name="options">Copy strategy options.</param>
@@ -121,10 +86,15 @@ namespace OfficeIMO.Excel {
         /// that would leave none is shown, and when the active worksheet is hidden after the copy, the first visible
         /// worksheet becomes active.
         /// </remarks>
-        public ExcelSheet CopyWorksheetFrom(ExcelDocument sourceDocument, string sourceSheetName, string newSheetName, ExcelSheetNameValidationMode validationMode, ExcelWorksheetCopyOptions? options) {
+        public ExcelSheet ImportSheet(ExcelSheet sourceSheet, string newSheetName, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize, ExcelSheetImportOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(sourceSheet);
+            return ImportSheetCore(sourceSheet.Document, sourceSheet.Name, newSheetName, validationMode, options);
+        }
+
+        internal ExcelSheet ImportSheetCore(ExcelDocument sourceDocument, string sourceSheetName, string newSheetName, ExcelSheetNameValidationMode validationMode, ExcelSheetImportOptions? options) {
             ArgumentNullException.ThrowIfNull(sourceDocument);
             if (string.IsNullOrWhiteSpace(sourceSheetName)) throw new ArgumentNullException(nameof(sourceSheetName));
-            options ??= new ExcelWorksheetCopyOptions();
+            options ??= new ExcelSheetImportOptions();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDefinedNames, nameof(options.MaxDefinedNames));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDefinedNameCharacters, nameof(options.MaxDefinedNameCharacters));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInCellImages, nameof(options.MaxInCellImages));
@@ -181,16 +151,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Reorders a worksheet by name using a zero-based target index.
-        /// </summary>
-        public void ReorderWorksheet(string sheetName, int targetIndex) {
-            ReorderWorksheet(GetSheet(sheetName), targetIndex);
-        }
-
-        /// <summary>
         /// Reorders a worksheet using a zero-based target index.
         /// </summary>
-        public void ReorderWorksheet(ExcelSheet sheet, int targetIndex) {
+        public void MoveSheet(ExcelSheet sheet, int targetIndex) {
             ArgumentNullException.ThrowIfNull(sheet);
             if (!ReferenceEquals(sheet.Document, this)) {
                 throw new ArgumentException("Worksheet must belong to this workbook.", nameof(sheet));
@@ -244,7 +207,7 @@ namespace OfficeIMO.Excel {
         /// Merges source worksheet rows into a target worksheet by appending or writing to a requested target position.
         /// This is a workbook operation over worksheet values; callers own any data shaping or relational joins before writing.
         /// </summary>
-        public ExcelWorksheetMergeResult MergeWorksheets(ExcelSheet targetSheet, ExcelSheet sourceSheet, ExcelWorksheetMergeOptions? options = null) {
+        public ExcelSheetMergeResult MergeSheets(ExcelSheet targetSheet, ExcelSheet sourceSheet, ExcelSheetMergeOptions? options = null) {
             ArgumentNullException.ThrowIfNull(targetSheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
             if (!ReferenceEquals(targetSheet.Document, this)) {
@@ -257,7 +220,7 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Source worksheet no longer belongs to its workbook.", nameof(sourceSheet));
             }
 
-            options ??= new ExcelWorksheetMergeOptions();
+            options ??= new ExcelSheetMergeOptions();
             ArgumentOutOfRangeException.ThrowIfNegative(options.BlankRowsBefore, nameof(options.BlankRowsBefore));
 
             string sourceRange = string.IsNullOrWhiteSpace(options.SourceRange) ? sourceSheet.GetUsedRangeA1() : options.SourceRange!;
@@ -297,7 +260,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     string targetRange = BuildMergeTargetRange(targetStartRow, targetStartColumn, rowsToCopy, columnsToCopy);
-                    return new ExcelWorksheetMergeResult(
+                    return new ExcelSheetMergeResult(
                         sourceSheet.Name,
                         targetSheet.Name,
                         sourceRange,
@@ -312,7 +275,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Compares the used ranges of two worksheets.
         /// </summary>
-        public IReadOnlyList<ExcelRangeDifference> CompareWorksheets(ExcelSheet leftSheet, ExcelSheet rightSheet, ExcelRangeCompareOptions? options = null) {
+        public IReadOnlyList<ExcelRangeDifference> CompareSheets(ExcelSheet leftSheet, ExcelSheet rightSheet, ExcelRangeCompareOptions? options = null) {
             ArgumentNullException.ThrowIfNull(leftSheet);
             ArgumentNullException.ThrowIfNull(rightSheet);
             return CompareRanges(leftSheet, leftSheet.GetUsedRangeA1(), rightSheet, rightSheet.GetUsedRangeA1(), options);
@@ -787,7 +750,7 @@ namespace OfficeIMO.Excel {
             object?[,] sourceValues,
             int sourceRowOffset,
             IReadOnlyList<int> columnMap,
-            ExcelWorksheetMergeOptions options) {
+            ExcelSheetMergeOptions options) {
             if (options.OverwriteExistingCells || rowsToCopy == 0 || columnMap.Count == 0) {
                 return;
             }
@@ -857,7 +820,7 @@ namespace OfficeIMO.Excel {
             ExcelSheet targetSheet,
             (int r1, int c1, int r2, int c2) sourceBounds,
             object?[,] sourceValues,
-            ExcelWorksheetMergeOptions options) {
+            ExcelSheetMergeOptions options) {
             int sourceColumnCount = sourceValues.GetLength(1);
             if (!options.MatchColumnsByHeader) {
                 return Enumerable.Range(0, sourceColumnCount).ToArray();
@@ -919,7 +882,7 @@ namespace OfficeIMO.Excel {
             return columnMap;
         }
 
-        private int GetMergeTargetStartColumn(ExcelSheet targetSheet, (int r1, int c1, int r2, int c2) sourceBounds, ExcelWorksheetMergeOptions options) {
+        private int GetMergeTargetStartColumn(ExcelSheet targetSheet, (int r1, int c1, int r2, int c2) sourceBounds, ExcelSheetMergeOptions options) {
             if (options.TargetStartColumn.HasValue) {
                 return options.TargetStartColumn.Value;
             }
@@ -932,7 +895,7 @@ namespace OfficeIMO.Excel {
             return sourceBounds.c1;
         }
 
-        private int GetMergeTargetHeaderRow(ExcelSheet targetSheet, ExcelWorksheetMergeOptions options) {
+        private int GetMergeTargetHeaderRow(ExcelSheet targetSheet, ExcelSheetMergeOptions options) {
             if (options.TargetHeaderRow.HasValue) {
                 if (options.TargetHeaderRow.Value < 1) throw new ArgumentOutOfRangeException(nameof(options.TargetHeaderRow));
                 return options.TargetHeaderRow.Value;

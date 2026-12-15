@@ -89,13 +89,16 @@ namespace OfficeIMO.Excel {
         /// <param name="row">1-based row index.</param>
         /// <param name="column">1-based column index.</param>
         /// <param name="text">Comment text.</param>
-        /// <param name="author">Author name (optional).</param>
+        /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
-        public void SetComment(int row, int column, string text, string author = "OfficeIMO", string? initials = null) {
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public ExcelCommentInfo AddComment(int row, int column, string text, string? author = null, string? initials = null) {
+        #pragma warning restore RS0026, RS0027
             if (row <= 0) throw new ArgumentOutOfRangeException(nameof(row), "Row and column are 1-based and must be positive.");
             if (column <= 0) throw new ArgumentOutOfRangeException(nameof(column), "Row and column are 1-based and must be positive.");
             ArgumentException.ThrowIfNullOrEmpty(text);
-            SetCommentInternal(row, column, BuildCommentText(text), author, initials, visible: false);
+            SetCommentInternal(row, column, BuildCommentText(text), author ?? DefaultCommentAuthor, initials, visible: false);
+            return ReadComment(row, column);
         }
 
         /// <summary>
@@ -104,12 +107,15 @@ namespace OfficeIMO.Excel {
         /// <param name="row">1-based row index.</param>
         /// <param name="column">1-based column index.</param>
         /// <param name="runs">Rich text runs that make up the comment text.</param>
-        /// <param name="author">Author name (optional).</param>
+        /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
-        public void SetCommentRichText(int row, int column, IEnumerable<ExcelRichTextRun> runs, string author = "OfficeIMO", string? initials = null) {
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public ExcelCommentInfo AddComment(int row, int column, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
+        #pragma warning restore RS0026, RS0027
             if (row <= 0) throw new ArgumentOutOfRangeException(nameof(row), "Row and column are 1-based and must be positive.");
             if (column <= 0) throw new ArgumentOutOfRangeException(nameof(column), "Row and column are 1-based and must be positive.");
-            SetCommentInternal(row, column, BuildCommentText(runs), author, initials, visible: false);
+            SetCommentInternal(row, column, BuildCommentText(runs), author ?? DefaultCommentAuthor, initials, visible: false);
+            return ReadComment(row, column);
         }
 
         internal void SetLegacyComment(int row, int column, string text, string author, bool visible, ExcelCommentAnchor? anchor = null) {
@@ -175,12 +181,14 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="a1">A1 cell reference (e.g., "B5").</param>
         /// <param name="text">Comment text.</param>
-        /// <param name="author">Author name (optional).</param>
+        /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
-        public void SetComment(string a1, string text, string author = "OfficeIMO", string? initials = null) {
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public ExcelCommentInfo AddComment(string a1, string text, string? author = null, string? initials = null) {
+        #pragma warning restore RS0026, RS0027
             var (row, col) = ExcelA1.ParseCellRef(a1);
             if (row <= 0 || col <= 0) throw new ArgumentException($"Address '{a1}' is not a valid A1 reference.", nameof(a1));
-            SetComment(row, col, text, author, initials);
+            return AddComment(row, col, text, author, initials);
         }
 
         /// <summary>
@@ -188,12 +196,23 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="a1">A1 cell reference (e.g., "B5").</param>
         /// <param name="runs">Rich text runs that make up the comment text.</param>
-        /// <param name="author">Author name (optional).</param>
+        /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
-        public void SetCommentRichText(string a1, IEnumerable<ExcelRichTextRun> runs, string author = "OfficeIMO", string? initials = null) {
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public ExcelCommentInfo AddComment(string a1, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
+        #pragma warning restore RS0026, RS0027
             var (row, col) = ExcelA1.ParseCellRef(a1);
             if (row <= 0 || col <= 0) throw new ArgumentException($"Address '{a1}' is not a valid A1 reference.", nameof(a1));
-            SetCommentRichText(row, col, runs, author, initials);
+            return AddComment(row, col, runs, author, initials);
+        }
+
+        private const string DefaultCommentAuthor = "OfficeIMO";
+
+        private ExcelCommentInfo ReadComment(int row, int column) {
+            foreach (ExcelCommentInfo comment in GetComments()) {
+                if (comment.Row == row && comment.Column == column) return comment;
+            }
+            throw new InvalidOperationException($"The comment on {ExcelA1.CellReference(row, column)} could not be read back.");
         }
 
         /// <summary>

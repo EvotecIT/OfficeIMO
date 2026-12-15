@@ -175,8 +175,10 @@ namespace OfficeIMO.Excel {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelDataValidationInfo {
-        /// <summary>Gets or sets the A1 range covered by the validation.</summary>
+        /// <summary>Gets or sets the A1 range covered by the validation; several areas are separated by spaces.</summary>
         public string Range { get; set; } = string.Empty;
+        /// <summary>Gets the A1 areas in <see cref="Range"/>, one entry per space-separated area.</summary>
+        public IReadOnlyList<string> Ranges => Range.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         /// <summary>Gets or sets the OpenXML validation type.</summary>
         public string Type { get; set; } = string.Empty;
         /// <summary>Gets or sets the OpenXML validation operator.</summary>

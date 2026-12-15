@@ -3,7 +3,7 @@ namespace OfficeIMO.Excel {
     /// Options for merging worksheet data into another worksheet.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelWorksheetMergeOptions {
+    public sealed class ExcelSheetMergeOptions {
         /// <summary>
         /// Source range to copy. When omitted, the source worksheet used range is copied.
         /// </summary>

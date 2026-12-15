@@ -1,10 +1,12 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel.Utilities;
 namespace OfficeIMO.Excel {
     /// <summary>
     /// Immutable workbook inspection snapshot exposed by OfficeIMO.Excel for downstream integrations.
     /// </summary>
     public sealed class ExcelWorkbookInfo {
         private readonly List<ExcelWorksheetInfo> _worksheets = new List<ExcelWorksheetInfo>();
-        private readonly List<ExcelNamedRangeInspectionInfo> _namedRanges = new List<ExcelNamedRangeInspectionInfo>();
+        private readonly List<ExcelNamedRangeInfo> _namedRanges = new List<ExcelNamedRangeInfo>();
 
         /// <summary>
         /// Workbook title, when present in package properties.
@@ -48,7 +50,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Workbook and sheet-local named ranges discovered during inspection.
         /// </summary>
-        public IReadOnlyList<ExcelNamedRangeInspectionInfo> NamedRanges => _namedRanges;
+        public IReadOnlyList<ExcelNamedRangeInfo> NamedRanges => _namedRanges;
 
         /// <summary>
         /// Number of package parts related to Excel slicers discovered during inspection.
@@ -137,7 +139,7 @@ namespace OfficeIMO.Excel {
             _worksheets.Add(worksheet);
         }
 
-        internal void AddNamedRange(ExcelNamedRangeInspectionInfo namedRange) {
+        internal void AddNamedRange(ExcelNamedRangeInfo namedRange) {
             ArgumentNullException.ThrowIfNull(namedRange);
             _namedRanges.Add(namedRange);
         }
@@ -151,8 +153,8 @@ namespace OfficeIMO.Excel {
         private readonly List<ExcelMergedRangeInfo> _mergedRanges = new List<ExcelMergedRangeInfo>();
         private readonly List<ExcelColumnInfo> _columns = new List<ExcelColumnInfo>();
         private readonly List<ExcelRowInfo> _rows = new List<ExcelRowInfo>();
-        private readonly List<ExcelDataValidationInspectionInfo> _validations = new List<ExcelDataValidationInspectionInfo>();
-        private readonly List<ExcelTableInspectionInfo> _tables = new List<ExcelTableInspectionInfo>();
+        private readonly List<ExcelDataValidationInfo> _validations = new List<ExcelDataValidationInfo>();
+        private readonly List<ExcelTableInfo> _tables = new List<ExcelTableInfo>();
         private readonly List<ExcelThreadedCommentInfo> _threadedComments = new List<ExcelThreadedCommentInfo>();
 
         /// <summary>
@@ -208,7 +210,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Worksheet tab color in ARGB hexadecimal form, when present.
         /// </summary>
-        public string? TabColorArgb { get; internal set; }
+        internal string? TabColorArgb { get; set; }
+
+        /// <summary>
+        /// Worksheet tab color, when present.
+        /// </summary>
+        public OfficeColor? TabColor => ExcelColor.FromArgb(TabColorArgb);
 
         /// <summary>
         /// Whether row summary controls appear below grouped rows, when specified.
@@ -258,12 +265,17 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Worksheet data validations discovered during inspection.
         /// </summary>
-        public IReadOnlyList<ExcelDataValidationInspectionInfo> Validations => _validations;
+        public IReadOnlyList<ExcelDataValidationInfo> Validations => _validations;
 
         /// <summary>
-        /// Worksheet-level auto filter discovered during inspection, when present.
+        /// Worksheet and table AutoFilters discovered during inspection; table filters carry <see cref="ExcelAutoFilterInfo.TableName"/>.
         /// </summary>
-        public ExcelAutoFilterInspectionInfo? AutoFilter { get; internal set; }
+        public IReadOnlyList<ExcelAutoFilterInfo> AutoFilters { get; internal set; } = Array.Empty<ExcelAutoFilterInfo>();
+
+        /// <summary>
+        /// Worksheet-level AutoFilter (not owned by a table), when present.
+        /// </summary>
+        public ExcelAutoFilterInfo? AutoFilter => AutoFilters.FirstOrDefault(filter => !filter.IsTableFilter);
 
         /// <summary>
         /// Worksheet protection discovered during inspection, when present.
@@ -273,7 +285,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Tables discovered on the worksheet.
         /// </summary>
-        public IReadOnlyList<ExcelTableInspectionInfo> Tables => _tables;
+        public IReadOnlyList<ExcelTableInfo> Tables => _tables;
 
         /// <summary>
         /// Threaded comments discovered on the worksheet.
@@ -300,12 +312,12 @@ namespace OfficeIMO.Excel {
             _rows.Add(row);
         }
 
-        internal void AddValidation(ExcelDataValidationInspectionInfo validation) {
+        internal void AddValidation(ExcelDataValidationInfo validation) {
             ArgumentNullException.ThrowIfNull(validation);
             _validations.Add(validation);
         }
 
-        internal void AddTable(ExcelTableInspectionInfo table) {
+        internal void AddTable(ExcelTableInfo table) {
             ArgumentNullException.ThrowIfNull(table);
             _tables.Add(table);
         }
@@ -387,75 +399,6 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Immutable worksheet data-validation metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelDataValidationInspectionInfo {
-        private readonly List<string> _a1Ranges = new List<string>();
-
-        /// <summary>
-        /// Validation type such as <c>list</c> or <c>whole</c>.
-        /// </summary>
-        public string? Type { get; internal set; }
-
-        /// <summary>
-        /// Validation operator, when present.
-        /// </summary>
-        public string? Operator { get; internal set; }
-
-        /// <summary>
-        /// Whether blank values are allowed.
-        /// </summary>
-        public bool AllowBlank { get; internal set; }
-
-        /// <summary>
-        /// Whether Excel hides the in-cell dropdown for a list validation.
-        /// </summary>
-        public bool SuppressDropDown { get; internal set; }
-
-        /// <summary>
-        /// Formula1 text stored by Excel, when present.
-        /// </summary>
-        public string? Formula1 { get; internal set; }
-
-        /// <summary>
-        /// Formula2 text stored by Excel, when present.
-        /// </summary>
-        public string? Formula2 { get; internal set; }
-
-        /// <summary>Whether Excel displays the input prompt.</summary>
-        public bool ShowInputMessage { get; internal set; }
-
-        /// <summary>Input prompt title.</summary>
-        public string? PromptTitle { get; internal set; }
-
-        /// <summary>Input prompt text.</summary>
-        public string? Prompt { get; internal set; }
-
-        /// <summary>Whether Excel displays a validation error.</summary>
-        public bool ShowErrorMessage { get; internal set; }
-
-        /// <summary>Validation error title.</summary>
-        public string? ErrorTitle { get; internal set; }
-
-        /// <summary>Validation error text.</summary>
-        public string? Error { get; internal set; }
-
-        /// <summary>Validation error style token.</summary>
-        public string? ErrorStyle { get; internal set; }
-
-        /// <summary>
-        /// All A1 ranges targeted by the validation.
-        /// </summary>
-        public IReadOnlyList<string> A1Ranges => _a1Ranges;
-
-        internal void AddRange(string a1Range) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(a1Range);
-
-            _a1Ranges.Add(a1Range);
-        }
-    }
-
-    /// <summary>
     /// Immutable cell inspection snapshot.
     /// </summary>
     public sealed class ExcelCellInfo {
@@ -508,7 +451,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Comment metadata attached to the cell, when present.
         /// </summary>
-        public ExcelCommentInspectionInfo? Comment { get; internal set; }
+        public ExcelCommentInfo? Comment { get; internal set; }
 
         /// <summary>
         /// Threaded comment metadata attached to the cell, when present.
@@ -516,26 +459,6 @@ namespace OfficeIMO.Excel {
         public ExcelThreadedCommentInfo? ThreadedComment { get; internal set; }
 
         /// <summary>Rich inline text runs attached to the cell, when present.</summary>
-        public IReadOnlyList<ExcelRichTextRun> RichTextRuns { get; internal set; } = Array.Empty<ExcelRichTextRun>();
-    }
-
-    /// <summary>
-    /// Immutable comment metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelCommentInspectionInfo {
-        /// <summary>
-        /// Comment author display name, when available.
-        /// </summary>
-        public string? Author { get; internal set; }
-
-        /// <summary>
-        /// Comment text content.
-        /// </summary>
-        public string Text { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// Rich text runs for the comment body, when present.
-        /// </summary>
         public IReadOnlyList<ExcelRichTextRun> RichTextRuns { get; internal set; } = Array.Empty<ExcelRichTextRun>();
     }
 
@@ -716,223 +639,6 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Immutable auto-filter metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelAutoFilterInspectionInfo {
-        private readonly List<ExcelFilterColumnInfo> _columns = new List<ExcelFilterColumnInfo>();
-
-        /// <summary>
-        /// Filtered range in A1 notation.
-        /// </summary>
-        public string A1Range { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// One-based starting row of the filter range.
-        /// </summary>
-        public int StartRow { get; internal set; }
-
-        /// <summary>
-        /// One-based ending row of the filter range.
-        /// </summary>
-        public int EndRow { get; internal set; }
-
-        /// <summary>
-        /// One-based starting column of the filter range.
-        /// </summary>
-        public int StartColumn { get; internal set; }
-
-        /// <summary>
-        /// One-based ending column of the filter range.
-        /// </summary>
-        public int EndColumn { get; internal set; }
-
-        /// <summary>
-        /// Filter criteria defined per relative column.
-        /// </summary>
-        public IReadOnlyList<ExcelFilterColumnInfo> Columns => _columns;
-
-        internal void AddColumn(ExcelFilterColumnInfo column) {
-            ArgumentNullException.ThrowIfNull(column);
-            _columns.Add(column);
-        }
-    }
-
-    /// <summary>
-    /// Immutable filter-column metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelFilterColumnInfo {
-        private readonly List<string> _values = new List<string>();
-
-        /// <summary>
-        /// Zero-based column identifier relative to the filter range.
-        /// </summary>
-        public int ColumnId { get; internal set; }
-
-        /// <summary>
-        /// Explicit visible values recorded by the source workbook for this filter.
-        /// </summary>
-        public IReadOnlyList<string> Values => _values;
-
-        /// <summary>
-        /// Custom filter predicates recorded for this column, when present.
-        /// </summary>
-        public ExcelCustomFiltersInfo? CustomFilters { get; internal set; }
-
-        internal void AddValue(string value) {
-            _values.Add(value ?? string.Empty);
-        }
-    }
-
-    /// <summary>
-    /// Immutable custom-filter metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelCustomFiltersInfo {
-        private readonly List<ExcelCustomFilterConditionInfo> _conditions = new List<ExcelCustomFilterConditionInfo>();
-
-        /// <summary>
-        /// Whether all custom-filter conditions must match.
-        /// </summary>
-        public bool MatchAll { get; internal set; }
-
-        /// <summary>
-        /// Individual custom-filter conditions.
-        /// </summary>
-        public IReadOnlyList<ExcelCustomFilterConditionInfo> Conditions => _conditions;
-
-        internal void AddCondition(ExcelCustomFilterConditionInfo condition) {
-            ArgumentNullException.ThrowIfNull(condition);
-            _conditions.Add(condition);
-        }
-    }
-
-    /// <summary>
-    /// Immutable single custom-filter predicate discovered during inspection.
-    /// </summary>
-    public sealed class ExcelCustomFilterConditionInfo {
-        /// <summary>
-        /// Custom-filter operator name, when present.
-        /// </summary>
-        public string? Operator { get; internal set; }
-
-        /// <summary>
-        /// Comparison value stored in the workbook.
-        /// </summary>
-        public string Value { get; internal set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// Immutable table metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelTableInspectionInfo {
-        private readonly List<ExcelTableColumnInspectionInfo> _columns = new List<ExcelTableColumnInspectionInfo>();
-
-        /// <summary>
-        /// Table name.
-        /// </summary>
-        public string Name { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// Table range in A1 notation.
-        /// </summary>
-        public string A1Range { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// One-based starting row of the table range.
-        /// </summary>
-        public int StartRow { get; internal set; }
-
-        /// <summary>
-        /// One-based ending row of the table range.
-        /// </summary>
-        public int EndRow { get; internal set; }
-
-        /// <summary>
-        /// One-based starting column of the table range.
-        /// </summary>
-        public int StartColumn { get; internal set; }
-
-        /// <summary>
-        /// One-based ending column of the table range.
-        /// </summary>
-        public int EndColumn { get; internal set; }
-
-        /// <summary>
-        /// Table style name, when present.
-        /// </summary>
-        public string? StyleName { get; internal set; }
-
-        /// <summary>
-        /// Whether the table has a header row.
-        /// </summary>
-        public bool HasHeaderRow { get; internal set; }
-
-        /// <summary>
-        /// Whether the table shows a totals/footer row.
-        /// </summary>
-        public bool TotalsRowShown { get; internal set; }
-
-        /// <summary>
-        /// Table-scoped auto filter metadata, when present.
-        /// </summary>
-        public ExcelAutoFilterInspectionInfo? AutoFilter { get; internal set; }
-
-        /// <summary>
-        /// Table columns discovered during inspection.
-        /// </summary>
-        public IReadOnlyList<ExcelTableColumnInspectionInfo> Columns => _columns;
-
-        internal void AddColumn(ExcelTableColumnInspectionInfo column) {
-            ArgumentNullException.ThrowIfNull(column);
-            _columns.Add(column);
-        }
-    }
-
-    /// <summary>
-    /// Immutable table-column metadata discovered during inspection.
-    /// </summary>
-    public sealed class ExcelTableColumnInspectionInfo {
-        /// <summary>
-        /// One-based table column ordinal.
-        /// </summary>
-        public int Index { get; internal set; }
-
-        /// <summary>
-        /// Column name shown in the table header.
-        /// </summary>
-        public string Name { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// Totals-row function assigned to the column, when present.
-        /// </summary>
-        public string? TotalsRowFunction { get; internal set; }
-    }
-
-    /// <summary>
-    /// Immutable named-range inspection snapshot.
-    /// </summary>
-    public sealed class ExcelNamedRangeInspectionInfo {
-        /// <summary>
-        /// Defined name.
-        /// </summary>
-        public string Name { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// Referenced A1 range or formula text stored for the name.
-        /// </summary>
-        public string ReferenceA1 { get; internal set; } = string.Empty;
-
-        /// <summary>
-        /// Sheet name for a local defined name, or <see langword="null"/> for workbook-global names.
-        /// </summary>
-        public string? SheetName { get; internal set; }
-
-        /// <summary>
-        /// Whether the name is an Excel built-in such as <c>_xlnm.Print_Area</c>.
-        /// </summary>
-        public bool IsBuiltIn { get; internal set; }
-    }
-
-    /// <summary>
     /// Immutable style metadata resolved for a cell.
     /// </summary>
     public sealed partial class ExcelCellStyleInfo {
@@ -974,7 +680,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Native Excel underline variant, when specified.
         /// </summary>
-        public ExcelUnderlineStyle? UnderlineStyle { get; internal set; }
+        public OfficeTextDecorationStyle? UnderlineStyle { get; internal set; }
 
         /// <summary>
         /// Whether the font uses strikethrough.
@@ -984,12 +690,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Native Excel run baseline, when specified.
         /// </summary>
-        public ExcelVerticalTextAlignment? VerticalTextAlignment { get; internal set; }
+        public OfficeTextBaseline? Baseline { get; internal set; }
 
         /// <summary>
         /// Resolved font family name, when available.
         /// </summary>
-        public string? FontName { get; internal set; }
+        public string? FontFamily { get; internal set; }
 
         /// <summary>
         /// Whether the font family comes from a non-default cell font or a conditional-format override.
@@ -1019,27 +725,27 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Font color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FontColorArgb { get; internal set; }
+        internal string? FontColorArgb { get; set; }
 
         /// <summary>
         /// Fill color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillColorArgb { get; internal set; }
+        internal string? FillColorArgb { get; set; }
 
         /// <summary>
         /// Excel pattern fill type, when the resolved style uses a pattern fill.
         /// </summary>
-        public string? FillPatternType { get; internal set; }
+        internal string? FillPatternToken { get; set; }
 
         /// <summary>
         /// Pattern foreground color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillPatternForegroundColorArgb { get; internal set; }
+        internal string? FillPatternForegroundColorArgb { get; set; }
 
         /// <summary>
         /// Pattern background color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillPatternBackgroundColorArgb { get; internal set; }
+        internal string? FillPatternBackgroundColorArgb { get; set; }
 
         /// <summary>
         /// Whether the resolved style uses a gradient fill that image export cannot render exactly yet.
@@ -1049,17 +755,17 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// First simple gradient fill stop color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillGradientStartColorArgb { get; internal set; }
+        internal string? FillGradientStartColorArgb { get; set; }
 
         /// <summary>
         /// Last simple gradient fill stop color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillGradientEndColorArgb { get; internal set; }
+        internal string? FillGradientEndColorArgb { get; set; }
 
         /// <summary>
         /// Linear gradient fill stops in offset order, when directly resolvable.
         /// </summary>
-        public IReadOnlyList<ExcelGradientFillStopInspectionInfo> FillGradientStops { get; internal set; } = Array.Empty<ExcelGradientFillStopInspectionInfo>();
+        public IReadOnlyList<OfficeGradientStop> FillGradientStops { get; internal set; } = Array.Empty<OfficeGradientStop>();
 
         /// <summary>
         /// Simple linear gradient angle in degrees, when directly resolvable.
@@ -1069,12 +775,42 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Font color in RRGGBB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FontColorHex => ToRgbHex(FontColorArgb);
+        internal string? FontColorHex => ToRgbHex(FontColorArgb);
+
+        /// <summary>Font colour, when directly resolvable.</summary>
+        public OfficeColor? FontColor => ExcelColor.FromArgb(FontColorArgb);
+
+        /// <summary>Solid fill colour, when directly resolvable.</summary>
+        public OfficeColor? FillColor => ExcelColor.FromArgb(FillColorArgb);
+
+        /// <summary>Fill pattern, when the cell has a pattern fill.</summary>
+        public ExcelPatternType? FillPatternType =>
+            FillPatternToken != null && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(FillPatternToken, out ExcelPatternType pattern) ? pattern : null;
+
+        /// <summary>Pattern fill foreground colour, when directly resolvable.</summary>
+        public OfficeColor? FillPatternForegroundColor => ExcelColor.FromArgb(FillPatternForegroundColorArgb);
+
+        /// <summary>Pattern fill background colour, when directly resolvable.</summary>
+        public OfficeColor? FillPatternBackgroundColor => ExcelColor.FromArgb(FillPatternBackgroundColorArgb);
+
+        /// <summary>First colour of a two-stop gradient fill, when directly resolvable.</summary>
+        public OfficeColor? FillGradientStartColor => ExcelColor.FromArgb(FillGradientStartColorArgb);
+
+        /// <summary>Last colour of a two-stop gradient fill, when directly resolvable.</summary>
+        public OfficeColor? FillGradientEndColor => ExcelColor.FromArgb(FillGradientEndColorArgb);
+
+        /// <summary>Horizontal alignment, when the cell sets one.</summary>
+        public ExcelHorizontalAlignment? HorizontalAlignment =>
+            HorizontalAlignmentToken != null && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(HorizontalAlignmentToken, out ExcelHorizontalAlignment alignment) ? alignment : null;
+
+        /// <summary>Vertical alignment, when the cell sets one.</summary>
+        public ExcelVerticalAlignment? VerticalAlignment =>
+            VerticalAlignmentToken != null && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(VerticalAlignmentToken, out ExcelVerticalAlignment alignment) ? alignment : null;
 
         /// <summary>
         /// Fill color in RRGGBB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? FillColorHex => ToRgbHex(FillColorArgb);
+        internal string? FillColorHex => ToRgbHex(FillColorArgb);
 
         /// <summary>
         /// Whether the snapshot carries simple visual styling that can be mapped into PDF table output.
@@ -1084,7 +820,7 @@ namespace OfficeIMO.Excel {
             Italic ||
             Underline ||
             Strikethrough ||
-            VerticalTextAlignment.HasValue ||
+            Baseline.HasValue ||
             FontColorArgb != null ||
             FillColorArgb != null ||
             FillPatternType != null ||
@@ -1102,7 +838,7 @@ namespace OfficeIMO.Excel {
             HorizontalAlignment != null ||
             VerticalAlignment != null ||
             TextRotation.HasValue ||
-            TextIndent.HasValue ||
+            Indent.HasValue ||
             ShrinkToFit;
 
         /// <summary>
@@ -1113,17 +849,17 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Horizontal alignment value, when specified.
         /// </summary>
-        public string? HorizontalAlignment { get; internal set; }
+        internal string? HorizontalAlignmentToken { get; set; }
 
         /// <summary>
         /// Vertical alignment value, when specified.
         /// </summary>
-        public string? VerticalAlignment { get; internal set; }
+        internal string? VerticalAlignmentToken { get; set; }
 
         /// <summary>
         /// Indentation level from the resolved cell alignment, when specified.
         /// </summary>
-        public uint? TextIndent { get; internal set; }
+        public uint? Indent { get; internal set; }
 
         /// <summary>
         /// Whether the cell is locked while the worksheet is protected. Cells are locked unless their style unlocks them.
@@ -1153,22 +889,6 @@ namespace OfficeIMO.Excel {
             string value = argb!.Trim();
             return value.Length == 8 ? value.Substring(2) : value.Length == 6 ? value : null;
         }
-    }
-
-    /// <summary>
-    /// Resolved Excel linear gradient stop metadata.
-    /// </summary>
-    public sealed class ExcelGradientFillStopInspectionInfo {
-        internal ExcelGradientFillStopInspectionInfo(double offset, string colorArgb) {
-            Offset = offset;
-            ColorArgb = colorArgb;
-        }
-
-        /// <summary>Gradient stop offset between 0 and 1.</summary>
-        public double Offset { get; }
-
-        /// <summary>Gradient stop color in ARGB hexadecimal form.</summary>
-        public string ColorArgb { get; }
     }
 
     /// <summary>
@@ -1244,14 +964,16 @@ namespace OfficeIMO.Excel {
     public sealed class ExcelBorderSideInfo {
         internal ExcelBorderSideInfo() { }
 
+        internal static ExcelBorderSideInfo FromArgb(string? style, string? colorArgb) => new() { Style = style, ColorArgb = colorArgb };
+
         /// <summary>
         /// Creates border-side metadata that can be used when authoring a conditional-formatting differential style.
         /// </summary>
         /// <param name="style">SpreadsheetML border style name.</param>
-        /// <param name="colorArgb">Optional border color in ARGB hexadecimal form.</param>
-        public ExcelBorderSideInfo(string style, string? colorArgb = null) {
+        /// <param name="color">Optional border color.</param>
+        public ExcelBorderSideInfo(string style, OfficeColor? color = null) {
             Style = style;
-            ColorArgb = colorArgb;
+            ColorArgb = color?.ToArgbHex();
         }
 
         /// <summary>
@@ -1262,7 +984,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Border color in ARGB hexadecimal form, when directly resolvable.
         /// </summary>
-        public string? ColorArgb { get; internal set; }
+        internal string? ColorArgb { get; set; }
+
+        /// <summary>
+        /// Border color, when directly resolvable.
+        /// </summary>
+        public OfficeColor? Color => ExcelColor.FromArgb(ColorArgb);
     }
 
     /// <summary>

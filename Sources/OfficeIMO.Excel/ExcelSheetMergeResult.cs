@@ -2,11 +2,11 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Describes a completed worksheet merge operation.
     /// </summary>
-    public sealed class ExcelWorksheetMergeResult {
+    public sealed class ExcelSheetMergeResult {
         /// <summary>
         /// Creates a merge result.
         /// </summary>
-        public ExcelWorksheetMergeResult(
+        public ExcelSheetMergeResult(
             string sourceSheetName,
             string targetSheetName,
             string sourceRange,

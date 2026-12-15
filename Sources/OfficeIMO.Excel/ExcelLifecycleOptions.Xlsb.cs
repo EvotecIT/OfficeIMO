@@ -7,8 +7,6 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>For XLSB sources, controls the largest accepted decompressed package part. The default is 128 MiB.</summary>
     public int MaxPartBytes { get => XlsbImportOptions.MaxPartBytes; set => XlsbImportOptions.MaxPartBytes = value; }
 
-    /// <summary>For XLSB sources, controls the aggregate decompressed package budget. The default is 512 MiB.</summary>
-    public long MaxPackageBytes { get => XlsbImportOptions.MaxPackageBytes; set => XlsbImportOptions.MaxPackageBytes = value; }
 
     /// <summary>For XLSB sources, controls the largest accepted BIFF12 record payload. The default is 64 MiB.</summary>
     public int MaxRecordBytes { get => XlsbImportOptions.MaxRecordBytes; set => XlsbImportOptions.MaxRecordBytes = value; }

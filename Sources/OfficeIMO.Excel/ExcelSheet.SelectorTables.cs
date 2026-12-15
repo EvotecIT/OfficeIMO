@@ -7,10 +7,12 @@ public partial class ExcelSheet {
     /// <summary>Adds an attached native table using explicit AOT-safe column selectors and the ordinary table options.</summary>
     /// <remarks>Table column names must be nonblank and unique. Use WriteData when duplicate or blank display headers are needed.
     /// Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
+    #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
     [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable<T>(IEnumerable<T> rows,
         (string Header, Func<T, object?> Selector)[] columns,
-        OfficeTableOptions? options = null, int row = 1, int column = 1) {
+        OfficeTableOptions? options = null, int row = 1, int column = 1, CancellationToken cancellationToken = default) {
+    #pragma warning restore RS0026, RS0027
         ArgumentNullException.ThrowIfNull(rows);
         if (columns == null || columns.Length == 0) throw new ArgumentException("At least one column selector is required.", nameof(columns));
         ValidateTypedTableOrigin(row, column);
@@ -29,7 +31,7 @@ public partial class ExcelSheet {
             data.Columns.Add(header, typeof(object));
         }
         bool includeHeaders = options?.IncludeHeaders ?? true;
-        var cancellation = (options as ExcelTableOptions)?.CancellationToken ?? default;
+        CancellationToken cancellation = cancellationToken;
         cancellation.ThrowIfCancellationRequested();
         IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaders, row, cancellation);
         ValidateObjectExportDenseDimensions(items.Count, selected.Length, includeHeaders);
@@ -44,6 +46,6 @@ public partial class ExcelSheet {
         }
         // Keep original member keys so the DataTable owner applies headers and formatters exactly once.
         cancellation.ThrowIfCancellationRequested();
-        return AddTable(data, options, row, column);
+        return AddTable(data, options, row, column, cancellation);
     }
 }

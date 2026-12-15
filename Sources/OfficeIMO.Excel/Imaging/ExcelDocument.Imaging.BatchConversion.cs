@@ -17,13 +17,16 @@ public partial class ExcelDocument {
             return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
         });
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
-    public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Excel", () => {
-            ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-            return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
-        });
+    /// <summary>Renders the selected worksheets asynchronously and returns the images with their conversion report. The report is returned in the result, not passed to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
+    public async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(ExcelImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
+        IReadOnlyList<OfficeImageExportResult> images = await CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves the selected worksheet images without retaining their encoded payloads, and returns an aggregate report.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

@@ -54,10 +54,10 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode ReadWorkbookNode => _liveWorkbook is ExcelPartRef workbook ? workbook.Root : _package?.Workbook ?? default;
 
-        public static ExcelDocumentReader Open(string path, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
+        public static ExcelDocumentReader Open(string path, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
-            ExcelReaderOptions effective = options ?? new ExcelReaderOptions();
+            ExcelReaderOptions effective = (options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken);
             SharedReadOnlyFileSnapshot? source = SharedReadOnlyFileSnapshot.Open(path);
             try {
                 CheckInputLength(source.Length, effective);
@@ -81,17 +81,17 @@ namespace OfficeIMO.Excel {
             }
         });
 
-        public static ExcelDocumentReader Open(Stream stream, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
+        public static ExcelDocumentReader Open(Stream stream, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
-            ExcelReaderOptions effective = options ?? new ExcelReaderOptions();
+            ExcelReaderOptions effective = (options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken);
             return OpenFromBytes(ReadInput(stream, effective), effective, normalize: false, "workbook stream");
         });
 
-        public static ExcelDocumentReader Open(byte[] bytes, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
+        public static ExcelDocumentReader Open(byte[] bytes, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(bytes);
-            return OpenFromBytes(bytes, options ?? new ExcelReaderOptions(), normalize: false, "workbook bytes");
+            return OpenFromBytes(bytes, (options ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken), normalize: false, "workbook bytes");
         });
 
         private static byte[] ReadInput(Stream stream, ExcelReaderOptions options) =>

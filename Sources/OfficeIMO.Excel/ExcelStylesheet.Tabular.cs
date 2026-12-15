@@ -87,7 +87,7 @@ internal sealed partial class ExcelStylesheet {
 
         private uint Font(ExcelStyleDefinition definition) {
             OfficeTheme theme = _theme ?? OfficeTheme.Default;
-            string? underline = definition.Underline is { } style && style != ExcelUnderlineStyle.None ? style.ToOpenXmlToken() : null;
+            string? underline = definition.Underline is { } style && style != OfficeTextDecorationStyle.None ? style.ToOpenXmlToken() : null;
             double size = definition.FontSize?.ToPoints() ?? theme.TypeScale.Body.ToPoints();
             ExcelStyleColor? color = definition.Color is { } value ? ExcelStyleColor.From(value, _theme) : null;
             string family = definition.FontFamily ?? theme.Fonts.Body.Family;

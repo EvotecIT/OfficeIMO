@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// <param name="a1">A1 range without a sheet prefix (e.g., "A2:D20").</param>
         /// <returns>Tuple of (r1, c1, r2, c2) with normalized bounds.</returns>
         /// <exception cref="ArgumentException">Thrown when the input is not a valid A1 range.</exception>
-        public (int r1, int c1, int r2, int c2) GetRangeBounds(string a1) {
+        internal (int r1, int c1, int r2, int c2) GetRangeBounds(string a1) {
             return ExcelA1.ParseRange(a1);
         }
         /// <example>
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="a1">A1 range without a sheet prefix.</param>
         /// <param name="action">Callback receiving a 1-based row index.</param>
-        public void ForEachRow(string a1, Action<int> action) {
+        internal void ForEachRow(string a1, Action<int> action) {
             var (r1, _, r2, _) = ExcelA1.ParseRange(a1);
             for (int r = r1; r <= r2; r++) action(r);
         }
@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="a1">A1 range without a sheet prefix.</param>
         /// <param name="action">Callback receiving a 1-based column index.</param>
-        public void ForEachColumn(string a1, Action<int> action) {
+        internal void ForEachColumn(string a1, Action<int> action) {
             var (_, c1, _, c2) = ExcelA1.ParseRange(a1);
             for (int c = c1; c <= c2; c++) action(c);
         }
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
         /// <param name="targetA1">Destination cell on the target sheet (default "A1").</param>
         /// <param name="display">Optional display text selector. Defaults to the cell text.</param>
         /// <param name="styled">When true, applies hyperlink styling (blue + underline).</param>
-        public void LinkCellsToInternalSheets(string a1, Func<string, string> destinationSheetForCellText, string targetA1 = "A1", Func<string, string>? display = null, bool styled = true) {
+        internal void LinkCellsToInternalSheets(string a1, Func<string, string> destinationSheetForCellText, string targetA1 = "A1", Func<string, string>? display = null, bool styled = true) {
             ArgumentNullException.ThrowIfNull(destinationSheetForCellText);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1);
             for (int r = r1; r <= r2; r++) {
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
         /// <param name="url">Target URL.</param>
         /// <param name="title">Optional preferred display text.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetHyperlinkSmart(int row, int column, string url, string? title = null, bool style = true) {
+        internal void SetHyperlinkSmart(int row, int column, string url, string? title = null, bool style = true) {
             string display = !string.IsNullOrWhiteSpace(title) ? title! : GuessLinkDisplay(url);
             SetHyperlink(row, column, url, display, style);
         }
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
         /// <param name="column">1-based column index.</param>
         /// <param name="url">Target URL.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetHyperlinkHost(int row, int column, string url, bool style = true) {
+        internal void SetHyperlinkHost(int row, int column, string url, bool style = true) {
             string display = TryGetHost(url, out var host) ? host! : url;
             SetHyperlink(row, column, url, display, style);
         }

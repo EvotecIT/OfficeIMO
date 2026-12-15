@@ -47,9 +47,7 @@ namespace OfficeIMO.Excel {
             copy.PackageSecurity = PackageSecurity?.Snapshot();
             copy.PackageOptions = PackageOptions?.Snapshot();
             copy._xlsbImportOptions = _xlsbImportOptions?.Snapshot();
-            copy.Headers = new Dictionary<string, string>(Headers, StringComparer.OrdinalIgnoreCase);
-            copy.AllowedHosts = new HashSet<string>(AllowedHosts, StringComparer.OrdinalIgnoreCase);
-            copy.AllowedContentTypes = new HashSet<string>(AllowedContentTypes, StringComparer.OrdinalIgnoreCase);
+            if (_remote != null) copy._remote = CopyRemote(_remote);
             return copy;
         }
 
@@ -70,9 +68,30 @@ namespace OfficeIMO.Excel {
         };
 
         /// <summary>
-        /// Maximum workbook bytes buffered by load APIs. Default: 512 MiB. Set to null to disable this compatibility guard.
+        /// Maximum workbook bytes buffered by load APIs. Default: 512 MiB. Must be greater than zero.
         /// </summary>
-        public long? MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+        public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+
+        /// <summary>
+        /// What happens when the editable workbook cannot carry all of a legacy (<c>.xls</c>, <c>.xlsb</c>, XML Spreadsheet 2003)
+        /// source. <see cref="OfficeLossPolicy.Report"/>, the default, loads the workbook and lists the loss in the load report;
+        /// <see cref="OfficeLossPolicy.Fail"/> refuses the load with <see cref="OfficeConversionException"/>.
+        /// </summary>
+        public OfficeLossPolicy LossPolicy { get; set; }
+
+        private static OfficeRemoteLoadOptions CopyRemote(OfficeRemoteLoadOptions source) {
+            var copy = new OfficeRemoteLoadOptions {
+                MaxResponseBytes = source.MaxResponseBytes,
+                Timeout = source.Timeout,
+                MaxRedirects = source.MaxRedirects,
+                AllowPrivateNetworkAddresses = source.AllowPrivateNetworkAddresses,
+                UserAgent = source.UserAgent
+            };
+            foreach (string host in source.AllowedHosts) copy.AllowedHosts.Add(host);
+            foreach (KeyValuePair<string, string> header in source.Headers) copy.Headers[header.Key] = header.Value;
+            foreach (string type in source.AllowedContentTypes) copy.AllowedContentTypes.Add(type);
+            return copy;
+        }
 
         /// <summary>Allows native XLS and XLSB projection into an XML workbook model. Default: true. False rejects those source families before secondary payload projection, including mislabeled input.</summary>
         public bool AllowBinaryProjection { get; set; } = true;

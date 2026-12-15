@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private readonly struct DrawingAnchorSpec {
             private DrawingAnchorSpec(DrawingAnchorKind kind, long fromColumn, long fromColumnOffset, long fromRow, long fromRowOffset,
-                long toColumn, long toColumnOffset, long toRow, long toRowOffset, ExcelImagePlacement placement, long widthEmu, long heightEmu) {
+                long toColumn, long toColumnOffset, long toRow, long toRowOffset, ExcelDrawingPlacement placement, long widthEmu, long heightEmu) {
                 Kind = kind;
                 FromColumn = fromColumn;
                 FromColumnOffset = fromColumnOffset;
@@ -36,23 +36,23 @@ namespace OfficeIMO.Excel {
             internal long ToColumnOffset { get; }
             internal long ToRow { get; }
             internal long ToRowOffset { get; }
-            internal ExcelImagePlacement Placement { get; }
+            internal ExcelDrawingPlacement Placement { get; }
             internal long WidthEmu { get; }
             internal long HeightEmu { get; }
 
             /// <summary>A one-cell anchor at a one-based cell.</summary>
             internal static DrawingAnchorSpec OneCell(int row, int column, long offsetX, long offsetY, long widthEmu, long heightEmu)
-                => new(DrawingAnchorKind.OneCell, column - 1, offsetX, row - 1, offsetY, 0, 0, 0, 0, ExcelImagePlacement.MoveOnly, widthEmu, heightEmu);
+                => new(DrawingAnchorKind.OneCell, column - 1, offsetX, row - 1, offsetY, 0, 0, 0, 0, ExcelDrawingPlacement.MoveOnly, widthEmu, heightEmu);
 
             /// <summary>A two-cell anchor over a one-based cell range; the end marker is the boundary after the last cell.</summary>
             internal static DrawingAnchorSpec Range(int startRow, int startColumn, int endRow, int endColumn, long offsetX, long offsetY,
-                long endOffsetX, long endOffsetY, ExcelImagePlacement placement, long widthEmu, long heightEmu)
+                long endOffsetX, long endOffsetY, ExcelDrawingPlacement placement, long widthEmu, long heightEmu)
                 => new(DrawingAnchorKind.TwoCell, startColumn - 1, offsetX, startRow - 1, offsetY, endColumn, endOffsetX, endRow, endOffsetY,
                     placement, widthEmu, heightEmu);
 
             /// <summary>An absolute anchor at a position on the worksheet.</summary>
             internal static DrawingAnchorSpec Absolute(long x, long y, long widthEmu, long heightEmu)
-                => new(DrawingAnchorKind.Absolute, x, 0, y, 0, 0, 0, 0, 0, ExcelImagePlacement.FreeFloating, widthEmu, heightEmu);
+                => new(DrawingAnchorKind.Absolute, x, 0, y, 0, 0, 0, 0, 0, ExcelDrawingPlacement.FreeFloating, widthEmu, heightEmu);
         }
 
         /// <summary>

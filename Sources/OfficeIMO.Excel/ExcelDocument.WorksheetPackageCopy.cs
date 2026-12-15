@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             string sourceSheetName,
             string newSheetName,
             ExcelSheetNameValidationMode validationMode,
-            ExcelWorksheetCopyOptions options,
+            ExcelSheetImportOptions options,
             DefinedNameCopyBudget definedNameBudget) {
             ExcelSheet sourceSheet = sourceDocument.GetSheet(sourceSheetName);
             PreflightReferencedDefinedNamesFromSource(

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
@@ -104,31 +105,31 @@ namespace OfficeIMO.Excel {
                 IsExplicitlyNotBold = ExcelStylesheet.StyleCollection(font, "b") is { Exists: true } regular && !ExcelOpenXmlFontProperty.IsEnabled(regular),
                 Italic = ExcelOpenXmlFontProperty.IsEnabled(ExcelStylesheet.StyleCollection(font, "i")),
                 Underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(underline.Exists, underlineToken),
-                UnderlineStyle = underline.Exists && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(underlineToken ?? "single", out ExcelUnderlineStyle underlineStyle)
+                UnderlineStyle = underline.Exists && ExcelTextFormattingTokens.TryParseOpenXmlValue(underlineToken ?? "single", out OfficeTextDecorationStyle underlineStyle)
                     ? underlineStyle : null,
                 Strikethrough = ExcelOpenXmlFontProperty.IsEnabled(ExcelStylesheet.StyleCollection(font, "strike")),
-                VerticalTextAlignment = verticalText != null && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(verticalText, out ExcelVerticalTextAlignment verticalStyle)
+                Baseline = verticalText != null && ExcelTextFormattingTokens.TryParseOpenXmlValue(verticalText, out OfficeTextBaseline verticalStyle)
                     ? verticalStyle : null,
-                FontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
+                FontFamily = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
                 IsFontFamilyExplicit = fontId != 0U,
                 OverridesTableFontColor = fontId != 0U && !HasSameFontColor(font, ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", 0U)),
                 FontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") is double fontSize ? OfficeLength.Points(fontSize) : null,
                 FontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
                 FillColorArgb = patternType == "solid" ? foreground ?? background : background,
-                FillPatternType = patternType == null ? (hasGradient ? "gradient" : null)
+                FillPatternToken = patternType == null ? (hasGradient ? "gradient" : null)
                     : patternType == "none" ? null : NormalizePatternType(patternType),
                 FillPatternForegroundColorArgb = foreground,
                 FillPatternBackgroundColorArgb = background,
                 FillGradientUnsupported = hasGradient && !hasSimpleGradient,
                 FillGradientStartColorArgb = hasSimpleGradient ? gradient.StartColorArgb : null,
                 FillGradientEndColorArgb = hasSimpleGradient ? gradient.EndColorArgb : null,
-                FillGradientStops = hasSimpleGradient ? CreateGradientStopSnapshots(gradient) : Array.Empty<ExcelGradientFillStopInspectionInfo>(),
+                FillGradientStops = hasSimpleGradient ? CreateGradientStopSnapshots(gradient) : Array.Empty<OfficeGradientStop>(),
                 FillGradientDegree = hasSimpleGradient ? gradient.Degree : null,
                 Border = BuildBorderSnapshot(border, ResolveColor),
-                HorizontalAlignment = alignment.Attribute("horizontal"),
-                VerticalAlignment = alignment.Attribute("vertical"),
+                HorizontalAlignmentToken = alignment.Attribute("horizontal"),
+                VerticalAlignmentToken = alignment.Attribute("vertical"),
                 TextRotation = ToTextRotation(alignment.UInt32Attribute("textRotation")),
-                TextIndent = alignment.UInt32Attribute("indent"),
+                Indent = alignment.UInt32Attribute("indent"),
                 WrapText = alignment.BooleanAttribute("wrapText") == true,
                 ShrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true,
                 Locked = protection.BooleanAttribute("locked") != false,
@@ -145,8 +146,12 @@ namespace OfficeIMO.Excel {
                 && color.Attribute("indexed") == defaultColor.Attribute("indexed");
         }
 
-        private static IReadOnlyList<ExcelGradientFillStopInspectionInfo> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>
-            gradient.Stops.Select(stop => new ExcelGradientFillStopInspectionInfo(stop.Offset, stop.ColorArgb)).ToArray();
+        private static IReadOnlyList<OfficeGradientStop> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>
+            gradient.Stops
+                .Select(stop => ExcelColor.FromArgb(stop.ColorArgb) is OfficeColor color ? new OfficeGradientStop(Math.Max(0D, Math.Min(1D, stop.Offset)), color) : (OfficeGradientStop?)null)
+                .Where(stop => stop.HasValue)
+                .Select(stop => stop!.Value)
+                .ToArray();
 
         private static int? ToTextRotation(uint? value) {
             if (!value.HasValue) {

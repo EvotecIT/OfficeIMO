@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Enumerates the connectors anchored directly in the worksheet drawing layer.</summary>
         /// <remarks>Connectors inside a group are listed by the group's <see cref="ExcelGroupShape.Children"/>.</remarks>
-        public IEnumerable<ExcelConnector> Connectors => TopLevelDrawings<ExcelConnector>("cxnSp");
+        public IReadOnlyList<ExcelConnector> Connectors => TopLevelDrawings<ExcelConnector>("cxnSp");
 
         /// <summary>Returns a connector by drawing name, ignoring case, or null when there is none.</summary>
         public ExcelConnector? GetConnector(string name) {
@@ -62,8 +62,8 @@ namespace OfficeIMO.Excel {
                 (OfficeXmlNode toNode, var toBox, string? toPreset) = DescribeConnectable(to, nameof(to));
                 if (fromNode == toNode) throw new ArgumentException("A connector joins two different shapes.", nameof(to));
                 (ExcelConnectorGeometry.Side fromSide, ExcelConnectorGeometry.Side toSide) = ExcelConnectorGeometry.FacingSides(fromBox, toBox);
-                int fromSite = ResolveSite(settings.StartConnectionSite, fromPreset, fromSide, "StartConnectionSite");
-                int toSite = ResolveSite(settings.EndConnectionSite, toPreset, toSide, "EndConnectionSite");
+                int fromSite = ResolveSite(settings.StartSite, fromPreset, fromSide, "StartConnectionSite");
+                int toSite = ResolveSite(settings.EndSite, toPreset, toSide, "EndConnectionSite");
                 (long x1, long y1, bool startVertical) = ExcelConnectorGeometry.SitePoint(fromPreset, fromBox, fromSite);
                 (long x2, long y2, bool endVertical) = ExcelConnectorGeometry.SitePoint(toPreset, toBox, toSite);
                 if (x1 == x2 && y1 == y2) throw new InvalidOperationException("The connection sites meet at one point; choose other sites.");
@@ -96,9 +96,9 @@ namespace OfficeIMO.Excel {
 
         private ExcelConnector AddConnectorCore(ExcelConnectorGeometry.Route route, ExcelConnectorOptions options,
             OfficeXmlNode from, int fromSite, OfficeXmlNode to, int toSite) {
-            long lineWidth = options.LineWidth.ToEmus();
+            long lineWidth = options.StrokeWidth.ToEmus();
             if (lineWidth <= 0 || lineWidth > 20116800) {
-                throw new ArgumentOutOfRangeException(nameof(options.LineWidth), "The line width must be above 0 and at most 1584 points.");
+                throw new ArgumentOutOfRangeException(nameof(options.StrokeWidth), "The line width must be above 0 and at most 1584 points.");
             }
 
             ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode nonVisual = connector.New(Xdr, "nvCxnSpPr");
             OfficeXmlNode drawingProperties = nonVisual.New(Xdr, "cNvPr").Attr("id", id).Attr("name", name);
-            if (!string.IsNullOrEmpty(options.Description)) drawingProperties.SetAttribute("descr", options.Description);
+            if (!string.IsNullOrEmpty(options.AltText)) drawingProperties.SetAttribute("descr", options.AltText);
             OfficeXmlNode connections = nonVisual.New(Xdr, "cNvCxnSpPr");
             if (from.Exists) connections.Append(NewConnection(connections, "stCxn", from, fromSite));
             if (to.Exists) connections.Append(NewConnection(connections, "endCxn", to, toSite));
@@ -128,15 +128,15 @@ namespace OfficeIMO.Excel {
                         transform.New(A, "ext").Attr("cx", route.Width).Attr("cy", route.Height)),
                     geometry.With(geometry.New(A, "avLst"))),
                 NewConnectorStyle(connector));
-            if (options.LineColor.HasValue) ExcelDrawingShapeWriter.SetOutlineColor(properties, options.LineColor);
+            if (options.StrokeColor.HasValue) ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor);
             ExcelDrawingShapeWriter.SetOutlineWidth(properties, lineWidth);
-            if (options.DashStyle != OfficeStrokeDashStyle.Solid) ExcelDrawingShapeWriter.SetOutlineDash(properties, options.DashStyle);
+            if (options.StrokeDashStyle != OfficeStrokeDashStyle.Solid) ExcelDrawingShapeWriter.SetOutlineDash(properties, options.StrokeDashStyle);
             if (options.StartArrow != OfficeLineMarkerKind.None || options.EndArrow != OfficeLineMarkerKind.None) {
                 ExcelDrawingShapeWriter.SetArrows(properties, options.StartArrow, options.EndArrow);
             }
 
             ExcelWorksheetGeometryIndex sheetGeometry = ExcelPartRef.Worksheet(this).CreateWorksheetGeometry();
-            DrawingAnchorSpec spec = AnchorOverBounds(sheetGeometry, route.BoxX, route.BoxY, route.BoxWidth, route.BoxHeight, ExcelImagePlacement.MoveAndSize);
+            DrawingAnchorSpec spec = AnchorOverBounds(sheetGeometry, route.BoxX, route.BoxY, route.BoxWidth, route.BoxHeight, ExcelDrawingPlacement.MoveAndSize);
             connector = AppendAnchoredDrawing(drawingPart, spec, connector);
             return new ExcelConnector(connector, drawingPart, this);
         }
@@ -162,10 +162,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Typed drawings of one kind directly under the worksheet drawing's anchors, in drawing order.</summary>
-        private IEnumerable<T> TopLevelDrawings<T>(string localName) where T : ExcelDrawingObject {
+        private IReadOnlyList<T> TopLevelDrawings<T>(string localName) where T : ExcelDrawingObject {
             ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
             OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
-            if (worksheetDrawing.IsNone) return Enumerable.Empty<T>();
+            if (worksheetDrawing.IsNone) return Array.Empty<T>();
             var drawings = new List<T>();
             foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
                 if (!ExcelDrawingAnchorGeometry.IsAnchor(anchor)) continue;
@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
                     if (ExcelDrawingObject.Create(element, drawingPart, this) is T drawing) drawings.Add(drawing);
                 }
             }
-            return drawings;
+            return drawings.AsReadOnly();
         }
     }
 }

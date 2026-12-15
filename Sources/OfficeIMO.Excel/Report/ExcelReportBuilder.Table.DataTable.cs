@@ -25,14 +25,16 @@ namespace OfficeIMO.Excel {
         /// <param name="freezeHeaderRow">Whether rows through the table header are frozen.</param>
         /// <param name="visuals">Optional table visual configuration.</param>
         /// <returns>The editable native table.</returns>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelTable AddTable(
             DataTable table,
             string? title = null,
             Action<ObjectFlattenerOptions>? configure = null,
-            ExcelTableStyle style = ExcelTableStyle.TableStyleMedium9,
+            ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool autoFilter = true,
             bool freezeHeaderRow = true,
             Action<ExcelTableVisualOptions>? visuals = null) {
+        #pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(table);
 
             if (table.Rows.Count == 0) {

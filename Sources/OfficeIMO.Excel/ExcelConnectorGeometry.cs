@@ -38,11 +38,11 @@ namespace OfficeIMO.Excel {
             internal long BoxHeight { get; }
         }
 
-        internal static ExcelConnectorKind KindOf(string? preset) {
-            if (preset == null) return ExcelConnectorKind.Straight;
-            if (preset.StartsWith("bentConnector", StringComparison.Ordinal)) return ExcelConnectorKind.Elbow;
-            if (preset.StartsWith("curvedConnector", StringComparison.Ordinal)) return ExcelConnectorKind.Curved;
-            return ExcelConnectorKind.Straight;
+        internal static OfficeConnectorKind KindOf(string? preset) {
+            if (preset == null) return OfficeConnectorKind.Straight;
+            if (preset.StartsWith("bentConnector", StringComparison.Ordinal)) return OfficeConnectorKind.Elbow;
+            if (preset.StartsWith("curvedConnector", StringComparison.Ordinal)) return OfficeConnectorKind.Curved;
+            return OfficeConnectorKind.Straight;
         }
 
         private static bool IsEllipse(string? preset) => preset is "ellipse";
@@ -87,16 +87,16 @@ namespace OfficeIMO.Excel {
         /// <paramref name="startVertical"/>, then Office's frame is turned a quarter; it bends once when the ends leave
         /// in different directions.
         /// </summary>
-        internal static Route Plan(ExcelConnectorKind kind, long startX, long startY, long endX, long endY, bool startVertical, bool endVertical) {
+        internal static Route Plan(OfficeConnectorKind kind, long startX, long startY, long endX, long endY, bool startVertical, bool endVertical) {
             long dx = endX - startX, dy = endY - startY;
             long boxX = Math.Min(startX, endX), boxY = Math.Min(startY, endY);
             long boxWidth = Math.Abs(dx), boxHeight = Math.Abs(dy);
-            if (kind == ExcelConnectorKind.Straight) {
+            if (kind == OfficeConnectorKind.Straight) {
                 return new Route("straightConnector1", boxX, boxY, boxWidth, boxHeight, false, dx < 0, dy < 0, boxX, boxY, boxWidth, boxHeight);
             }
 
             bool oneBend = startVertical != endVertical;
-            string preset = (kind == ExcelConnectorKind.Elbow ? "bentConnector" : "curvedConnector") + (oneBend ? "2" : "3");
+            string preset = (kind == OfficeConnectorKind.Elbow ? "bentConnector" : "curvedConnector") + (oneBend ? "2" : "3");
             if (!startVertical) {
                 return new Route(preset, boxX, boxY, boxWidth, boxHeight, false, dx < 0, dy < 0, boxX, boxY, boxWidth, boxHeight);
             }

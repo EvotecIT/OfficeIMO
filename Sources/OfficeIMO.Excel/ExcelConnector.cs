@@ -41,13 +41,13 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the alternative text description.</summary>
-        public string Description {
+        public string AltText {
             get => Read(() => DrawingProperties.Attribute("descr") ?? string.Empty);
             set => Write(() => DrawingProperties.SetAttribute("descr", string.IsNullOrEmpty(value) ? null : value));
         }
 
         /// <summary>Gets the route, from the connector's preset geometry; a line or unknown geometry reads as straight.</summary>
-        public ExcelConnectorKind Kind => Read(() => ExcelConnectorGeometry.KindOf(Properties.Child(A, "prstGeom").Attribute("prst")));
+        public OfficeConnectorKind Kind => Read(() => ExcelConnectorGeometry.KindOf(Properties.Child(A, "prstGeom").Attribute("prst")));
 
         /// <summary>Gets the preset geometry token as stored, such as <c>bentConnector3</c>.</summary>
         public string PresetName => Read(() => Properties.Child(A, "prstGeom").Attribute("prst") ?? string.Empty);
@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
         /// Gets or sets the line color, resolved against the workbook theme when it comes from the connector style.
         /// Setting null removes the direct color, so the style's color applies.
         /// </summary>
-        public OfficeColor? LineColor {
+        public OfficeColor? StrokeColor {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Color);
             set => Write(() => {
                 if (value.HasValue) {
@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the line width. Reads zero when the width is not authored and the style's applies.</summary>
-        public OfficeLength LineWidth {
+        public OfficeLength StrokeWidth {
             get => Read(() => OfficeLength.Emus(ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).WidthEmu ?? 0L));
             set {
                 long width = value.ToEmus();
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the line dash pattern.</summary>
-        public OfficeStrokeDashStyle DashStyle {
+        public OfficeStrokeDashStyle StrokeDashStyle {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).DashStyle);
             set => Write(() => ExcelDrawingShapeWriter.SetOutlineDash(RequireProperties(), value));
         }
@@ -101,13 +101,13 @@ namespace OfficeIMO.Excel {
         public ExcelDrawingObject? StartShape => Read(() => FindConnected(Connections.Child(A, "stCxn")));
 
         /// <summary>Gets the connection site the start is attached to, numbered from zero, or null when the start is free.</summary>
-        public int? StartConnectionSite => Read(() => Connections.Child(A, "stCxn").Int32Attribute("idx"));
+        public int? StartSite => Read(() => Connections.Child(A, "stCxn").Int32Attribute("idx"));
 
         /// <summary>Gets the drawing the end is attached to, or null when the end is free.</summary>
         public ExcelDrawingObject? EndShape => Read(() => FindConnected(Connections.Child(A, "endCxn")));
 
         /// <summary>Gets the connection site the end is attached to, numbered from zero, or null when the end is free.</summary>
-        public int? EndConnectionSite => Read(() => Connections.Child(A, "endCxn").Int32Attribute("idx"));
+        public int? EndSite => Read(() => Connections.Child(A, "endCxn").Int32Attribute("idx"));
 
         /// <summary>Gets the one-based row of the anchor's starting cell; for an absolute anchor, 1.</summary>
         public int RowIndex => Read(() => ExcelDrawingAnchorGeometry.FromRow(AnchorNode) + 1);

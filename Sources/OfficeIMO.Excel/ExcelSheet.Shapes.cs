@@ -9,11 +9,11 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Enumerates the shapes and text boxes anchored directly in the worksheet drawing layer.</summary>
         /// <remarks>Shapes inside a group are listed by the group's <see cref="ExcelGroupShape.Children"/>; connectors, pictures and charts have their own lists.</remarks>
-        public IEnumerable<ExcelShape> Shapes {
+        public IReadOnlyList<ExcelShape> Shapes {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
                 OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
-                if (worksheetDrawing.IsNone) return Enumerable.Empty<ExcelShape>();
+                if (worksheetDrawing.IsNone) return Array.Empty<ExcelShape>();
 
                 var shapes = new List<ExcelShape>();
                 foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
                         shapes.Add(new ExcelShape(shape, drawingPart, this));
                     }
                 }
-                return shapes;
+                return shapes.AsReadOnly();
             }
         }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
         private static (long Width, long Height) ResolveShapeSize(ExcelShapeOptions options) {
             long cx = (options.Width ?? OfficeLength.Points(144)).ToEmus();
             long cy = (options.Height ?? OfficeLength.Points(72)).ToEmus();
-            bool line = options.Preset is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse;
+            bool line = options.ShapeType is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse;
             if (cx < 0 || cy < 0 || (!line && (cx == 0 || cy == 0)) || (cx == 0 && cy == 0)) {
                 throw new ArgumentOutOfRangeException(cx <= 0 ? nameof(options.Width) : nameof(options.Height),
                     "Shape extents must be positive; a line may have one zero extent.");
@@ -95,14 +95,14 @@ namespace OfficeIMO.Excel {
 
         private ExcelShape AddShapeCore(DrawingAnchorSpec spec, ExcelShapeOptions options, long cx, long cy, long x, long y) {
             const long maximumOutlineWidth = 20116800;
-            long outlineWidth = options.OutlineWidth.ToEmus();
+            long outlineWidth = options.StrokeWidth.ToEmus();
             if (outlineWidth < 0 || outlineWidth > maximumOutlineWidth) {
-                throw new ArgumentOutOfRangeException(nameof(options.OutlineWidth), "The outline width must be between 0 and 1584 points.");
+                throw new ArgumentOutOfRangeException(nameof(options.StrokeWidth), "The outline width must be between 0 and 1584 points.");
             }
-            if (double.IsNaN(options.RotationDegrees) || double.IsInfinity(options.RotationDegrees)) {
-                throw new ArgumentOutOfRangeException(nameof(options.RotationDegrees), "Rotation must be a finite number of degrees.");
+            if (double.IsNaN(options.Rotation) || double.IsInfinity(options.Rotation)) {
+                throw new ArgumentOutOfRangeException(nameof(options.Rotation), "Rotation must be a finite number of degrees.");
             }
-            string preset = options.Preset.ToOpenXmlToken();
+            string preset = options.ShapeType.ToOpenXmlToken();
             IReadOnlyList<ExcelRichTextRun> runs = options.ResolveRuns();
 
             ExcelShape? result = null;
@@ -111,21 +111,21 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode shape = drawingPart.Root.New(Xdr, "sp");
                 uint id = NextDrawingId(drawingPart);
                 string name = string.IsNullOrWhiteSpace(options.Name)
-                    ? (options.TextBox ? "TextBox " : options.Preset is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse ? "Line " : "Shape ")
+                    ? (options.TextBox ? "TextBox " : options.ShapeType is OfficePresetShapeType.Line or OfficePresetShapeType.LineInverse ? "Line " : "Shape ")
                         + id.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     : options.Name!.Trim();
 
                 OfficeXmlNode nonVisual = shape.New(Xdr, "nvSpPr");
                 OfficeXmlNode drawingProperties = nonVisual.New(Xdr, "cNvPr").Attr("id", id).Attr("name", name);
-                if (!string.IsNullOrEmpty(options.Description)) drawingProperties.SetAttribute("descr", options.Description);
-                if (!string.IsNullOrEmpty(options.Title)) drawingProperties.SetAttribute("title", options.Title);
+                if (!string.IsNullOrEmpty(options.AltText)) drawingProperties.SetAttribute("descr", options.AltText);
+                if (!string.IsNullOrEmpty(options.AltTextTitle)) drawingProperties.SetAttribute("title", options.AltTextTitle);
                 OfficeXmlNode shapeDrawingProperties = nonVisual.New(Xdr, "cNvSpPr");
                 if (options.TextBox) shapeDrawingProperties.SetAttribute("txBox", "1");
 
                 OfficeXmlNode properties = shape.New(Xdr, "spPr");
                 OfficeXmlNode transform = properties.New(A, "xfrm");
-                if (Math.Abs(options.RotationDegrees) > double.Epsilon) {
-                    transform.SetInt32Attribute("rot", (int)Math.Round(options.RotationDegrees * 60000.0));
+                if (Math.Abs(options.Rotation) > double.Epsilon) {
+                    transform.SetInt32Attribute("rot", (int)Math.Round(options.Rotation * 60000.0));
                 }
                 OfficeXmlNode geometry = properties.New(A, "prstGeom").Attr("prst", preset);
                 shape.With(
@@ -135,11 +135,11 @@ namespace OfficeIMO.Excel {
                             transform.New(A, "ext").Attr("cx", cx).Attr("cy", cy)),
                         geometry.With(geometry.New(A, "avLst"))));
                 SetDrawingFill(properties, drawingPart, options.Fill);
-                ExcelDrawingShapeWriter.SetOutlineColor(properties, options.OutlineColor);
-                if (options.OutlineColor.HasValue) {
+                ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor);
+                if (options.StrokeColor.HasValue) {
                     ExcelDrawingShapeWriter.SetOutlineWidth(properties, outlineWidth);
-                    if (options.OutlineDashStyle != OfficeStrokeDashStyle.Solid) {
-                        ExcelDrawingShapeWriter.SetOutlineDash(properties, options.OutlineDashStyle);
+                    if (options.StrokeDashStyle != OfficeStrokeDashStyle.Solid) {
+                        ExcelDrawingShapeWriter.SetOutlineDash(properties, options.StrokeDashStyle);
                     }
                 }
                 if (runs.Count > 0 || options.TextBox) {

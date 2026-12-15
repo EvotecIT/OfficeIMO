@@ -478,13 +478,13 @@ namespace OfficeIMO.Excel {
             if (left == null || right == null) return;
 
             if (options.CompareTables) {
-                CompareKeyed(left.Tables.Select(table => $"{table.Name}|{table.A1Range}|{table.HasHeaderRow}"), right.Tables.Select(table => $"{table.Name}|{table.A1Range}|{table.HasHeaderRow}"), "Table", sheetName, differences, maxDifferences);
+                CompareKeyed(left.Tables.Select(table => $"{table.Name}|{table.Range}|{table.HasHeaderRow}"), right.Tables.Select(table => $"{table.Name}|{table.Range}|{table.HasHeaderRow}"), "Table", sheetName, differences, maxDifferences);
             }
             if (options.CompareWorksheetMetadata) {
                 CompareScalar("WorksheetView", "Used range differs.", sheetName, left.UsedRangeA1, right.UsedRangeA1, differences, maxDifferences);
                 CompareScalar("WorksheetView", "Gridline state differs.", sheetName, left.ShowGridlines.ToString(), right.ShowGridlines.ToString(), differences, maxDifferences);
                 CompareScalar("WorksheetView", "Frozen pane state differs.", sheetName, $"{left.FrozenRowCount},{left.FrozenColumnCount}", $"{right.FrozenRowCount},{right.FrozenColumnCount}", differences, maxDifferences);
-                CompareKeyed(left.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.A1Ranges)}"), right.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.A1Ranges)}"), "DataValidation", sheetName, differences, maxDifferences);
+                CompareKeyed(left.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.Ranges)}"), right.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.Ranges)}"), "DataValidation", sheetName, differences, maxDifferences);
             }
             if (options.CompareComments) {
                 CompareKeyed(left.Cells.Where(cell => cell.Comment != null).Select(cell => $"{ExcelA1.CellReference(cell.Row, cell.Column)}|{cell.Comment!.Author}|{cell.Comment.Text}"), right.Cells.Where(cell => cell.Comment != null).Select(cell => $"{ExcelA1.CellReference(cell.Row, cell.Column)}|{cell.Comment!.Author}|{cell.Comment.Text}"), "Comment", sheetName, differences, maxDifferences);
@@ -493,8 +493,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void CompareNamedRanges(ExcelDocument other, ICollection<ExcelWorkbookDifference> differences, int maxDifferences) {
-            var left = ListNamedRanges(includeBuiltIn: true, includeHidden: true).Select(name => $"{name.SheetName}|{name.Name}|{name.Reference}|{name.Hidden}").OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray();
-            var right = other.ListNamedRanges(includeBuiltIn: true, includeHidden: true).Select(name => $"{name.SheetName}|{name.Name}|{name.Reference}|{name.Hidden}").OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray();
+            var left = ReadNamedRanges(includeBuiltIn: true, includeHidden: true).Select(name => $"{name.SheetName}|{name.Name}|{name.Reference}|{name.Hidden}").OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray();
+            var right = other.ReadNamedRanges(includeBuiltIn: true, includeHidden: true).Select(name => $"{name.SheetName}|{name.Name}|{name.Reference}|{name.Hidden}").OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray();
             CompareKeyed(left, right, "NamedRange", null, differences, maxDifferences);
         }
 

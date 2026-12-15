@@ -5,7 +5,7 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     /// <summary>
     /// A shape, picture, connector or group on a worksheet drawing: the drawings that can be grouped with
-    /// <see cref="ExcelSheet.GroupDrawings"/>.
+    /// <see cref="ExcelSheet.GroupShapes"/>.
     /// </summary>
     public abstract class ExcelDrawingObject {
         private protected ExcelDrawingObject() {

@@ -19,21 +19,19 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the exact vertical offset of a two-cell ending marker.</summary>
         public OfficeLength EndOffsetY { get; set; }
         /// <summary>Gets or sets how a two-cell anchor responds to cell moves and resizes.</summary>
-        public ExcelImagePlacement Placement { get; set; } = ExcelImagePlacement.MoveAndSize;
+        public ExcelDrawingPlacement Placement { get; set; } = ExcelDrawingPlacement.MoveAndSize;
         /// <summary>Gets or sets the drawing name used by Excel's selection pane.</summary>
         public string? Name { get; set; }
-        /// <summary>Gets or sets the alternative text description.</summary>
-        public string? Description { get; set; }
-        /// <summary>Gets or sets the alternative text title.</summary>
-        public string? Title { get; set; }
+        /// <summary>Gets or sets the alternative text.</summary>
+        public string? AltText { get; set; }
+        /// <summary>Gets or sets the accessible title shown with the alternative text.</summary>
+        public string? AltTextTitle { get; set; }
         /// <summary>Gets or sets whether the picture's aspect ratio is locked in Excel. Does not infer an omitted dimension.</summary>
         public bool LockAspectRatio { get; set; } = true;
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
-        public double RotationDegrees { get; set; }
-        /// <summary>Gets or sets the MIME type for native byte payloads. Loaded sources use their validated content type.</summary>
-        public string ContentType { get; set; } = "image/png";
-        /// <summary>Gets or sets whether a caller-owned stream stays open on success, cancellation and failure. Its seekable position is preserved.</summary>
-        public bool LeaveOpen { get; set; } = true;
+        public double Rotation { get; set; }
+        /// <summary>Declared MIME type for importer payloads the image reader cannot detect; null detects the format from the bytes.</summary>
+        internal string? ContentType { get; set; }
         /// <summary>Gets or sets whether identical bytes of the same native type reuse an existing image part in this worksheet drawing. Defaults to separate parts.</summary>
         public bool Deduplicate { get; set; }
         /// <summary>Gets or sets the existing network policy for HTTP or HTTPS image loading.</summary>

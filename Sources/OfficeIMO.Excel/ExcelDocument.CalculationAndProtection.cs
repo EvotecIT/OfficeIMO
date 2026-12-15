@@ -267,12 +267,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Removes the selected workbook structure/window restrictions. With both selected (the default),
-        /// removes all workbook protection metadata. A subset preserves other restrictions and password hashes.
+        /// Removes workbook protection. Null removes all workbook protection metadata; options remove only the
+        /// restrictions they select (<see cref="ExcelWorkbookProtectionOptions.ProtectStructure"/>,
+        /// <see cref="ExcelWorkbookProtectionOptions.ProtectWindows"/>) and keep the others and their password hashes.
         /// </summary>
-        /// <param name="structure">Whether to remove the workbook structure restriction.</param>
-        /// <param name="windows">Whether to remove the workbook window restriction.</param>
-        public void UnprotectWorkbook(bool structure = true, bool windows = true) {
+        /// <param name="options">The restrictions to remove; null removes all of them.</param>
+        public void UnprotectWorkbook(ExcelWorkbookProtectionOptions? options = null) {
+            bool structure = options?.ProtectStructure ?? true;
+            bool windows = options?.ProtectWindows ?? true;
             if (!structure && !windows) {
                 throw new ArgumentException("Select at least one workbook restriction to remove.");
             }

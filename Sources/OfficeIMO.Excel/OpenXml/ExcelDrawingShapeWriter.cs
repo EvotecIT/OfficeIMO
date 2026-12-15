@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel.OpenXml {
             if (run.ItalicSpecified) properties.SetAttribute("i", run.Italic ? "1" : "0");
             if (run.UnderlineSpecified) {
                 properties.SetAttribute("u", !run.Underline ? "none"
-                    : run.UnderlineStyle is ExcelUnderlineStyle.Double or ExcelUnderlineStyle.DoubleAccounting ? "dbl" : "sng");
+                    : run.UnderlineStyle is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting ? "dbl" : "sng");
             }
             if (run.StrikethroughSpecified) properties.SetAttribute("strike", run.Strikethrough ? "sngStrike" : "noStrike");
             if (run.Color is OfficeColor color) properties.Append(NewSolidFill(properties, color));

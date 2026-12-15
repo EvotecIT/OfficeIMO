@@ -212,7 +212,7 @@ namespace OfficeIMO.Excel {
         /// the merged workbook with tabs grouped. Only the active worksheet keeps its selection.
         /// </summary>
         private void ClearMergedWorksheetTabSelection(IReadOnlyList<string> createdTargetNames) {
-            string? activeSheetName = ActiveWorksheet?.Name;
+            string? activeSheetName = ActiveSheet?.Name;
             foreach (string createdTargetName in createdTargetNames) {
                 if (string.Equals(createdTargetName, activeSheetName, StringComparison.OrdinalIgnoreCase)) {
                     continue;

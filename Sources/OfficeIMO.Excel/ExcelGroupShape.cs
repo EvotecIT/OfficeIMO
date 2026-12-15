@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the alternative text description.</summary>
-        public string Description {
+        public string AltText {
             get => Read(() => DrawingProperties.Attribute("descr") ?? string.Empty);
             set => Write(() => DrawingProperties.SetAttribute("descr", string.IsNullOrEmpty(value) ? null : value));
         }

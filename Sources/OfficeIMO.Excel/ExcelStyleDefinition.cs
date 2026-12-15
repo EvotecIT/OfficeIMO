@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Displays text in italics.</summary>
         public bool Italic { get; set; }
         /// <summary>Optional underline treatment.</summary>
-        public ExcelUnderlineStyle? Underline { get; set; }
+        public OfficeTextDecorationStyle? Underline { get; set; }
         /// <summary>Optional font family; null keeps the Normal font.</summary>
         public string? FontFamily { get; set; }
         /// <summary>Optional positive physical font size; null keeps the Normal font size.</summary>

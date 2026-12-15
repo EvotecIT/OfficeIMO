@@ -63,6 +63,14 @@ public static partial class ExcelDataConversions {
     public static OfficeConversionReport SaveAsJson(this ExcelDocument document, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Json, stream, options, cancellationToken));
 
+    /// <summary>
+    /// Returns the workbook as XML: the rows of one sheet (or <see cref="DataConversionOptions.Sheet"/>), or one element per
+    /// sheet, the same shape <see cref="SaveAsXml(ExcelDocument, string, DataConversionOptions?, CancellationToken)"/> writes.
+    /// </summary>
+    public static XDocument ToXml(this ExcelDocument document, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToXml(Open(document, options), 1, DataFormat.Csv, options, out report, cancellationToken).Rename(ref report));
+
     /// <summary>Writes the workbook as XML.</summary>
     public static OfficeConversionReport SaveAsXml(this ExcelDocument document, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Xml, path, options, cancellationToken));

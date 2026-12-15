@@ -163,13 +163,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 sheet.AddImage(range, image.EmbeddedBlipPayloadBytes, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = image.EmbeddedBlipContentType!,
                     Name = name,
-                    Description = name
+                    AltText = name
                 });
             } else {
                 sheet.AddImage(startRow, startColumn, image.EmbeddedBlipPayloadBytes, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = image.EmbeddedBlipContentType!,
                     Name = name,
-                    Description = name
+                    AltText = name
                 });
             }
         }

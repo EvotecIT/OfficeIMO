@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.Reports {
         public string? TableName { get; set; }
 
         /// <summary>Built-in table style.</summary>
-        public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+        public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
         /// <summary>Whether the table should include AutoFilter dropdowns.</summary>
         public bool IncludeAutoFilter { get; set; } = true;

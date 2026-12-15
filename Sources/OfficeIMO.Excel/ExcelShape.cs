@@ -40,13 +40,13 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the alternative text description.</summary>
-        public string Description {
+        public string AltText {
             get => Read(() => DrawingProperties.Attribute("descr") ?? string.Empty);
             set => Write(() => DrawingProperties.SetAttribute("descr", string.IsNullOrEmpty(value) ? null : value));
         }
 
         /// <summary>Gets or sets the alternative text title.</summary>
-        public string Title {
+        public string AltTextTitle {
             get => Read(() => DrawingProperties.Attribute("title") ?? string.Empty);
             set => Write(() => DrawingProperties.SetAttribute("title", string.IsNullOrEmpty(value) ? null : value));
         }
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
         /// Gets or sets the preset geometry. Null when the shape uses custom geometry or a preset this version does not
         /// name. Setting a preset replaces custom geometry and resets the preset's adjustments.
         /// </summary>
-        public OfficePresetShapeType? Preset {
+        public OfficePresetShapeType? ShapeType {
             get {
                 string name = PresetName;
                 return name.Length > 0 && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(name, out OfficePresetShapeType preset) ? preset : null;
@@ -96,16 +96,16 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets whether the shape draws an outline.</summary>
-        public bool HasOutline => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Kind != ExcelDrawingPaintKind.None);
+        public bool HasStroke => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Kind != ExcelDrawingPaintKind.None);
 
         /// <summary>Gets or sets the solid outline color. Reads null without an outline or for a gradient line. Setting null removes the outline.</summary>
-        public OfficeColor? OutlineColor {
+        public OfficeColor? StrokeColor {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Color);
             set => Write(() => ExcelDrawingShapeWriter.SetOutlineColor(RequireProperties(), value));
         }
 
         /// <summary>Gets or sets the outline width. Reads zero when the width is not authored and Excel's default applies.</summary>
-        public OfficeLength OutlineWidth {
+        public OfficeLength StrokeWidth {
             get => Read(() => OfficeLength.Emus(ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).WidthEmu ?? 0L));
             set {
                 long width = value.ToEmus();
@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the outline dash pattern.</summary>
-        public OfficeStrokeDashStyle OutlineDashStyle {
+        public OfficeStrokeDashStyle StrokeDashStyle {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).DashStyle);
             set => Write(() => ExcelDrawingShapeWriter.SetOutlineDash(RequireProperties(), value));
         }
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
-        public double RotationDegrees {
+        public double Rotation {
             get => Read(() => (Transform.Int32Attribute("rot") ?? 0) / 60000D);
             set {
                 if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value), "Rotation must be a finite number of degrees.");
@@ -201,8 +201,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets whether the shape uses an absolute anchor.</summary>
         public bool HasAbsoluteAnchor => Read(() => AnchorNode.Is(Xdr, "absoluteAnchor"));
 
-        /// <summary>Gets how a two-cell anchor responds to cell moves and resizes; other anchors read <see cref="ExcelImagePlacement.FreeFloating"/>.</summary>
-        public ExcelImagePlacement Placement => Read(() => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode));
+        /// <summary>Gets how a two-cell anchor responds to cell moves and resizes; other anchors read <see cref="ExcelDrawingPlacement.FreeFloating"/>.</summary>
+        public ExcelDrawingPlacement Placement => Read(() => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode));
 
         /// <summary>Tries to read the position and size of an absolutely anchored shape.</summary>
         public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height) {

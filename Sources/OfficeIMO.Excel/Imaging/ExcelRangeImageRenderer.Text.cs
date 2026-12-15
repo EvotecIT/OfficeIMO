@@ -314,7 +314,7 @@ namespace OfficeIMO.Excel {
             bool rotated = Math.Abs(rotationDegrees) > 0.0001D;
             OfficeTextVerticalAlignment verticalAlignment = rotated
                 ? OfficeTextVerticalAlignment.Top
-                : ResolveTextVerticalAlignment(cell.Style.VerticalAlignment);
+                : ResolveTextVerticalAlignment(cell.Style.VerticalAlignmentToken);
             if (stacked) {
                 return OfficeTextBlockRenderPlan.CreateStackedTextBlockFromRectangle(
                     cell.Text,
@@ -358,11 +358,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static CellTextInsets ResolveCellTextInsets(ExcelVisualCell cell, double fontSize, double basePadding, double viewportWidth, bool transformedText) {
-            if (transformedText || !cell.Style.TextIndent.HasValue || cell.Style.TextIndent.Value == 0U) {
+            if (transformedText || !cell.Style.Indent.HasValue || cell.Style.Indent.Value == 0U) {
                 return new CellTextInsets(basePadding, basePadding);
             }
 
-            double indent = Math.Min(Math.Max(0D, viewportWidth - (basePadding * 2D)), cell.Style.TextIndent.Value * fontSize);
+            double indent = Math.Min(Math.Max(0D, viewportWidth - (basePadding * 2D)), cell.Style.Indent.Value * fontSize);
             OfficeAlignment alignment = ResolveCellTextAlignment(cell);
             if (alignment == OfficeAlignment.Right) {
                 return new CellTextInsets(basePadding, basePadding + indent);
@@ -411,7 +411,7 @@ namespace OfficeIMO.Excel {
                 layoutWidth,
                 height,
                 alignment,
-                rotated ? OfficeTextVerticalAlignment.Top : ResolveTextVerticalAlignment(cell.Style.VerticalAlignment),
+                rotated ? OfficeTextVerticalAlignment.Top : ResolveTextVerticalAlignment(cell.Style.VerticalAlignmentToken),
                 rotationDegrees,
                 centerX,
                 centerY);
@@ -462,7 +462,7 @@ namespace OfficeIMO.Excel {
                 layoutWidth,
                 rotated ? layout.Height : availableHeight,
                 alignment,
-                rotated ? OfficeTextVerticalAlignment.Top : ResolveTextVerticalAlignment(cell.Style.VerticalAlignment));
+                rotated ? OfficeTextVerticalAlignment.Top : ResolveTextVerticalAlignment(cell.Style.VerticalAlignmentToken));
 
             builder.Append("</g>");
             return true;
@@ -501,7 +501,7 @@ namespace OfficeIMO.Excel {
                     strikethroughStyle: cell.Style.Strikethrough
                         ? OfficeTextDecorationStyle.Single
                         : OfficeTextDecorationStyle.None,
-                    baseline: MapExcelBaseline(cell.Style.VerticalTextAlignment)));
+                    baseline: MapExcelBaseline(cell.Style.Baseline)));
             }
 
             for (int i = 0; i < cell.RichTextRuns.Count; i++) {
@@ -526,7 +526,7 @@ namespace OfficeIMO.Excel {
                 bool strikethrough = run.StrikethroughSpecified
                     ? run.Strikethrough
                     : cell.Style.Strikethrough;
-                OfficeTextBaseline baseline = MapExcelBaseline(run.VerticalTextAlignment ?? cell.Style.VerticalTextAlignment);
+                OfficeTextBaseline baseline = MapExcelBaseline(run.VerticalTextAlignment ?? cell.Style.Baseline);
                 runs.Add(new OfficeRichTextRun(
                     run.Text,
                     OfficeLength.Points(fontSize),
@@ -603,17 +603,17 @@ namespace OfficeIMO.Excel {
         private static bool HasAdvancedCellTypography(ExcelVisualCell cell) =>
             cell.Style.Strikethrough
             || MapExcelUnderlineStyle(cell.Style.UnderlineStyle) == OfficeTextDecorationStyle.Double
-            || MapExcelBaseline(cell.Style.VerticalTextAlignment) != OfficeTextBaseline.Normal;
+            || MapExcelBaseline(cell.Style.Baseline) != OfficeTextBaseline.Normal;
 
-        private static OfficeTextDecorationStyle MapExcelUnderlineStyle(ExcelUnderlineStyle? style) => style switch {
-            ExcelUnderlineStyle.Double or ExcelUnderlineStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
-            ExcelUnderlineStyle.Single or ExcelUnderlineStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
+        private static OfficeTextDecorationStyle MapExcelUnderlineStyle(OfficeTextDecorationStyle? style) => style switch {
+            OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
             _ => OfficeTextDecorationStyle.None
         };
 
-        private static OfficeTextBaseline MapExcelBaseline(ExcelVerticalTextAlignment? alignment) => alignment switch {
-            ExcelVerticalTextAlignment.Superscript => OfficeTextBaseline.Superscript,
-            ExcelVerticalTextAlignment.Subscript => OfficeTextBaseline.Subscript,
+        private static OfficeTextBaseline MapExcelBaseline(OfficeTextBaseline? alignment) => alignment switch {
+            OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
             _ => OfficeTextBaseline.Normal
         };
 
@@ -681,7 +681,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            string? alignment = cell.Style.HorizontalAlignment;
+            string? alignment = cell.Style.HorizontalAlignmentToken;
             if (string.Equals(alignment, "left", StringComparison.OrdinalIgnoreCase)) {
                 return true;
             }
@@ -693,7 +693,7 @@ namespace OfficeIMO.Excel {
         private static bool CanCellTextSpillLeft(ExcelVisualCell cell, ExcelRangeVisualInfo snapshot) {
             return CanCellTextSpill(cell, snapshot) &&
                 cell.ValueKind == ExcelVisualCellValueKind.Text &&
-                string.Equals(cell.Style.HorizontalAlignment, "right", StringComparison.OrdinalIgnoreCase);
+                string.Equals(cell.Style.HorizontalAlignmentToken, "right", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool CanCellTextSpill(ExcelVisualCell cell, ExcelRangeVisualInfo snapshot) {
@@ -832,7 +832,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static OfficeAlignment ResolveCellTextAlignment(ExcelVisualCell cell) {
-            string? alignment = cell.Style.HorizontalAlignment;
+            string? alignment = cell.Style.HorizontalAlignmentToken;
             if (string.Equals(alignment, "center", StringComparison.OrdinalIgnoreCase)) {
                 return OfficeAlignment.Center;
             }
@@ -875,7 +875,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string ResolveRunFontFamily(ExcelVisualTextRun run, ExcelCellStyleInfo style) {
-            string? fontName = string.IsNullOrWhiteSpace(run.FontName) ? style.FontName : run.FontName;
+            string? fontName = string.IsNullOrWhiteSpace(run.FontName) ? style.FontFamily : run.FontName;
             return string.IsNullOrWhiteSpace(fontName) ? "Arial, sans-serif" : fontName! + ", Arial, sans-serif";
         }
 
@@ -889,7 +889,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string ResolveCellFontFamily(ExcelCellStyleInfo style) =>
-            string.IsNullOrWhiteSpace(style.FontName) ? "Arial, sans-serif" : style.FontName! + ", Arial, sans-serif";
+            string.IsNullOrWhiteSpace(style.FontFamily) ? "Arial, sans-serif" : style.FontFamily! + ", Arial, sans-serif";
 
         private static void AddRichTextFontFamilyFallbackDiagnostics(
             ExcelRangeVisualInfo snapshot,
@@ -903,7 +903,7 @@ namespace OfficeIMO.Excel {
             var reported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < cell.RichTextRuns.Count; index++) {
                 ExcelVisualTextRun run = cell.RichTextRuns[index];
-                string? fontName = string.IsNullOrWhiteSpace(run.FontName) ? cell.Style.FontName : run.FontName;
+                string? fontName = string.IsNullOrWhiteSpace(run.FontName) ? cell.Style.FontFamily : run.FontName;
                 if (string.IsNullOrWhiteSpace(fontName) || !reported.Add(fontName!)) {
                     continue;
                 }
@@ -925,13 +925,13 @@ namespace OfficeIMO.Excel {
             ExcelVisualCell cell,
             OfficeFontFaceCollection fonts,
             List<OfficeDiagnostic>? diagnostics) {
-            if (diagnostics == null || string.IsNullOrWhiteSpace(cell.Style.FontName)) return;
+            if (diagnostics == null || string.IsNullOrWhiteSpace(cell.Style.FontFamily)) return;
             OfficeFontStyle style =
                 (cell.Style.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                 (cell.Style.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
             OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
                 cell.Text,
-                cell.Style.FontName,
+                cell.Style.FontFamily,
                 style,
                 GetCellDiagnosticSource(snapshot, cell));
             if (diagnostic != null) diagnostics.Add(diagnostic);

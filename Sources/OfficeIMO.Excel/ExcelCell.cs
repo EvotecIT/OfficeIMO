@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
         /// Sets the native Excel underline style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetUnderline(ExcelUnderlineStyle underlineStyle) {
+        internal ExcelCell SetUnderlineStyle(OfficeTextDecorationStyle underlineStyle) {
             Sheet.CellUnderline(Row, Column, underlineStyle);
             return this;
         }
@@ -220,22 +220,26 @@ namespace OfficeIMO.Excel {
         /// Sets the native Excel baseline, superscript, or subscript alignment.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
+        internal ExcelCell SetBaseline(OfficeTextBaseline alignment) {
+            Sheet.CellVerticalTextAlignment(Row, Column, alignment);
+            return this;
+        }
+
+        internal ExcelCell SetVerticalTextAlignment(OfficeTextBaseline alignment) {
             Sheet.CellVerticalTextAlignment(Row, Column, alignment);
             return this;
         }
 
         /// <summary>Formats the cell text as superscript.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
+        internal ExcelCell SetSuperscript() => SetVerticalTextAlignment(OfficeTextBaseline.Superscript);
 
         /// <summary>Formats the cell text as subscript.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
+        internal ExcelCell SetSubscript() => SetVerticalTextAlignment(OfficeTextBaseline.Subscript);
 
         /// <summary>Restores the cell text to the normal baseline.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
+        internal ExcelCell SetNormalBaseline() => SetVerticalTextAlignment(OfficeTextBaseline.Normal);
 
         /// <summary>
         /// Changes stored text casing while preserving cell or rich-run formatting.
@@ -269,7 +273,7 @@ namespace OfficeIMO.Excel {
         /// Sets the font color using a hex color value.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetColor(OfficeColor color) {
+        internal ExcelCell SetFontColor(OfficeColor color) {
             Sheet.CellFontColor(Row, Column, color);
             return this;
         }
@@ -564,17 +568,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Creates an Excel table over the range.
-        /// </summary>
-        public ExcelTable CreateTable(string name, bool hasHeader = true, ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true) {
-            string resolvedName = Sheet.AddTableAndGetName(SingleArea(nameof(CreateTable)), hasHeader, name, style, includeAutoFilter);
-            return Sheet.Table(resolvedName);
-        }
-
-        /// <summary>
         /// Applies a number format to every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetNumberFormat(string numberFormat) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(numberFormat, nameof(numberFormat), "Number format");
             ForEachArea(area => Sheet.FormatRange(area, numberFormat));
@@ -605,7 +600,6 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Sets the indent level (0-250) of every cell in the range. A positive indent on general-aligned text also aligns it left.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetIndent(int indent) {
             Sheet.StyleCells(this, ExcelSheet.IndentStyle(indent));
             return this;
@@ -615,35 +609,30 @@ namespace OfficeIMO.Excel {
         /// Locks or unlocks every cell in the range. Cells are locked by default; locking only takes effect while the
         /// worksheet is protected, so unlock the input cells of a protected sheet.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetLocked(bool locked = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Locked, locked));
             return this;
         }
 
         /// <summary>Hides the formulas of every cell in the range from the formula bar while the worksheet is protected.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFormulaHidden(bool hidden = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.FormulaHidden, hidden));
             return this;
         }
 
         /// <summary>Sets the horizontal alignment of every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
             Sheet.StyleCells(this, ExcelStyleOperation.HorizontalAlignment(alignment));
             return this;
         }
 
         /// <summary>Sets the vertical alignment of every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetVerticalAlignment(ExcelVerticalAlignment alignment) {
             Sheet.StyleCells(this, ExcelStyleOperation.VerticalAlignment(alignment));
             return this;
         }
 
         /// <summary>Sets or clears text wrapping for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetWrapText(bool wrapText = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
             return this;
@@ -673,7 +662,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font color to every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetColor(OfficeColor color) {
             Sheet.StyleCells(this, Sheet.FontColorStyle(color));
             return this;
@@ -682,7 +670,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font family name to every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFontFamily(string fontFamily) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
             if (!string.IsNullOrWhiteSpace(fontFamily)) Sheet.StyleCells(this, ExcelStyleOperation.FontName(fontFamily));
@@ -692,7 +679,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a positive physical font size to every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFontSize(OfficeLength fontSize) {
             if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
             Sheet.StyleCells(this, ExcelStyleOperation.FontSize(fontSize));
@@ -702,58 +688,51 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears bold font style for every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetBold(bool bold = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold));
             return this;
         }
 
         /// <summary>Sets or clears italic font style for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetItalic(bool italic = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic));
             return this;
         }
 
         /// <summary>Sets or clears single underline font style for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetUnderline(bool underline = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Underline(underline));
             return this;
         }
 
         /// <summary>Sets the native Excel underline style for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetUnderline(ExcelUnderlineStyle underlineStyle) {
+        internal ExcelRange SetUnderline(OfficeTextDecorationStyle underlineStyle) {
             Sheet.StyleCells(this, ExcelStyleOperation.Underline(underlineStyle));
             return this;
         }
 
         /// <summary>Sets or clears strikethrough font style for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetStrikethrough(bool strikethrough = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough));
             return this;
         }
 
         /// <summary>Sets the native Excel baseline, superscript, or subscript alignment for every cell in the range.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
+        internal ExcelRange SetVerticalTextAlignment(OfficeTextBaseline alignment) {
             Sheet.StyleCells(this, ExcelStyleOperation.VerticalTextAlignment(alignment));
             return this;
         }
 
         /// <summary>Formats every cell in the range as superscript.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
+        internal ExcelRange SetSuperscript() => SetVerticalTextAlignment(OfficeTextBaseline.Superscript);
 
         /// <summary>Formats every cell in the range as subscript.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
+        internal ExcelRange SetSubscript() => SetVerticalTextAlignment(OfficeTextBaseline.Subscript);
 
         /// <summary>Restores every cell in the range to the normal baseline.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelRange SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
+        internal ExcelRange SetBaseline() => SetVerticalTextAlignment(OfficeTextBaseline.Normal);
 
         /// <summary>
         /// Changes stored text casing in text cells while preserving cell and rich-run formatting.
@@ -767,7 +746,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears shrink-to-fit text alignment for every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetShrinkToFit(bool shrinkToFit = true) {
             Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.ShrinkToFit, shrinkToFit));
             return this;
@@ -776,7 +754,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets Excel text rotation for every cell in the range.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetTextRotation(int rotation) {
             Sheet.StyleCells(this, ExcelSheet.TextRotationStyle(rotation));
             return this;
@@ -902,14 +879,68 @@ namespace OfficeIMO.Excel {
             return Sheet.Range(range);
         }
 
-        /// <summary>
-        /// Applies a built-in table style and optional style flags.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelTable SetStyle(ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) {
-            Sheet.SetTableStyle(NameOrRange, style, showFirstColumn, showLastColumn, showRowStripes, showColumnStripes);
-            return this;
+        /// <summary>Gets the table name.</summary>
+        public string Name => Sheet.ResolveTableName(NameOrRange);
+
+        private ExcelTableInfo Info {
+            get {
+                string name = Name;
+                foreach (ExcelTableInfo table in Sheet.GetTables()) {
+                    if (string.Equals(table.Name, name, StringComparison.OrdinalIgnoreCase)) return table;
+                }
+                throw new InvalidOperationException($"Table '{NameOrRange}' was not found on worksheet '{Sheet.Name}'.");
+            }
         }
+
+        /// <summary>Gets or sets the built-in table style; <see cref="ExcelTableStyle.None"/> when the table has no style or a custom one.</summary>
+        public ExcelTableStyle Style {
+            get => TryParseStyle(Info.StyleName, out ExcelTableStyle style) ? style : ExcelTableStyle.None;
+            set => Sheet.SetTableStyle(NameOrRange, value);
+        }
+
+        /// <summary>Gets or sets whether the first column is emphasised.</summary>
+        public bool ShowFirstColumn {
+            get => Info.ShowFirstColumn;
+            set => Sheet.SetTableStyle(NameOrRange, null, showFirstColumn: value);
+        }
+
+        /// <summary>Gets or sets whether the last column is emphasised.</summary>
+        public bool ShowLastColumn {
+            get => Info.ShowLastColumn;
+            set => Sheet.SetTableStyle(NameOrRange, null, showLastColumn: value);
+        }
+
+        /// <summary>Gets or sets whether rows are banded.</summary>
+        public bool ShowRowStripes {
+            get => Info.ShowRowStripes;
+            set => Sheet.SetTableStyle(NameOrRange, null, showRowStripes: value);
+        }
+
+        /// <summary>Gets or sets whether columns are banded.</summary>
+        public bool ShowColumnStripes {
+            get => Info.ShowColumnStripes;
+            set => Sheet.SetTableStyle(NameOrRange, null, showColumnStripes: value);
+        }
+
+        /// <summary>Gets whether the table has a header row.</summary>
+        public bool HasHeaderRow => Info.HasHeaderRow;
+
+        /// <summary>Gets whether the table shows a totals row.</summary>
+        public bool HasTotalsRow => Info.TotalsRowShown;
+
+        /// <summary>Gets the table columns in order, with their totals functions and calculated formulas.</summary>
+        public IReadOnlyList<ExcelTableColumnInfo> Columns => Info.Columns;
+
+        private static bool TryParseStyle(string? name, out ExcelTableStyle style) {
+            style = ExcelTableStyle.None;
+            return !string.IsNullOrEmpty(name) && Enum.TryParse(name, ignoreCase: false, out style) && Enum.IsDefined(typeof(ExcelTableStyle), style);
+        }
+
+        /// <summary>
+        /// Removes the table definition from the worksheet. The cell values stay as plain cells, and this handle cannot be used afterwards.
+        /// </summary>
+        /// <returns>True when the table was found and removed.</returns>
+        public bool Remove() => Sheet.RemoveTable(NameOrRange);
 
         /// <summary>
         /// Applies totals row functions by header name.

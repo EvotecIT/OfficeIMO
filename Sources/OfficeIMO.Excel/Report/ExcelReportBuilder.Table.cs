@@ -8,12 +8,14 @@ namespace OfficeIMO.Excel {
         /// Flattens a sequence of objects into a table and renders it with a header row.
         /// Returns the editable native table.
         /// </summary>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
         public ExcelTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(IEnumerable<T> items, string? title = null,
             System.Action<ObjectFlattenerOptions>? configure = null,
-            ExcelTableStyle style = ExcelTableStyle.TableStyleMedium9,
+            ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool autoFilter = true,
             bool freezeHeaderRow = true,
             System.Action<ExcelTableVisualOptions>? visuals = null) {
+        #pragma warning restore RS0026, RS0027
             if (!string.IsNullOrWhiteSpace(title)) Section(title!);
 
             var opts = new ObjectFlattenerOptions();

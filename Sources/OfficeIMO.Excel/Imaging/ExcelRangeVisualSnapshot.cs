@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel {
     public sealed class ExcelVisualTextRun {
         internal ExcelVisualTextRun(string text, bool bold, bool italic, bool underline, bool strikethrough,
             string? fontColorArgb, string? fontName, OfficeLength? fontSize,
-            ExcelUnderlineStyle? underlineStyle = null, ExcelVerticalTextAlignment? verticalTextAlignment = null,
+            OfficeTextDecorationStyle? underlineStyle = null, OfficeTextBaseline? verticalTextAlignment = null,
             bool boldSpecified = false, bool italicSpecified = false,
             bool underlineSpecified = false, bool strikethroughSpecified = false) {
             Text = text ?? string.Empty;
@@ -274,7 +274,7 @@ namespace OfficeIMO.Excel {
         public bool Underline { get; }
 
         /// <summary>Native Excel underline variant, when specified.</summary>
-        public ExcelUnderlineStyle? UnderlineStyle { get; }
+        public OfficeTextDecorationStyle? UnderlineStyle { get; }
 
         /// <summary>Whether the run is struck through.</summary>
         public bool Strikethrough { get; }
@@ -285,7 +285,7 @@ namespace OfficeIMO.Excel {
         internal bool StrikethroughSpecified { get; }
 
         /// <summary>Native Excel run baseline, when specified.</summary>
-        public ExcelVerticalTextAlignment? VerticalTextAlignment { get; }
+        public OfficeTextBaseline? VerticalTextAlignment { get; }
 
         /// <summary>Run font color in ARGB hexadecimal form, when specified.</summary>
         public string? FontColorArgb { get; }

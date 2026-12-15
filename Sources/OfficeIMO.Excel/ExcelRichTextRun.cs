@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         private bool _italic;
         private bool _underline;
         private bool _strikethrough;
-        private ExcelUnderlineStyle? _underlineStyle;
+        private OfficeTextDecorationStyle? _underlineStyle;
         private OfficeLength? _fontSize;
 
         /// <summary>
@@ -46,9 +46,9 @@ namespace OfficeIMO.Excel {
             set {
                 _underline = value;
                 if (!value) {
-                    _underlineStyle = ExcelUnderlineStyle.None;
-                } else if (!_underlineStyle.HasValue || _underlineStyle == ExcelUnderlineStyle.None) {
-                    _underlineStyle = ExcelUnderlineStyle.Single;
+                    _underlineStyle = OfficeTextDecorationStyle.None;
+                } else if (!_underlineStyle.HasValue || _underlineStyle == OfficeTextDecorationStyle.None) {
+                    _underlineStyle = OfficeTextDecorationStyle.Single;
                 }
                 UnderlineSpecified = true;
             }
@@ -62,12 +62,12 @@ namespace OfficeIMO.Excel {
             }
         }
         /// <summary>Gets or sets the run underline style.</summary>
-        public ExcelUnderlineStyle? UnderlineStyle {
+        public OfficeTextDecorationStyle? UnderlineStyle {
             get => _underlineStyle;
             set {
                 _underlineStyle = value;
                 if (value.HasValue) {
-                    _underline = value != ExcelUnderlineStyle.None;
+                    _underline = value != OfficeTextDecorationStyle.None;
                     UnderlineSpecified = true;
                 }
             }
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
             }
         }
         /// <summary>Gets or sets the run vertical text alignment.</summary>
-        public ExcelVerticalTextAlignment? VerticalTextAlignment { get; set; }
+        public OfficeTextBaseline? VerticalTextAlignment { get; set; }
         /// <summary>Gets or sets whether the run font uses outline text.</summary>
         public bool Outline { get; set; }
         /// <summary>Gets or sets whether the run font uses shadow text.</summary>
@@ -137,16 +137,16 @@ namespace OfficeIMO.Excel {
                 FontCharacterSet = TryGetByte(Value("charset"), out byte characterSet) ? characterSet : null
             };
             if (Value("vertAlign") is string alignment
-                && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(alignment, out ExcelVerticalTextAlignment vertical)) {
+                && ExcelTextFormattingTokens.TryParseOpenXmlValue(alignment, out OfficeTextBaseline vertical)) {
                 result.VerticalTextAlignment = vertical;
             }
             if (Property("b").Exists) result.Bold = Enabled(Property("b"));
             if (Property("i").Exists) result.Italic = Enabled(Property("i"));
             if (Property("strike").Exists) result.Strikethrough = Enabled(Property("strike"));
             if (Property("u").Exists) {
-                ExcelUnderlineStyle underline = ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(Value("u") ?? "single", out ExcelUnderlineStyle parsed)
-                    ? parsed : ExcelUnderlineStyle.Single;
-                result.Underline = underline != ExcelUnderlineStyle.None;
+                OfficeTextDecorationStyle underline = ExcelTextFormattingTokens.TryParseOpenXmlValue(Value("u") ?? "single", out OfficeTextDecorationStyle parsed)
+                    ? parsed : OfficeTextDecorationStyle.Single;
+                result.Underline = underline != OfficeTextDecorationStyle.None;
                 result.UnderlineStyle = underline;
             }
             return result;

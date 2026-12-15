@@ -83,26 +83,26 @@ namespace OfficeIMO.Excel {
                 Underline = style.Underline,
                 UnderlineStyle = style.UnderlineStyle,
                 Strikethrough = style.Strikethrough,
-                VerticalTextAlignment = style.VerticalTextAlignment,
-                FontName = style.FontName,
+                Baseline = style.Baseline,
+                FontFamily = style.FontFamily,
                 IsFontFamilyExplicit = style.IsFontFamilyExplicit,
                 OverridesTableFontColor = true,
                 FontSize = style.FontSize,
                 TextRotation = style.TextRotation,
                 FontColorArgb = fontColorArgb,
                 FillColorArgb = fillColorArgb,
-                FillPatternType = useTableFill ? "solid" : style.FillPatternType,
+                FillPatternToken = useTableFill ? "solid" : style.FillPatternToken,
                 FillPatternForegroundColorArgb = useTableFill ? tableStyle.FillColorArgb : style.FillPatternForegroundColorArgb,
                 FillPatternBackgroundColorArgb = useTableFill ? tableStyle.FillColorArgb : style.FillPatternBackgroundColorArgb,
                 FillGradientUnsupported = !useTableFill && style.FillGradientUnsupported,
                 FillGradientStartColorArgb = useTableFill ? null : style.FillGradientStartColorArgb,
                 FillGradientEndColorArgb = useTableFill ? null : style.FillGradientEndColorArgb,
-                FillGradientStops = useTableFill ? Array.Empty<ExcelGradientFillStopInspectionInfo>() : style.FillGradientStops,
+                FillGradientStops = useTableFill ? Array.Empty<OfficeIMO.Drawing.OfficeGradientStop>() : style.FillGradientStops,
                 FillGradientDegree = useTableFill ? null : style.FillGradientDegree,
                 Border = preserveDirectBorder ? style.Border : CreateTableBorder(tableStyle.BorderColorArgb),
-                HorizontalAlignment = style.HorizontalAlignment,
-                VerticalAlignment = style.VerticalAlignment,
-                TextIndent = style.TextIndent,
+                HorizontalAlignmentToken = style.HorizontalAlignmentToken,
+                VerticalAlignmentToken = style.VerticalAlignmentToken,
+                Indent = style.Indent,
                 WrapText = style.WrapText,
                 ShrinkToFit = style.ShrinkToFit
             };
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
 
         private static bool HasDirectFill(ExcelCellStyleInfo style) =>
             !string.IsNullOrWhiteSpace(style.FillColorArgb) ||
-            !string.IsNullOrWhiteSpace(style.FillPatternType) ||
+            !string.IsNullOrWhiteSpace(style.FillPatternToken) ||
             !string.IsNullOrWhiteSpace(style.FillPatternForegroundColorArgb) ||
             !string.IsNullOrWhiteSpace(style.FillPatternBackgroundColorArgb) ||
             style.FillGradientUnsupported ||
@@ -125,10 +125,10 @@ namespace OfficeIMO.Excel {
             }
 
             return new ExcelCellBorderInfo(
-                left: new ExcelBorderSideInfo("thin", colorArgb),
-                right: new ExcelBorderSideInfo("thin", colorArgb),
-                top: new ExcelBorderSideInfo("thin", colorArgb),
-                bottom: new ExcelBorderSideInfo("thin", colorArgb));
+                left: ExcelBorderSideInfo.FromArgb("thin", colorArgb),
+                right: ExcelBorderSideInfo.FromArgb("thin", colorArgb),
+                top: ExcelBorderSideInfo.FromArgb("thin", colorArgb),
+                bottom: ExcelBorderSideInfo.FromArgb("thin", colorArgb));
         }
 
     }

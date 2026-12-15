@@ -528,29 +528,29 @@ namespace OfficeIMO.Excel {
                 Italic = format.FontItalic ?? style.Italic,
                 Underline = format.FontUnderline ?? style.Underline,
                 UnderlineStyle = format.FontUnderline.HasValue
-                    ? format.FontUnderline.Value ? ExcelUnderlineStyle.Single : ExcelUnderlineStyle.None
+                    ? format.FontUnderline.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
                     : style.UnderlineStyle,
                 Strikethrough = format.FontStrike ?? style.Strikethrough,
-                VerticalTextAlignment = style.VerticalTextAlignment,
-                FontName = string.IsNullOrWhiteSpace(format.FontName) ? style.FontName : format.FontName,
+                Baseline = style.Baseline,
+                FontFamily = string.IsNullOrWhiteSpace(format.FontName) ? style.FontFamily : format.FontName,
                 IsFontFamilyExplicit = !string.IsNullOrWhiteSpace(format.FontName) || style.IsFontFamilyExplicit,
                 OverridesTableFontColor = !string.IsNullOrWhiteSpace(format.FontColorArgb) || style.OverridesTableFontColor,
                 FontSize = format.FontSize ?? style.FontSize,
                 TextRotation = style.TextRotation,
                 FontColorArgb = string.IsNullOrWhiteSpace(format.FontColorArgb) ? style.FontColorArgb : format.FontColorArgb,
                 FillColorArgb = fillColorArgb ?? style.FillColorArgb,
-                FillPatternType = fillColorArgb == null ? style.FillPatternType : "solid",
+                FillPatternToken = fillColorArgb == null ? style.FillPatternToken : "solid",
                 FillPatternForegroundColorArgb = fillColorArgb ?? style.FillPatternForegroundColorArgb,
                 FillPatternBackgroundColorArgb = fillColorArgb ?? style.FillPatternBackgroundColorArgb,
                 FillGradientUnsupported = fillColorArgb == null && style.FillGradientUnsupported,
                 FillGradientStartColorArgb = fillColorArgb == null ? style.FillGradientStartColorArgb : null,
                 FillGradientEndColorArgb = fillColorArgb == null ? style.FillGradientEndColorArgb : null,
-                FillGradientStops = fillColorArgb == null ? style.FillGradientStops : Array.Empty<ExcelGradientFillStopInspectionInfo>(),
+                FillGradientStops = fillColorArgb == null ? style.FillGradientStops : Array.Empty<OfficeIMO.Drawing.OfficeGradientStop>(),
                 FillGradientDegree = fillColorArgb == null ? style.FillGradientDegree : null,
                 Border = MergeConditionalBorder(style.Border, format.Border),
-                HorizontalAlignment = style.HorizontalAlignment,
-                VerticalAlignment = style.VerticalAlignment,
-                TextIndent = style.TextIndent,
+                HorizontalAlignmentToken = style.HorizontalAlignmentToken,
+                VerticalAlignmentToken = style.VerticalAlignmentToken,
+                Indent = style.Indent,
                 WrapText = style.WrapText,
                 ShrinkToFit = style.ShrinkToFit
             };
@@ -667,13 +667,13 @@ namespace OfficeIMO.Excel {
                     y,
                     width,
                     height,
-                    image.CropLeftRatio,
-                    image.CropTopRatio,
-                    image.CropRightRatio,
-                    image.CropBottomRatio,
-                    image.RotationDegrees,
-                    image.FlipHorizontal,
-                    image.FlipVertical,
+                    image.Crop.Left,
+                    image.Crop.Top,
+                    image.Crop.Right,
+                    image.Crop.Bottom,
+                    image.Rotation,
+                    image.HorizontalFlip,
+                    image.VerticalFlip,
                     isFullyOpaque,
                     source,
                     image.HyperlinkUri));
@@ -897,8 +897,8 @@ namespace OfficeIMO.Excel {
             List<OfficeDiagnostic> diagnostics) {
             var indicators = new Dictionary<string, ExcelVisualCommentIndicator>(StringComparer.OrdinalIgnoreCase);
             var bodies = new List<ExcelVisualCommentBody>();
-            Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
-            foreach (KeyValuePair<string, ExcelCommentInspectionInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
+            Dictionary<string, ExcelCommentInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
+            foreach (KeyValuePair<string, ExcelCommentInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
                 if (!TryResolveVisibleExportCell(reference, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
                     continue;

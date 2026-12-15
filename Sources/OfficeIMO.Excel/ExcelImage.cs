@@ -41,9 +41,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets or sets the image title metadata.
+        /// Gets or sets the accessible title of the image (the drawing's <c>title</c>), shown by screen readers with <see cref="AltText"/>.
         /// </summary>
-        public string Title {
+        public string AltTextTitle {
             get => DrawingProperties.Attribute("title") ?? string.Empty;
             set {
                 OfficeXmlNode properties = DrawingProperties;
@@ -90,24 +90,27 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets or sets the image alternative text description.
+        /// Gets or sets the image alternative text (the drawing's <c>descr</c>). Setting it clears <see cref="Decorative"/>.
         /// </summary>
-        public string Description {
+        public string AltText {
             get => DrawingProperties.Attribute("descr") ?? string.Empty;
             set {
                 OfficeXmlNode properties = DrawingProperties;
                 if (properties.Exists) {
                     properties.SetAttribute("descr", value ?? string.Empty);
+                    if (!string.IsNullOrEmpty(value)) ExcelDrawingAccessibility.ClearDecorative(properties);
                     Save();
                 }
             }
         }
 
         /// <summary>
-        /// Gets whether Excel should keep the picture aspect ratio locked.
+        /// Gets or sets whether Excel keeps the picture aspect ratio locked when the picture is resized.
         /// </summary>
-        public bool IsAspectRatioLocked =>
-            PictureDrawingProperties.Child(A, "picLocks").BooleanAttribute("noChangeAspect") ?? false;
+        public bool LockAspectRatio {
+            get => PictureDrawingProperties.Child(A, "picLocks").BooleanAttribute("noChangeAspect") ?? false;
+            set => SetLockAspectRatio(value);
+        }
 
         /// <summary>
         /// Gets the 1-based row index where the image is anchored, when available.
@@ -122,12 +125,18 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the image width as a document length from the drawing extent.
         /// </summary>
-        public OfficeLength Width => OfficeLength.Emus(GetExtentCx());
+        public OfficeLength Width {
+            get => OfficeLength.Emus(GetExtentCx());
+            set => SetSize(value, Height);
+        }
 
         /// <summary>
         /// Gets the image height as a document length from the drawing extent.
         /// </summary>
-        public OfficeLength Height => OfficeLength.Emus(GetExtentCy());
+        public OfficeLength Height {
+            get => OfficeLength.Emus(GetExtentCy());
+            set => SetSize(Width, value);
+        }
 
         /// <summary>
         /// Gets the image horizontal offset from the anchor cell origin as a document length.
@@ -149,7 +158,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool HasAbsoluteAnchor => AnchorNode.Is(Xdr, "absoluteAnchor");
 
-        internal ExcelImagePlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode);
+        internal ExcelDrawingPlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode);
 
         /// <summary>
         /// Gets the 1-based ending row index for two-cell anchored images, when available.
@@ -202,42 +211,41 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets the left crop ratio authored on the image, where 0 means no crop and 1 means the full width.
+        /// Gets or sets the source crop as edge fractions, where 0 keeps an edge and 1 removes the full dimension.
+        /// <see cref="OfficeImageSourceCrop.None"/> removes the crop.
         /// </summary>
-        public double CropLeftRatio => GetCropRatio(CropRectangle.Int32Attribute("l"));
-
-        /// <summary>
-        /// Gets the top crop ratio authored on the image, where 0 means no crop and 1 means the full height.
-        /// </summary>
-        public double CropTopRatio => GetCropRatio(CropRectangle.Int32Attribute("t"));
-
-        /// <summary>
-        /// Gets the right crop ratio authored on the image, where 0 means no crop and 1 means the full width.
-        /// </summary>
-        public double CropRightRatio => GetCropRatio(CropRectangle.Int32Attribute("r"));
-
-        /// <summary>
-        /// Gets the bottom crop ratio authored on the image, where 0 means no crop and 1 means the full height.
-        /// </summary>
-        public double CropBottomRatio => GetCropRatio(CropRectangle.Int32Attribute("b"));
+        public OfficeImageSourceCrop Crop {
+            get {
+                OfficeXmlNode rectangle = CropRectangle;
+                return new OfficeImageSourceCrop(GetCropRatio(rectangle.Int32Attribute("l")), GetCropRatio(rectangle.Int32Attribute("t")),
+                    GetCropRatio(rectangle.Int32Attribute("r")), GetCropRatio(rectangle.Int32Attribute("b")));
+            }
+            set => SetCropRatio(value.Left, value.Top, value.Right, value.Bottom);
+        }
 
         /// <summary>
         /// Gets or sets clockwise image rotation in degrees.
         /// </summary>
-        public double RotationDegrees {
+        public double Rotation {
             get => GetRotationDegrees(Transform.Int32Attribute("rot"));
             set => SetRotation(value);
         }
 
         /// <summary>
-        /// Gets whether the image has an authored horizontal flip transform.
+        /// Gets or sets whether the image is flipped horizontally.
         /// </summary>
-        public bool FlipHorizontal => Transform.BooleanAttribute("flipH") ?? false;
+        public bool HorizontalFlip {
+            get => Transform.BooleanAttribute("flipH") ?? false;
+            set => SetFlip(value, VerticalFlip);
+        }
 
         /// <summary>
-        /// Gets whether the image has an authored vertical flip transform.
+        /// Gets or sets whether the image is flipped vertically.
         /// </summary>
-        public bool FlipVertical => Transform.BooleanAttribute("flipV") ?? false;
+        public bool VerticalFlip {
+            get => Transform.BooleanAttribute("flipV") ?? false;
+            set => SetFlip(HorizontalFlip, value);
+        }
 
         /// <summary>
         /// Gets this image anchor's zero-based order in the worksheet drawing layer.
@@ -266,6 +274,28 @@ namespace OfficeIMO.Excel {
             return imagePart.ReadAllBytes();
         }
 
+        /// <summary>
+        /// Gets the size of the image payload in bytes, or 0 when the picture has no image part.
+        /// </summary>
+        public long Length {
+            get {
+                ExcelPartRef imagePart = ImagePart;
+                if (imagePart.IsNone) return 0;
+                using Stream stream = imagePart.OpenRead();
+                if (stream.CanSeek) return stream.Length;
+                long length = 0;
+                var buffer = new byte[81920];
+                int read;
+                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) length += read;
+                return length;
+            }
+        }
+
+        /// <summary>
+        /// Opens a read-only stream over a copy of the image bytes. An SVG picture returns its SVG.
+        /// </summary>
+        public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
+
         internal bool TryReadBytes(out byte[] bytes) =>
             TryReadBytes(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes, out bytes);
 
@@ -283,7 +313,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image title and description metadata.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelImage SetAltText(string description, string? title = null) {
             OfficeXmlNode properties = DrawingProperties;
             if (properties.Exists) {
@@ -298,30 +327,25 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>Gets whether the image is marked decorative, so screen readers and accessibility checks skip it.</summary>
-        public bool IsDecorative => ExcelDrawingAccessibility.IsDecorative(DrawingProperties);
-
         /// <summary>
-        /// Marks the image as decorative: clears its alt text metadata and sets the Office decorative flag,
-        /// so Excel and accessibility checkers skip it.
+        /// Gets or sets whether the image is decorative, so screen readers and accessibility checks skip it. Setting true clears
+        /// <see cref="AltText"/> and <see cref="AltTextTitle"/> and sets the Office decorative flag.
         /// </summary>
-        public ExcelImage Decorative() {
-            OfficeXmlNode properties = DrawingProperties;
-            if (properties.Exists) {
-                ExcelDrawingAccessibility.MarkDecorative(properties);
+        public bool Decorative {
+            get => ExcelDrawingAccessibility.IsDecorative(DrawingProperties);
+            set {
+                OfficeXmlNode properties = DrawingProperties;
+                if (!properties.Exists) return;
+                if (value) ExcelDrawingAccessibility.MarkDecorative(properties);
+                else ExcelDrawingAccessibility.ClearDecorative(properties);
                 Save();
             }
-
-            return this;
         }
 
-        /// <summary>
-        /// Controls whether Excel should keep the picture aspect ratio locked.
-        /// </summary>
-        public ExcelImage LockAspectRatio(bool locked = true) {
+        private void SetLockAspectRatio(bool locked) {
             OfficeXmlNode drawingProps = PictureDrawingProperties;
             if (drawingProps.IsNone) {
-                return this;
+                return;
             }
 
             OfficeXmlNode locks = drawingProps.Child(A, "picLocks");
@@ -331,14 +355,12 @@ namespace OfficeIMO.Excel {
 
             locks.SetBooleanAttribute("noChangeAspect", locked);
             Save();
-            return this;
         }
 
         /// <summary>
         /// Sets clockwise image rotation in degrees.
         /// </summary>
         /// <param name="degrees">Clockwise rotation in degrees. Fractional values are supported by DrawingML.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelImage SetRotation(double degrees) {
             if (double.IsNaN(degrees) || double.IsInfinity(degrees)) {
                 throw new ArgumentOutOfRangeException(nameof(degrees), "Rotation must be a finite number of degrees.");
@@ -354,7 +376,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image crop ratios, where 0 means no crop and 1 means the full source dimension.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelImage SetCropRatio(double left, double top, double right, double bottom) {
             ValidateCropRatio(left, nameof(left));
             ValidateCropRatio(top, nameof(top));
@@ -391,7 +412,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image flip transforms.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelImage SetFlip(bool horizontal, bool vertical) {
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return this;

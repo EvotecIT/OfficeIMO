@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions options,
             double scale,
             List<OfficeDiagnostic>? diagnostics) {
-            string pattern = NormalizeFillPattern(cell.Style.FillPatternType);
+            string pattern = NormalizeFillPattern(cell.Style.FillPatternToken);
             OfficeColor background = ResolveFillBackground(cell.Style, options);
             double x = cell.X * scale;
             double y = cell.Y * scale;
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
             ExcelImageExportOptions options,
             double scale,
             List<OfficeDiagnostic>? diagnostics) {
-            string pattern = NormalizeFillPattern(cell.Style.FillPatternType);
+            string pattern = NormalizeFillPattern(cell.Style.FillPatternToken);
             OfficeColor background = ResolveFillBackground(cell.Style, options);
             double x = cell.X * scale;
             double y = cell.Y * scale;
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static OfficeColor ResolveFillBackground(ExcelCellStyleInfo style, ExcelImageExportOptions options) {
-            string pattern = NormalizeFillPattern(style.FillPatternType);
+            string pattern = NormalizeFillPattern(style.FillPatternToken);
             if (pattern == "solid") {
                 return ResolveArgb(style.FillColorArgb)
                     ?? ResolveArgb(style.FillPatternForegroundColorArgb)
@@ -100,18 +100,7 @@ namespace OfficeIMO.Excel {
 
         private static OfficeLinearGradient? CreateLinearGradient(ExcelCellStyleInfo style) {
             if (style.FillGradientStops.Count >= 2) {
-                var stops = new List<OfficeGradientStop>(style.FillGradientStops.Count);
-                for (int i = 0; i < style.FillGradientStops.Count; i++) {
-                    ExcelGradientFillStopInspectionInfo stop = style.FillGradientStops[i];
-                    OfficeColor? color = ResolveArgb(stop.ColorArgb);
-                    if (!color.HasValue) {
-                        return null;
-                    }
-
-                    stops.Add(new OfficeGradientStop(stop.Offset, color.Value));
-                }
-
-                return OfficeLinearGradient.FromAngle(stops, style.FillGradientDegree ?? 0D);
+                return OfficeLinearGradient.FromAngle(style.FillGradientStops, style.FillGradientDegree ?? 0D);
             }
 
             if (style.FillGradientStartColorArgb == null || style.FillGradientEndColorArgb == null) {

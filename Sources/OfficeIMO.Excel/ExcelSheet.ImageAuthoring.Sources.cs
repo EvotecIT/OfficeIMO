@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel {
 
         private static ImageSource CreateByteImageSource(byte[] bytes, ExcelImageOptions options) {
             if (bytes == null || bytes.Length == 0) throw new ArgumentException("Image bytes are required.", nameof(bytes));
-            string contentType = options.ContentType;
+            if (string.IsNullOrWhiteSpace(options.ContentType)) return ValidatedImageSource(bytes, null, nameof(bytes));
+            string contentType = options.ContentType!;
             OfficeImageInfo? normalized = NormalizeHeicImageForEmbedding(ref bytes, ref contentType);
             _ = ToImagePartContentType(contentType);
             // Other explicit native payloads remain lossless, including vector bytes and diagnostic fixtures.
@@ -85,8 +86,8 @@ namespace OfficeIMO.Excel {
         private ExcelImage AddImageSource(int row, int column, ImageSource source, ExcelImageOptions options) {
             var (width, height) = ResolveSourceSize(source, options);
             ExcelImage image = AddCellImageCore(row, column, source.Bytes, source.ContentType, width, height,
-                options.OffsetX, options.OffsetY, options.Name, options.Description, options.LockAspectRatio, options.Deduplicate);
-            ApplyImageMetadata(image, options.Title, options.RotationDegrees);
+                options.OffsetX, options.OffsetY, options.Name, options.AltText, options.LockAspectRatio, options.Deduplicate);
+            ApplyImageMetadata(image, options.AltTextTitle, options.Rotation);
             return image;
         }
 
@@ -96,8 +97,8 @@ namespace OfficeIMO.Excel {
                 if (options.Width.HasValue || options.Height.HasValue || options.ScalePercent.HasValue)
                     throw new ArgumentException("A range determines image size; do not combine it with dimensions or scaling.", nameof(options));
                 return AddRangeImageCore(cellOrRange, source.Bytes, source.ContentType, options.OffsetX, options.OffsetY,
-                    options.EndOffsetX, options.EndOffsetY, options.Name, options.Description, options.Title,
-                    options.LockAspectRatio, options.Placement, options.RotationDegrees, options.Deduplicate);
+                    options.EndOffsetX, options.EndOffsetY, options.Name, options.AltText, options.AltTextTitle,
+                    options.LockAspectRatio, options.Placement, options.Rotation, options.Deduplicate);
             }
             if (!ExcelA1.TryParseCellReferenceCoordinates(cellOrRange, out int row, out int column))
                 throw new ArgumentException("Use an A1 cell or range such as B2 or A1:C15.", nameof(cellOrRange));
@@ -109,7 +110,7 @@ namespace OfficeIMO.Excel {
             if (y < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(y));
             var (width, height) = ResolveSourceSize(source, options);
             return AddNativeAbsoluteImage(x, y, source.Bytes, source.ContentType, width, height, options.Name,
-                options.Description, options.Title, options.LockAspectRatio, options.RotationDegrees, options.Deduplicate);
+                options.AltText, options.AltTextTitle, options.LockAspectRatio, options.Rotation, options.Deduplicate);
         }
 
         private static (OfficeLength Width, OfficeLength Height) ResolveSourceSize(ImageSource source, ExcelImageOptions options) {
