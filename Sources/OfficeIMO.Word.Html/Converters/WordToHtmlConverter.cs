@@ -1013,14 +1013,14 @@ namespace OfficeIMO.Word.Html {
             }
 
 
-            void AppendParagraph(IElement parent, WordParagraph para, bool suppressStructuralBookmark = false) {
+            void AppendParagraph(IElement parent, WordParagraph para, bool suppressStructuralBookmark = false, BorderGroupPart groupPart = BorderGroupPart.None, bool groupShaded = false) {
                 if (!suppressStructuralBookmark && para.IsBookmark && para.Bookmark != null) {
                     var name = para.Bookmark.Name ?? string.Empty;
                     var parts = name.Split(new[] { ':' }, 2);
                     if (parts.Length == 2 && IsStructuralTag(parts[0])) {
                         var structEl = CreateOutputElement(htmlDoc, parts[0]);
                         SetOutputAttribute(structEl, "id", parts[1], "StructuralBookmark:id");
-                        AppendParagraph(structEl, para, suppressStructuralBookmark: true);
+                        AppendParagraph(structEl, para, suppressStructuralBookmark: true, groupPart, groupShaded);
                         parent.AppendChild(structEl);
                         return;
                     }
@@ -1030,10 +1030,14 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
-                if (para.Borders.BottomStyle != null && string.IsNullOrWhiteSpace(para.Text) &&
-                    !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation)) {
+                if (groupPart == BorderGroupPart.None && IsHorizontalRuleParagraph(para)) {
                     var hr = CreateOutputElement(htmlDoc, "hr");
                     ApplyBookmarkId(hr, para);
+                    var rule = GetParagraphBottomRuleCss(para);
+                    if (rule != null) {
+                        // The rule is the paragraph's bottom border, drawn with its own style, width and colour.
+                        SetOutputAttribute(hr, "style", $"border:0;border-top:{rule}", "HorizontalRule:style");
+                    }
                     parent.AppendChild(hr);
                     return;
                 }
@@ -1075,23 +1079,46 @@ namespace OfficeIMO.Word.Html {
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
                 }
+                bool inBorderGroup = groupPart != BorderGroupPart.None;
                 var pBg = para.ShadingFillValue;
                 string? normalizedParagraphBackground = NormalizeSixDigitHexColor(pBg);
-                if (normalizedParagraphBackground != null) {
+                if (normalizedParagraphBackground != null && !groupShaded) {
                     pStyles.Add($"background-color:#{normalizedParagraphBackground}");
                 }
-                var pBorderCss = GetParagraphBorderCss(para);
-                if (pBorderCss.Count > 0) {
-                    pStyles.AddRange(pBorderCss);
+                if (!inBorderGroup) {
+                    var pBorderCss = GetParagraphBorderCss(para);
+                    if (pBorderCss.Count > 0) {
+                        pStyles.AddRange(pBorderCss);
+                    }
+                } else {
+                    // The group box draws the border, so a quotation inside it drops the default
+                    // quotation rule and padding.
+                    if (isBlockQuote) {
+                        pStyles.Add("border:0");
+                        pStyles.Add("padding:0");
+                    }
+                    // Inside a group box Word draws only the between border, above each later paragraph.
+                    if (groupPart != BorderGroupPart.First) {
+                        pStyles.AddRange(GetParagraphBetweenBorderCss(para));
+                    }
+                }
+                var borderBox = GetParagraphBorderBox(para);
+                if (!inBorderGroup) {
+                    pStyles.AddRange(borderBox.Padding);
                 }
                 // An indent is a margin, not a quotation. It stays visible even when the
-                // caller did not ask for the remaining indentation styles.
-                if (!isBlockQuote || options.IncludeParagraphIndentationStyles) {
-                    if (para.IndentationBefore.HasValue && para.IndentationBefore.Value != OfficeLength.Zero) {
-                        pStyles.Add($"margin-left:{FormatTwips(checked((int)para.IndentationBefore.Value.ToTwips()))}");
+                // caller did not ask for the remaining indentation styles. A group box carries
+                // the indent of the paragraphs it holds.
+                if (!inBorderGroup && (!isBlockQuote || options.IncludeParagraphIndentationStyles)) {
+                    // Word keeps the text at its indent and draws a side border outside it, past the
+                    // border's w:space, so the margin gives up the space and the border's width.
+                    int leftTwips = checked((int)(para.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                    if (leftTwips != 0) {
+                        pStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                     }
-                    if (para.IndentationAfter.HasValue && checked((int)(para.IndentationAfter.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-right:{FormatTwips(checked((int)(para.IndentationAfter.Value.ToTwips())))}");
+                    int rightTwips = checked((int)(para.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                    if (rightTwips != 0) {
+                        pStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                     }
                 }
                 if (options.IncludeParagraphIndentationStyles) {
@@ -1101,11 +1128,17 @@ namespace OfficeIMO.Word.Html {
                         pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.IndentationHanging.Value.ToTwips()))}");
                     }
                 }
+                // The spacing before a group and after it lies outside the box, on the group itself.
+                if (groupPart == BorderGroupPart.First) {
+                    pStyles.Add("margin-top:0");
+                } else if (groupPart == BorderGroupPart.Last) {
+                    pStyles.Add("margin-bottom:0");
+                }
                 if (options.IncludeParagraphSpacingStyles) {
-                    if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
+                    if (groupPart != BorderGroupPart.First && para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
                         pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
                     }
-                    if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
+                    if (groupPart != BorderGroupPart.Last && para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
                         pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
                     }
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
@@ -1127,6 +1160,92 @@ namespace OfficeIMO.Word.Html {
                 parent.AppendChild(element);
             }
 
+            // Word draws consecutive paragraphs with the same border as one box: the outer borders
+            // around the whole run, the between border inside it, and the spacing between the
+            // paragraphs inside the box.
+            // The run of paragraphs from this one that Word draws in one border box: ordinary
+            // paragraphs, one after another, with the same direct borders and side indents.
+            // An empty paragraph whose only border is the bottom one is a horizontal rule.
+            bool IsHorizontalRuleParagraph(WordParagraph para) =>
+                IsVisibleBorder(para.Borders.BottomStyle) && !IsVisibleBorder(para.Borders.TopStyle) &&
+                !IsVisibleBorder(para.Borders.LeftStyle) && !IsVisibleBorder(para.Borders.RightStyle) &&
+                string.IsNullOrWhiteSpace(para.Text) &&
+                !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
+
+            List<WordParagraph> CollectBorderGroup(IReadOnlyList<WordElement> elements, int index, WordParagraph start) {
+                var members = new List<WordParagraph> { start };
+                // A horizontal rule is its own hr, not part of a box.
+                string? key = IsHorizontalRuleParagraph(start) ? null : GetParagraphBorderGroupKey(start);
+                if (key == null) {
+                    return members;
+                }
+                for (int next = FindNextDistinctElementIndex(elements, index); next < elements.Count; next = FindNextDistinctElementIndex(elements, next)) {
+                    if (elements[next] is not WordParagraph candidate ||
+                        GetCachedListInfo(candidate) != null ||
+                        IsCodeParagraph(candidate) ||
+                        IsCaptionParagraph(candidate) ||
+                        IsDefinitionListParagraph(candidate) ||
+                        candidate.IsImage ||
+                        IsHorizontalRuleParagraph(candidate) ||
+                        GetParagraphBorderGroupKey(candidate) != key ||
+                        HasTrailingFigureCaption(elements, next)) {
+                        break;
+                    }
+                    // Prefer the wrapper that carries the paragraph's bookmark, as the body loop does.
+                    for (int sibling = next + 1; sibling < elements.Count && elements[sibling] is WordParagraph wrapper && SameParagraphElement(wrapper, candidate); sibling++) {
+                        if (wrapper.IsBookmark) {
+                            candidate = wrapper;
+                        }
+                    }
+                    members.Add(candidate);
+                }
+                return members;
+            }
+
+            void AppendBorderGroup(IElement parent, IReadOnlyList<WordParagraph> members) {
+                WordParagraph first = members[0];
+                WordParagraph last = members[members.Count - 1];
+                var group = CreateOutputElement(htmlDoc, "div");
+                SetOutputAttribute(group, "class", HtmlWordRoundTripMarkers.ParagraphBorderGroupClass, "ParagraphBorderGroup:class");
+
+                List<string> groupStyles = new();
+                string? sharedShading = NormalizeSixDigitHexColor(first.ShadingFillValue);
+                bool shaded = sharedShading != null &&
+                    members.All(_ => NormalizeSixDigitHexColor(_.ShadingFillValue) == sharedShading);
+                if (shaded) {
+                    groupStyles.Add($"background-color:#{sharedShading}");
+                }
+                groupStyles.AddRange(GetParagraphBorderCss(first));
+                var borderBox = GetParagraphBorderBox(first);
+                groupStyles.AddRange(borderBox.Padding);
+                int leftTwips = checked((int)(first.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                if (leftTwips != 0) {
+                    groupStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
+                }
+                int rightTwips = checked((int)(first.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                if (rightTwips != 0) {
+                    groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
+                }
+                if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
+                    groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
+                }
+                if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
+                    groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
+                } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                    // The shell gives paragraphs this spacing; it falls below the box.
+                    groupStyles.Add("margin-bottom:var(--office-paragraph-after)");
+                }
+                SetOutputAttribute(group, "style", string.Join(";", groupStyles), "ParagraphBorderGroup:style");
+
+                for (int index = 0; index < members.Count; index++) {
+                    BorderGroupPart part = index == 0
+                        ? BorderGroupPart.First
+                        : index == members.Count - 1 ? BorderGroupPart.Last : BorderGroupPart.Middle;
+                    AppendParagraph(group, members[index], groupPart: part, groupShaded: shaded);
+                }
+                parent.AppendChild(group);
+            }
+
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
@@ -1139,6 +1258,13 @@ namespace OfficeIMO.Word.Html {
 
             bool IsCaptionParagraph(WordParagraph para) =>
                 string.Equals(para.BuiltInStyleId, "Caption", StringComparison.Ordinal);
+
+            // A paragraph followed by its figure caption is a figure, which the body loop writes on its own.
+            bool HasTrailingFigureCaption(IReadOnlyList<WordElement> elements, int index) {
+                int following = FindNextDistinctElementIndex(elements, index);
+                return following < elements.Count && elements[following] is WordParagraph caption &&
+                    IsCaptionParagraph(caption) && HasFigureCaptionMarker(caption, before: false);
+            }
 
             bool HasFigureCaptionMarker(WordParagraph para, bool before) {
                 return para.Node().ModelDescendants("bookmarkStart")
@@ -1348,7 +1474,7 @@ namespace OfficeIMO.Word.Html {
                             string? cellFill = WordConverterNodes.ResolveShadingFillColorHex(cellShading, cell.Document);
                             cellStyles.Add("background-color:" + (cellFill != null ? "#" + cellFill : "transparent"));
                         }
-                        ReportTableBorderLimitations(cell, options, reportedTableBorderLosses);
+                        ReportTableBorderLimitations(cell, options, reportedTableBorderLosses, collapsedBorders: string.IsNullOrEmpty(tableCellSpacing));
                         var borderCss = GetBorderCss(cell);
                         if (borderCss.Count > 0) {
                             cellStyles.AddRange(borderCss);
@@ -1826,7 +1952,15 @@ namespace OfficeIMO.Word.Html {
                                 sectionParent.AppendChild(pre);
                             } else {
                                 activeDefinitionList = null;
-                                AppendParagraph(sectionParent, paragraph);
+                                var borderGroup = CollectBorderGroup(elements, idx, paragraph);
+                                if (borderGroup.Count > 1) {
+                                    foreach (WordParagraph member in borderGroup) {
+                                        processedParagraphs.Add(member);
+                                    }
+                                    AppendBorderGroup(sectionParent, borderGroup);
+                                } else {
+                                    AppendParagraph(sectionParent, paragraph);
+                                }
                             }
                         }
                     } else if (element is WordTableOfContent tableOfContent) {

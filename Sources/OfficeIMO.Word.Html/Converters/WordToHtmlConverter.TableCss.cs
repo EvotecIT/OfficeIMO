@@ -349,6 +349,12 @@ namespace OfficeIMO.Word.Html {
                 return styles;
             }
 
+            string? GetParagraphBottomRuleCss(WordParagraph paragraph) {
+                var borders = paragraph.Borders;
+                string? rule = BuildBorderCss(borders.BottomStyle?.ToOpenXmlToken(), borders.BottomColorValue, WordBorderLengths.ToSize(borders.BottomSize));
+                return rule is "none" or "hidden" ? null : rule;
+            }
+
             List<string> GetParagraphBorderCss(WordParagraph p) {
                 List<string> styles = new();
                 var b = p.Borders;
@@ -372,6 +378,47 @@ namespace OfficeIMO.Word.Html {
                     if (bottom != null) styles.Add($"border-bottom:{bottom}");
                 }
                 return styles;
+            }
+
+            // The w:between border Word draws above each later paragraph of a border group, with its space.
+            List<string> GetParagraphBetweenBorderCss(WordParagraph paragraph) {
+                List<string> styles = new();
+                var edge = paragraph.Borders.Edge("between");
+                string? between = BuildBorderCss(edge.WVal(), edge.WAttr("color"), edge.WUInt32("sz"));
+                if (between == null || between == "none" || between == "hidden") {
+                    return styles;
+                }
+                styles.Add($"border-top:{between}");
+                if (edge.WUInt32("space") is uint space && space > 0) {
+                    styles.Add($"padding-top:{WordBorderCss.FormatPoints(space)}");
+                }
+                return styles;
+            }
+
+            // The padding a paragraph's w:space puts between each border and the text, and how far
+            // each side border sits outside the text: its space plus its whole CSS width.
+            (List<string> Padding, int LeftOutsetTwips, int RightOutsetTwips) GetParagraphBorderBox(WordParagraph paragraph) {
+                var borders = paragraph.Borders;
+                List<string> padding = new();
+                int leftOutset = Side("left", borders.LeftStyle, borders.LeftSize, borders.LeftSpace);
+                int rightOutset = Side("right", borders.RightStyle, borders.RightSize, borders.RightSpace);
+                Side("top", borders.TopStyle, borders.TopSize, borders.TopSpace);
+                Side("bottom", borders.BottomStyle, borders.BottomSize, borders.BottomSpace);
+                return (padding, leftOutset, rightOutset);
+
+                int Side(string side, WordBorderStyle? style, OfficeLength? size, OfficeLength? space) {
+                    string? token = style?.ToOpenXmlToken();
+                    if (token == null || token == "none" || token == "nil") {
+                        return 0;
+                    }
+                    double spacePoints = space?.ToPoints() ?? 0;
+                    if (spacePoints > 0) {
+                        padding.Add($"padding-{side}:{WordBorderCss.FormatPoints(spacePoints)}");
+                    }
+                    double linePoints = WordBorderLengths.ToSize(size) is uint eighths ? eighths / 8D : 1D;
+                    double widthPoints = WordBorderCss.ToCssWidthPoints(token, linePoints);
+                    return (int)Math.Round((spacePoints + widthPoints) * 20);
+                }
             }
 
     }

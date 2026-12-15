@@ -245,8 +245,10 @@ public partial class HtmlWordGapClosure {
         Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.TopColor);
-        Assert.Equal(60, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-        Assert.Equal(60, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
+        // The text sits inside the 1px border and the 4px padding, which becomes the border's w:space.
+        Assert.Equal(75, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSpace);
+        Assert.Equal(75, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
     }
 
     [Fact]
@@ -372,8 +374,10 @@ public partial class HtmlWordGapClosure {
         Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.TopColor);
-        Assert.Equal(60, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-        Assert.Equal(60, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
+        // The text sits inside the 1px border and the 4px padding, which becomes the border's w:space.
+        Assert.Equal(75, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSpace);
+        Assert.Equal(75, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
     }
 
     [Fact]

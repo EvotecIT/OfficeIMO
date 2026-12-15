@@ -82,5 +82,47 @@ namespace OfficeIMO.Tests {
                 }
             }
         }
+
+        // A zero-width border draws nothing whatever its style, and it replaces an earlier border.
+        [Theory]
+        [InlineData("0px groove red")]
+        [InlineData("0 ridge red")]
+        [InlineData("0pt inset red")]
+        [InlineData("0px outset red")]
+        [InlineData("0px solid red")]
+        public void Test_HtmlToWord_BorderStyles_ZeroWidthTableCellBorderIsInvisible(string border) {
+            string html = $"<table style=\"border-collapse:collapse\"><tr><td style=\"border:2px solid blue;border:{border}\">A</td></tr></table>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var cell = document.Tables.Single().Rows[0].Cells[0];
+            Assert.All(new[] { cell.Borders.LeftStyle, cell.Borders.RightStyle, cell.Borders.TopStyle, cell.Borders.BottomStyle },
+                _ => Assert.True(_ is null or WordBorderStyle.None or WordBorderStyle.Nil, $"Border style {_} is visible."));
+        }
+
+        // Bevel styles have CSS styles of their own, so they are not approximations; a compound
+        // border drawn as CSS double still is. Without cell spacing the table's borders collapse,
+        // where CSS draws inset and outset as ridge and groove but Word draws a single line.
+        [Theory]
+        [InlineData(WordBorderStyle.Inset, false, false)]
+        [InlineData(WordBorderStyle.Outset, false, false)]
+        [InlineData(WordBorderStyle.Inset, true, true)]
+        [InlineData(WordBorderStyle.Outset, true, true)]
+        [InlineData(WordBorderStyle.ThreeDEngrave, true, false)]
+        [InlineData(WordBorderStyle.ThreeDEmboss, true, false)]
+        [InlineData(WordBorderStyle.Triple, false, true)]
+        public void Test_WordToHtml_BorderStyles_OnlyApproximatedTableBordersAreReported(WordBorderStyle style, bool collapsed, bool reported) {
+            using var document = WordDocument.Create();
+            var table = document.AddTable(1, 1, WordTableStyle.TableNormal);
+            if (!collapsed) {
+                table.StyleDetails!.CellSpacing = OfficeLength.Points(2);
+            }
+            table.Rows[0].Cells[0].Borders.TopStyle = style;
+            table.Rows[0].Cells[0].Borders.TopSize = OfficeLength.Points(1);
+
+            document.ToHtml(new WordHtmlExportOptions(), out var report);
+
+            Assert.Equal(reported, report.Diagnostics.Any(_ => _.Code == "word-table-border-pattern-approximated"));
+        }
 }
 }

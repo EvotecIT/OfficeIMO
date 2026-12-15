@@ -46,6 +46,8 @@ namespace OfficeIMO.Word.Html {
                 foreach (var child in caption.ChildNodes) {
                     ProcessNode(child, doc, section, options, captionParagraph, listStack, fmt, cell, headerFooter);
                 }
+                // The caption's padding beside a border is that border's space, so the border must be drawn too.
+                ApplyParagraphFrameFromCss(captionParagraph, caption);
             }
 
             WordTable wordTable;
@@ -221,6 +223,7 @@ namespace OfficeIMO.Word.Html {
                 foreach (var child in caption.ChildNodes) {
                     ProcessNode(child, doc, section, options, captionParagraphBelow, listStack, fmtBelow, cell, headerFooter);
                 }
+                ApplyParagraphFrameFromCss(captionParagraphBelow, caption);
             }
         }
 
@@ -916,8 +919,16 @@ namespace OfficeIMO.Word.Html {
             out uint size,
             out SixColor color,
             out bool hasExplicitStyle) {
-            if (!TryParseBorderTokens(value, out style, out size, out color, out hasExplicitStyle, out _, out bool hasExplicitWidth)) {
+            string[] tokens = SplitBorderTokens(value).ToArray();
+            string normalized = string.Join(" ", tokens.Select(_ => _.Trim() == "0" ? "0px" : _));
+            if (!TryParseBorderTokens(normalized, out style, out size, out color, out hasExplicitStyle, out _, out bool hasExplicitWidth)) {
                 return false;
+            }
+            if (tokens.Any(_ => TryParseRawBlockBorderWidth(_, out double width) && width == 0)) {
+                // A zero-width border draws nothing, whatever its style, and still replaces an earlier border.
+                style = WordBorderStyle.None;
+                size = 0U;
+                return true;
             }
             if (hasExplicitWidth) {
                 // A CSS border width spans every line and gap of a compound Word border.

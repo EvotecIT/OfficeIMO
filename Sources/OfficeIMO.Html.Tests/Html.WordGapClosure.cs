@@ -224,8 +224,10 @@ public partial class HtmlWordGapClosure {
         Assert.Equal(WordBorderStyle.Single, first.Borders.LeftStyle);
         Assert.Equal(WordBorderStyle.Single, second.Borders.RightStyle);
         Assert.Equal(OfficeColor.Parse("123456"), first.Borders.LeftColor);
-        Assert.Equal(120, checked((int?)(first.IndentationBefore?.ToTwips())));
-        Assert.Equal(120, checked((int?)(second.IndentationAfter?.ToTwips())));
+        // The text sits inside the 1px border and the 8px padding, which becomes the border's w:space.
+        Assert.Equal(135, checked((int?)(first.IndentationBefore?.ToTwips())));
+        Assert.Equal(OfficeLength.Points(6), first.Borders.LeftSpace);
+        Assert.Equal(135, checked((int?)(second.IndentationAfter?.ToTwips())));
     }
 
     [Fact]

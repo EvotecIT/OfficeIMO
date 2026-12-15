@@ -15,13 +15,29 @@ namespace OfficeIMO.Word.Html {
             CssStyleMapper.CssProperties box = ParseElementBoxStyles(element);
             int horizontalStart = (box.MarginLeft ?? 0) + (box.PaddingLeft ?? 0);
             int horizontalEnd = (box.MarginRight ?? 0) + (box.PaddingRight ?? 0);
-            foreach (WordParagraph paragraph in DistinctPhysicalParagraphs(paragraphs)) {
-                if (horizontalStart != 0) {
+            IReadOnlyList<WordParagraph> distinctParagraphs = DistinctPhysicalParagraphs(paragraphs);
+            // Padding beside a border the paragraphs carry is that border's w:space, and Word draws
+            // a side border outside the text indent.
+            OfficeXmlNode firstBlock = GetGeneratedBlockBoundary(paragraphs, tables, first: true);
+            OfficeXmlNode lastBlock = GetGeneratedBlockBoundary(paragraphs, tables, first: false);
+            bool startsWithParagraph = distinctParagraphs.Any(_ => _.Node() == firstBlock);
+            bool endsWithParagraph = distinctParagraphs.Any(_ => _.Node() == lastBlock);
+            BorderSpacing borderSpacing = ApplyParagraphBorderSpacing(
+                element,
+                distinctParagraphs,
+                box.PaddingLeft ?? 0,
+                box.PaddingRight ?? 0,
+                startsWithParagraph ? box.PaddingTop ?? 0 : 0,
+                endsWithParagraph ? box.PaddingBottom ?? 0 : 0);
+            int paragraphStart = horizontalStart + borderSpacing.LeftWidthTwips;
+            int paragraphEnd = horizontalEnd + borderSpacing.RightWidthTwips;
+            foreach (WordParagraph paragraph in distinctParagraphs) {
+                if (paragraphStart != 0) {
                     // Container margins add to the paragraph's own indent, including one its style gives.
-                    paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((paragraph._document.GetEffectiveIndentationBeforeTwips(paragraph) + horizontalStart) / 20D);
+                    paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((paragraph._document.GetEffectiveIndentationBeforeTwips(paragraph) + paragraphStart) / 20D);
                 }
-                if (horizontalEnd != 0) {
-                    paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.IndentationAfter?.ToTwips())) ?? 0) + horizontalEnd) / 20D);
+                if (paragraphEnd != 0) {
+                    paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.IndentationAfter?.ToTwips())) ?? 0) + paragraphEnd) / 20D);
                 }
             }
 
@@ -35,7 +51,12 @@ namespace OfficeIMO.Word.Html {
                 ApplyTableContainerWidth(table, horizontalStart, horizontalEnd);
             }
 
-            ApplyContainerVerticalSpacingFromCss(element, paragraphs, tables);
+            ApplyContainerVerticalSpacingFromCss(
+                element,
+                paragraphs,
+                tables,
+                topPaddingIsSpace: startsWithParagraph && borderSpacing.HasTop,
+                bottomPaddingIsSpace: endsWithParagraph && borderSpacing.HasBottom);
         }
 
         private void ApplyTableContainerWidth(
@@ -71,10 +92,12 @@ namespace OfficeIMO.Word.Html {
         private void ApplyContainerVerticalSpacingFromCss(
             IElement element,
             IReadOnlyList<WordParagraph> paragraphs,
-            IReadOnlyList<WordTable> tables) {
+            IReadOnlyList<WordTable> tables,
+            bool topPaddingIsSpace = false,
+            bool bottomPaddingIsSpace = false) {
             CssStyleMapper.CssProperties box = ParseElementBoxStyles(element);
             OfficeXmlNode first = GetGeneratedBlockBoundary(paragraphs, tables, first: true);
-            int verticalStart = (box.MarginTop ?? 0) + (box.PaddingTop ?? 0);
+            int verticalStart = (box.MarginTop ?? 0) + (topPaddingIsSpace ? 0 : box.PaddingTop ?? 0);
             if (verticalStart != 0 && first.Exists) {
                 WordParagraph? paragraph = paragraphs.FirstOrDefault(
                     candidate => candidate.Node() == first);
@@ -90,7 +113,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             OfficeXmlNode last = GetGeneratedBlockBoundary(paragraphs, tables, first: false);
-            int verticalEnd = (box.MarginBottom ?? 0) + (box.PaddingBottom ?? 0);
+            int verticalEnd = (box.MarginBottom ?? 0) + (bottomPaddingIsSpace ? 0 : box.PaddingBottom ?? 0);
             if (verticalEnd != 0 && last.Exists) {
                 WordParagraph? paragraph = paragraphs.FirstOrDefault(
                     candidate => candidate.Node() == last);

@@ -339,6 +339,8 @@ namespace OfficeIMO.Word.Html {
                             }
                             List<WordParagraph> generatedBlockquoteParagraphs = GetGeneratedParagraphs(section, cell, headerFooter, scopeMark);
                             string? quoteStyleId = doc.FindBuiltInStyleId("Quote");
+                            // A Word border group's box carries its quotations' indent, so they don't add their own.
+                            bool inBorderGroup = element.ParentElement?.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass) == true;
                             foreach (var para in generatedBlockquoteParagraphs) {
                                 bool styled = options.PreferDocumentStyles && HasOwnStyle(para);
                                 if (!styled && quoteStyleId != null) {
@@ -350,7 +352,7 @@ namespace OfficeIMO.Word.Html {
                                 // the style and the quote both survive. Authored CSS margins apply afterwards.
                                 bool classStyled = ApplyClassStyle(element, para, options);
                                 string? classStyleId = classStyled ? para.StyleId : null;
-                                if (para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
+                                if (!inBorderGroup && para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
                                     int styleIndent = doc.GetStyleIndentationBeforeTwips(para.StyleId);
                                     para.IndentationBefore = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
                                 }
@@ -372,10 +374,23 @@ namespace OfficeIMO.Word.Html {
                                 element,
                                 generatedBlockquoteParagraphs,
                                 applyContainerSpacing: false);
+                            CssStyleMapper.CssProperties quoteBox = ParseElementBoxStyles(element);
+                            ApplyParagraphBorderSpacing(
+                                element,
+                                generatedBlockquoteParagraphs,
+                                0,
+                                0,
+                                quoteBox.PaddingTop ?? 0,
+                                quoteBox.PaddingBottom ?? 0);
+                            // Each paragraph already took the padding beside a quotation border as its w:space.
                             ApplyContainerVerticalSpacingFromCss(
                                 element,
                                 generatedBlockquoteParagraphs,
-                                Array.Empty<WordTable>());
+                                Array.Empty<WordTable>(),
+                                topPaddingIsSpace: generatedBlockquoteParagraphs.Count > 0 &&
+                                    IsBorderSpacePadding(element, generatedBlockquoteParagraphs[0], BlockBorderSide.Top),
+                                bottomPaddingIsSpace: generatedBlockquoteParagraphs.Count > 0 &&
+                                    IsBorderSpacePadding(element, generatedBlockquoteParagraphs[generatedBlockquoteParagraphs.Count - 1], BlockBorderSide.Bottom));
                             if (!string.IsNullOrEmpty(cite)) {
                                 HtmlSemanticMetadata.SetBlockquoteCite(firstPara!, cite);
                                 var noteRef = AddNoteReference(firstPara!, cite ?? string.Empty, options);
@@ -469,7 +484,12 @@ namespace OfficeIMO.Word.Html {
                             break;
                         }
                     case "hr": {
-                            AddParagraphInScope(section, cell, headerFooter).AddHorizontalLine();
+                            var ruleParagraph = AddParagraphInScope(section, cell, headerFooter);
+                            if (TryParseHorizontalRuleBorder(element, out var ruleStyle, out var ruleSize, out var ruleColor)) {
+                                ruleParagraph.AddHorizontalLine(ruleStyle, ruleColor, ruleSize);
+                            } else {
+                                ruleParagraph.AddHorizontalLine();
+                            }
                             break;
                         }
                     case "strong":

@@ -228,7 +228,7 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static void ReportTableBorderLimitations(WordTableCell cell, WordHtmlExportOptions options, HashSet<string> reported) {
+        private static void ReportTableBorderLimitations(WordTableCell cell, WordHtmlExportOptions options, HashSet<string> reported, bool collapsedBorders) {
             const string patternCode = "word-table-border-pattern-approximated";
             if (!reported.Contains(patternCode) &&
                 (IsApproximate(WordTableBorderSide.Top) || IsApproximate(WordTableBorderSide.Bottom) ||
@@ -251,8 +251,11 @@ namespace OfficeIMO.Word.Html {
             bool IsApproximate(WordTableBorderSide side) {
                 OfficeXmlNode border = WordConverterNodes.ResolveTableCellBorderNode(cell, side);
                 string? value = border.WVal();
-                return IsVisible(border) && value != "single" && value != "dashed" &&
-                    value != "dotted" && value != "double";
+                // These styles have a CSS style of their own; the rest take the nearest one. In collapsed
+                // borders CSS draws inset and outset as ridge and groove, while Word draws a single line.
+                return IsVisible(border) && value is not ("single" or "dashed" or "dotted" or "double" or
+                    "threeDEngrave" or "threeDEmboss") &&
+                    (collapsedBorders || value is not ("inset" or "outset"));
             }
             static bool IsVisible(OfficeXmlNode border) => border.WVal() is { } value &&
                 value != "nil" && value != "none";
