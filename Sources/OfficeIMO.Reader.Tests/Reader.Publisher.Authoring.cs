@@ -19,7 +19,7 @@ public sealed class ReaderPublisherAuthoringTests {
         document.AddLinkedTextFrame(first.Id, second.Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(648), OfficeLength.Points(420));
         PublisherTable table = document.AddTable(second.Id, OfficeLength.Points(72), OfficeLength.Points(510), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(90D) }, new OfficeLength[] { OfficeLength.Points(24D) });
         document.ReplaceTableCellParagraphs(table.Id, 0, 0, Paragraphs("Created value"));
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult("authored.pub", new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
+        OfficeDocumentReadResult result = document.ReadDocument("authored.pub", new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
         Assert.Contains("officeimo.reader.publisher", result.CapabilitiesUsed);
         Assert.DoesNotContain("officeimo.publisher.native-recovery", result.CapabilitiesUsed);
         Assert.All(result.Pages, page => Assert.Equal("publisher-authored-page", page.Location!.SourceBlockKind));
@@ -39,7 +39,7 @@ public sealed class ReaderPublisherAuthoringTests {
             "NativeComparison", "TextBlank", "native-textblank.pub");
         PublisherDocument document = PublisherDocument.Load(path);
         document.AddPage();
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult("native-with-added-page.pub");
+        OfficeDocumentReadResult result = document.ReadDocument("native-with-added-page.pub");
         Assert.Contains("officeimo.publisher.native-recovery", result.CapabilitiesUsed);
         Assert.Equal(new[] { "publisher-page", "publisher-page", "publisher-authored-page" },
             result.Pages.Select(page => page.Location!.SourceBlockKind));

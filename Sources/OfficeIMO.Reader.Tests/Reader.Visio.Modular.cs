@@ -20,7 +20,7 @@ public sealed class ReaderVisioModularTests {
         try {
             OfficeDocumentReadResult pathResult = VisioReaderAdapter.ReadDocument(path);
             VisioDocument loaded = VisioDocument.Load(path);
-            OfficeDocumentReadResult loadedResult = loaded.ToOfficeDocumentReadResult();
+            OfficeDocumentReadResult loadedResult = loaded.ReadDocument();
 
             Assert.Equal(pathResult.Source.SourceId, loadedResult.Source.SourceId);
         } finally {
@@ -175,8 +175,8 @@ public sealed class ReaderVisioModularTests {
         using MemoryStream stream = BuildManyShapeDataRowsVisio();
         VisioDocument document = VisioDocument.Load(stream);
 
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult(
-            readerOptions: new ReaderOptions {
+        OfficeDocumentReadResult result = document.ReadDocument(
+            options: new ReaderOptions {
                 MaxChars = 0,
                 MaxTableRows = -1
             });

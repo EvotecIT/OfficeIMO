@@ -16,7 +16,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         PublisherPicture originalPicture = Assert.Single(document.Pages[0].Pictures);
         var payloadOptions = new ReaderPublisherOptions { IncludeImagePayloads = true };
         var hashOptions = new ReaderOptions { ComputeHashes = true };
-        OfficeDocumentReadResult original = document.ToOfficeDocumentReadResult("logical.pub", hashOptions, payloadOptions);
+        OfficeDocumentReadResult original = document.ReadDocument("logical.pub", hashOptions, payloadOptions);
         OfficeDocumentAsset originalAsset = Assert.Single(original.Assets);
         byte[] originalBytes = Assert.IsType<byte[]>(originalAsset.PayloadBytes).ToArray();
 
@@ -28,7 +28,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         int currentImageId = Assert.IsType<int>(currentPicture.ImageId);
         string currentAssetId = "publisher-image-" + currentImageId.ToString(CultureInfo.InvariantCulture);
 
-        OfficeDocumentReadResult current = document.ToOfficeDocumentReadResult("logical.pub", hashOptions, payloadOptions);
+        OfficeDocumentReadResult current = document.ReadDocument("logical.pub", hashOptions, payloadOptions);
         OfficeDocumentAsset editedAsset = Assert.Single(current.Assets, asset => asset.Id == currentAssetId);
         Assert.Equal(replacement, editedAsset.PayloadBytes);
         Assert.Equal(replacement.Length, editedAsset.LengthBytes);
@@ -47,7 +47,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         foreach (var finding in document.ReadReport.Diagnostics)
             Assert.Contains(current.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message);
 
-        OfficeDocumentReadResult withoutPayloads = document.ToOfficeDocumentReadResult("logical.pub", hashOptions);
+        OfficeDocumentReadResult withoutPayloads = document.ReadDocument("logical.pub", hashOptions);
         OfficeDocumentAsset metadata = Assert.Single(withoutPayloads.Assets, asset => asset.Id == currentAssetId);
         Assert.Equal(replacement.Length, metadata.LengthBytes);
         Assert.Equal("image/png", metadata.MediaType);

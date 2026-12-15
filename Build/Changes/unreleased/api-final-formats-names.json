@@ -18,7 +18,13 @@
     "OfficeIMO.Mhtml",
     "OfficeIMO.Reader",
     "OfficeIMO.Archives",
-    "OfficeIMO"
+    "OfficeIMO",
+    "OfficeIMO.Reader.DjVu",
+    "OfficeIMO.Reader.Publisher",
+    "OfficeIMO.Reader.Visio",
+    "OfficeIMO.Reader.Xps",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Visio"
   ],
   "description": "Writers, text output, load options and file-conflict settings follow the naming used across every format: one options object per call, `To{Format}` for text, `{Format}LoadOptions` for loading and `FileConflict` for existing files.",
   "breaking": [
@@ -37,6 +43,8 @@
     "reader/reader-materialization-file-conflict",
     "archives/archive-extraction-file-conflict",
     "conversion/batch-options-save-file-conflict",
-    "other-formats/epub-publication-create-options"
+    "other-formats/epub-publication-create-options",
+    "reader/reader-loaded-document-projection",
+    "visio/visio-stencil-catalog-save"
   ]
 }

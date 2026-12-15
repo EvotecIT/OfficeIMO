@@ -53,7 +53,7 @@ public sealed class XpsAccessibilityTests {
         var asset = Assert.Single(model.Assets);
         Assert.Equal(Short, asset.Title); Assert.Equal(Alternative, asset.AltText);
         Assert.Equal(1, asset.Location.Page); Assert.Null(asset.PayloadBytes);
-        var result = doc.ToOfficeDocumentReadResult();
+        var result = doc.ReadDocument();
         var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result));
         Assert.Equal(Short, Assert.Single(restored.Assets).Title);
         Assert.Equal(Alternative, Assert.Single(restored.Assets).AltText);
@@ -67,7 +67,7 @@ public sealed class XpsAccessibilityTests {
     public void DescriptionsDoNotInventNativeStoryStructureOrSearchText(XpsFormat format) {
         var doc = Described(format, false);
         Assert.False(doc.ReadLogicalStructure().HasNativeStructure);
-        Assert.Single(doc.ToOfficeDocumentReadResult().Assets);
+        Assert.Single(doc.ReadDocument().Assets);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Null(read.TaggedContent); Assert.Empty(read.Pages[0].GetTextSpans());
     }

@@ -172,6 +172,39 @@
           "new": "ReaderInputLimits.EnsureSeekableReadStream(stream, max, out owns, cancellationToken)"
         }
       ]
+    },
+    {
+      "id": "reader-loaded-document-projection",
+      "title": "Loaded documents project into Reader through `ReadDocument`",
+      "action": "rename",
+      "old": [
+        "DjVuDocumentReadResultExtensions.ToReadResult",
+        "PublisherDocumentReaderExtensions.ToOfficeDocumentReadResult",
+        "VisioDocumentReaderExtensions.ToOfficeDocumentReadResult",
+        "XpsDocumentReaderExtensions.ToOfficeDocumentReadResult"
+      ],
+      "new": [
+        "DjVuDocumentReadResultExtensions.ReadDocument",
+        "PublisherDocumentReaderExtensions.ReadDocument",
+        "VisioDocumentReaderExtensions.ReadDocument",
+        "XpsDocumentReaderExtensions.ReadDocument"
+      ],
+      "replacement": "Every loaded document projects into the Reader model through `ReadDocument(sourceName, options, formatOptions, cancellationToken)`, as Word, Excel, PowerPoint, RTF and OpenDocument already did. DjVu takes its arguments in that order too, and the PDF projections name their parameters `options` and `formatOptions`.",
+      "renames": [
+        {
+          "old": "readerOptions:",
+          "new": "options:"
+        },
+        {
+          "old": "xpsOptions:, visioOptions:, publisherOptions:, pdfOptions:",
+          "new": "formatOptions:"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeDocumentReadResult result = diagram.ToOfficeDocumentReadResult(readerOptions: options);",
+        "after": "OfficeDocumentReadResult result = diagram.ReadDocument(options: options);"
+      }
     }
   ]
 }

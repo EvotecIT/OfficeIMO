@@ -27,11 +27,11 @@ internal static class DjVuPdfConversionEngine {
             var readerOptions = ReaderOptions.CreateSafeIngestion();
             readerOptions.ResourceLimits!.MaxAssets = pages.Length;
             readerOptions.ResourceLimits.MaxAssetBytes = settings.MaxTotalImageBytes;
-            var input = document.ToReadResult(new ReaderDjVuOptions {
+            var input = document.ReadDocument(formatOptions: new ReaderDjVuOptions {
                 PageNumbers = missing, ImageMode = ReaderDjVuImageMode.MissingTextPages, RenderOptions = settings.RenderOptions,
                 ReadOptions = document.ReadOptions, MaxPageImages = pages.Length, MaxPageImageBytes = settings.MaxImageBytesPerPage,
                 MaxTotalPageImageBytes = settings.MaxTotalImageBytes
-            }, readerOptions, cancellationToken: token);
+            }, options: readerOptions, cancellationToken: token);
             ocr = await input.ApplyOcrAsync(settings.OcrEngine, settings.OcrOptions, token).ConfigureAwait(false);
         }
         return Build(document, settings, pdfOptions, pages, ocr, token);

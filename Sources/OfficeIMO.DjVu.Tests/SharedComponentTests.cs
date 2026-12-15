@@ -70,7 +70,7 @@ public sealed class SharedComponentTests {
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
         string reference = maskId == "Sjbz" ? Path.Combine(Folder, "page-1-reference.ppm") : ReaderAdapterTests.Fixture("fax-reference.ppm");
         Assert.Equal(PageRenderTests.ReadPpm(reference).GetPixels(), document.Pages[0].Render().Image.GetPixels());
-        var rich = document.ToReadResult(new ReaderDjVuOptions { PageNumbers = new[] { 1 }, ImageMode = ReaderDjVuImageMode.AllPages });
+        var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { PageNumbers = new[] { 1 }, ImageMode = ReaderDjVuImageMode.AllPages });
         Assert.Equal("image/png", Assert.Single(rich.Assets).MediaType);
         var pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 1 } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Single(pdf.Pages);

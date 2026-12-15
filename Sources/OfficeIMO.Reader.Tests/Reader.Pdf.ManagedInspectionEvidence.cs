@@ -63,7 +63,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             Assert.All(result.Pages[0].Blocks, block => Assert.Equal(1, block.Location.SourceBlockIndex));
             Assert.All(result.Pages[1].Blocks, block => Assert.Equal(2, block.Location.SourceBlockIndex));
         }
-        Assert.Throws<ArgumentException>(() => inspection.ReadDocument(pdfOptions: new ReaderPdfOptions {
+        Assert.Throws<ArgumentException>(() => inspection.ReadDocument(formatOptions: new ReaderPdfOptions {
             LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         }));
     }

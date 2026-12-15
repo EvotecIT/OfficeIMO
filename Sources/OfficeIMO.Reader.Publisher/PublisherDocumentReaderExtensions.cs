@@ -7,8 +7,8 @@ public static class PublisherDocumentReaderExtensions {
     /// <summary>Reads the document's current stories, tables, page inventory and requested image payloads.</summary>
     /// <param name="document">The caller-owned document, including any in-memory edits.</param>
     /// <param name="sourceName">Logical citation name. Omitted names use document.pub.</param>
-    /// <param name="readerOptions">Projection and output budgets, copied for this operation.</param>
-    /// <param name="publisherOptions">Publisher semantic projection settings, copied for this operation.</param>
+    /// <param name="options">Projection and output budgets, copied for this operation.</param>
+    /// <param name="formatOptions">Publisher semantic projection settings, copied for this operation.</param>
     /// <param name="cancellationToken">Cancellation for the projection.</param>
     /// <remarks>
     /// The logical source name is not opened, and the document is not serialized or reloaded.
@@ -16,13 +16,13 @@ public static class PublisherDocumentReaderExtensions {
     /// apply here. Source byte hashes, lengths and timestamps are not inferred from an in-memory model;
     /// requested chunk hashes describe the current semantic content.
     /// </remarks>
-    public static OfficeDocumentReadResult ToOfficeDocumentReadResult(this PublisherDocument document,
-        string? sourceName = null, ReaderOptions? readerOptions = null, ReaderPublisherOptions? publisherOptions = null,
+    public static OfficeDocumentReadResult ReadDocument(this PublisherDocument document,
+        string? sourceName = null, ReaderOptions? options = null, ReaderPublisherOptions? formatOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        ReaderOptions effective = DocumentReaderEngine.NormalizeOptions(readerOptions);
-        ReaderPublisherOptions configured = (publisherOptions ?? new ReaderPublisherOptions()).Clone();
+        ReaderOptions effective = DocumentReaderEngine.NormalizeOptions(options);
+        ReaderPublisherOptions configured = (formatOptions ?? new ReaderPublisherOptions()).Clone();
         if (effective.Projection == ReaderProjection.TextAndMetadata)
             throw new NotSupportedException("The Publisher Reader adapter does not support the TextAndMetadata projection.");
         string name = string.IsNullOrWhiteSpace(sourceName) ? "document.pub" : sourceName!.Trim();

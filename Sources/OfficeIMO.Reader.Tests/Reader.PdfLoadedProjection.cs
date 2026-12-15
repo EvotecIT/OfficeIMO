@@ -43,18 +43,18 @@ public sealed class ReaderPdfLoadedProjectionTests {
     [Fact]
     public void LoadedProjectionCompletesSharedBudgetsAndRestoresScopeAfterFailure() {
         PdfDocumentReadResult logical = PdfDocument.Load(PdfInspectionProjectionFixture.Build()).Read();
-        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(options: new ReaderOptions {
             ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 }
         }));
-        OfficeDocumentReadResult lean = logical.ReadDocument(readerOptions: new ReaderOptions {
+        OfficeDocumentReadResult lean = logical.ReadDocument(options: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 }
         });
         Assert.Empty(lean.Assets);
         Assert.Single(logical.ReadDocument().Assets);
-        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(options: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 }
-        }, pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) } }));
-        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        }, formatOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) } }));
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(options: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, Inspection = new ReaderInspectionOptions { MaxRecords = 1 }
         }));
     }
@@ -62,7 +62,7 @@ public sealed class ReaderPdfLoadedProjectionTests {
     [Fact]
     public void LoadedProjectionUsesOptionNormalizationAndTerminalCancellation() {
         PdfDocumentReadResult logical = PdfDocument.Load(PdfInspectionProjectionFixture.Build()).Read();
-        Assert.Throws<ArgumentOutOfRangeException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<ArgumentOutOfRangeException>(() => logical.ReadDocument(options: new ReaderOptions {
             Projection = (ReaderProjection)99
         }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();

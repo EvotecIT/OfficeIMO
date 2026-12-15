@@ -126,9 +126,9 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Publisher;
 
 using var publication = PublisherDocument.Load("newsletter.pub");
-OfficeDocumentReadResult result = publication.ToOfficeDocumentReadResult(
+OfficeDocumentReadResult result = publication.ReadDocument(
     sourceName: "newsletter.pub",
-    readerOptions: new ReaderOptions { MaxChars = 4_000 });
+    options: new ReaderOptions { MaxChars = 4_000 });
 
 foreach (OfficeDocumentBlock block in result.Blocks)
     Console.WriteLine(block.Text);
