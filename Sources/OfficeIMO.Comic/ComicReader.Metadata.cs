@@ -6,7 +6,7 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
 
-public static partial class ComicReader {
+internal static partial class ComicReader {
     internal static XElement? ReadMetadata(ArchiveMemberData? entry, string format, List<OfficeDiagnostic> diagnostics,
         CancellationToken token) {
         if (entry == null) return null;

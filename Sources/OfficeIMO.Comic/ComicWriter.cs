@@ -15,7 +15,7 @@ public static partial class ComicWriter {
     /// <exception cref="OfficeInvalidFileException">The source archive is damaged or contains a member that cannot be a page, such as a link.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="lossPolicy"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
-        long maxInputBytes = ComicReader.MaxInputBytes, long maxOutputBytes = ComicReader.MaxInputBytes,
+        long maxInputBytes = ComicDocument.MaxInputBytes, long maxOutputBytes = ComicDocument.MaxInputBytes,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) =>
         ExportCbz(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy,
             sourcePassword: null, cancellationToken);
@@ -52,7 +52,7 @@ public static partial class ComicWriter {
         if (lossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
 
         // Store already-encoded raster pages. Stage the complete ZIP before replacing a caller's output.
-        using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaxInputBytes, maximumOutputBytes));
+        using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicDocument.MaxInputBytes, maximumOutputBytes));
         WriteStoredZip(staged, entries, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length), cancellationToken);

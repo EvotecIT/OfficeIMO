@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
             Assert.Equal(shapes[0].XmlId, route.StartShapeId);
             Assert.Equal(110, route.X1.ToPoints(), 5);
             Assert.Contains(route.ConnectorRouteCommands, command => command.Point.Y < 15 || command.Point.Y > 55);
-            read.Pages[0].ToDrawing().RequireSupported();
+            read.Pages[0].ProjectDrawing().RequireSupported();
         }
     }
 

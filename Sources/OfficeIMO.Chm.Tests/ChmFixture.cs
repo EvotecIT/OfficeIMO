@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Html;
 
 namespace OfficeIMO.Chm.Tests;
 
@@ -50,5 +51,17 @@ internal static class ChmFixture {
         var bytes = new byte[5]; int count = 0;
         do { bytes[count++] = (byte)(value & 127); value >>= 7; } while (value != 0);
         while (count != 0) { count--; stream.WriteByte((byte)(bytes[count] | (count == 0 ? 0 : 128))); }
+    }
+}
+
+internal static class ChmProjection {
+    /// <summary>Projects the HTML book through the public entry point and keeps the report it delivers.</summary>
+    internal static OfficeConversionResult<HtmlConversionDocument, ChmConversionReport> ProjectHtml(this ChmDocument book,
+        ChmConversionOptions? options = null) {
+        ChmConversionOptions reporting = options?.Clone() ?? new ChmConversionOptions();
+        ChmConversionReport? report = null;
+        reporting.OnReport = finished => report = (ChmConversionReport)finished;
+        HtmlConversionDocument value = book.ToHtmlDocument(reporting);
+        return new OfficeConversionResult<HtmlConversionDocument, ChmConversionReport>(value, report!);
     }
 }

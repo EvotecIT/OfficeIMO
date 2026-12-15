@@ -10,9 +10,12 @@ public sealed class IWorkPublicApiContracts {
     public void ConversionReportsAndResultsUseTheSharedLossContract() {
         Assert.True(typeof(OfficeConversionReport).IsAssignableFrom(typeof(IWorkConversionReport)));
 
-        AssertConversionResult(typeof(PagesToWordResult));
-        AssertConversionResult(typeof(NumbersToExcelResult));
-        AssertConversionResult(typeof(KeynoteToPowerPointResult));
+        Assert.Equal(typeof(Task<OfficeConversionResult<OfficeIMO.Word.WordDocument>>),
+            typeof(WordIWorkConverter).GetMethod(nameof(WordIWorkConverter.ToWordAsync))!.ReturnType);
+        Assert.Equal(typeof(Task<OfficeConversionResult<OfficeIMO.Excel.ExcelDocument>>),
+            typeof(ExcelIWorkConverter).GetMethod(nameof(ExcelIWorkConverter.ToExcelAsync))!.ReturnType);
+        Assert.Equal(typeof(Task<OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument>>),
+            typeof(PowerPointIWorkConverter).GetMethod(nameof(PowerPointIWorkConverter.ToPowerPointAsync))!.ReturnType);
     }
 
     [Fact]
@@ -20,9 +23,9 @@ public sealed class IWorkPublicApiContracts {
         Assert.Null(typeof(IWorkLoadOptions).GetProperty("ImportMode"));
         Assert.NotNull(typeof(IWorkConversionOptions).GetProperty("Mode"));
 
-        AssertSourceExtension(typeof(WordIWorkConverter), "ToWord", typeof(PagesToWordResult));
-        AssertSourceExtension(typeof(ExcelIWorkConverter), "ToExcel", typeof(NumbersToExcelResult));
-        AssertSourceExtension(typeof(PowerPointIWorkConverter), "ToPowerPoint", typeof(KeynoteToPowerPointResult));
+        AssertSourceExtension(typeof(WordIWorkConverter), "ToWord", typeof(OfficeIMO.Word.WordDocument));
+        AssertSourceExtension(typeof(ExcelIWorkConverter), "ToExcel", typeof(OfficeIMO.Excel.ExcelDocument));
+        AssertSourceExtension(typeof(PowerPointIWorkConverter), "ToPowerPoint", typeof(OfficeIMO.PowerPoint.PowerPointDocument));
 
         MethodInfo[] converterMethods = new[] {
                 typeof(WordIWorkConverter),
@@ -49,23 +52,12 @@ public sealed class IWorkPublicApiContracts {
     public void DiscardedPreReleaseNamesAreNotExported() {
         AssertTypesAreNotExported(typeof(IWorkSourceDocument).Assembly,
             "IWorkImportMode", "IWorkImportReport");
-        AssertTypesAreNotExported(typeof(PagesToWordResult).Assembly,
-            "IWorkPagesLoadResult");
-        AssertTypesAreNotExported(typeof(NumbersToExcelResult).Assembly,
-            "IWorkNumbersLoadResult");
-        AssertTypesAreNotExported(typeof(KeynoteToPowerPointResult).Assembly,
-            "IWorkKeynoteLoadResult");
-    }
-
-    private static void AssertConversionResult(Type resultType) {
-        Assert.NotNull(resultType.GetProperty("Value"));
-        Assert.NotNull(resultType.GetProperty("Report"));
-        Assert.NotNull(resultType.GetProperty("HasLoss"));
-        Assert.NotNull(resultType.GetMethod("RequireValue", Type.EmptyTypes));
-        Assert.NotNull(resultType.GetMethod("ThrowIfLoss", Type.EmptyTypes));
-        Assert.Null(resultType.GetProperty("Document"));
-        Assert.Null(resultType.GetProperty("ImportReport"));
-        Assert.Null(resultType.GetProperty("HasConversionLoss"));
+        AssertTypesAreNotExported(typeof(WordIWorkConverter).Assembly,
+            "IWorkPagesLoadResult", "PagesToWordResult");
+        AssertTypesAreNotExported(typeof(ExcelIWorkConverter).Assembly,
+            "IWorkNumbersLoadResult", "NumbersToExcelResult");
+        AssertTypesAreNotExported(typeof(PowerPointIWorkConverter).Assembly,
+            "IWorkKeynoteLoadResult", "KeynoteToPowerPointResult");
     }
 
     private static void AssertSourceExtension(Type converterType, string methodName, Type resultType) {

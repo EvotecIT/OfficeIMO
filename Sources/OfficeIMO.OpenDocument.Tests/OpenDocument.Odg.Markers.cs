@@ -23,7 +23,7 @@ public class OpenDocumentOdgMarkerTests {
         foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
             Assert.Equal(Arrow().PathData, read.Styles.FindMarker("Arrow")!.Geometry.PathData);
             var shape = read.Pages[0].Shapes[0]; Assert.Equal("Arrow", shape.StrokeStartMarkerName); Assert.Equal(centered, shape.StrokeEndMarkerCentered);
-            var scene = read.Pages[0].ToDrawing().RequireSupported().Value;
+            var scene = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var groups = scene.Elements.OfType<OfficeDrawingEffectGroup>().ToArray(); Assert.Equal(2, groups.Length);
             var bitmap = OfficeDrawingRasterRenderer.Render(scene);
             Assert.True(bitmap.GetPixel(centered ? 30 : 45, 50).A > 0); Assert.True(bitmap.GetPixel(centered ? 170 : 155, 50).A > 0);
@@ -45,7 +45,7 @@ public class OpenDocumentOdgMarkerTests {
         first.StrokeEndMarkerCentered = false; first.StrokeEndMarkerCentered = null;
         Assert.True(first.StrokeEndMarkerCentered); first.StrokeEndMarkerName = null;
         Assert.Null(first.StrokeEndMarkerName); Assert.Equal("Arrow", second.StrokeEndMarkerName); Assert.Equal(P(20), second.StrokeEndMarkerWidth);
-        Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class OpenDocumentOdgMarkerTests {
         XElement raw = document.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "marker").Single(); raw.SetAttributeValue(OdfNamespaces.Draw + "display-name", "Curve label");
         marker.Geometry = new OdfMarkerGeometry(new OdfViewBox(-100, -100, 300, 300), "M0 0Q10 40 20 0Z");
         var line = page.Shapes.AddLine(P(50), P(50), P(150), P(50)); line.StrokeEndMarkerName = "Curve"; line.StrokeEndMarkerWidth = P(20);
-        var group = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
+        var group = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
         Assert.Equal(20, group.Drawing.Height, 8); // True quadratic maximum is 20, not the control point at 40 or view-box padding.
         Assert.Contains(Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands, command => command.Kind == OfficePathCommandKind.QuadraticBezierTo);
         Assert.Equal("Curve label", raw.Attribute(OdfNamespaces.Draw + "display-name")!.Value);
@@ -68,7 +68,7 @@ public class OpenDocumentOdgMarkerTests {
         document.Styles.CreateMarker("Decimal", new OdfMarkerGeometry("100 100 20 20.25", path));
         var line = page.Shapes.AddLine(P(30), P(30), P(130), P(30)); line.StrokeEndMarkerName = "Decimal"; line.StrokeEndMarkerWidth = P(20);
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes())); Assert.Equal("100 100 20 21", read.Styles.FindMarker("Decimal")!.Geometry.ViewBox);
-        Assert.Equal(height, Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>()).Drawing.Height, 8);
+        Assert.Equal(height, Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>()).Drawing.Height, 8);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class OpenDocumentOdgMarkerTests {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage("Translated", P(200), P(100));
         var line = page.Shapes.AddLine(P(40), P(20), P(160), P(20)); line.StrokeColor = OdfColor.Parse("#2244BB"); line.StrokeWidth = P(4);
         line.StrokeStartMarkerName = line.StrokeEndMarkerName = "Arrow"; line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(20);
-        line.Transform = "translate(0pt 30pt)"; var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing().Value);
+        line.Transform = "translate(0pt 30pt)"; var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value);
         Assert.True(bitmap.GetPixel(65, 43).A > 0); Assert.True(bitmap.GetPixel(135, 43).A > 0); Assert.True(bitmap.GetPixel(100, 48).A > 0);
         Assert.Equal(0, bitmap.GetPixel(100, 20).A);
     }
@@ -99,7 +99,7 @@ public class OpenDocumentOdgMarkerTests {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage();
         var shape = page.Shapes.AddPath(new OdfRect(P(30), P(30), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), path);
         shape.StrokeEndMarkerName = "Arrow"; shape.StrokeEndMarkerWidth = P(20);
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         Assert.Equal(markers, result.Value.Elements.OfType<OfficeDrawingEffectGroup>().Count());
         Assert.Equal(markers == 0 ? 1 : 2, result.Value.Elements.OfType<OfficeDrawingShape>().Count());
     }
@@ -111,9 +111,9 @@ public class OpenDocumentOdgMarkerTests {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage();
         var shape = page.Shapes.AddPath(new OdfRect(P(30), P(30), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), path);
         shape.StrokeStartMarkerName = shape.StrokeEndMarkerName = "Arrow"; shape.StrokeStartMarkerWidth = shape.StrokeEndMarkerWidth = P(0);
-        Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
+        Assert.False(page.ProjectDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         var rectangle = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)); rectangle.StrokeEndMarkerName = "Arrow"; rectangle.StrokeEndMarkerWidth = P(0);
-        Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
+        Assert.False(page.ProjectDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class OpenDocumentOdgMarkerTests {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage("Curve", P(250), P(250));
         var path = page.Shapes.AddPath(new OdfRect(P(40), P(40), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), "M0 0C0 0 100 0 100 100");
         path.FillColor = null; path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20); path.Transform = "translate(10pt 20pt)";
-        var root = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
+        var root = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
         var end = Assert.Single(root.Drawing.Elements.OfType<OfficeDrawingEffectGroup>());
         OfficePoint tip = end.Transform.Then(root.Transform).TransformPoint(new OfficePoint(10, 0));
         Assert.Equal(150, tip.X, 8); Assert.Equal(160, tip.Y, 8);
@@ -162,8 +162,8 @@ public class OpenDocumentOdgMarkerTests {
             case "Center": line.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "marker-end-center", "maybe"); break;
         }
         document.MarkPartDirty("styles.xml"); string before = Snapshot(document);
-        Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, Snapshot(document));
+        Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported()); Assert.Equal(before, Snapshot(document));
     }
 
     [Theory]
@@ -176,9 +176,9 @@ public class OpenDocumentOdgMarkerTests {
         var line = page.Shapes.AddLine(P(10), P(10), P(100), P(10));
         if (end == "start") line.StrokeStartMarkerName = "Arrow"; else line.StrokeEndMarkerName = "Arrow";
         line.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "marker-" + end + "-width", width);
-        string before = Snapshot(document); var result = page.ToDrawing();
+        string before = Snapshot(document); var result = page.ProjectDrawing();
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()); Assert.True(result.Report.HasSkippedOrUnsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, Snapshot(document));
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported()); Assert.Equal(before, Snapshot(document));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class OpenDocumentOdgMarkerTests {
         Assert.Equal("Arrow", OdpPresentation.LoadFlatXml(flat).Slides[0].Shapes[0].StrokeEndMarkerName);
         var draw = OdgDocument.Create(); draw.Styles.CreateMarker("Arrow", Arrow()); var page = draw.AddPage(); var line = page.Shapes.AddLine(P(10), P(10), P(100), P(10));
         line.StrokeEndMarkerName = "Arrow"; line.StrokeEndMarkerWidth = P(20); line.StrokeColor = null;
-        Assert.Empty(page.ToDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Empty(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
     }
     private static OdfLength P(double n) => OdfLength.Points(n);
     private static string Snapshot(OdfDocument document) => document.GetXml("content.xml").ToString() + document.GetXml("styles.xml");

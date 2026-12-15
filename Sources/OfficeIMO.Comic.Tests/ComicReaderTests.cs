@@ -12,7 +12,7 @@ public sealed class ComicReaderTests {
     [InlineData("light.cbt")]
     public void HiddenPreviewDoesNotShiftPageBytesOrComicInfoIndices(string name) {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
-        var imported = ComicReader.Import(source, name);
+        var imported = EpubImport.Import(source, name);
         using var output = new MemoryStream();
         imported.Value.Save(output);
         output.Position = 0;
@@ -41,7 +41,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cb7", "harbour.cbr")]
     public void ImportsProducerComicsInNumericOrderWithBookmarksAndCanvases(string fixture, string name) {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
-        var imported = ComicReader.Import(source, name);
+        var imported = EpubImport.Import(source, name);
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -107,7 +107,7 @@ public sealed class ComicReaderTests {
         Stream[] volumes = Enumerable.Range(1, 4)
             .Select(index => (Stream)File.OpenRead(Path.Combine(fixtures, $"harbour-split.part{index}.rar"))).ToArray();
         try {
-            var imported = ComicReader.ImportRar5Volumes(volumes, "harbour-split.cbr");
+            var imported = EpubImport.Convert(conversion => ComicDocument.LoadRar5Volumes(volumes, new ComicLoadOptions { SourceName = "harbour-split.cbr" }).ToEpub(conversion));
             using var epub = new MemoryStream();
             imported.Value.Save(epub);
             epub.Position = 0;
@@ -211,7 +211,7 @@ public sealed class ComicReaderTests {
         const string fixture = "harbour-legacy-compressed.cbr";
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
 
-        var error = Assert.Throws<NotSupportedException>(() => ComicReader.Import(source, fixture));
+        var error = Assert.Throws<NotSupportedException>(() => EpubImport.Import(source, fixture));
 
         Assert.Contains("legacy RAR method", error.Message, StringComparison.Ordinal);
         Assert.Contains(".png", error.Message, StringComparison.Ordinal);
@@ -235,6 +235,6 @@ public sealed class ComicReaderTests {
             entry.Write(header, 0, header.Length);
         }
         source.Position = 0;
-        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => ComicReader.Import(source)).Owner);
+        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source)).Owner);
     }
 }

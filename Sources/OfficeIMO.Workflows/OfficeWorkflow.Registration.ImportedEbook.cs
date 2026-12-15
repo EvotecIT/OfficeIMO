@@ -17,27 +17,44 @@ public static partial class OfficeWorkflow {
 
     private static IEnumerable<IOfficeConversionRoute> CreateImportedEbookRoutes() {
         var routes = new List<IOfficeConversionRoute>();
-        AddImportedEbookRoutes(routes, "cbr", static (source, options, token) =>
-            ComicReader.Import(source, options.SourceName!, options.MaxInputBytes, options.SourcePassword, token),
+        AddImportedEbookRoutes(routes, "cbr", static (source, options, token) => ImportComic(source, options, options.SourcePassword, token),
             maximumWorkingHtmlBytes: 192 * 1024 * 1024);
-        AddImportedEbookRoutes(routes, "cb7", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
-        AddImportedEbookRoutes(routes, "cbz", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
-        AddImportedEbookRoutes(routes, "cbt", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
+        foreach (string format in new[] { "cb7", "cbz", "cbt" })
+            AddImportedEbookRoutes(routes, format, static (source, options, token) => ImportComic(source, options, null, token),
+                maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         foreach (string format in new[] { "cbt", "cb7", "cbr" })
             routes.Add(new ComicCbzRoute("ebook-" + format + "-cbz"));
-        AddImportedEbookRoutes(routes, "fb2", Fb2Reader.Import, maximumWorkingHtmlBytes: 128 * 1024 * 1024,
-            maximumHtmlNodes: EpubImportedPublication.MaximumHtmlNodes);
-        AddImportedEbookRoutes(routes, "mobi", MobiReader.Import, maximumWorkingHtmlBytes: 128 * 1024 * 1024,
-            maximumHtmlNodes: EpubImportedPublication.MaximumHtmlNodes);
+        AddImportedEbookRoutes(routes, "fb2", static (source, options, token) => ImportFb2(source, options, token),
+            maximumWorkingHtmlBytes: 128 * 1024 * 1024, maximumHtmlNodes: EpubImportedPublication.MaximumHtmlNodes);
+        AddImportedEbookRoutes(routes, "mobi", static (source, options, token) => ImportMobi(source, options.SourceName!, options.MaxInputBytes, token),
+            maximumWorkingHtmlBytes: 128 * 1024 * 1024, maximumHtmlNodes: EpubImportedPublication.MaximumHtmlNodes);
         return routes;
     }
 
-    private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
-        Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
-        int maximumWorkingHtmlBytes, int? maximumHtmlNodes = null) =>
-        AddImportedEbookRoutes(routes, format,
-            (source, options, token) => import(source, options.SourceName!, options.MaxInputBytes, token),
-            maximumWorkingHtmlBytes, maximumHtmlNodes);
+    private static OfficeConversionResult<EpubPublication> ImportComic(Stream source, OfficeConversionOptions options,
+        string? password, CancellationToken token) =>
+        ImportEbook(conversion => ComicDocument.Load(source, new ComicLoadOptions {
+            SourceName = options.SourceName, MaxInputBytes = options.MaxInputBytes, Password = password
+        }, token).ToEpub(conversion, token));
+
+    private static OfficeConversionResult<EpubPublication> ImportFb2(Stream source, OfficeConversionOptions options,
+        CancellationToken token) =>
+        ImportEbook(conversion => Fb2Document.Load(source, new Fb2LoadOptions {
+            SourceName = options.SourceName, MaxInputBytes = options.MaxInputBytes
+        }, token).ToEpub(conversion, token));
+
+    private static OfficeConversionResult<EpubPublication> ImportMobi(Stream source, string sourceName, long maxInputBytes,
+        CancellationToken token) =>
+        ImportEbook(conversion => MobiDocument.Load(source, new MobiLoadOptions {
+            SourceName = sourceName, MaxInputBytes = maxInputBytes
+        }, token).ToEpub(conversion, token));
+
+    /// <summary>Runs an ebook import and keeps the report it delivers, for routes that combine it with later reports.</summary>
+    private static OfficeConversionResult<EpubPublication> ImportEbook(Func<EpubConversionOptions, EpubPublication> convert) {
+        OfficeConversionReport? report = null;
+        EpubPublication publication = convert(new EpubConversionOptions { OnReport = finished => report = finished });
+        return new OfficeConversionResult<EpubPublication>(publication, report!);
+    }
 
     private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
         Func<Stream, OfficeConversionOptions, CancellationToken, OfficeConversionResult<EpubPublication>> import,

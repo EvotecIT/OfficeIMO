@@ -97,7 +97,7 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(policy);
+            using var result = source.ConvertToWord(policy);
             Assert.True(result.Report.IsPartialEditableReconstruction);
             AssertListDeclaration(Assert.Single(result.Report.SourceDeclarationIssues), "16", 2);
             result.Value.Save(saved); saved.Position = 0;
@@ -114,7 +114,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(NumberFormatValues.Bullet, level.NumberingFormat!.Val!.Value);
             Assert.Equal("c", level.LevelText!.Val!.Value);
         } else {
-            using var result = source.ToPowerPoint(policy);
+            using var result = source.ConvertToPowerPoint(policy);
             Assert.True(result.Report.IsPartialEditableReconstruction);
             AssertListDeclaration(Assert.Single(result.Report.SourceDeclarationIssues), "16", 2);
             result.Value.Save(saved); saved.Position = 0;
@@ -196,7 +196,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Keynote,
             Message(VarintField(11, 3), BytesField(15, new byte[] { 0 })),
             inherited: false, indent: 0);
-        using var result = IWorkSourceDocument.Load(package).ToPowerPoint(
+        using var result = IWorkSourceDocument.Load(package).ConvertToPowerPoint(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);

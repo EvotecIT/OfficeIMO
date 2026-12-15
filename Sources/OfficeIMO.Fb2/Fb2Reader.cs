@@ -8,17 +8,24 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Fb2;
 
-/// <summary>Reads FictionBook 2 documents and single-book FB2.ZIP archives.</summary>
-public static partial class Fb2Reader {
-    /// <summary>Input and XML payload ceiling for this reader.</summary>
-    public const long MaxInputBytes = 32L * 1024 * 1024;
+internal static partial class Fb2Reader {
+    internal const long MaxInputBytes = Fb2Document.MaxInputBytes;
     private static readonly XNamespace Fb = "http://www.gribuser.ru/xml/fictionbook/2.0";
     private static readonly XNamespace Link = "http://www.w3.org/1999/xlink";
     private const string Component = "OfficeIMO.Fb2";
 
-    /// <summary>Projects the current stream into a writable EPUB publication and reports unsupported source content.</summary>
-    public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.fb2",
-        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => {
+    /// <summary>Reads and projects a book in one step, for reader adapters.</summary>
+    internal static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.fb2",
+        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) =>
+        Project(ReadRoot(source, sourceName, maxInputBytes, cancellationToken), sourceName, cancellationToken);
+
+    /// <summary>Projects a parsed FictionBook root into a writable EPUB publication and reports unsupported source content.</summary>
+    internal static OfficeConversionResult<EpubPublication> Project(XElement root, string sourceName, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => new Projection(sourceName, cancellationToken).Create(root));
+
+    /// <summary>Reads a FictionBook document or single-book FB2.ZIP archive and returns its validated root.</summary>
+    internal static XElement ReadRoot(Stream source, string sourceName, long maxInputBytes, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
@@ -46,7 +53,7 @@ public static partial class Fb2Reader {
         XDocument document = ReadXml(payload, cancellationToken);
         XElement root = document.Root ?? throw new InvalidDataException("The FictionBook document has no root element.");
         if (root.Name != Fb + "FictionBook") throw new InvalidDataException("The document root is not FictionBook 2.");
-        return new Projection(sourceName, cancellationToken).Create(root);
+        return root;
     });
 
     private static XDocument ReadXml(byte[] payload, CancellationToken token) {

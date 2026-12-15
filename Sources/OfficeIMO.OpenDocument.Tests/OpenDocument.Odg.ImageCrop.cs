@@ -15,10 +15,10 @@ public class OpenDocumentOdgImageCropTests {
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
             image.Bounds = new OdfRect(P(40), P(40), P(160), P(60));
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
-            var raster = OfficeDrawingRasterRenderer.Render(read.Pages[0].ToDrawing().Value);
+            var raster = OfficeDrawingRasterRenderer.Render(read.Pages[0].ProjectDrawing().Value);
             Assert.Equal(OfficeColor.FromRgb(0, 255, 0), raster.GetPixel(45, 70));
             Assert.Equal(OfficeColor.FromRgb(0, 0, 255), raster.GetPixel(70, 70));
-            Assert.Contains("clipPath", OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ToDrawing().Value));
+            Assert.Contains("clipPath", OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value));
         }
     }
 
@@ -56,19 +56,19 @@ public class OpenDocumentOdgImageCropTests {
     [Fact]
     public void NegativeCropKeepsEmptyMarginsInsteadOfStretchingPixelsAcrossTheFrame() {
         var (_, page, shape, _) = Scene(); shape.Crop = Insets(-15, 0, 0, -30); shape.ImageOpacity = .5;
-        OfficeDrawingImage image = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingImage>());
+        OfficeDrawingImage image = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingImage>());
         // PNG's integer pixels-per-meter metadata introduces sub-point quantization.
         Assert.InRange(image.Projection.X, 63.99, 64.01); Assert.InRange(image.Projection.Y, 51.99, 52.01);
         Assert.InRange(image.Projection.Width, 95.99, 96.01); Assert.InRange(image.Projection.Height, 47.99, 48.01);
         Assert.False(image.Projection.HasCrop);
-        var raster = OfficeDrawingRasterRenderer.Render(page.ToDrawing().Value);
+        var raster = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value);
         Assert.Equal(0, raster.GetPixel(50, 60).A); Assert.Equal(128, raster.GetPixel(70, 65).A);
     }
 
     [Fact]
     public void EmptyIntersectionDoesNotInventImagePixels() {
         var (_, page, shape, _) = Scene(); shape.Crop = Insets(0, -150, 0, 150);
-        var projected = page.ToDrawing().RequireSupported();
+        var projected = page.ProjectDrawing().RequireSupported();
         Assert.Empty(projected.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(projected.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Converted);
     }
@@ -81,10 +81,10 @@ public class OpenDocumentOdgImageCropTests {
         var (_, page, shape, bytes) = Scene();
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "clip", lexical);
         Assert.Throws<InvalidDataException>(() => shape.Crop);
-        var projected = page.ToDrawing(); Assert.Single(projected.Value.Elements.OfType<OfficeDrawingImage>());
+        var projected = page.ProjectDrawing(); Assert.Single(projected.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(projected.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal(bytes, shape.GetImageBytes());
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class OpenDocumentOdgImageCropTests {
     public void CollapsedCropAndInvalidMirroringRemainExplicitProjectionLosses() {
         var (_, page, shape, _) = Scene(); shape.Crop = Insets(0, 0, 0, 120);
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Style + "mirror", "diagonal");
-        var result = page.ToDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
+        var result = page.ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":image-mirror") && m.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -127,12 +127,12 @@ public class OpenDocumentOdgImageCropTests {
     public void NativeDecimalOffsetsKeepTheProjectionInsideItsFrame() {
         var (_, page, shape, _) = Scene();
         shape.Crop = OdfInsets.FromCentimeters(.529, 0, .265, 0);
-        var image = Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
+        var image = Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal(60, image.Projection.Height); Assert.Equal(120, image.Projection.Width);
     }
 
     private static void AssertProjection(OdgPage page, double left, double top, double right, double bottom) {
-        OfficeDrawingImage image = page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>().First();
+        OfficeDrawingImage image = page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>().First();
         Assert.Equal(left, image.Projection.SourceCrop.Left, 4); Assert.Equal(top, image.Projection.SourceCrop.Top, 4);
         Assert.Equal(right, image.Projection.SourceCrop.Right, 4); Assert.Equal(bottom, image.Projection.SourceCrop.Bottom, 4);
     }

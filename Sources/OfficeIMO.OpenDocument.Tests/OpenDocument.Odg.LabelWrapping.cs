@@ -35,7 +35,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu\nSecond line", frame.Text.PlainText);
             bool degenerate = route == "margin" || (!line && route == "vertical");
@@ -43,12 +43,12 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Caption:text:label-wrapping" &&
                 m.Status == (degenerate ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Approximated));
             if (degenerate) {
-                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             } else {
                 double width = line ? OfficeGeometry.Distance(start, end) : end.X - start.X;
                 // Each endpoint rounds independently to the nearest 0.01 mm.
                 Assert.InRange(Math.Abs(width - frame.Text.Width), 0, 72d / 2540);
-                read.Pages[0].ToDrawing().RequireSupported();
+                read.Pages[0].ProjectDrawing().RequireSupported();
             }
             Assert.Equal((start.X + end.X) / 2, Center(frame).X, 2);
             Assert.InRange(Center(frame).Y, (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) - .02,
@@ -67,7 +67,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         connector.Paragraphs[0].AddRun("\n"); connector.Paragraphs[0].AddRun("Cached annotation").Bold = true;
         string before = document.GetXml("content.xml").ToString(), styles = document.GetXml("styles.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             var frame = Assert.Single(Frames(result.Value), f => f.Text.PlainText.StartsWith("95.217.96.40/29", StringComparison.Ordinal));
             Assert.Equal("95.217.96.40/29\nCached annotation\n95.216.28.178", frame.Text.PlainText);
             Assert.Equal("Cached annotation", string.Concat(frame.Text.Paragraphs[0].Runs.Where(r => r.Bold).Select(r => r.Text)).Trim());

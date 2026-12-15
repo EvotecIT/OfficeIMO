@@ -36,7 +36,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
             Assert.Equal(4, route.Count); AssertOrthogonal(route);
             if (horizontal) { AssertClose(82, route[1].Point.X); AssertClose(20, route[1].Point.Y); }
             else { AssertClose(10, route[1].Point.X); AssertClose(62, route[1].Point.Y); }
-            Assert.False(read.Pages[0].ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         }
     }
 
@@ -53,7 +53,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
             var route = saved.ConnectorRouteCommands; AssertOrthogonal(route);
             AssertAvoids(route, 46, 6, 94, 54);
             AssertClose(20, route[0].Point.X); AssertClose(120, route[route.Count - 1].Point.X);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
         // Moving the attachment invalidates the cache; routing resolves the new endpoint before replacing it.
         end.Bounds = Rect(120, 80, 20, 20);

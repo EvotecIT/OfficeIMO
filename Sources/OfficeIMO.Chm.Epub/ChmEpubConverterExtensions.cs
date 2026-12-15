@@ -90,7 +90,7 @@ public static class ChmEpubConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         ChmConversionOptions configured = effective.ConversionOptions.Clone(); configured.EmbedImages = false;
-        ChmConversionResult<HtmlConversionDocument> projected = document.ToHtmlDocumentResult(configured, cancellationToken);
+        ChmConversionResult<HtmlConversionDocument> projected = document.ProjectHtmlDocument(configured, cancellationToken);
         EpubManuscriptOptions conversion = effective.EpubOptions.Clone();
         conversion.Title = conversion.Title ?? document.Title ?? "Compiled help";
         conversion.ResourceResolver = document.CreateResourceResolver();

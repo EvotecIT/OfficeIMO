@@ -47,7 +47,7 @@ Output is bounded to 64 MiB total, 16 MiB expanded text and CSS, 1,000
 chapters, 255 stylesheet flows and 2,000 resource records. The EPUB stream
 overload also applies the EPUB reader's chapter and resource budgets and rejects
 chapter extraction truncated by those budgets.
-`MobiReader` reopens the emitted book's text, metadata, cover and navigation.
+`MobiDocument` reopens the emitted book's text, metadata, cover and navigation.
 
 MOBI 1–7 writing, KFX, dictionaries and DRM remain outside the support
 profile. The binary writer follows the

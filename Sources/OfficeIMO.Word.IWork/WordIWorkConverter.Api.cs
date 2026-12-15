@@ -4,25 +4,37 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.Word.IWork;
 
 public static partial class WordIWorkConverter {
-    /// <summary>Converts a Pages document and returns the Word model together with the typed source projection and loss report.</summary>
-    /// <remarks>The result keeps the opened source package and its typed projection. Partial reconstructions are returned with their report;
-    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="PagesToWordResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
-    /// and incomplete reconstruction. A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
-    public static PagesToWordResult ToWord(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    /// <summary>Converts a Pages document to an editable Word document.</summary>
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="IWorkConversionReport"/>. Partial reconstructions are returned and reported;
+    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="IWorkConversionReport.RequireCompleteEditableReconstruction"/>
+    /// on the report to reject visual fallbacks and incomplete reconstruction. The typed source projection comes from the source document.
+    /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
+    public static WordDocument ToWord(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        PagesToWordResult result = ProjectPages(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
-        return effective.ApplyLossPolicy(result, result.Report);
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            PagesWordConversion converted = Convert(package, effective, cancellationToken);
+            report = converted.Report;
+            return converted.Value;
+        });
     }
 
-    /// <summary>Converts a Pages document on the thread pool and returns the Word model together with the typed source projection and loss report.</summary>
+    /// <summary>Converts a Pages document on the thread pool and returns the Word document with its <see cref="IWorkConversionReport"/>.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<PagesToWordResult> ToWordAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        return Task.Run(() => package.ToWord(effective, cancellationToken), cancellationToken);
+        return Task.Run(() => {
+            PagesWordConversion converted = Convert(package, effective, cancellationToken);
+            return new OfficeConversionResult<WordDocument>(converted.Value, converted.Report);
+        }, cancellationToken);
+    }
+
+    private static PagesWordConversion Convert(IWorkSourceDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
+        PagesWordConversion converted = ProjectPages(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
+        return effective.ApplyLossPolicy(converted, converted.Report);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
@@ -73,7 +85,7 @@ public static partial class WordIWorkConverter {
 
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
-        using PagesToWordResult result = package.ToWord(effective, cancellationToken);
+        using PagesWordConversion result = Convert(package, effective, cancellationToken);
         OfficeConversionReport report = result.Report;
         return (OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => path == null ? result.Value.ToBytes(save) : result.Value.EncodeForPath(path, save)), report);
     }

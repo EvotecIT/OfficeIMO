@@ -92,7 +92,7 @@ public static class ChmMarkdownConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         ChmConversionOptions configured = effective.ConversionOptions;
-        ChmConversionResult<HtmlConversionDocument> projected = document.ToHtmlDocumentResult(configured, cancellationToken);
+        ChmConversionResult<HtmlConversionDocument> projected = document.ProjectHtmlDocument(configured, cancellationToken);
         HtmlMarkdownExportOptions conversion = effective.MarkdownOptions;
         conversion.MaxInputCharacters = Math.Min(conversion.MaxInputCharacters ?? int.MaxValue, (int)Math.Min(configured.MaxOutputBytes, int.MaxValue));
         var converted = HtmlMarkdownConverterExtensions.ConvertToMarkdownWithEvidence(projected.Value, conversion, cancellationToken);

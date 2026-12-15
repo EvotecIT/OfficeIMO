@@ -28,7 +28,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackageWithUnlabeledList(
             nested: true, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -66,7 +66,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_inline_breaks_keep_run_styling_on_each_segment() {
         using MemoryStream package = CreatePagesPackageWithStyleChain(depth: 1,
             bodyText: "First\u2028Second", bold: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
@@ -90,7 +90,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithLargeTables(tableCount: 11);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
+            IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
 
         Assert.Contains("destination cell budget", exception.Message,
             StringComparison.OrdinalIgnoreCase);
@@ -101,7 +101,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackageWithLargeTables(tableCount: 11);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
+            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
 
         Assert.Contains("destination cell budget", exception.Message,
             StringComparison.OrdinalIgnoreCase);

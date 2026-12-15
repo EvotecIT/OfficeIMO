@@ -33,7 +33,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         } else connector.AttachStart(target.AddGluePoint(profile == "relative" ? OdgGluePointAlignment.Bottom : OdgGluePointAlignment.Right));
         var savedStart = new OfficePoint(connector.X1.ToPoints(), connector.Y1.ToPoints());
         string[] before = XmlState(document);
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         var frame = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Rectangle && s.Shape.Width != 40);
         var route = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
         double x = frame.X + frame.Shape.Width * (profile == "relative" ? .5 : 1);
@@ -53,7 +53,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
         target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
-        string[] before = XmlState(document); var result = page.ToDrawing().RequireSupported();
+        string[] before = XmlState(document); var result = page.ProjectDrawing().RequireSupported();
         var route = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
         // Connector coordinates use the existing three-decimal point lexical
         // codec; the leaf transform retains its full unit-conversion precision.
@@ -71,10 +71,10 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(140, 54), OfficePathCommand.LineTo(300, 42) });
-        string[] before = XmlState(document); var result = page.ToDrawing();
+        string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Skipped &&
             m.Feature == "shape:" + connector.Name);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 

@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         using var flat = new MemoryStream(); doc.SaveFlatXml(flat); flat.Position = 0;
         foreach (var loaded in new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
             string before = loaded.GetXml("content.xml").ToString();
-            var result = loaded.Pages[0].ToDrawing().RequireSupported();
+            var result = loaded.Pages[0].ProjectDrawing().RequireSupported();
             var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal(expected, text.TextAreaAlignment); Assert.Equal(!rectangle, text.WrapText);
             Assert.Equal("Before\nA\t123,45\nAfter", text.PlainText);
@@ -46,7 +46,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
     [InlineData("libreoffice-intrinsic-textbox-areas.fodg", true)]
     public void NativeResavesRetainTheDistinctRectangleAndTextBoxWrapProfiles(string fixture, bool wrapped) {
         var doc = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture));
-        string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ToDrawing();
+        string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ProjectDrawing();
         var texts = result.Value.Elements.OfType<OfficeDrawingRichText>().ToArray(); Assert.Equal(36, texts.Length);
         Assert.All(texts, text => { Assert.NotEqual(OfficeTextAreaAlignment.FullWidth, text.TextAreaAlignment); Assert.Equal(wrapped, text.WrapText); });
         Assert.Equal(36, result.Report.Mappings.Count(m => m.Feature.EndsWith(":text-area-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated));
@@ -60,9 +60,9 @@ public sealed class OpenDocumentOdgTextAreaTests {
             var doc = Document("center", rectangle);
             var p = doc.Pages[0].Shapes[0].Paragraphs[0]; p.Text = "A\t123,45";
             p.EnsureStyle().TextIndent = OdfLength.Points(25);
-            string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ToDrawing();
+            string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-tab-indent", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());
             Assert.Equal("A\t123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
             Assert.Equal(before, doc.GetXml("content.xml").ToString());
         }
@@ -71,10 +71,10 @@ public sealed class OpenDocumentOdgTextAreaTests {
     [Fact]
     public void UnknownAreaValuesRemainExplicitlyUnsupported() {
         var doc = Document("diagonal", rectangle: false); string before = doc.GetXml("content.xml").ToString();
-        var result = doc.Pages[0].ToDrawing();
+        var result = doc.Pages[0].ProjectDrawing();
         Assert.Equal(OfficeTextAreaAlignment.FullWidth, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).TextAreaAlignment);
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal(before, doc.GetXml("content.xml").ToString());
     }
 }

@@ -208,9 +208,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToWord(options);
+            using var partial = source.ConvertToWord(options);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;
             using WordDocument reopened = WordDocument.Load(saved);
@@ -218,9 +218,9 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(new[] { 200, 200, unknownIndex ? 200 : 600 }, table.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
             Assert.Equal(new[] { 810, 400 }.Select(value => (WordTableWidth?)WordTableWidth.Length(OfficeLength.Emus((long)value * 635))), table.ColumnWidth);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToExcel(options);
+            using var partial = source.ConvertToExcel(options);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
@@ -236,9 +236,9 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal((40.5d * 96d / 72d - 5d) / 7d, double.Parse(sheet.Descendants(SpreadsheetNs + "col")
                 .Single().Attribute("width")!.Value, CultureInfo.InvariantCulture), 10);
         } else {
-            using var automatic = source.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToPowerPoint(options);
+            using var partial = source.ConvertToPowerPoint(options);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             Assert.Equal(!unknownIndex, partial.Report.Diagnostics.Any(issue => issue.Code == "IWORK_KEYNOTE_TABLE_SIZING_SCALED"));
             partial.Value.Save(saved); saved.Position = 0;

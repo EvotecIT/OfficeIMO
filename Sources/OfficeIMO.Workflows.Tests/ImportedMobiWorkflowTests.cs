@@ -83,9 +83,10 @@ public sealed class ImportedMobiWorkflowTests {
 
         Assert.True(result.Succeeded, result.Summary);
         using var azw3 = File.OpenRead(output);
-        var reopened = OfficeIMO.Mobi.MobiReader.Import(azw3, output);
+        OfficeIMO.Epub.EpubPublication reopened = OfficeIMO.Mobi.MobiDocument.Load(azw3,
+            new OfficeIMO.Mobi.MobiLoadOptions { SourceName = output }).ToEpub();
         using var epub = new MemoryStream();
-        reopened.Value.Save(epub);
+        reopened.Save(epub);
         epub.Position = 0;
         var bookRead = OfficeIMO.Epub.EpubDocument.Load(epub);
         Assert.Contains(text, Assert.Single(bookRead.Chapters).Text);

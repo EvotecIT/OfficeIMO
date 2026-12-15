@@ -26,6 +26,7 @@ dotnet add package OfficeIMO.Excel.IWork
 ```
 
 ```csharp
+using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 using OfficeIMO;
@@ -34,14 +35,16 @@ IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
 IWorkNumbersProjection workbook = source.ReadNumbers();
 Console.WriteLine($"{source.Kind}: {workbook.Sheets.Count} sheets");
 
-using NumbersToExcelResult result = source.ToExcel(new IWorkConversionOptions {
+IWorkConversionReport? report = null;
+using ExcelDocument converted = source.ToExcel(new IWorkConversionOptions {
     Mode = IWorkConversionMode.EditableOnly,
-    KeepPartialEditableContent = true
+    KeepPartialEditableContent = true,
+    OnReport = finished => report = (IWorkConversionReport)finished
 });
-Console.WriteLine($"Partial: {result.Report.IsPartialEditableReconstruction}");
-foreach (var diagnostic in result.Report.Diagnostics)
+Console.WriteLine($"Partial: {report!.IsPartialEditableReconstruction}");
+foreach (var diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
-result.Value.Save("budget.xlsx");
+converted.Save("budget.xlsx");
 
 using var deck = IWorkKeynoteDocument.Create();
 deck.AddSlide().AddText("Quarterly review", OfficeLength.Points(60), OfficeLength.Points(100),

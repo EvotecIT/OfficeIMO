@@ -60,7 +60,7 @@ public class OpenDocumentOdgNativeRoutingTests {
             Assert.All(offsets, offset => Assert.InRange(Math.Abs(OdfLength.Parse(offset).ToPoints() - 44), 0, 0.1));
             Assert.Equal(OdgGluePointEscapeDirection.Down, read.Pages[0].Shapes[0].GluePoints.Last().EscapeDirection);
             Assert.Equal(OdgGluePointEscapeDirection.Down, read.Pages[0].Shapes[1].GluePoints.Last().EscapeDirection);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
         connector.UseNativeThreeSegmentRouting();
         Assert.Equal(2, start.GluePoints.Count); Assert.Equal(2, end.GluePoints.Count);

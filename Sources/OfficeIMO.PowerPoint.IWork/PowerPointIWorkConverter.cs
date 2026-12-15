@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint.IWork;
 
 /// <summary>Projects Apple Keynote sources into editable OfficeIMO PowerPoint presentations.</summary>
 public static partial class PowerPointIWorkConverter {
-    private static KeynoteToPowerPointResult ProjectKeynote(
+    private static KeynotePowerPointConversion ProjectKeynote(
         IWorkSourceDocument source, IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -140,7 +140,7 @@ public static partial class PowerPointIWorkConverter {
                 ? IWorkProjectionKind.EditableReconstruction
                 : IWorkProjectionKind.VisualFallback;
             cancellationToken.ThrowIfCancellationRequested();
-            return new KeynoteToPowerPointResult(presentation, source, projection,
+            return new KeynotePowerPointConversion(presentation, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
                     settings.KeepPartialEditableContent, omitCellComments: editable));
         } catch {

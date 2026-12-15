@@ -11,7 +11,7 @@ public static partial class OfficeWorkflow {
         routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub" or "web-articles-epub";
 
     internal static void ValidateAzw3Artifact(Stream output, string name, long maximumOutputBytes, CancellationToken token) =>
-        _ = MobiReader.Import(output, name, maximumOutputBytes, token);
+        _ = ImportMobi(output, name, maximumOutputBytes, token);
 
     internal static async Task ValidateManuscriptArtifactAsync(Stream output, long maximumOutputBytes,
         EpubPublicationLoadOptions? retentionLimits, CancellationToken token) {
@@ -79,9 +79,9 @@ public static partial class OfficeWorkflow {
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token,
                 includeWordShellStyles: false).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
-            using var package = new OfficeBoundedMemoryStream(MobiReader.MaxInputBytes);
+            using var package = new OfficeBoundedMemoryStream(MobiDocument.MaxInputBytes);
             var save = new EpubSaveOptions {
-                MaxOutputBytes = MobiReader.MaxInputBytes,
+                MaxOutputBytes = MobiDocument.MaxInputBytes,
                 MaxExpandedBytes = options.RetentionLimits.MaxExpandedBytes,
                 MaxEntries = options.RetentionLimits.MaxEntries
             };
@@ -90,7 +90,7 @@ public static partial class OfficeWorkflow {
             var stage = new OfficeConversionReport(conversion.SourceName!, "EPUB",
                 diagnostics: imported.Report.Diagnostics.Concat(written.Diagnostics));
             return await RetainSourceAsync(stage, () => Task.FromResult(
-                ConvertAzw3(package, output, conversion, token, MobiReader.MaxInputBytes)), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
+                ConvertAzw3(package, output, conversion, token, MobiDocument.MaxInputBytes)), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
         }
 
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,

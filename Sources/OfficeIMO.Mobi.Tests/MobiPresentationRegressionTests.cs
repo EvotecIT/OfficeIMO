@@ -134,7 +134,7 @@ public sealed class MobiPresentationRegressionTests {
         bytes[FlowStart(bytes, 1)] = 0xff;
 
         using var source = new MemoryStream(bytes, writable: false);
-        var imported = MobiReader.Import(source, FixtureName);
+        var imported = EpubImport.Import(source, FixtureName);
         var encoding = Assert.Single(imported.Report.Diagnostics, item => item.Code == "MOBI_FLOW_ENCODING_OMITTED");
         Assert.Equal("flow-1", encoding.Location);
         Assert.DoesNotContain(imported.Report.Diagnostics, item => item.Code == "MOBI_FLOWS_OMITTED" && item.Location == "1");
@@ -152,7 +152,7 @@ public sealed class MobiPresentationRegressionTests {
     private static EpubDocument ReadPublication(byte[] bytes) {
         using var source = new MemoryStream(bytes, writable: false);
         using var epub = new MemoryStream();
-        MobiReader.Import(source, FixtureName).Value.Save(epub);
+        EpubImport.Import(source, FixtureName).Value.Save(epub);
         epub.Position = 0;
         return EpubDocument.Load(epub, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
     }

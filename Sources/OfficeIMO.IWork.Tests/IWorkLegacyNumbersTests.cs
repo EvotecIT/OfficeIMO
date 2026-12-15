@@ -36,7 +36,7 @@ public sealed class IWorkLegacyNumbersTests {
         Assert.Equal(IWorkNumberFormatKind.Currency, table.GetCell(2, 1)!.NumberFormat!.Kind);
         Assert.Equal(IWorkNumberFormatKind.Percentage, table.GetCell(2, 2)!.NumberFormat!.Kind);
 
-        using var converted = source.ToExcel(new IWorkConversionOptions {
+        using var converted = source.ConvertToExcel(new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
             KeepPartialEditableContent = true
         });

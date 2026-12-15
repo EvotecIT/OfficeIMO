@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.IWork;
 
 /// <summary>Projects Apple Pages sources into editable OfficeIMO Word documents.</summary>
 public static partial class WordIWorkConverter {
-    private static PagesToWordResult ProjectPages(IWorkSourceDocument source,
+    private static PagesWordConversion ProjectPages(IWorkSourceDocument source,
         IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -215,7 +215,7 @@ public static partial class WordIWorkConverter {
                 ? IWorkProjectionKind.EditableReconstruction
                 : IWorkProjectionKind.VisualFallback;
             cancellationToken.ThrowIfCancellationRequested();
-            return new PagesToWordResult(document, source, projection,
+            return new PagesWordConversion(document, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
                     settings.KeepPartialEditableContent, reconstructedSectionCount));
         } catch {

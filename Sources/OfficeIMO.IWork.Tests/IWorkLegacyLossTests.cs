@@ -156,15 +156,15 @@ public sealed class IWorkLegacyLossTests {
         IWorkConversionReport report;
         using var output = new MemoryStream();
         if (application == "pages") {
-            using var converted = source.ToWord(options);
+            using var converted = source.ConvertToWord(options);
             report = converted.Report;
             converted.Value.Save(output);
         } else if (application == "numbers") {
-            using var converted = source.ToExcel(options);
+            using var converted = source.ConvertToExcel(options);
             report = converted.Report;
             converted.Value.Save(output);
         } else {
-            using var converted = source.ToPowerPoint(options);
+            using var converted = source.ConvertToPowerPoint(options);
             report = converted.Report;
             converted.Value.Save(output);
         }

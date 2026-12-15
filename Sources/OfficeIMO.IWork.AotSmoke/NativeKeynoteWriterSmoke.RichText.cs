@@ -39,7 +39,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             "NativeAOT rich run lost decoration.");
         Require(reset.Bold == false && reset.Italic == false && reset.Underline == false && reset.Strikethrough == false
             && reset.FontSize?.ToPoints() == 24 && reset.Color?.RgbHex == "000000", "NativeAOT plain run failed to reset formatting.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;
         using var saved = PowerPointDocument.Load(output);

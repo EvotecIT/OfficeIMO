@@ -9,12 +9,12 @@ namespace OfficeIMO.Workflows.IWork;
 public static partial class IWorkWorkflow {
     private static OfficeWorkflowConversionEvidence SaveNumbersPdf(IWorkSourceDocument source,
         IWorkConversionOptions conversion, ExcelPdfExportOptions options, Stream output, CancellationToken token) {
-        using NumbersToExcelResult editable = source.ToExcelPdfSource(conversion);
+        using NumbersExcelConversion editable = source.ToExcelPdfSource(conversion);
         editable.Report.RequireCompleteEditableReconstruction();
         RequireQualifiedNumbersPdfCharts(source, editable, token);
         var paddedTables = new Dictionary<string, IWorkTable>(StringComparer.OrdinalIgnoreCase);
         var gridsBySheet = new Dictionary<int, List<WorksheetCanvasGrid>>();
-        foreach (NumbersWorksheetMapping mapping in editable.WorksheetMappings) {
+        foreach (NumbersWorksheetMapping mapping in editable.Report.WorksheetMappings) {
             token.ThrowIfCancellationRequested();
             if (mapping.SourceTableIndex is not int tableIndex) continue;
             IWorkNumbersSheet sheet = editable.Projection.Sheets[mapping.SourceSheetIndex - 1];
@@ -74,7 +74,7 @@ public static partial class IWorkWorkflow {
                 : null;
     }
 
-    private static void RequireQualifiedNumbersPdfCharts(IWorkSourceDocument source, NumbersToExcelResult editable,
+    private static void RequireQualifiedNumbersPdfCharts(IWorkSourceDocument source, NumbersExcelConversion editable,
         CancellationToken token) {
         var report = new PdfConversionReport();
         const string message = "Numbers chart appearance and placement are not qualified for complete PDF conversion.";

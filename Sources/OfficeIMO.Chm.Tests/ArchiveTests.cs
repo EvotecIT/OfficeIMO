@@ -82,7 +82,7 @@ public sealed class ArchiveTests {
         var styles = epub.Publication.Manifest.Where(item => item.MediaType == "text/css")
             .Select(item => Encoding.UTF8.GetString(epub.Publication.GetResourceBytes(item.Id))).ToArray();
         Assert.Contains("p {color:red}", styles); Assert.Contains("p {color:blue}", styles);
-        var html = book.ToHtmlDocumentResult();
+        var html = book.ProjectHtml();
         var sections = html.Value.Document.QuerySelectorAll("section[data-chm-topic]");
         string space = sections.Single(section => section.GetAttribute("data-chm-topic") == "/a b.html").GetAttribute("id")!;
         string percent = sections.Single(section => section.GetAttribute("data-chm-topic") == "/a%20b.html").GetAttribute("id")!;

@@ -1,0 +1,15 @@
+namespace OfficeIMO.Comic;
+
+/// <summary>Controls how <see cref="ComicDocument"/> reads a comic archive.</summary>
+public sealed class ComicLoadOptions {
+    /// <summary>Original file name. Its extension selects the container: <c>.cbt</c> reads TAR, <c>.cb7</c> reads 7z, and
+    /// <c>.cbr</c> accepts ZIP, 7z, supported RAR5 or single-volume stored legacy RAR content. Loading from a path uses the file
+    /// name when this is null; loading from a stream uses <c>comic.cbz</c>, and a RAR5 volume set uses <c>comic.cbr</c>.</summary>
+    public string? SourceName { get; set; }
+
+    /// <summary>Maximum compressed input bytes, capped by <see cref="ComicDocument.MaxInputBytes"/>.</summary>
+    public long MaxInputBytes { get; set; } = ComicDocument.MaxInputBytes;
+
+    /// <summary>Password for a comic with supported archive encryption.</summary>
+    public string? Password { get; set; }
+}

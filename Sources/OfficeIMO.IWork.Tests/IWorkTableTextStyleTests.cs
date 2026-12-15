@@ -42,7 +42,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Native_Keynote_table_fonts_alignment_and_pagination_loss_survive_saved_PPTX() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
@@ -60,13 +60,13 @@ public sealed partial class IWorkBoundaryTests {
         }
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED"
             && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
-        using var strict = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var strict = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(strict.IsVisualFallback);
     }
 
     [Fact]
     public void Native_Pages_selected_table_fonts_survive_saved_DOCX_including_empty_rich_paragraphs() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
         for (int index = 0; index < result.Projection.Tables.Count; index++) {
@@ -108,7 +108,7 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(policy); Assert.False(result.IsVisualFallback);
+            using var result = source.ConvertToWord(policy); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             var numeric = reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0];
@@ -116,7 +116,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, numeric.Alignment);
             Assert.Equal(20, reopened.Tables[0].Rows[2].Cells[1].Paragraphs[0].FontSize?.ToPoints());
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcel(policy); Assert.False(result.IsVisualFallback);
+            using var result = source.ConvertToExcel(policy); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
             var sheet = reopened.Sheets[0]; Assert.True(sheet.TryGetCellValueSnapshot(1, 1, out var value)); Assert.Equal(OfficeIMO.Excel.ExcelCellValueKind.Number, value!.Kind); Assert.Equal("42", value.RawValue);
@@ -124,7 +124,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal("right", sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
             Assert.Equal(20, sheet.Cell(3, 2).GetStyle().FontSize?.ToPoints());
         } else {
-            using var result = source.ToPowerPoint(policy); Assert.False(result.IsVisualFallback);
+            using var result = source.ConvertToPowerPoint(policy); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.PowerPoint.PowerPointDocument.Load(saved);
             var target = Assert.Single(reopened.Slides[0].Tables);
@@ -183,13 +183,13 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback); Assert.Equal(size, result.Projection.Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcel(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToExcel(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback); Assert.Equal(size, result.Projection.Sheets[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
         } else {
-            using var result = source.ToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback); Assert.Equal(size, result.Projection.Slides[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
         }
     }
@@ -199,7 +199,7 @@ public sealed partial class IWorkBoundaryTests {
         string name = new string('A', 256);
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers,
             TableParagraphStyle(30, 18, false, fontName: name));
-        using var result = IWorkSourceDocument.Load(package).ToExcel(
+        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
@@ -212,7 +212,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_rich_text_run_oversized_font_name_falls_back_before_cell_style_expansion() {
         string name = new string('B', 256);
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers, richRunFontName: name);
-        using var result = IWorkSourceDocument.Load(package).ToExcel(
+        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
@@ -251,7 +251,7 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(policy); Assert.False(result.IsVisualFallback);
+            using var result = source.ConvertToWord(policy); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             var paragraphs = reopened.Tables[0].Rows[0].Cells[0].Paragraphs;
@@ -259,7 +259,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.All(paragraphs, paragraph => { Assert.Equal(36, paragraph.FontSize?.ToPoints()); Assert.True(paragraph.Bold); });
             Assert.Equal(18, reopened.Tables[0].Rows[0].Cells[1].Paragraphs[0].FontSize?.ToPoints());
         } else {
-            using var result = source.ToPowerPoint(policy); Assert.False(result.IsVisualFallback);
+            using var result = source.ConvertToPowerPoint(policy); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.PowerPoint.PowerPointDocument.Load(saved);
             var target = Assert.Single(reopened.Slides[0].Tables);
@@ -287,7 +287,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal((double?)before, paragraph.Style.SpaceBeforePoints);
             Assert.Equal((double?)after, paragraph.Style.SpaceAfterPoints);
         });
-        using var result = source.ToWord(new IWorkConversionOptions {
+        using var result = source.ConvertToWord(new IWorkConversionOptions {
             KeepPartialEditableContent = true
         });
         Assert.False(result.IsVisualFallback);
@@ -313,11 +313,11 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback);
             Assert.Equal(fontSize, result.Projection.Tables[0].GetCell(1, 1)!.RichText!.Paragraphs[0].Style.TextStyle.FontSizePoints);
         } else {
-            using var result = source.ToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback);
             Assert.Equal(fontSize, result.Projection.Slides[0].Tables[0].GetCell(1, 1)!.RichText!.Paragraphs[0].Style.TextStyle.FontSizePoints);
         }
@@ -350,7 +350,7 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(policy);
+            using var result = source.ConvertToWord(policy);
             Assert.Null(result.Projection.Tables[0].GetParagraphStyle(1, 1)!.TextStyle.Bold);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
@@ -359,7 +359,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(richText ? "Styled" : "42", paragraph.Text);
             Assert.False(paragraph.Bold);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcel(policy);
+            using var result = source.ConvertToExcel(policy);
             Assert.Null(result.Projection.Sheets[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.Bold);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
@@ -367,7 +367,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.True(reopened.Sheets[0].TryGetCellValueSnapshot(1, 1, out var value));
             Assert.Equal(richText ? "Styled\n" : "42", richText ? value!.Text : value!.RawValue);
         } else {
-            using var result = source.ToPowerPoint(policy);
+            using var result = source.ConvertToPowerPoint(policy);
             Assert.Null(result.Projection.Slides[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.Bold);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.PowerPoint.PowerPointDocument.Load(saved);

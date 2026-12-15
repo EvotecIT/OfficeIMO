@@ -16,11 +16,11 @@ public class OpenDocumentOdgStrokeTests {
         shape.StrokeColor = OdfColor.Parse("#2244BB");
         foreach (var read in RoundTrips(document)) {
             var actual = read.Pages[0].Shapes[0]; Assert.Equal("Mixed", actual.StrokeDashName);
-            OfficeShape painted = Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+            OfficeShape painted = Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Equal(new double[] { 8, 4, 8, 4, 12, 4 }, painted.StrokeDashArray);
             Assert.Equal(OfficeStrokeLineCap.Square, painted.StrokeLineCap); Assert.Equal(OfficeStrokeLineJoin.Bevel, painted.StrokeLineJoin);
             Assert.Equal(OfficeColor.Parse("#2244BB"), painted.StrokeColor);
-            string svg = OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ToDrawing().Value);
+            string svg = OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value);
             Assert.Contains("stroke-dasharray=\"8 4 8 4 12 4\"", svg); Assert.Contains("stroke-linecap=\"square\"", svg);
         }
     }
@@ -43,7 +43,7 @@ public class OpenDocumentOdgStrokeTests {
         other.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", first.Element.Attribute(OdfNamespaces.Draw + "style-name")!.Value); document.MarkPartDirty("content.xml");
         first.StrokeDashName = null; first.StrokeLineJoin = OfficeStrokeLineJoin.Bevel;
         Assert.Null(first.StrokeDashName); Assert.Equal("Round", other.StrokeDashName); Assert.Equal(OfficeStrokeLineJoin.Miter, other.StrokeLineJoin);
-        var projected = page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>().ToArray();
+        var projected = page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>().ToArray();
         Assert.Empty(projected[0].Shape.StrokeDashArray); Assert.NotEmpty(projected[1].Shape.StrokeDashArray);
         Assert.Equal(OfficeStrokeLineCap.Butt, projected[1].Shape.StrokeLineCap);
     }
@@ -57,7 +57,7 @@ public class OpenDocumentOdgStrokeTests {
         foreach (int x in new[] { 1, 4 }) page.Shapes.AddRectangle(OdfRect.FromCentimeters(x, 1, 2, 2)).StrokeDashName = dash.Name;
         dash.Pattern = new OdfStrokeDashPattern(1, OdfLength.Points(12), OdfLength.Points(4));
         Assert.Equal("Readable dash", raw.Attribute(OdfNamespaces.Draw + "display-name")!.Value); Assert.Equal("keep", raw.Attribute(XNamespace.Get("urn:test") + "metadata")!.Value);
-        Assert.All(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>(), shape => {
+        Assert.All(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>(), shape => {
             Assert.Equal(new double[] { 12, 4 }, shape.Shape.StrokeDashArray); Assert.Equal(OfficeStrokeLineCap.Butt, shape.Shape.StrokeLineCap);
         });
     }
@@ -98,7 +98,7 @@ public class OpenDocumentOdgStrokeTests {
             case "Huge": raw.SetAttributeValue(OdfNamespaces.Draw + "dots1", int.MaxValue); break;
         }
         document.MarkPartDirty("styles.xml"); string before = document.GetXml("styles.xml").ToString();
-        Assert.Empty(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Empty(page.ProjectDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, document.GetXml("styles.xml").ToString());
     }
 
@@ -106,7 +106,7 @@ public class OpenDocumentOdgStrokeTests {
     public void ExtraDashOverlaysAreReportedWithoutDroppingPrimaryGeometry() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "stroke-dash-names", "Overlay");
-        Assert.Single(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Single(page.ProjectDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -135,8 +135,8 @@ public class OpenDocumentOdgStrokeTests {
     public void PreservesUnsupportedNativeJoinAndReportsIt(string token) {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "stroke-linejoin", token);
-        string before = document.GetXml("content.xml").ToString(); Assert.Empty(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
+        string before = document.GetXml("content.xml").ToString(); Assert.Empty(page.ProjectDrawing().Value.Elements);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
     [Theory]
@@ -166,7 +166,7 @@ public class OpenDocumentOdgStrokeTests {
         var document = OdgDocument.Create(); var page = document.AddPage("Invisible", OdfLength.Points(100), OdfLength.Points(100));
         var line = page.Shapes.AddLine(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(70), OdfLength.Points(20)); line.StrokeColor = null;
         if (transformed) line.Transform = "translate(0pt 10pt)";
-        var scene = page.ToDrawing().Value; Assert.Contains("stroke=\"none\"", OfficeDrawingSvgExporter.ToSvg(scene));
+        var scene = page.ProjectDrawing().Value; Assert.Contains("stroke=\"none\"", OfficeDrawingSvgExporter.ToSvg(scene));
         var image = OfficeDrawingRasterRenderer.Render(scene); for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) Assert.Equal(0, image.GetPixel(x, y).A);
     }
 

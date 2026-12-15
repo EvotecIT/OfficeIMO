@@ -22,9 +22,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
 
-        Assert.Throws<InvalidDataException>(() => source.ToWord(
+        Assert.Throws<InvalidDataException>(() => source.ConvertToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = source.ToWord(new() { KeepPartialEditableContent = true });
+        using var result = source.ConvertToWord(new() { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_POSITIONS_OMITTED"
@@ -51,9 +51,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
 
-        Assert.Throws<InvalidDataException>(() => source.ToWord(
+        Assert.Throws<InvalidDataException>(() => source.ConvertToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = source.ToWord(new() { KeepPartialEditableContent = true });
+        using var result = source.ConvertToWord(new() { KeepPartialEditableContent = true });
         var layout = Assert.IsType<IWorkTextBoxLayout>(Assert.Single(result.Projection.TextBoxObjects).Layout);
         Assert.Equal(8d, layout.LeftInsetPoints);
         Assert.Equal(OfficeTextVerticalAlignment.Center, layout.VerticalAlignment);

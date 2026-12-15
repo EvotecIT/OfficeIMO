@@ -39,7 +39,7 @@ public sealed class DrawPdfTextFittingFontTests {
     public void PdfFontSelectionGovernsSourceClippingInBothDirections(bool wide) {
         var source = CreateDocument();
         // The ordinary drawing path proves the opposite font decision; PDF must use its own options.
-        var opposite = source.ToDrawings(OdfTextFittingTestFonts.Profile(!wide));
+        var opposite = source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide));
         Assert.Equal(!wide, IsClipped(opposite.Report));
         var pdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)));
@@ -78,11 +78,11 @@ public sealed class DrawPdfTextFittingFontTests {
     public void WidthGrowthCapUsesFinalPdfFontAndStrictPolicyObservesOverflow(bool wide) {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowWidth = true; shape.AutoGrowHeight = false; shape.WrapText = false;
-        double Width(bool fontWide) => source.Pages[0].ToDrawing(OdfTextFittingTestFonts.Profile(fontWide),
+        double Width(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
             OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Width;
         double narrowWidth = Width(false), wideWidth = Width(true); Assert.True(wideWidth > narrowWidth);
         shape.TextBoxMinimumWidth = OdfLength.Points(40); shape.TextBoxMaximumWidth = OdfLength.Points((narrowWidth + wideWidth) / 2);
-        Assert.Equal(!wide, IsClipped(source.ToDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
+        Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
         var options = new OdgPdfExportOptions { PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide))) };
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(options, default);
@@ -121,12 +121,12 @@ public sealed class DrawPdfTextFittingFontTests {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
         shape.TextBoxMinimumHeight = OdfLength.Points(0);
-        double Height(bool fontWide) => source.Pages[0].ToDrawing(OdfTextFittingTestFonts.Profile(fontWide),
+        double Height(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
             OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Height;
         double narrowHeight = Height(false), wideHeight = Height(true);
         Assert.True(wideHeight > narrowHeight);
         shape.TextBoxMaximumHeight = OdfLength.Points((narrowHeight + wideHeight) / 2);
-        Assert.Equal(!wide, IsClipped(source.ToDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
+        Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
         var options = new OdgPdfExportOptions {
             PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
                 OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)))

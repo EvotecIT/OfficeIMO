@@ -60,7 +60,7 @@ public class OpenDocumentOdgConnectorRouteTests {
                 Assert.Equal(commands[i].Kind, shape.ConnectorRouteCommands[i].Kind);
                 AssertClose(commands[i].Point, shape.ConnectorRouteCommands[i].Point);
             }
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var projected = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Null(projected.Shape.FillColor);
             Assert.Contains(kind == OdgConnectorKind.Curve ? "C" : "L", OfficeDrawingSvgExporter.ToSvg(result.Value));
@@ -81,7 +81,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         AssertClose(new OfficePoint(150, 50), new OfficePoint(connector.X1.ToPoints(), connector.Y1.ToPoints()));
         connector.AttachStartToShape(null);
         Assert.Null(connector.StartShapeId); Assert.Equal(150, connector.X1.ToPoints(), 3);
-        Assert.False(page.ToDrawing().Report.HasSkippedOrUnsupported);
+        Assert.False(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
     }
 
     [Fact]
@@ -93,9 +93,9 @@ public class OpenDocumentOdgConnectorRouteTests {
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 20), OfficePathCommand.LineTo(60, 20), OfficePathCommand.LineTo(60, 60), OfficePathCommand.LineTo(100, 60) });
         start.Bounds = Rect(10, 30, 20, 20);
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 40), OfficePathCommand.LineTo(60, 40), OfficePathCommand.LineTo(60, 60), OfficePathCommand.LineTo(100, 60) });
-        Assert.False(page.ToDrawing().Report.HasSkippedOrUnsupported);
+        Assert.False(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class OpenDocumentOdgConnectorRouteTests {
                 AssertClose(last.ControlPoint1, route[1].ControlPoint1);
                 AssertClose(last.ControlPoint2, route[1].ControlPoint2);
             }
-            Assert.False(read.Pages[0].ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         }
     }
 
@@ -170,7 +170,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         AssertClose(new OfficePoint(250, 100), connector.ConnectorRouteCommands[1].Point);
         var read = FlatRoundTrip(document);
         AssertClose(new OfficePoint(250, 100), read.Pages[0].Shapes[0].Children[1].ConnectorRouteCommands[1].Point);
-        Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+        Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         Assert.Throws<NotSupportedException>(() => group.Transform = "translate(1cm 1cm)");
     }
 
@@ -200,11 +200,11 @@ public class OpenDocumentOdgConnectorRouteTests {
     public void ProjectsNativeCircleSpellingButReportsArcAndSectorGeometry() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var circle = page.Shapes.AddEllipse(Rect(20, 30, 40, 40)); circle.Element.Name = OdfNamespaces.Draw + "circle";
-        Assert.Equal(OfficeShapeKind.Ellipse, Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape.Kind);
+        Assert.Equal(OfficeShapeKind.Ellipse, Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape.Kind);
         circle.Element.SetAttributeValue(OdfNamespaces.Draw + "kind", "section");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         circle.Element.Name = OdfNamespaces.Draw + "ellipse";
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     private static OdgDocument LoadFixture(string name) => OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", name));

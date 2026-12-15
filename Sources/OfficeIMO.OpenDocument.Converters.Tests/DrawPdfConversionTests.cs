@@ -67,7 +67,7 @@ public sealed class DrawPdfConversionTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OfficeLossPolicy)42 }, out _));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToPdf(null, out _, canceled.Token));
-        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ToDrawing(OfficeLossPolicy.Report, true, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, true, canceled.Token));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class DrawPdfConversionTests {
         var image = source.Pages[0].Shapes.AddImage(png, "caption.png", OdfRect.FromCentimeters(2, 3, 6, 2), "ImageCaption");
         var paragraph = image.AddParagraph("ImageCaptionMarker");
         paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10);
-        var projected = source.ToDrawings(forPrint: true);
+        var projected = source.ProjectDrawings(forPrint: true);
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "document-metadata" && m.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "page:1:First/shape:ImageCaption:text" && m.Status == OdfConversionMappingStatus.Approximated);
         var conversion = source.ToPdf(null, out OfficeConversionReport conversionReport);

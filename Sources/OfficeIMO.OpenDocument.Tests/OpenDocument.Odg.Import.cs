@@ -197,7 +197,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         Assert.Equal(Svg(page), Svg(imported));
         foreach (var read in RoundTrips(target)) Assert.Equal(Svg(page), Svg(read.Pages[0]));
         imported.Shapes[0].FontSize = OdfLength.Points(35);
-        Assert.All(imported.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize));
+        Assert.All(imported.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize));
     }
 
     [Theory]
@@ -268,7 +268,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         document.MarkPartDirty("styles.xml");
     }
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
-    private static string Svg(OdgPage page) => OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value);
+    private static string Svg(OdgPage page) => OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
     private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;

@@ -1,4 +1,4 @@
-namespace OfficeIMO.Excel.IWork;
+namespace OfficeIMO.IWork;
 
 /// <summary>Connects one source Numbers sheet or table to its generated Excel worksheet.</summary>
 public sealed class NumbersWorksheetMapping {

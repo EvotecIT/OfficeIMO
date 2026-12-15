@@ -94,23 +94,23 @@ public sealed partial class IWorkBoundaryTests {
         IWorkConversionReport report;
         string marker;
         if (kind == IWorkDocumentKind.Pages) {
-            using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToWord(options); report = partial.Report;
+            using var partial = source.ConvertToWord(options); report = partial.Report;
             partial.Value.Save(saved); saved.Position = 0;
             using WordDocument reopened = WordDocument.Load(saved);
             marker = reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text;
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToExcel(options); report = partial.Report;
+            using var partial = source.ConvertToExcel(options); report = partial.Report;
             partial.Value.Save(saved); saved.Position = 0;
             using ExcelDocument reopened = ExcelDocument.Load(saved);
             marker = Assert.IsType<string>(reopened.Sheets[0].Cell(1, 1).GetValue<string>());
         } else {
-            using var automatic = source.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToPowerPoint(options); report = partial.Report;
+            using var partial = source.ConvertToPowerPoint(options); report = partial.Report;
             partial.Value.Save(saved); saved.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(saved);
             marker = Assert.Single(reopened.Slides[0].Tables).GetCell(0, 0).Text;

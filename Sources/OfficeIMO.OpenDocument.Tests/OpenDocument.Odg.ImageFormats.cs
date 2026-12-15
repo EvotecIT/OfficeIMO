@@ -59,12 +59,12 @@ public sealed class OpenDocumentOdgImageFormatTests {
         }
         using var package = new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }));
         foreach (var read in new[] { document, OdgDocument.Load(package) }) {
-            string[] before = Parts(read); var result = read.Pages[0].ToDrawing();
+            string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing();
             Assert.Empty(result.Value.Elements.OfType<OfficeDrawingImage>());
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == feature && mapping.Status == OdfConversionMappingStatus.Skipped);
             if (!background) Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
             Assert.Equal(bytes, read.GetPackageEntryBytes(path)); Assert.Equal(before, Parts(read));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }
     }
 
@@ -72,12 +72,12 @@ public sealed class OpenDocumentOdgImageFormatTests {
     public void PartiallySupportedSvgPaintRetainsItsCaptionAndReportsContentLoss() {
         var document = Drawing(); byte[] bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><script>alert(1)</script><rect width='10' height='10' fill='red'/></svg>");
         var frame = document.Pages[0].Shapes.AddImage(bytes, "partial.svg", new OdfRect(P(10), P(10), P(20), P(10)), "Partial");
-        frame.AddParagraph("Retained caption"); string[] before = Parts(document); var result = document.Pages[0].ToDrawing();
+        frame.AddParagraph("Retained caption"); string[] before = Parts(document); var result = document.Pages[0].ProjectDrawing();
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Partial:svg-content" && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal(before, Parts(document));
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
     }
 
     [Theory]

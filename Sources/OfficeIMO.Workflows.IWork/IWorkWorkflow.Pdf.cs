@@ -2,8 +2,10 @@ using System.Globalization;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.IWork;
 using OfficeIMO.Pdf;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
 using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
 using OfficeIMO.Word.Pdf;
 
@@ -13,9 +15,10 @@ public static partial class IWorkWorkflow {
     private static void AddPdfRegistrations(List<OfficeWorkflowConversionRegistration> registrations,
         IWorkLoadOptions reading, IWorkConversionOptions conversion) {
         Add("pages-pdf", (input, output, limits, settings, token) => {
-            using PagesToWordResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
-            editable.Report.RequireCompleteEditableReconstruction();
-            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(settings?.PagesPdfOptions, token), editable.Report, editable.Source, output, token);
+            using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+            using WordDocument editable = Convert(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), options => source.ToWord(options, token), out IWorkConversionReport report);
+            report.RequireCompleteEditableReconstruction();
+            return SavePdf(() => editable.ConvertToPdfWithEvidence(settings?.PagesPdfOptions, token), report, source, output, token);
         });
         Add("numbers-pdf", (input, output, limits, settings, token) => {
             ExcelPdfExportOptions options = settings?.NumbersPdfOptions ?? new IWorkWorkflowOptions().NumbersPdfOptions;
@@ -40,9 +43,10 @@ public static partial class IWorkWorkflow {
                 | PowerPointPdfContent.SmartArt | PowerPointPdfContent.SlideBackgrounds;
             if ((options.Content & requiredSlideContent) != requiredSlideContent)
                 throw new NotSupportedException("Complete Keynote PDF conversion requires every supported slide content type and background to remain enabled.");
-            using KeynoteToPowerPointResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPoint(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
-            editable.Report.RequireCompleteEditableReconstruction();
-            return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token,
+            using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+            using PowerPointDocument editable = Convert(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), options => source.ToPowerPoint(options, token), out IWorkConversionReport report);
+            report.RequireCompleteEditableReconstruction();
+            return SavePdf(() => editable.ConvertToPdfWithEvidence(options, token), report, source, output, token,
                 allowSpeakerNotesOmission: slidesOnly && !options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes));
         });
 

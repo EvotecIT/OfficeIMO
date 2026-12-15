@@ -18,7 +18,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.True(projection.HasEditableContent, string.Join(Environment.NewLine, projection.Diagnostics));
-        using var result = source.ToPowerPoint();
+        using var result = source.ConvertToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream();
         result.Value.Save(output);
@@ -92,7 +92,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [layout] = payload },
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
-        using var result = IWorkSourceDocument.Load(modified, IWorkDocumentKind.Keynote).ToPowerPoint(
+        using var result = IWorkSourceDocument.Load(modified, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
             new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(result.Value.Slides[0].Shapes);

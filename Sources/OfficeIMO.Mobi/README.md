@@ -12,15 +12,18 @@ dotnet add package OfficeIMO.Mobi
 ```
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Mobi;
 
-using var source = File.OpenRead("book.azw3");
-var imported = MobiReader.Import(source, "book.azw3");
-imported.Value.Save("book.epub");
+MobiDocument book = MobiDocument.Load("book.azw3");
+EpubPublication epub = book.ToEpub(new EpubConversionOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} diagnostics")
+});
+epub.Save("book.epub");
 ```
 
-DRM-protected input is refused. Review `imported.Report.Diagnostics` for source
-features that cannot be carried forward.
+DRM-protected input is refused. The report's diagnostics list source features
+that cannot be carried forward.
 
 `OfficeIMO.Reader.All` supplies the rich Reader projection. Workflows and the CLI
 can write EPUB, PDF, HTML or Markdown.

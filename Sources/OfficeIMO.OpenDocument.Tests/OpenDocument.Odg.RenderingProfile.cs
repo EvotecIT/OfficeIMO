@@ -12,14 +12,14 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
     public void SuppliedFontWidthsGovernClippingReportsAndTheRenderedContent(bool wide) {
         var document = CreateDocument(); var page = document.Pages[0];
         OfficeRenderingProfile profile = OdfTextFittingTestFonts.Profile(wide);
-        string[] before = XmlState(document); var result = page.ToDrawing(profile);
+        string[] before = XmlState(document); var result = page.ProjectDrawing(profile);
         bool clipped = result.Report.Mappings.Any(m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal));
         Assert.Equal(wide, clipped);
         string rendered = string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
             .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(text => text.Value));
         Assert.Equal(!wide, rendered == OdfTextFittingTestFonts.Body);
-        if (wide) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(profile, OfficeLossPolicy.Report).RequireSupported());
-        else page.ToDrawing(profile, OfficeLossPolicy.Report).RequireSupported();
+        if (wide) Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing(profile, OfficeLossPolicy.Report).RequireSupported());
+        else page.ProjectDrawing(profile, OfficeLossPolicy.Report).RequireSupported();
         Assert.Equal(before, XmlState(document));
     }
 
@@ -35,7 +35,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         var profile = new OfficeRenderingProfile("snapshot", fonts, provider, "en-US");
         fonts.Add(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(true));
         string[] before = XmlState(document);
-        var result = document.ToDrawings(profile, OfficeLossPolicy.Report).RequireSupported();
+        var result = document.ProjectDrawings(profile, OfficeLossPolicy.Report).RequireSupported();
         var drawing = Assert.Single(result.Value); AssertResources(drawing);
         Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
         var nested = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
@@ -63,7 +63,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         var provider = new CancellingProvider(cancellation);
         var profile = OdfTextFittingTestFonts.Profile(false, provider);
         string[] before = XmlState(document);
-        Assert.ThrowsAny<OperationCanceledException>(() => document.ToDrawings(profile, cancellationToken: cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => document.ProjectDrawings(profile, cancellationToken: cancellation.Token));
         Assert.Equal(cancellation.Token, provider.ObservedToken); Assert.Equal(before, XmlState(document));
     }
 

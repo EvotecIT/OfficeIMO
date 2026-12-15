@@ -14,10 +14,10 @@ public sealed class MobiHuffCacheTests {
         const int phraseCount = depth * textRecords + 1;
         const int textLength = textRecordSize * textRecords;
         using var source = new MemoryStream();
-        Kf8Binary.WriteDatabase(source, "Cache pressure", BookRecords(), MobiReader.MaxInputBytes, CancellationToken.None);
+        Kf8Binary.WriteDatabase(source, "Cache pressure", BookRecords(), MobiDocument.MaxInputBytes, CancellationToken.None);
         source.Position = 0;
 
-        var imported = MobiReader.Import(source);
+        var imported = EpubImport.Import(source);
         var chapter = imported.Value.GetContentXml(Assert.Single(imported.Value.Spine).ManifestId);
         string text = chapter.Root!.Element(XName.Get("body", "http://www.w3.org/1999/xhtml"))!.Value;
         Assert.Equal(textLength, text.Length);

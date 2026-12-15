@@ -53,7 +53,7 @@ internal static class NativePagesMarkerIdentitySmoke {
                     .SequenceEqual(before[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSize?.ToPoints()))),
                     "Native identity save lost run families or sizes.");
             }
-            using var result = source.ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+            using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
             result.RequireCompleteEditableReconstruction(); using var output = new MemoryStream(); result.Value.Save(output);
             using var saved = WordDocument.Load(new MemoryStream(output.ToArray()));
             var items = after.Where(p => p.ListNumber.HasValue).ToArray();

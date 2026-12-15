@@ -12,7 +12,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         var (document, page, line) = Line(120);
         line.StrokeWidth = P(strokeWidth); line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(width);
         line.StrokeStartMarkerCentered = line.StrokeEndMarkerCentered = center;
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         var shaft = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         double consumed = width*1.5*(center ? .5 : 1), trim = consumed - width/15;
         Assert.Equal(trim, shaft.PathCommands[0].Point.X, 8);
@@ -25,7 +25,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
     [Fact]
     public void SemiTransparentMarkerAndShaftShareOneOpacity() {
         var (_, page, line) = Line(120); line.StrokeOpacity = .5;
-        var drawing = page.ToDrawing().Value;
+        var drawing = page.ProjectDrawing().Value;
         var bitmap = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.InRange(bitmap.GetPixel(68, 50).A, 125, 130); // Deliberate width/15 overlap at the arrow's back.
         Assert.InRange(bitmap.GetPixel(100, 50).A, 125, 130);
@@ -38,7 +38,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         document.Styles.CreateMarker("Ring", new OdfMarkerGeometry(new OdfViewBox(0, 0, 40, 40),
             "M20 0A20 20 0 1 1 20 40A20 20 0 1 1 20 0Z M20 8A12 12 0 1 0 20 32A12 12 0 1 0 20 8Z"));
         line.StrokeStartMarkerName = "Ring"; line.StrokeStartMarkerCentered = true; line.StrokeEndMarkerName = null;
-        var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing().Value);
+        var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value);
         Assert.Equal(0, bitmap.GetPixel(40, 50).A); Assert.Equal(0, bitmap.GetPixel(44, 50).A);
         Assert.True(bitmap.GetPixel(51, 50).A > 0);
     }
@@ -47,14 +47,14 @@ public class OpenDocumentOdgMarkerTrimmingTests {
     public void NotchedArrowConsumesOnlyItsCenterlineBack() {
         var (document, page, line) = Line(120);
         document.Styles.FindMarker("Arrow")!.Geometry = new OdfMarkerGeometry(new OdfViewBox(0, 0, 20, 30), "M10 0L0 30L10 15L20 30Z");
-        var shaft = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+        var shaft = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(15 - 20D/15, shaft.PathCommands[0].Point.X, 8);
         Assert.Equal(120 - 15 + 20D/15, shaft.PathCommands[shaft.PathCommands.Count - 1].Point.X, 8);
     }
 
     [Fact]
     public void ExhaustedShortLineKeepsMarkersWithoutResidualStroke() {
-        var (_, page, _) = Line(20); var drawing = page.ToDrawing().Value;
+        var (_, page, _) = Line(20); var drawing = page.ProjectDrawing().Value;
         Assert.Empty(drawing.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(2, drawing.Elements.OfType<OfficeDrawingEffectGroup>().Count());
     }
@@ -63,7 +63,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
     public void BadEndMetricDoesNotCancelValidStartOrTrimTheBadEnd() {
         var (document, page, line) = Line(120);
         line.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "marker-end-width", " ");
-        string before = document.GetXml("content.xml").ToString(); var result = page.ToDrawing();
+        string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
         var shaft = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(30 - 20D/15, shaft.PathCommands[0].Point.X, 8); Assert.Equal(120, shaft.PathCommands[shaft.PathCommands.Count - 1].Point.X, 8);
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingEffectGroup>()); Assert.True(result.Report.HasSkippedOrUnsupported);
@@ -77,13 +77,13 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         var path = page.Shapes.AddPath(new OdfRect(P(30), P(30), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), "M0 0Q0 100 100 100");
         path.FillColor = OdfColor.Parse("#88AAEE"); path.StrokeColor = OdfColor.Parse("#2244BB");
         path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20);
-        string before = document.GetXml("content.xml").ToString(); var result = page.ToDrawing();
+        string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
         var shaft = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Null(shaft.FillColor); Assert.Equal(OfficePathCommandKind.QuadraticBezierTo, shaft.PathCommands[shaft.PathCommands.Count - 1].Kind);
         Assert.InRange(shaft.PathCommands[shaft.PathCommands.Count - 1].Point.X, 69, 73);
         Assert.Equal(OdfConversionMappingStatus.Converted, Assert.Single(result.Report.ForFeature("shape:" + path.Name + ":inactive-fill")).Status);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
-        Assert.Contains("Q", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value));
+        Assert.Contains("Q", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         for (int i = 0; i < 200; i++) data.Append("C100000000 100000000 -100000000 100000000 ").Append(i + 1).Append(" 0");
         var path = page.Shapes.AddPath(new OdfRect(P(20), P(20), P(100), P(50)), new OdfViewBox(0, 0, 100, 100), data.ToString(), "Bounded");
         path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20);
-        string before = document.GetXml("content.xml").ToString(); var result = page.ToDrawing();
+        string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
         Assert.Contains(result.Value.Elements.OfType<OfficeDrawingShape>(), shape => shape.Shape.PathCommands.Count == 201);
         Assert.Equal(OdfConversionMappingStatus.Unsupported, Assert.Single(result.Report.ForFeature("shape:Bounded:markers")).Status);
         Assert.Empty(result.Report.ForFeature("shape:Bounded:marker-end"));

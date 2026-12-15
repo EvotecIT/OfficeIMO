@@ -181,7 +181,7 @@ edited.Save("workflow-edited.odg");
 
 Pages and shape collections support insertion, removal, and reordering. Shapes expose bounds, names, XML IDs, solid fill/stroke, text, basic font properties, line endpoints, embedded image bytes, and nested group children. `ToXml()` returns a detached copy for inspection. Imported pages can share a layout, so changing their dimensions changes every page referencing that layout.
 
-`OdgDocument.ToDrawings()` projects all pages in order with original dimensions and page-qualified `OdfConversionReport` losses. It accepts a page-count limit, print or screen layer intent, strict loss policies and cancellation. `OdgPage.ToDrawing()` remains available for an individual page. The [Draw PDF package](../Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md) uses this shared projection for one PDF page per source page. Image frames can carry [editable captions](#draw-image-captions).
+`OdgDocument.ToDrawings()` projects all pages in order with original dimensions and delivers one `OdfConversionReport` with page-qualified losses to `OdgDrawingOptions.OnReport`. `OdgDrawingOptions` sets the page-count limit (`MaxPages`), print or screen layer intent (`ForPrint`), the loss policy, date/time field evaluation and the rendering profile; cancellation is the last argument. `OdgPage.ToDrawing()` projects an individual page with the same options. The [Draw PDF package](../Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md) uses this shared projection for one PDF page per source page. Image frames can carry [editable captions](#draw-image-captions).
 
 For bounded reading, set `ReaderOpenDocumentOptions.MaxDrawingPages`. For
 PDF conversion, set `PdfOptions.MaxGeneratedPages` on the Draw export settings or pass
@@ -305,8 +305,9 @@ paragraph.AddText(" of ");
 paragraph.AddField(OdfTextFieldKind.PageCount).NumberFormat = "1";
 document.ClonePage(0, "Review");
 // The shared master displays "Page 1 of 2" and "Page 2 of 2".
-var scene = document.Pages[1].ToDrawing();
-scene.Report.RequireNoSkippedOrUnsupported();
+OfficeDrawing scene = document.Pages[1].ToDrawing(new OdgDrawingOptions {
+    OnReport = report => ((OdfConversionReport)report).RequireNoSkippedOrUnsupported()
+});
 ```
 
 Document property fields use the same paragraph API. For example,
@@ -358,13 +359,13 @@ date.DateTimeAdjustmentLexical = "P1D";
 var fieldOptions = new OdfDateTimeFieldProjectionOptions {
     Mode = OdfDateTimeFieldProjectionMode.StoredValues
 };
-var formatted = page.ToDrawing(OfficeLossPolicy.Report,
-    false, CancellationToken.None, fieldOptions); // 2024-03-01
+OfficeDrawing formatted = page.ToDrawing(
+    new OdgDrawingOptions { DateTimeFields = fieldOptions }); // 2024-03-01
 
 fieldOptions.Mode = OdfDateTimeFieldProjectionMode.RefreshDynamic;
 fieldOptions.RefreshTimestamp = new DateTimeOffset(2024, 3, 1, 13, 7, 9, TimeSpan.Zero);
-var refreshed = document.ToDrawings(OfficeLossPolicy.Report,
-    false, 1000, CancellationToken.None, fieldOptions);
+IReadOnlyList<OfficeDrawing> refreshed = document.ToDrawings(
+    new OdgDrawingOptions { DateTimeFields = fieldOptions });
 ```
 
 `StoredValues` formats both fixed and dynamic fields from their native values.
@@ -853,8 +854,8 @@ caption.FontFamily = "Arial";
 caption.FontSize = OdfLength.Points(12);
 caption.TextAlign = "center";
 caption.Color = OdfColor.Parse("#000000");
-var projected = page.ToDrawing();
-string svg = OfficeDrawingSvgExporter.ToSvg(projected.Value);
+OfficeDrawing projected = page.ToDrawing();
+string svg = OfficeDrawingSvgExporter.ToSvg(projected);
 ```
 
 The qualified placement profile uses identity or translation transforms and rotations of one detached straight segment, left-to-right horizontal writing, paragraph alignment and no wrapping. Rotations materialize caption anchors from transformed endpoints without scaling the declared fonts. Line captions follow the rotated directed segment; connector captions remain horizontal around its bounds. Native controls cover positive and negative 30-degree rotations, 90 and 180 degrees with translation, and an equivalent rotation matrix. An omitted wrapping option uses unwrapped projection with an approximation diagnostic. With `fo:wrap-option="wrap"`, the shared layout wraps to the inset line length or connector bounding width and grows the frame vertically. The `label-wrapping` approximation records that native Draw may ignore this declaration. When wrapping cannot fit the paragraph margins or list labels, or the route has no usable width, the complete caption remains unwrapped and `RequireNoSkippedOrUnsupported()` rejects the fallback. Scaled, reflected or sheared captions and rotated attached/curved/multisegment routes produce explicit losses while retaining their native XML and line geometry. Graphic and paragraph writing directions, including page-layout inheritance, are reported when unsupported.
@@ -909,8 +910,10 @@ OdgShape caption = page.Shapes.AddTextBox(
     OdfRect.FromCentimeters(2, 2, 8, 3), "A caption that needs to fit its frame");
 caption.Paragraphs[0].FontSize = OdfLength.Points(18);
 caption.TextFitMode = OdfTextFitMode.ShrinkToFit;
-OdfConversionResult<OfficeDrawing> projected = page.ToDrawing();
-projected.Report.RequireNoSkippedOrUnsupported(); // Shrinking text is an approximation.
+OfficeDrawing projected = page.ToDrawing(new OdgDrawingOptions {
+    // Shrinking text is an approximation.
+    OnReport = report => ((OdfConversionReport)report).RequireNoSkippedOrUnsupported()
+});
 ```
 
 `TextFitMode` edits the complete native fitting mode: `None`, `Stretch` or `ShrinkToFit`. The nearest graphic style declaring either `draw:fit-to-size` or `style:shrink-to-fit` owns that mode. Setters write both canonical booleans on an isolated style; `null` removes both local declarations and exposes inheritance. ODG/FODG and native ODP/FODP editing retain these modes. Unknown values, legacy fitting tokens and conflicting active declarations remain in XML; the typed getter throws without changing the document.
@@ -919,7 +922,7 @@ Shared SVG, raster and PDF layout approximates `ShrinkToFit` on fixed text-box f
 
 Controlled native resaves retain the three canonical fitting modes and the nearest-style override rule in Draw, plus shrinking declarations in ODP/FODP. Six fixed-frame caption controls cover rectangles and text boxes with full-width, left and right areas, mixed run sizes, asymmetric padding, wrapping and vertical placement. Shared and native PDF exports retain every sampled caption marker; word breaks, font scale and glyph placement differ. These controls qualify the tested producer profile rather than independent authorship or exact typography.
 
-Use `ToDrawing(renderingProfile, lossPolicy)` or `ToDrawings(renderingProfile, lossPolicy)` to supply an `OfficeRenderingProfile` before projection. Its fonts and shaping settings guide fitting and clipping checks and remain on the returned drawings. ODG-to-PDF conversion uses the final `PdfCreateOptions` font selection for those checks.
+Set `OdgDrawingOptions.RenderingProfile` to supply an `OfficeRenderingProfile` before projection. Its fonts and shaping settings guide fitting and clipping checks and remain on the returned drawings. ODG-to-PDF conversion uses the final `PdfCreateOptions` font selection for those checks.
 
 Fixed text frames and line/connector captions check shared layout and placed glyph, decoration, background and tab-leader paint for clipping with the conversion's current font resources. `text-clipped` reports an unsupported mapping when frame bounds, paragraph margins, padding, tabs or shared layout limits omit content or cut off text paint, including ordinary text without fitting. `RequireNoSkippedOrUnsupported()` on the report rejects that projection, and so does `OfficeLossPolicy.Fail`, which also rejects every approximated shape. `OfficeLossPolicy.Report` retains the supported preview and the original native text; adjust the frame, margins, padding, line spacing or font size and inspect the report before accepting output. A later font-provider replacement can change the measured result.
 
@@ -935,9 +938,9 @@ box.AutoGrowWidth = false;
 box.WrapText = true;
 box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
 box.TextFitMode = OdfTextFitMode.None;
-OdfConversionResult<OfficeDrawing> grown = page.ToDrawing();
-grown.Report.RequireNoSkippedOrUnsupported();
-OfficeDrawing drawing = grown.Value;
+OfficeDrawing drawing = page.ToDrawing(new OdgDrawingOptions {
+    OnReport = report => ((OdfConversionReport)report).RequireNoSkippedOrUnsupported()
+});
 ```
 
 `AutoGrowHeight` and `AutoGrowWidth` resolve independently through graphic-style inheritance. Setters isolate a shared style; `null` removes the local declaration. Omitted flags remain unspecified because producer defaults differ. Unknown boolean declarations stay in XML, and the typed getter throws without mutation.

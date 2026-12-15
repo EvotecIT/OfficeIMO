@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Fb2;
 
-public static partial class Fb2Reader {
+internal static partial class Fb2Reader {
     private sealed partial class Projection {
         private static readonly char[] CssWhitespace = { ' ', '\t', '\n', '\f', '\r' };
         private readonly Dictionary<string, Dictionary<string, string>> _styles = new(StringComparer.Ordinal);

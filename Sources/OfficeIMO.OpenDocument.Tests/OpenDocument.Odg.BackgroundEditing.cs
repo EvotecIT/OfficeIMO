@@ -16,7 +16,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[0].Background.FillColor); Assert.Equal(.5, read.Pages[0].Background.FillOpacity);
             Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[1].Background.FillColor); Assert.Equal(1, read.Pages[1].Background.FillOpacity);
             read.Pages[1].Background.NoFill(); Assert.Equal("none", read.Pages[1].Background.FillMode);
-            var paint = Assert.Single(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
+            var paint = Assert.Single(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(OfficeColor.Parse("#e07020"), paint.Shape.FillColor);
         }
     }
@@ -32,7 +32,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[0].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Full, read.Pages[0].MasterBackgroundSize);
             Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[1].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Border, read.Pages[1].MasterBackgroundSize);
-            read.Pages[1].MasterBackground.FillColor = null; Assert.Empty(read.Pages[1].ToDrawing().Value.Elements);
+            read.Pages[1].MasterBackground.FillColor = null; Assert.Empty(read.Pages[1].ProjectDrawing().Value.Elements);
         }
     }
 
@@ -83,9 +83,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(document)) {
             Assert.Equal("Paint", read.Pages[0].Background.FillGradientName); Assert.Equal(0, read.Pages[0].Background.GradientStepCount);
             Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
-            Assert.NotNull(Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillRadialGradient);
+            Assert.NotNull(Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillRadialGradient);
             Assert.Equal("Other", read.Pages[1].Background.FillGradientName); Assert.Equal(12, read.Pages[1].Background.GradientStepCount);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[1].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[1].ProjectDrawing().RequireSupported());
             read.Pages[1].Background.FillGradientName = null; Assert.Equal("none", read.Pages[1].Background.FillMode);
         }
     }
@@ -101,7 +101,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(replacement, read.Pages[1].Background.GetBitmapBytes());
             Assert.Equal(.5, read.Pages[1].Background.FillOpacity);
-            Assert.Equal(replacement, Assert.Single(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Bytes);
+            Assert.Equal(replacement, Assert.Single(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Bytes);
             read.Pages[1].Background.NoFill(); Assert.Throws<InvalidOperationException>(() => read.Pages[1].Background.GetBitmapBytes());
         }
     }
@@ -115,7 +115,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(destination)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[1].MasterBackground.FillColor);
             Assert.Equal(OdgBackgroundSize.Full, read.Pages[1].MasterBackgroundSize);
-            Assert.Equal(OfficeColor.Parse("#e07020"), Assert.Single(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillColor);
+            Assert.Equal(OfficeColor.Parse("#e07020"), Assert.Single(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillColor);
         }
     }
 

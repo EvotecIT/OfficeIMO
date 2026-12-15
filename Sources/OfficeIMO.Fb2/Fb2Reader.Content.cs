@@ -5,7 +5,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Fb2;
 
-public static partial class Fb2Reader {
+internal static partial class Fb2Reader {
     private sealed partial class Projection {
         private readonly Dictionary<string, EpubManifestItem> _images = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (int Body, string Id)> _targets = new(StringComparer.Ordinal);

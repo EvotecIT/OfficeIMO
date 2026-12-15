@@ -1,13 +1,23 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Html.Dom;
 using System.Globalization;
 
 namespace OfficeIMO.Chm;
 
 public sealed partial class ChmDocument {
-    /// <summary>Projects selected topics into one inert linked HTML book, with topic boundaries and a fidelity report.</summary>
+    /// <summary>Projects selected topics into one inert linked HTML book with topic boundaries.</summary>
     /// <remarks>Archive images can be embedded. Other resources retain private CHM URIs and require this document's resolver.
-    /// Original entry bytes remain available through <see cref="Entries"/>. This projection does not recreate the Windows help viewer.</remarks>
-    public ChmConversionResult<HtmlConversionDocument> ToHtmlDocumentResult(ChmConversionOptions? options = null, CancellationToken cancellationToken = default) {
+    /// Original entry bytes remain available through <see cref="Entries"/>. This projection does not recreate the Windows help viewer.
+    /// <see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="ChmConversionReport"/>.</remarks>
+    public HtmlConversionDocument ToHtmlDocument(ChmConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            ChmConversionResult<HtmlConversionDocument> projected = ProjectHtmlDocument(options, cancellationToken);
+            report = projected.Report;
+            return projected.Value;
+        });
+
+    /// <summary>Projects the book and returns it with its report, for adapters that combine the report with their own findings.</summary>
+    internal ChmConversionResult<HtmlConversionDocument> ProjectHtmlDocument(ChmConversionOptions? options = null, CancellationToken cancellationToken = default) {
         ChmConversionOptions configured = options?.Clone() ?? new ChmConversionOptions();
         IReadOnlyList<ChmTopic> topics = SelectTopics(configured);
         var diagnostics = SourceDiagnostics();

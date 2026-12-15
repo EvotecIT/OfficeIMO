@@ -18,15 +18,15 @@ public sealed partial class IWorkBoundaryTests {
         using var saved = new MemoryStream();
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
             result.Value.Save(saved);
         } else if (kind == IWorkDocumentKind.Keynote) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
             result.Value.Save(saved);
         } else {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(options);
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_RICH_TEXT_PARTIAL");
             Assert.Equal("Value", result.Value.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -102,10 +102,10 @@ public sealed partial class IWorkBoundaryTests {
         using var package = ParagraphLayoutPackage(kind, BytesField(13, FloatField(2, multiplier)));
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(options));
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(IWorkTestPolicy.ForIncompletePreview(options));
             Assert.True(result.IsVisualFallback);
         } else {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(IWorkTestPolicy.ForIncompletePreview(options));
+            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(IWorkTestPolicy.ForIncompletePreview(options));
             Assert.True(result.IsVisualFallback);
         }
     }

@@ -177,8 +177,8 @@ public class OpenDocumentOdgCloningTests {
             var art = clonedMaster.Element(OdfNamespaces.Draw + "rect")!;
             Assert.NotEqual("masterArt", (string?)art.Attribute(XNamespace.Xml + "id"));
             Assert.Equal("#" + (string?)art.Attribute(XNamespace.Xml + "id"), (string?)art.Descendants(OdfNamespaces.Text + "a").Single().Attribute(OdfNamespaces.XLink + "href"));
-            Assert.DoesNotContain(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>(), text => text.PlainText.Contains("Logo"));
-            Assert.Contains(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>(), text => text.PlainText.Contains("Logo"));
+            Assert.DoesNotContain(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>(), text => text.PlainText.Contains("Logo"));
+            Assert.Contains(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>(), text => text.PlainText.Contains("Logo"));
         }
     }
 
@@ -189,12 +189,12 @@ public class OpenDocumentOdgCloningTests {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture));
         var source = document.Pages[0];
         string sourceXml = source.Element.ToString();
-        string before = OfficeDrawingSvgExporter.ToSvg(source.ToDrawing().Value);
+        string before = OfficeDrawingSvgExporter.ToSvg(source.ProjectDrawing().Value);
         var clone = document.ClonePage(0);
         Assert.Equal(sourceXml, source.Element.ToString());
-        Assert.Equal(before, OfficeDrawingSvgExporter.ToSvg(clone.ToDrawing().Value));
+        Assert.Equal(before, OfficeDrawingSvgExporter.ToSvg(clone.ProjectDrawing().Value));
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));
-        Assert.Equal(before, OfficeDrawingSvgExporter.ToSvg(reopened.Pages.Last().ToDrawing().Value));
+        Assert.Equal(before, OfficeDrawingSvgExporter.ToSvg(reopened.Pages.Last().ProjectDrawing().Value));
         var connectors = reopened.Pages.Last().Shapes.Where(shape => shape.IsConnector).ToArray();
         Assert.All(connectors, connector => Assert.Contains(reopened.Pages.Last().Shapes, shape => shape.XmlId == connector.StartShapeId));
     }

@@ -17,7 +17,7 @@ public sealed class OpenDocumentOdgTextDefaultsTests {
         string[] body = document.Pages[0].Shapes.Select(s => s.Text).ToArray();
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             var text = result.Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
             Assert.Equal(8, text.Length);
             Assert.Equal(body, text.Select(t => t.PlainText));
