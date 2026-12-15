@@ -1627,7 +1627,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("data-page-size=\"Letter\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-margin-top-twips=\"1440\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("padding:96px 72px 48px 72px", html, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("box-sizing", html, StringComparison.OrdinalIgnoreCase);
+            // The page is the box: its width and height include the margins.
+            Assert.Contains("box-sizing:border-box", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("break-before:page", html, StringComparison.OrdinalIgnoreCase);
             Assert.True(html.IndexOf("First section", StringComparison.OrdinalIgnoreCase) < html.IndexOf("Second section", StringComparison.OrdinalIgnoreCase));
         }

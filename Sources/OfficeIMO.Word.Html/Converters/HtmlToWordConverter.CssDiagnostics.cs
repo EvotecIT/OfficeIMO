@@ -193,6 +193,9 @@ namespace OfficeIMO.Word.Html {
                 return IsMappedBorderElement(elementName);
             }
 
+            // The page box an exported Word section draws: its sizing, named print page and the anchor
+            // for its page borders, and the page-border box itself. The section metadata carries the page.
+            if (IsExportedSectionPageBoxProperty(element, propertyName) || IsExportedPageBorderProperty(element, propertyName)) return true;
             switch (propertyName.ToLowerInvariant()) {
                 case "float":
                     return elementName == "img" || IsBlockSpacingElement(elementName);
@@ -233,6 +236,23 @@ namespace OfficeIMO.Word.Html {
             return _supportedCssDiagnosticProperties.Contains(propertyName) ||
                    (IsBlockFrameElement(elementName) && TryGetBlockBorderLonghand(propertyName, out _, out _));
         }
+
+        // The page-border box carries its borders, which import maps, and its placement over the page,
+        // which the section metadata replaces. Anything else on it is checked like any other declaration.
+        private static readonly HashSet<string> PageBorderBoxProperties = new(StringComparer.OrdinalIgnoreCase) {
+            "position", "pointer-events", "top", "right", "bottom", "left",
+            "border-top", "border-right", "border-bottom", "border-left"
+        };
+
+        private static bool IsExportedPageBorderProperty(IElement element, string propertyName) =>
+            PageBorderBoxProperties.Contains(propertyName) && IsExportedPageBorders(element);
+
+        private static bool IsExportedSectionPageBoxProperty(IElement element, string propertyName) =>
+            (propertyName.Equals("box-sizing", StringComparison.OrdinalIgnoreCase) ||
+             propertyName.Equals("page", StringComparison.OrdinalIgnoreCase) ||
+             propertyName.Equals("position", StringComparison.OrdinalIgnoreCase)) &&
+            element.TagName.Equals("section", StringComparison.OrdinalIgnoreCase) &&
+            IsExportedWordSectionElement(element);
 
         private static bool IsExportedSectionDimension(IElement element, string metadataAttribute) =>
             element.TagName.Equals("section", StringComparison.OrdinalIgnoreCase) &&

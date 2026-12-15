@@ -423,6 +423,14 @@ namespace OfficeIMO.Word.Html {
                             ProcessInlineCodeElement(element, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
                             break;
                         }
+                    case "div" when IsExportedPageBorders(element): {
+                            // Page borders belong to the Word section an exported section starts. A section read as a
+                            // generic block starts none, so its border box draws nothing.
+                            if (options.SectionTagHandling == WordHtmlSectionTagHandling.WordSection && cell == null && headerFooter == null) {
+                                ApplyExportedPageBorders(element, section);
+                            }
+                            break;
+                        }
                     case "div":
                     case "address":
                     case "dl": {
@@ -1050,6 +1058,9 @@ namespace OfficeIMO.Word.Html {
             if (!IsExportedWordSectionElement(element)) {
                 return;
             }
+
+            // A new section starts as a copy of the one before it; its page borders come only from its own border box.
+            section.Borders.Type = WordBorder.None;
 
             var pageSizeValue = element.GetAttribute("data-page-size");
             if (Enum.TryParse<WordPageSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPageSize.Unknown) {
