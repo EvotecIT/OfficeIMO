@@ -14,76 +14,76 @@ namespace OfficeIMO.Data.Conversions;
 /// </summary>
 public static class JsonDataConversions {
     /// <summary>Writes the value as JSON Lines: one line per item of a root array, otherwise one line.</summary>
-    public static OfficeConversionReport SaveAsJsonLines(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.JsonLines, path, options);
+    public static OfficeConversionReport SaveAsJsonLines(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.JsonLines, path, options, cancellationToken);
 
     /// <summary>Writes the value as JSON Lines to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsJsonLines(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.JsonLines, stream, options);
+    public static OfficeConversionReport SaveAsJsonLines(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.JsonLines, stream, options, cancellationToken);
 
     /// <summary>Returns the rows of the value as CSV: see <see cref="StructuredDataReader"/> for how rows and columns are found.</summary>
-    public static CsvDocument ToCsv(this JsonNode? node, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToCsv(node, options, out report));
+    public static CsvDocument ToCsv(this JsonNode? node, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToCsv(node, options, out report, cancellationToken));
 
     /// <summary>Returns the rows of the value as CSV, with the conversion report.</summary>
-    internal static CsvDocument ToCsv(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToCsv(Open(node), 1, DataFormat.Json, options, out report);
+    internal static CsvDocument ToCsv(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToCsv(Open(node), 1, DataFormat.Json, options, out report, cancellationToken);
 
     /// <summary>Writes the rows of the value as CSV, or as TSV when the path ends in <c>.tsv</c> or <c>.tab</c>.</summary>
-    public static OfficeConversionReport SaveAsCsv(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Csv, path, options);
+    public static OfficeConversionReport SaveAsCsv(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Csv, path, options, cancellationToken);
 
     /// <summary>Writes the rows of the value as CSV to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsCsv(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Csv, stream, options);
+    public static OfficeConversionReport SaveAsCsv(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Csv, stream, options, cancellationToken);
 
     /// <summary>Returns the value as XML.</summary>
-    public static XDocument ToXml(this JsonNode? node, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToXml(node, options, out report));
+    public static XDocument ToXml(this JsonNode? node, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToXml(node, options, out report, cancellationToken));
 
     /// <summary>Returns the value as XML, with the conversion report.</summary>
-    internal static XDocument ToXml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToXml(Open(node), 1, DataFormat.Json, options, out report);
+    internal static XDocument ToXml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToXml(Open(node), 1, DataFormat.Json, options, out report, cancellationToken);
 
     /// <summary>Writes the value as XML.</summary>
-    public static OfficeConversionReport SaveAsXml(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Xml, path, options);
+    public static OfficeConversionReport SaveAsXml(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Xml, path, options, cancellationToken);
 
     /// <summary>Writes the value as UTF-8 XML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsXml(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Xml, stream, options);
+    public static OfficeConversionReport SaveAsXml(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Xml, stream, options, cancellationToken);
 
     /// <summary>Returns the value as a YAML document. Strings that a YAML 1.1 reader could take for another type are quoted.</summary>
-    public static YamlDocument ToYaml(this JsonNode? node, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToYaml(node, options, out report));
+    public static YamlDocument ToYaml(this JsonNode? node, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToYaml(node, options, out report, cancellationToken));
 
     /// <summary>Returns the value as a YAML document, with the conversion report.</summary>
-    internal static YamlDocument ToYaml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToYaml(Open(node), 1, DataFormat.Json, options, out report);
+    internal static YamlDocument ToYaml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToYaml(Open(node), 1, DataFormat.Json, options, out report, cancellationToken);
 
     /// <summary>Writes the value as YAML.</summary>
-    public static OfficeConversionReport SaveAsYaml(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Yaml, path, options);
+    public static OfficeConversionReport SaveAsYaml(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Yaml, path, options, cancellationToken);
 
     /// <summary>Writes the value as UTF-8 YAML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsYaml(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Yaml, stream, options);
+    public static OfficeConversionReport SaveAsYaml(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Yaml, stream, options, cancellationToken);
 
     /// <summary>Returns the value as a TOML document. Nulls are omitted and a root that is not an object is wrapped in <see cref="DataConversionOptions.RootName"/>; both are reported.</summary>
-    public static TomlDocument ToToml(this JsonNode? node, DataConversionOptions? options = null) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(node, options, out report));
+    public static TomlDocument ToToml(this JsonNode? node, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(node, options, out report, cancellationToken));
 
     /// <summary>Returns the value as a TOML document, with the conversion report.</summary>
-    internal static TomlDocument ToToml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
-        DataConversionPublishing.ToToml(Open(node), 1, DataFormat.Json, options, out report);
+    internal static TomlDocument ToToml(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.ToToml(Open(node), 1, DataFormat.Json, options, out report, cancellationToken);
 
     /// <summary>Writes the value as TOML.</summary>
-    public static OfficeConversionReport SaveAsToml(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Toml, path, options);
+    public static OfficeConversionReport SaveAsToml(this JsonNode? node, string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Toml, path, options, cancellationToken);
 
     /// <summary>Writes the value as UTF-8 TOML to a stream, which stays open.</summary>
-    public static OfficeConversionReport SaveAsToml(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
-        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Toml, stream, options);
+    public static OfficeConversionReport SaveAsToml(this JsonNode? node, Stream stream, DataConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        DataConversionPublishing.SaveAs(Open(node), 1, DataFormat.Json, DataFormat.Toml, stream, options, cancellationToken);
 
     private const int MaxDepth = 512;
 
