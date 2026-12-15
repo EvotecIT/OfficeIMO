@@ -89,6 +89,20 @@ public sealed class ConfluenceContractTests {
         Assert.Equal("Bearer", handler.Requests.Single().Headers.Authorization!.Scheme);
     }
 
+    [Theory]
+    [InlineData(ConfluenceBodyFormat.Storage)]
+    [InlineData(ConfluenceBodyFormat.AtlasDocFormat)]
+    public void ContentConversions_HonorMaxOutputBytes(ConfluenceBodyFormat format) {
+        MarkdownDocument markdown = MarkdownDocument.Parse("# Ready\n\nA paragraph long enough to pass a tiny budget.");
+        Assert.Throws<OfficeLimitExceededException>(() => markdown.ToConfluence(new MarkdownConfluenceExportOptions { Format = format, MaxOutputBytes = 16 }));
+        ConfluencePageBody body = markdown.ToConfluence(new MarkdownConfluenceExportOptions { Format = format });
+
+        var page = new ConfluencePage { Body = new ConfluencePageBodies() };
+        if (format == ConfluenceBodyFormat.Storage) page.Body.Storage = body; else page.Body.AtlasDocFormat = body;
+        Assert.Throws<OfficeLimitExceededException>(() => page.ToHtml(new ConfluenceHtmlExportOptions { MaxOutputBytes = 16 }));
+        Assert.Contains("Ready", page.ToHtml());
+    }
+
     [Fact]
     public void UpdatePlan_IsDryAndCarriesOptimisticVersion() {
         ConfluencePageBody body = MarkdownDocument.Parse("# Ready").ToConfluence();
