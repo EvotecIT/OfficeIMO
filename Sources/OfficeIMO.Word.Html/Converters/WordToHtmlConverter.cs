@@ -42,6 +42,9 @@ namespace OfficeIMO.Word.Html {
             var htmlDoc = new HtmlParser().ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
             long embeddedImageBytes = 0;
             var reportedTableBorderLosses = new HashSet<string>(StringComparer.Ordinal);
+            // Each read resolves the styles part again; paragraphs and runs ask for these many times.
+            string? documentFontFamily = document.Settings.FontFamily;
+            string? documentLanguage = document.Settings.Language;
 
             long MeasureCurrentHtmlCharacters() {
                 using var countingWriter = new CountingHtmlWriter();
@@ -512,7 +515,7 @@ namespace OfficeIMO.Word.Html {
                             sourceRun,
                             segment.Text!,
                             options,
-                            document.Settings.Language,
+                            documentLanguage,
                             runStyles,
                             includeHyperlink: hyperlinkNode == null));
                     }
@@ -646,7 +649,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     INode node = CreateRunTextNode(run);
-                    if (IsInlineCodeRun(run, para._document.Settings.FontFamily)
+                    if (IsInlineCodeRun(run, documentFontFamily)
                         && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal)) {
                         var inlineCode = CreateOutputElement(htmlDoc, "code");
                         inlineCode.AppendChild(node);
@@ -799,7 +802,7 @@ namespace OfficeIMO.Word.Html {
                         runStyles.Add(run.CharacterStyleId!);
                     }
 
-                    var runLanguage = NormalizeRunLanguage(run.Language, document.Settings.Language);
+                    var runLanguage = NormalizeRunLanguage(run.Language, documentLanguage);
                     if (!string.IsNullOrEmpty(runLanguage)) {
                         var spanLanguage = CreateOutputElement(htmlDoc, "span");
                         SetOutputAttribute(spanLanguage, "lang", runLanguage!, "RunFormatting:language");
@@ -922,7 +925,21 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
+            // The section loop checks a paragraph, then AppendParagraph checks the same one again; keep the last answer.
+            WordParagraph? lastCodeCheck = null;
+            bool lastCodeCheckInTableCell = false;
+            bool lastCodeCheckResult = false;
+            WordParagraph? lastNonPlainParagraph = null;
+
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
+                if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
+                lastCodeCheckResult = EvaluateCodeParagraph(para, inTableCell);
+                lastCodeCheck = para;
+                lastCodeCheckInTableCell = inTableCell;
+                return lastCodeCheckResult;
+            }
+
+            bool EvaluateCodeParagraph(WordParagraph para, bool inTableCell) {
                 // A text-only code block cannot carry rendered inline artifacts.
                 if (para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage ||
                     run.IsStructuredDocumentTag || run.IsEquation ||
@@ -936,7 +953,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 var runs = para.GetFormattedRuns().ToList();
                 if (runs.Count == 0) return false;
-                string? documentFont = para._document.Settings.FontFamily;
+                string? documentFont = documentFontFamily;
                 bool allMonospace = runs.All(r => r.Code) ||
                     para.GetRuns().Where(run => !string.IsNullOrEmpty(run.Text)).All(run => IsInlineCodeRun(run, documentFont));
                 if (!allMonospace) return false;
@@ -962,6 +979,13 @@ namespace OfficeIMO.Word.Html {
             }
 
             bool TryAppendPlainParagraph(IElement parent, WordParagraph para) {
+                if (ReferenceEquals(para, lastNonPlainParagraph)) return false;
+                if (TryAppendPlainParagraphCore(parent, para)) return true;
+                lastNonPlainParagraph = para;
+                return false;
+            }
+
+            bool TryAppendPlainParagraphCore(IElement parent, WordParagraph para) {
                 // No direct rPr does not imply plain paint: default styles and docDefaults can supply a background.
                 if (options.IncludeRunHighlightStyles &&
                     ((WordConverterNodes.ResolveRunHighlightToken(para) is { } highlight && highlight != "none") ||
