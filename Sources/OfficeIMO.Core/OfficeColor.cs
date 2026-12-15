@@ -14,7 +14,7 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
         ["Transparent"] = Transparent,
         ["AliceBlue"] = AliceBlue,
         ["AntiqueWhite"] = FromRgb(250, 235, 215),
-        ["Aqua"] = Aqua,
+        ["Aqua"] = Cyan,
         ["Aquamarine"] = Aquamarine,
         ["Azure"] = Azure,
         ["Beige"] = Beige,
@@ -55,7 +55,7 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
         ["DeepPink"] = DeepPink,
         ["DeepSkyBlue"] = FromRgb(0, 191, 255),
         ["DimGray"] = DimGray,
-        ["DimGrey"] = DimGrey,
+        ["DimGrey"] = DimGray,
         ["DodgerBlue"] = DodgerBlue,
         ["Firebrick"] = FromRgb(178, 34, 34),
         ["FloralWhite"] = FromRgb(255, 250, 240),
@@ -325,8 +325,6 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
     public static OfficeColor Transparent => FromRgba(0, 0, 0, 0);
     /// <summary>Gets the AliceBlue named color (<c>#F0F8FF</c>).</summary>
     public static OfficeColor AliceBlue => FromRgb(240, 248, 255);
-    /// <summary>Gets the Aqua named color (<c>#00FFFF</c>).</summary>
-    public static OfficeColor Aqua => FromRgb(0, 255, 255);
     /// <summary>Gets the Aquamarine named color (<c>#7FFFD4</c>).</summary>
     public static OfficeColor Aquamarine => FromRgb(127, 255, 212);
     /// <summary>Gets the Azure named color (<c>#F0FFFF</c>).</summary>
@@ -379,8 +377,6 @@ public readonly partial struct OfficeColor : IEquatable<OfficeColor> {
     public static OfficeColor DeepPink => FromRgb(255, 20, 147);
     /// <summary>Gets the DimGray named color (<c>#696969</c>).</summary>
     public static OfficeColor DimGray => FromRgb(105, 105, 105);
-    /// <summary>Gets the British-spelling alias for <see cref="DimGray"/>.</summary>
-    public static OfficeColor DimGrey => DimGray;
     /// <summary>Gets the DodgerBlue named color (<c>#1E90FF</c>).</summary>
     public static OfficeColor DodgerBlue => FromRgb(30, 144, 255);
     /// <summary>Gets the ForestGreen named color (<c>#228B22</c>).</summary>

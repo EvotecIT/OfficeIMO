@@ -116,12 +116,12 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle = WordBorderStyle.Dotted;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = OfficeIMO.OfficeColor.OrangeRed;
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == OfficeIMO.OfficeColor.OrangeRed);
-                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Aqua;
+                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Cyan;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize = global::OfficeIMO.OfficeLength.Points(2);
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace = global::OfficeIMO.OfficeLength.Points(1);
 
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle == WordBorderStyle.Dotted);
-                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Aqua);
+                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Cyan);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace);
 
@@ -233,12 +233,12 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle = WordBorderStyle.Dotted;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = OfficeIMO.OfficeColor.OrangeRed;
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == OfficeIMO.OfficeColor.OrangeRed);
-                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Aqua;
+                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Cyan;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize = global::OfficeIMO.OfficeLength.Points(2);
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace = global::OfficeIMO.OfficeLength.Points(1);
 
                   Assert.Equal(WordBorderStyle.Dotted, wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle);
-                  Assert.Equal(Color.Aqua, wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor);
+                  Assert.Equal(Color.Cyan, wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor);
                   Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize);
                   Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace);
 
@@ -348,12 +348,12 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle = WordBorderStyle.Dotted;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = OfficeIMO.OfficeColor.OrangeRed;
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == OfficeIMO.OfficeColor.OrangeRed);
-                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Aqua;
+                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Cyan;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize = global::OfficeIMO.OfficeLength.Points(2);
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace = global::OfficeIMO.OfficeLength.Points(1);
 
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle == WordBorderStyle.Dotted);
-                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Aqua);
+                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Cyan);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace);
 
@@ -491,12 +491,12 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle = WordBorderStyle.Dotted;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = OfficeIMO.OfficeColor.OrangeRed;
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == OfficeIMO.OfficeColor.OrangeRed);
-                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Aqua;
+                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Cyan;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize = global::OfficeIMO.OfficeLength.Points(2);
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace = global::OfficeIMO.OfficeLength.Points(1);
 
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle == WordBorderStyle.Dotted);
-                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Aqua);
+                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Cyan);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace);
 
@@ -605,12 +605,12 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle = WordBorderStyle.Dotted;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = OfficeIMO.OfficeColor.OrangeRed;
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == OfficeIMO.OfficeColor.OrangeRed);
-                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Aqua;
+                wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor = Color.Cyan;
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize = global::OfficeIMO.OfficeLength.Points(2);
                 wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace = global::OfficeIMO.OfficeLength.Points(1);
 
                 Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftStyle == WordBorderStyle.Dotted);
-                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Aqua);
+                Assert.True(wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftColor == Color.Cyan);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), wordTable.Rows[1].Cells[1].Borders.TopRightToBottomLeftSpace);
 

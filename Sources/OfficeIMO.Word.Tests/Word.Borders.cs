@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 document.Sections[0].Borders.LeftStyle = WordBorderStyle.BabyPacifier;
-                document.Sections[0].Borders.LeftColor = OfficeIMO.OfficeColor.Aqua;
+                document.Sections[0].Borders.LeftColor = OfficeIMO.OfficeColor.Cyan;
                 document.Sections[0].Borders.LeftSpace = OfficeLength.Points(10);
                 document.Sections[0].Borders.LeftSize = OfficeLength.Points(3);
 
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
 
 
                 Assert.True(document.Sections[0].Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.Equal(OfficeLength.Points(10), document.Sections[0].Borders.LeftSpace);
                 Assert.Equal(OfficeLength.Points(3), document.Sections[0].Borders.LeftSize);
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
 
 
                 Assert.True(document.Sections[0].Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.Equal(OfficeLength.Points(10), document.Sections[0].Borders.LeftSpace);
                 Assert.Equal(OfficeLength.Points(3), document.Sections[0].Borders.LeftSize);
 
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections[1].Borders.BottomFrame == null);
 
                 Assert.True(document.Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.True(document.Borders.RightStyle == WordBorderStyle.BirdsFlight);
                 Assert.True(document.Borders.RightColor?.ToRgbHex() == OfficeIMO.OfficeColor.Red.ToRgbHex());
                 Assert.True(document.Borders.TopStyle == WordBorderStyle.SharksTeeth);
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithBorders.docx"))) {
 
                 Assert.True(document.Sections[0].Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.Equal(OfficeLength.Points(10), document.Sections[0].Borders.LeftSpace);
                 Assert.Equal(OfficeLength.Points(3), document.Sections[0].Borders.LeftSize);
 
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
                 document.Sections[2].Borders.BottomColor = OfficeIMO.OfficeColor.LightSkyBlue;
 
                 Assert.True(document.Sections[0].Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.True(document.Sections[0].Borders.RightStyle == WordBorderStyle.BirdsFlight);
                 Assert.True(document.Sections[0].Borders.RightColor?.ToRgbHex() == OfficeIMO.OfficeColor.Red.ToRgbHex());
                 Assert.True(document.Sections[0].Borders.TopStyle == WordBorderStyle.SharksTeeth);
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithBorders.docx"))) {
 
                 Assert.True(document.Sections[0].Borders.LeftStyle == WordBorderStyle.BabyPacifier);
-                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Aqua.ToRgbHex());
+                Assert.True(document.Sections[0].Borders.LeftColor?.ToRgbHex() == OfficeIMO.OfficeColor.Cyan.ToRgbHex());
                 Assert.True(document.Sections[0].Borders.RightStyle == WordBorderStyle.BirdsFlight);
                 Assert.True(document.Sections[0].Borders.RightColor?.ToRgbHex() == OfficeIMO.OfficeColor.Red.ToRgbHex());
                 Assert.True(document.Sections[0].Borders.TopStyle == WordBorderStyle.SharksTeeth);

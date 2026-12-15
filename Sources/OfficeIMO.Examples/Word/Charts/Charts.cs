@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddParagraph("This is a bar chart 2");
                 var barChart2 = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new[] { "Food" }, new[] {
-                    new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Aqua },
+                    new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Cyan },
                     new OfficeSeries("Poland", new double[] { 11 }) { Color = Color.Blue }
                 }), new WordChartOptions { RoundedCorners = true });
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.Examples.Word {
 
                 var paragraph1 = document.AddParagraph("This is a bar chart - but assigned to paragraph 2");
                 var barChart5 = paragraph1.AddChart(OfficeChartType.BarClustered,
-                    new OfficeChartData(new[] { "Food" }, new[] { new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Aqua } }),
+                    new OfficeChartData(new[] { "Food" }, new[] { new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Cyan } }),
                     new WordChartOptions { RoundedCorners = true });
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);

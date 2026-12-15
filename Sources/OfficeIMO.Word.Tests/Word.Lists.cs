@@ -296,8 +296,8 @@ public partial class Word {
 
             Assert.Equal(5, document.Lists.Count);
 
-            document.Lists[3].AddItem("Added 2.3.5", 3).Color(Color.DimGrey);
-            document.Lists[2].AddItem("Added 2.3.5", 3).Color(Color.DimGrey);
+            document.Lists[3].AddItem("Added 2.3.5", 3).Color(Color.DimGray);
+            document.Lists[2].AddItem("Added 2.3.5", 3).Color(Color.DimGray);
 
             Assert.Equal(5, document.Lists.Count);
 
