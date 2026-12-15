@@ -468,7 +468,7 @@
       "package": "OfficeIMO.AsciiDoc.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "AsciiDocDocument.Parse(source).Document.ToMarkdown(options)",
+      "api": "AsciiDocDocument.Parse(source).ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -483,7 +483,7 @@
       "package": "OfficeIMO.AsciiDoc.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "AsciiDocDocument.Parse(source).Document.SaveAsPdf(output, options)",
+      "api": "AsciiDocDocument.Parse(source).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet"
       ]
@@ -495,7 +495,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -507,7 +507,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -519,7 +519,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -531,7 +531,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -543,7 +543,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -555,7 +555,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -567,7 +567,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -579,7 +579,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -591,7 +591,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -603,7 +603,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -615,7 +615,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -627,7 +627,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -639,7 +639,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -651,7 +651,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -663,7 +663,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -675,7 +675,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -687,7 +687,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -699,7 +699,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -711,7 +711,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -723,7 +723,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -735,7 +735,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -747,7 +747,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -759,7 +759,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -771,7 +771,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -783,7 +783,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -795,7 +795,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -807,7 +807,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -819,7 +819,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -831,7 +831,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -843,7 +843,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -2587,7 +2587,7 @@
       "package": "OfficeIMO.Latex.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "LatexDocument.Parse(source).Document.ToMarkdown(options)",
+      "api": "LatexDocument.Parse(source).ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2602,7 +2602,7 @@
       "package": "OfficeIMO.Latex.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "LatexDocument.Parse(source).Document.SaveAsPdf(output, options)",
+      "api": "LatexDocument.Parse(source).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet"
       ]
@@ -3202,7 +3202,7 @@
       "package": "OfficeIMO.Jupyter.Import",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "JupyterImporter.Load(stream, format).Value.Save(output)",
+      "api": "JupyterImporter.Load(stream, format).Save(output)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4462,7 +4462,7 @@
       "package": "OfficeIMO.Html.Rtf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "RtfDocument.Load(stream, readOptions).Document.SaveAsHtml(output, options)",
+      "api": "RtfDocument.Load(stream, readOptions).SaveAsHtml(output, options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -4477,7 +4477,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4489,7 +4489,7 @@
       "package": "OfficeIMO.Rtf.Markdown",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "RtfDocument.Load(stream, readOptions).Document.SaveAsMarkdown(output, options)",
+      "api": "RtfDocument.Load(stream, readOptions).SaveAsMarkdown(output, options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -4504,7 +4504,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.SaveAsPdf(output, options)",
+      "api": "RtfDocument.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4521,7 +4521,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4533,7 +4533,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4545,7 +4545,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4557,7 +4557,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
