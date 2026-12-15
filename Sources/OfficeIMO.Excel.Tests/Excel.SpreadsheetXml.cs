@@ -243,8 +243,8 @@ public sealed class ExcelSpreadsheetXmlTests {
                 Assert.Equal(ExcelFileFormat.SpreadsheetMl2003, loaded.SourceFormat);
                 Assert.Equal(".xml", loaded.SourceFormatDescriptor.Extension);
                 loaded.Sheets[0].Cell(2, 1).Value("Beta");
-                // Column widths written back as points are an approximation the report lists.
-                Assert.Equal(Path.GetFullPath(path), loaded.Save(new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }).OutputPath);
+                // A workbook read from XML Spreadsheet 2003 saves back to it under the default loss policy.
+                Assert.Equal(Path.GetFullPath(path), loaded.Save().OutputPath);
 
                 loaded.Sheets[0].AddTable("A1:A2", hasHeader: true, name: "DataTable", style: ExcelTableStyle.TableStyleMedium9);
                 using var refused = new MemoryStream();
