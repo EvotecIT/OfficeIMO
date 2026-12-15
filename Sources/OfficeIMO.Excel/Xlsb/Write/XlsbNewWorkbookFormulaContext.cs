@@ -46,9 +46,6 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
 
     public bool TryEncode(string text, string sheetName, out byte[] payload, out string? reason, bool arrayFormula = false, byte resultClass = 0) {
         _links ??= LegacyXlsExternSheetTable.Create(_document, _sheets);
-        if (_links.SupportingLinkRecords.Count > 1) {
-            throw new NotSupportedException("New external-workbook XLSB formulas require an external-link writer.");
-        }
         _names ??= CreateNameIndex();
         int sheetIndex = -1;
         for (int index = 0; index < _sheets.Count; index++) {
@@ -56,8 +53,15 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         }
         _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
             ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
-        return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
-            ResolveFutureFunction, _tables);
+        try {
+            return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
+                ResolveFutureFunction, _tables);
+        } catch (ExternalWorkbookReferenceException) {
+            // Only formulas that reach another workbook need the external-link writer; local formulas still encode.
+            payload = Array.Empty<byte>();
+            reason = "New XLSB files can't write references to other workbooks yet.";
+            return false;
+        }
     }
 
     private uint? ResolveFutureFunction(string name) {
@@ -103,7 +107,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         int supportingLink = table[offset] | table[offset + 1] << 8;
         int first = table[offset + 2] | table[offset + 3] << 8;
         int last = table[offset + 4] | table[offset + 5] << 8;
-        if (supportingLink != 0 || first >= _sheets.Count || last >= _sheets.Count) {
+        if (supportingLink != 0) throw new ExternalWorkbookReferenceException();
+        if (first >= _sheets.Count || last >= _sheets.Count) {
             throw new InvalidDataException("Invalid generated self-reference.");
         }
         if (first == last) {
@@ -116,6 +121,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         _mapped.Add(generated, mapped);
         return mapped;
     }
+
+    private sealed class ExternalWorkbookReferenceException : Exception { }
 }
 
 /// <summary>Encodes edited cell formulas for the native XLSB writers.</summary>

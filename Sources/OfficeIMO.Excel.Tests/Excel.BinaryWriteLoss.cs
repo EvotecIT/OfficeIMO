@@ -201,6 +201,26 @@ public class ExcelBinaryWriteLossTests {
         Assert.Null(reopened["Data"].GetFormulaText(1, 3));
     }
 
+    [Fact]
+    public void Formulas_reaching_another_workbook_keep_their_cached_value_and_local_formulas_still_encode() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value(5d);
+        sheet.Cell(1, 2).Value(10d);
+        sheet.Cell(1, 2).Formula("A1*2");
+        sheet.Cell(1, 3).Value(9d);
+        sheet.Cell(1, 3).Formula("[Book2.xlsx]Sheet1!A1");
+        var reports = new List<OfficeConversionReport>();
+
+        byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+
+        Assert.Contains(Assert.Single(reports).Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("other workbooks") && finding.Message.Contains("C1"));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Equal("A1*2", reopened["Data"].GetFormulaText(1, 2));
+        Assert.Equal(9d, reopened["Data"].Cell(1, 3).GetValue<double>());
+        Assert.Null(reopened["Data"].GetFormulaText(1, 3));
+    }
+
     private static ExcelDocument LoadWithWorkbookProperties(string attributes) {
         byte[] xlsx;
         using (ExcelDocument created = ExcelDocument.Create()) {
