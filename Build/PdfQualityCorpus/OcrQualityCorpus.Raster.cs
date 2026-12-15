@@ -31,7 +31,7 @@ internal static partial class OcrQualityCorpus {
             }, cancellationToken: token);
             bytes = preview.GetPreparedPng();
         }
-        if (!OfficeRasterImageDecoder.TryDecode(bytes, out image, new OfficeRasterDecodeOptions {
+        if (!OfficeRasterImage.TryLoad(bytes, out image, new OfficeRasterDecodeOptions {
             MaxEncodedBytes = 25 * 1024 * 1024, MaxDecodedPixels = 20_000_000
         }, token) || image == null) throw new NotSupportedException("The qualification raster did not decode.");
         if (!label.File.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) {
@@ -39,12 +39,11 @@ internal static partial class OcrQualityCorpus {
                 int x = (int)Math.Floor(label.Region[0] * image.Width), y = (int)Math.Floor(label.Region[1] * image.Height);
                 int right = Math.Min(image.Width, (int)Math.Ceiling((label.Region[0] + label.Region[2]) * image.Width));
                 int bottom = Math.Min(image.Height, (int)Math.Ceiling((label.Region[1] + label.Region[3]) * image.Height));
-                image = OfficeRasterResampler.Transform(image, OfficeTransform.Translate(-x, -y), right - x, bottom - y, cancellationToken: token);
+                image = image.Transform(OfficeTransform.Translate(-x, -y), right - x, bottom - y, cancellationToken: token);
             }
             if (label.Cleanup) image = OfficeScanProcessor.Process(image, new OfficeScanProcessingOptions(), token).Image;
         }
-        bytes = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png,
-            new OfficeRasterEncodingOptions { MaxEncodedBytes = 25 * 1024 * 1024 }, token);
+        bytes = image.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { MaxEncodedBytes = 25 * 1024 * 1024 }, token);
         if (repetition == 1) await File.WriteAllBytesAsync(Path.Combine(output, label.Id + "-raster.png"), bytes, token);
         return new OcrRequest { Payload = bytes, MediaType = "image/png", FileName = label.Id + ".png",
             CandidateId = label.Id, PageNumber = label.Page, Language = label.Language,

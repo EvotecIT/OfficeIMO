@@ -93,7 +93,7 @@ public sealed class BrowserPdfImportTests {
                 Assert.Equal("image/png", result.ContentType);
                 Assert.Contains("visual PDF page rendering", result.ProvenanceSummary, StringComparison.Ordinal);
                 Assert.DoesNotContain("logical PDF import", result.ProvenanceSummary, StringComparison.Ordinal);
-                Assert.True(OfficeRasterImageDecoder.TryDecode(result.Bytes, out OfficeRasterImage? raster));
+                Assert.True(OfficeRasterImage.TryLoad(result.Bytes, out OfficeRasterImage? raster));
                 Assert.NotNull(raster);
                 Assert.True(raster!.Width > 0);
                 Assert.True(raster.Height > 0);
@@ -130,7 +130,7 @@ public sealed class BrowserPdfImportTests {
             using Stream stream = entry.Open();
             using var image = new MemoryStream();
             stream.CopyTo(image);
-            Assert.True(OfficeRasterImageDecoder.TryDecode(image.ToArray(), out OfficeRasterImage? raster));
+            Assert.True(OfficeRasterImage.TryLoad(image.ToArray(), out OfficeRasterImage? raster));
             Assert.NotNull(raster);
         }
         using JsonDocument report = JsonDocument.Parse(result.CompanionReport!.Bytes);
@@ -240,7 +240,7 @@ public sealed class BrowserPdfImportTests {
         using var imageBuffer = new MemoryStream();
         imageStream.CopyTo(imageBuffer);
         byte[] renderedPage = imageBuffer.ToArray();
-        Assert.True(OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecode(renderedPage, out OfficeIMO.Drawing.OfficeRasterImage? raster));
+        Assert.True(OfficeIMO.Drawing.OfficeRasterImage.TryLoad(renderedPage, out OfficeIMO.Drawing.OfficeRasterImage? raster));
         Assert.NotNull(raster);
         Assert.Equal(1684, raster!.Width);
         Assert.Equal(1190, raster.Height);
@@ -264,7 +264,7 @@ public sealed class BrowserPdfImportTests {
 
         Assert.Equal("OfficeIMO-Showcase.png", result.FileName);
         Assert.Equal("image/png", result.ContentType);
-        Assert.True(OfficeRasterImageDecoder.TryDecode(result.Bytes, out OfficeRasterImage? raster));
+        Assert.True(OfficeRasterImage.TryLoad(result.Bytes, out OfficeRasterImage? raster));
         Assert.NotNull(raster);
         Assert.Equal(1684, raster!.Width);
         Assert.Equal(1190, raster.Height);
@@ -279,7 +279,7 @@ public sealed class BrowserPdfImportTests {
         using Stream imageStream = image.GetStream(FileMode.Open, FileAccess.Read);
         using var imageBuffer = new MemoryStream();
         imageStream.CopyTo(imageBuffer);
-        Assert.True(OfficeRasterImageDecoder.TryDecode(imageBuffer.ToArray(), out OfficeRasterImage? slideRaster));
+        Assert.True(OfficeRasterImage.TryLoad(imageBuffer.ToArray(), out OfficeRasterImage? slideRaster));
         Assert.NotNull(slideRaster);
         Assert.Equal(slideRaster!.Width, raster.Width);
         Assert.Equal(slideRaster.Height, raster.Height);
@@ -306,7 +306,7 @@ public sealed class BrowserPdfImportTests {
         using var imageBuffer = new MemoryStream();
         imageStream.CopyTo(imageBuffer);
         byte[] renderedPage = imageBuffer.ToArray();
-        Assert.True(OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecode(renderedPage, out OfficeIMO.Drawing.OfficeRasterImage? raster));
+        Assert.True(OfficeIMO.Drawing.OfficeRasterImage.TryLoad(renderedPage, out OfficeIMO.Drawing.OfficeRasterImage? raster));
         Assert.NotNull(raster);
         Assert.Equal(1000, raster!.Width);
         Assert.Equal(1200, raster.Height);

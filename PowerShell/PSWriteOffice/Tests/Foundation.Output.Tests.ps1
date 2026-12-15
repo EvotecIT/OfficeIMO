@@ -32,7 +32,7 @@ Describe 'Foundation output views' {
             $sheet = $excel.AddSheet('Visible sheet')
             $slide = $deck.AddSlide()
             $table = $sheet.Table('A1:B2')
-            $png = [OfficeIMO.Drawing.OfficePngWriter]::EncodeRgba(1,1,[byte[]]@(255,0,0,255))
+            $png = [OfficeIMO.Drawing.OfficeRasterImage]::FromRgba32(1,1,[byte[]]@(255,0,0,255)).ToBytes('Png')
             $image = [OfficeIMO.OfficeImageExportResult]::new('Png',1,1,$png,'Small image')
             foreach ($value in @($word,$excel,$deck,$paragraph,$sheet,$slide,$table,$image)) {
                 $output = $value | Out-String

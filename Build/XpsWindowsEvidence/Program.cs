@@ -39,9 +39,9 @@ internal static class Program {
                 byte[] pdf = reopened.ToPdf().ToBytes();
                 OfficeRasterImage pdfRaster = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages[fixture.PageIndex].ToDrawing()
                     .ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 4D / 3D, Background = OfficeColor.White });
-                File.WriteAllBytes(Path.Combine(directory, "native.png"), OfficePngWriter.Encode(native));
-                File.WriteAllBytes(Path.Combine(directory, "managed.png"), OfficePngWriter.Encode(managed));
-                File.WriteAllBytes(Path.Combine(directory, "pdf.png"), OfficePngWriter.Encode(pdfRaster));
+                File.WriteAllBytes(Path.Combine(directory, "native.png"), native.ToBytes(OfficeImageExportFormat.Png));
+                File.WriteAllBytes(Path.Combine(directory, "managed.png"), managed.ToBytes(OfficeImageExportFormat.Png));
+                File.WriteAllBytes(Path.Combine(directory, "pdf.png"), pdfRaster.ToBytes(OfficeImageExportFormat.Png));
                 File.WriteAllBytes(Path.Combine(directory, "converted.pdf"), pdf);
                 var svg = reopened.Pages[fixture.PageIndex].ToSvg();
                 File.WriteAllText(Path.Combine(directory, "converted.svg"), svg.Svg);

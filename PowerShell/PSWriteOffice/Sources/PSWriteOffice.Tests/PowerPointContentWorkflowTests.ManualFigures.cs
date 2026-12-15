@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 
@@ -17,7 +18,7 @@ public sealed partial class PowerPointContentWorkflowTests {
             pixels[index + 2] = 180;
             pixels[index + 3] = 255;
         }
-        File.WriteAllBytes(png, OfficePngWriter.EncodeRgba(5, 3, pixels));
+        File.WriteAllBytes(png, OfficeRasterImage.FromRgba32(5, 3, pixels).ToBytes(OfficeImageExportFormat.Png));
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("target", path);
         runspace.SessionStateProxy.SetVariable("png", png);

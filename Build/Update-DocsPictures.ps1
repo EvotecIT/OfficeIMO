@@ -110,16 +110,15 @@ public static class DocsPictureContent {
 
 # Cuts the paper around the content down to an even margin, so a short sample fills its picture.
 function Export-TrimmedPicture([string] $Source, [string] $Destination, [int] $Margin) {
-    $image = $null
-    if (-not [OfficeIMO.Drawing.OfficeRasterImageDecoder]::TryDecode([System.IO.File]::ReadAllBytes($Source), [ref] $image)) { throw "Could not read $Source." }
+    $image = [OfficeIMO.Drawing.OfficeRasterImage]::Load($Source)
     $left, $top, $right, $bottom = [DocsPictureContent]::Bounds($image.GetPixels(), $image.Width, $image.Height)
     if ($right -lt 0) { throw "$Source is empty." }
     $x = [Math]::Max(0, $left - $Margin)
     $y = [Math]::Max(0, $top - $Margin)
     $width = [Math]::Min($image.Width, $right + 1 + $Margin) - $x
     $height = [Math]::Min($image.Height, $bottom + 1 + $Margin) - $y
-    $cropped = [OfficeIMO.Drawing.OfficeRasterTransforms]::Crop($image, $x, $y, $width, $height)
-    [System.IO.File]::WriteAllBytes($Destination, [OfficeIMO.Drawing.OfficeRasterImageEncoder]::Encode($cropped, 'Webp'))
+    $cropped = $image.Crop($x, $y, $width, $height)
+    [System.IO.File]::WriteAllBytes($Destination, $cropped.ToBytes('Webp'))
     @{ Width = $width; Height = $height }
 }
 

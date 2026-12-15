@@ -7,7 +7,7 @@ namespace OfficeIMO.TestAssets;
 /// <summary>Direct PDF syntax with native text, a nested Form XObject, an image and an AcroForm widget.</summary>
 internal static class PdfInspectionProjectionFixture {
     internal static byte[] Build(int imageAliases = 1) {
-        byte[] image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue), OfficeImageExportFormat.Jpeg);
+        byte[] image = new OfficeRasterImage(1, 1, OfficeColor.Blue).ToBytes(OfficeImageExportFormat.Jpeg);
         string resources = string.Join(" ", Enumerable.Range(0, imageAliases).Select(index => "/Im" + index.ToString(CultureInfo.InvariantCulture) + " 6 0 R"));
         byte[][] objects = {
             Ascii("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>"),

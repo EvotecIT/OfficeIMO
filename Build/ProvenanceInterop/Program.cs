@@ -38,8 +38,8 @@ try {
             File.WriteAllBytes(cleanedPath, cleaned);
             var after = OfficeProvenanceInspector.Inspect(cleaned, name);
             var afterVerified = verifier.Verify(cleanedPath);
-            bool decoded = OfficeRasterImageDecoder.TryDecode(input, out var originalImage) &&
-                OfficeRasterImageDecoder.TryDecode(cleaned, out var cleanedImage) &&
+            bool decoded = OfficeRasterImage.TryLoad(input, out var originalImage) &&
+                OfficeRasterImage.TryLoad(cleaned, out var cleanedImage) &&
                 originalImage!.Width == cleanedImage!.Width && originalImage.Height == cleanedImage.Height &&
                 originalImage.GetPixels().AsSpan().SequenceEqual(cleanedImage.GetPixels());
             bool passed = before.HasC2paManifest == entry.GetProperty("hasManifest").GetBoolean() &&

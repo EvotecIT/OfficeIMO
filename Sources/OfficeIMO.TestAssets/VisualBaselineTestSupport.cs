@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                     maximumRootMeanSquareError,
                     double.PositiveInfinity,
                     maximumMeanLuminanceError,
-                    OfficePngWriter.Encode(sizeDiff),
+                    sizeDiff.ToBytes(OfficeImageExportFormat.Png),
                     0,
                     0,
                     minimumDarkPixelRetentionRatio);
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
                 maximumRootMeanSquareError,
                 meanLuminanceError,
                 maximumMeanLuminanceError,
-                OfficePngWriter.Encode(diff),
+                diff.ToBytes(OfficeImageExportFormat.Png),
                 expectedDarkPixels,
                 actualDarkPixels,
                 minimumDarkPixelRetentionRatio);
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
 
         internal static OfficeRasterImage DecodePng(byte[] bytes, string failureMessage) {
             ValidatePngContainerIndependently(bytes, failureMessage);
-            if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image) || image == null) {
+            if (!OfficeRasterImage.TryLoad(bytes, out OfficeRasterImage? image) || image == null) {
                 throw new InvalidOperationException(failureMessage);
             }
 
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            return OfficePngWriter.Encode(image);
+            return image.ToBytes(OfficeImageExportFormat.Png);
         }
 
         internal static int CountNonBackgroundPixels(OfficeRasterImage image, OfficeColor background, int channelTolerance = 8) {

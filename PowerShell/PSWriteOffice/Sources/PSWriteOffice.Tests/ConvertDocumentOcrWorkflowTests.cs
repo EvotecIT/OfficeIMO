@@ -200,7 +200,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
 
     private string Image(string name) {
         string path = Path.Combine(_root, name);
-        File.WriteAllBytes(path, OfficeRasterImageEncoder.Encode(new OfficeRasterImage(800, 400, OfficeColor.White), OfficeImageExportFormat.Png));
+        File.WriteAllBytes(path, new OfficeRasterImage(800, 400, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png));
         return path;
     }
     private static OcrResult Table() => new() {

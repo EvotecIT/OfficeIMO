@@ -59,6 +59,6 @@ internal static class BookCorpus {
         for (int y = 12; y < 168; y++)
             for (int x = 12; x < 228; x++)
                 bitmap.SetPixel(x, y, OfficeColor.FromRgb((byte)((x + index) % 256), (byte)y, 78));
-        return OfficeRasterImageEncoder.Encode(bitmap, OfficeImageExportFormat.Png);
+        return bitmap.ToBytes(OfficeImageExportFormat.Png);
     }
 }

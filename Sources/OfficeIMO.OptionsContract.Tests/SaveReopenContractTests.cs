@@ -121,7 +121,7 @@ public sealed class SaveReopenContractTests {
                 (arguments[0], arguments[1], arguments[^1]) = (document, stream, CancellationToken.None);
                 if (method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, arguments, null) is Task task) await task;
             } finally { (document as IDisposable)?.Dispose(); }
-            if (OfficeRasterImageDecoder.TryDecode(stream.ToArray(), out OfficeRasterImage? image)) {
+            if (OfficeRasterImage.TryLoad(stream.ToArray(), out OfficeRasterImage? image)) {
                 Assert.True(image!.GetPixels().Distinct().Skip(1).Any(), $"{name} {conversion} painted nothing");
                 continue;
             }

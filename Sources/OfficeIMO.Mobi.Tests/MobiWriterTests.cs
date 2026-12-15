@@ -13,7 +13,7 @@ public sealed class MobiWriterTests {
         var book = EpubPublication.Create("Le canal oublié", "fr");
         book.AddCreator("author1", new EpubContributorMetadata { Name = "Ada Reader" });
         book.AddCreator("author2", new EpubContributorMetadata { Name = "Jo Chen" });
-        byte[] cover = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(200, 300), OfficeImageExportFormat.Png);
+        byte[] cover = new OfficeRasterImage(200, 300).ToBytes(OfficeImageExportFormat.Png);
         book.AddResource("cover", "EPUB/figures/cover.png", "image/png", cover);
         book.CoverImage("cover");
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf"));
@@ -179,7 +179,7 @@ public sealed class MobiWriterTests {
     [InlineData(false, "AZW3_IMAGE_OMITTED")]
     public void ReportsTheActualSvgWrapperLossAndRejectsItInStrictMode(bool includeImage, string lossCode) {
         var book = EpubPublication.Create("Raster wrapper", "en");
-        byte[] raster = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4), OfficeImageExportFormat.Png);
+        byte[] raster = new OfficeRasterImage(4, 4).ToBytes(OfficeImageExportFormat.Png);
         book.AddResource("raster", "EPUB/raster.png", "image/png", raster);
         const string wrapper = """
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 4 4">
@@ -258,7 +258,7 @@ public sealed class MobiWriterTests {
                   <x:p onclick="alert(1)">Visible text</x:p>
                 </x:body></x:html>
                 """);
-            byte[] raster = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4), OfficeImageExportFormat.Png);
+            byte[] raster = new OfficeRasterImage(4, 4).ToBytes(OfficeImageExportFormat.Png);
             using (Stream entry = zip.CreateEntry("raster.png").Open()) entry.Write(raster, 0, raster.Length);
             Add("alternate.css", "p{display:none}");
             Add("main.smil", "<smil xmlns='http://www.w3.org/ns/SMIL' version='3.0'/>");

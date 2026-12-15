@@ -145,7 +145,7 @@ internal static class BundleVerifier {
             "Webp" => OfficeImageFormat.Webp,
             _ => throw new InvalidDataException("Unsupported raster format: " + format)
         };
-        bool success = OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image);
+        bool success = OfficeRasterImage.TryLoad(bytes, out OfficeRasterImage? image);
         return success && image != null && image.DecodeInfo?.Format == expected ? image : throw new InvalidDataException("Cannot decode " + format);
     }
 

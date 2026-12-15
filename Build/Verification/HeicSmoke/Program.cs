@@ -1,11 +1,12 @@
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.ImageIO;
 using OfficeIMO.Drawing.ImageIO.Tests;
 using OfficeIMO.Pdf;
 
 if (args.Length == 3 && args[0] == "--compare") {
-    OfficeRasterImage expected = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(args[1]));
-    OfficeRasterImage actual = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(args[2]));
+    OfficeRasterImage expected = OfficeRasterImage.Load(args[1]);
+    OfficeRasterImage actual = OfficeRasterImage.Load(args[2]);
     if (actual.Width != expected.Width || actual.Height != expected.Height)
         throw new InvalidOperationException($"Dimensions differ: {actual.Width}x{actual.Height}, expected {expected.Width}x{expected.Height}.");
     byte[] a = actual.GetPixels(), b = expected.GetPixels();
@@ -25,15 +26,15 @@ Directory.CreateDirectory(args[1]);
 foreach (string name in new[] { "basic-8bit-srgb.heic", "orientation-6.heic", "display-p3-10bit.heic" }) {
     string path = Path.Combine(args[0], name), stem = Path.GetFileNameWithoutExtension(name);
     byte[] source = File.ReadAllBytes(path);
-    var image = OfficeRasterImageDecoder.Decode(source);
-    File.WriteAllBytes(Path.Combine(args[1], stem + ".composed.png"), OfficePngWriter.Encode(image));
+    var image = OfficeRasterImage.Load(source);
+    File.WriteAllBytes(Path.Combine(args[1], stem + ".composed.png"), image.ToBytes(OfficeImageExportFormat.Png));
     using var pdf = new[] { new PdfImageDocumentSource(source, name) }.ToPdf();
     byte[] bytes = pdf.ToBytes();
     if (!bytes.AsSpan(0, 5).SequenceEqual("%PDF-"u8)) throw new InvalidOperationException("Invalid PDF output.");
     File.WriteAllBytes(Path.Combine(args[1], stem + ".pdf"), bytes);
     if (OperatingSystem.IsMacOS()) {
         OfficeRasterImage reference = AppleImageIOReference.DecodeFullFile(source, 16_000_000);
-        File.WriteAllBytes(Path.Combine(args[1], stem + ".reference.png"), OfficePngWriter.Encode(reference));
+        File.WriteAllBytes(Path.Combine(args[1], stem + ".reference.png"), reference.ToBytes(OfficeImageExportFormat.Png));
         Console.WriteLine($"{name}: {AppleImageIOReference.DescribeStoredImage(source)}");
     }
     Console.WriteLine($"{name}: {image.Width}x{image.Height}, PDF {bytes.Length} bytes");

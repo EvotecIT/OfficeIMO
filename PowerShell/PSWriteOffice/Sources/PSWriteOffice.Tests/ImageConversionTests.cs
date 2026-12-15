@@ -149,8 +149,7 @@ public sealed class ImageConversionTests
         finally { Directory.Delete(directory, recursive: true); }
     }
 
-    private static PdfImageDocumentSource Source() => new(OfficeRasterImageEncoder.Encode(
-        new OfficeRasterImage(800, 400, OfficeColor.White), OfficeImageExportFormat.Png));
+    private static PdfImageDocumentSource Source() => new(new OfficeRasterImage(800, 400, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png));
 
     private static OcrResult TableResult() => new()
     {

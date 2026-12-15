@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.Pdf {
         }
 
         private static byte[] CreateFallbackLogo() {
-            return OfficePngWriter.EncodeRgba(1, 1, new byte[] { 32, 76, 120, 255 });
+            return OfficeRasterImage.FromRgba32(1, 1, new byte[] { 32, 76, 120, 255 }).ToBytes(OfficeImageExportFormat.Png);
         }
     }
 }
