@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// PaperSizes used in Microsoft Office
     /// </summary>
-    public enum WordPageSize {
+    public enum WordPaperSize {
         /// <summary>
         /// Custom/unknown paper size that is not defined within OfficeIMO
         /// </summary>
@@ -73,7 +73,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Dimensions and Word paper code for a built-in page-size preset.</summary>
-    public sealed class WordPageSizeDefinition {
+    internal sealed class WordPageSizeDefinition {
         internal WordPageSizeDefinition(uint widthTwips, uint heightTwips, ushort paperCode) {
             Width = global::OfficeIMO.OfficeLength.Points((widthTwips) / 20D);
             Height = global::OfficeIMO.OfficeLength.Points((heightTwips) / 20D);
@@ -94,22 +94,22 @@ namespace OfficeIMO.Word {
     /// Provides helpers for manipulating Word page size and orientation.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed partial class WordPageSizes {
+    public sealed partial class WordPageSize {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
-        private static readonly WordPageSize[] Presets = global::OfficeIMO.Internal.EnumCompat.GetValues<WordPageSize>();
+        private static readonly WordPaperSize[] Presets = global::OfficeIMO.Internal.EnumCompat.GetValues<WordPaperSize>();
         private readonly WordSection _section;
 
         private OfficeXmlNode SizeNode => WordSection.FindSectionChild(_section.SectionNode, "pgSz");
 
         /// <summary>Gets or sets the preset paper size for the section.</summary>
-        public WordPageSize? PageSize {
+        public WordPaperSize? PaperSize {
             get {
                 OfficeXmlNode node = SizeNode;
                 if (node.IsNone) return null;
                 uint? width = ReadDimension(node, "w");
                 uint? height = ReadDimension(node, "h");
                 ushort? code = ReadCode(node);
-                foreach (WordPageSize preset in Presets) {
+                foreach (WordPaperSize preset in Presets) {
                     if (GetDefinition(preset) is not { } definition) continue;
                     if (code.HasValue && definition.PaperCode != code.Value) continue;
                     long expectedWidth = definition.Width.ToTwips();
@@ -118,7 +118,7 @@ namespace OfficeIMO.Word {
                     if ((Matches(expectedWidth, width) && Matches(expectedHeight, height)) ||
                         (Matches(expectedWidth, height) && Matches(expectedHeight, width))) return preset;
                 }
-                return WordPageSize.Unknown;
+                return WordPaperSize.Unknown;
             }
             set {
                 WordPageSizeDefinition? preset = value.HasValue ? GetDefinition(value.Value) : null;
@@ -240,7 +240,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Initializes the page settings for a section.</summary>
-        internal WordPageSizes(WordDocument wordDocument, WordSection wordSection) {
+        internal WordPageSize(WordDocument wordDocument, WordSection wordSection) {
             _section = wordSection;
         }
     }

@@ -201,9 +201,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DocumentSearchAndReplace_VisitsOrdinaryNotesAsSeparateStories() {
             using var source = WordDocument.Create();
-            source.AddParagraph("First reference").AddFootNote("TOKEN alpha");
-            source.AddParagraph("Second reference").AddFootNote("beta TOKEN");
-            source.AddParagraph("Endnote reference").AddEndNote("TOKEN endnote");
+            source.AddParagraph("First reference").AddFootnote("TOKEN alpha");
+            source.AddParagraph("Second reference").AddFootnote("beta TOKEN");
+            source.AddParagraph("Endnote reference").AddEndnote("TOKEN endnote");
             WordPartXml.EditFootnotes(source, footnotes => {
                 var separator = footnotes.Elements<Footnote>().First(note => note.Type?.Value == FootnoteEndnoteValues.Separator);
                 separator.Elements<Paragraph>().Single().Append(new Run(new Text("TOKEN separator")));

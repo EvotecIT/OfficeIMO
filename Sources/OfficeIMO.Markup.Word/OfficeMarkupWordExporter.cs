@@ -157,7 +157,7 @@ internal sealed class OfficeMarkupWordExporter {
             double? width = image.Width, height = image.Height;
             if (!width.HasValue && !height.HasValue) {
                 var section = context.CurrentSection ?? context.Document.Sections.FirstOrDefault();
-                double pageWidth = (double?)section?.PageSetup.Size.Width?.ToTwips() ?? checked((uint)(WordPageSizes.Letter.Width.ToTwips()));
+                double pageWidth = (double?)section?.PageSetup.Size.Width?.ToTwips() ?? checked((uint)(WordPageSize.Letter.Width.ToTwips()));
                 double leftMargin = (double?)section?.PageSetup.Margins.Left?.ToTwips() ?? 1440;
                 double rightMargin = (double?)section?.PageSetup.Margins.Right?.ToTwips() ?? 1440;
                 double scale = Math.Min(1, Math.Max(1, (pageWidth - leftMargin - rightMargin) / 15) / info.Width);

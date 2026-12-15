@@ -41,7 +41,7 @@ internal static class ReaderComparisonCorpus {
             document.AddParagraph("Policy portal: ")
                 .AddHyperlink("Open policy portal", new Uri("https://example.com/policy"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
             document.AddParagraph("Footnote anchor")
-                .AddFootNote("Footnote retention marker");
+                .AddFootnote("Footnote retention marker");
             WordTable table = document.AddTable(2, 2);
             table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Control";

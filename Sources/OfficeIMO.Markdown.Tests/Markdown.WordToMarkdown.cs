@@ -57,8 +57,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_HandlesFootNotes() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddFootNote("First note");
-            doc.AddParagraph("World").AddFootNote("Second note");
+            doc.AddParagraph("Hello").AddFootnote("First note");
+            doc.AddParagraph("World").AddFootnote("Second note");
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
 
@@ -112,8 +112,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ToMarkdownDocument_Preserves_NonParagraph_Footnote_Blocks() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Body").AddFootNote("Console.WriteLine(1);");
-            var footnoteParagraph = doc.FootNotes[0].Paragraphs![1];
+            doc.AddParagraph("Body").AddFootnote("Console.WriteLine(1);");
+            var footnoteParagraph = doc.Footnotes[0].Paragraphs![1];
             footnoteParagraph.StyleId("CodeLang_csharp");
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());

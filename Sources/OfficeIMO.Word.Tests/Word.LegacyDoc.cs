@@ -1916,13 +1916,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Body with note", result.Document.Sections[0].Paragraphs[0].Text);
                 Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Footnote);
 
-                WordFootNote footnote = Assert.Single(result.Document.FootNotes);
+                WordFootnote footnote = Assert.Single(result.Document.Footnotes);
                 Assert.Equal("Projected footnote", footnote.Paragraphs![1].Text);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal("Projected footnote", reloadedFootnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docxPath);
@@ -1945,7 +1945,7 @@ namespace OfficeIMO.Tests {
                 diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Summary.Diagnostics, diagnostic =>
                 diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            Assert.Empty(endnote ? result.Document.EndNotes : result.Document.FootNotes);
+            Assert.Empty(endnote ? result.Document.Endnotes : result.Document.Footnotes);
             Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
             Assert.ThrowsAny<OfficeConversionException>(() => result.Summary.ThrowIfLoss());
         }
@@ -1994,13 +1994,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with formatted note", result.Document.Sections[0].Paragraphs[0].Text);
 
-                WordFootNote footnote = Assert.Single(result.Document.FootNotes);
+                WordFootnote footnote = Assert.Single(result.Document.Footnotes);
                 AssertFormattedNoteRuns(footnote.Paragraphs!);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 AssertFormattedNoteRuns(reloadedFootnote.Paragraphs!);
             } finally {
                 DeleteIfExists(docxPath);
@@ -2020,13 +2020,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Body with endnote", result.Document.Sections[0].Paragraphs[0].Text);
                 Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Endnote);
 
-                WordEndNote endnote = Assert.Single(result.Document.EndNotes);
+                WordEndnote endnote = Assert.Single(result.Document.Endnotes);
                 Assert.Equal("Projected endnote", endnote.Paragraphs![1].Text);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal("Projected endnote", reloadedEndnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docxPath);
@@ -2045,13 +2045,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with formatted endnote", result.Document.Sections[0].Paragraphs[0].Text);
 
-                WordEndNote endnote = Assert.Single(result.Document.EndNotes);
+                WordEndnote endnote = Assert.Single(result.Document.Endnotes);
                 AssertFormattedNoteRuns(endnote.Paragraphs!);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 AssertFormattedNoteRuns(reloadedEndnote.Paragraphs!);
             } finally {
                 DeleteIfExists(docxPath);
@@ -3729,13 +3729,13 @@ namespace OfficeIMO.Tests {
                     WordNodeXml.Edit<Hyperlink>(document, footerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footer hyperlink inline content control", "FooterLinkOne", "FooterLinkNested", "FooterLinkTwo"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footnote hyperlink inline content control", "FootnoteLinkOne", "FootnoteLinkNested", "FootnoteLinkTwo"));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC endnote hyperlink inline content control", "EndnoteLinkOne", "EndnoteLinkNested", "EndnoteLinkTwo"));
 
@@ -3766,13 +3766,13 @@ namespace OfficeIMO.Tests {
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterLinkOneFooterLinkNestedFooterLinkTwo")!;
                 Assert.Equal("mailto:footer@example.org", footerLink.Uri?.ToString());
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordHyperlink footnoteLink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteLinkOneFootnoteLinkNestedFootnoteLinkTwo")!;
                 Assert.Equal("https://officeimo.net/footnote-inline-control", footnoteLink.Uri?.ToString());
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordHyperlink endnoteLink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
@@ -4436,8 +4436,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with linked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
@@ -4448,8 +4448,8 @@ namespace OfficeIMO.Tests {
                         h.Append(new Run(new Text("page") { Space = SpaceProcessingModeValues.Preserve }));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
@@ -4467,7 +4467,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Equal("Body with linked notes", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 IReadOnlyList<WordParagraph> footnoteRuns = footnote.Paragraphs!;
                 string footnoteText = string.Concat(footnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" footnote site\ttab\vreturn\fpage", footnoteText);
@@ -4484,7 +4484,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(footnoteBreaks[0].Type);
                 Assert.Equal(BreakValues.Page, footnoteBreaks[1].Type!.Value);
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 IReadOnlyList<WordParagraph> endnoteRuns = endnote.Paragraphs!;
                 string endnoteText = string.Concat(endnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" endnote mail\vbreak\vreturn", endnoteText);
@@ -4511,8 +4511,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with controlled notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("FootnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4520,7 +4520,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote sourceFootnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         sourceFootnote.RemoveAllChildren<Paragraph>();
                         sourceFootnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote content control" }),
@@ -4532,8 +4532,8 @@ namespace OfficeIMO.Tests {
                                 new Paragraph(new Run(new Text("FootnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("EndnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4541,7 +4541,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote sourceEndnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         sourceEndnote.RemoveAllChildren<Paragraph>();
                         sourceEndnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote content control" }),
@@ -4562,12 +4562,12 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Equal("Body with controlled notes", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 string footnoteText = string.Concat(footnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" FootnoteContentOneFootnoteContentNestedFootnoteContentTwo", footnoteText);
                 Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtBlock>());
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 string endnoteText = string.Concat(endnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" EndnoteContentOneEndnoteContentNestedEndnoteContentTwo", endnoteText);
                 Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtBlock>());
@@ -4584,11 +4584,11 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with bookmark-only note content controls");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote sourceFootnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         sourceFootnote.RemoveAllChildren<Paragraph>();
                         sourceFootnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote bookmark-only content control" }),
@@ -4598,11 +4598,11 @@ namespace OfficeIMO.Tests {
                                 new Paragraph(new Run(new Text("FootnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote sourceEndnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         sourceEndnote.RemoveAllChildren<Paragraph>();
                         sourceEndnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote bookmark-only content control" }),
@@ -4622,11 +4622,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteBookmarkOnlyContentControl");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteBookmarkOnlyContentControl");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph footnoteParagraph = AssertSingleParagraphWithBookmarkStart(footnote.Paragraphs!, "FootnoteBookmarkOnlyContentControl");
                 AssertLeadingZeroLengthBookmarkContent(footnoteParagraph, "FootnoteBookmarkOnlyContentControl", "FootnoteAfterBookmark", expectedPrefix: " ");
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph endnoteParagraph = AssertSingleParagraphWithBookmarkStart(endnote.Paragraphs!, "EndnoteBookmarkOnlyContentControl");
                 AssertLeadingZeroLengthBookmarkContent(endnoteParagraph, "EndnoteBookmarkOnlyContentControl", "EndnoteAfterBookmark", expectedPrefix: " ");
 
@@ -4689,8 +4689,8 @@ namespace OfficeIMO.Tests {
                     });
 
                     WordParagraph noteReferences = document.AddParagraph("Body with inline controlled notes");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(CreateInlineContentControl(
@@ -4700,8 +4700,8 @@ namespace OfficeIMO.Tests {
                             CreateTextRun("FootnoteInlineTwo")));
                     });
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(CreateInlineContentControl(
@@ -4729,9 +4729,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloadedSection.PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "HeaderInlineOneHeaderInlineNestedHeaderInlineTwo");
                 Assert.Contains(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "FooterInlineOneFooterInlineNestedFooterInlineTwo");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" FootnoteInlineOneFootnoteInlineNestedFootnoteInlineTwo", string.Concat(footnote.Paragraphs!.Select(GetNoteRunText)));
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" EndnoteInlineOneEndnoteInlineNestedEndnoteInlineTwo", string.Concat(endnote.Paragraphs!.Select(GetNoteRunText)));
 
                 Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
@@ -4752,8 +4752,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with bookmarked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4762,8 +4762,8 @@ namespace OfficeIMO.Tests {
                             new BookmarkEnd { Id = "71" });
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4783,13 +4783,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteBookmark");
 
                 WordParagraph reloadedFootnoteParagraph = Assert.Single(
-                    Assert.Single(reloaded.FootNotes).Paragraphs!,
+                    Assert.Single(reloaded.Footnotes).Paragraphs!,
                     paragraph => paragraph.Bookmark?.Name == "FootnoteBookmark");
                 Assert.Equal(" FootnoteMarked", reloadedFootnoteParagraph.Xml().InnerText);
                 AssertNoteBookmarkContent(reloadedFootnoteParagraph, "FootnoteBookmark", "FootnoteMarked", expectedPrefix: " ");
 
                 WordParagraph reloadedEndnoteParagraph = Assert.Single(
-                    Assert.Single(reloaded.EndNotes).Paragraphs!,
+                    Assert.Single(reloaded.Endnotes).Paragraphs!,
                     paragraph => paragraph.Bookmark?.Name == "EndnoteBookmark");
                 Assert.Equal(" EndnoteMarked", reloadedEndnoteParagraph.Xml().InnerText);
                 AssertNoteBookmarkContent(reloadedEndnoteParagraph, "EndnoteBookmark", "EndnoteMarked", expectedPrefix: " ");
@@ -4806,8 +4806,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with cross bookmarked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph firstFootnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph firstFootnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     firstFootnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4822,8 +4822,8 @@ namespace OfficeIMO.Tests {
                             new BookmarkEnd { Id = "73" });
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph firstEndnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph firstEndnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     firstEndnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4848,14 +4848,14 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteCrossBookmark");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteCrossBookmark");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph firstFootnoteParagraph = AssertSingleParagraphWithBookmarkStart(footnote.Paragraphs!, "FootnoteCrossBookmark");
                 WordParagraph secondFootnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     footnote.Paragraphs!,
                     AssertBookmarkStartId(firstFootnoteParagraph, "FootnoteCrossBookmark"));
                 AssertCrossParagraphBookmarkContent(firstFootnoteParagraph, secondFootnoteParagraph, "FootnoteCrossBookmark", "FootnoteFirst", "FootnoteSecond", expectedPrefix: " ");
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph firstEndnoteParagraph = AssertSingleParagraphWithBookmarkStart(endnote.Paragraphs!, "EndnoteCrossBookmark");
                 WordParagraph secondEndnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     endnote.Paragraphs!,
@@ -4874,8 +4874,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note level bookmarks");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph firstFootnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph firstFootnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     firstFootnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("FootnoteFirst") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4888,13 +4888,13 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote footnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         footnote.InsertBefore(new BookmarkStart { Id = "75", Name = "FootnoteLevelBookmark" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteFirst"));
                         footnote.InsertBefore(new BookmarkEnd { Id = "75" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteSecond"));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph firstEndnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph firstEndnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     firstEndnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("EndnoteFirst") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4907,7 +4907,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote endnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         endnote.InsertBefore(new BookmarkStart { Id = "76", Name = "EndnoteLevelBookmark" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteFirst"));
                         endnote.InsertBefore(new BookmarkEnd { Id = "76" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteSecond"));
                     });
@@ -4922,14 +4922,14 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteLevelBookmark");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteLevelBookmark");
 
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph firstReloadedFootnoteParagraph = AssertSingleParagraphWithBookmarkStart(reloadedFootnote.Paragraphs!, "FootnoteLevelBookmark");
                 WordParagraph secondReloadedFootnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     reloadedFootnote.Paragraphs!,
                     AssertBookmarkStartId(firstReloadedFootnoteParagraph, "FootnoteLevelBookmark"));
                 AssertParagraphBoundaryBookmarkContent(firstReloadedFootnoteParagraph, secondReloadedFootnoteParagraph, "FootnoteLevelBookmark", "FootnoteFirst", "FootnoteSecond", expectedPrefix: " ");
 
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph firstReloadedEndnoteParagraph = AssertSingleParagraphWithBookmarkStart(reloadedEndnote.Paragraphs!, "EndnoteLevelBookmark");
                 WordParagraph secondReloadedEndnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     reloadedEndnote.Paragraphs!,
@@ -5101,7 +5101,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with native note");
-                    paragraph.AddFootNote("Native footnote");
+                    paragraph.AddFootnote("Native footnote");
 
                     document.Save(docPath);
                 }
@@ -5130,7 +5130,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with native note", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" Native footnote", footnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -5145,8 +5145,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph reference = paragraph.AddFootNote("plain ").Paragraph;
-                    WordParagraph noteBody = reference.FootNote!.Paragraphs![1];
+                    WordParagraph reference = paragraph.AddFootnote("plain ").Paragraph;
+                    WordParagraph noteBody = reference.Footnote!.Paragraphs![1];
                     noteBody.AddText("bold ").Bold();
                     noteBody.AddText("italic").Italic();
 
@@ -5170,7 +5170,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 AssertFormattedNoteRuns(footnote.Paragraphs!, expectedPrefix: " ");
             } finally {
                 DeleteIfExists(docPath);
@@ -5184,7 +5184,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with native endnote");
-                    paragraph.AddEndNote("Native endnote");
+                    paragraph.AddEndnote("Native endnote");
 
                     document.Save(docPath);
                 }
@@ -5214,7 +5214,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with native endnote", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" Native endnote", endnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -5228,13 +5228,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note page fields");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote page ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote page ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
                     footnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     footnoteBody.AddText(" done");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote page ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote page ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
                     endnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     endnoteBody.AddText(" done");
 
@@ -5250,8 +5250,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                AssertNotePageFields(Assert.Single(reloaded.FootNotes).Paragraphs!, " Footnote page ");
-                AssertNotePageFields(Assert.Single(reloaded.EndNotes).Paragraphs!, " Endnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Footnotes).Paragraphs!, " Footnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Endnotes).Paragraphs!, " Endnote page ");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5264,15 +5264,15 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note complex page fields");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote page ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote page ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
                     footnoteBody.AddField(WordFieldType.Page, advanced: true);
                     footnoteBody.AddText(" of ");
                     footnoteBody.AddField(WordFieldType.NumPages, advanced: true);
                     footnoteBody.AddText(" done");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote page ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote page ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
                     endnoteBody.AddField(WordFieldType.Page, advanced: true);
                     endnoteBody.AddText(" of ");
                     endnoteBody.AddField(WordFieldType.NumPages, advanced: true);
@@ -5290,8 +5290,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                AssertNotePageFields(Assert.Single(reloaded.FootNotes).Paragraphs!, " Footnote page ");
-                AssertNotePageFields(Assert.Single(reloaded.EndNotes).Paragraphs!, " Endnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Footnotes).Paragraphs!, " Footnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Endnotes).Paragraphs!, " Endnote page ");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5305,8 +5305,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph reference = paragraph.AddEndNote("plain ").Paragraph;
-                    WordParagraph noteBody = reference.EndNote!.Paragraphs![1];
+                    WordParagraph reference = paragraph.AddEndnote("plain ").Paragraph;
+                    WordParagraph noteBody = reference.Endnote!.Paragraphs![1];
                     noteBody.AddText("bold ").Bold();
                     noteBody.AddText("italic").Italic();
 
@@ -5333,7 +5333,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 AssertFormattedNoteRuns(endnote.Paragraphs!, expectedPrefix: " ");
             } finally {
                 DeleteIfExists(docPath);
@@ -5348,12 +5348,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Centered footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Centered footnote");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Centered footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Centered footnote");
                     ApplyNoteParagraphFormatting(footnoteBody, OfficeAlignment.Center);
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Right endnote").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Right endnote");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Right endnote").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Right endnote");
                     ApplyNoteParagraphFormatting(endnoteBody, OfficeAlignment.Right);
 
                     document.Save(docPath);
@@ -5363,9 +5363,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 AssertNoteParagraphFormatting(footnote.Paragraphs!, " Centered footnote", OfficeAlignment.Center);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 AssertNoteParagraphFormatting(endnote.Paragraphs!, " Right endnote", OfficeAlignment.Right);
             } finally {
                 DeleteIfExists(docPath);
@@ -5380,13 +5380,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     WordParagraph footnoteEmpty = footnoteBody.AddParagraph();
                     footnoteEmpty.AddParagraph("Footnote last");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     WordParagraph endnoteEmpty = endnoteBody.AddParagraph();
                     endnoteEmpty.AddParagraph("Endnote last");
 
@@ -5398,12 +5398,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" Footnote first", footnote.Paragraphs![1].Text);
                 Assert.Equal(string.Empty, footnote.Paragraphs[2].Text);
                 Assert.Equal("Footnote last", footnote.Paragraphs[3].Text);
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" Endnote first", endnote.Paragraphs![1].Text);
                 Assert.Equal(string.Empty, endnote.Paragraphs[2].Text);
                 Assert.Equal("Endnote last", endnote.Paragraphs[3].Text);
@@ -5420,8 +5420,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     footnoteBody.AddBreak();
                     footnoteBody.AddText("Footnote second");
                     footnoteBody.Edit(p => p.Append(new Run(new CarriageReturn())));
@@ -5429,8 +5429,8 @@ namespace OfficeIMO.Tests {
                     footnoteBody.AddBreak(WordBreakType.Column);
                     footnoteBody.AddText("Footnote column");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     endnoteBody.AddBreak();
                     endnoteBody.AddText("Endnote second");
                     endnoteBody.Edit(p => p.Append(new Run(new CarriageReturn())));
@@ -5445,8 +5445,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.FootNotes).Paragraphs![1], " Footnote first", "Footnote second", "Footnote return", "Footnote column");
-                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.EndNotes).Paragraphs![1], " Endnote first", "Endnote second", "Endnote return", "Endnote column");
+                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.Footnotes).Paragraphs![1], " Footnote first", "Footnote second", "Footnote return", "Footnote column");
+                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.Endnotes).Paragraphs![1], " Endnote first", "Endnote second", "Endnote return", "Endnote column");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5460,13 +5460,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     footnoteBody.AddBreak(WordBreakType.Page);
                     footnoteBody.AddText("Footnote page");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     endnoteBody.AddBreak(WordBreakType.Page);
                     endnoteBody.AddText("Endnote page");
 
@@ -5477,8 +5477,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                AssertNotePageBreak(Assert.Single(reloaded.FootNotes).Paragraphs![1], " Footnote first", "Footnote page");
-                AssertNotePageBreak(Assert.Single(reloaded.EndNotes).Paragraphs![1], " Endnote first", "Endnote page");
+                AssertNotePageBreak(Assert.Single(reloaded.Footnotes).Paragraphs![1], " Footnote first", "Footnote page");
+                AssertNotePageBreak(Assert.Single(reloaded.Endnotes).Paragraphs![1], " Endnote first", "Endnote page");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6281,10 +6281,10 @@ namespace OfficeIMO.Tests {
                     footer.Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
 
                     document.Save(docPath);
                 }
@@ -6301,8 +6301,8 @@ namespace OfficeIMO.Tests {
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal($"Header{noBreak}NoBreak{soft}Soft", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Xml().InnerText);
                 Assert.Equal($"Footer{noBreak}NoBreak{soft}Soft", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Xml().InnerText);
-                Assert.Equal($" Footnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.FootNotes).Paragraphs![1].Xml().InnerText);
-                Assert.Equal($" Endnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.EndNotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal($" Footnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.Footnotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal($" Endnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.Endnotes).Paragraphs![1].Xml().InnerText);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6331,10 +6331,10 @@ namespace OfficeIMO.Tests {
                     footer.Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     document.Save(docPath);
                 }
@@ -6353,8 +6353,8 @@ namespace OfficeIMO.Tests {
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal("HeaderAfter", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Xml().InnerText);
                 Assert.Equal("FooterAfter", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Xml().InnerText);
-                Assert.Equal(" FootnoteAfter", Assert.Single(reloaded.FootNotes).Paragraphs![1].Xml().InnerText);
-                Assert.Equal(" EndnoteAfter", Assert.Single(reloaded.EndNotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal(" FootnoteAfter", Assert.Single(reloaded.Footnotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal(" EndnoteAfter", Assert.Single(reloaded.Endnotes).Paragraphs![1].Xml().InnerText);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6389,13 +6389,13 @@ namespace OfficeIMO.Tests {
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
                     footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
                     endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
@@ -6443,14 +6443,14 @@ namespace OfficeIMO.Tests {
                     link => link?.Uri?.ToString() == "https://officeimo.net/footer-proofing")!;
                 Assert.Equal("link", footerHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footerHyperlink).Descendants<ProofError>());
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" FootnoteAfterlink", footnote.Paragraphs![1].Xml().InnerText);
                 WordHyperlink footnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footnote-proofing")!;
                 Assert.Equal("link", footnoteHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footnoteHyperlink).Descendants<ProofError>());
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" EndnoteAfterlink", endnote.Paragraphs![1].Xml().InnerText);
                 WordHyperlink endnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
@@ -6487,11 +6487,11 @@ namespace OfficeIMO.Tests {
                     footer.Edit(AddProofErrorAroundComplexFieldResults);
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteBody = paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteBody = paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1];
                     footnoteBody.AddField(WordFieldType.Page, advanced: true);
                     footnoteBody.Edit(AddProofErrorAroundComplexFieldResults);
 
-                    WordParagraph endnoteBody = paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteBody = paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1];
                     endnoteBody.AddField(WordFieldType.Page, advanced: true);
                     endnoteBody.Edit(AddProofErrorAroundComplexFieldResults);
 
@@ -6515,11 +6515,11 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "Footer field " && HasCachedPageField(paragraph));
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.DoesNotContain(footnote.Paragraphs!, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(footnote.Paragraphs!, paragraph => paragraph.Text == " Footnote" && HasCachedPageField(paragraph));
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.DoesNotContain(endnote.Paragraphs!, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(endnote.Paragraphs!, paragraph => paragraph.Text == " Endnote" && HasCachedPageField(paragraph));
             } finally {
@@ -10795,8 +10795,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Rich footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Rich footnote");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Rich footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Rich footnote");
                     footnoteBody.Edit(p => {
                         ParagraphProperties paragraphProperties = p.GetFirstChild<ParagraphProperties>() ?? p.PrependChild(new ParagraphProperties());
                         paragraphProperties.Append(new ParagraphMarkRunProperties(new Bold()));
@@ -10808,7 +10808,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph reloadedFootnoteBody = footnote.Paragraphs!.Single(noteParagraph => noteParagraph.Text == " Rich footnote");
                 ParagraphMarkRunProperties paragraphMarkRunProperties = Assert.IsType<ParagraphMarkRunProperties>(
                     reloadedFootnoteBody.Xml().ParagraphProperties?.GetFirstChild<ParagraphMarkRunProperties>());
@@ -10837,12 +10837,12 @@ namespace OfficeIMO.Tests {
                         .PageSetup.Footer
                         .AddParagraph("Footer section break"),
                     "footnote" => document.AddParagraph("Footnote reference")
-                        .AddFootNote("Footnote section break").Paragraph
-                        .FootNote!.Paragraphs!
+                        .AddFootnote("Footnote section break").Paragraph
+                        .Footnote!.Paragraphs!
                         .Single(noteParagraph => noteParagraph.Text == "Footnote section break"),
                     "endnote" => document.AddParagraph("Endnote reference")
-                        .AddEndNote("Endnote section break").Paragraph
-                        .EndNote!.Paragraphs!
+                        .AddEndnote("Endnote section break").Paragraph
+                        .Endnote!.Paragraphs!
                         .Single(noteParagraph => noteParagraph.Text == "Endnote section break"),
                     _ => throw new ArgumentOutOfRangeException(nameof(storyKind), storyKind, null)
                 };
@@ -11064,8 +11064,8 @@ namespace OfficeIMO.Tests {
                 section.PageSetup.Footer.AddParagraph("Footer ").AddDeletedText("deleted", "Bob", revisionDate);
 
                 WordParagraph paragraph = document.AddParagraph("Notes");
-                paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1].AddInsertedText(" inserted", "Alice", revisionDate);
-                paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1].AddDeletedText(" deleted", "Bob", revisionDate);
+                paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1].AddInsertedText(" inserted", "Alice", revisionDate);
+                paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1].AddDeletedText(" deleted", "Bob", revisionDate);
 
                 document.Save(docPath);
 
@@ -11257,8 +11257,8 @@ namespace OfficeIMO.Tests {
                         .AddParagraph("Review header");
                     WordParagraph first = document.AddParagraph("First review paragraph");
                     first.AddComment("First comment", "OfficeIMO", "A1");
-                    first.AddFootNote("Review footnote");
-                    first.AddEndNote("Review endnote");
+                    first.AddFootnote("Review footnote");
+                    first.AddEndnote("Review endnote");
                     WordParagraph second = document.AddParagraph("Second review paragraph");
                     second.AddComment("Second comment", "OfficeIMO", "B2");
 
@@ -11270,8 +11270,8 @@ namespace OfficeIMO.Tests {
                     new[] { "First comment", "Second comment" },
                     reloaded.Comments.Select(comment => comment.Text).ToArray());
                 Assert.Equal(new[] { "A1", "B2" }, reloaded.Comments.Select(comment => comment.Initials).ToArray());
-                Assert.Equal(" Review footnote", Assert.Single(reloaded.FootNotes).Paragraphs![1].Text);
-                Assert.Equal(" Review endnote", Assert.Single(reloaded.EndNotes).Paragraphs![1].Text);
+                Assert.Equal(" Review footnote", Assert.Single(reloaded.Footnotes).Paragraphs![1].Text);
+                Assert.Equal(" Review endnote", Assert.Single(reloaded.Endnotes).Paragraphs![1].Text);
                 Assert.Contains(
                     reloaded.Sections[0].PageSetup.Header.Paragraphs,
                     paragraph => paragraph.Text == "Review header");
@@ -11331,8 +11331,8 @@ namespace OfficeIMO.Tests {
                 AddCommentMarkers(section.PageSetup.Footer.AddParagraph("Footer "), "102");
 
                 WordParagraph paragraph = document.AddParagraph("Notes");
-                AddCommentMarkers(paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1], "103");
-                AddCommentMarkers(paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1], "104");
+                AddCommentMarkers(paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1], "103");
+                AddCommentMarkers(paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1], "104");
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -11492,10 +11492,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Pictures in stories");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote ").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(18));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].AddImage(pngPath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote ").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(18));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote ").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].AddImage(pngPath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
                     paragraph.AddComment("Comment ", "OfficeIMO", "OI");
                     Assert.Single(document.Comments).Paragraphs[0].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
 
@@ -11508,10 +11508,10 @@ namespace OfficeIMO.Tests {
                     Assert.Contains("doc-pictures-projected", loadResult.ImportReport.DiagnosticsByCode.Keys);
 
                     WordImage footnoteImage = Assert.Single(
-                        Assert.Single(reloaded.FootNotes).Paragraphs!,
+                        Assert.Single(reloaded.Footnotes).Paragraphs!,
                         paragraph => paragraph.IsImage).Image!;
                     WordImage endnoteImage = Assert.Single(
-                        Assert.Single(reloaded.EndNotes).Paragraphs!,
+                        Assert.Single(reloaded.Endnotes).Paragraphs!,
                         paragraph => paragraph.IsImage).Image!;
                     WordImage commentImage = Assert.Single(
                         Assert.Single(reloaded.Comments).Paragraphs,
@@ -11532,8 +11532,8 @@ namespace OfficeIMO.Tests {
                 }
 
                 using WordDocument roundTripped = WordDocument.Load(roundTripPath);
-                Assert.Single(Assert.Single(roundTripped.FootNotes).Paragraphs!, paragraph => paragraph.IsImage);
-                Assert.Single(Assert.Single(roundTripped.EndNotes).Paragraphs!, paragraph => paragraph.IsImage);
+                Assert.Single(Assert.Single(roundTripped.Footnotes).Paragraphs!, paragraph => paragraph.IsImage);
+                Assert.Single(Assert.Single(roundTripped.Endnotes).Paragraphs!, paragraph => paragraph.IsImage);
                 Assert.Single(Assert.Single(roundTripped.Comments).Paragraphs, paragraph => paragraph.IsImage);
             } finally {
                 DeleteIfExists(docPath);
@@ -11589,7 +11589,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Landscape section");
-                    document.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    document.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     document.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Narrow;
                     document.PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(((DocumentFormat.OpenXml.UInt32Value)540U) / 20D);
@@ -11626,7 +11626,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Portrait section");
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape section");
@@ -11800,7 +11800,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape after table");
@@ -11911,7 +11911,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape after rich table");

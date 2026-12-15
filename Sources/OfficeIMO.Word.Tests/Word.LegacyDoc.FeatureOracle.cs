@@ -22,8 +22,8 @@ public sealed class WordLegacyFeatureOracleTests {
     private static void AssertWorkshop(WordDocument document) {
         Assert.Contains(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs, paragraph => paragraph.Text == "Workshop handbook");
         Assert.Contains(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.Fields, field => field.FieldType == WordFieldType.Page);
-        Assert.Contains("First-hand tally", Assert.Single(document.FootNotes).TextParagraphs!.Select(text => text.Trim()));
-        Assert.Contains("Reviewed at the close", Assert.Single(document.EndNotes).TextParagraphs!.Select(text => text.Trim()));
+        Assert.Contains("First-hand tally", Assert.Single(document.Footnotes).TextParagraphs!.Select(text => text.Trim()));
+        Assert.Contains("Reviewed at the close", Assert.Single(document.Endnotes).TextParagraphs!.Select(text => text.Trim()));
         var review = document.InspectReview();
         Assert.Equal("Confirm the workshop sequence.", Assert.Single(review.Comments).Text);
         Assert.Contains(review.Revisions, revision => revision.AffectedText == "Added during review.");

@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Table 1: Signals", "Figure 1: Network", "Figure 1: Latency", "Equation 1" }, CaptionTexts(document));
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport list = figures.RefreshListOfFigures();
+                WordCaptionListRefreshReport list = figures.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(new[] { "Figure 1: Network", "Figure 2: Latency" }, list.Entries.Select(entry => entry.Text).ToArray());
                 document.Save();

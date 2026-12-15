@@ -108,7 +108,7 @@ document.Save();
 
 `Save()` writes to the path the document was created or loaded with; `Save(path)` writes a copy and keeps working on it. For files from outside your organization, load with `WordLoadOptions.UntrustedDefaults`, which rejects macros, embedded objects, ActiveX and external relationships before parsing.
 
-For notes in `FootNotes` and `EndNotes`, `TextParagraphs` returns visible text per
+For notes in `Footnotes` and `Endnotes`, `TextParagraphs` returns visible text per
 top-level paragraph, retaining blank paragraphs, whitespace, tabs and cached
 field results without field instructions. It returns a fresh text snapshot,
 or `null` when the referenced ordinary note body cannot be resolved. `Paragraphs`
@@ -526,12 +526,12 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 var page = document.Sections[0].PageSetup.Size;
-page.PageSize = WordPageSize.Tabloid;
+page.PageSize = WordPaperSize.Tabloid;
 page.Orientation = OfficePageOrientation.Landscape;
-WordPageSizeDefinition? definition = WordPageSizes.GetDefinition(WordPageSize.Tabloid);
+WordPageSizeDefinition? definition = WordPageSize.GetDefinition(WordPaperSize.Tabloid);
 ```
 
-Presets include Letter, Legal, Statement, Executive, A3–A6, JIS B4/B5, Tabloid, C sheet, and number 9, number 10, DL, C5, C4, B5 and Monarch envelopes. `WordPageSize.B5` retains its established JIS dimensions of 182 × 257 mm; `EnvelopeB5` measures 176 × 250 mm. The shared `OfficePageSizes` catalog owns physical dimensions.
+Presets include Letter, Legal, Statement, Executive, A3–A6, JIS B4/B5, Tabloid, C sheet, and number 9, number 10, DL, C5, C4, B5 and Monarch envelopes. `WordPaperSize.B5` retains its established JIS dimensions of 182 × 257 mm; `EnvelopeB5` measures 176 × 250 mm. The shared `OfficePageSizes` catalog owns physical dimensions.
 
 `Width` and `Height` expose custom dimensions as nullable `OfficeLength` values. Changing `Orientation` swaps those dimensions. The preset getter recognizes matching dimensions when a producer omits the optional printer code, with a one-twip tolerance for unit rounding. Native DOC retains physical dimensions and orientation; its imported page settings do not carry the DOCX printer code. PDF conversion preserves stored width and height, including a wide custom page without an orientation flag, and supports explicit export orientation overrides.
 
@@ -684,14 +684,14 @@ Add notes to body paragraphs, including paragraphs in table cells:
 
 ```csharp
 document.AddParagraph("A statement with supporting detail.")
-    .AddFootNote("The supporting detail.");
+    .AddFootnote("The supporting detail.");
 
 var cell = document.AddTable(1, 1).Rows[0].Cells[0];
 cell.Paragraphs[0].Text = "A statement in a table.";
-cell.Paragraphs[0].AddEndNote("Additional background.");
+cell.Paragraphs[0].AddEndnote("Additional background.");
 ```
 
-The document and section `FootNotes` and `EndNotes` collections include references in nested tables and follow their body source order. Each collected note retains its own reference, including when several references share a run. Edit its `Paragraphs` or call `Remove()` to change the selected note while preserving sibling references and surrounding text. `AddFootNote` rejects header and footer paragraphs before changing the document.
+The document and section `Footnotes` and `Endnotes` collections include references in nested tables and follow their body source order. Each collected note retains its own reference, including when several references share a run. Edit its `Paragraphs` or call `Remove()` to change the selected note while preserving sibling references and surrounding text. `AddFootnote` rejects header and footer paragraphs before changing the document.
 
 ### Tables with structure
 
@@ -1076,7 +1076,7 @@ their bytes and VML geometry; hyperlinks use native package relationships.
 Headers and footers have their own parts and image relationships. Inline footnotes
 and endnotes retain their body anchors, reference suppression, multiple paragraphs,
 blank paragraphs, rich text, tables, pictures and hyperlinks in native note parts.
-Use `FootNotes`, `EndNotes` and `Inspect()` to read the notes, and edit their live
+Use `Footnotes`, `Endnotes` and `Inspect()` to read the notes, and edit their live
 paragraph runs before saving DOCX. Literal custom marks stay in their source
 positions; import does not infer missing reference text. Custom-reference appearance
 is unqualified and reports `WORDML2003_NOTE_REFERENCE_APPROXIMATION`, which strict

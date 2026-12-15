@@ -166,8 +166,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_Notes_LinkBackToTheirReferences() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Footnoted").AddFootNote("Footnote text");
-            document.AddParagraph("Endnoted").AddEndNote("Endnote text");
+            document.AddParagraph("Footnoted").AddFootnote("Footnote text");
+            document.AddParagraph("Endnoted").AddEndnote("Endnote text");
 
             var page = new HtmlParser().ParseDocument(document.ToHtml(CommentsAndNotes));
 
@@ -184,13 +184,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_NoteBackLinks_AreNotImportedAsNoteText() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Footnoted").AddFootNote("Footnote text");
-            document.AddParagraph("Endnoted").AddEndNote("Endnote text");
+            document.AddParagraph("Footnoted").AddFootnote("Footnote text");
+            document.AddParagraph("Endnoted").AddEndnote("Endnote text");
 
             using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml(CommentsAndNotes)).ToWord();
 
-            Assert.Equal("Footnote text", Assert.Single(roundTrip.FootNotes!).Paragraphs![1].Text);
-            Assert.Equal("Endnote text", Assert.Single(roundTrip.EndNotes!).Paragraphs![1].Text);
+            Assert.Equal("Footnote text", Assert.Single(roundTrip.Footnotes!).Paragraphs![1].Text);
+            Assert.Equal("Endnote text", Assert.Single(roundTrip.Endnotes!).Paragraphs![1].Text);
         }
     }
 }

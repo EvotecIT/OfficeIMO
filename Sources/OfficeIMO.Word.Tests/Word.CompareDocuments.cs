@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("The figure is draft.").AddFootNote("Checked later.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Checked later.");
                 doc.Save();
             }
 
@@ -1018,8 +1018,8 @@ namespace OfficeIMO.Tests {
         public void CompareKeepsARenumberedFootnoteReferenceWhenItsNoteIsUnchanged() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_renumbered_note.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Intro.").AddFootNote("Removed note.");
-                doc.AddParagraph("The figure is final.").AddFootNote("Shared note.");
+                doc.AddParagraph("Intro.").AddFootnote("Removed note.");
+                doc.AddParagraph("The figure is final.").AddFootnote("Shared note.");
                 doc.Save();
             }
 
@@ -1027,7 +1027,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_renumbered_note.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.AddParagraph("Intro.");
-                doc.AddParagraph("The figure is draft.").AddFootNote("Shared note.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Shared note.");
                 doc.Save();
             }
 
@@ -1047,13 +1047,13 @@ namespace OfficeIMO.Tests {
         public void CompareKeepsAFootnoteReferenceWhenOnlyItsNoteTextChanged() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_changed_note.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("The figure is final.").AddFootNote("Checked in March.");
+                doc.AddParagraph("The figure is final.").AddFootnote("Checked in March.");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_changed_note.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("The figure is draft.").AddFootNote("Checked in April.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Checked in April.");
                 doc.Save();
             }
 
@@ -1074,7 +1074,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = doc.AddParagraph("Alpha");
-                paragraph.AddFootNote("Original note.");
+                paragraph.AddFootnote("Original note.");
                 paragraph.AddText(" beta");
                 doc.Save();
             }
@@ -1082,8 +1082,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordParagraph paragraph = doc.AddParagraph("Alpha");
-                paragraph.AddFootNote("Added note.");
-                paragraph.AddFootNote("Original note.");
+                paragraph.AddFootnote("Added note.");
+                paragraph.AddFootnote("Original note.");
                 paragraph.AddText(" gamma");
                 doc.Save();
             }

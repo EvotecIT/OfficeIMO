@@ -2151,6 +2151,107 @@
           "new": "RequireAltText"
         }
       ]
+    },
+    {
+      "id": "word-page-size",
+      "title": "Word page size types use plain names and the shared page sizes",
+      "action": "rename",
+      "old": [
+        "WordPageSizes (class)",
+        "WordPageSize (enum)",
+        "WordPageSizes.PageSize",
+        "WordPageSizeDefinition",
+        "WordPageSizes.A4 / Letter / ... / GetDefinition(WordPageSize)"
+      ],
+      "new": [
+        "WordPageSize (class)",
+        "WordPaperSize (enum)",
+        "WordPageSize.PaperSize",
+        "OfficePageSize",
+        "OfficePageSizes.A4 / Letter / ..."
+      ],
+      "replacement": "`PageSetup.Size` is a `WordPageSize`; set a preset with `PaperSize = WordPaperSize.A4`, or `Width` and `Height`. Read preset dimensions from `OfficePageSizes`, for example `OfficePageSizes.A4.Width`.",
+      "renames": [
+        {
+          "old": "WordPageSize",
+          "new": "WordPaperSize"
+        },
+        {
+          "old": "WordPageSizes",
+          "new": "WordPageSize"
+        },
+        {
+          "old": "PageSetup.Size.PageSize",
+          "new": "PageSetup.Size.PaperSize"
+        },
+        {
+          "old": "WordPageSizes.A4.Width",
+          "new": "OfficePageSizes.A4.Width"
+        }
+      ]
+    },
+    {
+      "id": "word-caption-lists",
+      "title": "Lists of figures and tables refresh through one RefreshCaptionList",
+      "action": "merge",
+      "old": [
+        "WordTableOfContents.RefreshListOfFigures()",
+        "WordTableOfContents.RefreshListOfTables()",
+        "WordTableOfContents.RefreshCaptionList(string sequenceIdentifier, string? title)"
+      ],
+      "new": [
+        "WordTableOfContents.RefreshCaptionList(WordCaptionListRefreshOptions? options = null)"
+      ],
+      "replacement": "Call `RefreshCaptionList()` to refresh the list for the sequence its field names, or pass `new WordCaptionListRefreshOptions { SequenceIdentifier = \"Table\", Title = \"Tables\" }`.",
+      "example": {
+        "language": "csharp",
+        "before": "list.RefreshListOfFigures();",
+        "after": "list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = \"Figure\" });"
+      }
+    },
+    {
+      "id": "word-note-names",
+      "title": "Footnote and endnote members use the words footnote and endnote",
+      "action": "rename",
+      "old": [
+        "WordFootNote",
+        "WordEndNote",
+        "AddFootNote",
+        "AddEndNote",
+        "FootNotes",
+        "EndNotes",
+        "FootNote",
+        "EndNote",
+        "IsFootNote",
+        "IsEndNote",
+        "ParagraphsFootNotes",
+        "ParagraphsEndNotes"
+      ],
+      "new": [
+        "WordFootnote",
+        "WordEndnote",
+        "AddFootnote",
+        "AddEndnote",
+        "Footnotes",
+        "Endnotes",
+        "Footnote",
+        "Endnote",
+        "IsFootnote",
+        "IsEndnote",
+        "ParagraphsFootnotes",
+        "ParagraphsEndnotes"
+      ],
+      "replacement": "Rename `FootNote` to `Footnote` and `EndNote` to `Endnote` in type and member names, matching `FootnoteSettings` and `WordFootnotePosition`.",
+      "renames": [
+        {
+          "old": "FootNote",
+          "new": "Footnote"
+        },
+        {
+          "old": "EndNote",
+          "new": "Endnote"
+        }
+      ]
     }
   ]
 }

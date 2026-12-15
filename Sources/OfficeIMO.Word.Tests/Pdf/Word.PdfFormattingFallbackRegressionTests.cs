@@ -46,8 +46,8 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             paragraphXml.RemoveAllChildren<W.Run>();
             paragraphXml.Append(Text("Small ", 8), Text("Body", 11));
         });
-        if (endnote) paragraph.AddEndNote("Endnote text");
-        else paragraph.AddFootNote("Footnote text");
+        if (endnote) paragraph.AddEndnote("Endnote text");
+        else paragraph.AddFootnote("Footnote text");
         paragraph.Edit(paragraphXml => {
             OpenXmlElement reference = endnote ? paragraphXml.Descendants<W.EndnoteReference>().Single() :
                 paragraphXml.Descendants<W.FootnoteReference>().Single();
@@ -137,8 +137,8 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             paragraphXml.Append(new W.Run(new W.Text("Body ")));
         });
         if (kind == "link") paragraph.AddHyperlink("Linked", new Uri("https://example.com/"));
-        else if (kind == "footnote") paragraph.AddFootNote("Note text");
-        else paragraph.AddEndNote("Note text");
+        else if (kind == "footnote") paragraph.AddFootnote("Note text");
+        else paragraph.AddEndnote("Note text");
         paragraph.Edit(paragraphXml => {
             var sourceRun = paragraphXml.Descendants<W.Run>().Last();
             sourceRun.RunProperties ??= new W.RunProperties();

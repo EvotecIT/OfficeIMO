@@ -1608,7 +1608,7 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("First section");
             var second = doc.AddSection(WordSectionBreakType.NextPage);
             second.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            second.PageSetup.Size.PageSize = WordPageSize.Letter;
+            second.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             second.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
             second.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
             second.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(54D);
@@ -1638,7 +1638,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_SectionMetadata_SectionIsAtLeastAPageTall() {
             using var doc = WordDocument.Create();
-            doc.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            doc.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             doc.AddParagraph("Only section");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true });
@@ -1716,7 +1716,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("First section");
             var second = doc.AddSection(WordSectionBreakType.NextPage);
-            second.PageSetup.Size.PageSize = WordPageSize.Letter;
+            second.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             second.PageSetup.Orientation = OfficePageOrientation.Landscape;
             second.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
             second.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
@@ -1737,7 +1737,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, roundTrip.Sections.Count);
             var roundTripSecond = roundTrip.Sections[1];
             Assert.Equal(OfficePageOrientation.Landscape, roundTripSecond.PageSetup.Orientation);
-            Assert.Equal(WordPageSize.Letter, roundTripSecond.PageSetup.Size.PageSize);
+            Assert.Equal(WordPaperSize.Letter, roundTripSecond.PageSetup.Size.PaperSize);
             Assert.Equal(1440, checked((int?)(roundTripSecond.PageSetup.Margins.Top?.ToTwips())));
             Assert.Equal(720, checked((int?)(roundTripSecond.PageSetup.Margins.Bottom?.ToTwips())));
             Assert.Equal(1080U, checked((uint)(roundTripSecond.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));

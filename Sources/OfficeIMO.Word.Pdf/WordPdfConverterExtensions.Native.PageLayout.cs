@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                 // the optional orientation flag is absent. Only an export override
                 // should normalize these dimensions into another orientation.
                 if (options?.Orientation == null && options?.FallbackOrientation == null) return size;
-            } else if (WordPageSizes.GetDefinition(section.PageSetup.Size.PageSize.GetValueOrDefault()) is { } definition) {
+            } else if (WordPageSize.GetDefinition(section.PageSetup.Size.PaperSize.GetValueOrDefault()) is { } definition) {
                 size = new global::OfficeIMO.OfficePageSize(definition.Width, definition.Height);
             } else if (options?.FallbackPageSize.HasValue == true) {
                 size = options.FallbackPageSize.Value;

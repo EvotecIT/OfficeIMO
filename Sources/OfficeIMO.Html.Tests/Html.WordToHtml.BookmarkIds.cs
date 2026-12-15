@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RelativeLinkToRenamedBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddHyperlink("Relative link", new Uri("#fn1", UriKind.Relative));
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_PercentEncodedLinkToRenamedBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddHyperlink("Encoded link", new Uri("#%66n1", UriKind.Relative));
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             WordParagraph heading = document.AddParagraph("Introduction");
             heading.Style = WordParagraphStyle.Heading1;
             WordBookmark.AddBookmark(heading, "fn1");
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
 
             IDocument page = ParseExport(document, new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_BookmarkNamedLikeAConverterId_IsRenamedWithItsLinks() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddBookmarkLink("Go to bookmark", "fn1");
 
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RenamedBookmark_RoundTripsUnderItsWordName() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddBookmarkLink("Go to bookmark", "fn1");
 
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(roundTrip.Bookmarks, _ => _.Name == "fn1");
             Assert.DoesNotContain(roundTrip.Bookmarks, _ => _.Name == "fn1-bookmark");
             Assert.Contains(roundTrip.Hyperlinks, _ => _.Anchor == "fn1");
-            Assert.Equal("Footnote text", Assert.Single(roundTrip.FootNotes!).Paragraphs![1].Text);
+            Assert.Equal("Footnote text", Assert.Single(roundTrip.Footnotes!).Paragraphs![1].Text);
         }
     }
 }

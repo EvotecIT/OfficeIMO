@@ -47,8 +47,8 @@ public partial class Word {
         if (columns) document.Sections[0].ColumnCount = 2;
         WordParagraph heading = document.AddParagraph("HeadingNoteMarker").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        heading.AddFootNote("FootnoteBodyMarker");
-        heading.AddEndNote("EndnoteBodyMarker");
+        heading.AddFootnote("FootnoteBodyMarker");
+        heading.AddEndnote("EndnoteBodyMarker");
         document.Save();
         using var reopened = WordDocument.Load(source);
         string output = source + ".pdf";

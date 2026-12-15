@@ -21,23 +21,23 @@ namespace OfficeIMO.Tests {
                 var paragraph = document.AddParagraph("Basic paragraph");
                 paragraph.Alignment = OfficeAlignment.Center;
 
-                document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
+                document.AddParagraph("This is my text").AddFootnote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootnote("2nd footnote!");
 
-                Assert.True(document.FootNotes.Count == 2);
-                Assert.True(document.Sections[0].FootNotes.Count == 2);
-                Assert.True(document.Sections[0].EndNotes.Count == 0);
+                Assert.True(document.Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Endnotes.Count == 0);
 
 
-                var lastFootNoteParagraph = document.AddParagraph("Another paragraph").AddFootNote("more footnotes!").Paragraph
-                    .AddText(" more within paragraph").AddFootNote("4th footnote!").Paragraph;
+                var lastFootNoteParagraph = document.AddParagraph("Another paragraph").AddFootnote("more footnotes!").Paragraph
+                    .AddText(" more within paragraph").AddFootnote("4th footnote!").Paragraph;
 
-                Assert.True(document.FootNotes.Count == 4);
-                Assert.True(document.Sections[0].FootNotes.Count == 4);
-                Assert.True(document.Sections[0].EndNotes.Count == 0);
+                Assert.True(document.Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Endnotes.Count == 0);
 
-                Assert.True(lastFootNoteParagraph.IsFootNote == true);
+                Assert.True(lastFootNoteParagraph.IsFootnote == true);
 
-                var footNote = lastFootNoteParagraph.FootNote;
+                var footNote = lastFootNoteParagraph.Footnote;
                 Assert.NotNull(footNote);
                 var footNoteParagraphs = footNote!.Paragraphs;
                 Assert.NotNull(footNoteParagraphs);
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(footNoteParagraphs[1].Text == "4th footnote!");
 
 
-                var thirdFootNote = document.FootNotes[3];
+                var thirdFootNote = document.Footnotes[3];
                 Assert.NotNull(thirdFootNote.ParentParagraph);
                 Assert.True(thirdFootNote.ParentParagraph!.Text == " more within paragraph");
                 var thirdFootNoteParagraphs = thirdFootNote.Paragraphs;
@@ -64,43 +64,43 @@ namespace OfficeIMO.Tests {
                 Assert.True(footNoteParagraphs[1].Bold == true);
                 Assert.True(thirdFootNoteParagraphs[1].Bold == true);
 
-                document.AddParagraph("Testing endnote - 1").AddEndNote("Test end note 1");
+                document.AddParagraph("Testing endnote - 1").AddEndnote("Test end note 1");
 
-                Assert.True(document.EndNotes.Count == 1);
-                Assert.True(document.FootNotes.Count == 4);
-                Assert.True(document.Sections[0].FootNotes.Count == 4);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 1);
+                Assert.True(document.Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
 
                 document.AddParagraph("Test 1");
 
                 document.AddSection();
 
-                document.AddParagraph("Testing endnote - 2").AddEndNote("Test end note 2");
+                document.AddParagraph("Testing endnote - 2").AddEndnote("Test end note 2");
 
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 4);
-                Assert.True(document.Sections[0].FootNotes.Count == 4);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
 
-                document.AddParagraph("Another paragraph 1").AddFootNote("more footnotes 2!");
+                document.AddParagraph("Another paragraph 1").AddFootnote("more footnotes 2!");
 
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 5);
-                Assert.True(document.Sections[0].FootNotes.Count == 4);
-                Assert.True(document.Sections[1].FootNotes.Count == 1);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 5);
+                Assert.True(document.Sections[0].Footnotes.Count == 4);
+                Assert.True(document.Sections[1].Footnotes.Count == 1);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
-                document.FootNotes[1].Remove();
+                document.Footnotes[1].Remove();
 
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 4);
-                Assert.True(document.Sections[0].FootNotes.Count == 3);
-                Assert.True(document.Sections[1].FootNotes.Count == 1);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Footnotes.Count == 3);
+                Assert.True(document.Sections[1].Footnotes.Count == 1);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
                 document.Save();
 
@@ -108,32 +108,32 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "FootNotesEndNotes.docx"))) {
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 4);
-                Assert.True(document.Sections[0].FootNotes.Count == 3);
-                Assert.True(document.Sections[1].FootNotes.Count == 1);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 4);
+                Assert.True(document.Sections[0].Footnotes.Count == 3);
+                Assert.True(document.Sections[1].Footnotes.Count == 1);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
-                document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
+                document.AddParagraph("This is my text").AddFootnote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootnote("2nd footnote!");
 
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 6);
-                Assert.True(document.Sections[0].FootNotes.Count == 3);
-                Assert.True(document.Sections[1].FootNotes.Count == 3);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 6);
+                Assert.True(document.Sections[0].Footnotes.Count == 3);
+                Assert.True(document.Sections[1].Footnotes.Count == 3);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "FootNotesEndNotes.docx"))) {
 
-                Assert.True(document.EndNotes.Count == 2);
-                Assert.True(document.FootNotes.Count == 6);
-                Assert.True(document.Sections[0].FootNotes.Count == 3);
-                Assert.True(document.Sections[1].FootNotes.Count == 3);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
-                Assert.True(document.Sections[1].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 2);
+                Assert.True(document.Footnotes.Count == 6);
+                Assert.True(document.Sections[0].Footnotes.Count == 3);
+                Assert.True(document.Sections[1].Footnotes.Count == 3);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
+                Assert.True(document.Sections[1].Endnotes.Count == 1);
 
                 document.Save();
             }
@@ -143,26 +143,26 @@ namespace OfficeIMO.Tests {
         public void Test_LoadingWordWithFootNotesAndEndNotes() {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryDocuments, "DocumentWithFootNotes.docx"))) {
 
-                Assert.True(document.EndNotes.Count >= 2);
-                Assert.True(document.FootNotes.Count >= 3);
-                Assert.True(document.Sections[0].FootNotes.Count >= 3);
-                Assert.True(document.Sections[0].EndNotes.Count >= 2);
+                Assert.True(document.Endnotes.Count >= 2);
+                Assert.True(document.Footnotes.Count >= 3);
+                Assert.True(document.Sections[0].Footnotes.Count >= 3);
+                Assert.True(document.Sections[0].Endnotes.Count >= 2);
 
-                document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
+                document.AddParagraph("This is my text").AddFootnote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootnote("2nd footnote!");
 
-                Assert.True(document.EndNotes.Count >= 2);
-                Assert.True(document.FootNotes.Count >= 5);
-                Assert.True(document.Sections[0].FootNotes.Count >= 5);
-                Assert.True(document.Sections[0].EndNotes.Count >= 2);
+                Assert.True(document.Endnotes.Count >= 2);
+                Assert.True(document.Footnotes.Count >= 5);
+                Assert.True(document.Sections[0].Footnotes.Count >= 5);
+                Assert.True(document.Sections[0].Endnotes.Count >= 2);
 
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryDocuments, "DocumentWithFootNotes.docx"))) {
-                Assert.True(document.EndNotes.Count >= 2);
-                Assert.True(document.FootNotes.Count >= 5);
-                Assert.True(document.Sections[0].FootNotes.Count >= 5);
-                Assert.True(document.Sections[0].EndNotes.Count >= 2);
+                Assert.True(document.Endnotes.Count >= 2);
+                Assert.True(document.Footnotes.Count >= 5);
+                Assert.True(document.Sections[0].Footnotes.Count >= 5);
+                Assert.True(document.Sections[0].Endnotes.Count >= 2);
 
             }
         }
@@ -171,24 +171,24 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_LoadingEmptyWordAndAddingFootNotesEndNotes() {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryDocuments, "EmptyDocument.docx"))) {
-                Assert.True(document.EndNotes.Count == 0);
-                Assert.True(document.FootNotes.Count == 0);
-                Assert.True(document.Sections[0].FootNotes.Count == 0);
-                Assert.True(document.Sections[0].EndNotes.Count == 0);
+                Assert.True(document.Endnotes.Count == 0);
+                Assert.True(document.Footnotes.Count == 0);
+                Assert.True(document.Sections[0].Footnotes.Count == 0);
+                Assert.True(document.Sections[0].Endnotes.Count == 0);
 
-                document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
+                document.AddParagraph("This is my text").AddFootnote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootnote("2nd footnote!");
 
-                Assert.True(document.EndNotes.Count == 0);
-                Assert.True(document.FootNotes.Count == 2);
-                Assert.True(document.Sections[0].FootNotes.Count == 2);
-                Assert.True(document.Sections[0].EndNotes.Count == 0);
+                Assert.True(document.Endnotes.Count == 0);
+                Assert.True(document.Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Endnotes.Count == 0);
 
-                document.AddParagraph("Testing endnote - 2").AddEndNote("Test end note 2");
+                document.AddParagraph("Testing endnote - 2").AddEndnote("Test end note 2");
 
-                Assert.True(document.EndNotes.Count == 1);
-                Assert.True(document.FootNotes.Count == 2);
-                Assert.True(document.Sections[0].FootNotes.Count == 2);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 1);
+                Assert.True(document.Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
 
                 var filePath = Path.Combine(_directoryWithFiles, "DocumentWithFootNotes1.docx");
 
@@ -196,10 +196,10 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "DocumentWithFootNotes1.docx"))) {
-                Assert.True(document.EndNotes.Count == 1);
-                Assert.True(document.FootNotes.Count == 2);
-                Assert.True(document.Sections[0].FootNotes.Count == 2);
-                Assert.True(document.Sections[0].EndNotes.Count == 1);
+                Assert.True(document.Endnotes.Count == 1);
+                Assert.True(document.Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Footnotes.Count == 2);
+                Assert.True(document.Sections[0].Endnotes.Count == 1);
 
                 document.Save();
             }
@@ -211,15 +211,15 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
 
-                document.AddParagraph("Section1").AddFootNote("fn1");
+                document.AddParagraph("Section1").AddFootnote("fn1");
                 document.AddSection();
-                document.Sections[1].AddParagraph("Section2").AddFootNote("fn2");
+                document.Sections[1].AddParagraph("Section2").AddFootnote("fn2");
 
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.FootNotes.Count);
+                Assert.Equal(2, document.Footnotes.Count);
                 Assert.Null(WordPartXml.SectionProperties(document.Sections[1]).GetFirstChild<FootnoteProperties>()?.NumberingRestart);
             }
         }

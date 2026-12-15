@@ -14,7 +14,7 @@ internal static class MixedOrientationReport {
 
         using WordDocument document = WordDocument.Create(
             Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Supplier evaluation";
 
         WordParagraph footer = document.PageSetup.Footer.AddParagraph("Supplier evaluation, page ");
@@ -36,7 +36,7 @@ internal static class MixedOrientationReport {
 
         // The wide table gets its own landscape page; the narrative stays portrait.
         WordSection section = document.AddSection();
-        section.PageSetup.Size.PageSize = WordPageSize.A4;
+        section.PageSetup.Size.PaperSize = WordPaperSize.A4;
         section.PageSetup.Orientation = OfficePageOrientation.Landscape;
         document.AddParagraph("Evidence comparison").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("What each supplier showed in the demonstration, and what is still open.");

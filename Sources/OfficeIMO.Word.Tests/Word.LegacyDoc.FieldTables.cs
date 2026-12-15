@@ -58,11 +58,11 @@ public partial class Word {
         else if (story == "header") {
             paragraph = document.Sections[0].PageSetup.Header.AddParagraph();
         } else if (story == "footnote") {
-            WordParagraph reference = document.AddParagraph("Footnote ").AddFootNote("Note prefix ").Paragraph;
-            paragraph = reference.FootNote!.Paragraphs![1];
+            WordParagraph reference = document.AddParagraph("Footnote ").AddFootnote("Note prefix ").Paragraph;
+            paragraph = reference.Footnote!.Paragraphs![1];
         } else if (story == "endnote") {
-            WordParagraph reference = document.AddParagraph("Endnote ").AddEndNote("Note prefix ").Paragraph;
-            paragraph = reference.EndNote!.Paragraphs![1];
+            WordParagraph reference = document.AddParagraph("Endnote ").AddEndnote("Note prefix ").Paragraph;
+            paragraph = reference.Endnote!.Paragraphs![1];
         } else paragraph = document.AddParagraph("Body prefix ");
         paragraph.AddHyperlink("DOCLinkMarker", new Uri("https://example.test/doc-fields"), new WordHyperlinkOptions { ApplyStyle = true });
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
@@ -83,9 +83,9 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         IEnumerable<WordHyperlink> links = story switch {
             "header" => reopened.Sections[0].PageSetup.Header.Hyperlinks,
-            "footnote" => reopened.FootNotes.SelectMany(note => note.Paragraphs!)
+            "footnote" => reopened.Footnotes.SelectMany(note => note.Paragraphs!)
                 .Where(run => run.IsHyperlink).Select(run => run.Hyperlink!),
-            "endnote" => reopened.EndNotes.SelectMany(note => note.Paragraphs!)
+            "endnote" => reopened.Endnotes.SelectMany(note => note.Paragraphs!)
                 .Where(run => run.IsHyperlink).Select(run => run.Hyperlink!),
             _ => reopened.Hyperlinks
         };

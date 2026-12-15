@@ -22,8 +22,8 @@ public partial class Word {
             if (columnFallback) source.Sections[0].ColumnCount = 2;
             source.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal);
             WordParagraph broken = source.AddParagraph("DANGLINGPREFIX");
-            broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
-            source.AddParagraph("ENDNOTEPREFIX").AddEndNote("KEPTENDNOTEBODY").Paragraph.AddText("ENDNOTETAIL");
+            broken.AddFootnote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
+            source.AddParagraph("ENDNOTEPREFIX").AddEndnote("KEPTENDNOTEBODY").Paragraph.AddText("ENDNOTETAIL");
             source.AddParagraph("FOLLOWINGBODY");
             long id = Assert.Single(broken.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
             if (missingBody == "missing-part") {
@@ -88,7 +88,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(path);
         string[] validationBefore = AssertDanglingBodyFootnoteIsInvalid(document);
         string[] xmlBefore = UnresolvedFootnoteSourceXml(document);
-        Assert.NotNull(Assert.Single(document.FootNotes, note => note.ReferenceId == 0).Paragraphs);
+        Assert.NotNull(Assert.Single(document.Footnotes, note => note.ReferenceId == 0).Paragraphs);
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
@@ -115,8 +115,8 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "UnresolvedContinuationFootnote.docx");
         using (WordDocument source = CreateFootnoteDiagnosticDocument()) {
             WordParagraph broken = source.AddParagraph("DANGLINGPREFIX");
-            broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
-            source.AddParagraph(ZeroNotePrefix).AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
+            broken.AddFootnote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
+            source.AddParagraph(ZeroNotePrefix).AddFootnote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
             source.AddParagraph(ZeroNoteFollowingBody);
             long id = Assert.Single(broken.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
             WordPartXml.EditBody(source, body => Assert.Single(body.Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == id).Id = 0L);
@@ -136,7 +136,7 @@ public partial class Word {
         W.Footnote target = Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), note => note.Id?.Value == 0);
         Assert.Equal(W.FootnoteEndnoteValues.ContinuationSeparator, target.Type?.Value);
         Assert.Single(WordPartXml.Document(document).Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == 0);
-        Assert.Null(Assert.Single(document.FootNotes, note => note.ReferenceId == 0).Paragraphs);
+        Assert.Null(Assert.Single(document.Footnotes, note => note.ReferenceId == 0).Paragraphs);
         // SDK existence validation may accept a matching ID; its non-Normal target cannot be an ordinary note.
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());

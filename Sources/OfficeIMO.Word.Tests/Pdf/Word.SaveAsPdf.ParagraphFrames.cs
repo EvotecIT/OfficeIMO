@@ -245,7 +245,7 @@ public partial class Word {
 
     private static WordDocument CreateFrameDocument() {
         WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Top = document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
         document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         document.Sections[0].PageSetup.Margins.HeaderDistance = document.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);

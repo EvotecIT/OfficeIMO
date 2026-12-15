@@ -7,7 +7,7 @@ internal static class ServiceIntake {
     internal static void Create(string folder) {
         string templatePath = Path.Combine(folder, "template.docx");
         using (WordDocument template = WordDocument.Create(templatePath, new WordCreateOptions { Theme = OfficeTheme.Modern })) {
-            template.PageSetup.Size.PageSize = WordPageSize.A4;
+            template.PageSetup.Size.PaperSize = WordPaperSize.A4;
             template.AddParagraph("Service request").Style = WordParagraphStyle.Title;
             template.AddParagraph("Northwind intake form, reply within one working day").Style = WordParagraphStyle.Subtitle;
             AddField("Request identifier", "request-id");

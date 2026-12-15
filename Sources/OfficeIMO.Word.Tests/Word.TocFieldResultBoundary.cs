@@ -26,7 +26,7 @@ public sealed class WordTocFieldResultBoundaryTests {
                     new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Chapter\" " }));
             }
             Action refresh = () => {
-                if (kind == "figures") contents.RefreshListOfFigures();
+                if (kind == "figures") contents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
                 else if (kind == "index") contents.RefreshIndex();
                 else contents.Refresh();
             };
@@ -43,7 +43,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         output.Position = 0;
         using var reopened = WordDocument.Load(output);
         Assert.Equal("No chapters available", reopened.TableOfContents!.TextNoContent);
-        if (kind == "figures") reopened.TableOfContents.RefreshListOfFigures();
+        if (kind == "figures") reopened.TableOfContents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
         else if (kind == "index") reopened.TableOfContents.RefreshIndex();
         else reopened.TableOfContents.Refresh();
         var field = Assert.Single(reopened.InspectFields(), item => item.FieldType == (kind == "index" ? WordFieldType.Index : WordFieldType.TOC));
@@ -96,7 +96,7 @@ public sealed class WordTocFieldResultBoundaryTests {
                 document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " },
                     new Run(new Text(" Boundary caption"))));
-                contents.RefreshListOfFigures();
+                contents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
             }
             if (kind == "index") {
                 document.AddParagraph("Topic ").Edit(markup => markup.Append(

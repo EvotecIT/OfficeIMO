@@ -37,7 +37,7 @@ public sealed class AddOfficeWordEndnoteCommand : PSCmdlet
         }
 
         var paragraph = ResolveParagraph();
-        var note = paragraph.AddEndNote(Text.Trim()).Paragraph;
+        var note = paragraph.AddEndnote(Text.Trim()).Paragraph;
 
         if (PassThru.IsPresent)
         {

@@ -124,10 +124,10 @@ public sealed partial class OfficeWorkflowRunnerTests {
         OfficeWorkflowResult result = await ConvertAsync(input, output, "epub-docx");
         Assert.True(result.Succeeded, result.Summary);
         using WordDocument word = WordDocument.Load(output);
-        Assert.Equal(2, word.FootNotes.Count);
-        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Legacy footnote text."));
-        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Second chapter footnote."));
-        Assert.Contains(Assert.Single(word.EndNotes).Paragraphs!, paragraph => paragraph.Text == "Legacy endnote text.");
+        Assert.Equal(2, word.Footnotes.Count);
+        Assert.Contains(word.Footnotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Legacy footnote text."));
+        Assert.Contains(word.Footnotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Second chapter footnote."));
+        Assert.Contains(Assert.Single(word.Endnotes).Paragraphs!, paragraph => paragraph.Text == "Legacy endnote text.");
 
         using var archive = ZipFile.OpenRead(output);
         using Stream body = archive.GetEntry("word/document.xml")!.Open();

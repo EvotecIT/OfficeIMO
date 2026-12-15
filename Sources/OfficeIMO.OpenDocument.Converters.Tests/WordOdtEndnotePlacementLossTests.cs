@@ -13,7 +13,7 @@ public sealed class WordOdtEndnotePlacementLossTests {
     public void EndnotePlacementLossReflectsAuthoredConfiguration(bool authoredPosition, bool referencedNote) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Anchor");
-        if (referencedNote) paragraph.AddEndNote("Endnote body");
+        if (referencedNote) paragraph.AddEndnote("Endnote body");
         if (authoredPosition) source.AddEndnoteProperties(position: WordEndnotePosition.SectionEnd);
 
         var conversion = source.ConvertToOdtWithEvidence();

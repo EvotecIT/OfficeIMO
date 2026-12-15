@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                     if (style == WordParagraphStyle.Custom) continue;
                     document.AddParagraph(style.ToString()).Style(style);
                 }
-                document.AddParagraph("Note").AddFootNote("Footnote");
+                document.AddParagraph("Note").AddFootnote("Footnote");
                 document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 output = document.ToBytes();

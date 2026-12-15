@@ -549,15 +549,15 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(destinationPath)) {
                 document.AddParagraph("Destination text").AddComment("Destination comment", "Dest", "D");
-                document.AddParagraph("Destination note").AddFootNote("Destination footnote");
+                document.AddParagraph("Destination note").AddFootnote("Destination footnote");
                 document.Save();
             }
 
             using (var document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Source text").AddComment("Source comment", "Source", "S");
                 document.Comments.Single(_ => _.Text == "Source comment").AddReply("Source reply", "Reviewer", "R");
-                document.AddParagraph("Source note").AddFootNote("Source footnote");
-                document.AddParagraph("Source end").AddEndNote("Source endnote");
+                document.AddParagraph("Source note").AddFootnote("Source footnote");
+                document.AddParagraph("Source end").AddEndnote("Source endnote");
                 document.Save();
             }
 
@@ -605,7 +605,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph(text + " intro").AddBookmark("Intro");
                 document.AddParagraph(text + " image").AddImage(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32));
                 document.AddParagraph("Jump").AddBookmarkLink(text + " link", "Intro");
-                document.AddParagraph(text + " list").AddFootNote(text + " footnote");
+                document.AddParagraph(text + " list").AddFootnote(text + " footnote");
                 document.Save();
             }
 

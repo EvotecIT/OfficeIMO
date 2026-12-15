@@ -178,7 +178,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph paragraph = document.AddParagraph("Structured block footnote");
-            paragraph.AddFootNote("Structured block footnote text");
+            paragraph.AddFootnote("Structured block footnote text");
             Paragraph paragraphNode = (Paragraph)paragraph.Xml().CloneNode(true);
             WordPartXml.EditBody(document, body => body.Elements<Paragraph>().Single(candidate => candidate.InnerText.StartsWith("Structured block footnote", StringComparison.Ordinal)).Remove());
 

@@ -34,7 +34,7 @@ public class WordSectionCollectionBenchmarks {
                 extras.AddField(WordFieldType.Page);
                 extras.AddBookmark("Bookmark" + section.ToString(CultureInfo.InvariantCulture));
                 extras.AddCheckBox();
-                extras.AddFootNote("Note " + section.ToString(CultureInfo.InvariantCulture));
+                extras.AddFootnote("Note " + section.ToString(CultureInfo.InvariantCulture));
             }
             bytes = document.ToBytes();
         }
@@ -55,7 +55,7 @@ public class WordSectionCollectionBenchmarks {
         EnsureEqual("Fields", SectionCount, document.Fields.Count);
         EnsureEqual("Hyperlinks", SectionCount, document.Hyperlinks.Count);
         EnsureEqual("Check boxes", SectionCount, document.CheckBoxes.Count);
-        EnsureEqual("Footnotes", SectionCount, document.FootNotes.Count);
+        EnsureEqual("Footnotes", SectionCount, document.Footnotes.Count);
         EnsureEqual("Nested tables included", SectionCount * TablesPerSection, document.TablesIncludingNestedTables.Count);
     }
 
@@ -81,7 +81,7 @@ public class WordSectionCollectionBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:ControlsNotesAndNestedTables")]
     public int ControlsNotesAndNestedTables() =>
-        _document!.CheckBoxes.Count + _document.StructuredDocumentTags.Count + _document.FootNotes.Count + _document.TablesIncludingNestedTables.Count;
+        _document!.CheckBoxes.Count + _document.StructuredDocumentTags.Count + _document.Footnotes.Count + _document.TablesIncludingNestedTables.Count;
 
     private static void EnsureEqual(string what, int expected, int actual) {
         if (actual != expected) {

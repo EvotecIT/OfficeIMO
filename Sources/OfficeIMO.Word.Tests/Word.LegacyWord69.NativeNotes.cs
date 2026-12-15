@@ -21,7 +21,7 @@ public partial class Word {
             || finding.Code is "doc-word69-footnotes" or "doc-word69-endnotes");
         AssertOpenOfficeWord69Notes(document, oracle.RootElement, edited: false);
 
-        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("editable bold");
+        document.Footnotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("editable bold");
         using var output = new MemoryStream();
         document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
@@ -32,8 +32,8 @@ public partial class Word {
     }
 
     private static void AssertOpenOfficeWord69Notes(WordDocument document, JsonElement oracle, bool edited) {
-        Assert.Equal(2, document.FootNotes.Count);
-        Assert.Equal(2, document.EndNotes.Count);
+        Assert.Equal(2, document.Footnotes.Count);
+        Assert.Equal(2, document.Endnotes.Count);
         W.Body body = WordPartXml.Body(document);
         JsonElement[] expectedNotes = oracle.GetProperty("notes").EnumerateArray().ToArray();
         string[] expectedOrder = oracle.GetProperty("bodyAnchorOrder").EnumerateArray().Select(item => item.GetString()!).ToArray();
@@ -83,8 +83,8 @@ public partial class Word {
             Assert.Equal(expectedParagraphs, inspectedParagraphs.Select(paragraph => paragraph.Text));
 
             IReadOnlyList<WordParagraph> handles = footnote
-                ? Assert.Single(document.FootNotes, item => item.ReferenceId == reference.Id).Paragraphs!
-                : Assert.Single(document.EndNotes, item => item.ReferenceId == reference.Id).Paragraphs!;
+                ? Assert.Single(document.Footnotes, item => item.ReferenceId == reference.Id).Paragraphs!
+                : Assert.Single(document.Endnotes, item => item.ReferenceId == reference.Id).Paragraphs!;
             foreach (JsonElement span in reference.Expected.GetProperty("selectedFormatting").EnumerateArray()) {
                 string selectedText = span.GetProperty("text").GetString()!;
                 if (edited && key == "F1" && selectedText == "bold") selectedText = "editable bold";

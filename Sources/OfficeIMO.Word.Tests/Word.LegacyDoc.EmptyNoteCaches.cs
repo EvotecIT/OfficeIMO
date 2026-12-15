@@ -155,8 +155,8 @@ public partial class Word {
     [InlineData("OMML")]
     public void LegacyDoc_EmptyFieldCaches_KeepNativeResultsAndReportUnprojectedImportsAcrossStories(string profile) {
         using WordDocument source = WordDocument.Create();
-        WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("Note ");
-        WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("Note ");
+        WordFootnote footnote = source.AddParagraph("Footnote anchor").AddFootnote("Note ");
+        WordEndnote endnote = source.AddParagraph("Endnote anchor").AddEndnote("Note ");
         var paragraphs = new List<WordParagraph> {
             source.AddParagraph("Body fields "),
             source.Sections[0].PageSetup.Header.AddParagraph("Header fields "),

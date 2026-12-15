@@ -16,7 +16,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Underlined evidence");
         paragraph.UnderlineStyle = OfficeTextDecorationStyle.Single;
-        document.AddParagraph("Footnote anchor").AddFootNote("Distinct footnote evidence");
+        document.AddParagraph("Footnote anchor").AddFootnote("Distinct footnote evidence");
         try {
             string images = Path.Combine(root, "images");
             using var runspace = OpenRunspace();

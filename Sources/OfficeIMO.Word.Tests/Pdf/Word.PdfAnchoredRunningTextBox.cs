@@ -246,7 +246,7 @@ public partial class Word {
 
     private static WordDocument CreateAnchoredRunningTextBoxControl(bool includeTextBox) {
         using WordDocument source = WordDocument.Create();
-        source.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        source.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         source.Sections[0].PageSetup.Margins.Top = source.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.Left = source.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.HeaderDistance = source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);

@@ -138,7 +138,7 @@ public partial class Word {
             WordNoteNumberRestart.Continuous, startNumber: 1);
         WordParagraph body = document.AddParagraph("First");
         body.SpacingAfter = global::OfficeIMO.OfficeLength.Points(bodyAfter / 20D);
-        body.AddEndNote("Note");
+        body.AddEndnote("Note");
         WordSection next = document.AddSection(WordSectionBreakType.Continuous);
         next.AddEndnoteProperties(WordNumberFormat.Decimal, WordEndnotePosition.SectionEnd, WordNoteNumberRestart.Continuous, startNumber: 1);
         ApplyPageTopSpacing(document, next.AddParagraph("Target"), "Normal", before);
@@ -153,7 +153,7 @@ public partial class Word {
         // restarts numbering. Side margins apply at once; the top margin and the restart
         // take effect from the next page, which is numbered from the restart value plus one.
         using WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Top = document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
         document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         WordParagraph number = document.PageSetup.Footer.AddParagraph("PG ");
@@ -210,12 +210,12 @@ public partial class Word {
             }
             WordParagraph last = document.AddParagraph("First");
             last.SpacingAfter = after;
-            if (layout == "afterSectionEndnotes") last.AddEndNote("Note");
+            if (layout == "afterSectionEndnotes") last.AddEndnote("Note");
         }
         WordSection target = layout == "throughEmptySection" ? document.Sections[2]
             : document.AddSection(layout == "continuousWithNewPaperSize" ? WordSectionBreakType.Continuous : WordSectionBreakType.NextPage);
         // A continuous section that changes the paper size starts a new page in Word.
-        if (layout == "continuousWithNewPaperSize") target.PageSetup.Size.PageSize = WordPageSize.A4;
+        if (layout == "continuousWithNewPaperSize") target.PageSetup.Size.PaperSize = WordPaperSize.A4;
         if (layout == "intoColumns") target.ColumnCount = 2;
         if (layout == "afterSectionEndnotes") {
             target.AddEndnoteProperties(WordNumberFormat.Decimal, WordEndnotePosition.SectionEnd, WordNoteNumberRestart.Continuous, startNumber: 1);

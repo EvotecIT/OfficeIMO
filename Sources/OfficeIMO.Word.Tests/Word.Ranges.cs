@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph body = document.AddParagraph("Order 1");
                 body.AddText("2-3").Bold();
                 body.AddText("4 shipped");
-                body.AddFootNote("Note 11-22");
+                body.AddFootnote("Note 11-22");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell 56-78";
                 document.PageSetup.Header.AddParagraph("Header 90-12");
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Order 34/12 shipped", WordPartXml.Body(document).Elements<Paragraph>().First().InnerText);
                 Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0].Xml().InnerText);
                 Assert.Contains("Header 12/90", document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.Select(p => p.Xml().InnerText));
-                Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
+                Assert.Contains("Note 22/11", document.Footnotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
             }
         }
 

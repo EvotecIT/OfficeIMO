@@ -17,8 +17,8 @@ public partial class Word {
     [InlineData("continuation", true)]
     public void SaveAsPdf_NoteKeepWithNextUsesSharedNoteParagraphFlow(string story, bool inherited) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        source.AddParagraph("FIRSTREFERENCE").AddFootNote("FIRSTNOTEBODY");
-        source.AddParagraph("SECONDREFERENCE").AddFootNote("SECONDNOTEBODY");
+        source.AddParagraph("FIRSTREFERENCE").AddFootnote("FIRSTNOTEBODY");
+        source.AddParagraph("SECONDREFERENCE").AddFootnote("SECONDNOTEBODY");
         source.AddParagraph("LASTBODY");
         if (story == "continuation") source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         SetPageFootnoteAdmissionKeepNext(source, story, inherited, directOverride: null);
@@ -59,7 +59,7 @@ public partial class Word {
     [InlineData("continuation")]
     public void SaveAsPdf_DirectFalseKeepWithNextOverridesInheritedNoteKeepChain(string story) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        source.AddParagraph("REFERENCE").AddFootNote("NOTEBODY");
+        source.AddParagraph("REFERENCE").AddFootnote("NOTEBODY");
         if (story == "continuation") source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         SetPageFootnoteAdmissionKeepNext(source, story, inherited: true, directOverride: false);
         Assert.Empty(source.ValidateDocument());

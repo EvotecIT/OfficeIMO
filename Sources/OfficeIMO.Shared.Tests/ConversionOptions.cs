@@ -94,7 +94,7 @@ public class ConversionOptionsTests {
         options.FontFamily = "Aptos";
         options.QuotePrefix = "[";
         options.QuoteSuffix = "]";
-        options.DefaultPageSize = WordPageSize.A4;
+        options.DefaultPageSize = WordPaperSize.A4;
         options.DefaultOrientation = OfficePageOrientation.Landscape;
         options.IncludeListStyles = true;
         options.ContinueNumbering = true;

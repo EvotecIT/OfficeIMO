@@ -218,9 +218,9 @@ public sealed partial class IWorkBoundaryTests {
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         WordSection section = result.Value.Sections[0];
-        double contentWidth = ((long)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Width.ToTwips())))
+        double contentWidth = ((long)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Width.ToTwips())))
             - checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))) / 20d;
-        double contentHeight = ((long)(checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Height.ToTwips())))
+        double contentHeight = ((long)(checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Height.ToTwips())))
             - checked((int?)(section.PageSetup.Margins.Top?.ToTwips())).GetValueOrDefault() - checked((int?)(section.PageSetup.Margins.Bottom?.ToTwips())).GetValueOrDefault()) / 20d;
         WordImage image = Assert.Single(result.Value.Images);
 

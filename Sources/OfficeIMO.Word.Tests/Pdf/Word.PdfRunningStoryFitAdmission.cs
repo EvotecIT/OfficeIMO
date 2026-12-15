@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, true)]
         public void SaveAsPdf_OrdinaryRunningStoriesReserveTheOppositePhysicalFrame(bool footer, bool oppositeTable) {
             using WordDocument document = CreateJoinedParagraphDocument();
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.Sections[0].PageSetup.Margins.Top = document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
             document.Sections[0].PageSetup.Margins.HeaderDistance = document.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
             WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, 10)]
         public void SaveAsPdf_OrdinaryRunningStoryFitUsesTheActualPageNumber(bool footer, int start) {
             using WordDocument document = CreateJoinedParagraphDocument();
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
             WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
             WordParagraph paragraph = story.AddParagraph();
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void SaveAsPdf_OrdinaryRunningHeaderRetainsRoomForTheFirstBodyLine(bool afterPageBreak) {
             using WordDocument document = CreateJoinedParagraphDocument();
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
             document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(36D);
             WordParagraph header = document.PageSetup.Header.AddParagraph("HEADER");

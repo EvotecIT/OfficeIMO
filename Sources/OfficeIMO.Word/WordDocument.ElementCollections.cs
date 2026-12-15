@@ -70,13 +70,13 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all endnotes referenced throughout the document.
         /// </summary>
-        /// <returns>List of <see cref="WordEndNote"/> items representing endnote references.</returns>
-        public IReadOnlyList<WordEndNote> EndNotes {
+        /// <returns>List of <see cref="WordEndnote"/> items representing endnote references.</returns>
+        public IReadOnlyList<WordEndnote> Endnotes {
             get {
-                List<WordEndNote> list = new List<WordEndNote>();
+                List<WordEndnote> list = new List<WordEndnote>();
                 using (UseBodySectionSnapshot()) {
                     foreach (var section in this.Sections) {
-                        list.AddRange(section.EndNotes);
+                        list.AddRange(section.Endnotes);
                     }
                 }
                 return list;
@@ -86,13 +86,13 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all footnotes referenced throughout the document.
         /// </summary>
-        /// <returns>List of <see cref="WordFootNote"/> items representing footnote references.</returns>
-        public IReadOnlyList<WordFootNote> FootNotes {
+        /// <returns>List of <see cref="WordFootnote"/> items representing footnote references.</returns>
+        public IReadOnlyList<WordFootnote> Footnotes {
             get {
-                if (_ownedModel is { } model && !WordOwnedParagraphs.HasFootnotes(model)) return new List<WordFootNote>();
-                List<WordFootNote> list;
+                if (_ownedModel is { } model && !WordOwnedParagraphs.HasFootnotes(model)) return new List<WordFootnote>();
+                List<WordFootnote> list;
                 using (UseBodySectionSnapshot()) {
-                    list = Sections.SelectMany(section => section.FootNotes).ToList();
+                    list = Sections.SelectMany(section => section.Footnotes).ToList();
                 }
                 if (list.Count == 0 && !WordInlineCollections.Body(this).DescendantElements(excludeUnknownContent: true)
                         .Any(node => node.Is(WordXml.W, "footnoteReference"))) {
@@ -106,7 +106,7 @@ namespace OfficeIMO.Word {
                         run.Append(run.CreateElement(WordXml.W, "rPr"));
                         OfficeXmlNode reference = run.Append(run.CreateElement(WordXml.W, "footnoteReference"));
                         reference.SetAttribute(WordXml.W, "id", note.WAttr("id"));
-                        list.Add(new WordFootNote(this, paragraph, run, reference));
+                        list.Add(new WordFootnote(this, paragraph, run, reference));
                     }
                 }
                 return list;

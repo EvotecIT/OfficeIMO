@@ -160,7 +160,7 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
         using WordDocument word = WordDocument.Create();
         AddPicture(word.AddParagraph());
         AddPicture(word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]);
-        word.AddParagraph("Noted").AddFootNote("Note text");
+        word.AddParagraph("Noted").AddFootnote("Note text");
         using WordDocument withPictures = LoadWithContent(word, "<w:drawing>.*?</w:drawing>",
             "<w:t>before</w:t>$0<w:t>between</w:t>$0<w:t>after</w:t>");
         using WordDocument saved = LoadWithContent(withPictures, "<w:footnoteReference[^>]*/>",
@@ -185,7 +185,7 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     [Fact]
     public void ACustomFootnoteMarkIsNotRepeatedAsText() {
         using WordDocument word = WordDocument.Create();
-        word.AddParagraph("Noted").AddFootNote("Note text");
+        word.AddParagraph("Noted").AddFootnote("Note text");
         using WordDocument saved = LoadWithContent(word, "<w:footnoteReference w:id=\"(\\d+)\"[^>]*/>",
             "<w:footnoteReference w:customMarkFollows=\"1\" w:id=\"$1\"/><w:t>MARK</w:t>");
 
@@ -199,10 +199,10 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     [Fact]
     public void EndnotesAreWrittenBesideFootnotesWithoutSharingLabels() {
         using WordDocument word = WordDocument.Create();
-        word.AddParagraph("First").AddFootNote("First footnote");
-        WordFootNote footnote = word.AddParagraph("Foot").AddFootNote("Footnote text");
-        WordEndNote endnote = word.AddParagraph("End").AddEndNote("Endnote text");
-        word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddText("Cell").AddEndNote("Cell endnote");
+        word.AddParagraph("First").AddFootnote("First footnote");
+        WordFootnote footnote = word.AddParagraph("Foot").AddFootnote("Footnote text");
+        WordEndnote endnote = word.AddParagraph("End").AddEndnote("Endnote text");
+        word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddText("Cell").AddEndnote("Cell endnote");
         Assert.Equal(footnote.ReferenceId, endnote.ReferenceId);
 
         string markdown = word.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");

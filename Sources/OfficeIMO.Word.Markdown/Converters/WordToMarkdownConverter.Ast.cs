@@ -1115,13 +1115,13 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (artifact.IsW("footnoteReference") &&
-                sourceRun.FootNote?.ReferenceId is long footnoteId) {
+                sourceRun.Footnote?.ReferenceId is long footnoteId) {
                 sequence.FootnoteRef(NoteLabel(footnoteId, endnote: false));
                 return;
             }
 
             if (artifact.IsW("endnoteReference") &&
-                sourceRun.EndNote?.ReferenceId is long endnoteId) {
+                sourceRun.Endnote?.ReferenceId is long endnoteId) {
                 sequence.FootnoteRef(NoteLabel(endnoteId, endnote: true));
                 return;
             }
@@ -1853,8 +1853,8 @@ namespace OfficeIMO.Word.Markdown {
 
         private void AppendFootnotes(WordDocument document, MarkdownDocument markdown, WordMarkdownExportOptions options) {
             IEnumerable<(long? Id, IReadOnlyList<WordParagraph>? Paragraphs, bool Endnote)> notes =
-                document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
-                    .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
+                document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
+                    .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
             foreach ((long? id, IReadOnlyList<WordParagraph>? paragraphs, bool endnote) in notes) {
                 if (!id.HasValue) {
                     continue;

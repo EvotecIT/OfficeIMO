@@ -31,7 +31,7 @@ public sealed class WordPdfUnknownParagraphMarkupTests {
     private static string ExportText(string? wrappedStory) {
         using var document = WordDocument.Create();
         WordParagraph header = document.PageSetup.Header.AddParagraph("Header text");
-        WordFootNote note = document.AddParagraph("Body text").AddFootNote("Note text");
+        WordFootnote note = document.AddParagraph("Body text").AddFootnote("Note text");
         WordTextBox box = document.AddTextBox("Box text");
         WordParagraph? wrapped = wrappedStory switch {
             "header" => header,

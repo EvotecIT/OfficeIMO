@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             WordTableOfContents table = Assert.IsType<WordTableOfContents>(document.TableOfContents);
             if (captionList) {
-                Assert.Single(table.RefreshListOfFigures().Entries);
+                Assert.Single(table.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" }).Entries);
             } else {
                 Assert.Equal("Known", Assert.Single(table.RefreshIndex().Entries).Term);
             }
@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
             WordTableOfContents table = document.TableOfContents!;
 
-            if (kind == "figures") table.RefreshListOfFigures();
+            if (kind == "figures") table.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
             else table.RefreshIndex();
 
             AssertFieldCharactersNested(WordPartXml.Body(document));

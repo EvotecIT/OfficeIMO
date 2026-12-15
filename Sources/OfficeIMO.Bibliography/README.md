@@ -1,6 +1,6 @@
 # OfficeIMO.Bibliography
 
-`OfficeIMO.Bibliography` is the citation-data owner for OfficeIMO. It provides one editable model and deterministic codecs for BibTeX, BibLaTeX, CSL JSON, RIS, PubMed NBIB/MEDLINE, and EndNote XML. Its managed CSL renderer accepts caller-supplied styles without an external citation engine or executable.
+`OfficeIMO.Bibliography` is the citation-data owner for OfficeIMO. It provides one editable model and deterministic codecs for BibTeX, BibLaTeX, CSL JSON, RIS, PubMed NBIB/MEDLINE, and Endnote XML. Its managed CSL renderer accepts caller-supplied styles without an external citation engine or executable.
 
 Install the package from NuGet:
 
@@ -29,7 +29,7 @@ BibliographyConversionReport saved = read.Save(
 BibliographyDocument reopened = BibliographyDocument.Load("library-edited.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 ```
 
-The model includes citation keys, typed item kinds, personal and corporate contributors, partial, literal, and ranged dates, identifiers, titles, publication fields, pagination, URLs, keywords, notes, and ordered native fields. Unknown source fields remain available in item, name, and date `NativeFields`; BibTeX directives and safe document-level EndNote XML elements remain available in `NativeEntries`.
+The model includes citation keys, typed item kinds, personal and corporate contributors, partial, literal, and ranged dates, identifiers, titles, publication fields, pagination, URLs, keywords, notes, and ordered native fields. Unknown source fields remain available in item, name, and date `NativeFields`; BibTeX directives and safe document-level Endnote XML elements remain available in `NativeEntries`.
 
 CSL JSON maps all 45 standard item types, all 26 contributor roles, and all six date roles into the typed model. Roles include directors, performers, original and reviewed authors, and container authors; `BibliographyDateRole.Available` represents `available-date`. Unknown and incorrectly shaped values remain native evidence. Other formats retain their own supported vocabulary and report unsupported typed roles, dates, and types through conversion diagnostics.
 
@@ -177,7 +177,7 @@ See the [bibliography support matrix](https://github.com/EvotecIT/OfficeIMO/blob
 
 ## Dependencies
 
-`OfficeIMO.Bibliography` depends on the zero-dependency `OfficeIMO.Core` package for the shared typed conversion-report contract. It uses `System.Text.Json` for CSL JSON and `System.Text.Encoding.CodePages` for declared legacy XML encodings on compatibility targets. It has no dependency on `OfficeIMO.Word`, the Open XML SDK, a TeX runtime, EndNote, or a network client.
+`OfficeIMO.Bibliography` depends on the zero-dependency `OfficeIMO.Core` package for the shared typed conversion-report contract. It uses `System.Text.Json` for CSL JSON and `System.Text.Encoding.CodePages` for declared legacy XML encodings on compatibility targets. It has no dependency on `OfficeIMO.Word`, the Open XML SDK, a TeX runtime, Endnote, or a network client.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

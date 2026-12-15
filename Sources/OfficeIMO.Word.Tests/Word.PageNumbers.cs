@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
                 paragraph.Add(new XElement(Custom + "unrecognized", Control(9000000)));
             });
             using WordDocument document = WordDocument.Load(fixture);
-            WordFootNote note = document.FootNotes.First();
+            WordFootnote note = document.Footnotes.First();
             WordParagraph held = note.Paragraphs!.First();
             var page = document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.AccentBar });
             document.AddSection();

@@ -125,8 +125,8 @@ namespace OfficeIMO.Tests {
                 source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
                 source.PageSetup.Header.AddParagraph(),
                 source.PageSetup.Footer.AddParagraph(),
-                source.AddParagraph("Reference").AddFootNote("Footnote prefix").Paragraph.FootNote!.Paragraphs!.Single(p => p.Text == "Footnote prefix"),
-                source.AddParagraph("Reference").AddEndNote("Endnote prefix").Paragraph.EndNote!.Paragraphs!.Single(p => p.Text == "Endnote prefix")
+                source.AddParagraph("Reference").AddFootnote("Footnote prefix").Paragraph.Footnote!.Paragraphs!.Single(p => p.Text == "Footnote prefix"),
+                source.AddParagraph("Reference").AddEndnote("Endnote prefix").Paragraph.Endnote!.Paragraphs!.Single(p => p.Text == "Endnote prefix")
             };
             for (int index = 0; index < paragraphs.Length; index++) {
                 WordParagraph link = paragraphs[index].AddHyperlink("Guide " + index, new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = "Tip " + index }).Paragraph;
@@ -138,8 +138,8 @@ namespace OfficeIMO.Tests {
                 loaded.Tables[0].Rows[0].Cells[0].Paragraphs,
                 loaded.Sections[0].PageSetup.Header.Paragraphs,
                 loaded.Sections[0].PageSetup.Footer.Paragraphs,
-                Assert.Single(loaded.FootNotes).Paragraphs!,
-                Assert.Single(loaded.EndNotes).Paragraphs!
+                Assert.Single(loaded.Footnotes).Paragraphs!,
+                Assert.Single(loaded.Endnotes).Paragraphs!
             };
             for (int index = 0; index < stories.Length; index++) {
                 WordHyperlink link = Assert.Single(DistinctHyperlinks(stories[index].SelectMany(p => p.GetRuns()).Select(p => p.Hyperlink)));

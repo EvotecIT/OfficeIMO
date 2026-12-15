@@ -499,13 +499,13 @@ public static partial class WordOdtConverterExtensions {
             notes.UnsupportedBodyContent++;
         string text = OdfTextCodec.ReadJoined(paragraphs.Select(paragraph => paragraph.Element));
         if (source.Kind == OdtNoteKind.Footnote) {
-            target.AddFootNote(text);
+            target.AddFootnote(text);
             notes.ConvertedFootnotes++;
             if (source.HasCustomCitationLabel ||
                 source.Citation != notes.ConvertedFootnotes.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 notes.ApproximatedCitations++;
         } else {
-            target.AddEndNote(text);
+            target.AddEndnote(text);
             notes.ConvertedEndnotes++;
             if (source.HasCustomCitationLabel ||
                 source.Citation != notes.ConvertedEndnotes.ToString(System.Globalization.CultureInfo.InvariantCulture))

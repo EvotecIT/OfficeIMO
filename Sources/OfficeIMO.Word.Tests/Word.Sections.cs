@@ -527,7 +527,7 @@ namespace OfficeIMO.Tests {
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section1.PageSetup.Size.PageSize = WordPageSize.A4;
+                section1.PageSetup.Size.PaperSize = WordPaperSize.A4;
                 section1.AddParagraph("Test 1");
 
                 Assert.True(section1.PageSetup.Orientation == OfficePageOrientation.Landscape);

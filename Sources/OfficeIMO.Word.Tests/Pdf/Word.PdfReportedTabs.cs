@@ -26,7 +26,7 @@ public sealed class WordPdfReportedTabTests {
         document.AddParagraph("BODY");
         WordPartXml.EditBody(document, body => body.InsertBefore(CreateImplicitParagraph("BODYTARGET"),
             body.GetFirstChild<W.SectionProperties>()));
-        document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+        document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
         WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
             .Single(note => note.Type == null && note.Id?.Value > 0).Append(CreateImplicitParagraph("NOTETARGET")));
         WordTable table = document.AddTable(1, 1);
@@ -80,7 +80,7 @@ public sealed class WordPdfReportedTabTests {
                 cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), source);
             });
         } else {
-            document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+            document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
             WordPartXml.EditFootnotes(document, footnotes =>
                 footnotes.Elements<W.Footnote>().Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         }

@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             _ = source.PageSetup.Header;
             source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Report header");
             source.AddParagraph("Cover").AddImage(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32));
-            source.AddParagraph("Cover note").AddFootNote("Cover footnote");
+            source.AddParagraph("Cover note").AddFootnote("Cover footnote");
 
             WordSection landscape = source.AddSection();
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             list.AddItem("First finding");
 
             source.AddSection();
-            source.AddParagraph("Appendix").AddEndNote("Appendix endnote");
+            source.AddParagraph("Appendix").AddEndnote("Appendix endnote");
 
             IReadOnlyList<WordDocument> pieces = source.SplitBySection();
             try {

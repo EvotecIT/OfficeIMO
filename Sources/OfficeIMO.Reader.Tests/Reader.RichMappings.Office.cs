@@ -20,11 +20,11 @@ public sealed class ReaderOfficeRichMappingTests {
             document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
-            WordParagraph footnoteReference = noteReference.AddFootNote("Footnote detail ").Paragraph;
-            footnoteReference.FootNote!.Paragraphs![1].AddHyperlink(
+            WordParagraph footnoteReference = noteReference.AddFootnote("Footnote detail ").Paragraph;
+            footnoteReference.Footnote!.Paragraphs![1].AddHyperlink(
                 "footnote source",
                 new Uri("https://example.test/footnote"));
-            noteReference.AddEndNote("Endnote detail");
+            noteReference.AddEndnote("Endnote detail");
             WordTable table = document.AddTable(2, 2);
             table.Title = "Inventory";
             table.RepeatHeaderRow = true;

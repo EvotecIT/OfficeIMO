@@ -53,6 +53,9 @@
     "word/word-style-enums",
     "word/word-note-properties",
     "word/word-legacy-input-limit",
-    "word/word-accessibility-alt-text"
+    "word/word-accessibility-alt-text",
+    "word/word-page-size",
+    "word/word-caption-lists",
+    "word/word-note-names"
   ]
 }

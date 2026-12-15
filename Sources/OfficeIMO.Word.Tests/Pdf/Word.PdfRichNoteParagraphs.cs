@@ -162,7 +162,7 @@ public partial class Word {
     public void SaveAsPdf_NoteReferenceUsesSourceBaselineRatherThanImplicitSuperscript(bool endnote, string profile) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         WordParagraph body = source.AddParagraph("BEFORE");
-        if (endnote) body.AddEndNote("NOTEBODY"); else body.AddFootNote("NOTEBODY");
+        if (endnote) body.AddEndnote("NOTEBODY"); else body.AddFootnote("NOTEBODY");
         body.AddText("AFTER");
         body.Edit(p => {
             W.Run marker = p.Elements<W.Run>().Single(run => run.Elements().Any(child =>
@@ -193,7 +193,7 @@ public partial class Word {
 
     private static OpenXmlCompositeElement AddRichNoteFixture(WordDocument source, bool endnote) {
         WordParagraph body = source.AddParagraph("BODYREFERENCE");
-        if (endnote) body.AddEndNote("INITIALNOTE"); else body.AddFootNote("INITIALNOTE");
+        if (endnote) body.AddEndnote("INITIALNOTE"); else body.AddFootnote("INITIALNOTE");
         source.AddParagraph("LINKTARGET").AddBookmark("NoteFormatAnchor");
         return endnote
             ? WordPartXml.Endnotes(source)!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
@@ -221,7 +221,7 @@ public partial class Word {
     /// <summary>Adds the rich-note fixture and edits its note through the notes part, leaving the document on its own package.</summary>
     private static void AddRichNoteFixture(WordDocument source, bool endnote, Action<OpenXmlCompositeElement> edit) {
         WordParagraph body = source.AddParagraph("BODYREFERENCE");
-        if (endnote) body.AddEndNote("INITIALNOTE"); else body.AddFootNote("INITIALNOTE");
+        if (endnote) body.AddEndnote("INITIALNOTE"); else body.AddFootnote("INITIALNOTE");
         source.AddParagraph("LINKTARGET").AddBookmark("NoteFormatAnchor");
         if (endnote) WordPartXml.EditEndnotes(source, notes => edit(notes.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)));
         else WordPartXml.EditFootnotes(source, notes => edit(notes.Elements<W.Footnote>().Single(note => note.Id?.Value > 0)));

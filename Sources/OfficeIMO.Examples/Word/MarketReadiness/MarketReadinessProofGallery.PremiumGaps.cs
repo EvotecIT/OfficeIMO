@@ -88,8 +88,8 @@ namespace OfficeIMO.Examples.Word {
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Owner";
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "Payment terms";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "Finance";
-                source.AddParagraph("Disclosure footnote").AddFootNote("Source disclosure note.");
-                source.AddParagraph("Retention endnote").AddEndNote("Source retention note.");
+                source.AddParagraph("Disclosure footnote").AddFootnote("Source disclosure note.");
+                source.AddParagraph("Retention endnote").AddEndnote("Source retention note.");
                 source.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
                 source.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
                 source.UpdateFields();
@@ -115,8 +115,8 @@ namespace OfficeIMO.Examples.Word {
                 WordTable auditTable = target.AddTable(1, 2);
                 auditTable.Rows[0].Cells[0].Paragraphs[0].Text = "Audit pack";
                 auditTable.Rows[0].Cells[1].Paragraphs[0].Text = "Quarterly";
-                target.AddParagraph("Disclosure footnote").AddFootNote("Target disclosure note.");
-                target.AddParagraph("Retention endnote").AddEndNote("Target retention note.");
+                target.AddParagraph("Disclosure footnote").AddFootnote("Target disclosure note.");
+                target.AddParagraph("Retention endnote").AddEndnote("Target retention note.");
                 target.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
                 target.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso Legal"));
                 target.UpdateFields();

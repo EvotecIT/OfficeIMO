@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(path)) {
                     WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
                     paragraph.Text("Cell");
-                    paragraph.AddFootNote("Note.");
+                    paragraph.AddFootnote("Note.");
                     document.Save();
                 }
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
@@ -360,7 +360,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(path)) {
                     WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
                     paragraph.Text("Cell");
-                    paragraph.AddFootNote("Note.");
+                    paragraph.AddFootnote("Note.");
                     document.Save();
                 }
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);

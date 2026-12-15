@@ -67,8 +67,8 @@ public partial class Word {
 
     private static WordDocument CreateNotePrefixDocument(string prefix) {
         WordDocument source = WordDocument.Create();
-        WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("PREFIX");
-        WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("PREFIX");
+        WordFootnote footnote = source.AddParagraph("Footnote anchor").AddFootnote("PREFIX");
+        WordEndnote endnote = source.AddParagraph("Endnote anchor").AddEndnote("PREFIX");
         WordPartXml.EditFootnotes(source, footnotes => Set(footnotes.Elements<W.Footnote>().Single(note => note.Id?.Value == footnote.ReferenceId),
             new W.FootnoteReferenceMark(), "FootnotePrefix", "301"));
         WordPartXml.EditEndnotes(source, endnotes => Set(endnotes.Elements<W.Endnote>().Single(note => note.Id?.Value == endnote.ReferenceId),

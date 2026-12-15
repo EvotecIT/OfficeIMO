@@ -14,7 +14,7 @@ public partial class Word {
         document.AddParagraphFromXml(CaptionXml("Figure 1 Network diagram", " SEQ Figure \\* ARABIC "));
         document.AddParagraphFromXml(CaptionXml("Figures 1 Other sequence", " SEQ Figure", "s \\* ARABIC "));
 
-        WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+        WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
         WordCaptionListEntry entry = Assert.Single(report.Entries);
         Assert.Contains("Network diagram", entry.Text);

@@ -7,7 +7,7 @@ internal static class ResearchBrief {
     internal static void Create(string folder) {
         using WordDocument document = WordDocument.Create(
             Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Customer research brief";
         AddFooter("Customer research brief");
 
@@ -17,9 +17,9 @@ internal static class ResearchBrief {
 
         document.AddParagraph("What we observed").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("Seven of ten participants looked for an acknowledgement before leaving the portal.")
-            .AddFootNote("Moderated sessions, 1 to 4 September 2026, ten participants, task 2.");
+            .AddFootnote("Moderated sessions, 1 to 4 September 2026, ten participants, task 2.");
         document.AddParagraph("Four participants reopened their request because the next step was unclear.")
-            .AddFootNote("Observation log, sessions 02, 04, 07 and 09.");
+            .AddFootnote("Observation log, sessions 02, 04, 07 and 09.");
 
         document.AddParagraph("Recommendation").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("Show the request identifier, owning team and next expected update immediately after submission.");

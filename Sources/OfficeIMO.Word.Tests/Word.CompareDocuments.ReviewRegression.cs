@@ -727,7 +727,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceInsertsDeletedContentControlsIntoOriginalFootnote() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_deleted_footnote_sdt_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
                 document.Save();
             }
 
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_deleted_footnote_sdt_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
                 document.Save();
             }
 
@@ -1377,7 +1377,7 @@ namespace OfficeIMO.Tests {
             document.PageSetup.Header!.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
             document.PageSetup.Footer!.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
-            WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+            WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
             Assert.Equal(3, report.EntryCount);
             string[] bookmarkIds = WordPartXml.Headers(document).SelectMany(part => part.Descendants<BookmarkStart>())

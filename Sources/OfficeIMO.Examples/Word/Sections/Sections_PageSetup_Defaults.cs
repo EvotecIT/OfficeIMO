@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word
             {
                 {
                     document.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                    document.PageSetup.Size.PageSize = WordPageSize.A4;
+                    document.PageSetup.Size.PaperSize = WordPaperSize.A4;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Normal;
                     document.PageSetup.DifferentFirstPage = true;
                     document.PageSetup.DifferentOddAndEvenPages = true;

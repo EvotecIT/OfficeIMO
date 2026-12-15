@@ -201,7 +201,7 @@ public partial class Word {
             default:
                 WordParagraph body = document.AddParagraph("REFERENCE");
                 bool endnote = story == "endnote";
-                IReadOnlyList<WordParagraph> noteParagraphs = endnote ? body.AddEndNote("NOTE").Paragraphs! : body.AddFootNote("NOTE").Paragraphs!;
+                IReadOnlyList<WordParagraph> noteParagraphs = endnote ? body.AddEndnote("NOTE").Paragraphs! : body.AddFootnote("NOTE").Paragraphs!;
                 W.FootnoteEndnoteType note = endnote
                     ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value ==
                         Assert.Single(body.Xml().Descendants<W.EndnoteReference>()).Id!.Value)

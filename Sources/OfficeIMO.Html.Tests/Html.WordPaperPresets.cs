@@ -6,9 +6,9 @@ namespace OfficeIMO.Html.Tests;
 
 public sealed class HtmlWordPaperPresetTests {
     [Theory]
-    [InlineData(WordPageSize.Envelope10, OfficePageOrientation.Landscape, 500, false)]
-    [InlineData(WordPageSize.Tabloid, OfficePageOrientation.Portrait, 1200, true)]
-    public void EditableRegionUsesTheConfiguredWordPresetHeight(WordPageSize preset, OfficePageOrientation orientation,
+    [InlineData(WordPaperSize.Envelope10, OfficePageOrientation.Landscape, 500, false)]
+    [InlineData(WordPaperSize.Tabloid, OfficePageOrientation.Portrait, 1200, true)]
+    public void EditableRegionUsesTheConfiguredWordPresetHeight(WordPaperSize preset, OfficePageOrientation orientation,
         int topPixels, bool positioned) {
         string html = "<div style='position:absolute;top:" + topPixels
             + "px;width:120px;height:30px'>Preset region</div>";
@@ -16,7 +16,7 @@ public sealed class HtmlWordPaperPresetTests {
             DefaultPageSize = preset, DefaultOrientation = orientation
         });
         using WordDocument word = result.Value;
-        Assert.Equal(preset, word.Sections[0].PageSetup.Size.PageSize);
+        Assert.Equal(preset, word.Sections[0].PageSetup.Size.PaperSize);
         if (positioned) {
             Assert.Single(word.TextBoxes);
         } else {

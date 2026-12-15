@@ -9,18 +9,18 @@ namespace OfficeIMO.Word.Html {
             WordHtmlExportOptions options,
             bool processNotes,
             List<INode> nodes,
-            List<(int Number, WordFootNote Note)> footnotes,
+            List<(int Number, WordFootnote Note)> footnotes,
             Dictionary<long, int> footnoteMap,
-            List<(int Number, WordEndNote Note)> endnotes,
+            List<(int Number, WordEndnote Note)> endnotes,
             Dictionary<long, int> endnoteMap,
             OfficeXmlNode artifactElement = default) {
             if (!processNotes) {
                 return false;
             }
 
-            WordFootNote? footnote = artifactElement.IsW("footnoteReference") && artifactElement.IsModelElement()
+            WordFootnote? footnote = artifactElement.IsW("footnoteReference") && artifactElement.IsModelElement()
                 ? run.FootNoteForReference(artifactElement)
-                : artifactElement.IsNone ? run.FootNote : null;
+                : artifactElement.IsNone ? run.Footnote : null;
             if (options.IncludeFootnotes && footnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
@@ -47,9 +47,9 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            WordEndNote? endnote = artifactElement.IsW("endnoteReference") && artifactElement.IsModelElement()
+            WordEndnote? endnote = artifactElement.IsW("endnoteReference") && artifactElement.IsModelElement()
                 ? run.EndNoteForReference(artifactElement)
-                : artifactElement.IsNone ? run.EndNote : null;
+                : artifactElement.IsNone ? run.Endnote : null;
             if (options.IncludeEndnotes && endnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
@@ -124,11 +124,11 @@ namespace OfficeIMO.Word.Html {
                     continue;
                 }
 
-                if (run.FootNote != null && TryGetNoteCitation(run.FootNote.Paragraphs, out cite)) {
+                if (run.Footnote != null && TryGetNoteCitation(run.Footnote.Paragraphs, out cite)) {
                     return true;
                 }
 
-                if (run.EndNote != null && TryGetNoteCitation(run.EndNote.Paragraphs, out cite)) {
+                if (run.Endnote != null && TryGetNoteCitation(run.Endnote.Paragraphs, out cite)) {
                     return true;
                 }
             }
@@ -162,8 +162,8 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static void DiscoverTransitiveNotes(
-            List<(int Number, WordFootNote Note)> footnotes, Dictionary<long, int> footnoteMap,
-            List<(int Number, WordEndNote Note)> endnotes, Dictionary<long, int> endnoteMap,
+            List<(int Number, WordFootnote Note)> footnotes, Dictionary<long, int> footnoteMap,
+            List<(int Number, WordEndnote Note)> endnotes, Dictionary<long, int> endnoteMap,
             WordHtmlExportOptions options, CancellationToken cancellationToken) {
             int footIndex = 0, endIndex = 0;
             while (footIndex < footnotes.Count || endIndex < endnotes.Count) {
@@ -226,7 +226,7 @@ namespace OfficeIMO.Word.Html {
         private static void AppendFootnotes(
             IDocument htmlDoc,
             IElement body,
-            List<(int Number, WordFootNote Note)> footnotes,
+            List<(int Number, WordFootnote Note)> footnotes,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
             if (!options.IncludeFootnotes || footnotes.Count == 0) {
@@ -261,7 +261,7 @@ namespace OfficeIMO.Word.Html {
         private static void AppendEndnotes(
             IDocument htmlDoc,
             IElement body,
-            List<(int Number, WordEndNote Note)> endnotes,
+            List<(int Number, WordEndnote Note)> endnotes,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
             if (!options.IncludeEndnotes || endnotes.Count == 0) {

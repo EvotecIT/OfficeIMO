@@ -11,8 +11,8 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordParagraph owner = source.AddParagraph("owner");
         owner.AddBookmark("LocalAnchor");
-        owner.AddFootNote("footnote");
-        owner.AddEndNote("endnote");
+        owner.AddFootnote("footnote");
+        owner.AddEndnote("endnote");
         WordPartXml.EditFootnotes(source, footnotes => Fill(Assert.Single(footnotes.Elements<Footnote>(), note => note.Type == null)));
         WordPartXml.EditEndnotes(source, endnotes => Fill(Assert.Single(endnotes.Elements<Endnote>(), note => note.Type == null)));
         static void Fill(FootnoteEndnoteType body) {
@@ -35,8 +35,8 @@ public partial class Word {
                 new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text("nested table text")))))));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        WordFootNote footnote = Assert.Single(document.FootNotes);
-        WordEndNote endnote = Assert.Single(document.EndNotes);
+        WordFootnote footnote = Assert.Single(document.Footnotes);
+        WordEndnote endnote = Assert.Single(document.Endnotes);
         string[] expected = { "left bold link cached visible\t end", "", " \t " };
         string[] PartsXml() => new[] {
             WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)!.OuterXml, WordPartXml.Endnotes(document)!.OuterXml
@@ -44,8 +44,8 @@ public partial class Word {
         string[] xml = PartsXml();
         Assert.Equal(expected, footnote.TextParagraphs);
         Assert.Equal(expected, endnote.TextParagraphs);
-        Assert.Equal(expected, Assert.Single(document.Sections[0].FootNotes).TextParagraphs);
-        Assert.Equal(expected, Assert.Single(document.Sections[0].EndNotes).TextParagraphs);
+        Assert.Equal(expected, Assert.Single(document.Sections[0].Footnotes).TextParagraphs);
+        Assert.Equal(expected, Assert.Single(document.Sections[0].Endnotes).TextParagraphs);
         Assert.Equal(xml, PartsXml());
 
         WordPartXml.EditFootnotes(document, notes => Assert.Single(notes.Elements<Footnote>(), note => note.Id?.Value == footnote.ReferenceId).Type = FootnoteEndnoteValues.Separator);
@@ -64,7 +64,7 @@ public partial class Word {
     public void NoteAuthoringRetainsDefaultParagraphStyleAndReferenceMarker(bool endnote) {
         using WordDocument document = WordDocument.Create();
         WordParagraph body = document.AddParagraph("Reference");
-        if (endnote) body.AddEndNote("Note content"); else body.AddFootNote("Note content");
+        if (endnote) body.AddEndnote("Note content"); else body.AddFootnote("Note content");
 
         AssertDefaultAuthoredNote(document, endnote);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -88,8 +88,8 @@ public partial class Word {
         noteParagraph.KeepWithNext = true;
         string? expectedStyle = noteParagraph.StyleId;
 
-        if (endnote) WordEndNote.AddEndNote(document, body, noteParagraph);
-        else WordFootNote.AddFootNote(document, body, noteParagraph);
+        if (endnote) WordEndnote.AddEndnote(document, body, noteParagraph);
+        else WordFootnote.AddFootnote(document, body, noteParagraph);
 
         AssertAuthoredNoteProperties(document, endnote, explicitStyle ? expectedStyle! : endnote ? "EndnoteText" : "FootnoteText");
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -123,8 +123,8 @@ public partial class Word {
             if (shape == "hyperlink-before-text") noteParagraph.Edit(p => p.Append(new Run(new Text(" tail") { Space = SpaceProcessingModeValues.Preserve })));
         }
         string[] originalContent = noteParagraph.Xml().ChildElements.Skip(1).Select(child => child.OuterXml).ToArray();
-        if (endnote) WordEndNote.AddEndNote(document, body, noteParagraph);
-        else WordFootNote.AddFootNote(document, body, noteParagraph);
+        if (endnote) WordEndnote.AddEndnote(document, body, noteParagraph);
+        else WordFootnote.AddFootnote(document, body, noteParagraph);
 
         AssertReferenceOrder(noteParagraph.Xml(), endnote, originalContent);
         Assert.Empty(document.ValidateDocument());

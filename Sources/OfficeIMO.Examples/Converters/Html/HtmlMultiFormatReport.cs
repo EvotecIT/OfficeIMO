@@ -32,7 +32,7 @@ internal static partial class Html {
 
         OfficeConversionReport wordReport = null!;
         using WordDocument word = report.ToWord(new HtmlWordExportOptions {
-            DefaultPageSize = WordPageSize.A4,
+            DefaultPageSize = WordPaperSize.A4,
             SectionTagHandling = WordHtmlSectionTagHandling.Block,
             OnReport = r => wordReport = r
         });

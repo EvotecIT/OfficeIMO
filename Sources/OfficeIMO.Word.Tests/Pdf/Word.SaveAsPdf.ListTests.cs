@@ -876,7 +876,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
-                bulletList.AddItem("Footnoted native list item").AddFootNote("Native list footnote text");
+                bulletList.AddItem("Footnoted native list item").AddFootnote("Native list footnote text");
                 bulletList.AddItem("Following native list item");
 
                 document.Save();

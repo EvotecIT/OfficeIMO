@@ -37,7 +37,7 @@ public sealed class AddOfficeWordFootnoteCommand : PSCmdlet
         }
 
         var paragraph = ResolveParagraph();
-        var note = paragraph.AddFootNote(Text.Trim()).Paragraph;
+        var note = paragraph.AddFootnote(Text.Trim()).Paragraph;
 
         if (PassThru.IsPresent)
         {

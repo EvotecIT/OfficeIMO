@@ -101,14 +101,14 @@ namespace OfficeIMO.Word {
         /// <param name="text">The text of the note.</param>
         /// <returns>The footnote.</returns>
         /// <exception cref="InvalidOperationException">The paragraph is in a header or footer.</exception>
-        public WordFootNote AddFootNote(string text) {
+        public WordFootnote AddFootnote(string text) {
             if (_document._ownedModel != null && WordOwnedParagraphs.IsRunningStory(_ownedTree))
                 throw new InvalidOperationException("Footnotes cannot be added to header or footer paragraphs.");
             var footerWordParagraph = new WordParagraph(this._document, true, true) {
                 Text = text
             };
 
-            var wordFootNote = WordFootNote.AddFootNote(this._document, this, footerWordParagraph);
+            var wordFootNote = WordFootnote.AddFootnote(this._document, this, footerWordParagraph);
             return wordFootNote;
         }
 
@@ -117,11 +117,11 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">The text of the end note.</param>
         /// <returns>The end note.</returns>
-        public WordEndNote AddEndNote(string text) {
+        public WordEndnote AddEndnote(string text) {
             var endNoteWordParagraph = new WordParagraph(this._document, true, true);
             endNoteWordParagraph.Text = text;
 
-            var wordEndNote = WordEndNote.AddEndNote(this._document, this, endNoteWordParagraph);
+            var wordEndNote = WordEndnote.AddEndnote(this._document, this, endNoteWordParagraph);
             return wordEndNote;
 
         }

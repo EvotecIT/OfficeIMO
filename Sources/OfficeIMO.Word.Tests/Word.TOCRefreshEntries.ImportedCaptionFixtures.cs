@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footer.Descendants<Text>(), text => text.Text.Contains("Footer recovery map", StringComparison.Ordinal));
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(endnote.Descendants<Text>(), text => text.Text.Contains("Endnote recovery map", StringComparison.Ordinal));
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);

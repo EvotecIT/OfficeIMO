@@ -89,13 +89,13 @@ public static class WordMarkdownExtractionExtensions {
         }
 
         // Footnotes as a final block (same as converter, but chunk-aware).
-        if (chunking.IncludeFootnotes && (document.FootNotes.Count > 0 || document.EndNotes.Count > 0)) {
+        if (chunking.IncludeFootnotes && (document.Footnotes.Count > 0 || document.Endnotes.Count > 0)) {
             cancellationToken.ThrowIfCancellationRequested();
             var sb = new StringBuilder();
             sb.AppendLine("## Footnotes");
             sb.AppendLine();
-            var notes = document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: false))
-                .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: true)));
+            var notes = document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: false))
+                .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: true)));
             foreach (var note in notes) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (note.Id.HasValue) {

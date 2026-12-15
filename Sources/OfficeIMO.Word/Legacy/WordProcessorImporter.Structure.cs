@@ -143,8 +143,8 @@ public static partial class WordProcessorImporter {
         IReadOnlyDictionary<string, LegacyWordStyle> recoveredStyles, CancellationToken cancellation) {
         if (index < 0 || index >= model.Notes.Count) throw new InvalidDataException("A recovered note anchor is outside the note collection.");
         LegacyWordNote note = model.Notes[index];
-        WordParagraph reference = note.Kind == WordProcessorNoteKind.Footnote ? anchor.AddFootNote(string.Empty).Paragraph : anchor.AddEndNote(string.Empty).Paragraph;
-        IReadOnlyList<WordParagraph> paragraphs = (note.Kind == WordProcessorNoteKind.Footnote ? reference.FootNote!.Paragraphs : reference.EndNote!.Paragraphs)
+        WordParagraph reference = note.Kind == WordProcessorNoteKind.Footnote ? anchor.AddFootnote(string.Empty).Paragraph : anchor.AddEndnote(string.Empty).Paragraph;
+        IReadOnlyList<WordParagraph> paragraphs = (note.Kind == WordProcessorNoteKind.Footnote ? reference.Footnote!.Paragraphs : reference.Endnote!.Paragraphs)
             ?? throw new InvalidDataException("The projected note has no paragraphs.");
         WordParagraph target = paragraphs[0];
         for (int i = 0; i < note.Paragraphs.Count; i++) {

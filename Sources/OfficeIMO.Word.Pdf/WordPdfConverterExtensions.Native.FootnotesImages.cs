@@ -28,10 +28,10 @@ namespace OfficeIMO.Word.Pdf {
             int structuredDocumentTagDepth,
             int tableDepth) {
             switch (element) {
-                case WordFootNote footNote:
+                case WordFootnote footNote:
                     AddNativeFootnote(footNote, footnotes, footnoteNumbersById);
                     break;
-                case WordEndNote endNote:
+                case WordEndnote endNote:
                     AddNativeEndnote(endNote, footnotes, footnoteNumbersById);
                     break;
                 case WordParagraph paragraph:
@@ -86,7 +86,7 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static void AddNativeFootnote(WordFootNote footNote, List<PdfFootnote> footnotes, NativeNoteNumbering footnoteNumbersById) {
+        private static void AddNativeFootnote(WordFootnote footNote, List<PdfFootnote> footnotes, NativeNoteNumbering footnoteNumbersById) {
             long? referenceId = footNote.ReferenceId;
             if (!referenceId.HasValue) {
                 return;
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word.Pdf {
             });
         }
 
-        private static void AddNativeEndnote(WordEndNote endNote, List<PdfFootnote> footnotes, NativeNoteNumbering footnoteNumbersById) {
+        private static void AddNativeEndnote(WordEndnote endNote, List<PdfFootnote> footnotes, NativeNoteNumbering footnoteNumbersById) {
             long? referenceId = endNote.ReferenceId;
             if (!referenceId.HasValue) {
                 return;
@@ -133,7 +133,7 @@ namespace OfficeIMO.Word.Pdf {
         private static IReadOnlyList<int> GetNativeFootnoteNumbersForElement(IReadOnlyList<WordElement> elements, int index, NativeNoteNumbering footnoteNumbersById, HashSet<NativeNoteKey>? seenKeys = null) {
             var numbers = new List<int>();
             seenKeys ??= new HashSet<NativeNoteKey>();
-            for (int i = index + 1; i < elements.Count && (elements[i] is WordFootNote || elements[i] is WordEndNote); i++) {
+            for (int i = index + 1; i < elements.Count && (elements[i] is WordFootnote || elements[i] is WordEndnote); i++) {
                 NativeNoteKey? key = GetNativeNoteKey(elements[i]);
                 if (key.HasValue && footnoteNumbersById.TryGetValue(key.Value, out int number) && seenKeys.Add(key.Value)) {
                     numbers.Add(number);
@@ -177,9 +177,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeNoteKey? GetNativeNoteKey(WordElement element) {
             switch (element) {
-                case WordFootNote footNote when footNote.ReferenceId.HasValue:
+                case WordFootnote footNote when footNote.ReferenceId.HasValue:
                     return GetNativeFootnoteKey(footNote.ReferenceId.Value);
-                case WordEndNote endNote when endNote.ReferenceId.HasValue:
+                case WordEndnote endNote when endNote.ReferenceId.HasValue:
                     return GetNativeEndnoteKey(endNote.ReferenceId.Value);
                 default:
                     return null;

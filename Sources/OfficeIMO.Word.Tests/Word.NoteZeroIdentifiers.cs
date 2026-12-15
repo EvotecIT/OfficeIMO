@@ -135,7 +135,7 @@ public partial class Word {
             ? document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text(ZeroNotePrefix)
             : document.AddParagraph(ZeroNotePrefix);
         owner.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>MATH</m:t></m:r></m:oMath>").Paragraph
-            .AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
+            .AddEndnote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         document.AddParagraph(ZeroNoteFollowingBody);
         Assert.Empty(document.ValidateDocument());
         W.EndnoteReference allocatedReference = Assert.Single(owner.Xml().Descendants<W.EndnoteReference>());
@@ -208,8 +208,8 @@ public partial class Word {
     public void Remove_OrdinaryZeroIdentifierPreservesSharedRunAndOtherDefinitions(bool endnote, bool reload) {
         using WordDocument source = CreateOrdinaryZeroNoteDocument(endnote, explicitNormal: false);
         WordParagraph owner = source.Paragraphs.First();
-        if (endnote) owner.AddText("ZEROSIBLINGTEXT").AddEndNote("KEPTNOTEBODY").Paragraph.AddFootNote("COMPANIONNOTEBODY");
-        else owner.AddText("ZEROSIBLINGTEXT").AddFootNote("KEPTNOTEBODY").Paragraph.AddEndNote("COMPANIONNOTEBODY");
+        if (endnote) owner.AddText("ZEROSIBLINGTEXT").AddEndnote("KEPTNOTEBODY").Paragraph.AddFootnote("COMPANIONNOTEBODY");
+        else owner.AddText("ZEROSIBLINGTEXT").AddFootnote("KEPTNOTEBODY").Paragraph.AddEndnote("COMPANIONNOTEBODY");
         WordPartXml.EditBody(source, body => {
             var originalOwner = body.Elements<W.Paragraph>().First();
             var shared = new W.Run(new W.RunProperties(new W.Bold()));
@@ -229,8 +229,8 @@ public partial class Word {
         string companionDefinitions = OrdinaryZeroNoteSourceXml(document, !endnote)[1];
         string ownerText = WordPartXml.Body(document).Elements<W.Paragraph>().First().InnerText;
 
-        if (endnote) Assert.Single(document.EndNotes, note => note.ReferenceId == 0).Remove();
-        else Assert.Single(document.FootNotes, note => note.ReferenceId == 0).Remove();
+        if (endnote) Assert.Single(document.Endnotes, note => note.ReferenceId == 0).Remove();
+        else Assert.Single(document.Footnotes, note => note.ReferenceId == 0).Remove();
 
         AssertZeroNoteRemovalSurvivors(document, endnote, retainedDefinition, companionDefinitions, ownerText);
         using WordDocument removed = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -278,11 +278,11 @@ public partial class Word {
         else Assert.Single(expectedOwner.Descendants<W.FootnoteReference>()).Remove();
 
         if (endnote) {
-            WordEndNote malformed = Assert.Single(document.EndNotes, note => note.ReferenceId == null);
+            WordEndnote malformed = Assert.Single(document.Endnotes, note => note.ReferenceId == null);
             Assert.Null(malformed.Paragraphs);
             malformed.Remove();
         } else {
-            WordFootNote malformed = Assert.Single(document.FootNotes, note => note.ReferenceId == null);
+            WordFootnote malformed = Assert.Single(document.Footnotes, note => note.ReferenceId == null);
             Assert.Null(malformed.Paragraphs);
             malformed.Remove();
         }
@@ -316,9 +316,9 @@ public partial class Word {
             ? shared.Elements<W.EndnoteReference>().Select(reference => reference.Id?.Value)
             : shared.Elements<W.FootnoteReference>().Select(reference => reference.Id?.Value));
         Assert.Single(endnote ? shared.Elements<W.FootnoteReference>().Cast<object>() : shared.Elements<W.EndnoteReference>().Cast<object>());
-        long? referenceId = endnote ? Assert.Single(document.EndNotes).ReferenceId : Assert.Single(document.FootNotes).ReferenceId;
+        long? referenceId = endnote ? Assert.Single(document.Endnotes).ReferenceId : Assert.Single(document.Footnotes).ReferenceId;
         Assert.Equal(1L, referenceId);
-        IReadOnlyList<WordParagraph>? paragraphs = endnote ? Assert.Single(document.EndNotes).Paragraphs : Assert.Single(document.FootNotes).Paragraphs;
+        IReadOnlyList<WordParagraph>? paragraphs = endnote ? Assert.Single(document.Endnotes).Paragraphs : Assert.Single(document.Footnotes).Paragraphs;
         Assert.NotNull(paragraphs);
         Assert.Equal("KEPTNOTEBODY", string.Concat(paragraphs!.Select(paragraph => paragraph.Text)));
         Assert.Empty(document.ValidateDocument());
@@ -335,8 +335,8 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph(ZeroNotePrefix);
         if (endnote) {
             document.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal);
-            paragraph.AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
-        } else paragraph.AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
+            paragraph.AddEndnote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
+        } else paragraph.AddFootnote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         document.AddParagraph(ZeroNoteFollowingBody);
         // Type defines a special story. Remove those stories and their settings
         // references before assigning zero to this ordinary imported-note shape.
@@ -371,21 +371,21 @@ public partial class Word {
 
     private static void AssertOrdinaryZeroNotePublicAccess(WordDocument document, bool endnote) {
         if (endnote) {
-            WordEndNote[] handles = {
-                Assert.Single(document.EndNotes),
-                Assert.IsType<WordEndNote>(Assert.Single(document.Paragraphs, paragraph => paragraph.IsEndNote).EndNote)
+            WordEndnote[] handles = {
+                Assert.Single(document.Endnotes),
+                Assert.IsType<WordEndnote>(Assert.Single(document.Paragraphs, paragraph => paragraph.IsEndnote).Endnote)
             };
-            foreach (WordEndNote note in handles) {
+            foreach (WordEndnote note in handles) {
                 Assert.Equal(0L, note.ReferenceId);
                 Assert.NotNull(note.Paragraphs);
                 Assert.Equal(ZeroNoteBody, string.Concat(note.Paragraphs!.Select(paragraph => paragraph.Text)));
             }
         } else {
-            WordFootNote[] handles = {
-                Assert.Single(document.FootNotes),
-                Assert.IsType<WordFootNote>(Assert.Single(document.Paragraphs, paragraph => paragraph.IsFootNote).FootNote)
+            WordFootnote[] handles = {
+                Assert.Single(document.Footnotes),
+                Assert.IsType<WordFootnote>(Assert.Single(document.Paragraphs, paragraph => paragraph.IsFootnote).Footnote)
             };
-            foreach (WordFootNote note in handles) {
+            foreach (WordFootnote note in handles) {
                 Assert.Equal(0L, note.ReferenceId);
                 Assert.NotNull(note.Paragraphs);
                 Assert.Equal(ZeroNoteBody, string.Concat(note.Paragraphs!.Select(paragraph => paragraph.Text)));

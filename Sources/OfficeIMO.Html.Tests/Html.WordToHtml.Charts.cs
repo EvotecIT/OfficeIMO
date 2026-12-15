@@ -82,7 +82,7 @@ public sealed class HtmlWordChartTests {
         else document.AddParagraph("Adjacent text");
         for (int index = 1; index <= 2; index++) {
             var source = document.AddParagraph("Reference " + index);
-            if (footnote) source.AddFootNote("Note " + index); else source.AddEndNote("Note " + index);
+            if (footnote) source.AddFootnote("Note " + index); else source.AddEndnote("Note " + index);
         }
         using var edited = EditPackage(document, package => {
             var paragraphs = BodyParagraphs(package);
@@ -136,8 +136,8 @@ public sealed class HtmlWordChartTests {
     public void Export_RendersChartsInNotes(bool footnote) {
         using var document = WordDocument.Create();
         var source = document.AddParagraph("Reference");
-        var reference = footnote ? source.AddFootNote("Note text").Paragraph : source.AddEndNote("Note text").Paragraph;
-        var note = footnote ? reference.FootNote!.Paragraphs!.Skip(1).First() : reference.EndNote!.Paragraphs!.Skip(1).First();
+        var reference = footnote ? source.AddFootnote("Note text").Paragraph : source.AddEndnote("Note text").Paragraph;
+        var note = footnote ? reference.Footnote!.Paragraphs!.Skip(1).First() : reference.Endnote!.Paragraphs!.Skip(1).First();
         note.AddChart(OfficeChartType.ColumnClustered,Data());
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeFootnotes = true, IncludeEndnotes = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());

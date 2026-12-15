@@ -44,7 +44,7 @@ namespace OfficeIMO.Word.Pdf {
             int rejectedJoinUntil = -1;
             for (int i = 0; i < elements.Count; i++) {
                 WordElement element = elements[i];
-                if (element is WordFootNote) {
+                if (element is WordFootnote) {
                     continue;
                 }
 
@@ -107,7 +107,7 @@ namespace OfficeIMO.Word.Pdf {
             var numbers = GetNativeFootnoteNumbersForElement(elements, index, footnoteNumbersById, seenKeys).ToList();
             var leadingKeys = new List<NativeNoteKey>();
             int previousIndex = index - 1;
-            while (previousIndex >= 0 && (elements[previousIndex] is WordFootNote || elements[previousIndex] is WordEndNote)) {
+            while (previousIndex >= 0 && (elements[previousIndex] is WordFootnote || elements[previousIndex] is WordEndnote)) {
                 NativeNoteKey? key = GetNativeNoteKey(elements[previousIndex]);
                 if (key.HasValue) leadingKeys.Add(key.Value);
 

@@ -140,7 +140,7 @@ public partial class Word {
     public void SaveAsPdf_FloatingFrameWithPageFootnotesStillExports() {
         using WordDocument document = CreateFrameDocument();
         AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
-        document.AddParagraph("Body with a note.").AddFootNote("NOTETEXT");
+        document.AddParagraph("Body with a note.").AddFootnote("NOTETEXT");
 
         using PdfPigDocument pdf = RenderFramePdf(document);
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
@@ -196,7 +196,7 @@ public partial class Word {
                     OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
                 break;
             case "footnote":
-                framed.AddFootNote("NOTE");
+                framed.AddFootnote("NOTE");
                 break;
             case "page-field":
                 framed.AddField(WordFieldType.Page);

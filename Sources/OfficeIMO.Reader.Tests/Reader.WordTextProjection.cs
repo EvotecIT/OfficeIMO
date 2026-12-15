@@ -320,7 +320,7 @@ public sealed class ReaderWordTextProjectionTests {
             WordParagraph footer = document.PageSetup.Footer.AddParagraph("Page ");
             footer.AddField(WordFieldType.Page);
             WordParagraph body = document.AddParagraph("Body with a note");
-            body.AddFootNote("A footnote");
+            body.AddFootnote("A footnote");
             document.AddParagraph("Field: ").AddField(WordFieldType.Author);
             document.AddSection();
             document.AddParagraph("Second section");

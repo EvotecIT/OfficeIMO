@@ -971,7 +971,7 @@ namespace OfficeIMO.Word.Html {
                                     : WordConverterNodes.EstimateCellContentWidthInDxa(doc, cell.Node());
                             if (cell == null && headerFooter != null) {
                                 resolveImageContainerWidthTwips = () => Math.Max(1,
-                                    (int)(section.PageSetup.Size.Width?.ToTwips() ?? WordPageSizes.A4.Width.ToTwips())
+                                    (int)(section.PageSetup.Size.Width?.ToTwips() ?? WordPageSize.A4.Width.ToTwips())
                                     - (int)section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()
                                     - (int)section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips());
                             }
@@ -1095,8 +1095,8 @@ namespace OfficeIMO.Word.Html {
             }
 
             var pageSizeValue = element.GetAttribute("data-page-size");
-            if (Enum.TryParse<WordPageSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPageSize.Unknown) {
-                section.PageSetup.Size.PageSize = pageSize;
+            if (Enum.TryParse<WordPaperSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPaperSize.Unknown) {
+                section.PageSetup.Size.PaperSize = pageSize;
             }
 
             var orientationValue = element.GetAttribute("data-page-orientation");

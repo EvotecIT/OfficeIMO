@@ -478,12 +478,12 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSectionPageSettings.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
             document.Sections[0].PageSetup.Size.Orientation = OfficePageOrientation.Landscape;
             document.AddParagraph("Section1");
 
             WordSection section2 = document.AddSection();
-            section2.PageSetup.Size.PageSize = WordPageSize.A5;
+            section2.PageSetup.Size.PaperSize = WordPaperSize.A5;
             section2.PageSetup.Size.Orientation = OfficePageOrientation.Portrait;
             section2.AddParagraph("Section2");
 

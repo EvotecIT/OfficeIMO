@@ -31,7 +31,7 @@ public partial class Word {
         paragraph.AddText("ForceCaps").EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = true }));
         WordHyperlink link = paragraph.AddHyperlink("Linked", new Uri("https://example.com/caps"));
         link.Runs.Single().EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = false }, new SmallCaps()));
-        paragraph.AddFootNote("Note");
+        paragraph.AddFootnote("Note");
         document.AddParagraph("Default");
         string before = SourceXml();
 

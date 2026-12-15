@@ -1135,7 +1135,7 @@ Describe 'Word DSL surface' {
             $document.CoverPage | Should -Not -BeNullOrEmpty
             $document.CoverPageProperties.Abstract | Should -Be 'Executive summary'
             $document.CoverPageProperties.CompanyEmail | Should -Be 'reports@example.test'
-            $document.Sections[0].PageSetup.Size.PageSize.ToString() | Should -Be 'A4'
+            $document.Sections[0].PageSetup.Size.PaperSize.ToString() | Should -Be 'A4'
             $document.Sections[0].PageSetup.Orientation.ToString() | Should -Be 'Landscape'
             $document.Sections[0].PageSetup.Margins.Type.ToString() | Should -Be 'Narrow'
             $document.Sections[0].ColumnCount | Should -Be 2
@@ -1398,7 +1398,7 @@ Describe 'Word DSL surface' {
                 'Probe data excludes planned maintenance windows.',
                 'Scoring uses freshness, severity, and service ownership weights.'
             )
-            $notes = @($document.FootNotes[0], $document.EndNotes[0])
+            $notes = @($document.Footnotes[0], $document.Endnotes[0])
             for ($index = 0; $index -lt $notes.Count; $index++) {
                 $initialText = $initialTexts[$index]
                 $textRun = @($notes[$index].Paragraphs | Where-Object Text -eq $initialText)[0]

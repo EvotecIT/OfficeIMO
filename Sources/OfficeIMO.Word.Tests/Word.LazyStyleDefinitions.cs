@@ -181,8 +181,8 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using WordDocument document = WordDocument.Load(input);
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
 
-        if (endnote) paragraph.AddEndNote("Source note");
-        else paragraph.AddFootNote("Source note");
+        if (endnote) paragraph.AddEndnote("Source note");
+        else paragraph.AddFootnote("Source note");
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

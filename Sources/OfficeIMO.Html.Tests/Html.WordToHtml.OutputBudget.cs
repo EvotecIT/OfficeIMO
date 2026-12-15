@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ReferencedNotesReserveContentBeforeDomConstruction(bool footnote) {
             using WordDocument document = WordDocument.Create();
             WordParagraph source = document.AddParagraph("Reference");
-            if (footnote) source.AddFootNote(new string('x', 16_384));
-            else source.AddEndNote(new string('x', 16_384));
+            if (footnote) source.AddFootnote(new string('x', 16_384));
+            else source.AddEndnote(new string('x', 16_384));
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
@@ -38,9 +38,9 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_NotesDoNotReserveRevisionContentOmittedFromOriginalView(bool footnote) {
             using WordDocument document = WordDocument.Create();
             WordParagraph source = document.AddParagraph("Reference");
-            WordParagraph reference = footnote ? source.AddFootNote("Visible").Paragraph : source.AddEndNote("Visible").Paragraph;
-            WordParagraph note = footnote ? reference.FootNote!.Paragraphs!.Skip(1).First() :
-                reference.EndNote!.Paragraphs!.Skip(1).First();
+            WordParagraph reference = footnote ? source.AddFootnote("Visible").Paragraph : source.AddEndnote("Visible").Paragraph;
+            WordParagraph note = footnote ? reference.Footnote!.Paragraphs!.Skip(1).First() :
+                reference.Endnote!.Paragraphs!.Skip(1).First();
             note.AddInsertedText(new string('x', 16_384), "Reviewer");
             var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests {
             }
             foreach (WordSection section in document.Sections) {
                 section.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section.PageSetup.Size.PageSize = WordPageSize.Letter;
+                section.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                 section.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
                 section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(60D);
                 section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
@@ -681,7 +681,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesRepeatedFootnoteReferenceMetadata() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Notes");
-            WordParagraph reference = paragraph.AddFootNote("shared note").Paragraph;
+            WordParagraph reference = paragraph.AddFootnote("shared note").Paragraph;
             for (int index = 0; index < 256; index++) {
                 paragraph.Edit(xml => xml.Append(reference.RunXml()!.CloneNode(true)));
             }

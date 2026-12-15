@@ -298,7 +298,7 @@ public partial class Word {
 
     private static WordDocument CreateEmptyRunningStoryDocument(string kind, bool footer) {
         using WordDocument source = WordDocument.Create();
-        source.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        source.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         source.Sections[0].PageSetup.Margins.Top = source.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(30D);
         source.Sections[0].PageSetup.Margins.HeaderDistance = source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
         WordPartXml.EditStyles(source, styles => {

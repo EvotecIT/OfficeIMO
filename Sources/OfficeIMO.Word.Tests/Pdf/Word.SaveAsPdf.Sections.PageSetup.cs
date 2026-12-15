@@ -67,13 +67,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordSection firstSection = document.Sections[0];
-            firstSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+            firstSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             firstSection.PageSetup.Orientation = OfficePageOrientation.Portrait;
             firstSection.PageSetup.Margins.Type = WordMargin.Narrow;
             document.AddParagraph("NarrowMarginMarker starts from the Word section margin.");
 
             WordSection secondSection = document.AddSection();
-            secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+            secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
             secondSection.PageSetup.Margins.Type = WordMargin.Wide;
             secondSection.AddParagraph("WideMarginMarker starts from the wider Word section margin.");

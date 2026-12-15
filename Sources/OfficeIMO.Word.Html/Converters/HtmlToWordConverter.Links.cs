@@ -56,8 +56,8 @@ namespace OfficeIMO.Word.Html {
         private WordParagraph AddNoteReference(WordParagraph paragraph, string text, HtmlWordExportOptions options, WordHtmlNoteReferenceType? noteType = null) {
             var resolvedNoteType = noteType ?? options.NoteReferenceType;
             return resolvedNoteType == WordHtmlNoteReferenceType.Endnote
-                ? paragraph.AddEndNote(text).Paragraph
-                : paragraph.AddFootNote(text).Paragraph;
+                ? paragraph.AddEndnote(text).Paragraph
+                : paragraph.AddFootnote(text).Paragraph;
         }
 
         private WordParagraph AddNoteReference(WordParagraph paragraph, IReadOnlyList<string> paragraphs, HtmlWordExportOptions options, WordHtmlNoteReferenceType? noteType = null) {
@@ -68,8 +68,8 @@ namespace OfficeIMO.Word.Html {
 
             var resolvedNoteType = noteType ?? options.NoteReferenceType;
             var noteParagraphs = resolvedNoteType == WordHtmlNoteReferenceType.Endnote
-                ? noteReference.EndNote?.Paragraphs
-                : noteReference.FootNote?.Paragraphs;
+                ? noteReference.Endnote?.Paragraphs
+                : noteReference.Footnote?.Paragraphs;
             var current = noteParagraphs?.LastOrDefault();
             if (current == null) {
                 return noteReference;
@@ -96,8 +96,8 @@ namespace OfficeIMO.Word.Html {
 
             var resolvedNoteType = noteType ?? options.NoteReferenceType;
             var noteParagraph = resolvedNoteType == WordHtmlNoteReferenceType.Endnote
-                ? noteReference.EndNote?.Paragraphs?.FirstOrDefault()
-                : noteReference.FootNote?.Paragraphs?.FirstOrDefault();
+                ? noteReference.Endnote?.Paragraphs?.FirstOrDefault()
+                : noteReference.Footnote?.Paragraphs?.FirstOrDefault();
             if (noteParagraph == null) {
                 return;
             }

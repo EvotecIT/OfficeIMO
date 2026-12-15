@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word
                     document.Properties.Title = "Quarterly Review";
                     document.Properties.Author = "OfficeIMO";
                     document.PageSetup.Orientation = OfficePageOrientation.Portrait;
-                    document.PageSetup.Size.PageSize = WordPageSize.A4;
+                    document.PageSetup.Size.PaperSize = WordPaperSize.A4;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Normal;
                     var paragraph1 = document.AddParagraph();
                     paragraph1 = paragraph1.AddText("Hello ");

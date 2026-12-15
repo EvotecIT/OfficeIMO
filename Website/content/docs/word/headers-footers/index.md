@@ -35,7 +35,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("headers.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
-document.PageSetup.Size.PageSize = WordPageSize.A5;
+document.PageSetup.Size.PaperSize = WordPaperSize.A5;
 
 WordParagraph header = document.PageSetup.Header.AddParagraph("Contoso - Confidential");
 header.Alignment = OfficeAlignment.Right;

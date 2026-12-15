@@ -3817,7 +3817,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Section Layout";
 
             var section = document.Sections[0];
-            section.PageSetup.Size.PageSize = WordPageSize.A5;
+            section.PageSetup.Size.PaperSize = WordPaperSize.A5;
             section.PageSetup.Orientation = OfficePageOrientation.Landscape;
             section.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(36D);
             section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(45D);
@@ -3910,15 +3910,15 @@ namespace OfficeIMO.Tests {
         private WordDocument BuildGoogleDocsFootnoteDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Footnotes";
-            document.AddParagraph("Body text").AddFootNote("Footnote text");
+            document.AddParagraph("Body text").AddFootnote("Footnote text");
             return document;
         }
 
         private WordDocument BuildGoogleDocsFootnoteBookmarkDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Footnote Bookmarks";
-            var footnoteReferenceParagraph = document.AddParagraph("Body text").AddFootNote("Footnote text").Paragraph;
-            footnoteReferenceParagraph.FootNote!.Paragraphs!.Last().AddBookmark("FootnoteBookmark");
+            var footnoteReferenceParagraph = document.AddParagraph("Body text").AddFootnote("Footnote text").Paragraph;
+            footnoteReferenceParagraph.Footnote!.Paragraphs!.Last().AddBookmark("FootnoteBookmark");
             return document;
         }
 
@@ -4029,7 +4029,7 @@ namespace OfficeIMO.Tests {
             var table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Cell text";
-            paragraph.AddFootNote("Table footnote");
+            paragraph.AddFootnote("Table footnote");
 
             return document;
         }

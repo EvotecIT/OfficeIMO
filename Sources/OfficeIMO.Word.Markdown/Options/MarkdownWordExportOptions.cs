@@ -69,7 +69,7 @@ public sealed partial class MarkdownWordExportOptions : OfficeOutputOptions {
     public int MaxNestingDepth { get; set; } = 64;
 
     /// <summary>Optional page size for the document.</summary>
-    public WordPageSize? DefaultPageSize { get; set; }
+    public WordPaperSize? DefaultPageSize { get; set; }
 
     /// <summary>Optional page orientation for the document.</summary>
     public OfficePageOrientation? DefaultOrientation { get; set; }
@@ -216,7 +216,7 @@ public sealed partial class MarkdownWordExportOptions : OfficeOutputOptions {
     /// <summary>Applies default page settings to the provided document instance.</summary>
     internal void ApplyDefaults(WordDocument document) {
         ArgumentNullException.ThrowIfNull(document);
-        if (DefaultPageSize.HasValue) document.PageSetup.Size.PageSize = DefaultPageSize.Value;
+        if (DefaultPageSize.HasValue) document.PageSetup.Size.PaperSize = DefaultPageSize.Value;
         if (DefaultOrientation.HasValue) document.PageSetup.Orientation = DefaultOrientation.Value;
     }
 }

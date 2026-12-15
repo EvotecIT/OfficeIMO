@@ -724,10 +724,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph("External story images");
-                WordParagraph footnoteReference = paragraph.AddFootNote("Footnote ").Paragraph;
-                footnoteReference.FootNote!.Paragraphs![1].AddLinkedImage(footnoteUri, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(16));
-                WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
-                endnoteReference.EndNote!.Paragraphs![1].AddLinkedImage(endnoteUri, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(18));
+                WordParagraph footnoteReference = paragraph.AddFootnote("Footnote ").Paragraph;
+                footnoteReference.Footnote!.Paragraphs![1].AddLinkedImage(footnoteUri, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(16));
+                WordParagraph endnoteReference = paragraph.AddEndnote("Endnote ").Paragraph;
+                endnoteReference.Endnote!.Paragraphs![1].AddLinkedImage(endnoteUri, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(18));
                 paragraph.AddComment("Comment ", "OfficeIMO", "OI");
                 Assert.Single(document.Comments).Paragraphs[0].AddLinkedImage(commentUri, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
                 document.Save();

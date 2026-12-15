@@ -359,7 +359,7 @@ public sealed class WordPdfBarTabTests {
             W.NumberingProperties numbering = (W.NumberingProperties)seed.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
             middle.Edit(p => p.ParagraphProperties!.AddChild(numbering, true));
             WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Single(p => p.InnerText == "SEED").Remove());
-        } else if (kind == "reference") middle.AddFootNote("NOTEBODY");
+        } else if (kind == "reference") middle.AddFootnote("NOTEBODY");
         else middle.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>MATH</m:t></m:r></m:oMath>");
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         string sourceXml = outer.Xml().OuterXml;
@@ -460,8 +460,8 @@ public sealed class WordPdfBarTabTests {
                 return heading;
             default:
                 WordParagraph reference = document.AddParagraph("REFERENCE");
-                if (story == "endnote") reference.AddEndNote("NOTE");
-                else reference.AddFootNote("NOTE");
+                if (story == "endnote") reference.AddEndnote("NOTE");
+                else reference.AddFootnote("NOTE");
                 long id = story == "endnote"
                     ? Assert.Single(reference.Xml().Descendants<W.EndnoteReference>()).Id!.Value
                     : Assert.Single(reference.Xml().Descendants<W.FootnoteReference>()).Id!.Value;

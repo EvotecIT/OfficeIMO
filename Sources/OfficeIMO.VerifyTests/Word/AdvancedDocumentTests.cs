@@ -79,7 +79,7 @@ public class AdvancedDocumentTests {
 
         var section = document.AddSection();
         section.PageSetup.Orientation = OfficePageOrientation.Landscape;
-        section.PageSetup.Size.PageSize = WordPageSize.A4;
+        section.PageSetup.Size.PaperSize = WordPaperSize.A4;
 
         wordListToc.AddItem("Adding headers / footers");
 
@@ -88,7 +88,7 @@ public class AdvancedDocumentTests {
 
         var section1 = document.AddSection();
         section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
-        section1.PageSetup.Size.PageSize = WordPageSize.A5;
+        section1.PageSetup.Size.PaperSize = WordPaperSize.A5;
 
         wordListToc.AddItem("Adding custom properties and page numbers to document");
 

@@ -625,13 +625,13 @@ public static partial class WordRtfConverterExtensions {
         ISet<long> footnoteIds,
         ISet<long> endnoteIds) {
         var visited = new HashSet<string>(StringComparer.Ordinal);
-        foreach (WordFootNote note in document.FootNotes) {
+        foreach (WordFootnote note in document.Footnotes) {
             if (note.ReferenceId is not long id || !footnoteIds.Contains(id)) continue;
             string key = "F:" + (note.ReferenceId?.ToString() ?? "unknown");
             if (!visited.Add(key) || note.Paragraphs == null) continue;
             foreach (WordElement element in EnumerateWordElements(note.Paragraphs)) yield return element;
         }
-        foreach (WordEndNote note in document.EndNotes) {
+        foreach (WordEndnote note in document.Endnotes) {
             if (note.ReferenceId is not long id || !endnoteIds.Contains(id)) continue;
             string key = "E:" + (note.ReferenceId?.ToString() ?? "unknown");
             if (!visited.Add(key) || note.Paragraphs == null) continue;

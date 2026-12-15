@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("Body with desktop Word footnote");
-                paragraph.AddFootNote("Desktop Word footnote");
+                paragraph.AddFootnote("Desktop Word footnote");
                 document.Save(nativeDocPath);
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("Body with desktop Word endnote");
-                paragraph.AddEndNote("Desktop Word endnote");
+                paragraph.AddEndnote("Desktop Word endnote");
                 document.Save(nativeDocPath);
             }
 

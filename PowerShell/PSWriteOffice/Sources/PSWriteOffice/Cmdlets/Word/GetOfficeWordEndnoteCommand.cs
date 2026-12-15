@@ -25,12 +25,12 @@ public sealed class GetOfficeWordEndnoteCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ParameterSetName == "Section") { WriteObject(Section!.EndNotes.Select(ToInfo), true); return; }
+        if (ParameterSetName == "Section") { WriteObject(Section!.Endnotes.Select(ToInfo), true); return; }
         WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, Inspect);
     }
 
-    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.EndNotes).Select(ToInfo), true);
-    private static WordNoteInfo ToInfo(WordEndNote note) {
+    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.Endnotes).Select(ToInfo), true);
+    private static WordNoteInfo ToInfo(WordEndnote note) {
         return new WordNoteInfo("Endnote", note.ReferenceId,
             string.Concat(note.Paragraph.GetRuns().Select(run => run.Text)),
             note.TextParagraphs ?? Array.Empty<string>());

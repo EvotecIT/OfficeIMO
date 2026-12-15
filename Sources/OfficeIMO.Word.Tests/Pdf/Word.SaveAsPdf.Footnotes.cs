@@ -23,8 +23,8 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = context == "table"
                 ? document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0].Text("SameNumberMarker")
                 : document.AddParagraph("SameNumberMarker");
-            paragraph.AddFootNote("FootnoteBody");
-            paragraph.AddEndNote("EndnoteBody");
+            paragraph.AddFootnote("FootnoteBody");
+            paragraph.AddEndnote("EndnoteBody");
             if (context == "heading") paragraph.Style = WordParagraphStyle.Heading7;
             paragraph.Edit(p => {
                 foreach (var run in p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>()) {
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph p = document.AddParagraph("Footnote here");
-                p.AddFootNote("Footnote text");
+                p.AddFootnote("Footnote text");
                 document.Save();
                 document.SaveAsPdf(pdfPath);
             }
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph first = document.AddParagraph("Native footnote here");
-                first.AddFootNote("Native footnote text");
+                first.AddFootnote("Native footnote text");
                 document.AddParagraph("Native after footnote");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -107,9 +107,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph footnoteParagraph = document.AddParagraph("Native footnote here");
-                footnoteParagraph.AddFootNote("Native footnote text");
+                footnoteParagraph.AddFootnote("Native footnote text");
                 WordParagraph endnoteParagraph = document.AddParagraph("Native endnote here");
-                endnoteParagraph.AddEndNote("Native endnote text");
+                endnoteParagraph.AddEndnote("Native endnote text");
                 document.AddParagraph("Native after notes");
                 document.Save();
                 long noteId = Assert.Single(endnoteParagraph.Xml().Descendants<W.EndnoteReference>()).Id!.Value;
@@ -165,9 +165,9 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeSectionFootnotes.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("First section note").AddFootNote("First section footnote");
+                document.AddParagraph("First section note").AddFootnote("First section footnote");
                 WordSection secondSection = document.AddSection();
-                secondSection.AddParagraph("Second section note").AddFootNote("Second section footnote");
+                secondSection.AddParagraph("Second section note").AddFootnote("Second section footnote");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false
@@ -195,10 +195,10 @@ namespace OfficeIMO.Tests {
                 WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1, WordTableStyle.TableGrid);
                 nested.Rows[0].Cells[0].Paragraphs[0]
                     .Text("Nested table note")
-                    .AddFootNote("Nested table footnote");
+                    .AddFootnote("Nested table footnote");
                 outer.Rows[0].Cells[1].Paragraphs[0]
                     .Text("Later outer note")
-                    .AddFootNote("Later outer footnote");
+                    .AddFootnote("Later outer footnote");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
             }

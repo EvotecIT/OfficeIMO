@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 ImageCount = document.Images.Count,
                 ChartCount = document.Charts.Count,
                 CommentCount = document.Comments.Count,
-                FootnoteCount = document.FootNotes.Count,
+                FootnoteCount = document.Footnotes.Count,
                 WatermarkCount = document.Watermarks.Count,
                 SmartArtCount = document.SmartArts.Count,
                 ShapeCount = document.Shapes.Count,

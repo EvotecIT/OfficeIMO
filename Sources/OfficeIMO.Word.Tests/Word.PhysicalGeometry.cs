@@ -14,7 +14,7 @@ public partial class Word {
         OfficePageOrientation? orientation, uint width, uint height) {
         using var document = WordDocument.Create();
         var size = document.Sections[0].PageSetup.Size;
-        size.PageSize = WordPageSize.A4;
+        size.PageSize = WordPaperSize.A4;
         size.Orientation = OfficePageOrientation.Landscape;
         size.SetSize(OfficeIMO.OfficePageSizes.Letter, orientation);
         using var stream = new MemoryStream(document.ToBytes());
@@ -28,7 +28,7 @@ public partial class Word {
         }
         stream.Position = 0;
         using var reopened = WordDocument.Load(stream);
-        Assert.Equal(WordPageSize.Letter, reopened.Sections[0].PageSetup.Size.PageSize);
+        Assert.Equal(WordPaperSize.Letter, reopened.Sections[0].PageSetup.Size.PaperSize);
         Assert.Equal(orientation ?? OfficePageOrientation.Landscape, reopened.Sections[0].PageSetup.Orientation);
     }
 

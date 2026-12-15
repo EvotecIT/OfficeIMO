@@ -11,20 +11,20 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using WordDocument document = WordDocument.Load(fixture);
         WordParagraph host = document.AddParagraph("Pending note host");
-        WordFootNote footnote = host.AddFootNote("First authored footnote");
-        WordEndNote endnote = host.AddEndNote("Authored endnote");
+        WordFootnote footnote = host.AddFootnote("First authored footnote");
+        WordEndnote endnote = host.AddEndnote("Authored endnote");
         long? removedId = endnote.ReferenceId;
         WordParagraph held = Assert.Single(footnote.Paragraphs!, paragraph => paragraph.Text == "First authored footnote");
         document.AddSection();
         held.Text = "Edited after adding a section";
         endnote.Remove();
         Assert.Equal("Edited after adding a section", Assert.Single(footnote.TextParagraphs!));
-        Assert.Contains(document.Sections[0].FootNotes, note => note.ReferenceId == footnote.ReferenceId);
+        Assert.Contains(document.Sections[0].Footnotes, note => note.ReferenceId == footnote.ReferenceId);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        WordFootNote saved = Assert.Single(reopened.FootNotes, note => note.ReferenceId == footnote.ReferenceId);
+        WordFootnote saved = Assert.Single(reopened.Footnotes, note => note.ReferenceId == footnote.ReferenceId);
         Assert.Equal("Edited after adding a section", Assert.Single(saved.TextParagraphs!));
-        Assert.DoesNotContain(reopened.Sections.SelectMany(section => section.EndNotes), note => note.ReferenceId == removedId);
+        Assert.DoesNotContain(reopened.Sections.SelectMany(section => section.Endnotes), note => note.ReferenceId == removedId);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new XElement(Mc + "Fallback", new XElement(W + "r", new XElement(W + "t", "Opaque fallback"))))));
         });
         using WordDocument document = WordDocument.Load(fixture);
-        WordFootNote note = document.Paragraphs.Select(paragraph => paragraph.FootNote).OfType<WordFootNote>().First();
+        WordFootnote note = document.Paragraphs.Select(paragraph => paragraph.Footnote).OfType<WordFootnote>().First();
         long? noteId = note.ReferenceId;
         WordParagraph noteText = note.Paragraphs!.First(paragraph => !string.IsNullOrWhiteSpace(paragraph.Text));
         WordParagraph held = document.AddParagraph("Pending inspection text").Bold();
@@ -83,12 +83,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new XElement(W + "r", new XElement(W + "footnoteReference", new XAttribute(W + "id", "1"))))));
         });
         using WordDocument document = WordDocument.Load(fixture);
-        Assert.Single(document.FootNotes, note => note.ReferenceId == 1);
+        Assert.Single(document.Footnotes, note => note.ReferenceId == 1);
 
         using MemoryStream orphanFixture = CopyFixture("DocumentWithFootNotes.docx");
         EditPart(orphanFixture, part, root => root.Descendants(W + "footnoteReference").Remove());
         using WordDocument orphanDocument = WordDocument.Load(orphanFixture);
-        WordFootNote orphan = Assert.Single(orphanDocument.FootNotes, note => note.ReferenceId == 1);
+        WordFootnote orphan = Assert.Single(orphanDocument.Footnotes, note => note.ReferenceId == 1);
         string[] contents = orphan.TextParagraphs!.ToArray();
         Assert.NotEmpty(contents);
         Assert.Equal(1L, orphan.ReferenceId);

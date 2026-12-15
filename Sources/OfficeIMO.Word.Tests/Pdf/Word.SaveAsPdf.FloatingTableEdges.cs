@@ -99,7 +99,7 @@ public partial class Word {
 
     private static WordDocument CreateFloatingEdgeDocument() {
         WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         document.AddParagraph("Intro.");
         return document;

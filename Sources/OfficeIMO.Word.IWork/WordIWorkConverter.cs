@@ -241,8 +241,8 @@ public static partial class WordIWorkConverter {
     }
 
     private static (double Width, double Height) ContentBox(WordSection section) {
-        uint pageWidth = checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Width.ToTwips()));
-        uint pageHeight = checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Height.ToTwips()));
+        uint pageWidth = checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Width.ToTwips()));
+        uint pageHeight = checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Height.ToTwips()));
         long horizontalMargins = (long)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) + checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()));
         long verticalMargins = (long)checked((int?)(section.PageSetup.Margins.Top?.ToTwips())).GetValueOrDefault()
             + checked((int?)(section.PageSetup.Margins.Bottom?.ToTwips())).GetValueOrDefault();

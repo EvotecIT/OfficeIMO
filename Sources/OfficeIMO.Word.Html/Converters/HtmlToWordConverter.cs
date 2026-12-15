@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.Html {
                 ApplyDocumentMetadata(wordDoc, document);
 
                 if (options.DefaultPageSize.HasValue) {
-                    wordDoc.PageSetup.Size.PageSize = options.DefaultPageSize.Value;
+                    wordDoc.PageSetup.Size.PaperSize = options.DefaultPageSize.Value;
                 }
                 if (options.DefaultOrientation.HasValue) {
                     wordDoc.PageSetup.Orientation = options.DefaultOrientation.Value;

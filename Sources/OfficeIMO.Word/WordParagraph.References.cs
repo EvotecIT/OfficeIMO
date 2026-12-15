@@ -52,22 +52,22 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the footnote associated with this paragraph, if any.
         /// </summary>
-        public WordFootNote? FootNote {
+        public WordFootnote? Footnote {
             get {
                 OfficeXmlNode run = InlineRunNode;
                 OfficeXmlNode reference = run.ModelChild("footnoteReference");
-                return reference.Exists ? new WordFootNote(_document, ParagraphNode, run, reference) : null;
+                return reference.Exists ? new WordFootnote(_document, ParagraphNode, run, reference) : null;
             }
         }
 
         /// <summary>
         /// Gets the endnote associated with this paragraph, if any.
         /// </summary>
-        public WordEndNote? EndNote {
+        public WordEndnote? Endnote {
             get {
                 OfficeXmlNode run = InlineRunNode;
                 OfficeXmlNode reference = run.ModelChild("endnoteReference");
-                return reference.Exists ? new WordEndNote(_document, ParagraphNode, run, reference) : null;
+                return reference.Exists ? new WordEndnote(_document, ParagraphNode, run, reference) : null;
             }
         }
 
@@ -103,11 +103,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether an endnote reference is present in the paragraph.
         /// </summary>
-        public bool IsEndNote => EndNote is not null;
+        public bool IsEndnote => Endnote is not null;
 
         /// <summary>
         /// Gets a value indicating whether a footnote reference is present in the paragraph.
         /// </summary>
-        public bool IsFootNote => FootNote is not null;
+        public bool IsFootnote => Footnote is not null;
     }
 }

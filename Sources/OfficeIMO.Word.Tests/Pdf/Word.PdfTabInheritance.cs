@@ -294,7 +294,7 @@ public sealed class WordPdfTabInheritanceTests {
                 cell.Append(new W.Paragraph(Run("CELLORIGIN")), source);
             });
         } else if (container == "footnote") {
-            document.AddParagraph("REFERENCE").AddFootNote("NOTEINTRO");
+            document.AddParagraph("REFERENCE").AddFootnote("NOTEINTRO");
             WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
                 .Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         } else {

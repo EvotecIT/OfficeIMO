@@ -58,7 +58,7 @@ public static partial class WordPdfConverterExtensions {
             int rejectedJoinUntil = -1;
             for (int index = 0; index < elements.Count; index++) {
                 WordElement element = elements[index];
-                if (element is WordFootNote) continue;
+                if (element is WordFootnote) continue;
                 if (TryRenderNativeJoinedParagraphs(flow, elements, ref index, ref rejectedJoinUntil,
                     paragraph => listMarkers.TryGetValue(paragraph, out var joinMarker) ? joinMarker : null,
                     footnoteNumbersById, options, nativeDefaults, nativeFontMap)) continue;

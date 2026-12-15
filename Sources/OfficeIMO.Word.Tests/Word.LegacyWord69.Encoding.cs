@@ -76,17 +76,17 @@ public partial class Word {
             mutate: main => main[0x282 + 8 + 4] = 186);
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
-        WordFootNote footnote = Assert.Single(document.FootNotes);
+        WordFootnote footnote = Assert.Single(document.Footnotes);
         Assert.Equal(new[] { "\t" + expected, "Second Baltic paragraph" }, footnote.TextParagraphs);
-        Assert.Equal(new[] { "Eøndnote" }, Assert.Single(document.EndNotes).TextParagraphs);
+        Assert.Equal(new[] { "Eøndnote" }, Assert.Single(document.Endnotes).TextParagraphs);
         WordParagraph editableRun = footnote.Paragraphs!.Single(run => run.Text.Contains("Ābele"));
         editableRun.Text(editableRun.Text + " Reviewed");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        Assert.Equal(new[] { "\t" + expected + " Reviewed", "Second Baltic paragraph" }, Assert.Single(reopened.FootNotes).TextParagraphs);
-        Assert.Equal(new[] { "Eøndnote" }, Assert.Single(reopened.EndNotes).TextParagraphs);
+        Assert.Equal(new[] { "\t" + expected + " Reviewed", "Second Baltic paragraph" }, Assert.Single(reopened.Footnotes).TextParagraphs);
+        Assert.Equal(new[] { "Eøndnote" }, Assert.Single(reopened.Endnotes).TextParagraphs);
         Assert.Empty(reopened.ValidateDocument());
     }
 

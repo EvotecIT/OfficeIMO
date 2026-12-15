@@ -154,7 +154,7 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph("PREFIX");
         paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("SUFFIX");
-        if (endnote) paragraph.AddEndNote("NOTEBODY"); else paragraph.AddFootNote("NOTEBODY");
+        if (endnote) paragraph.AddEndnote("NOTEBODY"); else paragraph.AddFootnote("NOTEBODY");
         paragraph.Edit(paragraphXml => {
             if (sharedRun) {
                 var runs = paragraphXml.Elements<W.Run>().ToArray();

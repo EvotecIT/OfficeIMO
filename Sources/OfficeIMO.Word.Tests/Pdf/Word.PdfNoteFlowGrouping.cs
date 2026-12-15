@@ -18,10 +18,10 @@ public partial class Word {
         source.Sections[0].ColumnCount = 2;
         source.AddEndnoteProperties(position: sectionEnd ? WordEndnotePosition.SectionEnd : WordEndnotePosition.DocumentEnd);
 
-        source.AddParagraph("REFALPHA").AddFootNote("FOOTFIRST");
-        source.AddParagraph("REFBETA").AddEndNote("ENDFIRST");
-        source.AddParagraph("REFGAMMA").AddFootNote("FOOTSECOND");
-        source.AddParagraph("REFDELTA").AddEndNote("ENDSECOND");
+        source.AddParagraph("REFALPHA").AddFootnote("FOOTFIRST");
+        source.AddParagraph("REFBETA").AddEndnote("ENDFIRST");
+        source.AddParagraph("REFGAMMA").AddFootnote("FOOTSECOND");
+        source.AddParagraph("REFDELTA").AddEndnote("ENDSECOND");
         source.AddParagraph("BODYTAIL");
         ConfigureMixedNoteFlowSeparators(source);
         Assert.Empty(source.ValidateDocument());

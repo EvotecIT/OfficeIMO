@@ -188,7 +188,7 @@ public partial class Word {
     }
 
     private static string[] AddEndnoteContinuationBody(WordParagraph reference, string prefix, int paragraphCount) {
-        reference.AddEndNote("INITIALNOTETEXT");
+        reference.AddEndnote("INITIALNOTETEXT");
         W.EndnoteReference marker = reference.Xml().Descendants<W.EndnoteReference>().Last();
         string[] tokens = Enumerable.Range(0, paragraphCount).Select(index => prefix + index.ToString("000", CultureInfo.InvariantCulture) + "END").ToArray();
         WordPartXml.EditEndnotes(reference._document, endnotes => {

@@ -69,7 +69,7 @@ public sealed class WordPdfBiDiOnOffTests {
                 cell.Append(control, target);
             });
         } else {
-            document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+            document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
             WordPartXml.EditFootnotes(document, footnotes => {
                 W.Footnote note = footnotes.Elements<W.Footnote>()
                     .Single(item => item.Type == null && item.Id?.Value > 0);

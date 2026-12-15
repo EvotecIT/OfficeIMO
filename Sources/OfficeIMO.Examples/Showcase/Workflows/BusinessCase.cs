@@ -14,7 +14,7 @@ internal static class BusinessCase {
 
         using WordDocument document = WordDocument.Create(
             Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Business case: service intake";
         AddFooter("Business case: service intake");
 

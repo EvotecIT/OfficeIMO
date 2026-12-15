@@ -28,7 +28,7 @@ public sealed class WordPdfJustificationPolicyTests {
         }
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Both);
         if (container == "footnote") {
-            document.AddParagraph("Reference").AddFootNote("Temporary");
+            document.AddParagraph("Reference").AddFootnote("Temporary");
             WordPartXml.EditFootnotes(document, footnotes => {
                 W.Footnote note = footnotes.Elements<W.Footnote>()
                     .Single(item => item.Type == null && item.Id?.Value > 0);

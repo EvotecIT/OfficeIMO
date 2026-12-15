@@ -34,9 +34,9 @@ public partial class Word {
         if (route == "header" || route == "footer") {
             target = route == "header" ? source.PageSetup.Header.AddParagraph("Inherited") : source.PageSetup.Footer.AddParagraph("Inherited");
         } else if (route == "footnote") {
-            target = source.AddParagraph("Note").AddFootNote("Inherited").Paragraph.FootNote!.Paragraphs!.Last();
+            target = source.AddParagraph("Note").AddFootnote("Inherited").Paragraph.Footnote!.Paragraphs!.Last();
         } else if (route == "endnote") {
-            target = source.AddParagraph("Note").AddEndNote("Inherited").Paragraph.EndNote!.Paragraphs!.Last();
+            target = source.AddParagraph("Note").AddEndnote("Inherited").Paragraph.Endnote!.Paragraphs!.Last();
         } else if (route == "comment") {
             source.AddParagraph("Commented").AddComment("Inherited", "OfficeIMO", "OI");
             target = source.Comments.Single().Paragraphs.Single();

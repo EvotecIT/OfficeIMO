@@ -274,8 +274,8 @@ public partial class Word {
         _ = caseId;
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph body = document.AddParagraph("BODY");
-        if (endnote) body.AddEndNote("NOTEBEFORE");
-        else body.AddFootNote("NOTEBEFORE");
+        if (endnote) body.AddEndnote("NOTEBEFORE");
+        else body.AddFootnote("NOTEBEFORE");
         DocumentFormat.OpenXml.OpenXmlElement reference = endnote
             ? Assert.Single(body.Xml().Descendants<W.EndnoteReference>())
             : Assert.Single(body.Xml().Descendants<W.FootnoteReference>());
@@ -285,8 +285,8 @@ public partial class Word {
             : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item =>
                 item.Id?.Value == ((W.FootnoteReference)reference).Id!.Value)).OuterXml;
         WordParagraph paragraph = endnote
-            ? document.EndNotes.Single().Paragraphs!.First()
-            : document.FootNotes.Single().Paragraphs!.First();
+            ? document.Endnotes.Single().Paragraphs!.First()
+            : document.Footnotes.Single().Paragraphs!.First();
         if (hiddenField) {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
                 Type = W.StyleValues.Paragraph, StyleId = "HiddenMissingNoteField"

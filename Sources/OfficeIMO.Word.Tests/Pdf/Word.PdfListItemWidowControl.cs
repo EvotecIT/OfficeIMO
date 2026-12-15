@@ -61,7 +61,7 @@ public partial class Word {
         document.AddParagraph("TOP");
         WordList list = document.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("NOTED");
-        item.AddFootNote("NOTE");
+        item.AddFootnote("NOTE");
         item.AddText(" " + string.Join(" ", System.Linq.Enumerable.Range(0, 30).Select(i => "W" + i)));
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
@@ -79,7 +79,7 @@ public partial class Word {
             WordList list = document.AddList(WordListStyle.Numbered);
             list.AddItem("FIRST");
             WordParagraph item = list.AddItem(string.Join(" ", System.Linq.Enumerable.Range(0, 30).Select(i => "W" + i)));
-            item.AddFootNote(note);
+            item.AddFootnote(note);
             item.AddText(" " + string.Join(" ", System.Linq.Enumerable.Range(30, 40).Select(i => "W" + i)));
             list.AddItem("LAST");
 

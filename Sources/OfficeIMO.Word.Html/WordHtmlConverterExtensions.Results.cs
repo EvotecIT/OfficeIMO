@@ -113,8 +113,8 @@ public static partial class WordHtmlConverterExtensions {
         return new OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Inches(widthInches), global::OfficeIMO.OfficeLength.Inches(heightInches));
     }
 
-    private static WordPageSizeDefinition ResolveWordPageSizeDefinition(WordPageSize? pageSize) =>
-        pageSize.HasValue ? WordPageSizes.GetDefinition(pageSize.Value) ?? WordPageSizes.A4 : WordPageSizes.A4;
+    private static WordPageSizeDefinition ResolveWordPageSizeDefinition(WordPaperSize? pageSize) =>
+        pageSize.HasValue ? WordPageSize.GetDefinition(pageSize.Value) ?? WordPageSize.A4 : WordPageSize.A4;
 
     private static HtmlToWordResult CreateResult(WordDocument document, HtmlWordExportOptions options) {
         return new HtmlToWordResult(document, options.ConversionReport);

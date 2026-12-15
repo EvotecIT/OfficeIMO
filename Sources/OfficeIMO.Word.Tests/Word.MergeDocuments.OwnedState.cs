@@ -38,12 +38,12 @@ public partial class Word {
     [Fact]
     public void AppendDocument_CommentsPartCreatedAfterFootnotesKeepsTheSourceIgnorablePrefixes() {
         using WordDocument destination = WordDocument.Create();
-        destination.AddParagraph("Destination").AddFootNote("Destination note");
+        destination.AddParagraph("Destination").AddFootnote("Destination note");
 
         byte[] sourceBytes;
         using (WordDocument created = WordDocument.Create()) {
             WordParagraph paragraph = created.AddParagraph("Source");
-            paragraph.AddFootNote("Source note");
+            paragraph.AddFootnote("Source note");
             paragraph.AddComment("Source comment", "Reviewer", "R");
             sourceBytes = created.ToBytes();
         }

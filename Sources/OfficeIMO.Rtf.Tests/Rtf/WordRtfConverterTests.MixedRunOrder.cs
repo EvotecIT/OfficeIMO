@@ -42,11 +42,11 @@ public partial class WordRtfConverterTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph target = source.AddParagraph();
         if (endnote) {
-            target.AddEndNote("NOTE-FIRST");
-            target.AddEndNote("NOTE-SECOND");
+            target.AddEndnote("NOTE-FIRST");
+            target.AddEndnote("NOTE-SECOND");
         } else {
-            target.AddFootNote("NOTE-FIRST");
-            target.AddFootNote("NOTE-SECOND");
+            target.AddFootnote("NOTE-FIRST");
+            target.AddFootnote("NOTE-SECOND");
         }
         OpenXmlElement[] references = target.Xml().Descendants()
             .Where(element => element is FootnoteReference or EndnoteReference)
@@ -94,7 +94,7 @@ public partial class WordRtfConverterTests {
         var drawing = (WordDrawing)Assert.Single(target.Xml().Descendants<WordDrawing>()).CloneNode(true);
         OpenXmlElement? reference = null;
         if (noteOnly) {
-            target.AddFootNote("IMAGE-NOTE");
+            target.AddFootnote("IMAGE-NOTE");
             reference = Assert.Single(target.Xml().Descendants<FootnoteReference>()).CloneNode(true);
         }
         target.Edit(xml => xml.RemoveAllChildren<Run>());
@@ -139,7 +139,7 @@ public partial class WordRtfConverterTests {
         "body" => source.AddParagraph(),
         "cell" => source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
         "header" => source.PageSetup.Header.AddParagraph(),
-        "footnote" => source.AddParagraph("Anchor").AddFootNote("Placeholder").Paragraph.FootNote!.Paragraphs!.Last(),
+        "footnote" => source.AddParagraph("Anchor").AddFootnote("Placeholder").Paragraph.Footnote!.Paragraphs!.Last(),
         _ => throw new ArgumentOutOfRangeException(nameof(story))
     };
 

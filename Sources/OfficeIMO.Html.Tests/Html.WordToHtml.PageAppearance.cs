@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         private static WordDocument CreateBorderedPage() {
             WordDocument document = WordDocument.Create();
             WordSection section = document.Sections[0];
-            section.PageSetup.Size.PageSize = WordPageSize.Letter;
+            section.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             section.PageSetup.Margins.Top = OfficeLength.Points(72D);
             section.PageSetup.Margins.Right = OfficeLength.Points(72D);
             section.PageSetup.Margins.Bottom = OfficeLength.Points(72D);
@@ -260,13 +260,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_PrintPages_TakeEachSectionsPaperSize() {
             using WordDocument document = WordDocument.Create();
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.AddParagraph("Letter");
             WordSection sameSize = document.AddSection(WordSectionBreakType.NextPage);
-            sameSize.PageSetup.Size.PageSize = WordPageSize.Letter;
+            sameSize.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             sameSize.AddParagraph("Letter again");
             WordSection landscape = document.AddSection(WordSectionBreakType.NextPage);
-            landscape.PageSetup.Size.PageSize = WordPageSize.Letter;
+            landscape.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
             landscape.AddParagraph("Landscape");
 

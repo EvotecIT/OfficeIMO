@@ -12,7 +12,7 @@ public partial class WordRtfConverterTests {
     public void Word_To_Rtf_Bridge_Carries_Footnotes() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Body text");
-        paragraph.AddFootNote("Footnote text");
+        paragraph.AddFootnote("Footnote text");
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -31,7 +31,7 @@ public partial class WordRtfConverterTests {
     public void Word_To_Rtf_Bridge_Carries_Endnotes() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Body text");
-        paragraph.AddEndNote("Endnote text");
+        paragraph.AddEndnote("Endnote text");
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -50,7 +50,7 @@ public partial class WordRtfConverterTests {
     public void Word_To_Rtf_Bridge_Carries_Leading_Footnote_Reference() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph.AddFootNote("Leading footnote");
+        paragraph.AddFootnote("Leading footnote");
         paragraph.AddText("Body text");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -82,7 +82,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        WordFootNote footNote = Assert.Single(word.FootNotes);
+        WordFootnote footNote = Assert.Single(word.Footnotes);
         Assert.NotNull(footNote.ParentParagraph);
         Assert.Equal("Body text", footNote.ParentParagraph!.Text);
         List<WordParagraph> noteParagraphs = footNote.Paragraphs!.Where(item => !string.IsNullOrEmpty(item.Text)).ToList();
@@ -102,7 +102,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        WordEndNote endNote = Assert.Single(word.EndNotes);
+        WordEndnote endNote = Assert.Single(word.Endnotes);
         Assert.NotNull(endNote.ParentParagraph);
         Assert.Equal("Body text", endNote.ParentParagraph!.Text);
         List<WordParagraph> noteParagraphs = endNote.Paragraphs!.Where(item => !string.IsNullOrEmpty(item.Text)).ToList();

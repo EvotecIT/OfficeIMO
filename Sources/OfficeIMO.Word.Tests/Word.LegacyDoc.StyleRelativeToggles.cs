@@ -85,10 +85,10 @@ public partial class Word {
             Seed(document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].AddParagraph("TableToggleMarker", removeExistingParagraphs: true));
             Seed(document.Sections[0].PageSetup.Header.AddParagraph("HeaderToggleMarker"));
             Seed(document.Sections[0].PageSetup.Footer.AddParagraph("FooterToggleMarker"));
-            WordParagraph footnote = body.AddFootNote("FootnoteToggleMarker").Paragraph.FootNote!.Paragraphs![1];
+            WordParagraph footnote = body.AddFootnote("FootnoteToggleMarker").Paragraph.Footnote!.Paragraphs![1];
             Seed(footnote);
             Seed(footnote.AddParagraph("LaterFootnoteToggleMarker"));
-            WordParagraph endnote = body.AddEndNote("EndnoteToggleMarker").Paragraph.EndNote!.Paragraphs![1];
+            WordParagraph endnote = body.AddEndnote("EndnoteToggleMarker").Paragraph.Endnote!.Paragraphs![1];
             Seed(endnote);
             Seed(endnote.AddParagraph("LaterEndnoteToggleMarker"));
             body.AddComment("CommentToggleMarker", "OfficeIMO", "OI");
@@ -116,8 +116,8 @@ public partial class Word {
             .Concat(loaded.Tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs))
             .Concat(section.PageSetup.Header.Paragraphs)
             .Concat(section.PageSetup.Footer.Paragraphs)
-            .Concat(loaded.FootNotes.SelectMany(note => note.Paragraphs!))
-            .Concat(loaded.EndNotes.SelectMany(note => note.Paragraphs!))
+            .Concat(loaded.Footnotes.SelectMany(note => note.Paragraphs!))
+            .Concat(loaded.Endnotes.SelectMany(note => note.Paragraphs!))
             .Concat(loaded.Comments.SelectMany(comment => comment.Paragraphs))
             .Where(paragraph => paragraph.Text.EndsWith("ToggleMarker", StringComparison.Ordinal))
             .ToArray();

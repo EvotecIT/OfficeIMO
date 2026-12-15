@@ -11,8 +11,8 @@ public class CoverPageTests {
     [Fact]
     public async Task AddingCoverPage() {
         using var document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Cover Page Templates";
         document.Properties.Subject = "How to use Cover Pages with TOC";
         document.ApplicationProperties.Company = "Evotec Services";

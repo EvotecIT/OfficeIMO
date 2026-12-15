@@ -43,7 +43,7 @@ public sealed class WordMarkdownUnknownParagraphMarkupTests {
         WordParagraph header = document.PageSetup.Header.AddParagraph();
         WordParagraph heading = document.AddParagraph("Heading text").Style(WordParagraphStyle.Heading1);
         WordParagraph body = document.AddParagraph("Body text");
-        body.AddFootNote("Note text");
+        body.AddFootnote("Note text");
         WordParagraph rule = document.AddParagraph();
         rule.Borders.BottomStyle = WordBorderStyle.Single;
         WordTable table = document.AddTable(1, 1);

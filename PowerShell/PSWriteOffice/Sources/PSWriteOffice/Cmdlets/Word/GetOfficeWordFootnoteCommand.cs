@@ -25,12 +25,12 @@ public sealed class GetOfficeWordFootnoteCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ParameterSetName == "Section") { WriteObject(Section!.FootNotes.Select(ToInfo), true); return; }
+        if (ParameterSetName == "Section") { WriteObject(Section!.Footnotes.Select(ToInfo), true); return; }
         WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, Inspect);
     }
 
-    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.FootNotes).Select(ToInfo), true);
-    private static WordNoteInfo ToInfo(WordFootNote note) {
+    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.Footnotes).Select(ToInfo), true);
+    private static WordNoteInfo ToInfo(WordFootnote note) {
         return new WordNoteInfo("Footnote", note.ReferenceId,
             string.Concat(note.Paragraph.GetRuns().Select(run => run.Text)),
             note.TextParagraphs ?? Array.Empty<string>());

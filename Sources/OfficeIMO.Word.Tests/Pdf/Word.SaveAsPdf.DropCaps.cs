@@ -140,7 +140,7 @@ public partial class Word {
     private static WordDocument CreateDropCapDocument(int lines, string kind, int hSpace, int bodyWords = 90,
         int fillerLines = 0, bool keepBodyLines = false, double leftMargin = DropCapMargin) {
         WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(DropCapMargin);
         document.Sections[0].PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(leftMargin);
         document.Sections[0].PageSetup.Margins.Top = document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(DropCapMargin);

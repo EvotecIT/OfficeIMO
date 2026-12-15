@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Word {
             using var report = WordDocument.Create();
             foreach (string chapter in new[] { "Summary", "Findings", "Next steps" }) {
                 report.AddParagraph(chapter).Style = WordParagraphStyle.Heading1;
-                report.AddParagraph($"{chapter} text.").AddFootNote($"Source for {chapter.ToLowerInvariant()}.");
+                report.AddParagraph($"{chapter} text.").AddFootnote($"Source for {chapter.ToLowerInvariant()}.");
             }
 
             IReadOnlyList<WordDocument> pieces = report.SplitByHeading(level: 1);

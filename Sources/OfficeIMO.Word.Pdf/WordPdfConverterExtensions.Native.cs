@@ -344,7 +344,7 @@ namespace OfficeIMO.Word.Pdf {
                         for (int i = 0; i < elements.Count; i++) {
                             cancellationToken.ThrowIfCancellationRequested();
                             WordElement element = elements[i];
-                            if (element is WordFootNote) {
+                            if (element is WordFootnote) {
                                 continue;
                             }
 
@@ -598,7 +598,7 @@ namespace OfficeIMO.Word.Pdf {
         private static WordElement? GetNextNativeRenderableElement(IReadOnlyList<WordElement> elements, int index) {
             for (int nextIndex = index + 1; nextIndex < elements.Count; nextIndex++) {
                 WordElement next = elements[nextIndex];
-                if (next is WordFootNote) {
+                if (next is WordFootnote) {
                     continue;
                 }
 

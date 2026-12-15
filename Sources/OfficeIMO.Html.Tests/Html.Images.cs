@@ -1026,7 +1026,7 @@ namespace OfficeIMO.Tests {
 
             var img = Assert.Single(doc.Images);
             var section = doc.Sections.Last();
-            var contentWidthTwips = (checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.A4.Width.ToTwips())))
+            var contentWidthTwips = (checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.A4.Width.ToTwips())))
                 - checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()))
                 - checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()));
             var expectedWidthPixels = contentWidthTwips / 15D * 0.5D;

@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
                 ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth, AllowUpscale = true },
-                DefaultPageSize = WordPageSize.Letter
+                DefaultPageSize = WordPaperSize.Letter
             });
 
             Assert.Single(doc.Images);
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
                 ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth, AllowUpscale = true },
-                DefaultPageSize = WordPageSize.Letter
+                DefaultPageSize = WordPaperSize.Letter
             });
 
             Assert.Single(doc.Images);
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
-                DefaultPageSize = WordPageSize.Letter,
+                DefaultPageSize = WordPaperSize.Letter,
                 ImageLayout = { MaxWidthPercentOfContent = 50, AllowUpscale = true }
             });
 

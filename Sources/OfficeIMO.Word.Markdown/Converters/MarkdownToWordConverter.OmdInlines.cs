@@ -499,7 +499,7 @@ namespace OfficeIMO.Word.Markdown {
                     text = body;
                 }
 
-                var reference = _paragraph.AddFootNote(text).Paragraph;
+                var reference = _paragraph.AddFootnote(text).Paragraph;
                 ApplyNativeContextRunFormatting(reference, _paragraph, _options, _fmt);
             }
 

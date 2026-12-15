@@ -35,7 +35,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_TopGutterLeavesBodySpaceWhenHeadersExpand() {
         using WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points(72D);
         document.Settings.GutterAtTop = true;
         _ = document.PageSetup.Header;

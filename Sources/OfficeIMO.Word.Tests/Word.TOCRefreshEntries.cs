@@ -1148,7 +1148,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableSignals", "Table", "Signal summary");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1188,7 +1188,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "FigureTwo", "Figure", "Second diagram");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(new[] { "Figure 1 First diagram", "Figure 2 Second diagram" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 3 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -1217,7 +1217,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
                     new Run(new Text(" split network map") { Space = SpaceProcessingModeValues.Preserve })));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Equal("Architecture Figure 1 split network map", report.Entries[0].Text);
@@ -1239,7 +1239,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableSeparatorExcluded", "Table", "Separator excluded table");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1277,7 +1277,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableStillExcluded", "Table", "Still excluded");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1321,7 +1321,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1368,7 +1368,7 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.Header.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
                 document.PageSetup.Footer.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);
@@ -1412,13 +1412,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "_BodyCaption", "Figure", "1", "Body deployment view");
-                document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote caption anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote caption anchor").AddEndnote("Endnote body");
 
                 WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
                 WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);
@@ -1471,7 +1471,7 @@ namespace OfficeIMO.Tests {
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1517,7 +1517,7 @@ namespace OfficeIMO.Tests {
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1563,7 +1563,7 @@ namespace OfficeIMO.Tests {
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1610,7 +1610,7 @@ namespace OfficeIMO.Tests {
 
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1654,7 +1654,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableTextBoxExcluded", "Table", "Excluded table");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1704,7 +1704,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1753,7 +1753,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-authored no-page network diagram", TocText(list));
                 Assert.Contains("Word-authored no-page latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1795,9 +1795,9 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableAudit", "Table", "Audit detail");
 
                 document.UpdateFields();
-                Assert.Equal(1, list.RefreshListOfFigures().EntryCount);
+                Assert.Equal(1, list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" }).EntryCount);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfTables();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Table" });
 
                 Assert.Equal("Table", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1839,7 +1839,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-authored signal table", TocText(list));
                 Assert.Contains("Word-authored audit table", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfTables();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Table" });
 
                 Assert.Equal("Table", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1888,7 +1888,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-authored quadratic identity", TocText(list));
                 Assert.Contains("Word-authored integration identity", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshCaptionList("Equation", "List of Equations");
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Equation", Title = "List of Equations" });
 
                 Assert.Equal("Equation", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1925,7 +1925,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContents list = document.AddTableOfContents();
 
-                ArgumentException exception = Assert.Throws<ArgumentException>(() => list.RefreshCaptionList("Figure \\n"));
+                ArgumentException exception = Assert.Throws<ArgumentException>(() => list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure \\n" }));
 
                 Assert.Contains("Caption sequence identifier", exception.Message, StringComparison.Ordinal);
             }
@@ -2007,13 +2007,13 @@ namespace OfficeIMO.Tests {
                 WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "_BodyCaption", "Figure", "1", "Body deployment view");
                 document.AddPageBreak();
-                document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote caption anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote caption anchor").AddEndnote("Endnote body");
 
                 WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
                 WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(
                     new[] {
@@ -2034,7 +2034,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContents list = document.AddTableOfContents();
                 AppendBodyParagraph(document, CreateParentAndTextBoxCaptionParagraph("Figure", "Parent deployment map", "Text-box fallback map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -2060,7 +2060,7 @@ namespace OfficeIMO.Tests {
                 textBoxCaption.Append(new BookmarkEnd { Id = "77" });
                 AppendBodyParagraph(document, host);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal("Figure 1 Parent deployment map", report.Entries[0].Text);
@@ -2186,8 +2186,8 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.Header.Edit(document, header => AppendIndexEntryParagraph(header, "Header topic", " XE \"HeaderTopic\" "));
                 document.PageSetup.Footer.Edit(document, footer => AppendIndexEntryParagraph(footer, "Footer topic", " XE \"FooterTopic\" "));
 
-                document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote index anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote index anchor").AddEndnote("Endnote body");
                 WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
                 WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 
@@ -3102,8 +3102,8 @@ namespace OfficeIMO.Tests {
 
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
                 document.AddPageBreak();
-                document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote index anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote index anchor").AddEndnote("Endnote body");
                 WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
                 WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 

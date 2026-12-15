@@ -68,7 +68,7 @@ namespace OfficeIMO.Word {
                 var section = ResolveOwningSection();
                 if (section != null) {
                     var page = section.PageSetup.Size;
-                    var width = (int)(checked((uint?)(page.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.A4.Width.ToTwips())));
+                    var width = (int)(checked((uint?)(page.Width?.ToTwips())) ?? checked((uint)(WordPageSize.A4.Width.ToTwips())));
                     var left = (int)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()));
                     var right = (int)checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()));
                     int content = Math.Max(0, width - left - right);

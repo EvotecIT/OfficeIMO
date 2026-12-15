@@ -46,7 +46,7 @@ public sealed class HtmlUnknownParagraphMarkupTests {
         WordParagraph code = document.AddParagraph("Code text");
         code.StyleId("HTMLPreformatted");
         WordParagraph body = document.AddParagraph("Body text");
-        WordFootNote note = body.AddFootNote("Note text");
+        WordFootnote note = body.AddFootnote("Note text");
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
         WordTextBox box = document.AddTextBox("Box text");

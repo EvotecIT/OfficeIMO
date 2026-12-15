@@ -304,8 +304,8 @@ namespace OfficeIMO.Word {
                         IsHyperlink = hyperlink != null,
                         HyperlinkUri = hyperlink?.UriText,
                         HyperlinkAnchor = hyperlink?.Anchor,
-                        Footnote = BuildFootnoteSnapshot(run.FootNote, expansionContext),
-                        Endnote = BuildEndnoteSnapshot(run.EndNote, expansionContext),
+                        Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
+                        Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     });
                     runIndex++;
                     continue;
@@ -337,8 +337,8 @@ namespace OfficeIMO.Word {
                     IsHyperlink = hyperlink != null,
                     HyperlinkUri = hyperlink?.UriText,
                     HyperlinkAnchor = hyperlink?.Anchor,
-                    Footnote = BuildFootnoteSnapshot(run.FootNote, expansionContext),
-                    Endnote = BuildEndnoteSnapshot(run.EndNote, expansionContext),
+                    Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
+                    Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,
                     PositionedImages = images,
                 });
@@ -553,7 +553,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private WordFootnoteInfo? BuildFootnoteSnapshot(WordFootNote? footNote, InspectionExpansionContext expansionContext) {
+        private WordFootnoteInfo? BuildFootnoteSnapshot(WordFootnote? footNote, InspectionExpansionContext expansionContext) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             if (footNote == null) {
                 return null;
@@ -576,7 +576,7 @@ namespace OfficeIMO.Word {
                 };
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
-                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.FootNote == null))) {
+                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Footnote == null))) {
                     snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
                 }
 
@@ -586,7 +586,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private WordEndnoteInfo? BuildEndnoteSnapshot(WordEndNote? endnote, InspectionExpansionContext expansionContext) {
+        private WordEndnoteInfo? BuildEndnoteSnapshot(WordEndnote? endnote, InspectionExpansionContext expansionContext) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             if (endnote == null) {
                 return null;
@@ -609,7 +609,7 @@ namespace OfficeIMO.Word {
                 };
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
-                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.EndNote == null))) {
+                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Endnote == null))) {
                     snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
                 }
 

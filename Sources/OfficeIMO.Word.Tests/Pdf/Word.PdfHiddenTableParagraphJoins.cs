@@ -78,7 +78,7 @@ public partial class Word {
         using WordDocument source = CreateJoinedParagraphDocument();
         WordTableCell cell = source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0];
         WordParagraph first = cell.AddParagraph(removeExistingParagraphs: true); HideJoinMark(first, true);
-        first.AddFootNote("NOTETEXT"); cell.AddParagraph();
+        first.AddFootnote("NOTETEXT"); cell.AddParagraph();
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);
         Assert.Contains("NOTETEXT", pdf.GetPage(1).Text);

@@ -31,13 +31,13 @@ namespace OfficeIMO.Tests {
                     ReplaceHyperlinkDisplayWithBookmark(footerParagraph, "74", "FooterHyperlinkBookmark", "FooterMarked");
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-bookmark"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(footnoteBody, "75", "FootnoteHyperlinkBookmark", "FootnoteMarked");
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote-bookmark@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(endnoteBody, "76", "EndnoteHyperlinkBookmark", "EndnoteMarked");
 
@@ -68,12 +68,12 @@ namespace OfficeIMO.Tests {
                     DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterMarked");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Contains(
                     DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteMarked");
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Contains(
                     DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteMarked");

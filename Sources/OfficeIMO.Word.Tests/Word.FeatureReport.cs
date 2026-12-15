@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Intro");
                 document.AddTable(2, 2);
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
                 document.AddParagraph("Comment target").AddComment("Review note", "Jane Doe", "JD");
                 var revisionParagraph = document.AddParagraph();
                 revisionParagraph.AddInsertedText("Inserted text", "Jane Doe");

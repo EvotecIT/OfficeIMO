@@ -147,8 +147,8 @@ public partial class Word {
         if (story == "header" || story == "footer") {
             return story == "header" ? document.Sections[0].PageSetup.Header.AddParagraph() : document.Sections[0].PageSetup.Footer.AddParagraph();
         }
-        if (story == "footnote") return document.AddParagraph("Footnote ").AddFootNote("Note ").Paragraph.FootNote!.Paragraphs![1];
-        if (story == "endnote") return document.AddParagraph("Endnote ").AddEndNote("Note ").Paragraph.EndNote!.Paragraphs![1];
+        if (story == "footnote") return document.AddParagraph("Footnote ").AddFootnote("Note ").Paragraph.Footnote!.Paragraphs![1];
+        if (story == "endnote") return document.AddParagraph("Endnote ").AddEndnote("Note ").Paragraph.Endnote!.Paragraphs![1];
         return document.AddParagraph();
     }
 

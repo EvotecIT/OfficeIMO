@@ -70,7 +70,7 @@ public sealed class WordOdtFieldConversionTests {
     [Fact]
     public void WordNoteFieldResultRetainsItsVisibleCachedText() {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Anchor").AddFootNote("Before ");
+        source.AddParagraph("Anchor").AddFootnote("Before ");
         WordPartXml.EditFootnotes(source, footnotesXml => {
             Footnote note = footnotesXml
                 .Elements<Footnote>().Single(item => item.Type == null);

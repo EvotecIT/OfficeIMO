@@ -296,12 +296,12 @@ public partial class Html {
     [Fact]
     public void WordHtmlReview_DetectsFieldsInEnabledFootnotesAndEndnotes() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Footnote").AddFootNote("footnote value");
-        document.AddParagraph("Endnote").AddEndNote("endnote value");
-        Assert.NotNull(document.FootNotes[0].Paragraphs);
-        Assert.NotNull(document.EndNotes[0].Paragraphs);
-        document.FootNotes[0].Paragraphs!.Last().AddField(WordFieldType.Page);
-        document.EndNotes[0].Paragraphs!.Last().AddField(WordFieldType.NumPages);
+        document.AddParagraph("Footnote").AddFootnote("footnote value");
+        document.AddParagraph("Endnote").AddEndnote("endnote value");
+        Assert.NotNull(document.Footnotes[0].Paragraphs);
+        Assert.NotNull(document.Endnotes[0].Paragraphs);
+        document.Footnotes[0].Paragraphs!.Last().AddField(WordFieldType.Page);
+        document.Endnotes[0].Paragraphs!.Last().AddField(WordFieldType.NumPages);
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
             IncludeFootnotes = true,

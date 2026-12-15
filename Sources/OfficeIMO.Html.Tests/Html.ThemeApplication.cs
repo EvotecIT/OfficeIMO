@@ -156,7 +156,7 @@ public sealed class HtmlThemeApplicationTests {
         Assert.Equal("556677", layeredRun.RunProperties!.Color!.Val!.Value);
         Assert.True(layeredRun.RunProperties.Bold!.Val!.Value);
 
-        var pageOptions = new HtmlWordExportOptions { DefaultPageSize = WordPageSize.Letter, DefaultOrientation = OfficePageOrientation.Portrait };
+        var pageOptions = new HtmlWordExportOptions { DefaultPageSize = WordPaperSize.Letter, DefaultOrientation = OfficePageOrientation.Portrait };
         pageOptions.StylesheetContents.Add("@page{margin:9pt}");
         var paged = HtmlConversionDocument.Parse("<style>@page{margin-left:25pt;size:A5 landscape}@page:first{margin-top:2pt}</style>" +
             "<style media='screen'>@page{margin:3pt}</style><section class='word-section' data-word-section='1' data-margin-bottom-twips='700'><p>Page geometry</p></section>");
@@ -174,7 +174,7 @@ public sealed class HtmlThemeApplicationTests {
         Assert.Contains(pageReport.Diagnostics, diagnostic => diagnostic.Code == "html-page-specific-rules-omitted");
 
         using WordDocument fallback = HtmlConversionDocument.Parse("<p>Native defaults</p>").ToWord(new HtmlWordExportOptions {
-            DefaultPageSize = WordPageSize.Letter, DefaultOrientation = OfficePageOrientation.Landscape
+            DefaultPageSize = WordPaperSize.Letter, DefaultOrientation = OfficePageOrientation.Landscape
         });
         Assert.Equal((15840L, 12240L, 1440L),
             (fallback.PageSetup.Size.Width!.Value.ToTwips(), fallback.PageSetup.Size.Height!.Value.ToTwips(), fallback.PageSetup.Margins.Top!.Value.ToTwips()));

@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
         public void InspectionSnapshot_BoundsRecursiveFootnoteAndEndnoteReferences() {
             string filePath = Path.Combine(_directoryWithFiles, "InspectionRecursiveNotes.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
                 document.Save();
             }
 

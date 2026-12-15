@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word {
                 section1.AddParagraph("Test Middle Section - 2").AddComment("Another test", "Adam Kłys", "AK");
                 var test = document.AddParagraph("Test 1 - to delete");
                 test.Remove();
-                section1.PageSetup.Size.PageSize = WordPageSize.A5;
+                section1.PageSetup.Size.PaperSize = WordPaperSize.A5;
                 section2.PageSetup.Orientation = OfficePageOrientation.Landscape;
 
                 document.Sections[2].AddParagraph("Test 0 - Section Last");

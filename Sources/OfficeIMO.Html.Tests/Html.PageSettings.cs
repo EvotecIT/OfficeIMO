@@ -10,13 +10,13 @@ namespace OfficeIMO.Tests {
             string html = "<p>Hello</p>";
             var options = new HtmlWordExportOptions {
                 DefaultOrientation = OfficePageOrientation.Landscape,
-                DefaultPageSize = WordPageSize.A5
+                DefaultPageSize = WordPaperSize.A5
             };
             
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
             
             Assert.Equal(OfficePageOrientation.Landscape, doc.PageSetup.Orientation);
-            Assert.Equal(WordPageSize.A5, doc.PageSetup.Size.PageSize);
+            Assert.Equal(WordPaperSize.A5, doc.PageSetup.Size.PaperSize);
         }
 
         [Fact]

@@ -76,7 +76,7 @@ namespace OfficeIMO.Word {
 
         private static double GetSectionPageContentWidthPoints(WordSection section, bool gutterAtTop) {
             double gutter = gutterAtTop ? 0D : checked((uint)(section.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()));
-            return ((checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.A4.Width.ToTwips())))
+            return ((checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.A4.Width.ToTwips())))
                 - (double)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())) - gutter) / 20D;
         }
 

@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
         public void CompareRedlineWritesSourceFootnoteTheTargetLacksAsDeleted() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_missing_footnote_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Anchor paragraph").AddFootNote("Source footnote text");
+                document.AddParagraph("Anchor paragraph").AddFootnote("Source footnote text");
                 document.AddParagraph("Second paragraph");
                 document.Save();
             }
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
         public void CompareRedlineKeepsADeletedFootnoteWhoseNumberTheTargetGaveAnotherNote() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_reused_footnote_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Anchor paragraph").AddFootNote("Source note");
+                document.AddParagraph("Anchor paragraph").AddFootnote("Source note");
                 document.AddParagraph("Second paragraph");
                 document.Save();
             }
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_reused_footnote_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Anchor paragraph");
-                document.AddParagraph("Second paragraph").AddFootNote("Target note");
+                document.AddParagraph("Second paragraph").AddFootnote("Target note");
                 document.Save();
             }
 
@@ -198,14 +198,14 @@ namespace OfficeIMO.Tests {
         public void CompareRedlineRestoresTheSourceNoteOfAReplacedFootnoteReference() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_footnote_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Anchor paragraph").AddFootNote("Note seven");
+                document.AddParagraph("Anchor paragraph").AddFootnote("Note seven");
                 document.Save();
             }
 
             // The target's note has another number and other text.
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_footnote_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Anchor paragraph").AddFootNote("Note nine");
+                document.AddParagraph("Anchor paragraph").AddFootnote("Note nine");
                 document.Save();
             }
 
@@ -1407,8 +1407,8 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_swapped_footnotes_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = document.AddParagraph("First claim");
-                paragraph.AddFootNote("Note A");
-                paragraph.AddText(" and second claim").AddFootNote("Note B");
+                paragraph.AddFootnote("Note A");
+                paragraph.AddText(" and second claim").AddFootnote("Note B");
                 document.Save();
             }
 
@@ -1416,8 +1416,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_swapped_footnotes_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 WordParagraph paragraph = document.AddParagraph("First claims");
-                paragraph.AddFootNote("Note A");
-                paragraph.AddText(" and second claim").AddFootNote("Note B");
+                paragraph.AddFootnote("Note A");
+                paragraph.AddText(" and second claim").AddFootnote("Note B");
                 document.Save();
             }
             using (WordprocessingDocument target = WordprocessingDocument.Open(targetPath, true)) {

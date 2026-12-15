@@ -7,8 +7,8 @@ namespace OfficeIMO.Examples.Markdown {
             string filePath = Path.Combine(folderPath, "MarkdownFootNotes.docx");
 
             using var document = WordDocument.Create();
-            document.AddParagraph("Paragraph one").AddFootNote("First footnote");
-            document.AddParagraph("Paragraph two").AddFootNote("Second footnote");
+            document.AddParagraph("Paragraph one").AddFootnote("First footnote");
+            document.AddParagraph("Paragraph two").AddFootnote("Second footnote");
 
             document.Save(filePath);
             string markdown = (document.ToMarkdown(new WordMarkdownExportOptions())).ToMarkdown();

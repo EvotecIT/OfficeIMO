@@ -450,10 +450,10 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Include_Footnote_And_Endnote_Stories() {
         using WordDocument word = WordDocument.Create();
-        WordParagraph footnoteReference = word.AddParagraph("Footnote anchor").AddFootNote("Footnote body").Paragraph;
-        WordParagraph endnoteReference = word.AddParagraph("Endnote anchor").AddEndNote("Endnote body").Paragraph;
-        footnoteReference.FootNote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
-        endnoteReference.EndNote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        WordParagraph footnoteReference = word.AddParagraph("Footnote anchor").AddFootnote("Footnote body").Paragraph;
+        WordParagraph endnoteReference = word.AddParagraph("Endnote anchor").AddEndnote("Endnote body").Paragraph;
+        footnoteReference.Footnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        endnoteReference.Endnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
@@ -684,10 +684,10 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Ignore_Unreferenced_Note_Stories() {
         using WordDocument word = WordDocument.Create();
-        WordParagraph footnoteAnchor = word.AddParagraph("footnote").AddFootNote("orphaned footnote").Paragraph;
-        WordParagraph endnoteAnchor = word.AddParagraph("endnote").AddEndNote("orphaned endnote").Paragraph;
-        footnoteAnchor.FootNote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
-        endnoteAnchor.EndNote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        WordParagraph footnoteAnchor = word.AddParagraph("footnote").AddFootnote("orphaned footnote").Paragraph;
+        WordParagraph endnoteAnchor = word.AddParagraph("endnote").AddEndnote("orphaned endnote").Paragraph;
+        footnoteAnchor.Footnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        endnoteAnchor.Endnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         WordPartXml.EditBody(word, body => {
             foreach (FootnoteReference marker in body.Descendants<FootnoteReference>().ToList()) marker.Remove();
             foreach (EndnoteReference marker in body.Descendants<EndnoteReference>().ToList()) marker.Remove();

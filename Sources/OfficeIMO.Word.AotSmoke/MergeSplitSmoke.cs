@@ -6,13 +6,13 @@ internal static class MergeSplitSmoke {
         destination.AddParagraph("Cover").Style = WordParagraphStyle.Heading1;
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Appendix").Style = WordParagraphStyle.Heading1;
-        source.AddParagraph("Appendix text").AddFootNote("Appendix note");
+        source.AddParagraph("Appendix text").AddFootnote("Appendix note");
 
         destination.AppendDocument(source);
         IReadOnlyList<WordDocument> sections = destination.SplitBySection();
         IReadOnlyList<WordDocument> chapters = destination.SplitByHeading();
         try {
-            if (sections.Count != 2 || chapters.Count != 2 || chapters[1].FootNotes.Count != 1 || chapters[0].FootNotes.Count != 0) {
+            if (sections.Count != 2 || chapters.Count != 2 || chapters[1].Footnotes.Count != 1 || chapters[0].Footnotes.Count != 0) {
                 throw new InvalidOperationException("Appended content did not split back into its sections and chapters.");
             }
         } finally {

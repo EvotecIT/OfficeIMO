@@ -31,7 +31,7 @@ public partial class Word {
             inline.Italic = true;
             inline.Bold = false;
             inline.FontSize = OfficeLength.Points(12);
-            heading.AddFootNote("SparseNote" + levels[index]);
+            heading.AddFootnote("SparseNote" + levels[index]);
         }
         document.Save();
         using var reopened = WordDocument.Load(source);

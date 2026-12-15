@@ -5,15 +5,15 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Manages footnotes within a Word document.
     /// </summary>
-    public sealed partial class WordFootNote : WordElement {
+    public sealed partial class WordFootnote : WordElement {
         /// <summary>Gets the paragraph handle containing this note's reference run.</summary>
         public WordParagraph Paragraph => _note.Paragraph;
 
         private readonly WordNoteReference _note;
 
-        private WordFootNote(WordNoteReference note) => _note = note;
+        private WordFootnote(WordNoteReference note) => _note = note;
 
-        internal WordFootNote(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode reference) {
+        internal WordFootnote(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode reference) {
             _note = new WordNoteReference(document, paragraph, run, "footnote", reference);
         }
 
@@ -31,13 +31,13 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<string>? TextParagraphs => _note.TextParagraphs;
 
         /// <summary>
-        /// Parent Paragraph is Paragraph/Run that has FootNote attached to it.
-        /// This provides ability to find proper Run that has FootNote
+        /// Parent Paragraph is Paragraph/Run that has Footnote attached to it.
+        /// This provides ability to find proper Run that has Footnote
         /// </summary>
         public WordParagraph? ParentParagraph => _note.ParentParagraph;
 
         /// <summary>
-        /// ReferenceID of FootNote
+        /// ReferenceID of Footnote
         /// </summary>
         public long? ReferenceId => _note.Id;
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() => _note.Remove();
 
-        internal static WordFootNote AddFootNote(WordDocument document, WordParagraph paragraph, WordParagraph content) =>
+        internal static WordFootnote AddFootnote(WordDocument document, WordParagraph paragraph, WordParagraph content) =>
             new(WordNoteReference.Add(document, paragraph, "footnote", content));
     }
 }

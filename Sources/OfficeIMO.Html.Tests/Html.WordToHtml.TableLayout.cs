@@ -55,10 +55,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_FixedWidthTableIsAShareOfItsOwnSectionsTextColumn() {
             using WordDocument document = WordDocument.Create();
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.AddTable(1, 2).Width = WordTableWidth.Length(OfficeLength.Points(234));
             WordSection landscape = document.AddSection(WordSectionBreakType.NextPage);
-            landscape.PageSetup.Size.PageSize = WordPageSize.Letter;
+            landscape.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
             document.AddTable(1, 2).Width = WordTableWidth.Length(OfficeLength.Points(324));
 

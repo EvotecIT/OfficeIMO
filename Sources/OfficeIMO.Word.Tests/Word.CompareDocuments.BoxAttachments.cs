@@ -74,8 +74,8 @@ namespace OfficeIMO.Tests {
                         paragraph.AddImage(path, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     }
                     if ((!edited && extent == "deletedLast") || (pictureLayout && extent != "betweenText")) paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                    if (!edited && kind == "footnote") paragraph.AddFootNote("Source note");
-                    if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
+                    if (!edited && kind == "footnote") paragraph.AddFootnote("Source note");
+                    if (!edited && kind == "endnote") paragraph.AddEndnote("Source note");
                     if (extent == "keptCellHeading") {
                         var heading = document.AddParagraph("Heading");
                         if (edited) heading.AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });

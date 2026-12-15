@@ -71,7 +71,7 @@ public partial class Word {
         } else if (route == "header") {
             target = source.PageSetup.Header.AddParagraph("RgbShaded");
         } else if (route == "footnote") {
-            target = source.AddParagraph("Note").AddFootNote("RgbShaded").Paragraphs!.Last();
+            target = source.AddParagraph("Note").AddFootnote("RgbShaded").Paragraphs!.Last();
         } else target = source.AddParagraph("RgbShaded");
         target.ParagraphFillColor = OfficeColor.Parse("336699");
 
@@ -80,7 +80,7 @@ public partial class Word {
         WordParagraph actual = route switch {
             "table-paragraph" => loaded.Tables.Single().Rows[0].Cells[0].Paragraphs.Single(),
             "header" => Assert.Single(loaded.PageSetup.GetHeader(OfficeHeaderFooterKind.Default).Paragraphs, paragraph => paragraph.Text == "RgbShaded"),
-            "footnote" => Assert.Single(loaded.FootNotes.SelectMany(note => note.Paragraphs!), paragraph => paragraph.Text.Contains("RgbShaded")),
+            "footnote" => Assert.Single(loaded.Footnotes.SelectMany(note => note.Paragraphs!), paragraph => paragraph.Text.Contains("RgbShaded")),
             _ => Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "RgbShaded")
         };
         Assert.Equal(OfficeColor.Parse("336699"), actual.ParagraphFillColor);

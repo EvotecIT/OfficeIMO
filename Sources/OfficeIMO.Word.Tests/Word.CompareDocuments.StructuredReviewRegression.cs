@@ -337,7 +337,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructurePreservesMovedFootnoteReferenceMarkers() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_moved_footnote_marker.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Policy").AddFootNote("Policy note");
+                doc.AddParagraph("Policy").AddFootnote("Policy note");
                 doc.AddParagraph("Policy");
                 doc.Save();
             }
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_moved_footnote_marker.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.AddParagraph("Policy");
-                doc.AddParagraph("Policy").AddFootNote("Policy note");
+                doc.AddParagraph("Policy").AddFootnote("Policy note");
                 doc.Save();
             }
 
@@ -363,8 +363,8 @@ namespace OfficeIMO.Tests {
             string replacementPath = Path.Combine(_directoryWithImages, "Kulek.jpg");
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_note_tables_images.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                doc.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
+                doc.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                doc.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
                 doc.Save();
             }
 
@@ -373,8 +373,8 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_note_tables_images.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                doc.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
+                doc.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                doc.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
                 doc.Save();
             }
 
@@ -402,7 +402,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureKeysNoteTableSnapshotsByStableNoteIds() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_note_table_stable_id.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                doc.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 doc.Save();
             }
 
@@ -411,8 +411,8 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_note_table_stable_id.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Inserted footnote anchor").AddFootNote("Inserted footnote body");
-                doc.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                doc.AddParagraph("Inserted footnote anchor").AddFootnote("Inserted footnote body");
+                doc.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 doc.Save();
             }
 
@@ -638,7 +638,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureReadsExplicitNormalFootnotes() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_explicit_normal_footnote.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Policy").AddFootNote("Legal note pending");
+                doc.AddParagraph("Policy").AddFootnote("Legal note pending");
                 doc.Save();
             }
 
@@ -646,7 +646,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_explicit_normal_footnote.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Policy").AddFootNote("Legal note approved");
+                doc.AddParagraph("Policy").AddFootnote("Legal note approved");
                 doc.Save();
             }
 

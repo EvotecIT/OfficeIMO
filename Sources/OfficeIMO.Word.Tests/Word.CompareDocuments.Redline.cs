@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedFootnoteParagraphAfterInsertedNote() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_note_deleted_paragraph_stable_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                document.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 document.Save();
             }
 
@@ -124,8 +124,8 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_note_deleted_paragraph_stable_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Inserted footnote anchor").AddFootNote("Inserted footnote body");
-                document.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                document.AddParagraph("Inserted footnote anchor").AddFootnote("Inserted footnote body");
+                document.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 document.Save();
             }
 
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedFootnoteImageAfterInsertedNote() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_note_deleted_image_stable_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                document.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 document.Save();
             }
 
@@ -168,8 +168,8 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_note_deleted_image_stable_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Inserted footnote anchor").AddFootNote("Inserted footnote body");
-                document.AddParagraph("Stable footnote anchor").AddFootNote("Stable footnote body");
+                document.AddParagraph("Inserted footnote anchor").AddFootnote("Inserted footnote body");
+                document.AddParagraph("Stable footnote anchor").AddFootnote("Stable footnote body");
                 document.Save();
             }
 
@@ -857,15 +857,15 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForFootnoteAndEndnoteParagraphChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_notes_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Body footnote anchor").AddFootNote("Source footnote text");
-                document.AddParagraph("Body endnote anchor").AddEndNote("Source endnote text");
+                document.AddParagraph("Body footnote anchor").AddFootnote("Source footnote text");
+                document.AddParagraph("Body endnote anchor").AddEndnote("Source endnote text");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_notes_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Body footnote anchor").AddFootNote("Target footnote text");
-                document.AddParagraph("Body endnote anchor").AddEndNote("Target endnote text");
+                document.AddParagraph("Body footnote anchor").AddFootnote("Target footnote text");
+                document.AddParagraph("Body endnote anchor").AddEndnote("Target endnote text");
                 document.Save();
             }
 
@@ -911,14 +911,14 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForFootnoteTableCellChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_footnote_table_cell_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Body footnote table anchor").AddFootNote("Source footnote table");
+                document.AddParagraph("Body footnote table anchor").AddFootnote("Source footnote table");
                 ReplaceLastFootnoteWithTable(document, new[] { "Control", "Owner" }, new[] { "Retention", "Legal" });
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_footnote_table_cell_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Body footnote table anchor").AddFootNote("Target footnote table");
+                document.AddParagraph("Body footnote table anchor").AddFootnote("Target footnote table");
                 ReplaceLastFootnoteWithTable(document, new[] { "Control", "Owner" }, new[] { "Retention", "Compliance" });
                 document.Save();
             }
@@ -953,14 +953,14 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForEndnoteInsertedTableRows() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_endnote_table_row_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Body endnote table anchor").AddEndNote("Source endnote table");
+                document.AddParagraph("Body endnote table anchor").AddEndnote("Source endnote table");
                 ReplaceLastEndnoteWithTable(document, new[] { "Control", "Owner" }, new[] { "Retention", "Legal" });
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_endnote_table_row_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Body endnote table anchor").AddEndNote("Target endnote table");
+                document.AddParagraph("Body endnote table anchor").AddEndnote("Target endnote table");
                 ReplaceLastEndnoteWithTable(document, new[] { "Control", "Owner" }, new[] { "Escalation", "Support" }, new[] { "Retention", "Legal" });
                 document.Save();
             }
@@ -995,14 +995,14 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedFootnoteTables() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_footnote_table_deleted_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Body deleted footnote table anchor").AddFootNote("Source footnote table");
+                document.AddParagraph("Body deleted footnote table anchor").AddFootnote("Source footnote table");
                 ReplaceLastFootnoteWithTable(document, new[] { "Legacy", "Operations" }, new[] { "Archive", "Annual" });
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_footnote_table_deleted_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Body deleted footnote table anchor").AddFootNote("Target footnote without table");
+                document.AddParagraph("Body deleted footnote table anchor").AddFootnote("Target footnote without table");
                 document.Save();
             }
 

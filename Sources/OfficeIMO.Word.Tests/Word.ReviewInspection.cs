@@ -961,13 +961,13 @@ namespace OfficeIMO.Tests {
             footerParagraph.AddComment(label + " footer comment.", author, "RV");
             footerParagraph.AddInsertedText(label + " footer insertion", author, revisionDate);
 
-            document.AddParagraph(label + " footnote anchor").AddFootNote(label + " footnote target");
-            WordParagraph footnoteParagraph = document.FootNotes.Last().Paragraphs!.Last();
+            document.AddParagraph(label + " footnote anchor").AddFootnote(label + " footnote target");
+            WordParagraph footnoteParagraph = document.Footnotes.Last().Paragraphs!.Last();
             footnoteParagraph.AddComment(label + " footnote comment.", author, "RV");
             footnoteParagraph.AddInsertedText(label + " footnote insertion", author, revisionDate);
 
-            document.AddParagraph(label + " endnote anchor").AddEndNote(label + " endnote target");
-            WordParagraph endnoteParagraph = document.EndNotes.Last().Paragraphs!.Last();
+            document.AddParagraph(label + " endnote anchor").AddEndnote(label + " endnote target");
+            WordParagraph endnoteParagraph = document.Endnotes.Last().Paragraphs!.Last();
             endnoteParagraph.AddComment(label + " endnote comment.", author, "RV");
             endnoteParagraph.AddInsertedText(label + " endnote insertion", author, revisionDate);
 

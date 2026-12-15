@@ -218,10 +218,10 @@ namespace OfficeIMO.Word.Html {
                 section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) != null || section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even) != null || section.PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null)) {
                 AddExportDiagnostic(options, "headers-footers-omitted", "Section headers or footers were omitted because IncludeHeadersAndFooters is false.", OfficeConversionLossKind.Omission);
             }
-            if (!options.IncludeFootnotes && document.FootNotes.Count > 0) {
+            if (!options.IncludeFootnotes && document.Footnotes.Count > 0) {
                 AddExportDiagnostic(options, "footnotes-omitted", "Footnotes were omitted because IncludeFootnotes is false.", OfficeConversionLossKind.Omission);
             }
-            if (!options.IncludeEndnotes && document.EndNotes.Count > 0) {
+            if (!options.IncludeEndnotes && document.Endnotes.Count > 0) {
                 AddExportDiagnostic(options, "endnotes-omitted", "Endnotes were omitted because IncludeEndnotes is false.", OfficeConversionLossKind.Omission);
             }
             if (!options.IncludeSectionMetadata &&

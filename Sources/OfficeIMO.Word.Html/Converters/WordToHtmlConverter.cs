@@ -337,8 +337,8 @@ namespace OfficeIMO.Word.Html {
             Stack<IElement> itemStack = new Stack<IElement>();
             Stack<int> listNumberStack = new Stack<int>();
 
-            List<(int Number, WordFootNote Note)> footnotes = new();
-            List<(int Number, WordEndNote Note)> endnotes = new();
+            List<(int Number, WordFootnote Note)> footnotes = new();
+            List<(int Number, WordEndnote Note)> endnotes = new();
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
@@ -1205,8 +1205,8 @@ namespace OfficeIMO.Word.Html {
                 // A text-only code block cannot carry rendered inline artifacts.
                 if (para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage ||
                     run.IsStructuredDocumentTag || run.IsEquation ||
-                    (options.IncludeFootnotes && run.FootNote != null) ||
-                    (options.IncludeEndnotes && run.EndNote != null) ||
+                    (options.IncludeFootnotes && run.Footnote != null) ||
+                    (options.IncludeEndnotes && run.Endnote != null) ||
                     (options.IncludeComments && run.RunNode().Elements(WordXml.W, "commentReference").Any(WordConverterNodes.IsModelElement)))) return false;
                 if (string.Equals(para.StyleId, "Code", StringComparison.Ordinal) ||
                     string.Equals(para.StyleId, "HTMLPreformatted", StringComparison.Ordinal) ||
