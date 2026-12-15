@@ -413,6 +413,8 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelReaderOptions WithCancellationToken(CancellationToken cancellationToken) {
+            // Without a caller token the reader keeps using these options as they are.
+            if (!cancellationToken.CanBeCanceled) return this;
             var clone = (ExcelReaderOptions)MemberwiseClone();
             clone.CancellationToken = cancellationToken;
             return clone;
@@ -423,7 +425,7 @@ namespace OfficeIMO.Excel {
             clone.SheetName = sheetName;
             clone.SheetIndex = null;
             clone.A1Range = a1Range;
-            clone.CancellationToken = cancellationToken;
+            if (cancellationToken.CanBeCanceled) clone.CancellationToken = cancellationToken;
             return clone;
         }
 

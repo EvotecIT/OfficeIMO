@@ -85,8 +85,10 @@ namespace OfficeIMO.Excel {
         public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) {
             snapshot = null!;
             if (!TryGetSnapshot(out ExcelChartInfo info)) return false;
+            // The renderer path sizes snapshots in pixels; the public snapshot reports the anchor in points.
             if (!ExcelRangeImageRenderer.TryCreateOfficeChartSnapshot(info,
-                ExcelImageExportLimits.ExtentPixels(info.Width), ExcelImageExportLimits.ExtentPixels(info.Height),
+                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Width)).ToPoints(),
+                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Height)).ToPoints(),
                 null, _sheetName, out OfficeChartSnapshot? created) || created == null) return false;
             snapshot = created;
             return true;
