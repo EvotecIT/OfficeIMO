@@ -9,7 +9,7 @@ OfficeIMO.Tool - accessibility inspection
 
 Usage:
   officeimo accessibility <input> [--format json|sarif|text] [--strict] [--fail-on-warnings]
-             [--output <path>] [--password <password>]
+             [--output <path>] [--password-env <name>]
 
 Inputs are Word, Excel and PowerPoint files. All three return the same report: stable finding codes,
 severities and locations such as 'Paragraph 12', 'Slide 3' or 'Data!B3'.
@@ -17,7 +17,8 @@ severities and locations such as 'Paragraph 12', 'Slide 3' or 'Data!B3'.
 --format json (default) prints the report JSON, sarif prints a SARIF 2.1.0 log for code-scanning tools,
 and text prints one line per finding. --output writes the report to a file instead of standard output.
 Exit code 0 means no errors were found (and no warnings with --fail-on-warnings); 1 means the policy failed.
-The input is opened read-only and never changed.
+The input is opened read-only and never changed. --password-env names the environment variable that holds the
+password of an encrypted document; passwords are never accepted on the command line.
 """;
 
     internal static async Task<int> RunAsync(string[] args, TextWriter standardOutput, TextWriter standardError,
@@ -141,9 +142,11 @@ internal sealed class AccessibilityArguments {
                 case "--output":
                     parsed.Output = Read(args, ref index, token);
                     break;
-                case "--password":
-                    parsed.Password = Read(args, ref index, token);
+                case "--password-env":
+                    parsed.Password = EnvironmentVariablePassword.Read(Read(args, ref index, token), token);
                     break;
+                case "--password":
+                    throw new ArgumentException("Passwords are not accepted on the command line. Use --password-env <name> with an environment variable.");
                 case "--help" or "-h":
                     parsed.Help = true;
                     return parsed;

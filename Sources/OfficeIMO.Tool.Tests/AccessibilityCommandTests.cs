@@ -57,6 +57,36 @@ public sealed class AccessibilityCommandTests {
     }
 
     [Fact]
+    public async Task CliReadsTheDocumentPasswordOnlyFromAnEnvironmentVariable() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-tool-accessibility-password-" + Guid.NewGuid().ToString("N"));
+        string variable = "OFFICEIMO_TEST_ACCESSIBILITY_" + Guid.NewGuid().ToString("N");
+        const string Password = "synthetic-accessibility-password";
+        Directory.CreateDirectory(directory);
+        try {
+            string input = Path.Combine(directory, "encrypted.xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(input)) {
+                document.AddSheet("Data").Cell(1, 1).Value("Name");
+                document.Save(new ExcelSaveOptions { Password = Password });
+            }
+            Environment.SetEnvironmentVariable(variable, Password);
+
+            (int exitCode, string output) result = await RunAsync("accessibility", input, "--password-env", variable);
+            Assert.Equal(0, result.exitCode);
+            using (JsonDocument report = JsonDocument.Parse(result.output)) {
+                Assert.Equal("Excel", report.RootElement.GetProperty("format").GetString());
+            }
+
+            (int exitCode, string output) plain = await RunAsync("accessibility", input, "--password", Password);
+            Assert.Equal(2, plain.exitCode);
+            Assert.Contains("Use --password-env <name>", plain.output, StringComparison.Ordinal);
+            Assert.Equal(2, (await RunAsync("accessibility", input, "--password-env", variable + "_MISSING")).ExitCode);
+        } finally {
+            Environment.SetEnvironmentVariable(variable, null);
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task McpToolReturnsBoundedFindingsAndOptionalSarif() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-tool-accessibility-mcp-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);

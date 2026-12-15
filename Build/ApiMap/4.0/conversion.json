@@ -481,6 +481,44 @@
       ]
     },
     {
+      "id": "cli-accessibility-password-env",
+      "title": "Accessibility password from an environment variable",
+      "action": "rename",
+      "old": [
+        "officeimo accessibility <input> --password <password>"
+      ],
+      "new": [
+        "officeimo accessibility <input> --password-env <name>"
+      ],
+      "replacement": "`officeimo accessibility` reads the password of an encrypted document from the environment variable named by `--password-env`, like every other command. `--password` is refused, so the password no longer appears in shell history or process lists.",
+      "renames": [
+        {
+          "old": "--password",
+          "new": "--password-env",
+          "note": "officeimo accessibility"
+        }
+      ]
+    },
+    {
+      "id": "cli-pdf-redline-comparison-password-env",
+      "title": "PDF redline password option for the newer PDF",
+      "action": "rename",
+      "old": [
+        "officeimo pdf redline --new-password-env <name>"
+      ],
+      "new": [
+        "officeimo pdf redline --comparison-password-env <name>"
+      ],
+      "replacement": "`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_pdf_redline` MCP tool.",
+      "renames": [
+        {
+          "old": "--new-password-env",
+          "new": "--comparison-password-env",
+          "note": "officeimo pdf redline"
+        }
+      ]
+    },
+    {
       "id": "cli-mcp-job-max-names",
       "title": "`--max-…` options, MCP `max…` arguments and saved-job `max…` keys",
       "action": "rename",
