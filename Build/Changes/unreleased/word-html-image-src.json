@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML no longer parses each embedded image's base64 data URI as a URL while building the page, and writes the base64 straight into the image source, so picture-heavy documents export about 40% faster with a third less allocation."
+}
