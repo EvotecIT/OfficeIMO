@@ -21,7 +21,7 @@ public sealed partial class VisioMasterReplacementTests {
     [InlineData(true, true, "vsdx")]
     [InlineData(true, false, "vsdx")]
     public void ReplacementRebindsReorderedChildrenAndKeepsLiveIdentityAndGlue(bool resize, bool deltas, string format) {
-        var definitions = VisioDocument.Create(VisioPackageType.Stencil);
+        var definitions = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         definitions.RegisterMaster("Original", Blueprint("10", "11", "12", "13", 4, 2, "Rectangle", "Triangle"));
         definitions.RegisterMaster("Replacement", Blueprint("20", "30", "31", "32", 8, 4, "Ellipse", "Diamond"));
         definitions = VisioDocument.Load(new MemoryStream(definitions.ToBytes()));
@@ -89,7 +89,7 @@ public sealed partial class VisioMasterReplacementTests {
         VisioShape first = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "first");
         var group = new VisioShape("group", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(2), OfficeLength.Inches(2), "group");
         group.Children.Add(new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "child")); page.Shapes.Add(group);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         var masters = document.Masters.ToArray();
         var replacement = new VisioMaster("new", "Ellipse", new VisioShape("1", OfficeLength.Inches(.5), OfficeLength.Inches(.5), OfficeLength.Inches(1), OfficeLength.Inches(1), "new"));
         VisioShapeSelection selected = page.SelectShapes(shape => shape == first || shape == group);
@@ -98,7 +98,7 @@ public sealed partial class VisioMasterReplacementTests {
             else if (overload == "master") selected.ReplaceMaster(replacement);
             else selected.ReplaceMaster(new VisioStencilShape("oval", "Oval", "Ellipse", "Shapes", 1, 1));
         });
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
         Assert.Equal(masters, document.Masters.ToArray()); Assert.False(document.TryGetMaster("Ellipse", out _));
         Assert.Equal("Rectangle", first.MasterNameU); Assert.Same(group.Children[0], page.FindShapeById("child"));
         Assert.Null(replacement.Shape.PersistedId);
@@ -113,9 +113,9 @@ public sealed partial class VisioMasterReplacementTests {
         VisioShape first = page.AddShape("first", original, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
         VisioShape second = page.AddShape("second", original, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
         second.Children[1].Angle = .3;
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         Assert.Throws<NotSupportedException>(() => page.SelectByMaster("Original").ReplaceMaster(replacement, resizeToMaster: true));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value); Assert.Same(original, first.Master);
+        Assert.Equal(before, document.ToVdx().Value); Assert.Same(original, first.Master);
         Assert.False(document.TryGetMaster("Replacement", out _)); Assert.Null(replacement.Shape.PersistedId);
     }
 
@@ -127,7 +127,7 @@ public sealed partial class VisioMasterReplacementTests {
             "<Master ID='1' NameU='Rectangle'><Shapes><Shape ID='1'><XForm><Width>2</Width><Height>1</Height></XForm><Char IX='7'><Font>0</Font><Size>0.1666666666666667</Size><Style>17</Style><LangID>1033</LangID></Char><Para IX='9'><HorzAlign>1</HorzAlign><SpLine>1</SpLine></Para><Text><cp IX='7'/><pp IX='9'/>Retained text</Text></Shape></Shapes></Master>" +
             "<Master ID='2' NameU='Ellipse'><Shapes><Shape ID='4'><XForm><Width>2</Width><Height>1</Height></XForm><Char IX='7'><Size>0.5</Size><Style>0</Style></Char><Para IX='9'><HorzAlign>2</HorzAlign></Para><Text>Replacement label</Text></Shape></Shapes></Master>" +
             "</Masters><Pages><Page ID='0'><Shapes><Shape ID='10' Master='1'><XForm><PinX>2</PinX><PinY>2</PinY></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         VisioShape shape = document.Pages[0].Shapes[0]; Assert.True(shape.HasInheritedText);
         document.Pages[0].ReplaceMaster(shape, document.GetMaster("Ellipse"));
         Assert.False(shape.HasInheritedText);
@@ -135,7 +135,7 @@ public sealed partial class VisioMasterReplacementTests {
             VisioShape retained = candidate.Pages[0].Shapes[0];
             Assert.Equal("Retained text", retained.Text); Assert.Equal(12, retained.TextStyle!.FontSize!.Value.ToPoints(), 8);
             Assert.Equal(OfficeAlignment.Center, retained.TextStyle.HorizontalAlignment);
-            XElement pageShape = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single().Descendants(Legacy + "Shape").Single();
+            XElement pageShape = XDocument.Load(new MemoryStream(candidate.ToVdx().Value)).Descendants(Legacy + "Page").Single().Descendants(Legacy + "Shape").Single();
             Assert.Equal("7", Assert.Single(pageShape.Elements(Legacy + "Char")).Attribute("IX")!.Value);
             Assert.Equal("9", Assert.Single(pageShape.Elements(Legacy + "Para")).Attribute("IX")!.Value);
             Assert.Equal("17", pageShape.Element(Legacy + "Char")!.Element(Legacy + "Style")!.Value);
@@ -152,10 +152,10 @@ public sealed partial class VisioMasterReplacementTests {
         root.Children.Add(nested); return root;
     }
     private static string MasterDefinition(VisioMaster master) {
-        var owner = VisioDocument.Create(VisioPackageType.Stencil); owner.RegisterMaster(master);
-        return XDocument.Load(new MemoryStream(owner.ToLegacyXmlResult().Value)).Descendants(Legacy + "Master").Single().ToString();
+        var owner = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil }); owner.RegisterMaster(master);
+        return XDocument.Load(new MemoryStream(owner.ToVdx().Value)).Descendants(Legacy + "Master").Single().ToString();
     }
     private static VisioImageExportOptions RenderOptions() => new() { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) };
     private static VisioDocument Reopen(VisioDocument document, string format) => format == "vdx"
-        ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));
+        ? VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));
 }

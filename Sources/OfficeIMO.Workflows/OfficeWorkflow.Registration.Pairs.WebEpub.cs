@@ -25,7 +25,7 @@ public static partial class OfficeWorkflow {
                 settings.WebArticleEpub ?? new WebArticleEpubOptions(), validatePackage: false, token).ConfigureAwait(false);
             using EpubPublication publication = capture.Publication;
             if (conversion.LossPolicy == OfficeLossPolicy.Fail) capture.Report.ThrowIfLoss();
-            EpubWriteReport written = null!;
+            EpubSaveReport written = null!;
             OfficeConversionFailures.Run(capture.Report, () => written = publication.WriteStaged(output,
                 new EpubSaveOptions { MaxOutputBytes = conversion.MaxOutputBytes }, token));
             return new OfficeConversionReport(conversion.SourceName!, conversion.TargetName!, itemsWritten: 1,

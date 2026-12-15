@@ -23,26 +23,33 @@ Page dimensions, shape pins and sizes, and print margins use `OfficeLength`. Con
 ## Legacy binary Visio
 
 
-`VisioDocument.LoadLegacyBinary` reads the bounded binary version 11 profile from
-`.vsd` drawings, `.vss` stencils and `.vst` templates. It returns the existing
-`VisioDocument` model with an `LegacyImportReport`; inspect that report before
-accepting a conversion. Earlier binary generations fail explicitly.
+`VisioDocument.Load` reads the bounded binary version 11 profile from `.vsd`
+drawings, `.vss` stencils and `.vst` templates into the existing `VisioDocument`
+model. Paths are recognized by extension and streams by their compound-file
+signature. The import report arrives through `VisioLoadOptions.OnReport` as an
+`OfficeConversionReport` (a `LegacyImportReport` when you need the binary
+findings); inspect it before accepting a conversion. Earlier binary generations
+fail explicitly.
 
 ```csharp
-var imported = VisioDocument.LoadLegacyBinary("floorplan.vsd");
-foreach (var finding in imported.Report.Findings) {
-    Console.WriteLine($"{finding.Code}: {finding.Message}");
+OfficeConversionReport? imported = null;
+using VisioDocument document = VisioDocument.Load("floorplan.vsd", new VisioLoadOptions {
+    OnReport = report => imported = report
+});
+foreach (var diagnostic in imported!.Diagnostics) {
+    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
 // After accepting the reported import losses:
-imported.Value.Save("floorplan.vsdx");
-byte[] svg = imported.Value.Pages[0].ToImage(new VisioImageExportOptions {
+document.Save("floorplan.vsdx");
+byte[] svg = document.Pages[0].ToImage(new VisioImageExportOptions {
     Format = OfficeImageExportFormat.Svg
 }).Bytes;
 ```
 
-The path overload infers the family from its extension. For caller-owned streams,
-pass `VisioPackageType.Stencil` or `VisioPackageType.Template` when appropriate.
+A path infers the family from its extension. For caller-owned streams, set
+`VisioLoadOptions.PackageType` to `VisioPackageType.Stencil` or
+`VisioPackageType.Template` when appropriate.
 Seekable streams are read from the beginning and their position is restored;
 nonseekable streams are read from their current position. The caller's stream
 remains open, including on failure. Binary input is never associated with `Save`:
@@ -62,7 +69,7 @@ The PDF adapter draws imported pages by default:
 using OfficeIMO;
 using OfficeIMO.Visio.Pdf;
 
-OfficeConversionReport pdfReport = imported.Value.SaveAsPdf("floorplan.pdf");
+OfficeConversionReport pdfReport = document.SaveAsPdf("floorplan.pdf");
 ```
 
 Cached paint styles and transparency feed the shared model. Geometryless native
@@ -77,8 +84,9 @@ advanced styling, unsupported curves and foreign objects are omitted or
 approximated with diagnostics. Active content is never executed. Original binary
 carriers and binary save-back are not supported.
 
-`VsdImportOptions` supplies independent source, expansion, record,
-shape, text and depth budgets. Defaults are 64 MiB input, 128 MiB cumulative
+`VisioLoadOptions.Limits` supplies independent source, expansion, record,
+shape, text and depth budgets (`LegacyBinary`, `MaxLegacyBinaryDecompressedBytes`
+and `MaxLegacyBinaryDepth`). Defaults are 64 MiB input, 128 MiB cumulative
 decoded native streams, one million records/pointers, 250,000 shapes, four million
 text characters, 512 compound streams and depth 64. Shared pointer tables use one
 cached child list, while every reference consumes its logical subtree budget and
@@ -95,27 +103,30 @@ external converter is a runtime dependency.
 ## Legacy Visio XML
 
 
-`LoadLegacyXml` imports Visio 2002 and 2003 XML drawings (`.vdx`), stencils (`.vsx`), and templates (`.vtx`) into the existing editable model. `ToLegacyXmlResult` and `SaveLegacyXml` export those families with operation-level fidelity diagnostics.
+`VisioDocument.Load` imports Visio 2002 and 2003 XML drawings (`.vdx`), stencils (`.vsx`), and templates (`.vtx`) into the existing editable model; streams are recognized by their XML content. `Save`, `ToBytes` and `SaveAsync` write those families when the path has a legacy XML extension or `VisioSaveOptions.Format` is `VisioFileFormat.Vdx`, with operation-level fidelity diagnostics in the returned report.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 
-var imported = VisioDocument.LoadLegacyXml("workflow.vdx");
-foreach (var diagnostic in imported.Report.Diagnostics)
-    Console.WriteLine(diagnostic.Message);
-
-VisioDocument document = imported.Value;
+using VisioDocument document = VisioDocument.Load("workflow.vdx", new VisioLoadOptions {
+    OnReport = report => {
+        foreach (var diagnostic in report.Diagnostics)
+            Console.WriteLine(diagnostic.Message);
+    }
+});
 document.Pages[0].Shapes[0].Text = "Reviewed";
 document.Save("workflow.vsdx");
 
-var legacy = document.ToLegacyXmlResult();
-foreach (var diagnostic in legacy.Report.Diagnostics)
+// After reviewing what the legacy format can't carry, accept the reported loss.
+OfficeConversionReport legacy = document.Save("workflow-reviewed.vdx", new VisioSaveOptions {
+    LossPolicy = OfficeLossPolicy.Report
+});
+foreach (var diagnostic in legacy.Diagnostics)
     Console.WriteLine(diagnostic.Message);
-// After accepting these specific omissions, write the inspected payload.
-File.WriteAllBytes("workflow-reviewed.vdx", legacy.Value);
 ```
 
-Create new legacy documents with `VisioDocument.Create()` or `Create(VisioPackageType.Stencil)` / `Create(VisioPackageType.Template)` and the same shapes, masters, and fluent builders. `SaveLegacyXml(path)` writes atomically and rejects omitted content by default; set `allowOmissions: true` only after reviewing an export report. Approximations remain reported. Even a basic newly authored document can contain modern theme or resize settings with no legacy equivalent.
+Create new legacy documents with `VisioDocument.Create()` or `Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil })` and the same shapes, masters, and fluent builders. Legacy XML saves write atomically and follow `LossPolicy` like every other lossy save: the default `Fail` refuses any omission or approximation and leaves the destination untouched, while `Report` writes and returns the findings. Even a basic newly authored document can contain modern theme or resize settings with no legacy equivalent.
 
 | Contract | Legacy XML profile |
 | --- | --- |
@@ -124,7 +135,7 @@ Create new legacy documents with `VisioDocument.Create()` or `Create(VisioPackag
 | Conversion | Legacy XML to/from the corresponding Open XML family; loaded diagrams can use the existing inspection, SVG/raster and PDF paths within their documented profiles |
 | Loss reporting | Unmapped modern cells/sections, unsupported package-only content and unsupported legacy details are reported; arbitrary formula evaluation and native layout equivalence are outside the model |
 | Safety | Input byte, XML character, nesting and element/attribute budgets; DTDs and XML entities prohibited; external links are not fetched; legacy VBA is rejected |
-| Source lifecycle | Legacy import has no associated save path. Ordinary `Save` writes an Open XML package. Use `SaveLegacyXml` explicitly for XML output. Caller streams remain open. |
+| Source lifecycle | A `.vdx`, `.vsx` or `.vtx` path stays associated, so `Save()` writes legacy XML again under `LossPolicy`. Legacy streams and binary sources have no associated save path. Caller streams remain open. |
 
 Embedded foreign bytes and their XML metadata survive XML/Open XML round trips, including nested shapes and masters. Resources follow moved and duplicated shapes, including moves between documents; deleted content is excluded from saved packages once its last reference is removed. The shared Visio model keeps their internal image/object relationships and content types. Opaque or unrecognized bytes are treated as embedded objects for the untrusted-input policy even when the source labels them as images. External foreign resources and resources with dependent parts are rejected. Preservation is bounded to 1,024 resources, 64 MiB per resource, and 128 MiB total.
 
@@ -178,13 +189,13 @@ Page and selection duplication remap local numeric `Sheet.<ID>!` formula referen
 `AddShape` creates independent editable child trees for grouped masters and preserves imported symbols' default text immediately. Authored single-shape masters with a `TextStyle` also supply independent formatting and text-frame values to their instances and saved master content. Children retain their master-shape links; editing one instance does not change its master or sibling instances. Creation scales child positions, local pins, connection points, and supported cached geometry to the requested size. Local numeric `Sheet.<id>!` references are remapped to stable page IDs. Omitting the label retains these masters' default text; assigning an empty or null `Text` to an instance explicitly clears it when saved. Imported font IDs are remapped when they collide with fonts already in the destination document.
 
 ```csharp
-var stencil = VisioDocument.LoadLegacyXml("rules.vsx").Value;
+var stencil = VisioDocument.Load("rules.vsx");
 var page = stencil.AddPage("Rules");
 var master = stencil.GetMaster("Atom");
 var instance = page.AddShape("rule-1", master, OfficeLength.Inches(3), OfficeLength.Inches(5), master.Shape.Width * 2, master.Shape.Height * 2);
 instance.Children[0].Text = "Customer is eligible";
 instance.Children[0].SetUserCell("Review", "approved");
-var edited = stencil.ToLegacyXmlResult(); // Inspect edited.Report before saving.
+OfficeConversionReport edited = stencil.Save("rules-edited.vsx", new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report }); // Inspect edited.Diagnostics.
 ```
 
 Resizing during creation supports straight and relative geometry, ellipses, infinite lines, Bezier/spline rows, evaluable NURBS/polyline formulas, and circular/elliptical arcs. Unequal positive width and height scaling converts circular arcs to editable native `EllipticalArcTo` rows and updates the axis angle and ratio of absolute or Open XML relative elliptical arcs. Endpoints, control points, row identities and geometry flags remain native; the curve is not replaced by a polyline. This profile requires readable finite coordinates and a resulting principal-axis ratio of at most 1000. Invalid or unsupported scaled profiles throw `NotSupportedException` before insertion; creation at the original master dimensions preserves those rows.
@@ -196,7 +207,7 @@ Geometry expressions that produce the requested coordinates at the final instanc
 `ReplaceMaster` changes the artwork of a page-owned shape or modeled group while retaining its existing shape and child objects, local placement, labels, cached text formatting, style, data, layers, hyperlinks and connector attachments. Every descendant binds to the corresponding child of the replacement master. Replacing a leaf with a group materializes new descendants while retaining the root object. Reordering live children retains their original master slots; an unbound standalone group uses child order. Generated descendants use their own linked blueprint's primitive, including before their geometry is serialized.
 
 ```csharp
-var stencil = VisioDocument.LoadLegacyXml("rules.vsx").Value;
+var stencil = VisioDocument.Load("rules.vsx");
 VisioPage page = document.Pages[0];
 VisioShape symbol = page.FindShapeById("rule-1")!;
 page.ReplaceMaster(symbol, stencil.GetMaster("Negative Atom"));
@@ -380,7 +391,7 @@ operations use cached source values and leave native XML unchanged.
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
-VisioDocument document = VisioDocument.LoadLegacyXml("workflow.vdx").Value;
+VisioDocument document = VisioDocument.Load("workflow.vdx");
 var options = new VisioDrawingOptions { LayerMode = VisioLayerRenderMode.Printable };
 var projected = document.ToDrawings(options);
 for (int index = 0; index < projected.Value.Count; index++) {

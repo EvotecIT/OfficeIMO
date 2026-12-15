@@ -28,8 +28,8 @@ namespace OfficeIMO.Tests {
             byte[] compound = PointerGraph((0x14, Enumerable.Repeat(1, 20).ToArray()),
                 (0x1d, Enumerable.Repeat(2, 20).ToArray()), (0x99, null));
             using var input = new MemoryStream(compound);
-            var error = Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(input,
-                options: new() { Limits = new() { MaxRecords = 64 } }));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(input,
+                options: new() { Limits = { LegacyBinary = { MaxRecords = 64 } } }));
             Assert.Contains("budget", error.Message);
             Assert.True(input.CanRead);
             Assert.Equal(0, input.Position);
@@ -43,8 +43,8 @@ namespace OfficeIMO.Tests {
             var root = new VisioBinaryContainer(compound, new() { MaxDepth = 4 }, CancellationToken.None).ReadRoot();
             Assert.Equal(2, root.Children.Count);
             using var input = new MemoryStream(compound);
-            var error = Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(input,
-                options: new() { MaxDepth = 3 }));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(input,
+                options: new() { Limits = { MaxLegacyBinaryDepth = 3 } }));
             Assert.Contains("depth", error.Message);
         }
 

@@ -175,7 +175,7 @@ public sealed class VisioMasterFontOwnershipTests {
     }
     private static VisioDocument Destination(string family, VisioPackageType type = VisioPackageType.Drawing) => Load(
         "<FaceNames><FaceName ID='5' Name='" + family + "' CharSets='0'/></FaceNames>", type);
-    private static VisioDocument Load(string body, VisioPackageType type = VisioPackageType.Stencil) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string body, VisioPackageType type = VisioPackageType.Stencil) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'>" + body + "</VisioDocument>")), type).Value;
-    private static XDocument LegacyXml(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument LegacyXml(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 }

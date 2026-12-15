@@ -26,7 +26,7 @@ public class MarkPflug65KInternedCsvBenchmarks {
     [Benchmark]
     public CsvReadObservation OfficeIMO_InternStrings() {
         using DbDataReader reader = CsvDocument.OpenReader(MarkPflug65KFixture.CsvPath,
-            options: new CsvReaderOptions { DetectDelimiter = false, InternStrings = true });
+            options: new CsvLoadOptions { DetectDelimiter = false, InternStrings = true });
         var values = new CsvObservationAccumulator();
         int rows = 0;
         while (reader.Read()) {

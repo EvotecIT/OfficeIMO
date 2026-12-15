@@ -76,7 +76,7 @@ public static partial class OfficeWorkflow {
             var diagnostics = new List<OfficeDiagnostic>(imported.Report.Diagnostics);
             long itemsWritten = 1;
             if (target == "epub") {
-                EpubWriteReport write = imported.Value.WriteStaged(destination,
+                EpubSaveReport write = imported.Value.WriteStaged(destination,
                     new EpubSaveOptions { MaxOutputBytes = options.MaxOutputBytes }, cancellationToken);
                 diagnostics.AddRange(write.Diagnostics);
             } else {

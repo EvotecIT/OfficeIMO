@@ -10,7 +10,7 @@ public sealed class TabularInteropTests {
     public void TransfersRowsFromCsvToExcelAndBackThroughReaders() {
         using var csv = new MemoryStream(Encoding.UTF8.GetBytes("Id,Label\n42,Słownik\n7,Różowy\n"));
         using var parquet = new MemoryStream();
-        using (var csvRows = CsvDocument.OpenReader(csv, new CsvReaderOptions { InferSchema = true }))
+        using (var csvRows = CsvDocument.OpenReader(csv, new CsvLoadOptions { InferSchema = true }))
             ParquetDocument.Write(parquet, csvRows);
 
         using var xlsx = new MemoryStream();

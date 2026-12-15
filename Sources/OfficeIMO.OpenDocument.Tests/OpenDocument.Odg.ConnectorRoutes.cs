@@ -209,6 +209,6 @@ public class OpenDocumentOdgConnectorRouteTests {
 
     private static OdgDocument LoadFixture(string name) => OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", name));
     private static OdfRect Rect(double x, double y, double width, double height) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
-    private static OdgDocument FlatRoundTrip(OdgDocument document) { using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; return OdgDocument.LoadFlatXml(stream); }
+    private static OdgDocument FlatRoundTrip(OdgDocument document) { using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; return OdgDocument.Load(stream); }
     private static void AssertClose(OfficePoint expected, OfficePoint actual) { Assert.InRange(Math.Abs(expected.X - actual.X), 0, 0.1); Assert.InRange(Math.Abs(expected.Y - actual.Y), 0, 0.1); }
 }

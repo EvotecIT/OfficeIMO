@@ -28,7 +28,7 @@ public sealed class OpenDocumentParagraphAlignmentConversionTests {
             mapping.Feature == "paragraph-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
 
-        OdtParagraph roundTrip = Assert.Single(target.ConvertToOpenDocumentWithEvidence().Value.Paragraphs);
+        OdtParagraph roundTrip = Assert.Single(target.ConvertToOdtWithEvidence().Value.Paragraphs);
         Assert.Equal(alignment, roundTrip.Alignment);
         Assert.True(roundTrip.IsRightToLeft);
     }

@@ -133,8 +133,7 @@ public sealed class OptionsContractTests {
                     || Regex.IsMatch(method.Name, "^To(Word|Excel|PowerPoint|Pdf|VisualPdf|Markdown|Html|Rtf|Images?|OpenDocument|Epub)(Async)?$")))
             .SelectMany(method => method.GetParameters().Select(parameter => parameter.ParameterType)
                 .Where(type => type.Name.EndsWith("Options", StringComparison.Ordinal) && !type.Name.EndsWith("LoadOptions", StringComparison.Ordinal)
-                    // Places CSV rows in either direction; saves take the nested CsvSave and ExcelSave options.
-                    && type.FullName != "OfficeIMO.Excel.Csv.ExcelCsvOptions" && type.Namespace?.StartsWith("OfficeIMO", StringComparison.Ordinal) == true
+                    && type.Namespace?.StartsWith("OfficeIMO", StringComparison.Ordinal) == true
                     && !typeof(OfficeOutputOptions).IsAssignableFrom(type))
                 .Select(type => Describe(method) + " takes " + type.Name))
             .ToArray();

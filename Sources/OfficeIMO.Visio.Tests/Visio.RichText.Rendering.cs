@@ -110,13 +110,13 @@ public sealed class VisioRichTextRenderingTests {
     [InlineData("nxbre-chocolatebox.vdx")]
     public void RenderingDoesNotRewriteNativeMarkersCellsOrFormulas(string file) {
         VisioDocument document = Producer(file);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         foreach (VisioPage page in document.Pages) {
             page.ToSvgText();
             page.ToImage(new VisioImageExportOptions { Supersampling = 1 });
             page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg });
         }
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Fact]
@@ -152,12 +152,12 @@ public sealed class VisioRichTextRenderingTests {
         }
     }
 
-    private static VisioDocument Producer(string file) => VisioDocument.LoadLegacyXml(
+    private static VisioDocument Producer(string file) => VisioLegacyRoutes.LoadXml(
         Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file)).Value;
 
     private static VisioDocument Reopen(VisioDocument document, int mode) => mode switch {
         1 => VisioDocument.Load(new MemoryStream(document.ToBytes())),
-        2 => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value,
+        2 => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value,
         _ => document
     };
 
@@ -187,6 +187,6 @@ public sealed class VisioRichTextRenderingTests {
             ? "<XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>5</EndX><EndY>1</EndY></XForm1D><TextXForm><TxtWidth>4</TxtWidth><TxtHeight>1</TxtHeight></TextXForm>"
             : "<XForm><PinX>3</PinX><PinY>1.5</PinY><Width>4</Width><Height>1</Height></XForm>";
         string source = $"<VisioDocument xmlns='{Legacy}'><Colors><ColorEntry IX='2' RGB='#008844'/></Colors><FaceNames><FaceName ID='0' Name='{ManagedTextShapingTestAssets.FamilyName}'/></FaceNames><Pages><Page ID='0' Name='Runs'><PageSheet><PageProps><PageWidth>6</PageWidth><PageHeight>3</PageHeight></PageProps></PageSheet><Shapes><Shape ID='1'>{transform}<Char IX='7'><Font>0</Font><Color>#cc1122</Color><Style>1</Style><Size Unit='PT'>0.25</Size></Char><Char IX='9'><Font>0</Font><Color>2</Color><Style>6</Style><Size Unit='PT'>0.16666666666666667</Size><DblUnderline>1</DblUnderline><Strikethru>1</Strikethru><Pos>1</Pos></Char><Para IX='4'><HorzAlign>1</HorzAlign><SpLine>-1</SpLine></Para><Text><cp IX='7'/><pp IX='4'/>AA<cp IX='9'/>BB</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 }

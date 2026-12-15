@@ -14,7 +14,7 @@ public static partial class OdpPdfConversionExtensions {
     internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdpPresentation source, OdpPdfExportOptions? options,
         CancellationToken cancellationToken) {
         OdpPdfExportOptions effective = OdpPdfExportOptions.CreateEffective(options);
-        return ConvertToPdfCore(source, effective.ConversionOptions, effective.PowerPointPdfOptions, cancellationToken);
+        return ConvertToPdfCore(source, effective.OdpPowerPointOptions, effective.PowerPointPdfOptions, cancellationToken);
     }
 
     /// <summary>Converts the OpenDocument presentation to a PDF model.</summary>
@@ -97,7 +97,7 @@ public static partial class OdpPdfConversionExtensions {
     internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
-        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.PowerPointOdpOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Odp document from an opened PDF.</summary>
@@ -189,7 +189,7 @@ public static partial class OdpPdfConversionExtensions {
     internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
-        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.PowerPointOdpOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Odp document from a logical PDF model.</summary>

@@ -22,11 +22,11 @@ public sealed partial class ImportOfficeCsvCommand {
     private void WriteText() {
         _rowWriter.Reset();
         if (As == OfficeCsvOutput.Document || Mode != CsvReadMode.Stream || RequiresMaterializedRows()) {
-            CsvDocument document = CsvDocument.Parse(Text, CreateReaderInputOptions(), Progress, _cancellation.Token);
+            CsvDocument document = CsvDocument.Parse(Text, CreateReaderInputOptions(), _cancellation.Token);
             WriteDocumentRows(document);
             WriteSkippedRecords("Text", document.ParseErrors);
         } else {
-            var reader = CsvDocument.OpenReader(new StringReader(Text), ConfigureReaderOptions(CreateReaderInputOptions()), Progress, _cancellation.Token);
+            var reader = CsvDocument.OpenReader(new StringReader(Text), ConfigureReaderOptions(CreateReaderInputOptions()), _cancellation.Token);
             if (_asDataReader) WriteObject(PSObject.AsPSObject(reader), enumerateCollection: false);
             else using (reader) {
                 if (_asDataTable) {

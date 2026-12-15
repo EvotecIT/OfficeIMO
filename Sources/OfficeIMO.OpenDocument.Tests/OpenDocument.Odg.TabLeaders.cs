@@ -6,11 +6,11 @@ namespace OfficeIMO.OpenDocument.Tests;
 public sealed class OpenDocumentOdgTabLeaderTests {
     [Fact]
     public void NativeExportRetainsTextualLeadersAcrossProjectionAndBothContainers() {
-        var source = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-tab-leaders.fodg"));
+        var source = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-tab-leaders.fodg"));
         string before = source.GetXml("content.xml").ToString();
         using var package = new MemoryStream(); source.Save(package); package.Position = 0;
-        using var flat = new MemoryStream(); source.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var document in new[] { source, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); source.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var document in new[] { source, OdgDocument.Load(package), OdgDocument.Load(flat) }) {
             var result = document.Pages[0].ProjectDrawing();
             var paragraphs = result.Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(t => t.Paragraphs).ToArray();
             Assert.Equal(8, paragraphs.Length);
@@ -32,8 +32,8 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         paragraph.TabStops(new[] { original.WithLeader("."), new OdfTabStop(OdfLength.Points(90), "center").WithLeader("-"),
             new OdfTabStop(OdfLength.Points(140), "right").WithLeader("_"), new OdfTabStop(OdfLength.Points(200), "char", ",").WithLeader(".") });
         Assert.Null(original.LeaderText);
-        using var stream = new MemoryStream(); if (flat) document.SaveFlatXml(stream); else document.Save(stream); stream.Position = 0;
-        var reopened = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
+        using var stream = new MemoryStream(); if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream); stream.Position = 0;
+        var reopened = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
         Assert.All(reopened.GetXml("content.xml").Descendants(OdfNamespaces.Style + "tab-stop"),
             stop => Assert.Equal("solid", (string?)stop.Attribute(OdfNamespaces.Style + "leader-style")));
         string before = reopened.GetXml("content.xml").ToString();

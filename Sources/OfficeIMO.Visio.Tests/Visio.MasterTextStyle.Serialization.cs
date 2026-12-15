@@ -223,7 +223,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
     }
 
     private static void AssertRenderedFrame(VisioPage page, double centerX, double centerY) {
-        byte[] before = page.OwnerDocument!.ToLegacyXmlResult().Value;
+        byte[] before = page.OwnerDocument!.ToVdx().Value;
         const double scale = 100;
         XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = scale / 96D, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect"), rectangle => rectangle.Attribute("data-officeimo-text-background") != null);
@@ -247,7 +247,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
         Assert.True(right >= left && bottom >= top, "Expected a visible text frame background.");
         Assert.InRange((left + right + 1) / 2D, centerX * scale - 1, centerX * scale + 1);
         Assert.InRange((top + bottom + 1) / 2D, (page.Height.ToInches() - centerY) * scale - 1, (page.Height.ToInches() - centerY) * scale + 1);
-        Assert.Equal(before, page.OwnerDocument.ToLegacyXmlResult().Value);
+        Assert.Equal(before, page.OwnerDocument.ToVdx().Value);
     }
 
     private static string? Formula(XElement shape, string name) => shape.Elements(Native + "Cell").Single(cell => (string?)cell.Attribute("N") == name).Attribute("F")?.Value;
@@ -282,6 +282,6 @@ public sealed class VisioMasterTextStyleSerializationTests {
     private static IEnumerable<VisioDocument> Reopened(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 }

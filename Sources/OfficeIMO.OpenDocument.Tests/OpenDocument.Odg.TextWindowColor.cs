@@ -131,7 +131,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).ToArray();
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(part => document.GetXml(part).ToString()).ToArray();
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

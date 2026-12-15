@@ -89,7 +89,7 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
                 ["https://example.org/local-added"] = "Row_3", ["https://example.org/local-existing"] = "Row_2",
                 ["https://example.org/local-override"] = "Row_1"
             }, 24);
-            XDocument legacy = XDocument.Load(new MemoryStream(saved.ToLegacyXmlResult().Value));
+            XDocument legacy = XDocument.Load(new MemoryStream(saved.ToVdx().Value));
             XElement[] unchanged = legacy.Descendants(Legacy + "Page").Descendants(Legacy + "Hyperlink")
                 .Where(row => row.Element(Legacy + "Address")!.Value == "https://example.org/local-existing").ToArray();
             Assert.Equal(8, unchanged.Length);
@@ -153,17 +153,17 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
             + local + "</Shape></Shapes><Connects><Connect FromSheet='3' FromCell='BeginX' ToSheet='1' ToCell='PinX'/>"
             + "<Connect FromSheet='3' FromCell='EndX' ToSheet='2' ToCell='PinX'/></Connects></Page></Pages>";
         xml += "</VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), includePage ? VisioPackageType.Drawing : VisioPackageType.Stencil).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), includePage ? VisioPackageType.Drawing : VisioPackageType.Stencil).Value;
     }
 
     private static IEnumerable<VisioDocument> Reopened(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 
     private static void AssertLocalNames(VisioDocument document, IReadOnlyDictionary<string, string> names, int count) {
-        XDocument legacy = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        XDocument legacy = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         XElement[] rows = legacy.Descendants(Legacy + "Page").Descendants(Legacy + "Hyperlink")
             .Where(row => names.ContainsKey(row.Element(Legacy + "Address")!.Value)).ToArray();
         Assert.Equal(count, rows.Length);

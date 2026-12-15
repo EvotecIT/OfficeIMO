@@ -6,8 +6,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven privileged-access review graph that demonstrates identity, approval, secret, ticket, and audit evidence flows.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreatePrivilegedAccessReviewGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreatePrivilegedAccessReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Requestor", VisioStencils.SecurityIdentity, "user", "person");
             requester.IsRoot = true;
             requester.ShapeData.Add("Role", "Engineer");
@@ -103,7 +103,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord evidenceCluster = new("evidence-cluster", "Evidence and Review", new[] { "audit", "siem" });
             evidenceCluster.ShapeData.Add("Retention", "7 years");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Privileged Access Review Graph", graph => graph
                     .Title("Privileged Access Review and Evidence Flow")
                     .Theme(VisioStyleTheme.Enterprise())

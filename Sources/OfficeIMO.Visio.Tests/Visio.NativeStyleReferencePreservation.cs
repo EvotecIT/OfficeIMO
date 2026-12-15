@@ -13,7 +13,7 @@ public sealed class VisioNativeStyleReferencePreservationTests {
     [Fact]
     public void IndependentDrawingRetainsShapeAndDocumentStyleReferences() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "shorewall-netfilter.vdx");
-        VisioDocument document = VisioDocument.LoadLegacyXml(path).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(path).Value;
         foreach (VisioDocument candidate in new[] { document, ReopenPackage(document), ReopenLegacy(document) }) {
             XDocument xml = Export(candidate);
             XElement shape = xml.Descendants(Legacy + "Page").Descendants(Legacy + "Shape")
@@ -119,11 +119,11 @@ public sealed class VisioNativeStyleReferencePreservationTests {
         + "><XForm><PinX>1</PinX><PinY>1</PinY><Width>2</Width><Height>1</Height></XForm><Text>Text</Text></Shape>";
     private static string Connector(string id, string attributes) => "<Shape ID='" + id + "' " + attributes
         + "><XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>2</EndX><EndY>2</EndY></XForm1D><Text>Label" + id + "</Text></Shape>";
-    private static VisioDocument Load(string content) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string content) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'>" + content + "</VisioDocument>"))).Value;
     private static VisioDocument ReopenPackage(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static VisioDocument ReopenLegacy(VisioDocument document) => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static VisioDocument ReopenLegacy(VisioDocument document) => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XDocument ReadPart(VisioDocument document, string path) => PackageEntries.ReadXml(document.ToBytes(), path);
     private static void AssertReferences(XElement element, string? line, string? fill, string? text) {
         Assert.Equal(line, (string?)element.Attribute("LineStyle"));

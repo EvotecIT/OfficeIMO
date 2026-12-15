@@ -39,7 +39,7 @@ internal static class CsvPackedTextSmoke {
     private static void VerifyShortAsciiStream() {
         string[] expected = { "ab", "cdef", "ghijklmn", "opqrstuvwxyz123" };
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Value\nab\ncdef\nghijklmn\nopqrstuvwxyz123\n"));
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions { DetectDelimiter = false });
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions { DetectDelimiter = false });
         foreach (string value in expected) {
             if (!reader.Read() || reader.GetString(0) != value)
                 throw new InvalidOperationException("Native CSV decoding changed a short ASCII value.");
@@ -49,7 +49,7 @@ internal static class CsvPackedTextSmoke {
 
     private static void VerifyInternedStream() {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Value\nrepeat\n\"repeat\"\nrepeat\n"));
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions { InternStrings = true, DetectDelimiter = false });
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions { InternStrings = true, DetectDelimiter = false });
         if (!reader.Read()) throw new InvalidOperationException("Native interning lost the first row.");
         string first = reader.GetString(0);
         for (int row = 0; row < 2; row++) {

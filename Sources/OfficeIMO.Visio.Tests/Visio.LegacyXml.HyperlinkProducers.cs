@@ -12,7 +12,7 @@ public sealed class VisioLegacyHyperlinkProducerTests {
     public void IndependentVisio2002HyperlinkKeepsNamedIdentityAndEverySourceCell() {
         XDocument original = XDocument.Load(Fixture);
         XElement source = original.Descendants(original.Root!.Name.Namespace + "Hyperlink").Single();
-        var document = VisioDocument.LoadLegacyXml(Fixture).Value;
+        var document = VisioLegacyRoutes.LoadXml(Fixture).Value;
         VisioHyperlink link = document.Pages[0].Shapes.Single(s => s.Id == "13").Hyperlinks.Single();
         Assert.Equal("Row_21", link.RowName);
         Assert.Equal("VDXtoSVG Home Page", link.Description);
@@ -30,7 +30,7 @@ public sealed class VisioLegacyHyperlinkProducerTests {
     public void IndependentHyperlinkCopyCanBeEditedWithoutChangingTheSourceOrNeighboringCells() {
         XDocument original = XDocument.Load(Fixture);
         XElement sourceRow = original.Descendants(original.Root!.Name.Namespace + "Hyperlink").Single();
-        var document = VisioDocument.LoadLegacyXml(Fixture).Value;
+        var document = VisioLegacyRoutes.LoadXml(Fixture).Value;
         VisioPage source = document.Pages[0];
         VisioPage copy = document.DuplicatePage(source, "Hyperlink copy");
         VisioShape copiedShape = copy.Shapes.Single(s => s.Hyperlinks.Count != 0);
@@ -74,8 +74,8 @@ public sealed class VisioLegacyHyperlinkProducerTests {
         yield return document;
         VisioDocument package = VisioDocument.Load(new MemoryStream(document.ToBytes()));
         yield return package;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(package.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(package.ToVdx().Value)).Value;
     }
 
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 }

@@ -11,7 +11,7 @@ public static partial class OdtPdfConversionExtensions {
     /// <summary>Converts an ODT document to PDF and preserves diagnostics from both conversion stages.</summary>
     private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(
         this OdtDocument source,
-        WordOpenDocumentConversionOptions? conversionOptions = null,
+        OdtWordExportOptions? conversionOptions = null,
         WordPdf.WordPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
@@ -29,13 +29,13 @@ public static partial class OdtPdfConversionExtensions {
     private static PdfOdtConversionResult ConvertOdtCore(
         this PdfCore.PdfDocument source,
         PdfWord.PdfWordExportOptions? pdfOptions = null,
-        WordOpenDocumentConversionOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        WordOdtExportOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
         PdfWord.PdfWordConversionResult pdf =
             PdfWord.PdfWordConverterExtensions.ConvertToWordWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {
-            OdfConversionResult<OdtDocument> odt = pdf.Value.ConvertToOpenDocumentWithEvidence(openDocumentOptions);
+            OdfConversionResult<OdtDocument> odt = pdf.Value.ConvertToOdtWithEvidence(openDocumentOptions);
             cancellationToken.ThrowIfCancellationRequested();
             return new PdfOdtConversionResult(
                 odt.Value,
@@ -47,13 +47,13 @@ public static partial class OdtPdfConversionExtensions {
     private static PdfOdtConversionResult ConvertOdtCore(
         this PdfCore.PdfDocumentReadResult source,
         PdfWord.PdfWordExportOptions? pdfOptions = null,
-        WordOpenDocumentConversionOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        WordOdtExportOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
         PdfWord.PdfWordConversionResult pdf =
             PdfWord.PdfWordConverterExtensions.ConvertToWordWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {
-            OdfConversionResult<OdtDocument> odt = pdf.Value.ConvertToOpenDocumentWithEvidence(openDocumentOptions);
+            OdfConversionResult<OdtDocument> odt = pdf.Value.ConvertToOdtWithEvidence(openDocumentOptions);
             cancellationToken.ThrowIfCancellationRequested();
             return new PdfOdtConversionResult(
                 odt.Value,

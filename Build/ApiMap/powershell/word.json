@@ -8483,11 +8483,11 @@
       ]
     },
     {
-      "name": "New-OfficeWordOpenDocumentOptions",
+      "name": "New-OfficeWordOdtOptions",
       "alias": null,
       "status": "existing",
-      "synopsis": "Creates Word-to-OpenDocument (.odt) settings for Convert-OfficeDocument -To OpenDocument.",
-      "outputType": "WordOpenDocumentConversionOptions",
+      "synopsis": "Creates Word-to-ODT settings for Convert-OfficeDocument -Options.",
+      "outputType": "WordOdtExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8519,12 +8519,58 @@
         {
           "title": "Convert to OpenDocument with default settings",
           "description": "Creates OpenDocument settings and converts a report to .odt.",
-          "code": "$options = New-OfficeWordOpenDocumentOptions\nConvert-OfficeDocument -Path .\\Reports\\Q3-Status.docx -To Odt -OutputPath .\\Odt\\Q3-Status.odt -Options $options"
+          "code": "$options = New-OfficeWordOdtOptions\nConvert-OfficeDocument -Path .\\Reports\\Q3-Status.docx -To Odt -OutputPath .\\Odt\\Q3-Status.odt -Options $options"
         },
         {
           "title": "Archive reports as OpenDocument",
           "description": "Converts a folder of reports to .odt and fails a file on any loss, so the records archive only holds faithful copies.",
-          "code": "$options = New-OfficeWordOpenDocumentOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
+          "code": "$options = New-OfficeWordOdtOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeOdtWordOptions",
+      "alias": null,
+      "status": "existing",
+      "synopsis": "Creates ODT-to-Word settings for Convert-OfficeDocument -Options.",
+      "outputType": "OdtWordExportOptions",
+      "parameterSets": [
+        {
+          "name": "Default",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoHeadersAndFooters",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "Images and headers/footers are converted by default; -NoImages and -NoHeadersAndFooters leave them out (the Include* switches only restated the defaults).",
+      "examples": [
+        {
+          "title": "Convert ODT to Word without images",
+          "description": "Creates ODT-to-Word settings that leave out images and converts a document to .docx.",
+          "code": "$options = New-OfficeOdtWordOptions -NoImages\nConvert-OfficeDocument -Path .\\Odt\\Q3-Status.odt -OutputPath .\\Reports\\Q3-Status.docx -Options $options"
+        },
+        {
+          "title": "Import OpenDocument reports only when nothing is lost",
+          "description": "Converts a folder of .odt files to Word and fails a file on any loss.",
+          "code": "$options = New-OfficeOdtWordOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odt |\n    Convert-OfficeDocument -To Docx -OutputDirectory .\\Reports\\2025 -Options $options"
         }
       ]
     },
@@ -9923,12 +9969,14 @@
     {
       "old": "New-OfficeWordOpenDocumentOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeWordOpenDocumentOptions",
+      "action": "rename",
+      "new": "New-OfficeWordOdtOptions",
       "parameters": {
         "IncludeImages": "NoImages",
         "IncludeHeadersAndFooters": "NoHeadersAndFooters"
-      }
+      },
+      "reason": "Conversion options are split by direction: New-OfficeWordOdtOptions for DOCX to ODT, New-OfficeOdtWordOptions for the reverse.",
+      "hint": "New-OfficeWordOdtOptions"
     },
     {
       "old": "New-OfficeWordPdfOptions",

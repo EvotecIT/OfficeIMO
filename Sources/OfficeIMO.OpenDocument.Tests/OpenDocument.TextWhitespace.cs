@@ -31,9 +31,9 @@ public sealed class OpenDocumentTextWhitespaceTests {
         Assert.Contains("https://example.com/", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
         Assert.Equal(before, paragraph.Element.ToString(SaveOptions.DisableFormatting));
         using var bytes = new MemoryStream();
-        if (flat) document.SaveFlatXml(bytes); else document.Save(bytes);
+        if (flat) document.Save(bytes, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(bytes);
         bytes.Position = 0;
-        var read = flat ? OdgDocument.LoadFlatXml(bytes) : OdgDocument.Load(bytes);
+        var read = flat ? OdgDocument.Load(bytes) : OdgDocument.Load(bytes);
         Assert.Equal(paragraph.Text, read.Pages[0].Shapes[0].Text);
     }
 

@@ -13,7 +13,7 @@ public sealed class ReaderDrawPageLimitTests {
         document.AddPage("First").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 2), "Visible");
         document.AddPage("Blank");
         using var buffer = new MemoryStream();
-        if (extension == "fodg") document.SaveFlatXml(buffer);
+        if (extension == "fodg") document.Save(buffer, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         else document.Save(buffer);
         byte[] source = buffer.ToArray();
         string name = "drawing." + extension;

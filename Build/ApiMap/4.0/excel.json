@@ -940,6 +940,87 @@
         "before": "markup.SaveAsExcel(path, options, saveOptions: new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
         "after": "options.Save = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsExcel(path, options);"
       }
+    },
+    {
+      "id": "xml-spreadsheet-2003-load-and-save",
+      "title": "XML Spreadsheet 2003 through Load and Save",
+      "action": "change",
+      "old": [
+        "ExcelDocument.ImportSpreadsheetXml",
+        "ExcelDocument.ExportSpreadsheetXml",
+        "ExcelSpreadsheetXmlOptions",
+        "ExcelSpreadsheetXmlReport"
+      ],
+      "new": [
+        "ExcelDocument.Load",
+        "ExcelDocument.Save",
+        "ExcelFileFormat.SpreadsheetMl2003"
+      ],
+      "replacement": "XML Spreadsheet 2003 goes through `Load` and `Save` like the other Excel formats. `Load` and `LoadAsync` recognize the file by its `Workbook` root, for paths and streams, and set `SourceFormat` to `ExcelFileFormat.SpreadsheetMl2003`; the import findings arrive in the load report (`ExcelLoadOptions.OnReport`). `Save` writes the format for a `.xml` path, and for a stream or `ToBytes` when `ExcelSaveOptions.Format` is `SpreadsheetMl2003`. Loss now follows `ExcelSaveOptions.LossPolicy`: the default, `Fail`, refuses a save that leaves content out or approximates it, and `Report` writes it and lists the loss. The limits move to `ExcelLoadOptions` and `ExcelSaveOptions`; `CancellationToken` becomes the call's argument. Saving refuses password protection and Strict Open XML, and a read-only workbook can't be saved.",
+      "renames": [
+        {
+          "old": "ExcelDocument.ImportSpreadsheetXml(path, options)",
+          "new": "ExcelDocument.Load(path, options)"
+        },
+        {
+          "old": "ExcelDocument.ImportSpreadsheetXml(bytes, options)",
+          "new": "ExcelDocument.Load(new MemoryStream(bytes), options)"
+        },
+        {
+          "old": "result.Report",
+          "new": "ExcelLoadOptions.OnReport",
+          "note": "On imports; a save returns its report."
+        },
+        {
+          "old": "document.ExportSpreadsheetXml(options)",
+          "new": "document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.SpreadsheetMl2003 })",
+          "note": "Or Save(\"book.xml\")."
+        },
+        {
+          "old": "MaxInputBytes",
+          "new": "MaxLegacyInputBytes",
+          "note": "On ExcelLoadOptions, shared with binary XLS; default 64 MiB. On export, ExcelSaveOptions.MaxInMemoryPackageBytes bounds the workbook snapshot."
+        },
+        {
+          "old": "MaxOutputBytes",
+          "new": "ExcelSaveOptions.MaxOutputBytes"
+        },
+        {
+          "old": "MaxNames",
+          "new": "ExcelLoadOptions.MaxDefinedNames"
+        },
+        {
+          "old": "MaxCells",
+          "new": "ExcelLoadOptions.MaxCells",
+          "note": "Shared with XLSB, as is MaxWorksheets. Saves bound the output by bytes instead."
+        },
+        {
+          "old": "MaxStyles",
+          "new": "ExcelLoadOptions.MaxStyles"
+        },
+        {
+          "old": "MaxXmlElements",
+          "new": "ExcelLoadOptions.MaxXmlElements"
+        },
+        {
+          "old": "MaxXmlDepth",
+          "new": "ExcelLoadOptions.MaxXmlDepth"
+        },
+        {
+          "old": "DefaultFontMaximumDigitWidth",
+          "new": "DefaultFontMaximumDigitWidth",
+          "note": "On ExcelLoadOptions for loads and ExcelSaveOptions for saves."
+        },
+        {
+          "old": "CancellationToken = token",
+          "new": "cancellationToken: token"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var imported = ExcelDocument.ImportSpreadsheetXml(\"archive.xml\");\nusing var workbook = imported.Value;\nFile.WriteAllBytes(\"copy.xml\", workbook.ExportSpreadsheetXml().Value);",
+        "after": "using var workbook = ExcelDocument.Load(\"archive.xml\");\nworkbook.Save(\"copy.xml\", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
     }
   ]
 }

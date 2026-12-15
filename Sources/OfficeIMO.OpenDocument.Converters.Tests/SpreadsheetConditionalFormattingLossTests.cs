@@ -17,7 +17,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", null, OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF), priority: 2);
         sheet.Range("C1:C2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Between, "1", "5", OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF), priority: 3);
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         OdsSheet output = reopened.Sheets.Single();
@@ -57,7 +57,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
         sheet.Range("A2:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -71,7 +71,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Cell(1, 3).Value("Styled").Bold();
         sheet.Range("C1:C2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -84,7 +84,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Range("A1:A2048").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
         sheet.Range("C1:C2049").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Null(result.Value.Sheets.Single().Cell(0, 2).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
@@ -103,7 +103,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
             sheet.Range(range).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", null, OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), priority: index + 1);
         }
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == expectedStatus && mapping.Count == ruleCount);
         Assert.Equal(expectedStatus == OdfConversionMappingStatus.Approximated,
@@ -117,7 +117,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", null, OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), stopIfTrue: true, priority: 1);
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Between, "1", "10", OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF), priority: 2);
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         string? styleName = reopened.Sheets.Single().Cell(0, 0).StyleName;
@@ -149,7 +149,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -162,7 +162,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         sheet.Cell(1, 1).Value("Styled").Bold();
         sheet.Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsSheet output = result.Value.Sheets.Single();
         Assert.NotNull(output.Cell(0, 0).StyleName);
         OdfStyle style = result.Value.Styles.Find(OdfStyleFamily.TableCell, output.Cell(0, 0).StyleName!)!;
@@ -178,7 +178,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, bound, fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -202,7 +202,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         }
 
         using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(packageStream.ToArray()));
-        OdfConversionResult<OdsDocument> result = imported.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
         Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -222,7 +222,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         });
         Assert.Equal(2, source.Inspect().Worksheets.Single().ConditionalFormattingRuleCount);
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
     }

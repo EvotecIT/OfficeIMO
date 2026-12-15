@@ -29,6 +29,10 @@ internal static class ExcelFormatCatalog {
             OfficeFormatGeneration.Modern, OfficeFormatEncoding.BinaryOpenXml, macroEnabled: true)
     });
 
+    /// <summary>XML Spreadsheet 2003, which Load recognizes by content and Save writes for a .xml path.</summary>
+    internal static readonly OfficeFormatDescriptor SpreadsheetMl2003 = new("Excel.SpreadsheetMl2003", ".xml", OfficeDocumentFamily.Excel,
+        OfficeDocumentKind.Document, OfficeFormatGeneration.Legacy, OfficeFormatEncoding.StandaloneXml, macroEnabled: false);
+
     /// <summary>Gets every Excel format in the compatibility matrix.</summary>
     public static IReadOnlyList<OfficeFormatDescriptor> All => Formats;
 
@@ -59,6 +63,7 @@ internal static class ExcelFormatCatalog {
         return format switch {
             ExcelFileFormat.Xls => Formats[0],
             ExcelFileFormat.Xlsb => Formats[10],
+            ExcelFileFormat.SpreadsheetMl2003 => SpreadsheetMl2003,
             _ => Formats[5]
         };
     }

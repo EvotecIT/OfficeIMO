@@ -52,7 +52,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
 
     private MemoryStream Input() => new(_csv, writable: false);
 
-    private static CsvReaderOptions OfficeOptions => new() { Culture = CultureInfo.InvariantCulture, DetectDelimiter = false };
+    private static CsvLoadOptions OfficeOptions => new() { Culture = CultureInfo.InvariantCulture, DetectDelimiter = false };
 
     [Benchmark(Baseline = true), BenchmarkCategory("Class")]
     public long OfficeIMO_Class() {
@@ -69,7 +69,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
     [Benchmark, BenchmarkCategory("Class")]
     public long CsvHelper_Class() {
         using var reader = global::CsvHelper.CsvReader.Create(Input(),
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Observe(reader.GetRecords<SalesRow>(), nameof(CsvHelper_Class));
     }
 
@@ -114,7 +114,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
     [Benchmark, BenchmarkCategory("Record")]
     public long CsvHelper_Record() {
         using var reader = global::CsvHelper.CsvReader.Create(Input(),
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Observe(reader.GetRecords<SalesRecord>(), nameof(CsvHelper_Record));
     }
 
@@ -137,7 +137,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
     /// <summary>Loads a DataTable whose fourteen columns carry the mapped CLR types.</summary>
     [Benchmark(Baseline = true), BenchmarkCategory("DataTable")]
     public long OfficeIMO_DataTable() {
-        using DbDataReader reader = CsvDocument.OpenReader(Input(), new CsvReaderOptions {
+        using DbDataReader reader = CsvDocument.OpenReader(Input(), new CsvLoadOptions {
             Culture = CultureInfo.InvariantCulture,
             DetectDelimiter = false,
             Schema = BuildOfficeSchema()

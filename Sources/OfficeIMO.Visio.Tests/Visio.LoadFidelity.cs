@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
                 VisioDocument reopened = VisioDocument.Load(savedPath);
                 Assert.Equal("Consolas", Assert.Single(reopened.Pages[0].Shapes).TextStyle!.FontFamily);
                 XNamespace legacy = "http://schemas.microsoft.com/visio/2003/core";
-                XDocument exported = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value));
+                XDocument exported = XDocument.Load(new MemoryStream(reopened.ToVdx().Value));
                 XElement legacyFaces = exported.Root!.Element(legacy + "FaceNames")!;
                 Assert.Equal("KeepMeToo", (string?)legacyFaces.Attribute("CustomFonts"));
                 foreach (XElement source in original.Root.Element(ns + "FaceNames")!.Elements(ns + "FaceName")) {

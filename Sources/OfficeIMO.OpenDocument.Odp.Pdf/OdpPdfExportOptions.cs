@@ -11,11 +11,11 @@ namespace OfficeIMO.OpenDocument.Odp.Pdf;
 /// ones on <see cref="PowerPointPdfOptions"/> for the call.
 /// </remarks>
 public sealed class OdpPdfExportOptions : OfficeOutputOptions {
-    private PowerPointOpenDocumentConversionOptions _conversionOptions = new();
+    private OdpPowerPointExportOptions _conversionOptions = new();
     private PowerPointPdf.PowerPointPdfExportOptions _pdfOptions = new();
 
     /// <summary>OpenDocument import settings for the intermediate PowerPoint document. Its loss policy is taken from this object.</summary>
-    public PowerPointOpenDocumentConversionOptions ConversionOptions {
+    public OdpPowerPointExportOptions OdpPowerPointOptions {
         get => _conversionOptions;
         set => _conversionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -32,7 +32,7 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new OdpPdfExportOptions {
-            ConversionOptions = ConversionOptions.Clone(),
+            OdpPowerPointOptions = OdpPowerPointOptions.Clone(),
             PowerPointPdfOptions = PowerPointPdfOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
@@ -41,7 +41,7 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        ConversionOptions.Validate();
+        OdpPowerPointOptions.Validate();
         PowerPointPdfOptions.Validate();
     }
 
@@ -49,7 +49,7 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
         OdpPdfExportOptions effective = (options ?? new OdpPdfExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PowerPointPdfOptions);
         // Fail stops at the OpenDocument stage, so callers get the located OdfConversionLossException for source loss.
-        effective.ConversionOptions.LossPolicy = effective.LossPolicy;
+        effective.OdpPowerPointOptions.LossPolicy = effective.LossPolicy;
         effective.Validate();
         return effective;
     }
@@ -62,7 +62,7 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
 /// </remarks>
 public sealed class PdfOdpExportOptions : OfficeOutputOptions {
     private PdfPowerPoint.PdfPowerPointExportOptions _pdfOptions = new();
-    private PowerPointOpenDocumentConversionOptions _openDocumentOptions = new();
+    private PowerPointOdpExportOptions _openDocumentOptions = new();
 
     /// <summary>PDF reconstruction settings for the intermediate PowerPoint document. Its shared settings are taken from this object.</summary>
     public PdfPowerPoint.PdfPowerPointExportOptions PdfPowerPointOptions {
@@ -71,7 +71,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>OpenDocument export settings for the reconstructed document. Its loss policy is taken from this object.</summary>
-    public PowerPointOpenDocumentConversionOptions OpenDocumentOptions {
+    public PowerPointOdpExportOptions PowerPointOdpOptions {
         get => _openDocumentOptions;
         set => _openDocumentOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -83,7 +83,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new PdfOdpExportOptions {
             PdfPowerPointOptions = PdfPowerPointOptions.Clone(),
-            OpenDocumentOptions = OpenDocumentOptions.Clone()
+            PowerPointOdpOptions = PowerPointOdpOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -91,7 +91,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        OpenDocumentOptions.Validate();
+        PowerPointOdpOptions.Validate();
         PdfPowerPointOptions.Validate();
     }
 
@@ -99,7 +99,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
         PdfOdpExportOptions effective = (options ?? new PdfOdpExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PdfPowerPointOptions);
         effective.Validate();
-        effective.OpenDocumentOptions.LossPolicy = effective.LossPolicy;
+        effective.PowerPointOdpOptions.LossPolicy = effective.LossPolicy;
         return effective;
     }
 }

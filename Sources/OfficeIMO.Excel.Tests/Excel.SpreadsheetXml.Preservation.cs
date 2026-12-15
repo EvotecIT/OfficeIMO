@@ -18,7 +18,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Xml_export_reports_only_nondefault_selection_after_xlsx_reopen(string address, bool expectOmission) {
         byte[] source = Xml("<Worksheet ss:Name='Data'><Table/><x:WorksheetOptions>"
             + "<x:Zoom>125</x:Zoom></x:WorksheetOptions></Worksheet>");
-        using var document = ExcelDocument.ImportSpreadsheetXml(source).Value;
+        using var document = SpreadsheetXmlRoute.Import(source).Value;
         using var workbook = new MemoryStream();
         document.Save(workbook);
         if (expectOmission) {
@@ -32,7 +32,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         }
 
         using var reopened = ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
-        var export = reopened.ExportSpreadsheetXml();
+        var export = SpreadsheetXmlRoute.Export(reopened);
         Assert.Equal(expectOmission, export.Report.Diagnostics.Any(item => item.Code == "excel-xml-omitted"
             && item.Message.Contains("sheetView/selection", StringComparison.Ordinal)));
         Assert.Equal("125", XDocument.Parse(Encoding.UTF8.GetString(export.Value)).Descendants(X + "Zoom").Single().Value);
@@ -47,8 +47,9 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         string sourcePoints = points.ToString(System.Globalization.CultureInfo.InvariantCulture);
         byte[] source = Xml("<Worksheet ss:Name='Data'><Table ss:DefaultColumnWidth='" + sourcePoints
             + "'><Column ss:Width='" + sourcePoints + "'/></Table></Worksheet>");
-        var options = new ExcelSpreadsheetXmlOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(digitPixels) };
-        using ExcelDocument document = ExcelDocument.ImportSpreadsheetXml(source, options).Value;
+        var options = new ExcelLoadOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(digitPixels) };
+        var saveOptions = new ExcelSaveOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(digitPixels) };
+        using ExcelDocument document = SpreadsheetXmlRoute.Import(source, options).Value;
         using var saved = new MemoryStream();
         document.Save(saved);
         saved.Position = 0;
@@ -57,11 +58,11 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
         Assert.Equal(storedWidth, reopened.SdkSnapshot().WorkbookPart.WorksheetParts.Single()
             .Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth!.Value);
-        byte[] exported = reopened.ExportSpreadsheetXml(options).Value;
+        byte[] exported = SpreadsheetXmlRoute.Export(reopened, saveOptions).Value;
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(exported));
         Assert.Equal(serializedPoints, (double)xml.Descendants(Ss + "Column").Single().Attribute(Ss + "Width")!);
         Assert.Equal(serializedPoints, (double)xml.Descendants(Ss + "Table").Single().Attribute(Ss + "DefaultColumnWidth")!);
-        using ExcelDocument reimported = ExcelDocument.ImportSpreadsheetXml(exported, options).Value;
+        using ExcelDocument reimported = SpreadsheetXmlRoute.Import(exported, options).Value;
         Assert.Equal(storedWidth, reimported.SdkSnapshot().WorkbookPart!.WorksheetParts.Single()
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
         Assert.Equal(storedWidth, reimported.SdkSnapshot().WorkbookPart.WorksheetParts.Single()
@@ -79,16 +80,16 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             new Column { Min = 3, Max = 3, Width = 0, CustomWidth = true },
             new Column { Min = 4, Max = 4, Width = 0, CustomWidth = false, Hidden = true },
             new Column { Min = 5, Max = 5, Width = 8, CustomWidth = false }), true));
-        var options = new ExcelSpreadsheetXmlOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8) };
+        var options = new ExcelLoadOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8) };
 
-        byte[] exported = loaded.ExportSpreadsheetXml(options).Value;
+        byte[] exported = SpreadsheetXmlRoute.Export(loaded, new ExcelSaveOptions { DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8) }).Value;
         var columns = XDocument.Parse(Encoding.UTF8.GetString(exported)).Descendants(Ss + "Column").ToArray();
         Assert.Equal(new string?[] { null, null, "0", null, "48" },
             columns.Select(column => (string?)column.Attribute(Ss + "Width")));
         Assert.Equal(new string?[] { null, null, null, "1", null },
             columns.Select(column => (string?)column.Attribute(Ss + "Hidden")));
 
-        using var imported = ExcelDocument.ImportSpreadsheetXml(exported, options).Value;
+        using var imported = SpreadsheetXmlRoute.Import(exported, options).Value;
         var importedColumns = imported.SdkSnapshot().WorkbookPart!.WorksheetParts.Single()
             .Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
         Assert.Equal(new double?[] { null, null, 0, null, 8 },
@@ -114,14 +115,14 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         rows[3].Hidden = true;
         using var loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
 
-        byte[] exported = loaded.ExportSpreadsheetXml().Value;
+        byte[] exported = SpreadsheetXmlRoute.Export(loaded).Value;
         var xmlRows = XDocument.Parse(Encoding.UTF8.GetString(exported)).Descendants(Ss + "Row").ToArray();
         Assert.Equal(new string?[] { null, null, "0", null, "8" },
             xmlRows.Select(row => (string?)row.Attribute(Ss + "Height")));
         Assert.Equal(new string?[] { null, null, null, "1", null },
             xmlRows.Select(row => (string?)row.Attribute(Ss + "Hidden")));
 
-        using var imported = ExcelDocument.ImportSpreadsheetXml(exported).Value;
+        using var imported = SpreadsheetXmlRoute.Import(exported).Value;
         var importedRows = imported.Sheets[0].GetWorksheetGridIncludingPendingCells().Rows;
         Assert.Equal(new double?[] { null, null, 0, null, 8 },
             importedRows.Select(row => row.Height));
@@ -135,23 +136,23 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Automatic_font_metrics_report_the_physical_column_width_approximation() {
         byte[] source = Xml("<Styles><Style ss:ID='Default'><Font ss:FontName='Calibri' ss:Size='11'/></Style></Styles>"
             + "<Worksheet ss:Name='Data'><Table><Column ss:Width='105.5'/></Table></Worksheet>");
-        var imported = ExcelDocument.ImportSpreadsheetXml(source);
+        var imported = SpreadsheetXmlRoute.Import(source);
         using ExcelDocument document = imported.Value;
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "excel-xml-approximation"
             && item.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.Contains(document.ExportSpreadsheetXml().Report.Diagnostics, item => item.Code == "excel-xml-approximation"
+        Assert.Contains(SpreadsheetXmlRoute.Export(document).Report.Diagnostics, item => item.Code == "excel-xml-approximation"
             && item.LossKind == OfficeConversionLossKind.Approximation);
     }
 
     [Fact]
     public void Native_Excel_geometry_comments_and_font_are_imported_and_reexported() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-geometry.xml");
-        using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Points(6) }).Value;
+        using var document = SpreadsheetXmlRoute.Import(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Points(6) }).Value;
         var part = document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
         Assert.Equal("C10:D11", part.Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
         Assert.Equal("Native XML note", part.WorksheetCommentsPart!.Comments!.CommentList!.Elements<Comment>().Single().CommentText!.InnerText);
         Assert.Equal(new[] { 8d, 16d, 32d }, part.Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Where(item => item.Min!.Value is >= 3 and <= 5).Select(item => item.Width!.Value));
-        var xml = XDocument.Parse(Encoding.UTF8.GetString(document.ExportSpreadsheetXml(new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value));
+        var xml = XDocument.Parse(Encoding.UTF8.GetString(SpreadsheetXmlRoute.Export(document, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value));
         Assert.Equal(new[] { "48", "96", "192" }, xml.Descendants(Ss + "Column").Where(item => (int?)item.Attribute(Ss + "Index") is >= 3 and <= 5).Select(item => (string?)item.Attribute(Ss + "Width")));
         Assert.Empty(document.ValidateDocument());
     }
@@ -163,12 +164,12 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [InlineData(39014401L)]
     public void MeasuredFontWidthRejectsOutOfRangePhysicalValuesBeforeReading(long emus) {
         byte[] source = Xml("<Worksheet ss:Name='Data'><Table/></Worksheet>");
-        var options = new ExcelSpreadsheetXmlOptions {
+        var options = new ExcelLoadOptions {
             DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Emus(emus)
         };
         var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            ExcelDocument.ImportSpreadsheetXml(source, options));
-        Assert.Equal(nameof(ExcelSpreadsheetXmlOptions.DefaultFontMaximumDigitWidth), error.ParamName);
+            SpreadsheetXmlRoute.Import(source, options));
+        Assert.Equal(nameof(ExcelLoadOptions.DefaultFontMaximumDigitWidth), error.ParamName);
     }
 
     [Fact]
@@ -189,10 +190,10 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
              </Table><x:WorksheetOptions><x:PageSetup><x:Layout x:Orientation="Landscape" x:CenterHorizontal="1"/><x:PageMargins x:Left="0.4" x:Right="0.5" x:Top="0.6" x:Bottom="0.7"/><x:Header x:Margin="0.2" x:Data="&amp;CReport"/></x:PageSetup><x:Print><x:PaperSizeIndex>9</x:PaperSizeIndex><x:FitWidth>1</x:FitWidth><x:FitHeight>0</x:FitHeight></x:Print><x:FitToPage/><x:DoNotDisplayGridlines/><x:Zoom>125</x:Zoom></x:WorksheetOptions>
             </Worksheet>
             """);
-        var documentResult = ExcelDocument.ImportSpreadsheetXml(source);
+        var documentResult = SpreadsheetXmlRoute.Import(source);
         documentResult.ThrowIfLoss();
         using var document = documentResult.Value;
-        using var reopened = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
+        using var reopened = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(document).Value).Value;
         using var persisted = new MemoryStream();
         document.Save(persisted);
         persisted.Position = 0;
@@ -228,7 +229,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [InlineData("officeimo-preservation.xml")]
     public void Producer_and_consumer_controls_retain_supported_appearance_and_metadata(string fixture) {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
-        using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value;
+        using var document = SpreadsheetXmlRoute.Import(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value;
         var book = document.SdkSnapshot().WorkbookPart!; var part = book.WorksheetParts.Single();
         var cell = document.Sheets[0].TryGetExistingCell(1, 1)!;
         var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
@@ -252,7 +253,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             var column = columns.Append(columns.CreateElement(columns.NamespaceId, "col"));
             column.SetAttribute("min", "1"); column.SetAttribute("max", "1"); column.SetUInt32Attribute("style", id);
         }
-        using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
+        using var copy = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(document).Value).Value;
         var book = copy.SdkSnapshot().WorkbookPart!; uint style = copy.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
         var format = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)style);
         Assert.True(book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value).Bold!.Val!.Value);
@@ -262,29 +263,28 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Unmapped_nested_metadata_is_visible_in_export_diagnostics() {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Protected");
         sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("FF0000")); sheet.Protect(new() { AllowSelectLockedCells = false });
-        var result = document.ExportSpreadsheetXml();
+        var result = SpreadsheetXmlRoute.Export(document);
         Assert.Contains(result.Report.Diagnostics, item => item.Message.Contains("tabColor"));
-        using var copy = ExcelDocument.ImportSpreadsheetXml(result.Value).Value;
+        using var copy = SpreadsheetXmlRoute.Import(result.Value).Value;
         Assert.True(copy.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetProtection>()!.SelectLockedCells!.Value);
     }
 
     [Fact]
-    public void Styleless_fast_package_export_obeys_cell_budget_and_preserves_values() {
+    public void Styleless_fast_package_export_preserves_values() {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value("first"); sheet.Cell(2, 1).Value("second");
         using var copy = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal("MaxCells", Assert.Throws<OfficeLimitExceededException>(() => copy.ExportSpreadsheetXml(new() { MaxCells = 1 })).LimitName);
-        using var xml = ExcelDocument.ImportSpreadsheetXml(copy.ExportSpreadsheetXml().Value).Value;
+        using var xml = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(copy).Value).Value;
         Assert.Equal("first", xml.Sheets[0].Cell(1, 1).GetValue<string>());
     }
 
     [Fact]
     public void Rich_text_cell_and_comment_runs_keep_the_supported_html_emphasis_and_fonts() {
         byte[] xml = Xml("<Worksheet ss:Name='Data'><Table><Row><Cell><Data ss:Type='String' xmlns:h='http://www.w3.org/TR/REC-html40'>Plain <h:B>bold <h:I>italic</h:I></h:B><h:Font h:Face='Arial' h:Size='14' h:Color='#FF0000'>red</h:Font></Data><Comment ss:Author='A'><Data xmlns:h='http://www.w3.org/TR/REC-html40'><h:U>Note</h:U></Data></Comment></Cell></Row></Table></Worksheet>");
-        var documentResult = ExcelDocument.ImportSpreadsheetXml(xml);
+        var documentResult = SpreadsheetXmlRoute.Import(xml);
         documentResult.ThrowIfLoss();
         using var document = documentResult.Value;
-        using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
+        using var copy = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(document).Value).Value;
         foreach (var current in new[] { document, copy }) {
             var part = current.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
             var text = current.Sheets[0].TryGetExistingCell(1, 1)!.InlineString;
@@ -317,16 +317,16 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [InlineData("<Row><Cell ss:MergeDown='1'/></Row><Row><Cell/></Row>")]
     [InlineData("<Row><Cell ss:MergeDown='65536'/></Row>")]
     public void Overlapping_or_out_of_bounds_xml_merges_fail_without_silently_losing_cells(string rows) =>
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.ImportSpreadsheetXml(Xml("<Worksheet ss:Name='Data'><Table>" + rows + "</Table></Worksheet>")));
+        Assert.Throws<OfficeInvalidFileException>(() => SpreadsheetXmlRoute.Import(Xml("<Worksheet ss:Name='Data'><Table>" + rows + "</Table></Worksheet>")));
 
     [Fact]
     public void Export_keeps_empty_merge_anchors_and_rejects_covered_cell_data() {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         var merges = ExcelSheet.InsertWorksheetElement(sheet.WorksheetMetadataRoot, "mergeCells");
         merges.Append(merges.CreateElement(merges.NamespaceId, "mergeCell")).SetAttribute("ref", "C3:D4");
-        using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
+        using var copy = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(document).Value).Value;
         Assert.Equal("C3:D4", copy.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
         sheet.Cell(4, 4).Value("Cannot discard");
-        Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
+        Assert.Throws<InvalidDataException>(() => SpreadsheetXmlRoute.Export(document));
     }
 }

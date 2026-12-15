@@ -110,9 +110,6 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>Serializes this catalog as an OfficeIMO-native stencil catalog manifest.</summary>
         public byte[] ToBytes() => VisioStencilCatalogManifest.ToBytes(this);
 
-        /// <summary>Serializes this catalog to a new memory stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
         /// <summary>Saves this catalog manifest asynchronously.</summary>
         public Task SaveAsync(string path, CancellationToken cancellationToken = default) =>
             VisioStencilCatalogManifest.SaveAsync(this, path, cancellationToken);

@@ -248,7 +248,7 @@ public class OpenDocumentOdgCloningTests {
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

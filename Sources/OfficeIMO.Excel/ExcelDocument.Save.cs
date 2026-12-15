@@ -42,11 +42,12 @@ namespace OfficeIMO.Excel {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             options = CopyForSave(options);
             ExcelFileFormat format = options?.Format ?? ExcelFileFormat.Xlsx;
-            if (SavesStrict(options)) SaveStrictToStream(stream, options ?? new ExcelSaveOptions(), cancellationToken);
+            if (format == ExcelFileFormat.SpreadsheetMl2003) SaveSpreadsheetXmlToStream(stream, options, cancellationToken);
+            else if (SavesStrict(options)) SaveStrictToStream(stream, options ?? new ExcelSaveOptions(), cancellationToken);
             else if (ResolveSavePassword(options) is string password) SaveEncrypted(stream, password, format, options, cancellationToken);
             else Save(stream, format, options, cancellationToken);
             signatures.Complete();
-            return saved.Report.ToStream(format.ToString().ToUpperInvariant(), SavedSheetCount);
+            return saved.Report.ToStream(StreamTarget(format), SavedSheetCount);
         }
 
         /// <summary>Asynchronously saves the workbook back to the file or stream it was opened from.</summary>
@@ -84,7 +85,7 @@ namespace OfficeIMO.Excel {
             options = CopyForSave(options);
             await SaveToStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
-            return saved.Report.ToStream((options?.Format ?? ExcelFileFormat.Xlsx).ToString().ToUpperInvariant(), SavedSheetCount);
+            return saved.Report.ToStream(StreamTarget(options?.Format ?? ExcelFileFormat.Xlsx), SavedSheetCount);
         }
 
         /// <summary>Saves an independent copy without changing this workbook's associated destination.</summary>
@@ -125,6 +126,9 @@ namespace OfficeIMO.Excel {
             Save(stream, options, cancellationToken);
             return stream.ToArray();
         }
+
+        private static string StreamTarget(ExcelFileFormat format) =>
+            format == ExcelFileFormat.SpreadsheetMl2003 ? "XML" : format.ToString().ToUpperInvariant();
 
         private byte[] CreateCopyBytes(string path, ref ExcelSaveOptions? options, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);

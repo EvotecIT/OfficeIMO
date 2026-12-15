@@ -47,7 +47,7 @@ public class MarkPflug65KCsvBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
     public CsvReadObservation OfficeIMO() {
         using DbDataReader reader = CsvDocument.OpenReader(MarkPflug65KFixture.CsvPath,
-            options: new CsvReaderOptions { DetectDelimiter = false });
+            options: new CsvLoadOptions { DetectDelimiter = false });
         return Observe(reader);
     }
 

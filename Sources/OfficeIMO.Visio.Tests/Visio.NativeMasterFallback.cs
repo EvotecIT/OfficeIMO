@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 </VisioDocument>
                 """;
             using MemoryStream input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            VisioDocument document = VisioDocument.LoadLegacyXml(input).Value;
+            VisioDocument document = VisioLegacyRoutes.LoadXml(input).Value;
             if (reopenPackage) {
                 using MemoryStream package = new MemoryStream();
                 document.Save(package);

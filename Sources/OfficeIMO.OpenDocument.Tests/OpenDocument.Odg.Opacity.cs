@@ -122,15 +122,15 @@ public class OpenDocumentOdgOpacityTests {
         var presentation = OdpPresentation.Create();
         var shape = presentation.AddSlide("Opacity").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.FillOpacity = .2; shape.StrokeOpacity = .8;
-        using var flat = new MemoryStream(); presentation.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(presentation.ToBytes())), OdpPresentation.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); presentation.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(presentation.ToBytes())), OdpPresentation.Load(flat) }) {
             Assert.Equal(.2, read.Slides[0].Shapes[0].FillOpacity);
             Assert.Equal(.8, read.Slides[0].Shapes[0].StrokeOpacity);
         }
     }
 
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

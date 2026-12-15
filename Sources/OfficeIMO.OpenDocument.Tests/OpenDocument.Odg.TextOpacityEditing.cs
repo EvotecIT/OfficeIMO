@@ -10,7 +10,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     [InlineData(0.5D, 128)]
     [InlineData(1D, 255)]
     public void TypedEditingRetainsImportedTextAndUpdatesBothContainers(double opacity, byte alpha) {
-        var doc = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var doc = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var imported = doc.Pages[0].Shapes[0].Paragraphs[0].Runs.Single();
         byte[] before = doc.GetPackageEntryBytes("content.xml")!;
         Assert.Equal(0.25D, imported.TextOpacity);
@@ -146,7 +146,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     }
     private static OfficeDrawingRichText Text(OfficeDrawing drawing) => Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
     private static OdgDocument[] RoundTrips(OdgDocument doc) {
-        using var flat = new MemoryStream(); doc.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); doc.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

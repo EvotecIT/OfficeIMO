@@ -12,7 +12,7 @@ public partial class VisioForeignImageRenderingTests {
     [Fact]
     public void IndependentLegacyBitmapSurvivesPdfPreviewProjectionAndPackageRoundTrip() {
         using var input = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx"));
-        VisioDocument document = VisioDocument.LoadLegacyXml(input).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(input).Value;
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var options = new VisioDocumentProjectionOptions {
                 IncludePngPreviewAssets = true,
@@ -88,7 +88,7 @@ public partial class VisioForeignImageRenderingTests {
     [Fact]
     public void PreviewRasterReductionReportsTheActualAssetLimitWithoutMutatingOptions() {
         using var input = Fixture();
-        var document = VisioDocument.LoadLegacyXml(input).Value;
+        var document = VisioLegacyRoutes.LoadXml(input).Value;
         var pngOptions = new VisioImageExportOptions { Supersampling = 1, MaxRasterPixels = 4096,
             Content = VisioImageContent.All & ~VisioImageContent.ShapeText
         };
@@ -141,7 +141,7 @@ public partial class VisioForeignImageRenderingTests {
     [InlineData(true, true, true)]
     public void PreviewFontDiagnosticsDescribeOnlyRenderedShapeTextAndConnectorLabels(bool svg, bool renderText, bool renderLabels) {
         using var input = Fixture();
-        var document = VisioDocument.LoadLegacyXml(input).Value;
+        var document = VisioLegacyRoutes.LoadXml(input).Value;
         var page = document.Pages[0];
         page.Shapes[0].Text = "Shape text";
         page.Shapes[0].TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Missing Shape Font" };

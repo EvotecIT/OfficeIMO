@@ -12,7 +12,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     [InlineData("50%", 128)]
     [InlineData("100%", 255)]
     public void ImportedBodyOpacityRetainsTextAndDeclarationsThroughBothContainers(string value, byte alpha) {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var run = document.Pages[0].Shapes[0].Paragraphs[0].Runs.Single();
         run.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", LoExt + "opacity", value);
         string before = document.GetXml("content.xml").ToString();
@@ -181,7 +181,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     }
     private static OfficeDrawingRichText Text(OfficeDrawing drawing) => Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

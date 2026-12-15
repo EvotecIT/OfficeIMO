@@ -92,7 +92,7 @@ public sealed class VisioTextFramePlacementTests {
                 AssertPlacement(page, page.Name!.StartsWith("Scaled", StringComparison.Ordinal) ? 3 : 2.25,
                     page.Name.StartsWith("Scaled", StringComparison.Ordinal) ? 5 : 2.5, 0,
                     rich: page.Name.StartsWith("Scaled", StringComparison.Ordinal) ? true : null, backgrounds: 2);
-            XDocument xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            XDocument xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             XElement[] localCaches = xml.Descendants(Legacy + "Page").Where(page => !((string?)page.Attribute("Name") ?? "").StartsWith("Scaled", StringComparison.Ordinal))
                 .Descendants(Legacy + "TxtPinX").ToArray();
             Assert.Equal(4, localCaches.Length);
@@ -125,7 +125,7 @@ public sealed class VisioTextFramePlacementTests {
             Assert.Equal(1, style.TextWidth);
             Assert.Equal(-Math.PI / 2, style.TextAngle!.Value, 12);
             AssertPlacement(candidate.Pages[0], 2.5, 3.5, 0, rich: null);
-            XDocument native = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            XDocument native = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             XElement frame = Assert.Single(native.Descendants(Legacy + "Master")).Descendants(Legacy + "TextXForm").Single();
             Assert.Equal(1.5, double.Parse(frame.Element(Legacy + "TxtPinX")!.Value, CultureInfo.InvariantCulture));
             Assert.Equal(1, double.Parse(frame.Element(Legacy + "TxtLocPinX")!.Value, CultureInfo.InvariantCulture));
@@ -139,7 +139,7 @@ public sealed class VisioTextFramePlacementTests {
         string xml = "<VisioDocument xmlns='" + Legacy + "'><FaceNames><FaceName ID='0' Name='Arial'/></FaceNames>"
             + "<Masters>" + masters + "</Masters><Pages><Page ID='0' Name='Local'><PageSheet><PageProps>"
             + "<PageWidth>8</PageWidth><PageHeight>8</PageHeight></PageProps></PageSheet><Shapes>" + shapes + "</Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
     }
 
     private static string Shape(string id, string x, string y, string width, string height, double angle, string body,
@@ -168,11 +168,11 @@ public sealed class VisioTextFramePlacementTests {
     private static IEnumerable<VisioDocument> Reopened(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 
     private static void AssertPlacement(VisioPage page, double centerX, double centerY, double degrees, bool? rich, int backgrounds = 1) {
-        byte[] before = page.OwnerDocument!.ToLegacyXmlResult().Value;
+        byte[] before = page.OwnerDocument!.ToVdx().Value;
         const double scale = 100;
         double x = centerX * scale, y = (page.Height.ToInches() - centerY) * scale;
         XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = scale / 96D, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
@@ -214,6 +214,6 @@ public sealed class VisioTextFramePlacementTests {
             Assert.True(Math.Abs(degrees) == 90 ? bottom - top > right - left : right - left > bottom - top,
                 "Text background orientation does not match the page text frame.");
         });
-        Assert.Equal(before, page.OwnerDocument.ToLegacyXmlResult().Value);
+        Assert.Equal(before, page.OwnerDocument.ToVdx().Value);
     }
 }

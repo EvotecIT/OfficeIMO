@@ -97,8 +97,8 @@ public class OpenDocumentOdgGeometryTests {
         OdgShape curve = document.Pages[2].Shapes[0];
         string data = curve.PathData, transform = curve.Transform!;
         curve.Bounds = OdfRect.FromCentimeters(0, 0, 7, 3); curve.Name = "Edited curve";
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        var reopened = OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var reopened = OdgDocument.Load(flat);
         Assert.Equal(data, reopened.Pages[2].Shapes[0].PathData);
         Assert.Equal(transform, reopened.Pages[2].Shapes[0].Transform);
         Assert.Equal(7, reopened.Pages[2].Shapes[0].Bounds.Width.ToCentimeters(), 3);

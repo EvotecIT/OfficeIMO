@@ -26,7 +26,7 @@ internal static partial class FixtureCorpus {
                 body.FontFamily = family; body.FontSize = OfficeLength.Points(12);
             }
             word.Save(Path.Combine(output, "service-review.docx"));
-            using (var converted = word.ToOpenDocument()) converted.Save(Path.Combine(output, "service-review.odt"));
+            using (var converted = word.ToOdt()) converted.Save(Path.Combine(output, "service-review.odt"));
         }
         using (var excel = ExcelDocument.Create()) {
             for (int page = 1; page <= 2; page++) {
@@ -47,7 +47,7 @@ internal static partial class FixtureCorpus {
             // Pin the workbook font used for column units as well as the cell font.
             SetDefaultWorkbookFont(spreadsheetPath, family);
             using var authored = ExcelDocument.Load(spreadsheetPath);
-            using var converted = authored.ToOpenDocument();
+            using var converted = authored.ToOds();
             converted.Save(Path.Combine(output, "service-review.ods"));
         }
         using (var presentation = PowerPointDocument.Create()) {
@@ -61,7 +61,7 @@ internal static partial class FixtureCorpus {
                 body.FontFamily = family; body.FontSize = OfficeLength.Points(12);
             }
             presentation.Save(Path.Combine(output, "service-review.pptx"));
-            using (var converted = presentation.ToOpenDocument()) converted.Save(Path.Combine(output, "service-review.odp"));
+            using (var converted = presentation.ToOdp()) converted.Save(Path.Combine(output, "service-review.odp"));
         }
         var section = new OneNoteSection { Name = "Service review" };
         for (int number = 1; number <= 2; number++) {

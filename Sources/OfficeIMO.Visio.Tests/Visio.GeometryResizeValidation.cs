@@ -101,7 +101,7 @@ public sealed class VisioGeometryResizeValidationTests {
         double centerX = 2 * 40, centerY = (page.Height.ToInches() - 2) * 40;
         page.ResizeShape(page.Shapes[0], OfficeLength.Inches(2), OfficeLength.Inches(2));
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
-                     VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+                     VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
             double[] after = PaintedCoordinates(candidate.Pages[0]); Assert.Equal(before.Length, after.Length);
             for (int i = 0; i < before.Length; i++) {
                 double center = i % 2 == 0 ? centerX : centerY;

@@ -40,7 +40,7 @@ public static partial class OfficeWorkflow {
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
 
-            EpubWriteReport write;
+            EpubSaveReport write;
             try {
                 var save = new EpubSaveOptions {
                     MaxOutputBytes = conversion.MaxOutputBytes,
@@ -85,7 +85,7 @@ public static partial class OfficeWorkflow {
                 MaxExpandedBytes = options.RetentionLimits.MaxExpandedBytes,
                 MaxEntries = options.RetentionLimits.MaxEntries
             };
-            EpubWriteReport written = imported.Publication.WriteStaged(package, save, token);
+            EpubSaveReport written = imported.Publication.WriteStaged(package, save, token);
             package.Position = 0;
             var stage = new OfficeConversionReport(conversion.SourceName!, "EPUB",
                 diagnostics: imported.Report.Diagnostics.Concat(written.Diagnostics));

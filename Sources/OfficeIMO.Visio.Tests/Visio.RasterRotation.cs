@@ -28,12 +28,12 @@ public sealed class VisioRasterRotationTests {
         }
         if (rich) {
             XNamespace ns = "http://schemas.microsoft.com/visio/2003/core";
-            var xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+            var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
             var shape = xml.Descendants(ns + "Page").Descendants(ns + "Shape").Single();
             var row = new XElement(shape.Element(ns + "Char")!); row.SetAttributeValue("IX", "1");
             row.SetElementValue(ns + "Style", "1"); shape.Add(row);
             shape.Element(ns + "Text")!.ReplaceNodes(new XElement(ns + "cp", new XAttribute("IX", "0")), "MMMM", new XElement(ns + "cp", new XAttribute("IX", "1")), "MMMM");
-            document = VisioDocument.LoadLegacyXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+            document = VisioLegacyRoutes.LoadXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml.ToString()))).Value;
         }
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) })
             AssertRedOrientation(candidate.Pages[0], degrees);

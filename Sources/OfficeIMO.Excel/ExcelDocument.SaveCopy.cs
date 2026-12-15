@@ -28,8 +28,9 @@ namespace OfficeIMO.Excel {
             if (string.Equals(extension, ".xlam", StringComparison.OrdinalIgnoreCase)) return ExcelFileFormat.Xlsx;
             if (string.Equals(extension, ".xls", StringComparison.OrdinalIgnoreCase)) return ExcelFileFormat.Xls;
             if (string.Equals(extension, ".xlsb", StringComparison.OrdinalIgnoreCase)) return ExcelFileFormat.Xlsb;
+            if (string.Equals(extension, ".xml", StringComparison.OrdinalIgnoreCase)) return ExcelFileFormat.SpreadsheetMl2003;
             if (!ExcelDocumentLoadRouting.HasLegacyBinaryExcelExtension(filePath)) OfficeDestinationFormat.RequireOwn(filePath, "Excel", WritableFormats);
-            throw new NotSupportedException("SaveCopy supports .xlsx, .xlsm, .xltx, .xltm, .xlam, .xls, and .xlsb destinations.");
+            throw new NotSupportedException("SaveCopy supports .xlsx, .xlsm, .xltx, .xltm, .xlam, .xls, .xlsb and .xml destinations.");
         }
 
         private byte[] PrepareSaveCopyBytes(string filePath, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {

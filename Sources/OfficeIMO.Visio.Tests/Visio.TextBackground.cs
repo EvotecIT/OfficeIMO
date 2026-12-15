@@ -13,7 +13,7 @@ public class VisioTextBackgroundTests {
     [Fact]
     public void IndependentNxbreCalloutHasNoBackgroundAfterXmlAndPackageReopening() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-chocolatebox.vdx");
-        var imported = VisioDocument.LoadLegacyXml(path);
+        var imported = VisioLegacyRoutes.LoadXml(path);
         Assert.DoesNotContain(imported.Report.Diagnostics, diagnostic => diagnostic.Code == "VDX_TEXT_BACKGROUND");
         foreach (VisioDocument candidate in ReopenedCandidates(imported.Value)) {
             var page = candidate.Pages.Single(page => page.Name == "Rules");
@@ -80,7 +80,7 @@ public class VisioTextBackgroundTests {
             cell.Attribute("F")?.Remove(); cell.Attribute("Unit")?.Remove();
             if (cell.Name.LocalName == "TextBkgndTrans") cell.Value = "0.25";
         }
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source.ToString()))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source.ToString()))).Value;
         Assert.All(Export(document).Descendants(Legacy + "TextBkgnd"), cell => Assert.Equal(error, (string?)cell.Attribute("Err")));
         foreach (VisioTextStyle style in Styles(document)) {
             style.BackgroundColor = style.BackgroundColor;
@@ -123,7 +123,7 @@ public class VisioTextBackgroundTests {
         XElement shape = source.Descendants(Legacy + "Shape").First();
         shape.Descendants(Legacy + "TextBkgnd").Single().SetAttributeValue("F", "Sheet.1!TextBkgnd");
         shape.Descendants(Legacy + "TextBkgndTrans").Single().SetAttributeValue("F", "Sheet.1!TextBkgndTrans");
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source.ToString()))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source.ToString()))).Value;
         document.Pages[0].DuplicateShapes(new[] { document.Pages[0].Shapes[0] });
         foreach (VisioDocument candidate in ReopenedCandidates(document)) {
             Assert.Equal(2, candidate.Pages[0].Shapes.Count);
@@ -145,12 +145,12 @@ public class VisioTextBackgroundTests {
             + "<Shapes><Shape ID='1'><XForm><Width>2</Width><Height>1</Height></XForm>"
             + "<TextBlock><TextBkgnd F='GUARD(3)'>3</TextBkgnd></TextBlock><Text>Master</Text>"
             + "</Shape></Shapes></Master></Masters></VisioDocument>";
-        VisioDocument source = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(masterXml)), VisioPackageType.Stencil).Value;
+        VisioDocument source = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(masterXml)), VisioPackageType.Stencil).Value;
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
         try {
             File.WriteAllBytes(path, source.ToBytes());
             VisioDocument destination = Load("3", paletteColor: "#654321");
-            var imported = Assert.Single(destination.ImportStencilMastersAndGet(path));
+            var imported = Assert.Single(destination.ImportStencilMasters(path));
             Assert.Equal(OfficeColor.FromRgb(18, 52, 86), imported.Shape.TextStyle!.BackgroundColor);
             destination.Pages[0].AddShape("imported-background", imported, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, destination.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, destination.Pages[0].DefaultUnit)));
             foreach (VisioDocument candidate in ReopenedCandidates(destination)) {
@@ -217,7 +217,7 @@ public class VisioTextBackgroundTests {
             + "<Pages><Page ID='0' Name='Backgrounds'><Shapes><Shape ID='1'><XForm><PinX>1</PinX><PinY>1</PinY><Width>2</Width><Height>1</Height></XForm>"
             + background + "<Text>Shape</Text></Shape><Shape ID='2'><XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>4</EndX><EndY>1</EndY></XForm1D>"
             + background + "<Text>Connector</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
     }
 
     private static IEnumerable<VisioTextStyle> Styles(VisioDocument document) =>
@@ -226,10 +226,10 @@ public class VisioTextBackgroundTests {
     private static IEnumerable<VisioDocument> ReopenedCandidates(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 
     private static void AssertCell(XElement cell, string value, string? formula, string? unit) {
         Assert.Equal(value, cell.Value);

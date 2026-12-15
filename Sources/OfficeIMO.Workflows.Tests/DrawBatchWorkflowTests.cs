@@ -66,7 +66,7 @@ public sealed class DrawBatchWorkflowTests {
         var drawing = OdgDocument.Create();
         drawing.AddPage("Native capitalization").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
             .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
-        drawing.SaveFlatXml(path);
+        drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
     }
 
     private sealed class InlineProgress(List<OfficeBatchItemReport> items) : IProgress<OfficeBatchItemReport> {

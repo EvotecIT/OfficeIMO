@@ -154,10 +154,10 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     [Fact]
     public void MovingShapesAndContainingGroupsRetainsDynamicReflectionCaches() {
         VisioDocument document = Create(false, false);
-        var xml = System.Xml.Linq.XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var xml = System.Xml.Linq.XDocument.Load(new MemoryStream(document.ToVdx().Value));
         System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/visio/2003/core";
         xml.Descendants(ns + "FlipX").Single().SetAttributeValue("F", "IF(PinX>3,1,0)");
-        document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+        document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
         VisioPage page = document.Pages[0]; VisioShape leaf = page.FindShapeById("1")!;
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
         page.SelectShapes(shape => true).Align(VisioHorizontalAlignment.Right);
@@ -166,9 +166,9 @@ public sealed class VisioReflectedDiagramCoordinateTests {
             Assert.Contains(current.Pages[0].ToDrawing().Report.Diagnostics, finding => finding.Code == "VISIO_SHAPE_CACHED_REFLECTION");
         }
         document = Create(false, false, group: true);
-        xml = System.Xml.Linq.XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        xml = System.Xml.Linq.XDocument.Load(new MemoryStream(document.ToVdx().Value));
         xml.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "2").Element(ns + "XForm")!.Element(ns + "FlipX")!.SetAttributeValue("F", "IF(PinX>3,1,0)");
-        document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+        document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
         document.Pages[0].FindShapeById("2")!.PinX = OfficeLength.Inches(2);
         foreach (VisioDocument current in Reopenings(document)) {
             var origin = current.Pages[0].FindShapeById("1")!.GetAbsolutePoint(0, 0);
@@ -186,7 +186,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
 
     private static IEnumerable<VisioDocument> Reopenings(VisioDocument document) {
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
         yield return document;
     }
 
@@ -203,6 +203,6 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         if (connector) shape += "<Shape ID='9' NameU='Connector'><XForm><PinX>3.4</PinX><PinY>3.3</PinY><Width>5.2</Width><Height>0</Height><LocPinX>2.6</LocPinX><LocPinY>0</LocPinY></XForm><XForm1D><BeginX>0.8</BeginX><BeginY>3.3</BeginY><EndX>6</EndX><EndY>3.3</EndY></XForm1D><Geom IX='0'><NoFill>1</NoFill><MoveTo IX='1'><X>0</X><Y>0</Y></MoveTo><LineTo IX='2'><X>5.2</X><Y>0</Y></LineTo></Geom></Shape>";
         string connections = connector ? "<Connects><Connect FromSheet='9' FromCell='BeginX' ToSheet='1' ToCell='PinX'/></Connects>" : "";
         string xml = $"<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Pages><Page ID='0'><PageSheet><PageProps><PageWidth>8</PageWidth><PageHeight>8</PageHeight></PageProps></PageSheet><Shapes>{shape}</Shapes>{connections}</Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
     }
 }

@@ -246,7 +246,7 @@ public sealed class VisioPdfWorkflowTests {
     private static string CreateDirectory() => Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-visio-workflow-" + Guid.NewGuid().ToString("N"))).FullName;
 
     private static void WriteSource(string path, bool shapeData = false) {
-        VisioDocument source = VisioDocument.Create(Path.GetExtension(path) == ".vtx" ? VisioPackageType.Template : VisioPackageType.Drawing);
+        VisioDocument source = VisioDocument.Create(new VisioCreateOptions { PackageType = Path.GetExtension(path) == ".vtx" ? VisioPackageType.Template : VisioPackageType.Drawing });
         VisioPage first = source.AddPage("First"); first.Width = OfficeLength.Inches(5); first.Height = OfficeLength.Inches(3);
         VisioShape shape = first.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "WorkflowCaption");
         if (shapeData) shape.SetShapeData("Owner", "Operations");
@@ -255,7 +255,7 @@ public sealed class VisioPdfWorkflowTests {
         else {
             // Generated modern PageSheet/theme cells have no legacy XML mapping.
             // This controlled fixture accepts those exporter omissions before exercising import/conversion.
-            source.SaveLegacyXml(path, allowOmissions: true);
+            source.Save(path, new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
     }
 

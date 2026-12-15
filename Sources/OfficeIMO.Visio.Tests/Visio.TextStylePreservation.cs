@@ -15,7 +15,7 @@ public sealed class VisioTextStylePreservationTests {
         const string master = "<Shape ID='1'><XForm><Width>2</Width><Height>1</Height></XForm><Char IX='7'><Color>#000000</Color><Size Unit='PT' F='GUARD(12 pt)'>0.16666666666666667</Size></Char><Para IX='4'><HorzAlign>0</HorzAlign></Para><Text><cp IX='7'/><pp IX='4'/>Inherited</Text></Shape>";
         string local = localRows ? "<Char IX='7'><Size Unit='PT' F='Inh'>0.16666666666666667</Size></Char><Para IX='4'><HorzAlign F='Inh'>0</HorzAlign></Para>" : "";
         string source = $"<VisioDocument xmlns='{legacy}'><Masters><Master ID='0' NameU='Styled'><Shapes>{master}</Shapes></Master></Masters><Pages><Page ID='0'><Shapes><Shape ID='8' Master='0'><XForm><PinX>3</PinX><PinY>2</PinY></XForm>{local}</Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         for (int round = 0; round < 3; round++) {
             var pageShape = ExportShape(document);
             Assert.Equal(localRows ? 1 : 0, pageShape.Elements(legacy + "Char").Count());
@@ -50,7 +50,7 @@ public sealed class VisioTextStylePreservationTests {
         document.Pages[0].Shapes[0].Text = "";
         Assert.Equal("", ExportShape(VisioDocument.Load(new MemoryStream(document.ToBytes()))).Element(legacy + "Text")!.Value);
 
-        XElement ExportShape(VisioDocument candidate) => XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value))
+        XElement ExportShape(VisioDocument candidate) => XDocument.Load(new MemoryStream(candidate.ToVdx().Value))
             .Descendants(legacy + "Pages").Descendants(legacy + "Shape").Single();
     }
 
@@ -110,7 +110,7 @@ public sealed class VisioTextStylePreservationTests {
         var document = Load(false, 7, 4, master: true, family: family);
         document.Masters.Single().Shape.TextStyle!.Color = OfficeColor.Red;
         if (package) document = VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        XElement shape = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+        XElement shape = XDocument.Load(new MemoryStream(document.ToVdx().Value))
             .Descendants(Legacy + "Masters").Descendants(Legacy + "Shape").Single();
         XElement character = Assert.Single(shape.Elements(Legacy + "Char"));
         Assert.Equal("7", (string?)character.Attribute("IX"));
@@ -142,7 +142,7 @@ public sealed class VisioTextStylePreservationTests {
         var master = document.Masters.Single();
         var instance = document.AddPage("Instance").AddShape("8", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
         instance.TextStyle!.Color = OfficeColor.Red;
-        var xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         XElement shape = xml.Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single(e => (string?)e.Attribute("ID") == "8");
         XElement character = Assert.Single(shape.Elements(Legacy + "Char"));
         Assert.Equal("7", (string?)character.Attribute("IX"));
@@ -170,10 +170,10 @@ public sealed class VisioTextStylePreservationTests {
                 new XAttribute("ID", "1"), new XAttribute("NameU", "Label"), new XElement(Legacy + "Shapes", shape))));
             source = xml.ToString();
         }
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)),
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source)),
             packageType: master ? family : VisioPackageType.Drawing).Value;
     }
 
-    private static XElement SavedShape(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+    private static XElement SavedShape(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value))
         .Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single();
 }

@@ -16,11 +16,11 @@ public sealed class VisioDrawingGeometryTests {
     public void NativeFillAndOutlineVisibilityRemainIndependentInPageScenes(string flag, bool fill, bool stroke) {
         VisioDocument source = Load(ShapeXml(flag));
         foreach (VisioDocument document in Reopened(source)) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             OfficeDrawing scene = document.ToDrawings().Value[0];
             Assert.Equal(fill, scene.Shapes.Any(item => item.Shape.FillColor?.R == 255));
             Assert.Equal(stroke, scene.Shapes.Any(item => item.Shape.StrokeColor?.B == 255));
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -28,24 +28,24 @@ public sealed class VisioDrawingGeometryTests {
     public void MultipleNativeConnectorOutlinesAreKeptAndUnprojectedFillAndOpaqueContentAreReported() {
         VisioDocument source = Load(ConnectorXml());
         foreach (VisioDocument document in Reopened(source)) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             var result = document.ToDrawings();
             Assert.Equal(2, result.Value[0].Shapes.Count(item => item.Shape.StrokeColor?.B == 255));
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_FILL" && item.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_CONTENT" && item.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_ROUTE" && item.LossKind == OfficeConversionLossKind.Approximation);
             Assert.Throws<OfficeConversionException>(() => result.Report.ThrowIfLoss());
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
     private static IEnumerable<VisioDocument> Reopened(VisioDocument source) {
         yield return source;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(source.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(source.ToVdx().Value)).Value;
         yield return VisioDocument.Load(new MemoryStream(source.ToBytes()));
     }
 
-    private static VisioDocument Load(string xml) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+    private static VisioDocument Load(string xml) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
 
     private static string ShapeXml(string flag) => $"""
         <VisioDocument xmlns="{Legacy}"><Pages><Page ID="0" Name="Geometry"><PageSheet><PageProps><PageWidth>4</PageWidth><PageHeight>3</PageHeight></PageProps></PageSheet>

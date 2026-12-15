@@ -65,7 +65,7 @@ public class CsvQuotedFieldPositionBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
     public CsvReadObservation OfficeIMO() {
         using var text = new StringReader(_text);
-        using var reader = CsvDocument.OpenReader(text, new CsvReaderOptions { Delimiter = Delimiter, HasHeaderRow = true });
+        using var reader = CsvDocument.OpenReader(text, new CsvLoadOptions { Delimiter = Delimiter, HasHeaderRow = true });
         if (reader.FieldCount != Columns) throw new InvalidDataException("Column count differs.");
         var observation = new CsvObservationAccumulator();
         int row = 0;

@@ -144,7 +144,7 @@ public sealed class VisioPageSheetNativeUnitsTests {
             + "<BlockSizeX Unit='MM'>0.5</BlockSizeX><BlockSizeY Unit='CM'>0.75</BlockSizeY><AvenueSizeX Unit='IN'>0.125</AvenueSizeX><AvenueSizeY Unit='MM'>0.375</AvenueSizeY>"
             + "<LineToLineX Unit='IN'>0.125</LineToLineX><LineToLineY Unit='CM'>0.25</LineToLineY><LineToNodeX Unit='MM'>0.375</LineToNodeX><LineToNodeY Unit='IN'>0.5</LineToNodeY>"
             + "</PageLayout></PageSheet><Shapes><Shape ID='7'><XForm><PinX>1</PinX><PinY>1</PinY><Width>2</Width><Height>1</Height></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 
     private static void AssertCache(XElement sheet, string name, double inches, string unit) {
@@ -163,8 +163,8 @@ public sealed class VisioPageSheetNativeUnitsTests {
     private static XElement LegacySheet(VisioDocument document, string name) => Export(document).Descendants(Legacy + "Page")
         .Single(page => (string?)page.Attribute("Name") == name).Element(Legacy + "PageSheet")!;
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static VisioDocument ReloadLegacy(VisioDocument document) => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static VisioDocument ReloadLegacy(VisioDocument document) => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XDocument Pages(VisioDocument document) {
         using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         return ReadPages(archive);

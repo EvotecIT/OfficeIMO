@@ -3,7 +3,7 @@ using ExcelReader.Core.Parser;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Csv;
 using OfficeIMO.Csv;
-using CsvReaderOptions = OfficeIMO.Csv.CsvReaderOptions;
+using CsvLoadOptions = OfficeIMO.Csv.CsvLoadOptions;
 using OfficeIMO.Data;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         [Benchmark]
         public long OfficeIMOCallerReduction() {
             string text = File.ReadAllText(_fixture.Path);
-            CsvReaderOptions loadOptions = new CsvReaderOptions { MaxInputBytes = Math.Max(CsvReaderOptions.DefaultMaxInputBytes, _fixture.Bytes) };
+            CsvLoadOptions loadOptions = new CsvLoadOptions { MaxInputBytes = Math.Max(CsvLoadOptions.DefaultMaxInputBytes, _fixture.Bytes) };
             ParallelRowMappingOptions parallelOptions = new ParallelRowMappingOptions { MaxDegreeOfParallelism = Dop == 0 ? null : Dop };
             IEnumerable<CsvAggregateValue> values = _fixture.Heavy
                 ? CsvDocument.ReadTextRowsAsParallel(text,

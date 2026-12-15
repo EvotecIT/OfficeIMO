@@ -287,3 +287,39 @@ static OfficeIMO.Workflows.OfficeWorkflow.ConvertToPdfA(string! inputPath, Offic
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfAExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfAConversion(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfAExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.PdfEpubOptionsFluent.OcrPages(this OfficeIMO.Workflows.PdfEpubOptions! pdfEpubOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Workflows.PdfEpubOptions!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.ExcelOpenDocument.get -> OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.ExcelOpenDocument.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.PowerPointOpenDocument.get -> OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.PowerPointOpenDocument.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.WordOpenDocument.get -> OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.WordOpenDocument.set -> void
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.ExcelOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.ExcelOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.PowerPointOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.PowerPointOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.WordOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.WordOpenDocument(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.WordOdt.get -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.WordOdt.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.WordOdt(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.WordOdt(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Word.OpenDocument.WordOdtExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdtWord.get -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdtWord.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdtWord(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdtWord(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Word.OpenDocument.OdtWordExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.ExcelOds.get -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.ExcelOds.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.ExcelOds(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.ExcelOds(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdsExcel.get -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdsExcel.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdsExcel(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdsExcel(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.PowerPointOdp.get -> OfficeIMO.PowerPoint.OpenDocument.PowerPointOdpExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.PowerPointOdp.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.PowerPointOdp(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.PowerPoint.OpenDocument.PowerPointOdpExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.PowerPointOdp(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.PowerPoint.OpenDocument.PowerPointOdpExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdpPowerPoint.get -> OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdpPowerPoint.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdpPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdpPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!

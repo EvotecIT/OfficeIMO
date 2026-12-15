@@ -6,22 +6,22 @@ namespace OfficeIMO.OpenDocument;
 internal static class OdgDrawingProjection {
     internal static OdfConversionResult<OfficeDrawing> ProjectDrawing(this OdgPage page,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) =>
+        OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) =>
         Project(page, null, lossPolicy, forPrint, cancellationToken, dateTimeFields);
 
     internal static OdfConversionResult<OfficeDrawing> ProjectDrawing(this OdgPage page, OfficeRenderingProfile renderingProfile,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) =>
+        OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) =>
         Project(page, renderingProfile, lossPolicy, forPrint, cancellationToken, dateTimeFields);
 
     internal static OdfConversionResult<IReadOnlyList<OfficeDrawing>> ProjectDrawings(this OdgDocument document,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false, int maxPages = 1000,
-        CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) =>
+        OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) =>
         Project(document, null, lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields);
 
     internal static OdfConversionResult<IReadOnlyList<OfficeDrawing>> ProjectDrawings(this OdgDocument document,
         OfficeRenderingProfile renderingProfile, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        int maxPages = 1000, CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) =>
+        int maxPages = 1000, OdfDateTimeFieldProjectionOptions? dateTimeFields = null, CancellationToken cancellationToken = default) =>
         Project(document, renderingProfile, lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields);
 
     private static OdfConversionResult<OfficeDrawing> Project(OdgPage page, OfficeRenderingProfile? renderingProfile,

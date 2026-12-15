@@ -18,7 +18,7 @@ public static partial class VisioMasterEditingExtensions {
         }
         // Import into a detached owner. Its captured font scopes and relationships
         // travel with the master; failed editing must not change the live document.
-        var imported = VisioDocument.Create(VisioPackageType.Stencil);
+        var imported = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         imported.ImportStencilMasters(stencil.SourcePackagePath!, new[] { stencil.MasterNameU });
         return imported.GetMaster(stencil.MasterNameU);
     }

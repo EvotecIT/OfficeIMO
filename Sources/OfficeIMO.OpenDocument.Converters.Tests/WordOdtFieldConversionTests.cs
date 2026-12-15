@@ -19,7 +19,7 @@ public sealed class WordOdtFieldConversionTests {
         paragraph.AddField(WordFieldType.NumPages);
         paragraph.Field!.Text = "12";
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         OdtParagraph result = Assert.Single(reopened.Paragraphs);
         Assert.Equal("Page 3 of 12", result.Text);
@@ -29,7 +29,7 @@ public sealed class WordOdtFieldConversionTests {
             mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 2);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        source.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
+        source.ConvertToOdtWithEvidence(new WordOdtExportOptions {
             LossPolicy = OfficeLossPolicy.Fail });
     }
 
@@ -43,7 +43,7 @@ public sealed class WordOdtFieldConversionTests {
             new SimpleField(new Run(new Text("09:30"))) { Instruction = " TIME ", FieldLock = true },
             new SimpleField(new Run(new Text("12"))) { Instruction = " NUMPAGES ", FieldLock = true }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
         Assert.Equal(new[] { OdtFieldKind.PageNumber, OdtFieldKind.Date, OdtFieldKind.Time },
             result.Fields.Select(field => field.Kind));
@@ -79,7 +79,7 @@ public sealed class WordOdtFieldConversionTests {
                 new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtNote converted = Assert.Single(conversion.Value.Paragraphs.Single().Notes);
         Assert.Equal("Before 7 after", converted.Paragraphs.Single().Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
@@ -98,14 +98,14 @@ public sealed class WordOdtFieldConversionTests {
             new Run(new Text("Accepted")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
         Assert.Equal("Accepted", result.Text);
         Assert.Empty(result.Fields);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class WordOdtFieldConversionTests {
             new Run(new Text("Accepted")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph result = conversion.Value.Paragraphs.Last();
         Assert.Equal("Accepted", result.Text);
         Assert.Empty(result.Fields);
@@ -142,7 +142,7 @@ public sealed class WordOdtFieldConversionTests {
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
         Assert.Equal("Page 5", result.Text);
         Assert.Empty(result.Fields);
@@ -172,7 +172,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.True(fields[2].IsLocked);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 3);
-        using WordDocument strict = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+        using WordDocument strict = source.ConvertToWordWithEvidence(new OdtWordExportOptions {
             LossPolicy = OfficeLossPolicy.Fail }).Value;
     }
 
@@ -184,7 +184,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Empty(source.Package.GetXml("content.xml").Descendants(text + "date").Single().Elements());
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         using WordDocument word = conversion.Value;
         Assert.Equal("September 25, 2026", Assert.Single(word.InspectFields()).ResultText);
         Assert.Equal("September 25, 2026", Assert.Single(Assert.Single(source.Paragraphs).Fields).DisplayText);
@@ -200,12 +200,12 @@ public sealed class WordOdtFieldConversionTests {
         source.Package.MarkXmlDirty("content.xml");
 
         using WordDocument word = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
         Assert.True(Assert.Single(word.InspectFields()).IsLocked);
 
         date.SetAttributeValue(text + "fixed", "0");
         using WordDocument dynamicWord = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
         Assert.False(Assert.Single(dynamicWord.InspectFields()).IsLocked);
     }
 
@@ -234,7 +234,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "inline-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class WordOdtFieldConversionTests {
         paragraph.AddField(OdtFieldKind.PageNumber, "3");
 
         using WordDocument word = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
         Run run = WordPartXml.Body(word)
             .Descendants<SimpleField>().Single().Elements<Run>().Single();
         Assert.NotNull(run.RunProperties?.Bold);
@@ -265,7 +265,7 @@ public sealed class WordOdtFieldConversionTests {
 
         Assert.True(field.IsBasic);
         using WordDocument word = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
         Assert.Equal("Today", Assert.Single(word.InspectFields()).ResultText);
     }
 
@@ -300,7 +300,7 @@ public sealed class WordOdtFieldConversionTests {
             Instruction = " PAGE "
         }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("A\tB\nC", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -319,7 +319,7 @@ public sealed class WordOdtFieldConversionTests {
             Instruction = " NUMPAGES "
         }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("Page 7 of 12", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "field-result-formatting" &&
@@ -327,8 +327,8 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -373,7 +373,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Equal("2", Assert.Single(word.InspectFields()).ResultText);
         Assert.False(conversion.Report.HasLoss);
         using WordDocument strict = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Equal("2", Assert.Single(word.InspectFields()).ResultText);
         Assert.False(conversion.Report.HasLoss);
         using WordDocument strict = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
     }
 
     [Fact]
@@ -405,14 +405,14 @@ public sealed class WordOdtFieldConversionTests {
             new Run(new Text("See ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("See 5", Assert.Single(conversion.Value.Paragraphs).Text);
         OdtHyperlink fieldLink = Assert.Single(conversion.Value.Paragraphs.Single().Hyperlinks, link => link.Text == "5");
         Assert.Equal("#section", fieldLink.Href);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -424,7 +424,7 @@ public sealed class WordOdtFieldConversionTests {
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
             new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("Before 5 after", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -439,7 +439,7 @@ public sealed class WordOdtFieldConversionTests {
                 Instruction = " PAGE "
             }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("Page 5", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -454,12 +454,12 @@ public sealed class WordOdtFieldConversionTests {
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
             new Run(new Text(" today") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("Page 5 today", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -471,7 +471,7 @@ public sealed class WordOdtFieldConversionTests {
                 new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                 new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " })))));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("Page 5", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -485,7 +485,7 @@ public sealed class WordOdtFieldConversionTests {
             new SdtRun(new SdtContentRun(new Run(new Text("A")))),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Equal("A5", Assert.Single(conversion.Value.Paragraphs).Text);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -503,7 +503,7 @@ public sealed class WordOdtFieldConversionTests {
             new Run(new Text("Visible")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
 
         Assert.Equal("Visible", Assert.Single(conversion.Value.Paragraphs).Text);
     }
@@ -519,7 +519,7 @@ public sealed class WordOdtFieldConversionTests {
             new Run(new Text("Visible")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.DoesNotContain(conversion.Value.Paragraphs, paragraph => paragraph.Text.Contains("Hidden instruction"));
         Assert.Contains(conversion.Value.Paragraphs, paragraph => paragraph.Text.Contains("Visible"));
     }
@@ -553,7 +553,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "source-text-fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -562,12 +562,12 @@ public sealed class WordOdtFieldConversionTests {
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddField(WordFieldType.Ref);
         paragraph.Field!.Text = "Reference text";
-        OdfConversionResult<OdtDocument> toOdt = word.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> toOdt = word.ConvertToOdtWithEvidence();
         Assert.Equal("Reference text", Assert.Single(toOdt.Value.Paragraphs).Text);
         Assert.Contains(toOdt.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => word.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => word.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
 
         OdtDocument odt = OdtDocument.Create();
         odt.AddParagraph().AddField(OdtFieldKind.PageNumber, "7");
@@ -582,6 +582,6 @@ public sealed class WordOdtFieldConversionTests {
         Assert.DoesNotContain(toWord.Report.Mappings, mapping => mapping.Feature == "source-text-fields");
         Assert.Empty(target.InspectFields());
         Assert.Throws<OdfConversionLossException>(() => odt.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

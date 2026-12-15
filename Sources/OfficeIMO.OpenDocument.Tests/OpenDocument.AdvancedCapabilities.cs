@@ -77,9 +77,9 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         Assert.Contains(flat.Descendants(), element => element.Name.LocalName == "binary-data");
 
         using var stream = new MemoryStream();
-        document.SaveFlatXml(stream);
+        document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
         Assert.Equal("Flat XML", reopened.ContentBlocks[0].Paragraph!.Text);
         Assert.Equal(TinyPng, Assert.Single(reopened.ContentBlocks[0].Paragraph!.Images).GetImageBytes());
         OdfValidationResult validation = reopened.Validate();
@@ -93,11 +93,11 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
             OdfLength.Centimeters(1), OdfLength.Centimeters(1));
         using var stream = new MemoryStream();
 
-        OdfSaveReport save = document.SaveFlatXml(stream);
+        OdfSaveReport save = document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
         Assert.DoesNotContain(image.Path, save.LossyEntries);
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
         Assert.Equal(TinyPng, reopened.PageLayout.Header.Paragraphs.Single().Images.Single().GetImageBytes());
         Assert.True(reopened.Validate().IsValid);
     }
@@ -109,10 +109,10 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         document.Package.RemoveEntry("settings.xml");
         using var stream = new MemoryStream();
 
-        document.SaveFlatXml(stream);
+        document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
         Assert.Equal("No settings", reopened.Paragraphs.Single().Text);
         Assert.True(reopened.Validate().IsValid);
     }
@@ -150,7 +150,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         flat.Save(stream, SaveOptions.DisableFormatting);
         stream.Position = 0;
 
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
 
         Assert.Equal(OdfVersion.V1_3, reopened.Version);
         Assert.Equal(OdfLength.Centimeters(3.25), reopened.PageLayout.MarginLeft);
@@ -179,7 +179,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         flat.Save(stream, SaveOptions.DisableFormatting);
         stream.Position = 0;
 
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
 
         XElement stylesAutomatic = reopened.Package.GetXml("styles.xml").Root!
             .Element(OdfNamespaces.Office + "automatic-styles")!;
@@ -194,7 +194,12 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         document.Package.AddOrReplaceEntry("Thumbnails/thumbnail.png", TinyPng, "image/png");
         using var output = new MemoryStream();
 
-        OdfSaveReport save = document.SaveFlatXml(output);
+        OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() =>
+            document.Save(output, new OdfSaveOptions { Format = OdfFileFormat.FlatXml }));
+        Assert.Contains("Thumbnails/thumbnail.png", Assert.IsType<OdfSaveReport>(refused.Report).LossyEntries);
+        Assert.Equal(0, output.Length);
+
+        OdfSaveReport save = document.Save(output, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
         Assert.True(save.HasLoss);
         Assert.ThrowsAny<InvalidOperationException>(() => save.ThrowIfLoss());
@@ -217,8 +222,8 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
 
     private static OdfDocument ReopenFlat(OdfDocument document) {
         var stream = new MemoryStream();
-        document.SaveFlatXml(stream);
+        document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         stream.Position = 0;
-        return OdfDocument.LoadFlatXml(stream);
+        return OdfDocument.Load(stream);
     }
 }

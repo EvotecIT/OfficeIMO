@@ -14,7 +14,7 @@ public static partial class OdtPdfConversionExtensions {
     internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdtDocument source, OdtPdfExportOptions? options,
         CancellationToken cancellationToken) {
         OdtPdfExportOptions effective = OdtPdfExportOptions.CreateEffective(options);
-        return ConvertToPdfCore(source, effective.ConversionOptions, effective.WordPdfOptions, cancellationToken);
+        return ConvertToPdfCore(source, effective.OdtWordOptions, effective.WordPdfOptions, cancellationToken);
     }
 
     /// <summary>Converts the OpenDocument text document to a PDF model.</summary>
@@ -97,7 +97,7 @@ public static partial class OdtPdfConversionExtensions {
     internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocument source, PdfOdtExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
-        return ConvertOdtCore(source, effective.PdfWordOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdtCore(source, effective.PdfWordOptions, effective.WordOdtOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Odt document from an opened PDF.</summary>
@@ -189,7 +189,7 @@ public static partial class OdtPdfConversionExtensions {
     internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
-        return ConvertOdtCore(source, effective.PdfWordOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdtCore(source, effective.PdfWordOptions, effective.WordOdtOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Odt document from a logical PDF model.</summary>

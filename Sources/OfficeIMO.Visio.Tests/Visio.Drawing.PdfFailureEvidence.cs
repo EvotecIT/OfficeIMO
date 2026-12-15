@@ -15,7 +15,7 @@ public sealed class VisioDrawingPdfFailureEvidenceTests {
         bool asynchronous, bool streamDestination) {
         VisioDocument document = VisioDocument.Create();
         document.AddPage("Page").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Label").SetShapeData("Owner", "Operations");
-        byte[] source = document.ToLegacyXmlResult().Value;
+        byte[] source = document.ToVdx().Value;
         var options = new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.DiagramPages,
             SourceName = "source.vdx",
@@ -46,7 +46,7 @@ public sealed class VisioDrawingPdfFailureEvidenceTests {
             Assert.Equal(sentinel, stream.ToArray());
             Assert.Equal(position, stream.Position);
             Assert.Equal(sentinel, File.ReadAllBytes(path));
-            Assert.Equal(source, document.ToLegacyXmlResult().Value);
+            Assert.Equal(source, document.ToVdx().Value);
         } finally {
             File.Delete(path);
         }

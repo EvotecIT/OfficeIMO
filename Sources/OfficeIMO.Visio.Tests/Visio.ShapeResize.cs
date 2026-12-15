@@ -17,7 +17,7 @@ public class VisioShapeResizeTests {
     [InlineData("xml")]
     [InlineData("openxml")]
     public void ResizingAnEditedProducerGroupPreservesIdentitiesAndAttachedEndpoints(string route) {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures/LegacyXml/nxbre-ie3.vsx")).Value;
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures/LegacyXml/nxbre-ie3.vsx")).Value;
         var master = document.GetMaster("Atom");
         var page = document.AddPage("Resize", OfficeLength.Inches(12), OfficeLength.Inches(12));
         var instance = page.AddShape("group", master, OfficeLength.Inches(4), OfficeLength.Inches(4), master.Shape.Width, master.Shape.Height);
@@ -119,9 +119,9 @@ public class VisioShapeResizeTests {
         var child = new VisioShape("second", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "unsupported") { Angle = textFrame ? 0 : .3,
             TextStyle = new VisioTextStyle { TextAngle = textFrame ? .3 : 0, TextWidth = .7 } };
         root.Children.Add(child); page.Shapes.Add(root);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         Assert.Throws<NotSupportedException>(() => page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(2)));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
         Assert.Same(child, root.Children[1]); Assert.Equal(.7, child.TextStyle!.TextWidth);
         // Uniform scaling supports arbitrary rotations.
         page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(8)); Assert.Equal(2, child.Width.ToInches()); Assert.Equal(1.4, child.TextStyle.TextWidth);
@@ -133,12 +133,12 @@ public class VisioShapeResizeTests {
             "<Shape ID='1' Type='Group'><XForm><PinX>3</PinX><PinY>3</PinY><Width>4</Width><Height>4</Height><LocPinX>0</LocPinX><LocPinY>0</LocPinY></XForm><Shapes><Shape ID='2'><XForm><PinX>1</PinX><PinY>1</PinY><Width>1</Width><Height>1</Height><LocPinX>0</LocPinX><LocPinY>0</LocPinY></XForm></Shape></Shapes></Shape>" +
             "<Shape ID='3'><XForm><PinX>4</PinX><PinY>4</PinY><Width>0</Width><Height>0</Height><LocPinX>0</LocPinX><LocPinY>0</LocPinY></XForm><XForm1D><BeginX>4</BeginX><BeginY>4</BeginY><EndX>4</EndX><EndY>4</EndY></XForm1D><Geom IX='0'><NoFill>1</NoFill><MoveTo IX='1'><X>0</X><Y>0</Y></MoveTo><LineTo IX='2'><X>0</X><Y>0</Y></LineTo></Geom></Shape>" +
             "</Shapes><Connects><Connect FromSheet='3' FromCell='BeginX' ToSheet='2' ToCell='PinX'/></Connects></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         var page = document.Pages[0]; var root = page.Shapes[0];
         Assert.Same(root.Children[0], Assert.Single(page.Connectors).From);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         Assert.Throws<NotSupportedException>(() => page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(4)));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class VisioShapeResizeTests {
     private static string PathData(VisioPage page) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) })).Descendants()
         .Single(p => p.Name.LocalName == "path" && (string?)p.Attribute("data-officeimo-preserved-geometry") == "true").Attribute("d")!.Value;
     private static VisioDocument Reopen(VisioDocument document, string route) => route == "direct" ? document : route == "xml"
-        ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value), document.PackageType).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));
+        ? VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value), document.PackageType).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));
     private static XElement MasterPart(VisioDocument document) {
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         var masters = new XElement("Masters");
@@ -170,7 +170,7 @@ public class VisioShapeResizeTests {
     }
     private static VisioDocument ArcDocument(bool relative) {
         const string source = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Masters><Master ID='1' NameU='Arc'><Shapes><Shape ID='1'><XForm><Width>4</Width><Height>4</Height><LocPinX>0</LocPinX><LocPinY>0</LocPinY></XForm><Geom IX='0'><NoFill>1</NoFill><MoveTo IX='1'><X>0</X><Y>0</Y></MoveTo><EllipticalArcTo IX='2'><X>3</X><Y>0</Y><A>1.5</A><B>-0.8</B><C>0</C><D>1</D></EllipticalArcTo></Geom></Shape></Shapes></Master></Masters><Pages><Page ID='0' Name='Page'><PageSheet><PageProps><PageWidth>12</PageWidth><PageHeight>12</PageHeight></PageProps></PageSheet><Shapes><Shape ID='2' Master='1'><XForm><PinX>4</PinX><PinY>4</PinY><Width>8</Width><Height>2</Height><LocPinX>0</LocPinX><LocPinY>0</LocPinY></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         if (!relative) return document;
         using var bytes = new MemoryStream();
         byte[] packageBytes = document.ToBytes();

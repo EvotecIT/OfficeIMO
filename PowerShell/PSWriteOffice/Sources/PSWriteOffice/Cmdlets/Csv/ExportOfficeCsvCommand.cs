@@ -727,7 +727,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     private string[] ReadAppendHeader(string path)
     {
         // Only the header is needed, so a streamed reader keeps large files out of memory.
-        var options = new CsvReaderOptions
+        var options = new CsvLoadOptions
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,

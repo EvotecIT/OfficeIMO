@@ -57,7 +57,7 @@ public class WorkbookConversionTests {
 
     [Fact]
     public void HeaderlessCsvWritesNoHeaderRowAndHeaderlessCsvOutputReadsTheFirstRowAsData() {
-        var headerless = new DataConversionOptions { CsvReader = new CsvReaderOptions { HasHeaderRow = false } };
+        var headerless = new DataConversionOptions { CsvReader = new CsvLoadOptions { HasHeaderRow = false } };
         byte[] book = Run(Text("Alpha,1\r\nBeta,2\r\n"), DataFormat.Csv, DataFormat.Xlsx, headerless);
         using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(book))) {
             Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? first));
@@ -118,7 +118,7 @@ public class WorkbookConversionTests {
         Assert.Equal(",A,A\r\n1,2,3\r\n", Text(Run(Text("\tA\tA\n1\t2\t3\n"), DataFormat.Tsv, DataFormat.Csv)));
 
         // A comment the caller asks to skip is skipped before the header, and a header equal to the null marker keeps its name.
-        var reader = OfficeIMO.Csv.CsvProfiles.CreateReaderOptions(OfficeIMO.Csv.CsvProfile.Tsv);
+        var reader = OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(OfficeIMO.Csv.CsvProfile.Tsv);
         reader.NullValue = "NA";
         reader.SkipCommentRowsBeforeHeader = true;
         Assert.Equal("NA,B\r\n1,2\r\n", Text(Run(Text("#export\nNA\tB\n1\t2\n"), DataFormat.Tsv, DataFormat.Csv,

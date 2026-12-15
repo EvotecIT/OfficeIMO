@@ -10,7 +10,7 @@ public class VisioTextSizeTests {
     [InlineData(" Unit='PT'", "4", 288)]
     public void NativeSizeIsAnInternalLengthRegardlessOfDisplayUnit(string unit, string value, double points) {
         string xml = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Pages><Page ID='0'><Shapes><Shape ID='1'><Char IX='0'><Size" + unit + ">" + value + "</Size></Char><Text>label</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         Assert.Equal(points, document.Pages[0].Shapes[0].TextStyle!.FontSize?.ToPoints());
         Assert.Equal(points, VisioDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes[0].TextStyle!.FontSize?.ToPoints());
     }

@@ -23,7 +23,7 @@ public sealed class VisioMasterTextResourceTests {
         shapes[0].Text = "Edited instance";
         foreach (var reopened in new[] {
             VisioDocument.Load(new MemoryStream(document.ToBytes())),
-            VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+            VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         }) {
             Assert.Equal("Edited instance", reopened.Pages[0].Shapes[0].Text);
             Assert.Equal(new string('x', 32), reopened.Masters.Single().Shape.Text);
@@ -58,7 +58,7 @@ public sealed class VisioMasterTextResourceTests {
         string xml = "<VisioDocument xmlns='" + ns + "'><Masters><Master ID='1' NameU='Text'><Shapes><Shape ID='7'>" +
             "<XForm><Width>2</Width><Height>1</Height></XForm><Text>" + text + "</Text></Shape></Shapes></Master></Masters>" +
             "<Pages><Page ID='1'><Shapes>" + shapes + "</Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         return package ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
     }
 }

@@ -44,7 +44,7 @@ public class CsvGeneratedModernTypedBenchmarks {
     [Benchmark]
     public int OfficeIMO_Parse() {
         using var input = new MemoryStream(_input, writable: false);
-        using DbDataReader reader = CsvDocument.OpenReader(input, new CsvReaderOptions { Culture = CultureInfo.InvariantCulture });
+        using DbDataReader reader = CsvDocument.OpenReader(input, new CsvLoadOptions { Culture = CultureInfo.InvariantCulture });
         return Consume(reader.RowsAs<CsvBenchmarkRow>());
     }
 
@@ -52,7 +52,7 @@ public class CsvGeneratedModernTypedBenchmarks {
     public int CsvHelper_Parse() {
         using var input = new MemoryStream(_input, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Consume(reader.GetRecords<CsvBenchmarkRow>());
     }
 
@@ -84,14 +84,14 @@ public class CsvGeneratedModernTypedBenchmarks {
 
     private static IEnumerable<CsvBenchmarkRow> ReadOfficeIMO(byte[] data) {
         using var input = new MemoryStream(data, writable: false);
-        using DbDataReader reader = CsvDocument.OpenReader(input, new CsvReaderOptions { Culture = CultureInfo.InvariantCulture });
+        using DbDataReader reader = CsvDocument.OpenReader(input, new CsvLoadOptions { Culture = CultureInfo.InvariantCulture });
         foreach (CsvBenchmarkRow row in reader.RowsAs<CsvBenchmarkRow>()) yield return row;
     }
 
     private static IEnumerable<CsvBenchmarkRow> ReadCsvHelper(byte[] data) {
         using var input = new MemoryStream(data, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
         foreach (CsvBenchmarkRow row in reader.GetRecords<CsvBenchmarkRow>()) yield return row;
     }
 

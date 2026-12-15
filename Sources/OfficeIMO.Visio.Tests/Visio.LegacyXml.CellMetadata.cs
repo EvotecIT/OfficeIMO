@@ -13,13 +13,13 @@ public class VisioLegacyCellMetadataTests {
     public void IndependentNxbreNullStringCellsSurviveXmlAndPackageReopen() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx");
         var original = XDocument.Load(path);
-        var document = VisioDocument.LoadLegacyXml(path).Value;
+        var document = VisioLegacyRoutes.LoadXml(path).Value;
         var expected = NativeNullCells(original);
         Assert.NotEmpty(expected);
         foreach (var candidate in new[] { document, ReopenPackage(document) }) {
             var exported = Export(candidate);
             Assert.Equal(expected, NativeNullCells(exported));
-            var xmlReopened = VisioDocument.LoadLegacyXml(new MemoryStream(candidate.ToLegacyXmlResult().Value), VisioPackageType.Stencil).Value;
+            var xmlReopened = VisioLegacyRoutes.LoadXml(new MemoryStream(candidate.ToVdx().Value), VisioPackageType.Stencil).Value;
             Assert.Equal(expected, NativeNullCells(Export(xmlReopened)));
         }
     }
@@ -100,7 +100,7 @@ public class VisioLegacyCellMetadataTests {
         const string source = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Pages><Page ID='0'><Shapes><Shape ID='1'>"
             + "<XForm><Width>2</Width><Height>1</Height></XForm><Scratch IX='0'><X Unit='IN' F='CustomFormula' Err='producer-specific error'>1.2500</X>"
             + "</Scratch></Shape></Shapes></Page></Pages></VisioDocument>";
-        var imported = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)));
+        var imported = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source)));
         Assert.Contains(imported.Report.Diagnostics, diagnostic => diagnostic.Code == "VDX_CELL_ERROR" && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         var document = imported.Value;
         foreach (var candidate in new[] { document, ReopenPackage(document) }) {
@@ -127,11 +127,11 @@ public class VisioLegacyCellMetadataTests {
             + "<Scratch IX='0'><X Unit='IN' F='1/0' Err='#DIV/0!'>1.2500</X></Scratch><Text>label</Text></Shape>";
         string source = "<VisioDocument xmlns='" + ns + "'><Masters><Master ID='0' NameU='Null master'><Shapes>" + shape
             + "</Shapes></Master></Masters><Pages><Page ID='0'><Shapes>" + shape + "</Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), VisioPackageType.Template).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), VisioPackageType.Template).Value;
     }
 
     private static VisioDocument ReopenPackage(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 
     private static string[] NativeNullCells(XDocument xml) => xml.Descendants().Where(cell => cell.Attribute("V") != null)
         .Select(cell => string.Join("/", cell.AncestorsAndSelf().Reverse().Select(element => element.Name.LocalName

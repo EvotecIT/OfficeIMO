@@ -157,14 +157,14 @@ public sealed class VisioTextSectionOwnershipTests {
     [Fact]
     public void SparseInstanceParagraphEditRetainsMasterBulletCellsWithoutStyleBindings() {
         string source = $"<VisioDocument xmlns='{Legacy}'><FaceNames><FaceName ID='0' Name='Arial'/></FaceNames><Masters><Master ID='7' NameU='Bulleted'><Shapes><Shape ID='100'><XForm><Width>4</Width><Height>2</Height></XForm><Char IX='3'><Font>0</Font><Size>0.16666666666666667</Size></Char><Para IX='9'><HorzAlign>0</HorzAlign><Bullet>1</Bullet><BulletStr>*</BulletStr><IndLeft>0.25</IndLeft><IndFirst>-0.25</IndFirst></Para><Text><cp IX='3'/><pp IX='9'/>FIRST</Text></Shape></Shapes></Master></Masters><Pages><Page ID='0'><Shapes><Shape ID='1' Master='7'><XForm><PinX>3</PinX><PinY>2</PinY><Width>4</Width><Height>2</Height></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         XNamespace svg = "http://www.w3.org/2000/svg";
         Assert.Equal(new[] { "*", "FIRST" }, PaintedText(document));
         document.Pages[0].Shapes[0].TextStyle!.HorizontalAlignment = OfficeAlignment.Right;
         foreach (var candidate in new[] { document, Reopen(document, false), Reopen(document, true) }) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             Assert.Equal(new[] { "*", "FIRST" }, PaintedText(candidate));
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
 
         string[] PaintedText(VisioDocument candidate) => XDocument.Parse(candidate.Pages[0].ToSvgText())
@@ -188,7 +188,7 @@ public sealed class VisioTextSectionOwnershipTests {
         style.Bold = true;
         style.HorizontalAlignment = OfficeAlignment.Right;
         style.LeftMargin = 0.2;
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         Assert.Empty(Sections(document, connector));
 
         foreach (string name in new[] { "Character", "Char", "Paragraph", "Para" }) {
@@ -199,7 +199,7 @@ public sealed class VisioTextSectionOwnershipTests {
             Assert.True(style.Bold);
             Assert.Equal(OfficeAlignment.Right, style.HorizontalAlignment);
             Assert.Equal(0.2, style.LeftMargin);
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -208,12 +208,12 @@ public sealed class VisioTextSectionOwnershipTests {
         paragraph ??= "<Para IX='4'><HorzAlign>0</HorzAlign><IndLeft>0.1</IndLeft></Para>";
         string oneD = connector ? "<XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>3</EndX><EndY>1</EndY></XForm1D>" : "";
         string source = $"<VisioDocument xmlns='{Legacy}'><FaceNames><FaceName ID='0' Name='Calibri'/></FaceNames><Pages><Page ID='0'><Shapes><Shape ID='1' Type='Shape'><XForm><PinX>2</PinX><PinY>1</PinY><Width>2</Width><Height>1</Height></XForm>{oneD}{character}{paragraph}<Text><cp IX='7'/><pp IX='4'/>Label</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 
     private static VisioDocument Reopen(VisioDocument document, bool package) => package
         ? VisioDocument.Load(new MemoryStream(document.ToBytes()))
-        : VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        : VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     private static VisioTextStyle Style(VisioDocument document, bool connector) => connector
         ? document.Pages[0].Connectors[0].TextStyle ??= new VisioTextStyle()
         : document.Pages[0].Shapes[0].TextStyle ??= new VisioTextStyle();
@@ -225,6 +225,6 @@ public sealed class VisioTextSectionOwnershipTests {
     }
     private static bool Remove(VisioDocument document, bool connector, string name) => connector
         ? document.Pages[0].Connectors[0].RemoveShapeSheetSection(name) : document.Pages[0].Shapes[0].RemoveShapeSheetSection(name);
-    private static XElement SavedShape(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+    private static XElement SavedShape(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value))
         .Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single();
 }

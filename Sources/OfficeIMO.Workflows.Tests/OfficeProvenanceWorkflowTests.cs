@@ -324,7 +324,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         using var scope = new TempScope();
         string source = Path.Combine(scope.Path, "drawing.vsdm");
         string input = Path.Combine(scope.Path, "renamed.vsdx");
-        VisioDocument document = VisioDocument.Create(source, VisioPackageType.MacroEnabledDrawing);
+        VisioDocument document = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.MacroEnabledDrawing });
         document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
         document.Save();
         File.Copy(source, input);

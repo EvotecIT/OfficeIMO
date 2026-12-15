@@ -88,7 +88,7 @@ public sealed class OfficeConversionDestinationFormatTests {
 
     [Theory]
     [InlineData("Word", ".pdf", "For PDF, install OfficeIMO.Word.Pdf and call SaveAsPdf.")]
-    [InlineData("Word", ".odt", "install OfficeIMO.Word.OpenDocument and call SaveAsOpenDocument.")]
+    [InlineData("Word", ".odt", "install OfficeIMO.Word.OpenDocument and call SaveAsOdt.")]
     [InlineData("Word", ".epub", "install OfficeIMO.Workflows and call OfficeWorkflow.RegisterConversions() and then OfficeConverter.Convert.")]
     [InlineData("Word", ".xlsx", null)]
     [InlineData("Excel", ".csv", "ToCsv")]

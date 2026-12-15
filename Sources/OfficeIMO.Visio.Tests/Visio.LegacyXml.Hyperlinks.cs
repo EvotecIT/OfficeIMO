@@ -102,11 +102,11 @@ public sealed class VisioLegacyHyperlinkTests {
     [Fact]
     public void ImportedMasterHyperlinkEditsKeepUnitsAndLeaveSourcePackageStateIndependent() {
         var source = Load(family: VisioPackageType.Stencil);
-        var destination = VisioDocument.Create(VisioPackageType.Stencil);
+        var destination = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
         try {
             File.WriteAllBytes(path, source.ToBytes());
-            VisioMaster master = destination.ImportStencilMastersAndGet(path, new[] { "Link master" }).Single();
+            VisioMaster master = destination.ImportStencilMasters(path, new[] { "Link master" }).Single();
             master.Shape.Hyperlinks.Single().SubAddress = "Detail";
             master.Shape.Hyperlinks.Single().ExtraInfo = master.Shape.Hyperlinks.Single().ExtraInfo;
             AssertRoundTrips(destination, xml => {
@@ -137,7 +137,7 @@ public sealed class VisioLegacyHyperlinkTests {
             + "<Shape ID='3' NameU='Edge'><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>2</EndX><EndY>0</EndY></XForm1D>" + row + "<Text>Edge</Text></Shape>"
             + "</Shapes><Connects><Connect FromSheet='3' FromCell='BeginX' ToSheet='1' ToCell='PinX'/><Connect FromSheet='3' FromCell='EndX' ToSheet='2' ToCell='PinX'/></Connects>"
             + "</Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), family).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), family).Value;
     }
 
     private static void AssignAll(VisioHyperlink link, bool sameValue) {
@@ -182,8 +182,8 @@ public sealed class VisioLegacyHyperlinkTests {
     private static void AssertRoundTrips(VisioDocument document, Action<XDocument> assert) {
         assert(Export(document));
         VisioDocument native = VisioDocument.Load(new MemoryStream(document.ToBytes())); assert(Export(native));
-        VisioDocument legacy = VisioDocument.LoadLegacyXml(new MemoryStream(native.ToLegacyXmlResult().Value), document.PackageType).Value;
+        VisioDocument legacy = VisioLegacyRoutes.LoadXml(new MemoryStream(native.ToVdx().Value), document.PackageType).Value;
         assert(Export(legacy));
     }
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 }

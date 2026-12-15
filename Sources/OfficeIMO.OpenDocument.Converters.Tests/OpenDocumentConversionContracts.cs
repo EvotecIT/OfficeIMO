@@ -37,7 +37,7 @@ public sealed class OpenDocumentConversionContracts {
         sourceTable.Rows[0].Cells[0].Paragraphs[0].Text = "A";
         sourceTable.Rows[1].Cells[1].Paragraphs[0].Text = "B";
 
-        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOdtWithEvidence();
         OdtDocument odt = toOdt.Value;
         Assert.True(odt.Validate().IsValid);
         Assert.Contains(toOdt.Report.Mappings, mapping => mapping.Feature == "headings");
@@ -79,7 +79,7 @@ public sealed class OpenDocumentConversionContracts {
         paragraph.Color = OfficeColor.Parse("123456");
         paragraph.Highlight = WordHighlightColor.Yellow;
 
-        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOdtWithEvidence();
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(toOdt.Value.ToBytes()));
         OdtParagraph odtParagraph = Assert.Single(reopened.Paragraphs);
         OdtSpan odtSpan = Assert.Single(odtParagraph.Spans);
@@ -353,7 +353,7 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal(OdfLength.Centimeters(1).ToPoints(), image.Height!.Value.ToPoints(), 1);
         using var savedWord = new MemoryStream(target.ToBytes());
         using WordDocument loadedWord = WordDocument.Load(savedWord);
-        OdtDocument roundTrip = loadedWord.ConvertToOpenDocumentWithEvidence().Value;
+        OdtDocument roundTrip = loadedWord.ConvertToOdtWithEvidence().Value;
         OdtDocument loadedOdt = OdtDocument.Load(new MemoryStream(roundTrip.ToBytes()));
         var exportedImage = Assert.Single(loadedOdt.Paragraphs.SelectMany(item => item.Images));
         Assert.Equal(OdfLength.Centimeters(1).ToPoints(), exportedImage.Width.ToPoints(), 1);
@@ -374,7 +374,7 @@ public sealed class OpenDocumentConversionContracts {
         sheet.Cell(4, 1).Value("Merged");
         source.SetNamedRange("Amounts", "'Data'!$A$2:$A$2", save: false);
 
-        OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         OdsDocument ods = toOds.Value;
         Assert.True(ods.Validate().IsValid);
         Assert.Equal(12.5m, ods.GetSheet("Data")!.Cell(1, 0).Value.AsDecimal());
@@ -383,7 +383,7 @@ public sealed class OpenDocumentConversionContracts {
 
         using var package = new MemoryStream(ods.ToBytes());
         OdsDocument reopened = OdsDocument.Load(package);
-        OdfConversionResult<ExcelDocument> toExcel = reopened.ConvertToExcelWithEvidence(new ExcelOpenDocumentConversionOptions {
+        OdfConversionResult<ExcelDocument> toExcel = reopened.ConvertToExcelWithEvidence(new OdsExcelExportOptions {
             MaxCells = 1000
         });
         using ExcelDocument roundTrip = toExcel.Value;
@@ -409,7 +409,7 @@ public sealed class OpenDocumentConversionContracts {
         slide.Notes.Text = "Speaker note";
         slide.Transition = PowerPointSlideTransition.Fade;
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
         OdpPresentation odp = toOdp.Value;
         Assert.True(odp.Validate().IsValid);
         OdpSlide odpSlide = Assert.Single(odp.Slides);
@@ -450,7 +450,7 @@ public sealed class OpenDocumentConversionContracts {
         run.Color = OfficeColor.Parse("123456");
         run.BackgroundColor = OfficeColor.Parse("FFF200");
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
         OdpRun odpRun = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(toOdp.Value.Slides[0].Shapes))
             .Paragraphs[0].Runs);
         Assert.True(odpRun.Bold);
@@ -489,7 +489,7 @@ public sealed class OpenDocumentConversionContracts {
         linkedRun.Hyperlink("https://example.com/table");
         sourceParagraphs[1].Runs[0].Underline = true;
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
         Assert.Contains(toOdp.Report.Mappings, mapping => mapping.Feature == "table-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.True(toOdp.Value.Validate().IsValid);
@@ -503,7 +503,7 @@ public sealed class OpenDocumentConversionContracts {
 
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
         OdfConversionResult<PowerPointDocument> toPowerPoint = reopened.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions {
+            new OdpPowerPointExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             });
         using PowerPointDocument roundTrip = toPowerPoint.Value;
@@ -637,7 +637,7 @@ public sealed class OpenDocumentConversionContracts {
         run.Bold = true;
         run.Hyperlink("https://example.com/path");
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpParagraph paragraph = Assert.Single(Assert.IsType<OdpTextBox>(
             Assert.Single(conversion.Value.Slides[0].Shapes)).Paragraphs);
         OdpInlineNode node = Assert.Single(paragraph.InlineNodes);
@@ -655,7 +655,7 @@ public sealed class OpenDocumentConversionContracts {
         slide.AddTable(OdfRect.FromCentimeters(1, 1, 10, 4), 1, 3);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            source.ConvertToPowerPointWithEvidence(new PowerPointOpenDocumentConversionOptions {
+            source.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {
                 MaxTableRows = 2,
                 MaxTableColumns = 2
             }));
@@ -669,7 +669,7 @@ public sealed class OpenDocumentConversionContracts {
         source.AddSlide().AddTable(1,3,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(40));
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            source.ConvertToOpenDocumentWithEvidence(new PowerPointOpenDocumentConversionOptions {
+            source.ConvertToOdpWithEvidence(new PowerPointOdpExportOptions {
                 MaxTableRows = 2,
                 MaxTableColumns = 2
             }));

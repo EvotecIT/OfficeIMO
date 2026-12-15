@@ -43,7 +43,7 @@ public sealed class OpenDocumentOdgDateTimeFieldTests {
             RefreshTimestamp = new DateTimeOffset(2024, 2, 29, 23, 59, 58, TimeSpan.FromHours(14)) };
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, default, options).RequireSupported();
+            var result = read.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, options).RequireSupported();
             foreach (var drawing in result.Value) {
                 var texts = drawing.Elements.OfType<OfficeDrawingRichText>().ToArray();
                 Assert.Contains(texts, text => text.PlainText == "On 2024-02-29 at 23:59:58");
@@ -109,10 +109,10 @@ public sealed class OpenDocumentOdgDateTimeFieldTests {
             new XElement(OdfNamespaces.Number + "day"));
         document.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(shadow); document.MarkPartDirty("content.xml");
         foreach (var read in RoundTrips(document)) {
-            var texts = read.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, false, default, Stored()).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>();
+            var texts = read.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, false, Stored()).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>();
             Assert.Equal(new[] { "2024-02-29", "29" }, texts.Select(text => text.PlainText));
             var target = OdgDocument.Create(); target.AddPage(); target.ImportPage(read, 0);
-            Assert.Equal(new[] { "2024-02-29", "29" }, target.Pages[1].ProjectDrawing(OfficeLossPolicy.Report, false, default, Stored()).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
+            Assert.Equal(new[] { "2024-02-29", "29" }, target.Pages[1].ProjectDrawing(OfficeLossPolicy.Report, false, Stored()).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
         }
         Assert.True(document.Styles.FindDataStyle("D")!.IsAutomatic); Assert.False(document.Styles.FindDataStyle("D", "styles.xml")!.IsAutomatic);
         Assert.Equal("yyyy-mm-dd", OdsDocument.Create().AddDateStyle("D").ToExcelNumberFormatCode());
@@ -155,7 +155,7 @@ public sealed class OpenDocumentOdgDateTimeFieldTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => Text(document, new() { Mode = (OdfDateTimeFieldProjectionMode)99 }));
         Assert.Throws<NotSupportedException>(() => document.Pages[0].Shapes[0].Paragraphs[0].AddField(OdfTextFieldKind.PageCount).DataStyleName = "D");
         string[] before = Parts(document); using var source = new CancellationTokenSource(); source.Cancel();
-        Assert.Throws<OperationCanceledException>(() => document.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, source.Token, Stored()));
+        Assert.Throws<OperationCanceledException>(() => document.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, Stored(), source.Token));
         Assert.Equal(before, Parts(document));
     }
 
@@ -181,18 +181,18 @@ public sealed class OpenDocumentOdgDateTimeFieldTests {
     }
     private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 15, 3);
     private static OdfDateTimeFieldProjectionOptions Stored() => new() { Mode = OdfDateTimeFieldProjectionMode.StoredValues };
-    private static string Text(OdgDocument document, OdfDateTimeFieldProjectionOptions? options = null) => string.Join("\n", document.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, false, default, options).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
+    private static string Text(OdgDocument document, OdfDateTimeFieldProjectionOptions? options = null) => string.Join("\n", document.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, false, options).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(part => document.GetXml(part).ToString()).ToArray();
     private static void AssertUnsupported(OdgDocument document) {
         string[] before = Parts(document);
-        var result = document.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, default, Stored());
+        var result = document.ProjectDrawings(OfficeLossPolicy.Report, false, 1000, Stored());
         Assert.Equal("cache", Assert.Single(result.Value[0].Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.StartsWith("page:1:", StringComparison.Ordinal) && mapping.Feature.EndsWith(":field-date-time-format", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => Text(document, Stored())); Assert.Equal(before, Parts(document));
     }
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var package = new MemoryStream(); document.Save(package); package.Position = 0;
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(package), OdgDocument.Load(flat) };
     }
 }

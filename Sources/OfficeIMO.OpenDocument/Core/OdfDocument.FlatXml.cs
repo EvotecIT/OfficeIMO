@@ -4,7 +4,7 @@ namespace OfficeIMO.OpenDocument;
 
 public abstract partial class OdfDocument {
     /// <summary>Projects this package into a single flat OpenDocument XML tree.</summary>
-    public XDocument ToFlatXml() {
+    internal XDocument ToFlatXml() {
         EnsureFirstPageStoriesAreSupported(OdfCompatibilityProfile.PreserveSource);
         XElement root = new XElement(OdfNamespaces.Office + "document");
         OdfXmlCodec.AddStandardNamespaces(root);
@@ -31,44 +31,28 @@ public abstract partial class OdfDocument {
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), root);
     }
 
-    /// <summary>Writes flat OpenDocument XML and reports the package entries it cannot carry.</summary>
-    public OdfSaveReport SaveFlatXml(Stream destination) {
-        XDocument flat = ToFlatXml();
-        byte[] bytes = OdfXmlCodec.Save(flat);
-        OfficeStreamWriter.WriteAllBytes(destination, bytes);
-        return CreateFlatXmlSaveReport();
+    /// <summary>Renders the flat XML form of the document and refuses the package entries it cannot carry unless the options accept loss.</summary>
+    private byte[] RenderFlatXml(OdfSaveOptions settings, out OdfSaveReport report) {
+        if (settings.Encryption != null)
+            throw new NotSupportedException("Flat OpenDocument XML cannot be encrypted. Save a package to keep the document protected.");
+        if (Package.SourceIsEncrypted && settings.EncryptionHandling != OdfEncryptionHandling.Remove)
+            throw new InvalidOperationException("The document was encrypted when loaded. Flat OpenDocument XML is unencrypted, so set EncryptionHandling to Remove to save it that way.");
+        report = CreateFlatXmlSaveReport();
+        if (settings.LossPolicy == OfficeLossPolicy.Fail && report.HasLoss)
+            throw new OfficeConversionException("Flat OpenDocument XML can't carry every package entry of this document. Set LossPolicy to Report to save it without them, or save a package.", report);
+        byte[] bytes = OdfXmlCodec.Save(ToFlatXml());
+        OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, settings);
+        return bytes;
     }
 
-    /// <summary>Writes flat OpenDocument XML to a path and reports the package entries it cannot carry.</summary>
-    public OdfSaveReport SaveFlatXml(string path) {
-        ArgumentNullException.ThrowIfNull(path);
-        string fullPath = Path.GetFullPath(path);
-        XDocument flat = ToFlatXml();
-        byte[] bytes = OdfXmlCodec.Save(flat);
-        OfficeFileCommit.WriteAllBytes(fullPath, bytes);
-        return (OdfSaveReport)CreateFlatXmlSaveReport().WithOutputPath(fullPath);
+    /// <summary>Builds a package from a flat ODT, ODS, ODP, or ODG XML snapshot.</summary>
+    internal static OdfPackage LoadFlatPackage(byte[] snapshot, OdfLoadOptions effective, CancellationToken cancellationToken) {
+        XDocument flat = OdfXmlCodec.Load(snapshot, "flat-document.xml", effective.MaxXmlCharacters, effective.MaxXmlDepth);
+        cancellationToken.ThrowIfCancellationRequested();
+        return LoadFlatPackage(flat, effective);
     }
 
-    /// <summary>Loads a flat ODT, ODS, ODP, or ODG XML document.</summary>
-    public static OdfDocument LoadFlatXml(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        ArgumentNullException.ThrowIfNull(stream);
-        if (!stream.CanRead) throw new ArgumentException("Flat OpenDocument stream must be readable.", nameof(stream));
-        OdfLoadOptions effective = (options ?? new OdfLoadOptions()).Normalize();
-        byte[] bytes = OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes);
-        XDocument flat = OdfXmlCodec.Load(bytes, "flat-document.xml", effective.MaxXmlCharacters, effective.MaxXmlDepth);
-        return LoadFlatXml(flat, effective);
-    });
-
-    /// <summary>Loads a flat ODT, ODS, ODP, or ODG XML document from a path.</summary>
-    public static OdfDocument LoadFlatXml(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        ArgumentNullException.ThrowIfNull(path);
-        string fullPath = Path.GetFullPath(path);
-        if (!File.Exists(fullPath)) throw new FileNotFoundException("Flat OpenDocument file does not exist.", fullPath);
-        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return LoadFlatXml(stream, options);
-    });
-
-    private static OdfDocument LoadFlatXml(XDocument flat, OdfLoadOptions options) {
+    private static OdfPackage LoadFlatPackage(XDocument flat, OdfLoadOptions options) {
         XElement root = flat.Root ?? throw new InvalidDataException("Flat OpenDocument XML has no root element.");
         if (root.Name != OdfNamespaces.Office + "document") throw new InvalidDataException("Flat OpenDocument root must be office:document.");
         string mediaType = (string?)root.Attribute(OdfNamespaces.Office + "mimetype") ?? string.Empty;
@@ -103,10 +87,9 @@ public abstract partial class OdfDocument {
         package.AddOrReplaceEntry("styles.xml", OdfXmlCodec.Save(styles), "text/xml");
         package.AddOrReplaceEntry("meta.xml", OdfXmlCodec.Save(meta), "text/xml");
         package.AddOrReplaceEntry("settings.xml", OdfXmlCodec.Save(settings), "text/xml");
-        package = OdfPackage.Load(package.Write(new OdfSaveOptions {
+        return OdfPackage.Load(package.Write(new OdfSaveOptions {
             CompatibilityProfile = OdfCompatibilityProfile.PreserveSource
         }), options);
-        return CreateForPackage(package, null);
     }
 
     private void EmbedFlatBinaryData(XElement flatRoot) {
@@ -315,29 +298,17 @@ public abstract partial class OdfDocument {
 
 }
 
-public sealed partial class OdtDocument {
-    /// <summary>Loads a flat OpenDocument Text XML stream.</summary>
-    public new static OdtDocument LoadFlatXml(Stream stream, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(stream, options) as OdtDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument Text document."));
-    /// <summary>Loads a flat OpenDocument Text XML path.</summary>
-    public new static OdtDocument LoadFlatXml(string path, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(path, options) as OdtDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument Text document."));
-}
+internal static class OdfFlatXml {
+    private static readonly string[] Extensions = { ".fodt", ".fods", ".fodp", ".fodg" };
 
-public sealed partial class OdsDocument {
-    /// <summary>Loads a flat OpenDocument Spreadsheet XML stream.</summary>
-    public new static OdsDocument LoadFlatXml(Stream stream, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(stream, options) as OdsDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument Spreadsheet document."));
-    /// <summary>Loads a flat OpenDocument Spreadsheet XML path.</summary>
-    public new static OdsDocument LoadFlatXml(string path, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(path, options) as OdsDocument ?? throw new InvalidDataException("Flat document is not an OpenDocument Spreadsheet document."));
-}
+    /// <summary>True when the path names a flat OpenDocument XML file.</summary>
+    internal static bool IsFlatPath(string path) =>
+        Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-public sealed partial class OdpPresentation {
-    /// <summary>Loads a flat OpenDocument Presentation XML stream.</summary>
-    public new static OdpPresentation LoadFlatXml(Stream stream, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(stream, options) as OdpPresentation ?? throw new InvalidDataException("Flat document is not an OpenDocument Presentation document."));
-    /// <summary>Loads a flat OpenDocument Presentation XML path.</summary>
-    public new static OdpPresentation LoadFlatXml(string path, OdfLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => OdfDocument.LoadFlatXml(path, options) as OdpPresentation ?? throw new InvalidDataException("Flat document is not an OpenDocument Presentation document."));
+    /// <summary>True when the content starts with markup rather than a ZIP signature, after an optional byte order mark and whitespace.</summary>
+    internal static bool IsFlatXml(byte[] content) {
+        int index = content.Length >= 3 && content[0] == 0xEF && content[1] == 0xBB && content[2] == 0xBF ? 3 : 0;
+        while (index < content.Length && content[index] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') index++;
+        return index < content.Length && content[index] == (byte)'<';
+    }
 }

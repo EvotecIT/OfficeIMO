@@ -14,8 +14,8 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         box.TextBoxMinimumWidth = OdfLength.Points(width); box.TextBoxMaximumWidth = OdfLength.Points(width + 20);
         box.TextBoxMinimumHeight = OdfLength.Points(height); box.TextBoxMaximumHeight = OdfLength.Points(height + 20);
         using var stream = new MemoryStream();
-        if (flat) document.SaveFlatXml(stream); else document.Save(stream);
-        stream.Position = 0; var loaded = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
+        if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream);
+        stream.Position = 0; var loaded = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
         string[] before = XmlState(loaded);
         var result = loaded.Pages[0].ProjectDrawing().RequireSupported();
         var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());

@@ -15,7 +15,7 @@ public sealed class VisioShapeDataErrorPreservationTests {
         XNamespace legacy = "http://schemas.microsoft.com/visio/2003/core";
         string oneD = connector ? "<XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>3</EndX><EndY>1</EndY></XForm1D>" : "";
         string source = $"<VisioDocument xmlns='{legacy}'><Pages><Page ID='0'><Shapes><Shape ID='1'><XForm><Width>2</Width><Height>1</Height></XForm>{oneD}<Prop ID='0' NameU='Amount'><Value F='1/0' Err='#DIV/0!'>1</Value><Label F='Sheet.99!Width' Err='#REF!'>Amount</Label></Prop></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         var shape = connector ? null : document.Pages[0].Shapes[0];
         var edge = connector ? document.Pages[0].Connectors[0] : null;
         var row = shape?.FindShapeData("Amount") ?? edge!.FindShapeData("Amount")!;
@@ -33,7 +33,7 @@ public sealed class VisioShapeDataErrorPreservationTests {
 
         XElement Cell(string name) {
             var candidate = package ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
-            return XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(legacy + "Prop").Single().Element(legacy + name)!;
+            return XDocument.Load(new MemoryStream(candidate.ToVdx().Value)).Descendants(legacy + "Prop").Single().Element(legacy + name)!;
         }
     }
 }

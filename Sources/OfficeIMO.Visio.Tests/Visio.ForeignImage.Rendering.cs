@@ -12,7 +12,7 @@ public partial class VisioForeignImageRenderingTests {
     [Fact]
     public void LegacyBitmapRendersInSvgAndRasterAfterPackageRoundTrip() {
         using var input = Fixture();
-        var document = VisioDocument.LoadLegacyXml(input).Value;
+        var document = VisioLegacyRoutes.LoadXml(input).Value;
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var page = candidate.Pages[0];
             string svg = page.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
@@ -58,18 +58,18 @@ public partial class VisioForeignImageRenderingTests {
         foreign.Element(Ns + "ImgWidth")!.SetAttributeValue("F", "Width*2");
         foreign.Element(Ns + "ImgWidth")!.Value = "4";
         var document = Load(xml); var page = document.Pages[0]; var shape = page.Shapes[0];
-        byte[] original = document.ToLegacyXmlResult().Value;
+        byte[] original = document.ToVdx().Value;
         page.ResizeShape(shape, OfficeLength.Inches(4), OfficeLength.Inches(1));
         Assert.True(VisioForeignImage.TryGetProjection(shape, page, 20, null, null, out var projection));
         Assert.Equal(.25, projection.SourceCrop.Left); Assert.Equal(.25, projection.SourceCrop.Right);
         foreach (var reopened in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
-            VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+            VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
             Assert.True(VisioForeignImage.TryGetProjection(reopened.Pages[0].Shapes[0], reopened.Pages[0], 20, null, null, out var saved));
             Assert.Equal(projection.X, saved.X, 8); Assert.Equal(projection.Y, saved.Y, 8);
             Assert.Equal(projection.Width, saved.Width, 8); Assert.Equal(projection.Height, saved.Height, 8);
             Assert.Equal(projection.SourceCrop, saved.SourceCrop);
             XElement sourcePayload = XDocument.Load(new MemoryStream(original)).Descendants(Ns + "ForeignData").Single();
-            XElement savedPayload = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData").Single();
+            XElement savedPayload = XDocument.Load(new MemoryStream(reopened.ToVdx().Value)).Descendants(Ns + "ForeignData").Single();
             Assert.Equal(sourcePayload.Value, savedPayload.Value);
             Assert.Equal(page.ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes,
                 reopened.Pages[0].ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes);
@@ -154,7 +154,7 @@ public partial class VisioForeignImageRenderingTests {
         byte[] original = Convert.FromBase64String(XDocument.Load(path).Descendants(Ns + "ForeignData").Single().Value);
         Assert.Equal(0, BitConverter.ToInt32(original, 2));
         Assert.True(OfficeRasterImageDecoder.TryDecode(VisioForeignImage.PrepareBitmap(original), out var source));
-        var document = VisioDocument.LoadLegacyXml(path).Value;
+        var document = VisioLegacyRoutes.LoadXml(path).Value;
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var result = candidate.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "VISIO_BITMAP_SIZE_NORMALIZED");
@@ -167,9 +167,9 @@ public partial class VisioForeignImageRenderingTests {
                 for (int x = 0; x < actual.Width; x++) Assert.Equal(source!.GetPixel(x, y), actual.GetPixel(x, y));
             var shape = candidate.Pages[0].Shapes.Single(s => s.Id == "41");
             shape.Width *= 1.5; shape.PinX -= OfficeLength.Inches(1);
-            byte[] saved = candidate.ToLegacyXmlResult().Value;
+            byte[] saved = candidate.ToVdx().Value;
             Assert.Equal(original, Convert.FromBase64String(XDocument.Load(new MemoryStream(saved)).Descendants(Ns + "ForeignData").Single().Value));
-            Assert.Contains("data-officeimo-foreign-image", VisioDocument.LoadLegacyXml(new MemoryStream(saved)).Value.Pages[0].ToSvgText());
+            Assert.Contains("data-officeimo-foreign-image", VisioLegacyRoutes.LoadXml(new MemoryStream(saved)).Value.Pages[0].ToSvgText());
         }
     }
 
@@ -184,7 +184,7 @@ public partial class VisioForeignImageRenderingTests {
         byte[] png = page.ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes;
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out var raster)); return raster!;
     }
-    private static VisioDocument Load(XDocument xml) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+    private static VisioDocument Load(XDocument xml) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
     private static MemoryStream Fixture() {
         var image = new OfficeRasterImage(16, 16, OfficeColor.White);
         for (int y = 0; y < 16; y++)

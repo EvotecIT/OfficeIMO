@@ -21,7 +21,7 @@ public sealed class CsvDataReaderPackedTextTests {
         }
 
         using var stream = new ShortReadMemoryStream(Encoding.UTF8.GetBytes(text.ToString()));
-        using var reader = CsvDocument.OpenReader(stream, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(stream, new CsvLoadOptions {
             DetectDelimiter = false,
             ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
         });
@@ -64,8 +64,8 @@ public sealed class CsvDataReaderPackedTextTests {
         using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using TextReader text = transport == 2 ? new StringReader(csv) : new StreamReader(bytes);
         using var reader = transport == 1
-            ? CsvDocument.OpenReader(bytes, new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict })
-            : CsvDocument.OpenReader(text, new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
+            ? CsvDocument.OpenReader(bytes, new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict })
+            : CsvDocument.OpenReader(text, new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
         string[] expected = { first, "b", "c", "d", "q", "", "", last };
         for (int row = 0; row < 2; row++) {
             Assert.True(reader.Read());
@@ -80,7 +80,7 @@ public sealed class CsvDataReaderPackedTextTests {
     public void SnapshotStrictQuotesRejectWhitespaceBeforeOpeningQuote(bool oversizedPrefix) {
         string padding = oversizedPrefix ? new string('x', 70_000) : "";
         using var reader = CsvDocument.OpenReader(new StringReader("Id,Padding,Value\n1,,ok\n2," + padding + ", \"bad\"\n"),
-            options: new CsvReaderOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict });
+            options: new CsvLoadOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict });
         Assert.True(reader.Read());
         Assert.Equal("ok", reader.GetString(2));
         Assert.Throws<CsvParseException>(() => reader.Read());
@@ -90,7 +90,7 @@ public sealed class CsvDataReaderPackedTextTests {
     public void Utf8TrimmedReaderDropsWhitespaceBeforeAnOpeningQuoteOnlyWhenQuotingIsFlexible() {
         // A short record is read by the exact scanner rather than the 64-byte block scanner.
         byte[] csv = Encoding.UTF8.GetBytes("A,B\n \t\"x, y\" , \"z\"\n");
-        using (var flexible = CsvDocument.OpenReader(new MemoryStream(csv), new CsvReaderOptions { TrimWhitespace = true })) {
+        using (var flexible = CsvDocument.OpenReader(new MemoryStream(csv), new CsvLoadOptions { TrimWhitespace = true })) {
             Assert.True(flexible.Read());
             Assert.Equal("x, y", flexible.GetString(0));
             Assert.Equal("z", flexible.GetString(1));
@@ -98,7 +98,7 @@ public sealed class CsvDataReaderPackedTextTests {
         }
 
         using var strict = CsvDocument.OpenReader(new MemoryStream(csv),
-            new CsvReaderOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict });
+            new CsvLoadOptions { TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict });
         Assert.Throws<CsvParseException>(() => strict.Read());
     }
 
@@ -134,7 +134,7 @@ public sealed class CsvDataReaderPackedTextTests {
             if (row < expected.Length - 1) text.Append(row % 2 == 0 ? "\r\n" : "\n");
         }
 
-        var options = new CsvReaderOptions { Delimiter = delimiter, Culture = CultureInfo.InvariantCulture };
+        var options = new CsvLoadOptions { Delimiter = delimiter, Culture = CultureInfo.InvariantCulture };
         using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(text.ToString()));
         using TextReader input = transport == 0
             ? new StringReader(text.ToString())

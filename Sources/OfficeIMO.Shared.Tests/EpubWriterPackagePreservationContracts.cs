@@ -29,7 +29,7 @@ public sealed class EpubWriterPackagePreservationContracts {
             Assert.Equal(sourcePath, book.FilePath);
             Assert.Equal(original, File.ReadAllBytes(sourcePath));
             Assert.False(File.Exists(destination));
-            EpubWriteReport report = asynchronous ? await book.SaveAsync(destination) : book.Save(destination);
+            EpubSaveReport report = asynchronous ? await book.SaveAsync(destination) : book.Save(destination);
             Assert.True(report.UsedOriginalPackage);
             Assert.Equal(destination, book.FilePath);
             Assert.Equal(original, File.ReadAllBytes(destination));

@@ -42,9 +42,6 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>Returns a copy of the embedded preview image bytes.</summary>
         public byte[] ToBytes() => _data.ToArray();
 
-        /// <summary>Returns the embedded preview image in a new stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
         /// <summary>Stable file name suitable for saving the extracted preview payload.</summary>
         public string SuggestedFileName {
             get {

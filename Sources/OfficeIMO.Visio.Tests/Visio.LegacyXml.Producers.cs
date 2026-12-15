@@ -19,7 +19,7 @@ public class VisioLegacyProducerTests {
     public void IndependentStencilsAndTemplatesKeepMastersAndNamedRowsAfterEdit(string file, VisioPackageType family) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file);
         XDocument original = XDocument.Load(path, LoadOptions.PreserveWhitespace);
-        var result = VisioDocument.LoadLegacyXml(path);
+        var result = VisioLegacyRoutes.LoadXml(path);
         var document = result.Value;
         Assert.Equal(family, document.PackageType);
         XNamespace sourceNs = original.Root!.Name.Namespace;
@@ -28,7 +28,7 @@ public class VisioLegacyProducerTests {
         Assert.Equal(names, document.Masters.Select(master => master.NameU).OrderBy(name => name, StringComparer.Ordinal));
         if (original.Root!.Name.NamespaceName == Namespace2002)
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "VDX_2002_INPUT");
-        var unedited = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var unedited = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.Equal(MasterPageSheets(original), MasterPageSheets(unedited));
         Assert.Equal(original.Descendants(original.Root.Name.Namespace + "Masters").Descendants(original.Root.Name.Namespace + "Text").Select(e => e.Value),
             unedited.Descendants(XName.Get("Masters", Namespace2003)).Descendants(XName.Get("Text", Namespace2003)).Select(e => e.Value));
@@ -37,12 +37,12 @@ public class VisioLegacyProducerTests {
         master.Shape.Text = "Edited master label";
         master.Shape.SetUserCell("OfficeIMOReview", "accepted", "STR");
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var saved = candidate.ToLegacyXmlResult();
+            var saved = candidate.ToVdx();
             var xml = XDocument.Load(new MemoryStream(saved.Value), LoadOptions.PreserveWhitespace);
             Assert.Equal(Namespace2003, xml.Root!.Name.NamespaceName);
             Assert.Equal(MasterPageSheets(original), MasterPageSheets(xml));
-            var reopened = VisioDocument.LoadLegacyXml(new MemoryStream(saved.Value), family).Value;
-            var reexport = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value));
+            var reopened = VisioLegacyRoutes.LoadXml(new MemoryStream(saved.Value), family).Value;
+            var reexport = XDocument.Load(new MemoryStream(reopened.ToVdx().Value));
             foreach (XElement sourceMaster in original.Descendants(sourceNs + "Masters").Elements(sourceNs + "Master")) {
                 XElement savedMaster = xml.Descendants(XName.Get("Master", Namespace2003)).Single(m => (string?)m.Attribute("NameU") == (string?)sourceMaster.Attribute("NameU"));
                 var reloadedMaster = reexport.Descendants(XName.Get("Master", Namespace2003))
@@ -73,7 +73,7 @@ public class VisioLegacyProducerTests {
         shape.Text = "edited";
         var reopened = VisioDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("Consolas", reopened.Pages[0].Shapes[0].TextStyle!.FontFamily);
-        var xml = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(reopened.ToVdx().Value));
         var font = Assert.Single(xml.Descendants(XName.Get("FontEntry", Namespace2003)));
         Assert.Equal("49", (string?)font.Attribute("PitchAndFamily"));
         Assert.Equal("123", (string?)font.Attribute("Attributes"));
@@ -84,7 +84,7 @@ public class VisioLegacyProducerTests {
     public void OlderNamespaceKeepsMacroAndExternalXmlRejection() {
         Assert.Throws<NotSupportedException>(() => Load("<VisioDocument xmlns='" + Namespace2002 + "'><VBProjectData>AAAA</VBProjectData></VisioDocument>"));
         Assert.ThrowsAny<Exception>(() => Load("<!DOCTYPE x [<!ENTITY x SYSTEM 'file:///not-accessed'>]><VisioDocument xmlns='" + Namespace2002 + "'>&x;</VisioDocument>"));
-        Assert.Throws<InvalidDataException>(() => Load("<VisioDocument xmlns='urn:unrecognized:visio'/>"));
+        Assert.Throws<OfficeInvalidFileException>(() => Load("<VisioDocument xmlns='urn:unrecognized:visio'/>"));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class VisioLegacyProducerTests {
         root.Children[0].Text = "edited child";
         root.Children[0].TextStyle!.FontFamily = "Consolas";
         root.Children.Insert(0, new VisioShape("4", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "new child"));
-        var saved = document.ToLegacyXmlResult();
+        var saved = document.ToVdx();
         XNamespace ns = Namespace2003;
         var xml = XDocument.Load(new MemoryStream(saved.Value));
         var transform = xml.Descendants(ns + "Shape").First().Element(ns + "XForm")!;
@@ -124,11 +124,11 @@ public class VisioLegacyProducerTests {
         Assert.Equal("edited child", editedRoot.Children[1].Text);
         Assert.Equal("Consolas", editedRoot.Children[1].TextStyle!.FontFamily);
         // Repeated save uses the same source baseline without reintroducing removed children.
-        var twice = VisioDocument.LoadLegacyXml(new MemoryStream(reopened.ToLegacyXmlResult().Value), VisioPackageType.Template).Value;
+        var twice = VisioLegacyRoutes.LoadXml(new MemoryStream(reopened.ToVdx().Value), VisioPackageType.Template).Value;
         Assert.Equal(new[] { "new child", "edited child" }, twice.Masters.First().Shape.Children.Select(child => child.Text));
     }
 
-    private static VisioDocument Load(string source, VisioPackageType family = VisioPackageType.Drawing) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), family).Value;
+    private static VisioDocument Load(string source, VisioPackageType family = VisioPackageType.Drawing) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), family).Value;
     private static (string Path, string? PinX, string? PinY)[] NestedPins(XElement master) {
         XNamespace ns = master.Name.Namespace;
         return master.Descendants(ns + "Shape").Where(shape => shape.Ancestors(ns + "Shape").Any())

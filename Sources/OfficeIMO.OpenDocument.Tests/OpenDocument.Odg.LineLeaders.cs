@@ -22,8 +22,8 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         document.ClonePage(0, "Cloned");
         foreach (var owner in new[] { document, imported }) {
             using var package = new MemoryStream(); owner.Save(package); package.Position = 0;
-            using var flat = new MemoryStream(); owner.SaveFlatXml(flat); flat.Position = 0;
-            foreach (var reopened in new[] { owner, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) }) {
+            using var flat = new MemoryStream(); owner.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+            foreach (var reopened in new[] { owner, OdgDocument.Load(package), OdgDocument.Load(flat) }) {
                 string before = reopened.GetXml("content.xml").ToString();
                 foreach (var reopenedPage in reopened.Pages) {
                     var result = reopenedPage.ProjectDrawing().RequireSupported();

@@ -209,7 +209,7 @@ public sealed class VisioShapeDataSchemaPreservationTests {
             + "<Prop ID='1' NameU='Nullable'><Value V='null' Unit='STR' F='Inh' Err='producer-specific error'/></Prop>"
             + "<Prop ID='2' NameU='MissingValue'><Label>No value</Label></Prop>"
             + "</Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 
     private static VisioShapeDataRow Row(VisioDocument document, bool connector, string name) => connector
@@ -228,10 +228,10 @@ public sealed class VisioShapeDataSchemaPreservationTests {
     private static IEnumerable<VisioDocument> Candidates(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 
-    private static XElement Prop(VisioDocument document, string name) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+    private static XElement Prop(VisioDocument document, string name) => XDocument.Load(new MemoryStream(document.ToVdx().Value))
         .Descendants(Legacy + "Prop").Single(row => (string?)row.Attribute("NameU") == name);
 
     private static void AssertCell(VisioDocument document, string name, string value, string? marker, string? formula, string? error, string? unit = "STR") {

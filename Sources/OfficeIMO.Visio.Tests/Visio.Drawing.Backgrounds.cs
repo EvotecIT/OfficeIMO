@@ -12,7 +12,7 @@ public sealed class VisioBackgroundCompositionTests {
     public void ChainedBackgroundsPaintBehindForegroundWithoutResizingOrChangingSource() {
         VisioDocument source = CreateChain();
         foreach (VisioDocument document in Reopened(source)) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             VisioPage foreground = document.Pages[2];
             OfficeRasterImage native = Decode(foreground.ToImage(new VisioImageExportOptions {
                 Scale = 0.75D, Supersampling = 1,
@@ -38,7 +38,7 @@ public sealed class VisioBackgroundCompositionTests {
             Assert.Equal((288D, 216D), pdf.Pages[2].GetPageSize());
             Assert.Contains("Base label", pdf.Pages[2].ExtractText());
             Assert.Contains("Overlay label", pdf.Pages[2].ExtractText());
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -88,7 +88,7 @@ public sealed class VisioBackgroundCompositionTests {
     public void ExistingVisioProducedBackgroundsReachForegroundSvgAndSearchablePdf() {
         string fixture = Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithLotsOfShapresAndArrows.vsdx");
         VisioDocument document = VisioDocument.Load(fixture);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         var pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }).ToBytes()));
         for (int index = 0; index < document.Pages.Count; index++) {
             VisioPage page = document.Pages[index];
@@ -102,7 +102,7 @@ public sealed class VisioBackgroundCompositionTests {
                 Assert.Contains(firstWord, pdf.Pages[index].ExtractText());
             }
         }
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Theory]
@@ -110,11 +110,11 @@ public sealed class VisioBackgroundCompositionTests {
     [InlineData("0", "VISIO_BACKGROUND_CYCLE")]
     [InlineData("99999", "VISIO_BACKGROUND_MISSING")]
     public void MalformedLoadedReferencesStayPreservedAndExposeLossAcrossProjectionOwners(string reference, string code) {
-        XDocument xml = XDocument.Load(new MemoryStream(CreateChain().ToLegacyXmlResult().Value));
+        XDocument xml = XDocument.Load(new MemoryStream(CreateChain().ToVdx().Value));
         XElement first = xml.Descendants().First(element => element.Name.LocalName == "Page");
         first.SetAttributeValue("BackPage", reference);
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
-        byte[] before = document.ToLegacyXmlResult().Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+        byte[] before = document.ToVdx().Value;
         var result = document.Pages[2].ToDrawing();
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Throws<OfficeConversionException>(() => document.Pages[2].ToDrawing(new VisioDrawingOptions { LossPolicy = OfficeLossPolicy.Fail }));
@@ -125,7 +125,7 @@ public sealed class VisioBackgroundCompositionTests {
                 Content = VisioImageContent.All & ~VisioImageContent.ShapeText
             }));
         }
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     private static VisioDocument CreateChain() {
@@ -151,7 +151,7 @@ public sealed class VisioBackgroundCompositionTests {
 
     private static IEnumerable<VisioDocument> Reopened(VisioDocument document) {
         yield return document;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
     }
 

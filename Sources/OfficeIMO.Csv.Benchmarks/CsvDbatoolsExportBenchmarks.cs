@@ -7,7 +7,7 @@ using OfficeIMO.Benchmarks;
 using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
-using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvLoadOptions;
 using DataplatCsvWriter = Dataplat.Dbatools.Csv.Writer.CsvWriter;
 using DataplatCsvWriterOptions = Dataplat.Dbatools.Csv.Writer.CsvWriterOptions;
 using SylvanCsvDataWriter = Sylvan.Data.Csv.CsvDataWriter;
@@ -213,7 +213,7 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:TypedRead")]
     public long OfficeIMO_TypedRead() {
-        using var reader = CsvDocument.OpenReader(_readPath, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(_readPath, new CsvLoadOptions {
             Schema = _officeSchema,
             DateTimeFormats = [DateFormat],
             DetectDelimiter = false

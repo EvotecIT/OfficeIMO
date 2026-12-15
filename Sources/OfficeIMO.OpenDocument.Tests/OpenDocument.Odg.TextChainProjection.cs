@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         using var package = new MemoryStream(); document.Save(package); package.Position = 0;
         yield return OdgDocument.Load(package);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        yield return OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        yield return OdgDocument.Load(flat);
     }
 }

@@ -25,7 +25,7 @@ public partial class VisioForeignImageRenderingTests {
         })).Descendants().Single(node => node.Name.LocalName == "image");
         document.Pages[0].PageScale = new VisioScaleSetting(0.5, VisioMeasurementUnit.Inches);
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             VisioPage page = candidate.Pages[0];
             byte[] actualPixels = page.ToImage(new VisioImageExportOptions {
                 Scale = 0.5D, Supersampling = 1,
@@ -40,7 +40,7 @@ public partial class VisioForeignImageRenderingTests {
                 Content = VisioImageContent.All & ~VisioImageContent.ShapeText
             })).Descendants().Single(node => node.Name.LocalName == "image");
             Assert.Equal(expectedImage.ToString(), actualImage.ToString());
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
     }
 }

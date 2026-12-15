@@ -12,14 +12,14 @@ public sealed partial class EpubPublication {
     }
 
     // The caller owns publication and cleanup of the staged stream.
-    internal EpubWriteReport WriteStaged(Stream destination, EpubSaveOptions options, CancellationToken cancellationToken) {
+    internal EpubSaveReport WriteStaged(Stream destination, EpubSaveOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite || !destination.CanSeek || destination.Position != 0L || destination.Length != 0L)
             throw new ArgumentException("EPUB staging requires an empty seekable destination.", nameof(destination));
         return WriteCore(destination, options, cancellationToken).Report;
     }
 
-    private (byte[]? Bytes, EpubWriteReport Report) WriteCore(Stream? destination, EpubSaveOptions? options,
+    private (byte[]? Bytes, EpubSaveReport Report) WriteCore(Stream? destination, EpubSaveOptions? options,
         CancellationToken cancellationToken) {
         options = EpubSaveOptions.Snapshot(options);
         EpubReaderProfile profile = options.ReaderProfile;
@@ -97,7 +97,7 @@ public sealed partial class EpubPublication {
             if (_originalBytes.LongLength > maxOutput) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Output exceeds MaxOutputBytes.", maxOutput);
             EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
             if (destination != null) OfficeStreamWriter.CopyBytes(destination, _originalBytes, cancellationToken);
-            return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubWriteReport(true,
+            return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubSaveReport(true,
                 entries.Keys.OrderBy(path => path, StringComparer.Ordinal).ToArray(), Array.Empty<string>(), Array.Empty<string>(), diagnostics, readerProfile: profile, readerPreflight: readerPreflight));
         }
         OfficeProvenanceZipWriteEntry[] writeEntries = new[] { "mimetype" }
@@ -132,7 +132,7 @@ public sealed partial class EpubPublication {
             path,
             "OfficeIMO.Epub"));
         EpubPreflightReport? finalPreflight = RunReaderPreflight(output?.LongLength ?? destination!.Length);
-        var report = new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight);
+        var report = new EpubSaveReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight);
         if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return (output, report);
     }
@@ -141,14 +141,14 @@ public sealed partial class EpubPublication {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The entries written, kept and removed.</returns>
-    public EpubWriteReport Save(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public EpubSaveReport Save(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The publication has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the publication back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The entries written, kept and removed.</returns>
-    public Task<EpubWriteReport> SaveAsync(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public Task<EpubSaveReport> SaveAsync(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The publication has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Returns the publication as EPUB bytes.</summary>
@@ -160,7 +160,7 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
-    public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
@@ -169,17 +169,17 @@ public sealed partial class EpubPublication {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeOutputBytes.ToPath(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true);
         FilePath = fullPath;
-        return (EpubWriteReport)result.Report.WithOutputPath(fullPath);
+        return (EpubSaveReport)result.Report.WithOutputPath(fullPath);
     }
     /// <summary>Writes a staged complete artifact to a caller-owned stream. Seekable streams are replaced and rewound.</summary>
-    public EpubWriteReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EpubWriteResult result = Write(options, cancellationToken);
         OfficeStreamWriter.WriteAllBytes(stream, result.Bytes, cancellationToken);
         return result.Report;
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
-    public async Task<EpubWriteReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EpubSaveReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
@@ -187,10 +187,10 @@ public sealed partial class EpubPublication {
         EpubWriteResult result = Write(options, cancellationToken);
         await OfficeOutputBytes.ToPathAsync(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = fullPath;
-        return (EpubWriteReport)result.Report.WithOutputPath(fullPath);
+        return (EpubSaveReport)result.Report.WithOutputPath(fullPath);
     }
     /// <summary>Asynchronously writes a staged artifact without closing the destination stream.</summary>
-    public async Task<EpubWriteReport> SaveAsync(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EpubSaveReport> SaveAsync(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EpubWriteResult result = Write(options, cancellationToken);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, result.Bytes, cancellationToken).ConfigureAwait(false);

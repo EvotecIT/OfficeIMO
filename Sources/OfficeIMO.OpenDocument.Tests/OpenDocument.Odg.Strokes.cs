@@ -113,8 +113,8 @@ public class OpenDocumentOdgStrokeTests {
     public void SharedPresentationOwnerRetainsDashDefinitionsAndStrokeProperties() {
         var document = OdpPresentation.Create(); document.Styles.CreateStrokeDash("SlideDash", new OdfStrokeDashPattern(1, OdfLength.Points(8), OdfLength.Points(6)));
         var shape = document.AddSlide("Dash").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)); shape.StrokeDashName = "SlideDash"; shape.StrokeLineCap = OfficeStrokeLineCap.Round; shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(document.ToBytes())), OdpPresentation.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(document.ToBytes())), OdpPresentation.Load(flat) }) {
             Assert.Equal("SlideDash", read.Slides[0].Shapes[0].StrokeDashName); Assert.Equal(OfficeStrokeLineCap.Round, read.Slides[0].Shapes[0].StrokeLineCap); Assert.Equal(1, read.Styles.FindStrokeDash("SlideDash")!.Pattern.DashCount);
         }
     }
@@ -171,7 +171,7 @@ public class OpenDocumentOdgStrokeTests {
     }
 
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

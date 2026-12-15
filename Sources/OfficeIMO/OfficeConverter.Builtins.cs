@@ -91,11 +91,10 @@ public static partial class OfficeConverter {
                 break;
             }
             case "spreadsheet-xml-xlsx": {
-                var xmlOptions = new ExcelSpreadsheetXmlOptions { CancellationToken = token };
-                xmlOptions.MaxInputBytes = (int)Math.Min(xmlOptions.MaxInputBytes, settings.MaxInputBytes);
-                var converted = ExcelDocument.ImportSpreadsheetXml(input, xmlOptions);
-                using ExcelDocument document = converted.Value;
-                sourceReport = converted.Report;
+                using ExcelDocument document = await ExcelDocument.LoadAsync(input, ExcelInputOptions(settings), token).ConfigureAwait(false);
+                if (document.SourceFormat != ExcelFileFormat.SpreadsheetMl2003)
+                    throw new NotSupportedException("This route requires an XML Spreadsheet 2003 workbook.");
+                sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 await document.SaveAsync(output, settings.ExcelSave, token).ConfigureAwait(false);
                 result = new OfficeConversionReport(settings.SourceName!, settings.TargetName!, itemsWritten: 1);

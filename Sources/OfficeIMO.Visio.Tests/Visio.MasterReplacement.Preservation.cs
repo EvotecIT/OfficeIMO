@@ -11,7 +11,7 @@ public sealed partial class VisioMasterReplacementTests {
     [InlineData("vdx")]
     [InlineData("vsdx")]
     public void ProducerGroupReplacementKeepsChildRowsAndRebindsDefinitions(string format) {
-        var source = VisioDocument.LoadLegacyXml(Fixture("nxbre-ie3.vsx")).Value;
+        var source = VisioLegacyRoutes.LoadXml(Fixture("nxbre-ie3.vsx")).Value;
         VisioMaster old = source.GetMaster("Atom"), replacement = source.GetMaster("Negative Atom");
         var document = VisioDocument.Create(); var page = document.AddPage("Page", OfficeLength.Inches(8), OfficeLength.Inches(8));
         VisioShape root = page.AddShape("group", old, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(old.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(old.Shape.Height.ToInches(), page.DefaultUnit)));
@@ -38,7 +38,7 @@ public sealed partial class VisioMasterReplacementTests {
         Directory.CreateDirectory(directory);
         try {
             string path = Path.Combine(directory, "source.vssx");
-            var source = VisioDocument.LoadLegacyXml(Fixture("nxbre-ie3.vsx")).Value;
+            var source = VisioLegacyRoutes.LoadXml(Fixture("nxbre-ie3.vsx")).Value;
             source.Save(path);
             VisioMaster prior = source.GetMaster("Atom"), next = source.GetMaster("Negative Atom");
             var document = VisioDocument.Create(); var page = document.AddPage("Page");
@@ -47,11 +47,11 @@ public sealed partial class VisioMasterReplacementTests {
             if (incompatible) second.Children.Add(new VisioShape("extra", OfficeLength.Inches(.5), OfficeLength.Inches(.5), OfficeLength.Inches(.25), OfficeLength.Inches(.25), "extra"));
             var stencil = new VisioStencilShape("negative", "Negative Atom", "Negative Atom", "Rules", next.Shape.Width.ToInches(), next.Shape.Height.ToInches(),
                 null, null, null, null, VisioMeasurementUnit.Inches, path);
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             var selected = page.SelectShapes(shape => shape == first || shape == second);
             if (incompatible) {
                 Assert.Throws<NotSupportedException>(() => selected.ReplaceMaster(stencil));
-                Assert.Equal(before, document.ToLegacyXmlResult().Value);
+                Assert.Equal(before, document.ToVdx().Value);
                 Assert.False(document.TryGetMaster("Negative Atom", out _));
                 Assert.Equal("Atom", first.MasterNameU);
             } else {
@@ -72,7 +72,7 @@ public sealed partial class VisioMasterReplacementTests {
     [InlineData("vdx")]
     [InlineData("vsdx")]
     public void ForeignArtworkCanReplaceAndBeReplacedWithoutStaleLocalPayload(string format) {
-        var producer = VisioDocument.LoadLegacyXml(Fixture("angularjs-simple-scope.vdx")).Value;
+        var producer = VisioLegacyRoutes.LoadXml(Fixture("angularjs-simple-scope.vdx")).Value;
         VisioShape image = producer.Pages[0].AllShapes().Single(shape => shape.Type == "Foreign");
         var document = VisioDocument.Create(); var page = document.AddPage("Page", OfficeLength.Inches(8), OfficeLength.Inches(8));
         var replacement = new VisioMaster("image", "Embedded image", image);
@@ -100,10 +100,10 @@ public sealed partial class VisioMasterReplacementTests {
     public void ReplacementRejectsABlueprintThatIsItselfAnEditedInstance() {
         var document = VisioDocument.Create(); var page = document.AddPage("Page");
         VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "live");
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         var replacement = new VisioMaster("shared", "Shared", shape);
         Assert.Throws<NotSupportedException>(() => page.ReplaceMaster(shape, replacement));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value); Assert.False(document.TryGetMaster("Shared", out _));
+        Assert.Equal(before, document.ToVdx().Value); Assert.False(document.TryGetMaster("Shared", out _));
     }
 
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", name);
@@ -125,12 +125,12 @@ public sealed partial class VisioMasterReplacementTests {
             "<Pages><Page ID='0'><Shapes><Shape ID='10' Master='1' Type='Group'><XForm><PinX>2</PinX><PinY>2</PinY></XForm><Shapes>" +
             "<Shape ID='11' MasterShape='2'>" + rows + "<User IX='0' NameU='Local'><Value F='Sheet.2!Width'>6</Value></User></Shape></Shapes></Shape>" +
             "<Shape ID='2'><XForm><Width>6</Width><Height>1</Height></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))).Value;
         document.Pages[0].ReplaceMaster(document.Pages[0].FindShapeById("10")!, document.GetMaster("New"));
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
             VisioShape child = candidate.Pages[0].FindShapeById("11")!;
             Assert.Equal(local ? 72 : 12, child.TextStyle!.FontSize!.Value.ToPoints(), 8);
-            XElement saved = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single()
+            XElement saved = XDocument.Load(new MemoryStream(candidate.ToVdx().Value)).Descendants(Legacy + "Page").Single()
                 .Descendants(Legacy + "Shape").Single(shape => (string?)shape.Attribute("ID") == "11");
             Assert.Equal(local ? "Sheet.2!Width/6" : "Sheet.11!Width/6", (string?)saved.Element(Legacy + "Char")!.Element(Legacy + "Size")!.Attribute("F"));
             Assert.Equal(local ? "Sheet.2!Width/40" : "Sheet.10!Width/40", (string?)saved.Element(Legacy + "Para")!.Element(Legacy + "IndLeft")!.Attribute("F"));

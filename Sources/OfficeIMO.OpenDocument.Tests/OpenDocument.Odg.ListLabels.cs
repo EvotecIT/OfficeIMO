@@ -192,7 +192,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         xml.Root.Element(OdfNamespaces.Office + "body")!.Element(OdfNamespaces.Office + "presentation")!.Name = OdfNamespaces.Office + "drawing";
         string nativeList = xml.Descendants(OdfNamespaces.Text + "list").Single().ToString();
         using var stream = new MemoryStream(); xml.Save(stream); stream.Position = 0;
-        var document = OdgDocument.LoadFlatXml(stream); var result = document.Pages[0].ProjectDrawing();
+        var document = OdgDocument.Load(stream); var result = document.Pages[0].ProjectDrawing();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>(), candidate => candidate.Paragraphs.Any(paragraph => paragraph.Label != null));
         Assert.Equal(4, text.Paragraphs.Count); Assert.All(text.Paragraphs, p => Assert.Equal("●", p.Label!.Run.Text));
         Assert.Equal(8.503937007874015, text.Paragraphs[0].Label!.Position, 8);

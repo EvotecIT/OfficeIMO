@@ -1,6 +1,7 @@
 using System.Data;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Csv;
 
 namespace OfficeIMO.Data.Conversions;
 
@@ -17,8 +18,13 @@ public static partial class ExcelDataConversions {
     /// <remarks>
     /// The data is read and converted before the worksheet changes, so invalid input or a loss refused with
     /// <see cref="OfficeLossPolicy.Fail"/> leaves the worksheet as it was. Data holding several tables needs
-    /// <see cref="DataConversionOptions.Select"/> to choose one. A CSV or TSV source read with
-    /// <see cref="OfficeIMO.Csv.CsvReaderOptions.HasHeaderRow"/> off writes no header row.
+    /// <see cref="DataConversionOptions.Select"/> to choose one.
+    /// CSV and TSV go through <see cref="OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsv(ExcelSheet, Stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions?, CancellationToken)"/>,
+    /// the one CSV import for worksheets: <see cref="DataConversionOptions.CsvReader"/>, <see cref="OfficeOutputOptions.Culture"/>
+    /// and <see cref="DataConversionOptions.InferTypes"/> set how the rows are parsed and typed, rows are written as they
+    /// are read, no table is created, and loss is reported rather than refused. A source read with
+    /// <see cref="OfficeIMO.Csv.CsvLoadOptions.HasHeaderRow"/> off writes no header row. Call <c>ImportCsv</c> directly
+    /// for the table, placement and typing settings of <see cref="OfficeIMO.Excel.Csv.CsvExcelExportOptions"/>.
     /// </remarks>
     /// <param name="sheet">The worksheet that receives the rows.</param>
     /// <param name="input">The data to read, from its current position; left open.</param>
@@ -44,6 +50,7 @@ public static partial class ExcelDataConversions {
 
         CheckStart(startRow, startColumn);
         bool headers = !(DataFormats.IsTable(format) && options?.CsvReader is { HasHeaderRow: false } && options.CsvReader.Header is null);
+        if (DataFormats.IsTable(format)) return ImportTable(sheet, input, format == DataFormat.Tsv, startRow, startColumn, headers, options, cancellationToken);
         Stream? spooled = null;
         try {
             if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken, format, options);
@@ -72,6 +79,22 @@ public static partial class ExcelDataConversions {
     private static void CheckStart(int startRow, int startColumn) {
         if (startRow < 1 || startRow > MaxWorksheetRows) throw new ArgumentOutOfRangeException(nameof(startRow));
         if (startColumn < 1 || startColumn > MaxWorksheetColumns) throw new ArgumentOutOfRangeException(nameof(startColumn));
+    }
+
+    // CSV and TSV have one owner for worksheet imports: OfficeIMO.Excel.Csv. The defaults match DataConversion's CSV reading.
+    private static OfficeConversionReport ImportTable(ExcelSheet sheet, Stream input, bool tsv, int startRow, int startColumn, bool headers,
+        DataConversionOptions? options, CancellationToken cancellationToken) {
+        OfficeIMO.Csv.CsvLoadOptions load = options?.CsvReader?.Clone()
+            ?? OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(tsv ? OfficeIMO.Csv.CsvProfile.Tsv : OfficeIMO.Csv.CsvProfile.Strict);
+        if (options?.Culture != null) load.Culture = options.Culture;
+        if (load.Schema == null) load.InferSchema = options?.InferTypes ?? true;
+        return sheet.ImportCsv(input, new OfficeIMO.Excel.Csv.CsvExcelExportOptions {
+            CsvLoad = load,
+            HeaderRow = headers,
+            StartRow = startRow,
+            StartColumn = startColumn,
+            CreateTable = false
+        }, cancellationToken);
     }
 
     // The rows are converted in full before the worksheet changes, so a failure or a refused loss leaves it untouched.

@@ -20,7 +20,7 @@ public sealed partial class VisioRichTextBulletTests {
     public void CustomLabelPreservesSizeFontAndHangingPositionWithoutChangingNativeText(bool connector, int mode) {
         var document = Reopen(Synthetic(connector, "<Bullet>1</Bullet><BulletStr>o.</BulletStr><BulletFont>5</BulletFont><BulletFontSize>0.25</BulletFontSize><TextPosAfterBullet>0.375</TextPosAfterBullet>"), mode);
         var page = document.Pages[0];
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         var text = PaintedText(page);
         Assert.Equal(new[] { "o.", "FIRST", "o.", "SECOND" }, text.Select(t => t.Value));
         Assert.Equal("24", (string?)text[0].Attribute("font-size"));
@@ -28,7 +28,7 @@ public sealed partial class VisioRichTextBulletTests {
         Assert.Equal("Arial", (string?)text[1].Attribute("font-family"));
         Assert.InRange(Number(text[1], "x") - Number(text[0], "x"), 35.99, 36.01);
         Assert.Equal("FIRST\nSECOND", connector ? page.Connectors[0].Label : page.Shapes[0].Text);
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Theory]
@@ -141,15 +141,15 @@ public sealed partial class VisioRichTextBulletTests {
     [InlineData(2)]
     public void MasterLabelsUsePreservedBulletRowsWithoutMaterializingLocalText(int mode) {
         XNamespace native = "http://schemas.microsoft.com/visio/2003/core";
-        var xml = XDocument.Parse(Encoding.UTF8.GetString(Synthetic(false, "<Bullet>1</Bullet><BulletStr>*</BulletStr>").ToLegacyXmlResult().Value));
+        var xml = XDocument.Parse(Encoding.UTF8.GetString(Synthetic(false, "<Bullet>1</Bullet><BulletStr>*</BulletStr>").ToVdx().Value));
         var shape = xml.Descendants(native + "Pages").Descendants(native + "Shape").Single();
         var master = new XElement(shape); master.SetAttributeValue("ID", "100");
         shape.ReplaceWith(new XElement(native + "Shape", new XAttribute("ID", "1"), new XAttribute("Master", "7"),
             new XElement(shape.Element(native + "XForm")!)));
         xml.Root!.AddFirst(new XElement(native + "Masters", new XElement(native + "Master", new XAttribute("ID", "7"), new XAttribute("NameU", "Bulleted"), new XElement(native + "Shapes", master))));
-        var document = Reopen(VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString(SaveOptions.DisableFormatting)))).Value, mode);
+        var document = Reopen(VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString(SaveOptions.DisableFormatting)))).Value, mode);
         Assert.Equal(new[] { "*", "FIRST", "*", "SECOND" }, PaintedText(document.Pages[0]).Select(t => t.Value));
-        var exported = XDocument.Parse(Encoding.UTF8.GetString(document.ToLegacyXmlResult().Value));
+        var exported = XDocument.Parse(Encoding.UTF8.GetString(document.ToVdx().Value));
         Assert.Null(exported.Descendants(native + "Pages").Descendants(native + "Shape").Single().Element(native + "Text"));
     }
 
@@ -172,12 +172,12 @@ public sealed partial class VisioRichTextBulletTests {
             ? $"<XForm1D><BeginX>1</BeginX><BeginY>2</BeginY><EndX>5</EndX><EndY>2</EndY></XForm1D><TextXForm><TxtWidth>4</TxtWidth><TxtHeight>{height.ToString(CultureInfo.InvariantCulture)}</TxtHeight></TextXForm>"
             : $"<XForm><PinX>3</PinX><PinY>2</PinY><Width>4</Width><Height>{height.ToString(CultureInfo.InvariantCulture)}</Height></XForm>";
         string source = $"<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><FaceNames><FaceName ID='0' Name='Unselected Zero Font'/><FaceName ID='3' Name='Arial'/><FaceName ID='5' Name='Courier New'/></FaceNames><Pages><Page ID='0'><PageSheet><PageProps><PageWidth>6</PageWidth><PageHeight>4</PageHeight></PageProps></PageSheet><Shapes><Shape ID='1'>{transform}<Fill><FillPattern>0</FillPattern></Fill><Line><LinePattern>0</LinePattern></Line><TextBlock><VerticalAlign>0</VerticalAlign></TextBlock><Char IX='3'><Font>3</Font><Color>#cc1122</Color><Size>0.16666666666666667</Size></Char><Char IX='4'><Font>3</Font><Color>#117733</Color><Size>0.16666666666666667</Size></Char><Para IX='9'><IndFirst>-0.25</IndFirst><IndLeft>0.25</IndLeft><SpLine>-1.2</SpLine><HorzAlign>0</HorzAlign>{cells}</Para><Text><cp IX='3'/><pp IX='9'/>{body}{(mixed ? "<cp IX='4'/>GREEN" : "")}</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 
     private static VisioDocument Reopen(VisioDocument document, int mode) => mode switch {
         1 => VisioDocument.Load(new MemoryStream(document.ToBytes())),
-        2 => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value,
+        2 => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value,
         _ => document
     };
     private static XElement Label(VisioPage page) => XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")

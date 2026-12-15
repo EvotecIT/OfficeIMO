@@ -19,8 +19,8 @@ public class OpenDocumentOdgMarkerTests {
         line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(20);
         line.StrokeStartMarkerCentered = line.StrokeEndMarkerCentered = centered;
         line.StrokeColor = OdfColor.Parse("#2244BB"); line.StrokeWidth = P(2);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             Assert.Equal(Arrow().PathData, read.Styles.FindMarker("Arrow")!.Geometry.PathData);
             var shape = read.Pages[0].Shapes[0]; Assert.Equal("Arrow", shape.StrokeStartMarkerName); Assert.Equal(centered, shape.StrokeEndMarkerCentered);
             var scene = read.Pages[0].ProjectDrawing().RequireSupported().Value;
@@ -196,8 +196,8 @@ public class OpenDocumentOdgMarkerTests {
     public void SharedPresentationOwnerAndDisabledStrokePreserveBindings() {
         var document = OdpPresentation.Create(); document.Styles.CreateMarker("Arrow", Arrow());
         var shape = document.AddSlide("Marker").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)); shape.StrokeEndMarkerName = "Arrow"; shape.StrokeEndMarkerWidth = P(20);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        Assert.Equal("Arrow", OdpPresentation.LoadFlatXml(flat).Slides[0].Shapes[0].StrokeEndMarkerName);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        Assert.Equal("Arrow", OdpPresentation.Load(flat).Slides[0].Shapes[0].StrokeEndMarkerName);
         var draw = OdgDocument.Create(); draw.Styles.CreateMarker("Arrow", Arrow()); var page = draw.AddPage(); var line = page.Shapes.AddLine(P(10), P(10), P(100), P(10));
         line.StrokeEndMarkerName = "Arrow"; line.StrokeEndMarkerWidth = P(20); line.StrokeColor = null;
         Assert.Empty(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());

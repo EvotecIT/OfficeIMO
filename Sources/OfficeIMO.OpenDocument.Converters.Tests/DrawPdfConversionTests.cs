@@ -15,9 +15,9 @@ public sealed class DrawPdfConversionTests {
     public void PackageAndFlatRoutesPreserveMixedPageSizesOrderAndBlankPages(bool flat) {
         OdgDocument source = CreateDrawing();
         using var input = new MemoryStream();
-        if (flat) source.SaveFlatXml(input); else source.Save(input);
+        if (flat) source.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else source.Save(input);
         input.Position = 0;
-        OdgDocument loaded = flat ? OdgDocument.LoadFlatXml(input) : OdgDocument.Load(input);
+        OdgDocument loaded = flat ? OdgDocument.Load(input) : OdgDocument.Load(input);
         var conversion = loaded.ConvertToPdfWithEvidence(null, default);
         byte[] bytes = conversion.ToBytes();
         PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(bytes));
@@ -67,7 +67,7 @@ public sealed class DrawPdfConversionTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OfficeLossPolicy)42 }, out _));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToPdf(null, out _, canceled.Token));
-        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, true, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, true, cancellationToken: canceled.Token));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 {
   "createdUtc": "2026-10-19",
-  "xmlProducer": "OfficeIMO.Excel explicit ExportSpreadsheetXml data profile",
+  "xmlProducer": "OfficeIMO.Excel XML Spreadsheet 2003 save",
   "consumer": "LibreOffice 26.8.1.1 bf6ef2662401c7d6dce671ab4deb26ee0af3a7c1",
   "consumerCommand": "soffice --headless --convert-to \"xlsx:Calc MS Excel 2007 XML\" officeimo-data.xml",
   "evidence": {
