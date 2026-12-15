@@ -44,7 +44,12 @@ public sealed class SaveCancellationContractTests {
         ["Ics"] = () => With(new IcsDocument(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
         ["VCard"] = () => With(new VCardDocument(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
         ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
-        ["Excel"] = () => With(ExcelDocument.Create(), workbook => workbook.AddSheet("Data").SetHyperlink(1, 1, "https://example.com", "Reopened")),
+        // Data conversions read row 1 as the header, so the text is in a data row too.
+        ["Excel"] = () => With(ExcelDocument.Create(), workbook => {
+            ExcelSheet sheet = workbook.AddSheet("Data");
+            sheet.SetHyperlink(1, 1, "https://example.com", "Reopened");
+            sheet.SetValues(new[] { (2, 1, (object)"Reopened") });
+        }),
         ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide().AddText("Reopened", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(60))),
         ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "Reopened"))),
         ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Reopened")),
