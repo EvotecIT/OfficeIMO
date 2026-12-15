@@ -40,9 +40,9 @@ public sealed partial class PdfDocument {
     /// Higher-level composition model (page size/margins/footer + content), similar to other document DSLs.
     /// Sugar only; composes into the same PdfDocument blocks and options.
     /// </summary>
-    public PdfDocument Compose(System.Action<PdfDocumentBuilder> compose) {
+    public PdfDocument Compose(System.Action<PdfDocumentScope> compose) {
         Guard.NotNull(compose, nameof(compose));
-        var c = new PdfDocumentBuilder(this);
+        var c = new PdfDocumentScope(this);
         compose(c);
         return this;
     }

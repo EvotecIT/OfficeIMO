@@ -81,7 +81,7 @@ public sealed class PdfPublicApiContractTests {
     [Fact]
     public void ComposeBuildersAreClosedAndDoNotExposeInertPaddingApi() {
         Type[] builderTypes = {
-            typeof(PdfDocumentBuilder),
+            typeof(PdfDocumentScope),
             typeof(PdfPageBuilder),
             typeof(PdfContentBuilder),
             typeof(PdfElementBuilder),
@@ -96,14 +96,14 @@ public sealed class PdfPublicApiContractTests {
         Assert.All(builderTypes, type => Assert.True(type.IsSealed, type.FullName));
         Assert.Null(typeof(PdfContentBuilder).GetMethod("PaddingBottom", BindingFlags.Public | BindingFlags.Instance));
         Assert.Null(typeof(PdfContentBuilder).GetMethod("Container", BindingFlags.Public | BindingFlags.Instance));
-        Assert.Null(typeof(PdfDocumentBuilder).GetMethod("Defaults", BindingFlags.Public | BindingFlags.Instance));
+        Assert.Null(typeof(PdfDocumentScope).GetMethod("Defaults", BindingFlags.Public | BindingFlags.Instance));
     }
 
     [Fact]
     public void AuthoringUsesOneContentReceiverAtEveryNestingBoundary() {
         Type contentCallback = typeof(Action<PdfContentBuilder>);
 
-        Assert.Equal(contentCallback, typeof(PdfDocumentBuilder).GetMethod(nameof(PdfDocumentBuilder.Content))!.GetParameters()[0].ParameterType);
+        Assert.Equal(contentCallback, typeof(PdfDocumentScope).GetMethod(nameof(PdfDocumentScope.Content))!.GetParameters()[0].ParameterType);
         Assert.Equal(contentCallback, typeof(PdfPageBuilder).GetMethod(nameof(PdfPageBuilder.Content))!.GetParameters()[0].ParameterType);
         Assert.Equal(contentCallback, typeof(PdfContentBuilder).GetMethod(nameof(PdfContentBuilder.Column))!.GetParameters()[0].ParameterType);
         Assert.Equal(typeof(Action<PdfElementBuilder>), typeof(PdfContentBuilder).GetMethod(nameof(PdfContentBuilder.Element))!.GetParameters()[0].ParameterType);
@@ -113,7 +113,7 @@ public sealed class PdfPublicApiContractTests {
 
     [Fact]
     public void AuthoringExposesSharedTypographyProfilesAtDocumentAndPageScope() {
-        MethodInfo documentTypography = typeof(PdfDocumentBuilder).GetMethod(nameof(PdfDocumentBuilder.Typography))!;
+        MethodInfo documentTypography = typeof(PdfDocumentScope).GetMethod(nameof(PdfDocumentScope.Typography))!;
         MethodInfo pageTypography = typeof(PdfPageBuilder).GetMethod(nameof(PdfPageBuilder.Typography))!;
 
         Assert.Equal(typeof(OfficeRenderingProfile), documentTypography.GetParameters()[0].ParameterType);

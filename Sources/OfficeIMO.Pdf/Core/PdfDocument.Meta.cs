@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>
 /// Root PDF lifecycle and capability container.
-/// Author content through <see cref="Create(System.Action{PdfDocumentBuilder}, PdfCreateOptions)"/> or <see cref="Compose"/>;
+/// Author content through <see cref="Create(System.Action{PdfDocumentScope}, PdfCreateOptions)"/> or <see cref="Compose"/>;
 /// use the focused capability properties for reading and existing-document operations.
 /// </summary>
 /// <example>
@@ -106,7 +106,9 @@ public sealed partial class PdfDocument : IDisposable {
     /// <param name="compose">Document composition callback.</param>
     /// <param name="options">Optional document-wide rendering, catalog, security, and compliance options.</param>
     /// <returns>The composed <see cref="PdfDocument"/>.</returns>
-    public static PdfDocument Create(System.Action<PdfDocumentBuilder> compose, PdfCreateOptions? options = null) {
+#pragma warning disable RS0026 // The required compose callback keeps this unambiguous next to Create(options).
+    public static PdfDocument Create(System.Action<PdfDocumentScope> compose, PdfCreateOptions? options = null) {
+#pragma warning restore RS0026
         Guard.NotNull(compose, nameof(compose));
         return new PdfDocument(options).Compose(compose);
     }

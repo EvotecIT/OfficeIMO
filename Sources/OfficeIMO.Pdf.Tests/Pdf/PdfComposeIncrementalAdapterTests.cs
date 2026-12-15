@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
 
-public class PdfDocumentBuilderIncrementalAdapterTests {
+public class PdfDocumentScopeIncrementalAdapterTests {
     [Fact]
     public void Settings_ConfigureTopLevelFlowWithoutAddingAPageBoundary() {
         PdfDocument document = PdfDocument.Create(_ => { });
