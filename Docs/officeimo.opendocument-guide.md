@@ -106,17 +106,17 @@ ODS data pilot tables can be inspected through `OdsDocument.DataPilotTables`. Us
 Create an ODP presentation:
 
 ```csharp
-OdpPresentation presentation = OdpPresentation.Create();
+OdpDocument presentation = OdpDocument.Create();
 OdpMasterPage master = presentation.AddMasterPage("Brand");
-master.BackgroundColor = OdfColor.Parse("#F8FBFF");
+master.BackgroundColor = OfficeColor.Parse("#F8FBFF");
 OdpPresentationLayout layout = presentation.AddLayout("Title");
-layout.AddPlaceholder("title", OdfRect.FromCentimeters(2, 1, 28, 3));
+layout.AddPlaceholder("title", new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(1), OfficeLength.Centimeters(28), OfficeLength.Centimeters(3)));
 OdpSlide slide = presentation.AddSlide("Summary");
 slide.MasterPageName = master.Name;
 slide.LayoutName = layout.Name;
-OdpTextBox title = slide.AddTextBox(OdfRect.FromCentimeters(2, 1, 28, 3), "Native ODP");
+OdpTextBox title = slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(1), OfficeLength.Centimeters(28), OfficeLength.Centimeters(3)), "Native ODP");
 title.PresentationClass = "title";
-slide.AddRectangle(OdfRect.FromCentimeters(2, 5, 8, 3)).FillColor = OdfColor.Parse("#D1E9FF");
+slide.AddRectangle(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(5), OfficeLength.Centimeters(8), OfficeLength.Centimeters(3))).FillColor = OfficeColor.Parse("#D1E9FF");
 slide.GetOrCreateSpeakerNotes().AddParagraph("Explain the result.");
 presentation.Save("summary.odp");
 ```
@@ -132,10 +132,10 @@ OdtSpan emphasis = paragraph.AddRun("Read ");
 emphasis.Bold = true;
 emphasis.AddHyperlink("the guide", "https://example.com/guide").Italic = true;
 
-OdpPresentation presentation = OdpPresentation.Create();
+OdpDocument presentation = OdpDocument.Create();
 OdpSlide slide = presentation.AddSlide("Links");
 OdpParagraph slideText = slide.AddTextBox(
-    OdfRect.FromCentimeters(2, 9, 18, 2)).AddParagraph();
+    new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(9), OfficeLength.Centimeters(18), OfficeLength.Centimeters(2))).AddParagraph();
 OdpRun label = slideText.AddRun("Open ");
 label.Bold = true;
 label.AddHyperlink("the guide", "https://example.com/guide").Underline = true;
@@ -163,14 +163,14 @@ using OfficeIMO.OpenDocument;
 
 OdgDocument drawing = OdgDocument.Create();
 OdgPage page = drawing.AddPage("Workflow",
-    OdfLength.Centimeters(24), OdfLength.Centimeters(16));
-OdgShape box = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 3, 6, 3));
+    OfficeLength.Centimeters(24), OfficeLength.Centimeters(16));
+OdgShape box = page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)));
 box.Text = "Receive order";
-box.FillColor = OdfColor.Parse("#D1E9FF");
-box.FontSize = OdfLength.Points(18);
-page.Shapes.AddEllipse(OdfRect.FromCentimeters(12, 3, 6, 3)).Text = "Check stock";
-page.Shapes.AddLine(OdfLength.Centimeters(7), OdfLength.Centimeters(4.5),
-    OdfLength.Centimeters(12), OdfLength.Centimeters(4.5));
+box.FillColor = OfficeColor.Parse("#D1E9FF");
+box.FontSize = OfficeLength.Points(18);
+page.Shapes.AddEllipse(new OfficeRect(OfficeLength.Centimeters(12), OfficeLength.Centimeters(3), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3))).Text = "Check stock";
+page.Shapes.AddLine(OfficeLength.Centimeters(7), OfficeLength.Centimeters(4.5),
+    OfficeLength.Centimeters(12), OfficeLength.Centimeters(4.5));
 drawing.Save("workflow.odg");
 drawing.SaveCopy("workflow.fodg"); // The .fodg extension writes flat XML.
 
@@ -205,7 +205,7 @@ paragraph.AddField(OdfTextFieldKind.PageNumber, "1");
 box.AddList(ordered: true).AddItem("Review order");
 
 status.Text = "Approved"; // Retains the sibling link and field.
-status.Color = OdfColor.Parse("#167A36");
+status.Color = OfficeColor.Parse("#167A36");
 drawing.Save("workflow.odg");
 drawing.SaveCopy("workflow.fodg"); // The .fodg extension writes flat XML.
 ```
@@ -221,11 +221,12 @@ Image shapes expose native `draw:image` paragraphs through the same `Text`,
 geometry. For example:
 
 ```csharp
-var image = page.Shapes.AddImage(imageBytes, "server.png",
-    OdfRect.FromCentimeters(2, 2, 6, 4), "Server");
+var image = page.Shapes.AddImage(imageBytes,
+    new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(2), OfficeLength.Centimeters(6), OfficeLength.Centimeters(4)),
+    new OdfImageOptions { FileName = "server.png", Name = "Server" });
 var caption = image.AddParagraph("Application server");
 caption.FontFamily = "Arial";
-caption.FontSize = OdfLength.Points(10);
+caption.FontSize = OfficeLength.Points(10);
 caption.TextAlign = "center";
 ```
 
@@ -298,12 +299,12 @@ Use the same field wrappers on page shapes and master artwork:
 var document = OdgDocument.Create();
 var page = document.AddPage("Overview");
 var header = page.MasterShapes.AddTextBox(
-    OdfRect.FromCentimeters(1, 1, 14, 2), "Page ", "Header");
+    new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(14), OfficeLength.Centimeters(2)), "Page ", "Header");
 var paragraph = header.Paragraphs[0];
 paragraph.AddField(OdfTextFieldKind.PageNumber).NumberFormat = "1";
 paragraph.AddText(" of ");
 paragraph.AddField(OdfTextFieldKind.PageCount).NumberFormat = "1";
-document.ClonePage(0, "Review");
+document.DuplicatePage(0, "Review");
 // The shared master displays "Page 1 of 2" and "Page 2 of 2".
 OfficeDrawing scene = document.Pages[1].ToDrawing(new OdgDrawingOptions {
     OnReport = report => ((OdfConversionReport)report).RequireNoSkippedOrUnsupported()
@@ -430,7 +431,7 @@ Edit a paragraph, span or hyperlink through `OdfTextContent.TextOpacity`, or set
 
 ```csharp
 OdfTextParagraph paragraph = box.AddParagraph("Partly transparent text");
-paragraph.Color = OdfColor.Parse("#FF0000");
+paragraph.Color = OfficeColor.Parse("#FF0000");
 paragraph.TextOpacity = 0.5;
 OdfTextRun run = paragraph.AddRun(" Fully opaque span");
 run.TextOpacity = 1;
@@ -489,7 +490,7 @@ Label sizes resolve native percentages and bullet-relative sizing. Percentage `f
 OdfTextParagraph prices = box.AddParagraph("Item\t123,45");
 prices.TextAlign = "right";
 prices.TabStops(new[] {
-    new OdfTabStop(OdfLength.Centimeters(6), "char", ",").WithLeader(".")
+    new OdfTabStop(OfficeLength.Centimeters(6), "char", ",").WithLeader(".")
 });
 ```
 
@@ -507,10 +508,10 @@ Bind a textual leader to a common or automatic text style:
 
 ```csharp
 OdfStyle leaderStyle = drawing.Styles.CreateNamed("PriceLeader", OdfStyleFamily.Text);
-leaderStyle.Color = OdfColor.Parse("#0000FF");
-leaderStyle.FontSize = OdfLength.Parse("150%");
+leaderStyle.Color = OfficeColor.Parse("#0000FF");
+leaderStyle.FontSize = OfficeLength.Points(15);
 prices.TabStops(new[] {
-    new OdfTabStop(OdfLength.Centimeters(6), "char", ",").WithLeader(".").WithLeaderTextStyle(leaderStyle)
+    new OdfTabStop(OfficeLength.Centimeters(6), "char", ",").WithLeader(".").WithLeaderTextStyle(leaderStyle)
 });
 ```
 
@@ -520,8 +521,8 @@ Use `WithLineLeader` to author native line declarations:
 
 ```csharp
 prices.TabStops(new[] {
-    new OdfTabStop(OdfLength.Centimeters(6), "right").WithLineLeader(
-        new OdfTabLineLeader("dot-dash", "double", "0.75pt", OdfColor.Parse("#0000FF")))
+    new OdfTabStop(OfficeLength.Centimeters(6), "right").WithLineLeader(
+        new OdfTabLineLeader("dot-dash", "double", "0.75pt", OfficeColor.Parse("#0000FF")))
 });
 ```
 
@@ -536,11 +537,11 @@ ODF groups do not have a native `draw:transform` attribute. Add their children f
 Attach shapes through persistent glue points:
 
 ```csharp
-OdgShape target = page.Shapes.AddEllipse(OdfRect.FromCentimeters(12, 3, 6, 3));
+OdgShape target = page.Shapes.AddEllipse(new OfficeRect(OfficeLength.Centimeters(12), OfficeLength.Centimeters(3), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)));
 OdgShape connector = page.Shapes.AddConnector(
     box.AddGluePoint(OdgGluePointAlignment.Right),
     target.AddGluePoint(OdgGluePointAlignment.Left));
-box.Bounds = OdfRect.FromCentimeters(2, 3, 7, 3); // The connector follows the new edge.
+box.Bounds = new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(3), OfficeLength.Centimeters(7), OfficeLength.Centimeters(3)); // The connector follows the new edge.
 drawing.Layers.Add("Review", OdgLayerDisplay.Screen);
 box.Layer = "Review";
 ```
@@ -644,15 +645,15 @@ Assigning `MasterPageName` requires an existing, unambiguous master with a resol
 Duplicate a page, then give the copy an independent master when its layout or inherited layers need to change:
 
 ```csharp
-OdgPage copy = drawing.ClonePage(0, "Review");
-copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "ReviewMaster");
-copy.Width = OdfLength.Centimeters(30);
+OdgPage copy = drawing.DuplicatePage(0, "Review");
+copy.MasterPageName = drawing.DuplicateMasterPage(page.MasterPageName, "ReviewMaster");
+copy.Width = OfficeLength.Centimeters(30);
 copy.Shapes[0].Text = "Review copy";
 ```
 
-`ClonePage` appends a copy within the same document. It assigns fresh native IDs and shape names, remaps copied connector targets, navigation order, chained text boxes, continued lists, numbered-paragraph list groups, note references, and simple local fragment links, and retains geometry, styled text, transforms, layers and cached routes. Glue-point numbers stay local to their copied shapes. Note names and numbered-paragraph groups use separate mappings from XML IDs. Links to other pages or external documents remain unchanged; external resources are not fetched. Styles and immutable image package entries are shared. Shape and paragraph property edits use the existing automatic-style copy-on-write behavior; editing named styles directly still affects their consumers.
+`DuplicatePage` appends a copy within the same document. It assigns fresh native IDs and shape names, remaps copied connector targets, navigation order, chained text boxes, continued lists, numbered-paragraph list groups, note references, and simple local fragment links, and retains geometry, styled text, transforms, layers and cached routes. Glue-point numbers stay local to their copied shapes. Note names and numbered-paragraph groups use separate mappings from XML IDs. Links to other pages or external documents remain unchanged; external resources are not fetched. Styles and immutable image package entries are shared. Shape and paragraph property edits use the existing automatic-style copy-on-write behavior; editing named styles directly still affects their consumers.
 
-Pages share the original master until a different `MasterPageName` is assigned. `CloneMasterPage` copies the master artwork and layers with a new page layout, remaps local IDs and references, and returns its new name. Both methods generate unique names when the destination name is omitted; master names must be XML NCNames, such as `ReviewMaster`. They reject ambiguous identifiers, invalid local attachment or chain targets, embedded editable objects, forms, animations, tracked changes, index-mark ranges and named text/table definitions before modifying the document.
+Pages share the original master until a different `MasterPageName` is assigned. `DuplicateMasterPage` copies the master artwork and layers with a new page layout, remaps local IDs and references, and returns its new name. Both methods generate unique names when the destination name is omitted; master names must be XML NCNames, such as `ReviewMaster`. They reject ambiguous identifiers, invalid local attachment or chain targets, embedded editable objects, forms, animations, tracked changes, index-mark ranges and named text/table definitions before modifying the document.
 
 ODG/FODG round trips qualify independent edits, references and image bytes. The independent routed-glue and sheared-geometry fixtures produce identical original/copy page pixels in LibreOffice PDF export. Native resave retains the tested copied connector targets and separate master-layout declarations. LibreOfficeDev 26.8.0.0.alpha0 exports different-sized Draw pages using the first page's paper size, which can clip a wider copy; mixed page sizes are not qualified for that native PDF exporter.
 
@@ -681,12 +682,12 @@ ODG/FODG round trips cover collisions, independent editing, images, styled text,
 Create and edit local geometry without changing its coordinate system:
 
 ```csharp
-OdgShape curve = page.Shapes.AddPath(OdfRect.FromCentimeters(2, 8, 6, 3),
+OdgShape curve = page.Shapes.AddPath(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(8), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)),
     new OdfViewBox(0, 0, 200, 100), "M0 100 Q0 0 100 0 T200 100 Z");
-curve.Bounds = OdfRect.FromCentimeters(2, 8, 9, 3); // Scales the same path horizontally.
+curve.Bounds = new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(8), OfficeLength.Centimeters(9), OfficeLength.Centimeters(3)); // Scales the same path horizontally.
 curve.FillRule = OfficeIMO.Drawing.OfficeFillRule.EvenOdd;
-page.Shapes.AddRoundedRectangle(OdfRect.FromCentimeters(13, 8, 6, 3),
-    OdfLength.Centimeters(0.4));
+page.Shapes.AddRoundedRectangle(new OfficeRect(OfficeLength.Centimeters(13), OfficeLength.Centimeters(8), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)),
+    OfficeLength.Centimeters(0.4));
 ```
 
 `PathData` retains supplied SVG notation; `PathCommands` and `PathCommands(...)` use shared Drawing commands and normalize shorthand and arcs. `AddPolygon`, `AddPolyline`, `Points`, and `Points(...)` use integer vertices. `ViewBox` requires signed 32-bit coordinates and positive integer dimensions; bounds provide the page position and scale, including a nonzero local origin. Geometry reads and edits accept at most 20,000 commands or vertices and 1 MiB of native geometry text. Invalid edits leave the previous geometry intact. `CornerRadius` sets circular rectangle corners; `CornerRadiusX` and `CornerRadiusY` set elliptical corners. Each form clears the alternate attributes when assigned.
@@ -695,7 +696,7 @@ Create reusable native gradient fills:
 
 ```csharp
 document.Styles.CreateGradient("Ocean", new OdfGradientPattern(
-    OdfGradientStyle.Linear, OdfColor.Parse("#2040E0"), OdfColor.Parse("#DC3020"),
+    OdfGradientStyle.Linear, OfficeColor.Parse("#2040E0"), OfficeColor.Parse("#DC3020"),
     angleDegrees: 45, border: 0.2));
 box.FillGradientName = "Ocean";
 box.GradientStepCount = 0;
@@ -725,9 +726,8 @@ box.StrokeOpacity = 0.25;
 Crop an embedded image without changing its bytes:
 
 ```csharp
-var image = page.Shapes.AddImage(pngBytes, "picture.png",
-    OdfRect.FromCentimeters(1, 1, 6, 3));
-image.Crop = OdfInsets.FromCentimeters(0.2, 0.3, 0.2, 0.4);
+var image = page.Shapes.AddImage(pngBytes, new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)));
+image.Crop = new OfficeInsets(OfficeLength.Centimeters(0.4), OfficeLength.Centimeters(0.2), OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2));
 image.Mirror = OdfImageMirror.Horizontal;
 ```
 
@@ -741,8 +741,8 @@ Create a named dash definition, then reference it from a shape:
 
 ```csharp
 var dash = document.Styles.CreateStrokeDash("LongShort", new OdfStrokeDashPattern(
-    1, OdfLength.Parse("300%"), OdfLength.Parse("150%"),
-    secondDashCount: 1, secondDashLength: OdfLength.Parse("100%")));
+    1, OdfDashLength.OfStrokeWidth(300), OdfDashLength.OfStrokeWidth(150),
+    secondDashCount: 1, secondDashLength: OdfDashLength.OfStrokeWidth(100)));
 line.StrokeDashName = dash.Name;
 line.StrokeLineCap = OfficeStrokeLineCap.Butt;
 line.StrokeLineJoin = OfficeStrokeLineJoin.Bevel;
@@ -758,7 +758,7 @@ Create a named marker path and bind it to either end of a line or connector:
 var arrow = document.Styles.CreateMarker("Arrow", new OdfMarkerGeometry(
     new OdfViewBox(0, 0, 20, 30), "M10 0l-10 30h20z"));
 line.StrokeEndMarkerName = arrow.Name;
-line.StrokeEndMarkerWidth = OdfLength.Points(12);
+line.StrokeEndMarkerWidth = OfficeLength.Points(12);
 line.StrokeEndMarkerCentered = false;
 ```
 
@@ -790,11 +790,11 @@ For independent artwork, clone the master and assign its name before editing. Gr
 var drawing = OdgDocument.Create();
 var page = drawing.AddPage("Overview");
 var shared = page.MasterShapes.AddTextBox(
-    new OdfRect(OdfLength.Points(24), OdfLength.Points(24),
-        OdfLength.Points(200), OdfLength.Points(40)), "Shared heading");
-shared.FontSize = OdfLength.Points(18);
-var copy = drawing.ClonePage(0, "Review");
-copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "ReviewMaster");
+    new OfficeRect(OfficeLength.Points(24), OfficeLength.Points(24),
+        OfficeLength.Points(200), OfficeLength.Points(40)), "Shared heading");
+shared.FontSize = OfficeLength.Points(18);
+var copy = drawing.DuplicatePage(0, "Review");
+copy.MasterPageName = drawing.DuplicateMasterPage(page.MasterPageName, "ReviewMaster");
 copy.MasterShapes[0].Text = "Review heading";
 drawing.Save("master-artwork.odg");
 drawing.SaveCopy("master-artwork.fodg"); // The .fodg extension writes flat XML.
@@ -809,12 +809,12 @@ Use `page.Background` for page-local paint and `page.MasterBackground` for paint
 ```csharp
 var drawing = OdgDocument.Create();
 var page = drawing.AddPage("Overview");
-page.MasterBackground.FillColor = OdfColor.Parse("#F8FBFF");
+page.MasterBackground.FillColor = OfficeColor.Parse("#F8FBFF");
 page.MasterBackgroundSize = OdgBackgroundSize.Full;
-page.Background.FillColor = OdfColor.Parse("#DDEEFF");
-var copy = drawing.ClonePage(0, "Detail");
+page.Background.FillColor = OfficeColor.Parse("#DDEEFF");
+var copy = drawing.DuplicatePage(0, "Detail");
 copy.Background.NoFill(); // Uses the shared master paint.
-copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "DetailMaster");
+copy.MasterPageName = drawing.DuplicateMasterPage(page.MasterPageName, "DetailMaster");
 copy.MasterBackground.Bitmap(File.ReadAllBytes("background.png"));
 copy.MasterBackground.FillOpacity = 0.5;
 drawing.Save("backgrounds.odg");
@@ -851,9 +851,9 @@ Coordinates and curve controls must fit the view box for shared SVG, raster and 
 OdgShape connector = page.Shapes.AddConnector(new OfficePoint(40, 80), new OfficePoint(180, 80));
 OdfTextParagraph caption = connector.AddParagraph("Approved");
 caption.FontFamily = "Arial";
-caption.FontSize = OdfLength.Points(12);
+caption.FontSize = OfficeLength.Points(12);
 caption.TextAlign = "center";
-caption.Color = OdfColor.Parse("#000000");
+caption.Color = OfficeColor.Parse("#000000");
 OfficeDrawing projected = page.ToDrawing();
 byte[] svg = projected.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes;
 ```
@@ -882,11 +882,11 @@ Use the shared shape properties to edit native text-frame declarations:
 
 ```csharp
 OdgShape label = page.Shapes.AddTextBox(
-    OdfRect.FromCentimeters(2, 2, 8, 3), "Native text frame");
+    new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(2), OfficeLength.Centimeters(8), OfficeLength.Centimeters(3)), "Native text frame");
 label.TextAreaAlignment = OfficeTextAreaAlignment.Right;
 label.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Middle;
 label.WrapText = true;
-label.TextPadding = OdfInsets.FromCentimeters(0.1, 0.2, 0.1, 0.3);
+label.TextPadding = new OfficeInsets(OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.1), OfficeLength.Centimeters(0.2), OfficeLength.Centimeters(0.1));
 ```
 
 These nullable properties resolve automatic, named, parent and default graphic styles. Assigning `null` removes the local declaration and exposes inheritance. `TextPadding` uses top, right, bottom, left order; each side resolves its explicit declaration or `fo:padding` shorthand at each style level. Missing sides are zero, and no declarations returns `null`. Setting padding validates all four lengths before changing XML, writes explicit sides and removes the local shorthand. Edits isolate shared styles and stay in the shape's owning package part. ODG/FODG saves, page/master cloning and page import retain the declarations. The same properties on `OdpTextBox` edit native ODP/FODP declarations; they do not extend the PowerPoint adapter's rendering profile.
@@ -907,8 +907,8 @@ Shrink a caption within its saved text-box frame or rectangle bounds:
 
 ```csharp
 OdgShape caption = page.Shapes.AddTextBox(
-    OdfRect.FromCentimeters(2, 2, 8, 3), "A caption that needs to fit its frame");
-caption.Paragraphs[0].FontSize = OdfLength.Points(18);
+    new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(2), OfficeLength.Centimeters(8), OfficeLength.Centimeters(3)), "A caption that needs to fit its frame");
+caption.Paragraphs[0].FontSize = OfficeLength.Points(18);
 caption.TextFitMode = OdfTextFitMode.ShrinkToFit;
 OfficeDrawing projected = page.ToDrawing(new OdgDrawingOptions {
     // Shrinking text is an approximation.
@@ -932,7 +932,7 @@ PDF clipping checks use the selected conversion metrics. Unembedded standard fon
 
 ```csharp
 OdgShape box = page.Shapes.AddTextBox(
-    OdfRect.FromCentimeters(2, 2, 8, 2), "A caption that can grow vertically");
+    new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(2), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2)), "A caption that can grow vertically");
 box.AutoGrowHeight = true;
 box.AutoGrowWidth = false;
 box.WrapText = true;
@@ -950,11 +950,11 @@ OfficeDrawing drawing = page.ToDrawing(new OdgDrawingOptions {
 Set an instance floor and growth cap using the same unit:
 
 ```csharp
-box.TextBoxMinimumHeight = OdfLength.Points(24);
-box.TextBoxMaximumHeight = OdfLength.Points(96);
+box.TextBoxMinimumHeight = OfficeLength.Points(24);
+box.TextBoxMaximumHeight = OfficeLength.Points(96);
 box.AutoGrowWidth = true; // Grow width first, then height if wrapping remains.
-box.TextBoxMinimumWidth = OdfLength.Points(120);
-box.TextBoxMaximumWidth = OdfLength.Points(240);
+box.TextBoxMinimumWidth = OfficeLength.Points(120);
+box.TextBoxMaximumWidth = OfficeLength.Points(240);
 ```
 
 Shared projection resolves absolute instance constraints on ordinary text-box frames when both growth flags are explicitly enabled or disabled and geometry is independent of other frames. A minimum in `cm`, `mm`, `in`, `pt` or `pc` replaces the corresponding saved frame dimension, even when it is smaller or zero. A maximum requires a minimum in the same lexical unit and cannot be smaller; it caps growth rather than setting the frame's size. Graphic-style creation defaults do not resize saved instances. Invalid, orphaned, relative or pixel pairs retain unsupported mappings and leave both saved dimensions in use. Text and frame paint use the resolved dimensions; zero-area frame paint is omitted and a nonempty body reports clipping.
@@ -999,9 +999,9 @@ Set `OdfLoadOptions.DeferBinaryPayloads` to retain unencrypted non-XML package e
 
 Configured package-byte, entry-count, entry-byte, total-byte, path-depth and XML-depth ceilings throw `OfficeLimitExceededException` with owner `opendocument`, the native limit name and effective maximum. Native text getters use the same classification for decoded-character, traversal and repeated-table-item safety ceilings. Malformed ZIP/XML, unsafe paths, inconsistent lengths and CRC failures retain their malformed-input contract. Compression-ratio refusal uses `OfficePackageSecurityException` with `Rule = CompressionRatio`, the entry path and exact numeric policy values. Encrypted-package resource failures retain `OdfEncryptedPackageException.Reason = ResourceLimitExceeded`.
 
-`MaxXmlCharacters` is enforced by System.Xml. Its `XmlException` shares the malformed-XML boundary and is reported as `OfficeInvalidFileException`; it has no separate native resource identity. A bounded ingestion profile can make that character ceiling unreachable by keeping each admitted XML entry's byte ceiling, including decrypted XML, at or below `MaxXmlCharacters`. For flat XML, also keep `MaxPackageBytes` at or below that character ceiling. DTD processing is prohibited. This profile does not remove the independent native text-expansion and traversal ceilings.
+`MaxXmlCharacters` is enforced by System.Xml. Its `XmlException` shares the malformed-XML boundary and is reported as `OfficeInvalidFileException`; it has no separate native resource identity. A bounded ingestion profile can make that character ceiling unreachable by keeping each admitted XML entry's byte ceiling, including decrypted XML, at or below `MaxXmlCharacters`. For flat XML, also keep `MaxInputBytes` at or below that character ceiling. DTD processing is prohibited. This profile does not remove the independent native text-expansion and traversal ceilings.
 
-Both eager and selected deferred ZIP reads prove actual decoded EOF and length and check the ZIP CRC before returning complete bytes. The raw range reader avoids runtime declared-size clamps that could otherwise hide extra decoded bytes. CRC detects corruption; it does not authenticate a package. That canonical range reader requires compressed bytes: file loads use one compressed buffer bounded by `MaxPackageBytes` (256 MiB by default), while stream loads reuse their already owned input buffer. Eager loads release it after loading; deferred entries retain it for later reads.
+Both eager and selected deferred ZIP reads prove actual decoded EOF and length and check the ZIP CRC before returning complete bytes. The raw range reader avoids runtime declared-size clamps that could otherwise hide extra decoded bytes. CRC detects corruption; it does not authenticate a package. That canonical range reader requires compressed bytes: file loads use one compressed buffer bounded by `MaxInputBytes` (256 MiB by default), while stream loads reuse their already owned input buffer. Eager loads release it after loading; deferred entries retain it for later reads.
 
 ```csharp
 using OfficeIMO;
@@ -1025,7 +1025,7 @@ using Stream selected = payloads.OpenRead(0, cancellationToken);
 
 Inventory retains native entry identities and declared lengths without reading their payload bytes. Hashing is explicit through `IncludeSha256`; hashes and selected streams require complete bounded reads. `MaxReadBytes` charges repeated reads and hash scans. Returned streams are read-only, independent buffers and remain usable after the inspection session is disposed. Session content sources are snapshots, so later document edits do not replace their bytes. Nothing is executed or fetched.
 
-`BinaryPayloadEntries`, `GetPackageEntryByteLength` and `GetPackageEntryPayloadState` expose native package coverage. `Deferred` means directory declarations were checked; payload bytes have not yet been read. `Loaded` and `Decrypted` describe materialized native state, with decrypted entries checked by the existing encrypted-package reader. Selected session reads do not change the document's cached entry state. Native byte getters and saves expand deferred entries when needed, retaining ordinary edit and save behavior. These are input, expansion and selected-read limits, not a peak-memory guarantee.
+`BinaryPayloadEntries`, `GetPackageEntryLength` and `GetPackageEntryPayloadState` expose native package coverage. `Deferred` means directory declarations were checked; payload bytes have not yet been read. `Loaded` and `Decrypted` describe materialized native state, with decrypted entries checked by the existing encrypted-package reader. Selected session reads do not change the document's cached entry state. Native byte getters and saves expand deferred entries when needed, retaining ordinary edit and save behavior. These are input, expansion and selected-read limits, not a peak-memory guarantee.
 
 This profile rejects encrypted non-XML payloads with `OdfEncryptedPackageException` and `UnsupportedProfile` after manifest/security preflight and before key derivation. Encrypted XML/RDF-only packages retain ordinary decryption and integrity checks without retaining passwords or keys. Flat ODF containing inline `office:binary-data` is also refused before Base64 decoding. `DeferBinaryPayloads` defaults to `false`, preserving eager loading for these sources.
 
