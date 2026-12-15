@@ -39,6 +39,16 @@ public readonly struct OfficePageSize {
         Width >= Height ? this : new OfficePageSize(Height, Width);
 
     /// <summary>
+    /// Returns this page size in the requested orientation, swapping width and height when needed.
+    /// </summary>
+    /// <param name="orientation">Requested orientation. A square page is returned unchanged.</param>
+    public OfficePageSize WithOrientation(OfficePageOrientation orientation) => orientation switch {
+        OfficePageOrientation.Portrait => Portrait(),
+        OfficePageOrientation.Landscape => Landscape(),
+        _ => throw new ArgumentOutOfRangeException(nameof(orientation))
+    };
+
+    /// <summary>
     /// Converts the page width to pixels for the requested DPI and scale.
     /// </summary>
     public int ToPixelWidth(double dpi, double scale = 1D) =>
