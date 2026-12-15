@@ -63,8 +63,10 @@ public static partial class OfficeWorkflow {
         private static OfficeConversionReport ConvertAzw3(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken token, long? stagedInputLimit = null) {
             try {
-                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
-                    options.MaxOutputBytes, options.LossPolicy, token);
+                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, new EpubAzw3ExportOptions {
+                    MaxInputBytes = stagedInputLimit ?? options.MaxInputBytes, MaxOutputBytes = options.MaxOutputBytes,
+                    LossPolicy = options.LossPolicy
+                }, token);
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {
@@ -96,11 +98,11 @@ public static partial class OfficeWorkflow {
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,
             EpubManuscriptOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token, bool includeWordShellStyles = true) {
             string sourceName = conversion.SourceName!;
-            HtmlConversionDocumentOptions? htmlOptions = conversion.HtmlLoad?.Clone();
+            HtmlLoadOptions? htmlOptions = conversion.HtmlLoad?.Clone();
             if (conversion.ResourceDirectory != null) {
                 string sourcePath = conversion.ResourceSourcePath ?? Path.Combine(conversion.ResourceDirectory, Path.GetFileName(sourceName));
                 bool defaultPolicy = htmlOptions == null;
-                htmlOptions ??= new HtmlConversionDocumentOptions();
+                htmlOptions ??= new HtmlLoadOptions();
                 htmlOptions.BaseUri ??= new Uri(Path.GetFullPath(sourcePath));
                 if (defaultPolicy) htmlOptions.ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy();
                 if (conversion.ResourceSnapshots != null || options.ResourceResolver == null)

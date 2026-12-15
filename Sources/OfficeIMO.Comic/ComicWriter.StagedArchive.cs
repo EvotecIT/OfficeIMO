@@ -7,17 +7,17 @@ public static partial class ComicWriter {
     /// <summary>Writes an explicitly ordered RAR5 comic set to verified CBZ without retaining all its page bytes in memory.
     /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
     public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
-        string sourceName = "comic.cbr", long maxInputBytes = ComicDocument.MaxInputBytes,
-        long maxOutputBytes = ComicDocument.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
-        CancellationToken cancellationToken = default) {
+        ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
-        ArgumentOutOfRangeException.ThrowIfLessThan(maxOutputBytes, 1);
-        var options = ComicReader.ComicInspectionOptions(maxInputBytes, ExpandedLimit(maxInputBytes, maxOutputBytes));
-        using var inspection = ArchiveReader.OpenRar5Volumes(volumes, options, cancellationToken);
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        string sourceName = effective.SourceName ?? "comic.cbr";
+        long maxInputBytes = effective.MaxInputBytes, maxOutputBytes = effective.MaxOutputBytes;
+        OfficeLossPolicy lossPolicy = effective.LossPolicy;
+        var inspectionOptions = ComicReader.ComicInspectionOptions(maxInputBytes, ExpandedLimit(maxInputBytes, maxOutputBytes), effective.Password);
+        using var inspection = ArchiveReader.OpenRar5Volumes(volumes, inspectionOptions, cancellationToken);
         using var staged = new OfficeBoundedTemporaryStream(maxOutputBytes);
-        OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, options.MaxTemporaryBytes,
+        OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, inspectionOptions.MaxTemporaryBytes,
             lossPolicy, cancellationToken);
         PublishStagedComic(staged, destination, maxOutputBytes, cancellationToken);
         return report;
