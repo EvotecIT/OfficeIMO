@@ -183,9 +183,9 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var chart = document.AddEmptyChart("Revenue");
-                chart.AddCategories(new List<string> { "Q1", "Q2" });
-                chart.AddLine("Sales", new List<int> { 10, 20 }, OfficeIMO.OfficeColor.Blue);
+                var chart = document.AddChart(OfficeIMO.OfficeChartType.Line,
+                    new OfficeIMO.OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeIMO.OfficeSeries("Sales", new[] { 10D, 20D }) { Color = OfficeIMO.OfficeColor.Blue } }),
+                    new WordChartOptions { Title = "Revenue" });
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
                 const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath></m:oMathPara>";
                 document.AddEquation(omml);

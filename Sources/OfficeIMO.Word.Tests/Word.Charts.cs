@@ -27,35 +27,30 @@ namespace OfficeIMO.Tests {
 
                 // adding charts to document
                 document.AddParagraph("This is a bar chart");
-                var barChart1 = document.AddEmptyChart();
-                barChart1.AddCategories(categories);
-                barChart1.AddBar("Brazil", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown);
-                barChart1.AddBar("Poland", new List<int>() { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green);
-                barChart1.AddBar("USA", new[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue);
-                barChart1.BarGrouping = WordChartBarGrouping.Clustered;
-                barChart1.BarDirection = WordChartBarDirection.Column;
+                var barChart1 = document.AddChart(OfficeChartType.ColumnClustered, ChartData(categories,
+                    ChartSeries("Brazil", new double[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown),
+                    ChartSeries("Poland", new double[] { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green),
+                    ChartSeries("USA", new double[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue)));
 
-                Assert.True(barChart1.BarGrouping == WordChartBarGrouping.Clustered);
-                Assert.True(barChart1.BarDirection == WordChartBarDirection.Column);
+                var barXml = WordChartXml.Read(barChart1).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<BarChart>()!;
+                Assert.Equal(BarGroupingValues.Clustered, barXml.BarGrouping!.Val!.Value);
+                Assert.Equal(BarDirectionValues.Column, barXml.BarDirection!.Val!.Value);
                 Assert.True(document.Paragraphs.Count == 3);
 
                 Assert.True(document.Sections[0].Charts.Count == 1);
                 Assert.True(document.Charts.Count == 1);
 
-                var lineChart = paragraphToTest.AddEmptyChart();
-                lineChart.AddCategories(categories);
-                lineChart.AddLine("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue);
-                lineChart.AddLine("Brazil", new List<int>() { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown);
-                lineChart.AddLine("Poland", new List<int>() { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green);
+                var lineChart = paragraphToTest.AddChart(OfficeChartType.Line, ChartData(categories,
+                    ChartSeries("USA", new double[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue),
+                    ChartSeries("Brazil", new double[] { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown),
+                    ChartSeries("Poland", new double[] { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green)));
 
                 Assert.True(document.Sections[0].Charts.Count == 2);
                 Assert.True(document.Charts.Count == 2);
 
                 var paragraph2 = document.AddParagraph("This is a pie chart - but assigned to paragraph");
-                var pieChart1 = paragraph2.AddEmptyChart();
-                pieChart1.AddPie("Poland", 1);
-                pieChart1.AddPie("Poland", 10);
-                pieChart1.AddPie("Poland", 20);
+                var pieChart1 = paragraph2.AddChart(OfficeChartType.Pie,
+                    ChartData(new[] { "Poland", "Poland", "Poland" }, new OfficeSeries("Values", new double[] { 1, 10, 20 })));
 
                 Assert.True(document.Sections[0].Charts.Count == 3);
                 Assert.True(document.Charts.Count == 3);
@@ -63,11 +58,10 @@ namespace OfficeIMO.Tests {
                 document.AddSection();
 
                 var paragraph4 = document.AddParagraph("Adding a line chart as required 2 - but assigned to paragraph");
-                var lineChart4 = paragraph4.AddEmptyChart();
-                lineChart4.AddCategories(categories);
-                lineChart4.AddLine("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue);
-                lineChart4.AddLine("Brazil", new List<int>() { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown);
-                lineChart4.AddLine("Poland", new List<int>() { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green);
+                var lineChart4 = paragraph4.AddChart(OfficeChartType.Line, ChartData(categories,
+                    ChartSeries("USA", new double[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue),
+                    ChartSeries("Brazil", new double[] { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown),
+                    ChartSeries("Poland", new double[] { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green)));
 
                 Assert.True(paragraph4.IsChart == false);
 
@@ -88,14 +82,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Charts.Count == 4);
                 Assert.True(document.ParagraphsCharts.Count == 4);
 
-                var areaChart = document.AddEmptyChart("AreaChart");
-                areaChart.AddCategories(categories);
+                var areaChart = document.AddChart(OfficeChartType.Area, ChartData(categories,
+                    ChartSeries("USA", new double[] { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown),
+                    ChartSeries("Brazil", new double[] { 10, 35, 300, 13 }, OfficeIMO.OfficeColor.Green),
+                    ChartSeries("Poland", new double[] { 10, 35, 230, 150 }, OfficeIMO.OfficeColor.AliceBlue)),
+                    new OfficeChartOptions { Title = "AreaChart" });
 
-                areaChart.AddArea("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown);
-                areaChart.AddArea("Brazil", new List<int>() { 10, 35, 300, 13 }, OfficeIMO.OfficeColor.Green);
-                areaChart.AddArea("Poland", new List<int>() { 10, 35, 230, 150 }, OfficeIMO.OfficeColor.AliceBlue);
-
-                areaChart.AddLegend(OfficeChartLegendPosition.Top);
+                areaChart.Legend(OfficeChartLegendPosition.Top);
 
                 Assert.True(document.Sections[0].ParagraphsCharts.Count == 3);
                 Assert.True(document.Sections[0].Charts.Count == 3);
@@ -104,40 +97,22 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Charts.Count == 5);
                 Assert.True(document.ParagraphsCharts.Count == 5);
 
-                var scatter = document.AddEmptyChart();
-                scatter.AddScatter("data", new List<double> { 1, 2 }, new List<double> { 2, 1 }, Color.Red);
+                var scatter = document.AddChart(OfficeChartType.Scatter, ChartData(new[] { "1", "2" },
+                    new OfficeSeries("data", new double[] { 2, 1 }) { XValues = new double[] { 1, 2 }, Color = Color.Red }));
                 var scatterXml = WordChartXml.Read(scatter).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<ScatterChart>();
                 Assert.NotNull(scatterXml);
 
-                var radar = document.AddEmptyChart();
-                radar.AddCategories(categories);
-                radar.AddRadar("USA", new List<int> { 1, 2, 3, 4 }, Color.Green);
+                var radar = document.AddChart(OfficeChartType.Radar, ChartData(categories, ChartSeries("USA", new double[] { 1, 2, 3, 4 }, Color.Green)));
                 var radarXml = WordChartXml.Read(radar).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<RadarChart>();
                 Assert.NotNull(radarXml);
 
-                var bar3d = document.AddEmptyChart();
-                bar3d.AddCategories(categories);
-                bar3d.AddBar3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Blue);
+                var bar3d = document.AddChart(OfficeChartType.Bar3DClustered, ChartData(categories, ChartSeries("USA", new double[] { 1, 2, 3, 4 }, Color.Blue)));
                 var bar3dXml = WordChartXml.Read(bar3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Bar3DChart>();
                 Assert.NotNull(bar3dXml);
 
-                var pie3d = document.AddEmptyChart();
-                pie3d.AddPie3D("Poland", 10);
-                pie3d.AddPie3D("USA", 20);
+                var pie3d = document.AddChart(OfficeChartType.Pie3D, ChartData(new[] { "Poland", "USA" }, new OfficeSeries("Values", new double[] { 10, 20 })));
                 var pie3dXml = WordChartXml.Read(pie3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Pie3DChart>();
                 Assert.NotNull(pie3dXml);
-
-                // TODO: Line3DChart temporarily commented out due to OpenXML schema validation issue
-                // The schema validator rejects series elements in Line3DChart with error:
-                // "The element has unexpected child element 'ser'" - appears to be a discrepancy
-                // between Microsoft documentation and actual schema implementation
-                /*
-                var line3d = document.AddEmptyChart();
-                line3d.AddCategories(categories);
-                line3d.AddLine3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Purple);
-                var line3dXml = WordChartXml.Read(line3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Line3DChart>();
-                Assert.NotNull(line3dXml);
-                */
 
                 document.Save();
             }
@@ -145,8 +120,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
 
                 Assert.True(document.Sections[0].Charts.Count == 3);
-                Assert.True(document.Sections[1].Charts.Count == 6); // Reduced by 1 due to Line3DChart removal
-                Assert.True(document.Charts.Count == 9); // Reduced by 1 due to Line3DChart removal
+                Assert.True(document.Sections[1].Charts.Count == 6);
+                Assert.True(document.Charts.Count == 9);
 
                 document.Save();
             }
@@ -156,9 +131,7 @@ namespace OfficeIMO.Tests {
                       .Descendants<AxisId>())
                     .Max(a => a.Val!.Value);
 
-                  var chart = document.AddEmptyChart();
-                chart.AddCategories(new List<string> { "A", "B" });
-                chart.AddBar("T", new List<int> { 1, 2 }, Color.Blue);
+                var chart = document.AddChart(OfficeChartType.ColumnClustered, ChartData(new[] { "A", "B" }, ChartSeries("T", new double[] { 1, 2 }, Color.Blue)));
 
                 var newIds = WordChartXml.Read(chart).GetFirstChild<Chart>()!
                       .Descendants<AxisId>().Select(a => a.Val!.Value);
@@ -171,42 +144,15 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        //[Fact(Skip = "Line3DChart has known OpenXML schema validation issue - series elements are rejected by validator")]
-        //public void Test_Line3DChartAxisCount() {
-        //    // KNOWN ISSUE: Line3DChart validation fails with "The element has unexpected child element 'ser'"
-        //    // This appears to be a discrepancy between Microsoft documentation and actual OpenXML schema
-
-        //    var filePath = Path.Combine(_directoryWithFiles, "Line3DChartAxisCount.docx");
-
-        //    using (WordDocument document = WordDocument.Create(filePath)) {
-        //        var categories = new List<string> { "A", "B", "C" };
-        //        var chart = document.AddEmptyChart();
-        //        chart.AddCategories(categories);
-        //        chart.AddLine3D("Series", new List<int> { 1, 2, 3 }, Color.Blue);
-
-        //        document.Save();
-        //    }
-
-        //    using (WordDocument document = WordDocument.Load(filePath)) {
-        //        var line3d = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!
-        //            .PlotArea!.GetFirstChild<Line3DChart>()!;
-        //        var axisCount = line3d.Elements<AxisId>().Count();
-        //        Assert.Equal(2, axisCount);
-        //    }
-        //}
-
         [Fact]
         public void Test_ChartsValidation() {
             var filePath = Path.Combine(_directoryWithFiles, "ChartsValidation.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B", "C" };
-                var bar = document.AddEmptyChart();
-                bar.AddCategories(categories);
-                bar.AddBar("Series", new List<int> { 1, 2, 3 }, Color.Blue);
-
-                var scatter = document.AddEmptyChart();
-                scatter.AddScatter("Data", new List<double> { 1, 2, 3 }, new List<double> { 3, 2, 1 }, Color.Red);
+                document.AddChart(OfficeChartType.ColumnClustered, ChartData(categories, ChartSeries("Series", new double[] { 1, 2, 3 }, Color.Blue)));
+                document.AddChart(OfficeChartType.Scatter, ChartData(new[] { "1", "2", "3" },
+                    new OfficeSeries("Data", new double[] { 3, 2, 1 }) { XValues = new double[] { 1, 2, 3 }, Color = Color.Red }));
 
                 document.Save();
             }
@@ -229,22 +175,18 @@ namespace OfficeIMO.Tests {
 
                 // Test Pie Chart with decimal values
                 document.AddParagraph("Pie Chart with Decimal Values:");
-                var pieChart = document.AddEmptyChart("Pie Chart Test");
-                pieChart.AddPie("Category A", decimalValues[0]);
-                pieChart.AddPie("Category B", decimalValues[1]);
-                pieChart.AddPie("Category C", decimalValues[2]);
+                document.AddChart(OfficeChartType.Pie, ChartData(new[] { "Category A", "Category B", "Category C" },
+                    new OfficeSeries("Values", decimalValues.Take(3))), new OfficeChartOptions { Title = "Pie Chart Test" });
 
                 // Test Bar Chart with decimal values
                 document.AddParagraph("Bar Chart with Decimal Values:");
-                var barChart = document.AddEmptyChart("Bar Chart Test");
-                barChart.AddCategories(new List<string> { "Q1", "Q2", "Q3", "Q4" });
-                barChart.AddBar("Sales", new List<double> { decimalValues[0], decimalValues[1], decimalValues[2], decimalValues[3] }, Color.Blue);
+                document.AddChart(OfficeChartType.ColumnClustered, ChartData(new[] { "Q1", "Q2", "Q3", "Q4" },
+                    ChartSeries("Sales", decimalValues, Color.Blue)), new OfficeChartOptions { Title = "Bar Chart Test" });
 
                 // Test Line Chart with decimal values
                 document.AddParagraph("Line Chart with Decimal Values:");
-                var lineChart = document.AddEmptyChart("Line Chart Test");
-                lineChart.AddCategories(new List<string> { "Jan", "Feb", "Mar", "Apr" });
-                lineChart.AddLine("Growth", new List<double> { decimalValues[0], decimalValues[1], decimalValues[2], decimalValues[3] }, Color.Red);
+                document.AddChart(OfficeChartType.Line, ChartData(new[] { "Jan", "Feb", "Mar", "Apr" },
+                    ChartSeries("Growth", decimalValues, Color.Red)), new OfficeChartOptions { Title = "Line Chart Test" });
 
                 document.Save();
             }
@@ -270,10 +212,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(2, 2);
                 var paragraph = table.Rows[0].Cells[1].AddParagraph();
-                var chart = paragraph.AddEmptyChart("Revenue");
-                chart.AddPie("North America", 125000);
-                chart.AddPie("EMEA", 98000);
-                chart.AddPie("APAC", 143000);
+                paragraph.AddChart(OfficeChartType.Pie, ChartData(new[] { "North America", "EMEA", "APAC" },
+                    new OfficeSeries("Revenue", new double[] { 125000, 98000, 143000 })), new OfficeChartOptions { Title = "Revenue" });
 
                 Assert.Single(document.ParagraphsCharts);
                 Assert.Single(document.Charts);
@@ -296,12 +236,11 @@ namespace OfficeIMO.Tests {
                 var categories = new List<string> { "Food", "Housing", "Mix", "Data" };
 
                 // Create area chart with legend (this was causing validation errors before the fix)
-                var areaChart = document.AddEmptyChart("Area Chart");
-                areaChart.AddCategories(categories);
-                areaChart.AddArea("Brazil", new List<int> { 100, 1, 18, 230 }, Color.Brown);
-                areaChart.AddArea("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
-                areaChart.AddArea("USA", new List<int> { 10, 305, 18, 23 }, Color.AliceBlue);
-                areaChart.AddLegend(OfficeChartLegendPosition.Top);
+                document.AddChart(OfficeChartType.Area, ChartData(categories,
+                    ChartSeries("Brazil", new double[] { 100, 1, 18, 230 }, Color.Brown),
+                    ChartSeries("Poland", new double[] { 13, 20, 230, 150 }, Color.Green),
+                    ChartSeries("USA", new double[] { 10, 305, 18, 23 }, Color.AliceBlue)),
+                    new OfficeChartOptions { Title = "Area Chart" }).Legend(OfficeChartLegendPosition.Top);
 
                 document.Save();
             }
@@ -332,10 +271,8 @@ namespace OfficeIMO.Tests {
                 };
 
                 foreach (var position in positions) {
-                    var chart = document.AddEmptyChart($"Chart with {position} Legend");
-                    chart.AddCategories(categories);
-                    chart.AddBar("Data", new List<int> { 1, 2, 3 }, Color.Blue);
-                    chart.AddLegend(position);
+                    document.AddChart(OfficeChartType.ColumnClustered, ChartData(categories, ChartSeries("Data", new double[] { 1, 2, 3 }, Color.Blue)),
+                        new OfficeChartOptions { Title = $"Chart with {position} Legend" }).Legend(position);
                 }
 
                 document.Save();
@@ -357,12 +294,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B" };
-                var chart = document.AddEmptyChart();
-                chart.AddCategories(categories);
-                chart.AddBar("Data", new List<int> { 1, 2 }, Color.Blue);
-                chart.XAxisTitle("X Axis");
-                chart.YAxisTitle("Y Axis");
-                chart.AxisTitleFormat("Arial", global::OfficeIMO.OfficeLength.Points(14), Color.Red);
+                document.AddChart(OfficeChartType.ColumnClustered, ChartData(categories, ChartSeries("Data", new double[] { 1, 2 }, Color.Blue)))
+                    .CategoryAxisTitle("X Axis")
+                    .ValueAxisTitle("Y Axis")
+                    .CategoryAxisTitleTextStyle(fontSize: global::OfficeIMO.OfficeLength.Points(14), color: Color.Red, fontFamily: "Arial")
+                    .ValueAxisTitleTextStyle(fontSize: global::OfficeIMO.OfficeLength.Points(14), color: Color.Red, fontFamily: "Arial");
 
                 document.Save();
             }
@@ -404,10 +340,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B", "C" };
-                var chart = document.AddEmptyChart();
-                chart.AddCategories(categories);
-                chart.AddBar("Sales", new List<int> { 1, 2, 3 }, Color.Blue);
-                chart.AddLine("Trend", new List<int> { 3, 2, 1 }, Color.Red);
+                document.AddChart(OfficeChartType.ColumnClustered, ChartData(categories,
+                    ChartSeries("Sales", new double[] { 1, 2, 3 }, Color.Blue),
+                    ChartSeries("Trend", new double[] { 3, 2, 1 }, Color.Red) with { ChartType = OfficeChartType.Line }));
                 document.Save();
             }
 
@@ -432,5 +367,161 @@ namespace OfficeIMO.Tests {
                     FormatValidationErrors(chartErrors));
             }
         }
+
+        [Fact]
+        public void Test_ChartLegendCanBeShownMovedAndHidden() {
+            using var document = WordDocument.Create();
+            var chart = document.AddChart(OfficeChartType.ColumnClustered,
+                ChartData(new[] { "A", "B" }, ChartSeries("One", new double[] { 1, 2 }, Color.Blue), ChartSeries("Two", new double[] { 2, 1 }, Color.Red)));
+
+            chart.Legend(OfficeChartLegendPosition.Bottom, overlay: true);
+            var legend = WordChartXml.Read(chart).GetFirstChild<Chart>()!.GetFirstChild<Legend>()!;
+            Assert.Equal(LegendPositionValues.Bottom, legend.LegendPosition!.Val!.Value);
+            Assert.True(legend.GetFirstChild<Overlay>()!.Val!.Value);
+
+            chart.Legend(OfficeChartLegendPosition.Left);
+            var chartXml = WordChartXml.Read(chart).GetFirstChild<Chart>()!;
+            legend = Assert.Single(chartXml.Elements<Legend>());
+            Assert.Equal(LegendPositionValues.Left, legend.LegendPosition!.Val!.Value);
+            Assert.False(legend.GetFirstChild<Overlay>()!.Val!.Value);
+
+            chart.HideLegend();
+            Assert.Null(WordChartXml.Read(chart).GetFirstChild<Chart>()!.GetFirstChild<Legend>());
+        }
+
+        [Fact]
+        public void Test_ChartAxisTitlesTargetTheRequestedAxisGroup() {
+            var filePath = Path.Combine(_directoryWithFiles, "ChartSecondaryAxisTitles.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddChart(OfficeChartType.ColumnClustered, ChartData(new[] { "A", "B", "C" },
+                        ChartSeries("Sales", new double[] { 10, 20, 30 }, Color.Blue),
+                        ChartSeries("Rate", new double[] { 0.1, 0.5, 0.9 }, Color.Red) with {
+                            ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary
+                        }))
+                    .ValueAxisTitle("Amount")
+                    .ValueAxisTitle("Rate", OfficeChartAxisGroup.Secondary)
+                    .ValueAxisTitleTextStyle(bold: true, italic: true, axisGroup: OfficeChartAxisGroup.Secondary);
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                var plot = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!.PlotArea!;
+                uint primaryValueAxis = plot.GetFirstChild<BarChart>()!.Elements<AxisId>().ElementAt(1).Val!.Value;
+                uint secondaryValueAxis = plot.GetFirstChild<LineChart>()!.Elements<AxisId>().ElementAt(1).Val!.Value;
+                var primary = plot.Elements<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == primaryValueAxis);
+                var secondary = plot.Elements<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == secondaryValueAxis);
+
+                Assert.Equal("Amount", primary.GetFirstChild<Title>()!.InnerText);
+                Assert.Equal("Rate", secondary.GetFirstChild<Title>()!.InnerText);
+                var secondaryRun = secondary.GetFirstChild<Title>()!.Descendants<DocumentFormat.OpenXml.Drawing.RunProperties>().First();
+                Assert.True(secondaryRun.Bold!.Value);
+                Assert.True(secondaryRun.Italic!.Value);
+                Assert.Null(primary.GetFirstChild<Title>()!.Descendants<DocumentFormat.OpenXml.Drawing.DefaultRunProperties>().First().Bold);
+
+                var chartErrors = document.ValidateDocument().Where(v => v.Description.Contains("chart")).ToList();
+                Assert.True(chartErrors.Count == 0, FormatValidationErrors(chartErrors));
+            }
+        }
+
+        [Fact]
+        public void Test_ChartAxisTitleIsRemovedWithEmptyText() {
+            using var document = WordDocument.Create();
+            var chart = document.AddChart(OfficeChartType.ColumnClustered, ChartData(new[] { "A" }, ChartSeries("One", new double[] { 1 }, Color.Blue)))
+                .CategoryAxisTitle("Quarter");
+            Assert.NotNull(WordChartXml.Read(chart).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<CategoryAxis>()!.GetFirstChild<Title>());
+
+            chart.CategoryAxisTitle(string.Empty);
+            Assert.Null(WordChartXml.Read(chart).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<CategoryAxis>()!.GetFirstChild<Title>());
+        }
+
+        [Theory]
+        [InlineData(OfficeChartType.BarStacked)]
+        [InlineData(OfficeChartType.Column3DClustered)]
+        [InlineData(OfficeChartType.Pie3D)]
+        public void Test_ChartUpdateDataKeepsTheChartType(OfficeChartType type) {
+            var filePath = Path.Combine(_directoryWithFiles, $"ChartUpdateData{type}.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddChart(type, ChartData(new[] { "A", "B" }, ChartSeries("One", new double[] { 1, 2 }, Color.Blue)),
+                    new OfficeChartOptions { Title = "Kept" });
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                document.Charts[0].UpdateData(ChartData(new[] { "X", "Y", "Z" }, new OfficeSeries("Two", new double[] { 5, 6, 7 })));
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordChart chart = document.Charts[0];
+                Assert.Equal("Kept", chart.Title);
+                Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+                Assert.Equal(new[] { "X", "Y", "Z" }, snapshot.Data.Categories);
+                Assert.Equal("Two", Assert.Single(snapshot.Data.Series).Name);
+                Assert.Equal(new double[] { 5, 6, 7 }, snapshot.Data.Series[0].Values);
+
+                var plot = WordChartXml.Read(chart).GetFirstChild<Chart>()!.PlotArea!;
+                switch (type) {
+                    case OfficeChartType.BarStacked:
+                        var bar = plot.GetFirstChild<BarChart>()!;
+                        Assert.Equal(BarDirectionValues.Bar, bar.BarDirection!.Val!.Value);
+                        Assert.Equal(BarGroupingValues.Stacked, bar.BarGrouping!.Val!.Value);
+                        break;
+                    case OfficeChartType.Column3DClustered:
+                        Assert.Equal(BarDirectionValues.Column, plot.GetFirstChild<Bar3DChart>()!.BarDirection!.Val!.Value);
+                        break;
+                    default:
+                        Assert.NotNull(plot.GetFirstChild<Pie3DChart>());
+                        break;
+                }
+            }
+        }
+
+        [Fact]
+        public void Test_ChartSeriesAndPointIndexesAreZeroBasedInPlotOrder() {
+            using var document = WordDocument.Create();
+            var chart = document.AddChart(OfficeChartType.ColumnClustered, ChartData(new[] { "A", "B" },
+                ChartSeries("One", new double[] { 1, 2 }, Color.Blue),
+                ChartSeries("Two", new double[] { 2, 1 }, Color.Blue)));
+
+            chart.SetSeriesColor(1, Color.Red)
+                .SetDataPointStyle(0, 1, new OfficeChartPointStyle(fillColor: Color.Green));
+
+            var series = WordChartXml.Read(chart).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<BarChart>()!.Elements<BarChartSeries>().ToList();
+            Assert.Equal(Color.Red.ToRgbHex(), SeriesFill(series[1]));
+            Assert.Equal(Color.Blue.ToRgbHex(), SeriesFill(series[0]));
+            var point = Assert.Single(series[0].Elements<DataPoint>());
+            Assert.Equal(1U, point.Index!.Val!.Value);
+            Assert.Empty(series[1].Elements<DataPoint>());
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesColor(2, Color.Red));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetDataPointStyle(-1, 0, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetDataPointStyle(0, -1, null));
+
+            static string? SeriesFill(BarChartSeries item) => item.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!
+                .GetFirstChild<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>()!.Val!.Value;
+        }
+
+        [Fact]
+        public void Test_ComboChartAreaBarAndLineShareOneAxisPair() {
+            using WordDocument document = WordDocument.Create();
+            document.AddChart(OfficeChartType.Area, ChartData(new[] { "a", "b" },
+                ChartSeries("Area", new double[] { 1, 2 }, Color.Red),
+                ChartSeries("Bar", new double[] { 3, 4 }, Color.Blue) with { ChartType = OfficeChartType.ColumnClustered },
+                ChartSeries("Line", new double[] { 5, 6 }, Color.Green) with { ChartType = OfficeChartType.Line }));
+
+            PlotArea plotArea = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!.PlotArea!;
+            uint categoryAxis = Assert.Single(plotArea.Elements<CategoryAxis>()).AxisId!.Val!.Value;
+            Assert.Single(plotArea.Elements<ValueAxis>());
+            Assert.All(new DocumentFormat.OpenXml.OpenXmlCompositeElement[] { plotArea.GetFirstChild<AreaChart>()!, plotArea.GetFirstChild<BarChart>()!, plotArea.GetFirstChild<LineChart>()! },
+                group => Assert.Equal(categoryAxis, group.Elements<AxisId>().First().Val!.Value));
+            var chartErrors = document.ValidateDocument().Where(v => v.Description.Contains("chart")).ToList();
+            Assert.True(chartErrors.Count == 0, FormatValidationErrors(chartErrors));
+        }
+
+        private static OfficeChartData ChartData(IEnumerable<string> categories, params OfficeSeries[] series) =>
+            new(categories, series);
+
+        private static OfficeSeries ChartSeries(string name, IEnumerable<double> values, OfficeIMO.OfficeColor color) =>
+            new(name, values) { Color = color };
     }
 }

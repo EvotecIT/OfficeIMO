@@ -36,48 +36,6 @@ public sealed class WordAuthoringChainsTests {
         Assert.Equal(OfficeAlignment.Center, actual.Alignment);
     }
 
-    [Theory]
-    [InlineData("line")]
-    [InlineData("area")]
-    [InlineData("bar")]
-    public void NumericSequencesAreReadOnceAndReturnAnAttachedSeries(string kind) {
-        using var document = WordDocument.Create();
-        var chart = document.AddEmptyChart();
-        bool readCategories = false;
-        bool readValues = false;
-        IEnumerable<string> Categories() {
-            Assert.False(readCategories);
-            readCategories = true;
-            yield return "First";
-            yield return "Second";
-        }
-        IEnumerable<decimal> Values() {
-            Assert.False(readValues);
-            readValues = true;
-            yield return 1.25m;
-            yield return 2.5m;
-        }
-        chart.AddCategories(Categories());
-        WordChartSeries series;
-        var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
-        try {
-            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL");
-            series = kind == "line" ? chart.AddLine("Values", Values(), OfficeColor.Accent2)
-                : kind == "area" ? chart.AddArea("Values", Values(), OfficeColor.Accent2)
-                : chart.AddBar("Values", Values(), OfficeColor.Accent2);
-        } finally {
-            System.Globalization.CultureInfo.CurrentCulture = previousCulture;
-        }
-        Assert.Same(chart, series.Chart);
-        series.Name = "Renamed";
-        Assert.Equal(new[] { 1.25, 2.5 }, series.Values);
-        using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
-        var part = package.MainDocumentPart!.ChartParts.Single();
-        Assert.Contains(part.ChartSpace!.Descendants<C.SeriesText>(), text => text.InnerText == "Renamed");
-        Assert.Contains(part.ChartSpace!.Descendants<A.SchemeColor>(), color => color.Val!.InnerText == "accent2");
-        Assert.True(readCategories && readValues);
-    }
-
     [Fact]
     public void BulkRowsAndTableConfigurationKeepTheTableAndRowHandles() {
         using var document = WordDocument.Create();

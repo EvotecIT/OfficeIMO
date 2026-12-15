@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word {
                 new OfficeSeries("Brazil", new double[] { 15, 30, 8, 18 }) { Color = Color.Brown },
                 new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = Color.Green }
             }), new OfficeChartOptions { Title = "Bar chart" });
-            barChart.AddLegend(OfficeChartLegendPosition.Top);
+            barChart.Legend(OfficeChartLegendPosition.Top);
             document.Save();
 
             if (openWord) document.OpenInApplication();

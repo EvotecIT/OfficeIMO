@@ -43,7 +43,7 @@ public sealed class WordChartRadialLayoutTests {
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
         WordChart chart = reopened.Charts.Single();
-        chart.Data(kind, data);
+        chart.UpdateData(data);
         Assert.True(chart.TryGetSnapshot(out WordChartInfo snapshot));
         Assert.Equal(135, snapshot.RadialLayout.FirstSliceAngleDegrees);
         Assert.Equal(kind == OfficeChartType.Doughnut ? 75 : 50, snapshot.RadialLayout.DoughnutHolePercent);

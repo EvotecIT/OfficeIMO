@@ -638,7 +638,7 @@ Appending comments to older DOCX files assigns missing paragraph identities to e
 - Inspects and manages VBA and embedded package/OLE/ActiveX payload bytes without executing active content.
 - Creates and validates cross-platform OPC XML package signatures and managed VBA legacy, agile, and V3 signatures through an explicitly supplied `IOfficeSecurityProvider`; structural inspection remains provider-free.
 - Exports document page ranges as managed PNG, JPEG, TIFF, WebP or SVG pages through `ToImages(...)` and `SaveAsImages(...)`.
-- Chart series Add methods return `WordChartSeries`; set its `Name` or call `Remove()` to edit that exact series. `AddLegend` returns an editable `WordChartLegend`. `AddChartAxisX` returns category settings for subsequent series.
+- Charts are created with their data by `AddChart(type, data, options)` and changed with `UpdateData(data)`, `Legend(...)`/`HideLegend()`, `CategoryAxisTitle`/`ValueAxisTitle` and the series and point color methods, the same members Excel and PowerPoint charts use.
 - Keeps Office automation out of the runtime path, making it suitable for services, scheduled jobs, CI, desktop apps, and automation hosts.
 - Uses one object model for paragraphs, tables, lists, charts, images, and content blocks.
 - Uses `OfficeIMO.Drawing` for shared colors, image metadata, page rendering, and the reusable math expression tree.
@@ -1264,8 +1264,12 @@ updates retain existing marker formatting.
 
 Use `WordDocument.AddChart(OfficeChartType, OfficeChartData, ...)` or the corresponding
 `WordParagraph.AddChart(...)` overload to create a native chart
-with an embedded Excel worksheet. `WordChart.Data(kind, data)` updates its caches and
-worksheet together, preserving the drawing dimensions, title, name, and alternative text.
+with an embedded Excel worksheet. `WordChart.UpdateData(data)` updates its caches and
+worksheet together, keeping the chart type, drawing dimensions, title, name, and alternative text.
+The chart type carries the bar direction, grouping and 3-D shape, and series and slice colors go
+on `OfficeSeries.Color` and `PointColors`. `Legend(position)` and `HideLegend()` show or remove the
+legend, `CategoryAxisTitle(...)` and `ValueAxisTitle(...)` title the axes of either axis group and
+their `...TextStyle(...)` methods format those titles. Series and point indexes are zero-based in plot order.
 Existing embedded packages must be XLSX; updates reject other package formats before changing
 native data or package bytes.
 External or unresolved workbook links also reject the update; embed an XLSX
@@ -1371,7 +1375,7 @@ The longest available category cache supplies labels, and shorter series retain
 their positions with zero padding. Marker-only plots use the marker fill; a
 marker fill cannot replace an unresolved connecting-line colour in a static export.
 
-`RadialLayout` reads native pie rotation and doughnut hole size. `SetRadialLayout(...)`
+`RadialLayout` reads native pie rotation and doughnut hole size. `RadialLayout(...)`
 updates an existing two-dimensional pie or doughnut chart. These settings survive
 save/reopen, data updates, snapshots, managed images, PDF, and chart projections to Markdown.
 Rotation is clockwise from the top (0–360 degrees); hole size is 10–90 percent.
@@ -1380,12 +1384,7 @@ Rotation is clockwise from the top (0–360 degrees); hole size is 10–90 perce
 
 `AddChart(OfficeChartType.Doughnut, data, options)` creates an editable native doughnut chart
 with a 50-percent hole and its values in an embedded workbook. Replace the slices later with
-`chart.Data(OfficeChartType.Doughnut, data)`.
-
-`WordChart.AddDoughnut(category, value)` appends a slice to a chart that stores literal data
-instead of a workbook, including after reopening it, and preserves gaps and disabled labels. It
-accepts finite, nonnegative `int`, `double`, or `float` values. Numeric category literals accept finite invariant numeric category strings. Linked worksheet caches
-and multi-ring imported doughnuts use the existing cached-data mutation APIs instead.
+`chart.UpdateData(data)`.
 
 ```csharp
 var data = new OfficeChartData(new[] { "Pass", "Could not evaluate", "Fail" },

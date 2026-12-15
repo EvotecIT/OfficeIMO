@@ -100,9 +100,9 @@ namespace OfficeIMO.Tests {
                 });
                 WordShape.AddDrawingShape(document.AddParagraph(), OfficePresetShapeType.Diamond, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(30));
                 WordShape.AddDrawingShape(document.AddParagraph(), OfficePresetShapeType.Chevron, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10));
-                WordChart chart = document.AddEmptyChart("ID allocation");
-                chart.AddCategories(new List<string> { "A" });
-                chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
+                WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new[] { "A" }, new[] { new OfficeIMO.OfficeSeries("Series", new[] { 1D }) { Color = OfficeIMO.OfficeColor.Blue } }),
+                    new WordChartOptions { Title = "ID allocation" });
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
                 document.AddParagraph().AddImage(System.IO.Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
                 document.AddParagraph().AddImage(System.IO.Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));

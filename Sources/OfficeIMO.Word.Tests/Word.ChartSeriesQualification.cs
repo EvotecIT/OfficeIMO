@@ -10,23 +10,16 @@ namespace OfficeIMO.Tests;
 
 public class WordChartSeriesQualificationTests {
     [Theory]
-    [InlineData(WordChartBarGrouping.Stacked)]
-    [InlineData(WordChartBarGrouping.PercentStacked)]
-    public void AuthoredStackedBarsKeepOverlapAndRemainProjectable(WordChartBarGrouping grouping) {
+    [InlineData(OfficeChartType.ColumnStacked)]
+    [InlineData(OfficeChartType.ColumnStacked100)]
+    public void AuthoredStackedBarsKeepOverlapAndRemainProjectable(OfficeChartType kind) {
         using var document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart();
-        chart.AddCategories(new System.Collections.Generic.List<string> { "A", "B" });
-        chart.AddBar("Results", new[] { 1, 2 }, OfficeColor.Blue);
-        chart.BarGrouping = grouping;
-        C.BarChart Native() => WordChartXml.Read(chart).Descendants<C.BarChart>().Single();
-        Assert.Equal(100, Native().GetFirstChild<C.Overlap>()!.Val!.Value);
+        WordChart chart = document.AddChart(kind, new OfficeChartData(new[] { "A", "B" },
+            new[] { new OfficeSeries("Results", new[] { 1d, 2d }) { Color = OfficeColor.Blue } }));
+        Assert.Equal(100, WordChartXml.Read(chart).Descendants<C.BarChart>().Single().GetFirstChild<C.Overlap>()!.Val!.Value);
         Assert.True(chart.TryGetSnapshot(out _));
-        chart.BarGrouping = WordChartBarGrouping.Clustered;
-        Assert.Equal(0, Native().GetFirstChild<C.Overlap>()!.Val!.Value);
-        chart.BarGrouping = grouping;
-        chart.BarGrouping = null;
-        Assert.Equal(0, Native().GetFirstChild<C.Overlap>()!.Val!.Value);
-        Assert.True(chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        Assert.Equal(kind, snapshot.ChartType);
     }
 
     [Fact]
@@ -78,7 +71,7 @@ public class WordChartSeriesQualificationTests {
         A.Outline Outline() => OutlineOf(WordChartXml.Read(chart));
         Assert.NotNull(Outline().GetFirstChild<A.NoFill>());
         if (zeroWidth) WordChartXml.Edit(document, chart, space => OutlineOf(space).Width = 0);
-        chart.Data(OfficeChartType.Area, Data(true));
+        chart.UpdateData(Data(true));
         Assert.Null(Outline().GetFirstChild<A.NoFill>());
         Assert.NotEqual(0, Outline().Width?.Value);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));

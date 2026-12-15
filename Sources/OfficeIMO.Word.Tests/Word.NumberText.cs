@@ -14,9 +14,9 @@ public sealed class WordNumberTextTests {
     [Fact]
     public void ChartCachesShapeStylesAndCustomPropertiesWriteTheSameNumberTextOnEveryFramework() {
         using var document = WordDocument.Create();
-        var chart = document.AddEmptyChart("Thirds");
-        chart.AddCategories(new[] { "A" });
-        chart.AddBar("Third", new[] { 1D / 3D }, OfficeColor.Blue);
+        var chart = document.AddChart(OfficeChartType.BarClustered,
+            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Third", new[] { 1D / 3D }) { Color = OfficeColor.Blue } }),
+            new WordChartOptions { Title = "Thirds" });
         document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20D), OfficeLength.Points(10D), new WordShapeOptions { FillColor = OfficeColor.Parse("#00A060"), Vml = true }).Rotation = 100D / 3D;
         document.CustomProperties.Set("Ratio", new OfficeCustomProperty(1D / 3D));
 

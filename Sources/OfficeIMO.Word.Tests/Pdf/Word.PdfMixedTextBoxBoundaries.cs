@@ -64,8 +64,9 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph;
         if (chart) {
-            WordChart drawing = document.AddEmptyChart("MIXEDCHART",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(150));
-            drawing.AddPie("FIRST", 4D); drawing.AddPie("SECOND", 2D);
+            document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "FIRST", "SECOND" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 4D, 2D }) }),
+                new WordChartOptions { Title = "MIXEDCHART", Width = OfficeIMO.OfficeLength.Pixels(240), Height = OfficeIMO.OfficeLength.Pixels(150) });
             paragraph = document.Paragraphs.Last();
         } else {
             paragraph = document.AddParagraph("PREFIX");

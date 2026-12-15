@@ -24,7 +24,7 @@ public sealed class WordSharedChartAuthoringTests {
             WordChart chart = document.AddChart(OfficeChartType.Scatter,data);
             WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChart>().Single().ScatterStyle!.Val = importedStyle);
 
-            chart.Data(OfficeChartType.Scatter, data);
+            chart.UpdateData(data);
 
             C.ScatterChart layer = WordChartXml.Read(chart).Descendants<C.ScatterChart>().Single();
             Assert.Equal(C.ScatterStyleValues.LineMarker, layer.ScatterStyle!.Val!.Value);
@@ -45,7 +45,7 @@ public sealed class WordSharedChartAuthoringTests {
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
         WordChart restored = reopened.Charts.Single();
-        restored.Data(kind, Data(kind, 10));
+        restored.UpdateData(Data(kind, 10));
         Assert.Equal("Status chart", restored.Name);
         Assert.Equal("Status distribution", restored.AltText);
         Assert.True(restored.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
@@ -84,7 +84,7 @@ public sealed class WordSharedChartAuthoringTests {
             imported.AddChild(new C.ScatterSerExtensionList(), true);
         });
         Assert.Empty(document.ValidateDocument());
-        chart.Data(OfficeChartType.Scatter, Data(OfficeChartType.Scatter, 10));
+        chart.UpdateData(Data(OfficeChartType.Scatter, 10));
         C.ScatterChartSeries series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().Single();
         Assert.Single(series.GetFirstChild<C.SeriesText>()!.ChildElements);
         Assert.NotNull(series.GetFirstChild<C.SeriesText>()!.GetFirstChild<C.StringReference>());
@@ -112,7 +112,7 @@ public sealed class WordSharedChartAuthoringTests {
             : new C.MultiLevelStringReference(new C.Formula { Text = "Sheet1!$A$2:$A$4" });
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChartSeries>().Single().AddChild(new C.XValues(source), true));
         Assert.Empty(document.ValidateDocument());
-        chart.Data(OfficeChartType.Scatter, Data(OfficeChartType.Scatter, 10));
+        chart.UpdateData(Data(OfficeChartType.Scatter, 10));
         C.ScatterChartSeries series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().Single();
         Assert.Single(series.GetFirstChild<C.XValues>()!.ChildElements);
         Assert.NotNull(series.GetFirstChild<C.XValues>()!.GetFirstChild<C.NumberReference>());
@@ -130,7 +130,7 @@ public sealed class WordSharedChartAuthoringTests {
             "application/vnd.ms-excel", "/word/embeddings/Microsoft_Excel_97-2003_Worksheet.xls", legacyBytes);
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.ExternalData>()!.Id = legacyId);
         string before = WordChartXml.Read(chart).OuterXml;
-        Assert.Throws<NotSupportedException>(() => chart.Data(OfficeChartType.Pie, Data(OfficeChartType.Pie, 10)));
+        Assert.Throws<NotSupportedException>(() => chart.UpdateData(Data(OfficeChartType.Pie, 10)));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal("application/vnd.ms-excel", WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).Single().ContentType);
         Assert.Equal(legacyBytes, WordChartXml.Part(document, chart).GetPartById(legacyId)!.ReadBytes());
@@ -166,20 +166,6 @@ public sealed class WordSharedChartAuthoringTests {
     }
 
     [Fact]
-    public void SharedChart_ChangesFamiliesWithoutLeavingOldPlotLayers() {
-        using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart(OfficeChartType.Pie,Data(OfficeChartType.Pie, 0));
-        foreach (OfficeChartType kind in new[] { OfficeChartType.Scatter, OfficeChartType.Bubble, OfficeChartType.Doughnut }) {
-            chart.Data(kind, Data(kind, 10));
-            C.PlotArea plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
-            Assert.Single(plot.ChildElements, element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
-            Assert.Equal(kind == OfficeChartType.Scatter ? "scatterChart" : kind == OfficeChartType.Bubble ? "bubbleChart" : "doughnutChart",
-                plot.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal)).LocalName);
-            Assert.Empty(document.ValidateDocument());
-        }
-    }
-
-    [Fact]
     public void SharedChart_AuthorsAndUpdatesComboAxesAndExplicitPointStyleReset() {
         using WordDocument document = WordDocument.Create();
         OfficeChartData Combo(int offset) => new OfficeChartData(new[] { "A", "B", "C" }, new[] {
@@ -194,7 +180,7 @@ public sealed class WordSharedChartAuthoringTests {
             }
         });
         WordChart combo = document.AddChart(OfficeChartType.ColumnClustered,Combo(0));
-        combo.Data(OfficeChartType.ColumnClustered, Combo(10));
+        combo.UpdateData(Combo(10));
         C.PlotArea plot = WordChartXml.Read(combo).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Single(plot.Elements<C.BarChart>());
         Assert.Single(plot.Elements<C.LineChart>());
@@ -212,7 +198,7 @@ public sealed class WordSharedChartAuthoringTests {
         WordChart pie = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A", "B", "C" }, new[] { styled }));
         Assert.Single(WordChartXml.Read(pie).Descendants<A.NoFill>(), fill => fill.Parent is C.ChartShapeProperties);
         Assert.Single(WordChartXml.Read(pie).Descendants<A.PatternFill>());
-        pie.Data(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        pie.UpdateData(new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Status", new[] { 4d, 5d, 6d }) {
                 PointStyles = new OfficeChartPointStyle?[3]
             }
@@ -229,8 +215,7 @@ public sealed class WordSharedChartAuthoringTests {
         Assert.Empty(document.Charts);
         WordChart chart = document.AddChart(OfficeChartType.Pie,Data(OfficeChartType.Pie, 0));
         string before = WordChartXml.Read(chart).OuterXml;
-        Assert.Throws<NotSupportedException>(() => chart.Data(OfficeChartType.Pie,
-            new OfficeChartData(new[] { "A" }, new[] {
+        Assert.Throws<NotSupportedException>(() => chart.UpdateData(new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Secondary", new[] { 1d }) {
                     ShowMarkers = true,
                     AxisGroup = OfficeChartAxisGroup.Secondary

@@ -2550,9 +2550,9 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
-                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddPie("Passed", 42);
-                chart.AddPie("Failed", 30);
+                document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                    new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42, 30 }) }),
+                    new WordChartOptions { Title = "Outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 document.AddParagraph("Kept after");
                 document.Save();
             }
@@ -2584,8 +2584,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddPie("Passed", 42);
+                document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                    new OfficeIMO.OfficeChartData(new[] { "Passed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42 }) }),
+                    new WordChartOptions { Title = "Outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 document.AddParagraph("Kept after");
                 document.Save();
             }

@@ -153,9 +153,9 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph anchor = document.Sections[0].PageSetup.Header.AddParagraph("Header anchor");
         WordTable table = document.CreateTable(1, 1);
-        WordChart chart = table.Rows[0].Cells[0].Paragraphs[0].AddEmptyChart("Chart");
-        chart.AddCategories(new List<string> { "A", "B" });
-        chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Blue);
+        WordChart chart = table.Rows[0].Cells[0].Paragraphs[0].AddChart(OfficeIMO.OfficeChartType.BarClustered,
+            new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Series", new[] { 1D, 2D }) { Color = OfficeIMO.OfficeColor.Blue } }),
+            new WordChartOptions { Title = "Chart" });
 
         document.InsertTableAfter(anchor, table);
         chart.Size(OfficeIMO.OfficeLength.Emus(1_234_567), OfficeIMO.OfficeLength.Emus(765_432));

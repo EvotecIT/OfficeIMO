@@ -69,9 +69,11 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         Directory.CreateDirectory(directory);
         try {
             using var word = WordDocument.Create();
-            var chart = word.AddEmptyChart("Chart",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new List<string> { "Q1", "Q2" });
-            chart.AddBar("Series", new List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = word.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Series", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Chart", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
             string output = Path.Combine(directory, "report.md"), assets = Path.Combine(directory, "report.assets");
             Directory.CreateDirectory(assets);
             string sidecar = Path.Combine(assets, "01-chart.svg");

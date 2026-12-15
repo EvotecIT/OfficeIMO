@@ -11,27 +11,10 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
-        public void ImportedChart_MutatesLiteralDataTitleAndFrameAcrossReload() {
+        public void ImportedChart_UpdatesDataTitleAndFrameAcrossReload() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.ImportedMutation.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddEmptyChart("Original");
-                chart.AddCategories(new List<string> { "A", "B", "C" });
-                chart.AddBar("Before", new List<int> { 1, 2, 3 }, OfficeIMO.OfficeColor.Blue);
-                WordChartXml.Edit(document, chart, space => {
-                    C.Values values = space.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.BarChart>()!
-                        .GetFirstChild<C.BarChartSeries>()!.GetFirstChild<C.Values>()!;
-                    C.NumberLiteral originalLiteral = values.GetFirstChild<C.NumberLiteral>()!;
-                    var cache = new C.NumberingCache(
-                        new C.FormatCode { Text = "$#,##0.00" },
-                        (C.PointCount)originalLiteral.PointCount!.CloneNode(true));
-                    foreach (C.NumericPoint point in originalLiteral.Elements<C.NumericPoint>()) {
-                        cache.Append((C.NumericPoint)point.CloneNode(true));
-                    }
-                    values.RemoveAllChildren();
-                    values.Append(new C.NumberReference(
-                        new C.Formula { Text = "Sheet1!$B$2:$B$4" },
-                        cache));
-                });
+                AddLayoutChart(document, "Original", new[] { "A", "B", "C" }, new[] { 1d, 2d, 3d });
                 document.Save();
             }
 
@@ -39,9 +22,8 @@ namespace OfficeIMO.Tests {
                 WordChart imported = Assert.Single(document.Charts);
 
                 imported.Title("Imported mutation");
-                Assert.True(imported.TrySetCategories(new[] { "North", "South", "West" }));
-                Assert.True(imported.TrySetSeriesName(0, "After"));
-                Assert.True(imported.TrySetSeriesValues(0, new[] { 10.5, 20.25, 30.75 }));
+                imported.UpdateData(new OfficeIMO.OfficeChartData(new[] { "North", "South", "West" },
+                    new[] { new OfficeIMO.OfficeSeries("After", new[] { 10.5, 20.25, 30.75 }) }));
                 imported.Size(OfficeIMO.OfficeLength.Pixels(320),OfficeIMO.OfficeLength.Pixels(180));
 
                 Assert.True(imported.TryGetSnapshot(out WordChartInfo snapshot));
@@ -59,26 +41,34 @@ namespace OfficeIMO.Tests {
             WordChart persisted = Assert.Single(reloaded.Charts);
             Assert.True(persisted.TryGetSnapshot(out WordChartInfo persistedSnapshot));
             Assert.Equal("Imported mutation", persistedSnapshot.Title);
+            Assert.Equal(WordChartSnapshotKind.ClusteredColumn, persistedSnapshot.ChartKind);
             Assert.Equal(new[] { "North", "South", "West" }, persistedSnapshot.Data.Categories);
             Assert.Equal(new[] { 10.5, 20.25, 30.75 }, Assert.Single(persistedSnapshot.Data.Series).Values);
-
-            C.BarChartSeries xmlSeries = WordChartXml.Read(persisted).GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.BarChart>()!
-                .GetFirstChild<C.BarChartSeries>()!;
-            Assert.NotNull(xmlSeries.GetFirstChild<C.CategoryAxisData>()!.GetFirstChild<C.StringLiteral>());
-            Assert.Null(xmlSeries.GetFirstChild<C.CategoryAxisData>()!.GetFirstChild<C.StringReference>());
-            C.NumberLiteral persistedLiteral = Assert.IsType<C.NumberLiteral>(xmlSeries.GetFirstChild<C.Values>()!.GetFirstChild<C.NumberLiteral>());
-            Assert.Equal("$#,##0.00", persistedLiteral.FormatCode!.Text);
-            Assert.Null(xmlSeries.GetFirstChild<C.Values>()!.GetFirstChild<C.NumberReference>());
+            C.BarChart bar = WordChartXml.Read(persisted).GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.BarChart>()!;
+            Assert.Equal(C.BarDirectionValues.Column, bar.BarDirection!.Val!.Value);
             Assert.Empty(reloaded.ValidateDocument());
+        }
+
+        [Fact]
+        public void UpdateData_RejectsChartsWithoutAPlotGroupBeforeChangingThem() {
+            using WordDocument document = WordDocument.Create();
+            WordChart chart = AddLayoutChart(document, "Unknown", new[] { "A" }, new[] { 1d });
+            WordChartXml.Edit(document, chart, space => {
+                C.PlotArea plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+                plot.RemoveAllChildren<C.BarChart>();
+            });
+            string before = WordChartXml.Read(chart).OuterXml;
+
+            Assert.Throws<NotSupportedException>(() => chart.UpdateData(new OfficeIMO.OfficeChartData(new[] { "B" },
+                new[] { new OfficeIMO.OfficeSeries("Values", new[] { 2d }) })));
+            Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         }
 
         [Fact]
         public void AnchoredChart_IsDiscoveredSizedAndReportedAsPackageGeometry() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.AnchoredLayout.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddEmptyChart("Anchored");
-                chart.AddCategories(new List<string> { "A", "B" });
-                chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Green);
+                WordChart chart = AddLayoutChart(document, "Anchored", new[] { "A", "B" }, new[] { 1d, 2d });
                 ConvertChartToPageAnchor(document, chart, 36, 72);
                 EditChartDrawing(document, chart, drawing => {
                     DW.Anchor anchor = drawing.Anchor!;
@@ -138,9 +128,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AnchorPositionWithoutRelativeFrom_ReadsAsUnstated() {
             using WordDocument document = WordDocument.Create();
-            WordChart chart = document.AddEmptyChart("No reference");
-            chart.AddCategories(new List<string> { "A" });
-            chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
+            WordChart chart = AddLayoutChart(document, "No reference", new[] { "A" }, new[] { 1d });
             ConvertChartToPageAnchor(document, chart, 300, 400);
             EditChartDrawing(document, chart, drawing => {
                 drawing.Anchor!.HorizontalPosition!.RemoveAttribute("relativeFrom", string.Empty);
@@ -156,9 +144,7 @@ namespace OfficeIMO.Tests {
         public void ImportedSimplePositionAnchor_UsesPageCoordinatesInsteadOfPositionPlaceholders() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.SimplePositionLayout.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddEmptyChart("Simple position");
-                chart.AddCategories(new List<string> { "A" });
-                chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
+                WordChart chart = AddLayoutChart(document, "Simple position", new[] { "A" }, new[] { 1d });
                 ConvertChartToPageAnchor(document, chart, 300, 400);
                 EditChartDrawing(document, chart, drawing => {
                     DW.Anchor anchor = drawing.Anchor!;
@@ -186,6 +172,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal(33D, persisted.VerticalOffsetPoints!.Value, 6);
             Assert.Empty(reloaded.ValidateDocument());
         }
+
+        private static WordChart AddLayoutChart(WordDocument document, string title, string[] categories, double[] values) =>
+            document.AddChart(OfficeIMO.OfficeChartType.ColumnClustered,
+                new OfficeIMO.OfficeChartData(categories, new[] { new OfficeIMO.OfficeSeries("Series", values) }),
+                new OfficeIMO.OfficeChartOptions { Title = title });
 
         private static DocumentFormat.OpenXml.Wordprocessing.Drawing ReadChartDrawing(WordChart chart) =>
             WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(chart.DrawingElement);

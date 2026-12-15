@@ -24,9 +24,9 @@ public partial class Word {
         paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         OfficeXmlNode drawableRun;
         if (kind == "chart") {
-            WordChart chart = document.AddEmptyChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
-            chart.AddPie("One", 3);
-            chart.AddPie("Two", 4);
+            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 3D, 4D }) }),
+                new WordChartOptions { Title = "MixedRunChart", Width = OfficeIMO.OfficeLength.Pixels(240), Height = OfficeIMO.OfficeLength.Pixels(160) });
             drawableRun = document.Paragraphs.Last().ParagraphNode.Child(WordXml.W, "r");
             Assert.True(drawableRun.Child(WordXml.W, "drawing").Exists);
         } else {

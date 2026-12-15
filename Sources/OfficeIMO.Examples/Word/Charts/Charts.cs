@@ -131,7 +131,7 @@ namespace OfficeIMO.Examples.Word {
                     new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green },
                     new OfficeSeries("USA", new double[] { 10, 305, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") }
                 }), new OfficeChartOptions { Title = "AreaChart" });
-                areaChart.AddLegend(OfficeChartLegendPosition.Top);
+                areaChart.Legend(OfficeChartLegendPosition.Top);
 
                 var scatterChart = document.AddChart(OfficeChartType.Scatter,
                     new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Data", new double[] { 3, 2, 1 }) {

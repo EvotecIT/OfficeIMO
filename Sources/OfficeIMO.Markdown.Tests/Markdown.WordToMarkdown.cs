@@ -1092,9 +1092,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Reads_Cached_Chart_Data() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             Assert.Equal("Revenue", snapshot.Title);
@@ -1111,16 +1113,22 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Uses_Max_Value_Count_For_Fallback_Categories() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            created.AddBar("Forecast", new System.Collections.Generic.List<int> { 11, 21, 31 }, OfficeColor.SeaGreen);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20, 99 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("Forecast", new double[] { 11, 21, 31 }) { Color = OfficeColor.SeaGreen }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 var chartPart = Assert.Single(package.MainDocumentPart!.ChartParts);
                 foreach (var categoryAxisData in chartPart.ChartSpace!.Descendants<C.CategoryAxisData>().ToList()) {
                     categoryAxisData.Remove();
                 }
+                // The first series caches one point fewer than the second, so the categories come from the longer one.
+                C.NumberingCache actualCache = chartPart.ChartSpace.Descendants<C.BarChartSeries>().First().Descendants<C.NumberingCache>().Single();
+                actualCache.Elements<C.NumericPoint>().Last().Remove();
+                actualCache.GetFirstChild<C.PointCount>()!.Val = 2U;
             });
             WordChart chart = Assert.Single(doc.Charts);
 
@@ -1133,12 +1141,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Reads_Final_Palette_Series_Colors() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("EMEA", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            chart.AddBar("APAC", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
-            chart.AddBar("AMER", new System.Collections.Generic.List<int> { 12, 18 }, OfficeColor.Orange);
-            chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("EMEA", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("APAC", new double[] { 8, 14 }) { Color = OfficeColor.SeaGreen },
+                    new OfficeIMO.OfficeSeries("AMER", new double[] { 12, 18 }) { Color = OfficeColor.Orange }
+                }),
+                new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
+            chart.SetSeriesColor(0, OfficeColor.Parse("#0072B2")).SetSeriesColor(1, OfficeColor.Parse("#E69F00")).SetSeriesColor(2, OfficeColor.Parse("#009E73"));
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
 
@@ -1150,10 +1160,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Prefers_Later_Real_Categories_Over_Early_Fallback() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("No categories", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            created.AddBar("Real categories", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("No categories", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("Real categories", new double[] { 8, 14 }) { Color = OfficeColor.SeaGreen }
+                }),
+                new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries firstSeries = package.MainDocumentPart!
@@ -1177,9 +1189,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Inflated_Cache_PointCounts() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Inflated cache",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Inflated cache", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.ChartSpace? chartSpace = package.MainDocumentPart!
@@ -1201,9 +1215,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Mixed_Unsupported_Chart_Plots() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Mixed plots",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Mixed plots", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.PlotArea plotArea = package.MainDocumentPart!
@@ -1225,9 +1241,11 @@ namespace OfficeIMO.Tests {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
-            var created = source.AddEmptyChart("Theme Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Theme Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries seriesElement = package.MainDocumentPart!
@@ -1276,9 +1294,11 @@ namespace OfficeIMO.Tests {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
-            var created = source.AddEmptyChart("Theme Alias Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Theme Alias Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries seriesElement = package.MainDocumentPart!
@@ -1318,9 +1338,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Uses_Line_Outline_Color() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Trend",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" });
-            created.AddLine("Actual", new System.Collections.Generic.List<int> { 10, 20, 15 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.Line,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20, 15 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Trend", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.LineChartSeries seriesElement = package.MainDocumentPart!
@@ -1361,11 +1383,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Uses_Pie_Point_Colors() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Rules outcome",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddPie("Passed", 42);
-            chart.AddPie("Failed", 30);
-            chart.AddPie("Skipped", 5);
-            chart.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
+                new WordChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
+            chart.SetPieSliceColor(0, OfficeColor.Parse("#2fb344")).SetPieSliceColor(1, OfficeColor.Parse("#f76707")).SetPieSliceColor(2, OfficeColor.Parse("#868e96"));
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
@@ -1394,9 +1415,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Renders_Charts_As_Svg_DataUri_Images() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri
@@ -1424,9 +1447,11 @@ namespace OfficeIMO.Tests {
             try {
                 string markdownPath = Path.Combine(tempDir, "Report.md");
                 using var doc = WordDocument.Create();
-                var chart = doc.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-                chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+                var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                        new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                    }),
+                    new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
                 doc.SaveAsMarkdown(markdownPath, new WordMarkdownExportOptions {
                     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
@@ -1451,9 +1476,11 @@ namespace OfficeIMO.Tests {
             Directory.CreateDirectory(tempDir);
             try {
                 using var doc = WordDocument.Create();
-                var chart = doc.AddEmptyChart("Reusable Options",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-                chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+                var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                        new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                    }),
+                    new WordChartOptions { Title = "Reusable Options", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
                 var options = new WordMarkdownExportOptions {
                     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
@@ -1478,9 +1505,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Default_Does_Not_Render_Charts() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
 

@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Word;
 using Color = OfficeIMO.OfficeColor;
 using VerifyXunit;
@@ -17,52 +18,42 @@ public class ChartTests {
         };
 
         document.AddParagraph("This is a bar chart");
-        var barChart1 = document.AddEmptyChart();
-        barChart1.AddCategories(categories);
-        barChart1.AddBar("Brazil", new List<int> { 10, 35, 18, 23 }, Color.Brown);
-        barChart1.AddBar("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
-        barChart1.AddBar("USA", new[] { 10, 35, 18, 23 }, Color.AliceBlue);
-        barChart1.BarGrouping = WordChartBarGrouping.Clustered;
-        barChart1.BarDirection = WordChartBarDirection.Column;
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(categories, new[] {
+            new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }) { Color = Color.Brown },
+            new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = Color.Green },
+            new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = Color.AliceBlue }
+        }));
 
         document.AddParagraph("This is a bar chart");
-        var barChart2 = document.AddEmptyChart();
-        barChart2.AddCategories(categories);
-        barChart2.AddBar("USA", new[] { 15 }, Color.Cyan);
-        barChart2.RoundedCorners = true;
+        document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(categories.Take(1), new[] {
+            new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Cyan }
+        }), new WordChartOptions { RoundedCorners = true });
 
         document.AddParagraph("This is a pie chart");
-        var pieChart = document.AddEmptyChart();
-        //pieChart.AddCategories(categories);
-        pieChart.AddPie("Poland", 15);
-        pieChart.AddPie("USA", 25);
-        pieChart.AddPie("Brazil", 60);
+        document.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "Poland", "USA", "Brazil" }, new[] {
+            new OfficeSeries("Values", new double[] { 15, 25, 60 })
+        }));
 
         document.AddParagraph("Adding a line chart as required 1");
-
-        var lineChart = document.AddEmptyChart();
-        lineChart.AddCategories(categories);
-        lineChart.AddLine("USA", new List<int> { 10, 35, 18, 23 }, Color.AliceBlue);
-        lineChart.AddLine("Brazil", new List<int> { 10, 35, 300, 18 }, Color.Brown);
-        lineChart.AddLine("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
+        var lineData = new OfficeChartData(categories, new[] {
+            new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = Color.AliceBlue },
+            new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = Color.Brown },
+            new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = Color.Green }
+        });
+        document.AddChart(OfficeChartType.Line, lineData);
 
         document.AddParagraph("Adding a line chart as required 2");
-
-        var lineChart2 = document.AddEmptyChart();
-        lineChart2.AddCategories(categories);
-        lineChart2.AddLine("USA", new List<int> { 10, 35, 18, 23 }, Color.AliceBlue);
-        lineChart2.AddLine("Brazil", new List<int> { 10, 35, 300, 18 }, Color.Brown);
-        lineChart2.AddLine("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
+        document.AddChart(OfficeChartType.Line, lineData);
 
         document.AddParagraph("Adding a 3-D line chart");
-        var line3d = document.AddEmptyChart();
-        line3d.AddCategories(categories);
-        line3d.AddLine3D("USA", new List<int> { 5, 2, 3, 4 }, Color.Purple);
+        document.AddChart(OfficeChartType.Line3D, new OfficeChartData(categories, new[] {
+            new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }) { Color = Color.Purple }
+        }));
 
         document.AddParagraph("Adding a 3-D area chart");
-        var area3d = document.AddEmptyChart();
-        area3d.AddCategories(categories);
-        area3d.AddArea3D("USA", new List<int> { 5, 2, 3, 4 }, Color.DarkBlue);
+        document.AddChart(OfficeChartType.Area3D, new OfficeChartData(categories, new[] {
+            new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }) { Color = Color.DarkBlue }
+        }));
 
         await Verifier.Verify(document);
     }

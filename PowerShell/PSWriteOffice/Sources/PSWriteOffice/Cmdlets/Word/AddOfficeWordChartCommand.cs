@@ -241,18 +241,18 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         {
             if (!string.IsNullOrWhiteSpace(XAxisTitle))
             {
-                chart.XAxisTitle(XAxisTitle!);
+                chart.CategoryAxisTitle(XAxisTitle!);
             }
 
             if (!string.IsNullOrWhiteSpace(YAxisTitle))
             {
-                chart.YAxisTitle(YAxisTitle!);
+                chart.ValueAxisTitle(YAxisTitle!);
             }
         }
 
         if (Legend.IsPresent || Value.Length > 1)
         {
-            chart.AddLegend(LegendPosition);
+            chart.Legend(LegendPosition);
         }
     }
 

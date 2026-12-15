@@ -45,8 +45,7 @@ public sealed class WordChartPointStylesTests {
     [Fact]
     public void PointStyles_RejectUnprojectedNativeShapeAttributes() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
-        chart.AddPie("Pass", 3).AddPie("Fail", 1);
+        WordChart chart = document.AddChart(OfficeChartType.Pie, Status(("Pass", 3d), ("Fail", 1d)), StatusOptions());
         chart.SetDataPointStyle(0, 0, new(OfficeColor.White));
         WordChartXml.Edit(document, chart, space => space
             .Descendants<C.DataPoint>().Single().ChartShapeProperties!
@@ -59,8 +58,7 @@ public sealed class WordChartPointStylesTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (WordDocument authored = WordDocument.Create(path)) {
-                WordChart authoredChart = authored.AddEmptyChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
-                authoredChart.AddPie("Pass", 3).AddPie("Unknown", 2).AddPie("Fail", 1);
+                WordChart authoredChart = authored.AddChart(OfficeChartType.Pie, Status(("Pass", 3d), ("Unknown", 2d), ("Fail", 1d)), StatusOptions());
                 authoredChart.SetDataPointStyle(0, 0, new(showOutline: true));
                 authoredChart.SetDataPointStyle(0, 1, new(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Points(2),
                     outlineJoin: OfficeStrokeLineJoin.Round));
@@ -92,6 +90,12 @@ public sealed class WordChartPointStylesTests {
             Assert.Null(snapshot.Data.Series[0].PointStyles);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
+    private static OfficeChartData Status(params (string Name, double Value)[] slices) =>
+        new(slices.Select(slice => slice.Name).ToArray(), new[] { new OfficeSeries("Status", slices.Select(slice => slice.Value).ToArray()) });
+
+    private static WordChartOptions StatusOptions() =>
+        new() { Title = "Status", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(180) };
+
     // Thin hatch strokes blend with their background during antialiasing.
     private static bool IsPurpleStroke(OfficeColor pixel) =>
         pixel.R < 200 && pixel.G < 150 && pixel.B > pixel.G + 40 && pixel.R > pixel.G + 20;

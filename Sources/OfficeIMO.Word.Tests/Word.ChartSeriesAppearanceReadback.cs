@@ -158,7 +158,7 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
             }
         });
         Assert.False(chart.TryGetSnapshot(out _));
-        chart.Data(OfficeChartType.Line, data);
+        chart.UpdateData(data);
         Assert.Equal(appearance != 0, chart.TryGetSnapshot(out _));
         Assert.Empty(document.ValidateDocument());
     }

@@ -187,7 +187,7 @@ public sealed class WordChartOfficeSnapshotTests {
     public void OfficeSnapshot_PreservesFormulaBasedAxisTitleTypeface() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
-        chart.XAxisTitle("Units");
+        chart.CategoryAxisTitle("Units");
         WordChartXml.Edit(document, chart, space => {
             var title = space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!;
             title.RemoveAllChildren<C.ChartText>();
@@ -251,7 +251,7 @@ public sealed class WordChartOfficeSnapshotTests {
             text.Text == "Secondary percentage" && text.RotationDegrees == -90D && text.X > drawing.Width / 2D);
         Assert.Null(snapshot.Layout.VerticalAxisMaximum);
         Assert.Equal(2, secondary.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
-        chart.Data(snapshot.ChartType, snapshot.Data);
+        chart.UpdateData(snapshot.Data);
         using var bytes = new MemoryStream();
         document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);

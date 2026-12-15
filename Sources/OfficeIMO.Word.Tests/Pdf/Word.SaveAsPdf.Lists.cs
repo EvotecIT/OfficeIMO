@@ -59,9 +59,9 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordList list = document.AddList(WordListStyle.Numbered);
             WordParagraph item = list.AddItem("List item with chart");
-            WordChart chart = item.AddEmptyChart("List Chart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
-            chart.AddPie("Passed", 2);
-            chart.AddPie("Failed", 1);
+            WordChart chart = item.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 2D, 1D }) }),
+                new WordChartOptions { Title = "List Chart", Width = OfficeIMO.OfficeLength.Pixels(240), Height = OfficeIMO.OfficeLength.Pixels(160) });
             document.AddParagraph("After list chart");
 
             document.Save();

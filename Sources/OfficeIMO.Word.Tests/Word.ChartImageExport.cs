@@ -13,9 +13,9 @@ public sealed class WordChartImageExportTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-word-chart-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
-                var chart = document.AddEmptyChart("Title");
-                chart.AddCategories(new List<string> { "a", "b" });
-                chart.AddBar("Series", new List<int> { 1, 2 }, OfficeColor.Parse("#4472C4"));
+                document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "a", "b" },
+                    new[] { new OfficeSeries("Series", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#4472C4") } }),
+                    new OfficeChartOptions { Title = "Title" });
                 document.Save();
             }
 
@@ -83,9 +83,9 @@ public sealed class WordChartImageExportTests {
     [Fact]
     public void FlattenedThreeDimensionalChartReportsTheApproximation() {
         using var document = WordDocument.Create();
-        var chart = document.AddEmptyChart("Volume");
-        chart.AddCategories(new List<string> { "a", "b" });
-        chart.AddBar3D("Series", new List<int> { 1, 2 }, OfficeColor.Parse("#4472C4"));
+        var chart = document.AddChart(OfficeChartType.Column3DClustered, new OfficeChartData(new[] { "a", "b" },
+            new[] { new OfficeSeries("Series", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#4472C4") } }),
+            new OfficeChartOptions { Title = "Volume" });
 
         OfficeImageExportResult image = chart.ToImage();
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartFlattened &&

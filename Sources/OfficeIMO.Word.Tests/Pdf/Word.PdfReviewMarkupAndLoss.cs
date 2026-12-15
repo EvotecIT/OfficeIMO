@@ -458,9 +458,9 @@ public partial class Word {
         using (WordDocument source = WordDocument.Create()) {
             for (int index = 0; index < fillerParagraphs; index++) source.AddParagraph("Filler line " + index);
             source.AddParagraph("TextBeforeChart");
-            WordChart chart = source.AddEmptyChart("ChartAfterText", false, OfficeLength.Pixels(chartWidthPixels), OfficeLength.Pixels(180));
-            chart.AddPie("Passed", 4);
-            chart.AddPie("Failed", 2);
+            source.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 4D, 2D }) }),
+                new WordChartOptions { Title = "ChartAfterText", Width = OfficeLength.Pixels(chartWidthPixels), Height = OfficeLength.Pixels(180) });
             source.AddParagraph("ParagraphAfterChart");
             source.Save(package);
         }

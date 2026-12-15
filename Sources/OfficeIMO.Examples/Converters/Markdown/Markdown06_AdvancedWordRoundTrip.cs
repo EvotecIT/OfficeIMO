@@ -96,19 +96,19 @@ namespace OfficeIMO.Examples.Word.Converters {
 
             document.AddParagraph("Chart visual fallback").Style = WordParagraphStyle.Heading2;
             WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3" }, new[] {
-                new OfficeSeries("EMEA", new double[] { 11, 16, 21 }) { Color = OfficeColor.CornflowerBlue },
-                new OfficeSeries("APAC", new double[] { 9, 14, 19 }) { Color = OfficeColor.SeaGreen },
-                new OfficeSeries("AMER", new double[] { 13, 17, 24 }) { Color = OfficeColor.Orange }
+                new OfficeSeries("EMEA", new double[] { 11, 16, 21 }) { Color = OfficeColor.Parse("#0072B2") },
+                new OfficeSeries("APAC", new double[] { 9, 14, 19 }) { Color = OfficeColor.Parse("#E69F00") },
+                new OfficeSeries("AMER", new double[] { 13, 17, 24 }) { Color = OfficeColor.Parse("#009E73") }
             }), new OfficeChartOptions { Title = "Regional pipeline", Width = OfficeIMO.OfficeLength.Pixels(640), Height = OfficeIMO.OfficeLength.Pixels(320) });
-            chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
-                .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
+            chart.WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
             document.AddParagraph("Pie point-color fallback").Style = WordParagraphStyle.Heading2;
             WordChart pie = document.AddChart(OfficeChartType.Pie,
-                new OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
+                new OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeSeries("Values", new double[] { 42, 30, 5 }) {
+                    PointColors = new OfficeColor?[] { OfficeColor.Parse("#2fb344"), OfficeColor.Parse("#f76707"), OfficeColor.Parse("#868e96") }
+                } }),
                 new OfficeChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(480), Height = OfficeIMO.OfficeLength.Pixels(260) });
-            pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false)
-                .WidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
+            pie.WidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
 
             document.AddPageBreak();
             document.AddParagraph("Second Page").Style = WordParagraphStyle.Heading1;

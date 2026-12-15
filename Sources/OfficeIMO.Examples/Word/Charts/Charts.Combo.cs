@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
                     ChartType = OfficeChartType.Line
                 }
             }), new OfficeChartOptions { Title = "Combo chart" });
-            comboChart.AddLegend(OfficeChartLegendPosition.Top);
+            comboChart.Legend(OfficeChartLegendPosition.Top);
             document.Save();
 
             if (openWord) document.OpenInApplication();
