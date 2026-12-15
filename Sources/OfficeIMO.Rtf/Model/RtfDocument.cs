@@ -127,11 +127,11 @@ public sealed partial class RtfDocument {
     }
 
     /// <summary>Parses RTF text into the semantic document, keeping its lossless syntax and diagnostics on the document.</summary>
-    /// <param name="rtf">RTF source text.</param>
+    /// <param name="text">RTF source text.</param>
     /// <param name="options">Reader settings and limits, or null for the untrusted-input defaults.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
-    public static RtfDocument Parse(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(rtf, options ?? new RtfLoadOptions(), cancellationToken),
+    public static RtfDocument Parse(string text, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(text, options ?? new RtfLoadOptions(), cancellationToken),
             (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
 
     private static RtfDocument ParseCore(string rtf, RtfLoadOptions options, CancellationToken cancellationToken) {
@@ -150,7 +150,7 @@ public sealed partial class RtfDocument {
             RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
             string fullPath = Path.GetFullPath(path);
             using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            RtfDocument document = LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
+            RtfDocument document = LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
             document.FilePath = fullPath;
             return document;
         }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
@@ -159,12 +159,11 @@ public sealed partial class RtfDocument {
     /// <param name="bytes">Source bytes. The document keeps its own copy.</param>
     /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static RtfDocument Load(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static RtfDocument Load(ReadOnlyMemory<byte> bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => {
-            ArgumentNullException.ThrowIfNull(bytes);
             RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-            new RtfReadLimitGuard(readOptions, cancellationToken).CheckInputBytes(bytes.LongLength);
-            return LoadBytes((byte[])bytes.Clone(), readOptions, cancellationToken);
+            new RtfReadLimitGuard(readOptions, cancellationToken).CheckInputBytes(bytes.Length);
+            return LoadBytes(bytes.ToArray(), readOptions, cancellationToken);
         }, (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
 
     /// <summary>Loads RTF from a stream, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
@@ -175,7 +174,7 @@ public sealed partial class RtfDocument {
         OfficeReportDelivery.Load(options?.OnReport, () => {
             ArgumentNullException.ThrowIfNull(stream);
             RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-            return LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
+            return LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
         }, (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
 
     // Takes ownership of the bytes.
@@ -241,9 +240,31 @@ public sealed partial class RtfDocument {
         return table;
     }
 
-    /// <summary>Adds a picture block to the document.</summary>
-    public RtfImage AddImage(RtfImageFormat format, byte[] data) {
-        var image = new RtfImage(format, data);
+    /// <summary>Adds a picture from an image file; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="path">The image file.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+#pragma warning disable RS0026 // Each overload takes a different image source, so calls stay unambiguous.
+    public RtfImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(path), width, height, options);
+
+    /// <summary>Adds a picture read from a stream; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="stream">The image stream, read from its current position. It stays open.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(stream), width, height, options);
+
+    /// <summary>Adds a picture from encoded image bytes; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="bytes">The encoded image.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
+#pragma warning restore RS0026
+        var image = RtfImage.Create(bytes, width, height, options);
         AppendNewBlock(image);
         return image;
     }
@@ -424,6 +445,10 @@ public sealed partial class RtfDocument {
     internal string WriteRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
 
     private byte[] Encode(RtfSaveOptions effective, OfficeSaveReport saved, CancellationToken cancellationToken) {
+        if (effective.PreserveSource) {
+            cancellationToken.ThrowIfCancellationRequested();
+            return SourceBytes();
+        }
         string text = WriteNormalized(effective, cancellationToken, out RtfConversionReport written);
         saved.Add(written.Diagnostics);
         cancellationToken.ThrowIfCancellationRequested();
@@ -433,6 +458,7 @@ public sealed partial class RtfDocument {
     // A file also gets the encoding's byte-order mark.
     private byte[] EncodeFile(RtfSaveOptions effective, OfficeSaveReport saved, CancellationToken cancellationToken) {
         byte[] content = Encode(effective, saved, cancellationToken);
+        if (effective.PreserveSource) return content;
         byte[] preamble = effective.EffectiveEncoding.GetPreamble();
         if (preamble.Length == 0) return content;
 

@@ -278,7 +278,7 @@ internal static partial class RtfPdfConverter {
     private static void ReportUnsupportedRunFormatting(RtfRun run, RtfPdfExportOptions options) {
         var features = new List<string>();
         if (run.Hidden && options.Includes(RtfPdfContent.HiddenText)) features.Add("hidden-visibility");
-        if ((run.UnderlineStyle != RtfUnderlineStyle.None && run.UnderlineStyle != RtfUnderlineStyle.Single)
+        if ((run.UnderlineStyle != OfficeTextDecorationStyle.None && run.UnderlineStyle != OfficeTextDecorationStyle.Single)
             || run.UnderlineColorIndex.HasValue) features.Add("underline-style-or-color");
         if (run.DoubleStrikethrough) features.Add("double-strike");
         if (run.Outline || run.Shadow || run.Emboss || run.Imprint || run.CapsStyle != RtfCapsStyle.None) {

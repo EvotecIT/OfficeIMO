@@ -47,9 +47,14 @@ public sealed partial class RtfDocument {
         return table;
     }
 
-    /// <summary>Creates and inserts an image at the specified document block index.</summary>
-    public RtfImage InsertImage(int index, RtfImageFormat format, byte[] data) {
-        var image = new RtfImage(format, data);
+    /// <summary>Creates and inserts a picture at the specified document block index; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="index">Block index.</param>
+    /// <param name="bytes">The encoded image.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage InsertImage(int index, byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
+        var image = RtfImage.Create(bytes, width, height, options);
         InsertBlock(index, image);
         return image;
     }
@@ -90,13 +95,17 @@ public sealed partial class RtfDocument {
         RebuildParagraphIndex();
     }
 
-    /// <summary>Replaces text across adjacent runs throughout the document body, headers, footers, and notes.</summary>
-    public int ReplaceText(string oldText, string newText, StringComparison comparison = StringComparison.Ordinal) {
+    /// <summary>Replaces text across adjacent runs throughout the document body, headers, footers, and notes, and returns how many matches were replaced.</summary>
+    /// <param name="text">The text to find.</param>
+    /// <param name="replacement">The text that replaces each match.</param>
+    /// <param name="options">Case and whole-word settings, or null for ordinal case-insensitive matching. Regular expressions are not supported.</param>
+    public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
+        OfficeTextSearch.RequireLiteral(options, "RtfDocument.ReplaceAll");
         var paragraphs = new HashSet<RtfParagraph>();
         CollectParagraphs(_blocks, paragraphs);
         foreach (RtfHeaderFooter headerFooter in _headerFooters) foreach (RtfParagraph paragraph in headerFooter.Paragraphs) paragraphs.Add(paragraph);
         foreach (RtfNote note in _notes) foreach (RtfParagraph paragraph in note.Paragraphs) paragraphs.Add(paragraph);
-        return paragraphs.Sum(paragraph => paragraph.ReplaceText(oldText, newText, comparison));
+        return paragraphs.Sum(paragraph => paragraph.ReplaceAll(text, replacement, options));
     }
 
     /// <summary>Replaces all inline content inside the first matching named bookmark range.</summary>

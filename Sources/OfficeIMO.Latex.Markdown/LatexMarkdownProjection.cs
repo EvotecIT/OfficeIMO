@@ -54,7 +54,7 @@ internal static class LatexProjectedText {
         foreach (IMarkdownBlock block in blocks) {
             cancellationToken.ThrowIfCancellationRequested();
             if (figure && block is ImageBlock image) {
-                string caption = image.Caption ?? image.PlainAlt ?? string.Empty;
+                string caption = image.Caption ?? image.PlainAltText ?? string.Empty;
                 if (!string.IsNullOrWhiteSpace(caption) && captions.Add(caption)) parts.Add(Plain(caption));
                 parts.Add(Plain(image.Path));
             } else parts.Add(Block(block, cancellationToken));
@@ -69,7 +69,7 @@ internal static class LatexProjectedText {
             case ParagraphBlock paragraph: return Inlines(paragraph.Inlines, token);
             case CodeBlock code: return new[] { new LatexTextSegment(code.Content, code.Language) };
             case SemanticFencedBlock semantic: return new[] { new LatexTextSegment(semantic.Content, semantic.Language) };
-            case ImageBlock image: return Plain((image.Caption ?? image.PlainAlt ?? string.Empty) + "\n" + image.Path);
+            case ImageBlock image: return Plain((image.Caption ?? image.PlainAltText ?? string.Empty) + "\n" + image.Path);
             case UnorderedListBlock list: return Items(list.Items, token);
             case OrderedListBlock list: return Items(list.Items, token);
             case DefinitionListBlock definitions:

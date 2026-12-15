@@ -239,7 +239,7 @@ public static class LatexSimpleMacroExpander {
         int maximumTokenCount,
         IEnumerable<string> verbatimEnvironmentNames) {
         var options = new LatexLoadOptions {
-            MaxInputLength = maximumInputLength,
+            MaxInputCharacters = maximumInputLength,
             MaxTokenCount = maximumTokenCount
         };
         foreach (string environmentName in verbatimEnvironmentNames) {

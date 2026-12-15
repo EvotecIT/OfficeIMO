@@ -35,9 +35,9 @@ public sealed class LatexLoadOptions {
     /// <summary>Semantic profile. Defaults to OfficeIMO.</summary>
     public LatexDocumentProfile Profile { get; set; } = LatexDocumentProfile.OfficeIMO;
     /// <summary>Maximum input characters.</summary>
-    public int? MaxInputLength { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Maximum encoded bytes accepted by file and stream loading APIs.</summary>
-    public long? MaxInputBytes { get; set; } = 64L * 1024 * 1024;
+    public int? MaxInputCharacters { get; set; } = 64 * 1024 * 1024;
+    /// <summary>Maximum encoded bytes accepted by file and stream loading APIs. Defaults to 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum tokens.</summary>
     public int MaxTokenCount { get; set; } = 2_000_000;
     /// <summary>Maximum nested groups and environments.</summary>

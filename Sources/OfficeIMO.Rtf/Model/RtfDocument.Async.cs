@@ -30,7 +30,7 @@ public sealed partial class RtfDocument {
         }, (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
 
     private static async Task<RtfDocument> LoadCoreAsync(Stream stream, RtfLoadOptions options, CancellationToken cancellationToken) {
-        byte[] bytes = await RtfBytePreservingEncoding.ReadBytesToEndAsync(stream, options.Limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = await RtfBytePreservingEncoding.ReadBytesToEndAsync(stream, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         return LoadBytes(bytes, options, cancellationToken);
     }
 }

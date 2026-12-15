@@ -85,7 +85,7 @@ internal static partial class RtfSemanticReader {
                         settings.HyphenationZoneTwips = control.Parameter;
                         break;
                     case "facingp":
-                        settings.FacingPages = ReadToggle(control);
+                        settings.DifferentOddAndEvenPages = ReadToggle(control);
                         break;
                     case "margmirror":
                         settings.MirrorMargins = ReadToggle(control);

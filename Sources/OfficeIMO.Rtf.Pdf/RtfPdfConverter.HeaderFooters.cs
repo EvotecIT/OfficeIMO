@@ -17,7 +17,7 @@ internal static partial class RtfPdfConverter {
         story = GetHeaderFooter(declarations, isFooter ? RtfHeaderFooterKind.FirstFooter : RtfHeaderFooterKind.FirstHeader);
         if (setup.DifferentFirstPageHeaderFooter && story != null) yield return story;
         story = GetHeaderFooter(declarations, isFooter ? RtfHeaderFooterKind.LeftFooter : RtfHeaderFooterKind.LeftHeader);
-        if (document.Settings.FacingPages == true && story != null) yield return story;
+        if (document.Settings.DifferentOddAndEvenPages == true && story != null) yield return story;
     }
 
     /// <summary>Retains the established plain-story presentation when callers explicitly configure that projection.</summary>
@@ -43,7 +43,7 @@ internal static partial class RtfPdfConverter {
                 story = GetHeaderFooter(declarations, RtfHeaderFooterKind.FirstHeader);
                 if (setup.DifferentFirstPageHeaderFooter && story != null) header.FirstPageContent(CreateRunningStory(story), distance);
                 story = GetHeaderFooter(declarations, RtfHeaderFooterKind.LeftHeader);
-                if (document.Settings.FacingPages == true && story != null) header.EvenPagesContent(CreateRunningStory(story), distance);
+                if (document.Settings.DifferentOddAndEvenPages == true && story != null) header.EvenPagesContent(CreateRunningStory(story), distance);
             });
         } else {
             RecordPlainRunningImageDiagnostics(isFooter: false);
@@ -56,7 +56,7 @@ internal static partial class RtfPdfConverter {
                 story = GetHeaderFooter(declarations, RtfHeaderFooterKind.FirstFooter);
                 if (setup.DifferentFirstPageHeaderFooter && story != null) footer.FirstPageContent(CreateRunningStory(story), distance);
                 story = GetHeaderFooter(declarations, RtfHeaderFooterKind.LeftFooter);
-                if (document.Settings.FacingPages == true && story != null) footer.EvenPagesContent(CreateRunningStory(story), distance);
+                if (document.Settings.DifferentOddAndEvenPages == true && story != null) footer.EvenPagesContent(CreateRunningStory(story), distance);
             });
         } else {
             RecordPlainRunningImageDiagnostics(isFooter: true);
@@ -64,7 +64,7 @@ internal static partial class RtfPdfConverter {
         // Content builders enable their variant. Source flags remain the
         // authority, including explicitly empty and absent selected stories.
         pageOptions.PageSetup.DifferentFirstPage = setup.DifferentFirstPageHeaderFooter;
-        pageOptions.PageSetup.DifferentOddAndEvenPages = document.Settings.FacingPages == true;
+        pageOptions.PageSetup.DifferentOddAndEvenPages = document.Settings.DifferentOddAndEvenPages == true;
         pageOptions.PageSetup.UseVisiblePageNumberParity = true;
 
         Action<PdfCore.PdfContentBuilder> CreateRunningStory(RtfHeaderFooter story) {
@@ -149,7 +149,7 @@ internal static partial class RtfPdfConverter {
         if (requestedSetup.DifferentFirstPageHeaderFooter && !ReferenceEquals(
             GetHeaderFooter(current, isFooter ? RtfHeaderFooterKind.FirstFooter : RtfHeaderFooterKind.FirstHeader),
             GetHeaderFooter(requested, isFooter ? RtfHeaderFooterKind.FirstFooter : RtfHeaderFooterKind.FirstHeader))) return true;
-        if (document.Settings.FacingPages == true && !ReferenceEquals(
+        if (document.Settings.DifferentOddAndEvenPages == true && !ReferenceEquals(
             GetHeaderFooter(current, isFooter ? RtfHeaderFooterKind.LeftFooter : RtfHeaderFooterKind.LeftHeader),
             GetHeaderFooter(requested, isFooter ? RtfHeaderFooterKind.LeftFooter : RtfHeaderFooterKind.LeftHeader))) return true;
         return (GetSelectedHeaderFooters(document, currentSetup, current, isFooter).Any() ||

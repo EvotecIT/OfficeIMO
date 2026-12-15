@@ -43,7 +43,7 @@ string updated = document.ToLatex();
 
 `\verb` and verbatim-like environments are opaque tokenizer nodes: braces, percent signs, commands, and environment-looking text inside them are never reparsed as LaTeX structure. The default set includes `verbatim`, `Verbatim`, `lstlisting`, `minted`, and `comment`; add producer-specific names through `LatexLoadOptions.VerbatimEnvironmentNames`. Unterminated opaque constructs produce structural diagnostics.
 
-Stream and file loading is bounded by `MaxInputBytes` and `MaxInputLength`; token count and nesting depth are bounded separately. Parse, tokenization, and load APIs cooperate with cancellation; the synchronous stream load result also accepts a cancellation token. Parse options and opaque environment names are snapshotted so later caller changes do not alter an existing document. UTF-8 output is emitted without an unexpected byte-order mark.
+Stream and file loading is bounded by `MaxInputBytes` and `MaxInputCharacters`; token count and nesting depth are bounded separately. Parse, tokenization, and load APIs cooperate with cancellation; the synchronous stream load result also accepts a cancellation token. Parse options and opaque environment names are snapshotted so later caller changes do not alter an existing document. UTF-8 output is emitted without an unexpected byte-order mark.
 
 Simple document-local macros can be expanded only when explicitly enabled:
 

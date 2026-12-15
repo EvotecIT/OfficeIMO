@@ -21,6 +21,14 @@ public sealed class RtfSaveOptions : OfficeOutputOptions {
     /// <summary>Writes effective style formatting as body controls for native readers that require explicit formatting. The source model is unchanged; reopening the output materializes inherited formatting as direct values.</summary>
     public bool MaterializeStyleFormatting { get; set; } = true;
 
+    /// <summary>
+    /// Writes the RTF exactly as it was read, without semantic normalization: the original bytes when they were kept,
+    /// otherwise the source syntax tree. Changes made to the document model are not written; use
+    /// <see cref="RtfDocument.EditLossless"/> for targeted changes that keep the rest of the source. The document must have
+    /// been read from RTF. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool PreserveSource { get; set; }
+
     /// <summary>Font family used when the document has no fonts.</summary>
     public string FontFamily {
         get => _fontFamily;
@@ -48,6 +56,7 @@ public sealed class RtfSaveOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new RtfSaveOptions {
             IncludeGenerator = IncludeGenerator,
+            PreserveSource = PreserveSource,
             IncludeHtmlEncapsulation = IncludeHtmlEncapsulation,
             MaterializeStyleFormatting = MaterializeStyleFormatting,
             FontFamily = FontFamily,

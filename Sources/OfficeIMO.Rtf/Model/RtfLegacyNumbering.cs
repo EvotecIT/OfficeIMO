@@ -66,7 +66,7 @@ public sealed partial class RtfLegacyNumbering {
     public bool? SmallCaps { get; set; }
 
     /// <summary>Underline style for generated number text.</summary>
-    public RtfUnderlineStyle? UnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? UnderlineStyle { get; set; }
 
     /// <summary>Whether generated number text is struck through, represented by <c>\pnstrike</c>.</summary>
     public bool? Strikethrough { get; set; }

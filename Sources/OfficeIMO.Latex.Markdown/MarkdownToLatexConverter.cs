@@ -198,8 +198,8 @@ internal static class MarkdownToLatexConverter {
         }
         output.Append("\\begin{tabular}{");
         for (int column = 0; column < columns; column++) {
-            MarkdownColumnAlignment alignment = column < source.Alignments.Count ? source.Alignments[column] : MarkdownColumnAlignment.None;
-            output.Append(alignment == MarkdownColumnAlignment.Center ? 'c' : alignment == MarkdownColumnAlignment.Right ? 'r' : 'l');
+            OfficeAlignment? alignment = column < source.Alignments.Count ? source.Alignments[column] : null;
+            output.Append(alignment == OfficeAlignment.Center ? 'c' : alignment == OfficeAlignment.Right ? 'r' : 'l');
         }
         output.Append('}').Append(options.LineBreak);
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
@@ -209,10 +209,10 @@ internal static class MarkdownToLatexConverter {
                 TableCell cell = rows[rowIndex].Cells[cellIndex];
                 string content = ConvertCell(cell, options, state, diagnostics);
                 if (cell.RowSpan > 1) { state.Packages.Add("multirow"); content = "\\multirow{" + cell.RowSpan + "}{*}{" + content + "}"; }
-                if (cell.ColumnSpan > 1 || cell.Alignment != MarkdownColumnAlignment.None) {
-                    MarkdownColumnAlignment alignment = cell.Alignment != MarkdownColumnAlignment.None ? cell.Alignment
-                        : logicalColumn < source.Alignments.Count ? source.Alignments[logicalColumn] : MarkdownColumnAlignment.None;
-                    char specifier = alignment == MarkdownColumnAlignment.Center ? 'c' : alignment == MarkdownColumnAlignment.Right ? 'r' : 'l';
+                if (cell.ColumnSpan > 1 || cell.Alignment != null) {
+                    OfficeAlignment? alignment = cell.Alignment != null ? cell.Alignment
+                        : logicalColumn < source.Alignments.Count ? source.Alignments[logicalColumn] : null;
+                    char specifier = alignment == OfficeAlignment.Center ? 'c' : alignment == OfficeAlignment.Right ? 'r' : 'l';
                     content = "\\multicolumn{" + cell.ColumnSpan + "}{" + specifier + "}{" + content + "}";
                 }
                 output.Append(content);
@@ -246,7 +246,7 @@ internal static class MarkdownToLatexConverter {
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         state.Packages.Add("graphicx");
-        if (!string.IsNullOrEmpty(source.PlainAlt) || !string.IsNullOrEmpty(source.Title) || source.Width != null || source.Height != null ||
+        if (!string.IsNullOrEmpty(source.PlainAltText) || !string.IsNullOrEmpty(source.Title) || source.Width != null || source.Height != null ||
             !string.IsNullOrEmpty(source.LinkUrl) || !string.IsNullOrEmpty(source.LinkTitle) || !string.IsNullOrEmpty(source.LinkTarget) ||
             !string.IsNullOrEmpty(source.LinkRel) || source.PictureSources.Count > 0 || !string.IsNullOrEmpty(source.PictureFallbackPath)) {
             diagnostics.Add(new LatexMarkdownConversionDiagnostic("MDLATEX025", LatexMarkdownConversionOutcome.Omitted,

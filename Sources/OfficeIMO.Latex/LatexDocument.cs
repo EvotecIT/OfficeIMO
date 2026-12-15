@@ -113,11 +113,11 @@ public sealed partial class LatexDocument {
         IsModified ? LatexParser.Parse(ToLatex(), _options, cancellationToken) : this;
 
     /// <summary>Parses LaTeX source into the typed document model without executing it. Recovery diagnostics are on <see cref="Diagnostics"/>.</summary>
-    /// <param name="source">LaTeX source text.</param>
+    /// <param name="text">LaTeX source text.</param>
     /// <param name="options">Parser settings and limits, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
-    public static LatexDocument Parse(string source, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Load(options?.OnReport, () => LatexParser.Parse(source, options, cancellationToken),
+    public static LatexDocument Parse(string text, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => LatexParser.Parse(text, options, cancellationToken),
             (document, elapsed) => CreateReadReport(document, "LaTeX", elapsed), static _ => { });
 
     /// <summary>Loads a LaTeX file, decoding it with <see cref="LatexLoadOptions.Encoding"/> or Unicode BOM detection with a UTF-8 default.</summary>

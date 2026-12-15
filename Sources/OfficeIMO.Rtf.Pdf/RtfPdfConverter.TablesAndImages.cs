@@ -255,12 +255,12 @@ internal static partial class RtfPdfConverter {
             return false;
         }
 
-        if (image.Format == RtfImageFormat.Png || image.Format == RtfImageFormat.Jpeg) {
+        if (image.Format == OfficeImageFormat.Png || image.Format == OfficeImageFormat.Jpeg) {
             imageBytes = image.Data;
             return true;
         }
 
-        if (image.Format == RtfImageFormat.Dib && OfficeImagePngConverter.TryConvertDibToPng(image.Data, out imageBytes)) {
+        if (image.Format == OfficeImageFormat.Dib && OfficeImagePngConverter.TryConvertDibToPng(image.Data, out imageBytes)) {
             ReportImageSubstitution(options, source, image.Format, "PNG", "The RTF DIB image was converted to PNG through OfficeIMO.Drawing.");
             return true;
         }
@@ -300,7 +300,7 @@ internal static partial class RtfPdfConverter {
         return false;
     }
 
-    private static void ReportImageSubstitution(RtfPdfExportOptions options, string source, RtfImageFormat sourceFormat, string targetFormat, string message) {
+    private static void ReportImageSubstitution(RtfPdfExportOptions options, string source, OfficeImageFormat sourceFormat, string targetFormat, string message) {
         var details = new Dictionary<string, string> {
             ["SourceFormat"] = sourceFormat.ToString(),
             ["TargetFormat"] = targetFormat
@@ -316,7 +316,7 @@ internal static partial class RtfPdfConverter {
     }
 
     private static PdfCore.PdfImageStyle GetImageStyle(RtfImage image, RtfImageLayout layout) {
-        var style = new PdfCore.PdfImageStyle { AltText = string.IsNullOrWhiteSpace(image.Description) ? null : image.Description };
+        var style = new PdfCore.PdfImageStyle { AltText = string.IsNullOrWhiteSpace(image.AltText) ? null : image.AltText };
         double left = (image.CropLeftTwips ?? 0) / layout.WidthTwips!.Value;
         double top = (image.CropTopTwips ?? 0) / layout.HeightTwips!.Value;
         double right = (image.CropRightTwips ?? 0) / layout.WidthTwips!.Value;

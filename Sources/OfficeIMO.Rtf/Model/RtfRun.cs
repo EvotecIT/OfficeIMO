@@ -28,15 +28,15 @@ public sealed partial class RtfRun : IRtfInline {
 
     /// <summary>Whether the run is underlined. Setting this property uses single underline when enabled.</summary>
     public bool Underline {
-        get => UnderlineStyle != RtfUnderlineStyle.None;
-        set => UnderlineStyle = value ? RtfUnderlineStyle.Single : RtfUnderlineStyle.None;
+        get => UnderlineStyle != OfficeTextDecorationStyle.None;
+        set => UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
     }
 
     /// <summary>Underline style for the run.</summary>
-    public RtfUnderlineStyle UnderlineStyle { get => DirectUnderlineStyle ?? RtfUnderlineStyle.None; set => DirectUnderlineStyle = value; }
+    public OfficeTextDecorationStyle UnderlineStyle { get => DirectUnderlineStyle ?? OfficeTextDecorationStyle.None; set => DirectUnderlineStyle = value; }
 
     /// <summary>Authored UnderlineStyle override. Null inherits from the selected style; an explicit default clears that style value.</summary>
-    public RtfUnderlineStyle? DirectUnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? DirectUnderlineStyle { get; set; }
 
     /// <summary>Whether the run is struck through.</summary>
     public bool Strikethrough { get; set; }
@@ -172,7 +172,7 @@ public sealed partial class RtfRun : IRtfInline {
 
     /// <summary>Sets underline formatting to the requested RTF underline style.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetUnderline(RtfUnderlineStyle style) {
+    internal RtfRun SetUnderline(OfficeTextDecorationStyle style) {
         UnderlineStyle = style;
         return this;
     }

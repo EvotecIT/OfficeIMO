@@ -79,7 +79,7 @@ internal static partial class RtfPdfConverter {
         }
         options.PageStartParity = section.BreakKind == RtfSectionBreakKind.EvenPage ? PdfCore.PdfPageParity.Even
             : section.BreakKind == RtfSectionBreakKind.OddPage ? PdfCore.PdfPageParity.Odd
-            : document.Settings.FacingPages == true && options.HasExplicitPageNumberStart
+            : document.Settings.DifferentOddAndEvenPages == true && options.HasExplicitPageNumberStart
                 ? options.PageNumberStart % 2 == 0 ? PdfCore.PdfPageParity.Even : PdfCore.PdfPageParity.Odd
                 : null;
     }
@@ -127,7 +127,7 @@ internal static partial class RtfPdfConverter {
 
         string? evenHeader = GetHeaderFooterText(declarations, RtfHeaderFooterKind.LeftHeader);
         string? evenFooter = GetHeaderFooterText(declarations, RtfHeaderFooterKind.LeftFooter);
-        options.PageSetup.DifferentOddAndEvenPages = document.Settings.FacingPages == true;
+        options.PageSetup.DifferentOddAndEvenPages = document.Settings.DifferentOddAndEvenPages == true;
         options.PageSetup.UseVisiblePageNumberParity = true;
         options.PageSetup.EvenPageHeader.Format = evenHeader ?? string.Empty;
         options.PageSetup.EvenPageFooter.Format = evenFooter ?? string.Empty;

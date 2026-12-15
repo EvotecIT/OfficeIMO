@@ -104,7 +104,7 @@ public sealed partial class RtfLosslessEditor {
 
     private static RtfGroup CreatePictureGroup(RtfImage image) {
         RtfDocument temporary = RtfDocument.Create();
-        RtfImage generated = temporary.AddImage(image.Format, image.Data);
+        RtfImage generated = temporary.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format });
         generated.SourceWidth = image.SourceWidth;
         generated.SourceHeight = image.SourceHeight;
         generated.DesiredWidthTwips = image.DesiredWidthTwips;

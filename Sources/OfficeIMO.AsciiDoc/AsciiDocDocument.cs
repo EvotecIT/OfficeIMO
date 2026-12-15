@@ -49,11 +49,11 @@ public sealed partial class AsciiDocDocument {
     internal bool IsStructureModified => _structureWasModified;
 
     /// <summary>Parses an AsciiDoc string into the typed document model. Recovery diagnostics are on <see cref="Diagnostics"/>.</summary>
-    /// <param name="source">AsciiDoc source text.</param>
+    /// <param name="text">AsciiDoc source text.</param>
     /// <param name="options">Parser settings and limits, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
-    public static AsciiDocDocument Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Load(options?.OnReport, () => AsciiDocParser.Parse(source, options, cancellationToken),
+    public static AsciiDocDocument Parse(string text, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => AsciiDocParser.Parse(text, options, cancellationToken),
             (document, elapsed) => CreateReadReport(document, "AsciiDoc", elapsed), static _ => { });
 
     /// <summary>

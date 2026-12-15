@@ -5,12 +5,20 @@ namespace OfficeIMO.Rtf;
 public sealed partial class RtfParagraph {
     /// <summary>
     /// Replaces text across adjacent runs. Replacement text inherits formatting from the run where each match begins;
-    /// unaffected prefix and suffix runs keep their existing formatting.
+    /// unaffected prefix and suffix runs keep their existing formatting. Returns how many matches were replaced.
     /// </summary>
-    public int ReplaceText(string oldText, string newText, StringComparison comparison = StringComparison.Ordinal) {
-        ArgumentNullException.ThrowIfNull(oldText);
-        ArgumentNullException.ThrowIfNull(newText);
-        if (oldText.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(oldText));
+    /// <param name="text">The text to find.</param>
+    /// <param name="replacement">The text that replaces each match.</param>
+    /// <param name="options">Case and whole-word settings, or null for ordinal case-insensitive matching. Regular expressions are not supported.</param>
+    public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(replacement);
+        if (text.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(text));
+        OfficeTextSearch.RequireLiteral(options, "RtfParagraph.ReplaceAll");
+        StringComparison comparison = OfficeTextSearch.GetComparison(options);
+        bool wholeWords = options?.WholeWords == true;
+        string oldText = text;
+        string newText = replacement;
 
         int replacements = 0;
         int inlineIndex = 0;
@@ -23,20 +31,24 @@ public sealed partial class RtfParagraph {
             int segmentStart = inlineIndex;
             var runs = new List<RtfRun>();
             var starts = new List<int>();
-            var text = new StringBuilder();
+            var segment = new StringBuilder();
             while (inlineIndex < _inlines.Count && _inlines[inlineIndex] is RtfRun run) {
-                starts.Add(text.Length);
+                starts.Add(segment.Length);
                 runs.Add(run);
-                text.Append(run.Text);
+                segment.Append(run.Text);
                 inlineIndex++;
             }
 
             var matches = new List<int>();
             int searchIndex = 0;
-            string segmentText = text.ToString();
+            string segmentText = segment.ToString();
             while (searchIndex <= segmentText.Length - oldText.Length) {
                 int match = segmentText.IndexOf(oldText, searchIndex, comparison);
                 if (match < 0) break;
+                if (wholeWords && !OfficeTextSearch.HasWordBoundaries(segmentText, match, oldText.Length)) {
+                    searchIndex = match + 1;
+                    continue;
+                }
                 matches.Add(match);
                 searchIndex = match + oldText.Length;
             }

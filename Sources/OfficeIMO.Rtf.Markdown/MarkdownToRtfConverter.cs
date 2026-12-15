@@ -427,10 +427,10 @@ internal static class MarkdownToRtfConverter {
         }
     }
 
-    private static void FillTableRow(RtfTableRow row, IReadOnlyList<InlineSequence> cells, IReadOnlyList<MarkdownColumnAlignment> alignments, RtfDocument document, MarkdownToRtfConversionContext context, IReadOnlyDictionary<string, FootnoteDefinitionBlock> footnoteDefinitions) {
+    private static void FillTableRow(RtfTableRow row, IReadOnlyList<InlineSequence> cells, IReadOnlyList<OfficeAlignment?> alignments, RtfDocument document, MarkdownToRtfConversionContext context, IReadOnlyDictionary<string, FootnoteDefinitionBlock> footnoteDefinitions) {
         for (int column = 0; column < row.Cells.Count; column++) {
             RtfParagraph paragraph = row.Cells[column].AddParagraph();
-            if (TryMapAlignment(alignments, column, out RtfTextAlignment alignment)) {
+            if (TryMapAlignment(alignments, column, out OfficeAlignment alignment)) {
                 paragraph.Alignment(alignment);
             }
 
@@ -440,21 +440,21 @@ internal static class MarkdownToRtfConverter {
         }
     }
 
-    private static bool TryMapAlignment(IReadOnlyList<MarkdownColumnAlignment> alignments, int column, out RtfTextAlignment alignment) {
-        alignment = RtfTextAlignment.Left;
+    private static bool TryMapAlignment(IReadOnlyList<OfficeAlignment?> alignments, int column, out OfficeAlignment alignment) {
+        alignment = OfficeAlignment.Left;
         if (alignments == null || column < 0 || column >= alignments.Count) {
             return false;
         }
 
         switch (alignments[column]) {
-            case MarkdownColumnAlignment.Left:
-                alignment = RtfTextAlignment.Left;
+            case OfficeAlignment.Left:
+                alignment = OfficeAlignment.Left;
                 return true;
-            case MarkdownColumnAlignment.Center:
-                alignment = RtfTextAlignment.Center;
+            case OfficeAlignment.Center:
+                alignment = OfficeAlignment.Center;
                 return true;
-            case MarkdownColumnAlignment.Right:
-                alignment = RtfTextAlignment.Right;
+            case OfficeAlignment.Right:
+                alignment = OfficeAlignment.Right;
                 return true;
             default:
                 return false;
@@ -485,7 +485,7 @@ internal static class MarkdownToRtfConverter {
     }
 
     private static void ConvertImageBlock(RtfDocument document, ImageBlock image, MarkdownToRtfConversionContext context) {
-        string label = string.IsNullOrWhiteSpace(image.PlainAlt) ? image.Path : image.PlainAlt!;
+        string label = string.IsNullOrWhiteSpace(image.PlainAltText) ? image.Path : image.PlainAltText!;
         document.AddParagraph("[Image: " + label + "]");
         context.Report("MDRTF003", RtfMarkdownDiagnosticSeverity.Warning, "Markdown image source represented as text placeholder; binary embedding requires caller-provided media bytes.", image.Path, RtfConversionAction.Flattened);
     }
@@ -667,7 +667,7 @@ internal static class MarkdownToRtfConverter {
                 AppendFootnoteReference(paragraph, footnote, document, context, style, footnoteDefinitions, activeFootnotes);
                 break;
             case ImageInline image:
-                AddStyledText(paragraph, "[Image: " + image.PlainAlt + "]", style, allowTextRunMerging);
+                AddStyledText(paragraph, "[Image: " + image.PlainAltText + "]", style, allowTextRunMerging);
                 context.Report("MDRTF006", RtfMarkdownDiagnosticSeverity.Warning, "Markdown inline image represented as text placeholder; binary embedding requires caller-provided media bytes.", image.Src, RtfConversionAction.Flattened);
                 break;
             case HardBreakInline:
@@ -852,7 +852,7 @@ internal static class MarkdownToRtfConverter {
             run.Bold == style.Bold &&
             run.Italic == style.Italic &&
             run.Strikethrough == style.Strikethrough &&
-            run.UnderlineStyle == (style.Underline ? RtfUnderlineStyle.Single : RtfUnderlineStyle.None) &&
+            run.UnderlineStyle == (style.Underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) &&
             run.HighlightColorIndex == style.HighlightColorIndex &&
             run.FontId == style.FontId &&
             run.VerticalPosition == (style.VerticalPosition ?? RtfVerticalPosition.Baseline);
@@ -862,7 +862,7 @@ internal static class MarkdownToRtfConverter {
         if (style.Bold) run.Bold();
         if (style.Italic) run.Italic();
         if (style.Strikethrough) run.Strikethrough();
-        if (style.Underline) run.Underline(RtfUnderlineStyle.Single);
+        if (style.Underline) run.Underline(OfficeTextDecorationStyle.Single);
         if (style.HighlightColorIndex.HasValue) run.HighlightColor(style.HighlightColorIndex.Value);
         if (style.FontId.HasValue) run.FontId = style.FontId.Value;
         if (style.VerticalPosition.HasValue) run.VerticalPosition = style.VerticalPosition.Value;

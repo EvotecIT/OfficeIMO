@@ -28,7 +28,7 @@ internal static class MarkdownInlineToAsciiDocConverter {
                 case InsertedInline inserted: output.Append("[.inserted]#").Append(EscapeText(inserted.Text)).Append('#'); break;
                 case InsertedSequenceInline inserted: output.Append("[.inserted]#").Append(Convert(inserted.Inlines, diagnostics, owner)).Append('#'); break;
                 case LinkInline link: AddLink(output, link, diagnostics, owner); break;
-                case ImageInline image: output.Append("image:").Append(EscapeTarget(image.Src)).Append('[').Append(EscapeAttribute(image.Alt)).Append(']'); break;
+                case ImageInline image: output.Append("image:").Append(EscapeTarget(image.Src)).Append('[').Append(EscapeAttribute(image.AltText)).Append(']'); break;
                 case FootnoteRefInline footnote: output.Append("footnote:").Append(EscapeTarget(footnote.Label)).Append("[]"); break;
                 case HardBreakInline: output.Append(" +\n"); break;
                 case SoftBreakInline: output.Append('\n'); break;

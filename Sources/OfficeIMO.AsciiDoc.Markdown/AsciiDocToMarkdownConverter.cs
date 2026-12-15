@@ -283,7 +283,7 @@ internal static class AsciiDocToMarkdownConverter {
                 break;
             case AsciiDocDelimitedBlockKind.Comment:
                 if (options.PreserveCommentsAsSource) {
-                    target.Code("asciidoc", source.OriginalText);
+                    target.AddCode("asciidoc", source.OriginalText);
                     Report(diagnostics, "ADOCMD011", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.SourceFallback,
                         "comment-block", "Comment block preserved as visible AsciiDoc source.", source);
                 } else {
@@ -390,7 +390,7 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
         if (options.PreserveCommentsAsSource) {
-            target.Code("asciidoc", source.OriginalText);
+            target.AddCode("asciidoc", source.OriginalText);
             Report(diagnostics, "ADOCMD030", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.SourceFallback,
                 "line-comment", "Line comment preserved as visible AsciiDoc source.", source);
         } else {
@@ -407,7 +407,7 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
         if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) {
-            target.Code("asciidoc", source.OriginalText);
+            target.AddCode("asciidoc", source.OriginalText);
             Report(diagnostics, code, OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
                 feature, "No equivalent Markdown semantic node is available; original AsciiDoc source was retained in a fenced block.", source);
         } else {

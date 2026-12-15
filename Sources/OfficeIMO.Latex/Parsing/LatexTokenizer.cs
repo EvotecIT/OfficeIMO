@@ -167,9 +167,9 @@ internal static class LatexTokenizer {
 
     internal static void Validate(string source, LatexLoadOptions options) {
         options.ValidateNamedModes();
-        if (options.MaxInputBytes.HasValue && options.MaxInputBytes.Value < 1) throw new ArgumentOutOfRangeException(nameof(options));
-        if (options.MaxInputLength.HasValue && options.MaxInputLength.Value < 0) throw new ArgumentOutOfRangeException(nameof(options));
-        if (options.MaxInputLength.HasValue && source.Length > options.MaxInputLength.Value) throw new ArgumentException("LaTeX source exceeds MaxInputLength.", nameof(source));
+        if (options.MaxInputBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
+        if (options.MaxInputCharacters.HasValue && options.MaxInputCharacters.Value < 0) throw new ArgumentOutOfRangeException(nameof(options));
+        if (options.MaxInputCharacters.HasValue && source.Length > options.MaxInputCharacters.Value) throw new ArgumentException("LaTeX source exceeds MaxInputCharacters.", nameof(source));
         if (options.MaxTokenCount < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxTokenCount must be positive.");
         if (options.MaxNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxNestingDepth must be positive.");
         if (options.MaxExpansionDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxExpansionDepth must be positive.");

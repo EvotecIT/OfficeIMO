@@ -80,8 +80,8 @@ internal static class RtfBytePreservingEncoding {
         long actual = stream.CanSeek ? stream.Length : checked(limit + 1);
         return RtfLimit.ReadExceeded(
             "RtfInputByteLimitExceeded",
-            $"RTF input exceeded {nameof(RtfReadLimits.MaxInputBytes)} ({actual} > {limit}).",
-            nameof(RtfReadLimits.MaxInputBytes),
+            $"RTF input exceeded {nameof(RtfLoadOptions.MaxInputBytes)} ({actual} > {limit}).",
+            nameof(RtfLoadOptions.MaxInputBytes),
             actual,
             limit);
     }

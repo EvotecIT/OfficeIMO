@@ -71,15 +71,15 @@ internal static partial class LatexToMarkdownConverter {
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         string specification = source.ColumnSpecification;
         bool rules = false, unsupported = false;
-        var alignments = new List<MarkdownColumnAlignment>();
+        var alignments = new List<OfficeAlignment?>();
         for (int index = 0; index < specification.Length; index++) {
             if ((index & 1023) == 0) context.CheckCancellation();
             char column = specification[index];
             if (char.IsWhiteSpace(column)) continue;
             if (column == '|') { rules = true; continue; }
-            if (column == 'l') alignments.Add(MarkdownColumnAlignment.Left);
-            else if (column == 'c') alignments.Add(MarkdownColumnAlignment.Center);
-            else if (column == 'r') alignments.Add(MarkdownColumnAlignment.Right);
+            if (column == 'l') alignments.Add(OfficeAlignment.Left);
+            else if (column == 'c') alignments.Add(OfficeAlignment.Center);
+            else if (column == 'r') alignments.Add(OfficeAlignment.Right);
             else { unsupported = true; break; }
         }
         if (!unsupported) target.Alignments.AddRange(alignments);

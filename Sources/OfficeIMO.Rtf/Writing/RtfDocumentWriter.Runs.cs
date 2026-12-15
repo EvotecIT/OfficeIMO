@@ -184,41 +184,41 @@ internal static partial class RtfDocumentWriter {
         state.LanguageId = desired;
     }
 
-    private static string GetUnderlineControl(RtfUnderlineStyle style) {
+    private static string GetUnderlineControl(OfficeTextDecorationStyle style) {
         switch (style) {
-            case RtfUnderlineStyle.Single:
+            case OfficeTextDecorationStyle.Single:
                 return @"\ul";
-            case RtfUnderlineStyle.Words:
+            case OfficeTextDecorationStyle.Words:
                 return @"\ulw";
-            case RtfUnderlineStyle.Double:
+            case OfficeTextDecorationStyle.Double:
                 return @"\uldb";
-            case RtfUnderlineStyle.Dotted:
+            case OfficeTextDecorationStyle.Dotted:
                 return @"\uld";
-            case RtfUnderlineStyle.Dash:
+            case OfficeTextDecorationStyle.Dashed:
                 return @"\uldash";
-            case RtfUnderlineStyle.DashDot:
+            case OfficeTextDecorationStyle.DotDash:
                 return @"\uldashd";
-            case RtfUnderlineStyle.DashDotDot:
+            case OfficeTextDecorationStyle.DotDotDash:
                 return @"\uldashdd";
-            case RtfUnderlineStyle.Thick:
+            case OfficeTextDecorationStyle.Thick:
                 return @"\ulth";
-            case RtfUnderlineStyle.ThickDotted:
+            case OfficeTextDecorationStyle.DottedHeavy:
                 return @"\ulthd";
-            case RtfUnderlineStyle.ThickDash:
+            case OfficeTextDecorationStyle.DashedHeavy:
                 return @"\ulthdash";
-            case RtfUnderlineStyle.ThickDashDot:
+            case OfficeTextDecorationStyle.DotDashHeavy:
                 return @"\ulthdashd";
-            case RtfUnderlineStyle.ThickDashDotDot:
+            case OfficeTextDecorationStyle.DotDotDashHeavy:
                 return @"\ulthdashdd";
-            case RtfUnderlineStyle.Wave:
+            case OfficeTextDecorationStyle.Wavy:
                 return @"\ulwave";
-            case RtfUnderlineStyle.HeavyWave:
+            case OfficeTextDecorationStyle.WavyHeavy:
                 return @"\ulhwave";
-            case RtfUnderlineStyle.DoubleWave:
+            case OfficeTextDecorationStyle.WavyDouble:
                 return @"\uldbwave";
-            case RtfUnderlineStyle.LongDash:
+            case OfficeTextDecorationStyle.DashedLong:
                 return @"\ulldash";
-            case RtfUnderlineStyle.ThickLongDash:
+            case OfficeTextDecorationStyle.DashedLongHeavy:
                 return @"\ulthldash";
             default:
                 return @"\ulnone";
@@ -235,7 +235,7 @@ internal static partial class RtfDocumentWriter {
 
         if (state.Bold) builder.Append(@"\b0 ");
         if (state.Italic) builder.Append(@"\i0 ");
-        if (state.UnderlineStyle != RtfUnderlineStyle.None) builder.Append(@"\ulnone ");
+        if (state.UnderlineStyle != OfficeTextDecorationStyle.None) builder.Append(@"\ulnone ");
         if (state.Strikethrough) builder.Append(@"\strike0 ");
         if (state.DoubleStrikethrough) builder.Append(@"\striked0 ");
         if (state.Hidden) builder.Append(@"\v0 ");
@@ -276,7 +276,7 @@ internal static partial class RtfDocumentWriter {
 
         public bool Bold;
         public bool Italic;
-        public RtfUnderlineStyle UnderlineStyle;
+        public OfficeTextDecorationStyle UnderlineStyle;
         public bool Strikethrough;
         public bool DoubleStrikethrough;
         public bool Hidden;
@@ -314,7 +314,7 @@ internal static partial class RtfDocumentWriter {
         public void ResetCharacter() {
             Bold = false;
             Italic = false;
-            UnderlineStyle = RtfUnderlineStyle.None;
+            UnderlineStyle = OfficeTextDecorationStyle.None;
             Strikethrough = false;
             DoubleStrikethrough = false;
             Hidden = false;

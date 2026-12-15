@@ -575,8 +575,8 @@ internal static class AsciiDocParser {
             && options.Profile != AsciiDocDocumentProfile.PreserveOnly) {
             throw new ArgumentOutOfRangeException(nameof(options), "Profile must be a defined AsciiDoc document profile.");
         }
-        if (options.MaxInputLength.HasValue && options.MaxInputLength.Value < 0) {
-            throw new ArgumentOutOfRangeException(nameof(options), "MaxInputLength cannot be negative.");
+        if (options.MaxInputCharacters.HasValue && options.MaxInputCharacters.Value < 0) {
+            throw new ArgumentOutOfRangeException(nameof(options), "MaxInputCharacters cannot be negative.");
         }
         if (options.MaxBlockCount.HasValue && options.MaxBlockCount.Value < 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "MaxBlockCount must be positive.");
@@ -589,8 +589,8 @@ internal static class AsciiDocParser {
         }
         if (options.MaxTableCellCount < 1 || options.MaxTableColumnCount < 1 || options.MaxTableSpan < 1)
             throw new ArgumentOutOfRangeException(nameof(options), "Table limits must be positive.");
-        if (options.MaxInputLength.HasValue && source.Length > options.MaxInputLength.Value) {
-            throw new ArgumentException("AsciiDoc source exceeds MaxInputLength.", nameof(source));
+        if (options.MaxInputCharacters.HasValue && source.Length > options.MaxInputCharacters.Value) {
+            throw new ArgumentException("AsciiDoc source exceeds MaxInputCharacters.", nameof(source));
         }
     }
 

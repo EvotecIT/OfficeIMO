@@ -116,9 +116,11 @@ internal static partial class RtfDocumentWriter {
 
         if (style.ParagraphAlignment.HasValue) {
             builder.Append(style.ParagraphAlignment.Value switch {
-                RtfTextAlignment.Center => @"\qc",
-                RtfTextAlignment.Right => @"\qr",
-                RtfTextAlignment.Justify => @"\qj",
+                OfficeAlignment.Center => @"\qc",
+                OfficeAlignment.Right => @"\qr",
+                OfficeAlignment.End => @"\qr",
+                OfficeAlignment.Justify => @"\qj",
+                OfficeAlignment.Distribute => @"\qd",
                 _ => @"\ql"
             });
         }

@@ -8,12 +8,17 @@ public sealed partial class RtfDocument {
 
     /// <summary>Writes normalized semantic RTF text.</summary>
     /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the report of source content that cannot survive normalization, and
-    /// <see cref="OfficeLossPolicy.Fail"/> refuses it. Use <see cref="ToRtfLossless"/> when the original syntax must survive.</remarks>
+    /// <see cref="OfficeLossPolicy.Fail"/> refuses it. Set <see cref="RtfSaveOptions.PreserveSource"/> when the original syntax must survive.</remarks>
     /// <param name="options">Writer settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     public string ToRtf(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
         return OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => {
+            if (effective.PreserveSource) {
+                cancellationToken.ThrowIfCancellationRequested();
+                report = new RtfConversionReport();
+                return OfficeIMO.Core.Internal.OfficeOutputBytes.Check(SourceRtf(), effective.Encoding, effective);
+            }
             string text = WriteNormalized(effective, cancellationToken, out RtfConversionReport written);
             report = written;
             return OfficeIMO.Core.Internal.OfficeOutputBytes.Check(text, effective.Encoding, effective);

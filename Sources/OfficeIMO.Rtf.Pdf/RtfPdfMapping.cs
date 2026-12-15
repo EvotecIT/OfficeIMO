@@ -5,13 +5,13 @@ namespace OfficeIMO.Rtf.Pdf;
 internal static class RtfPdfMapping {
     private static readonly global::OfficeIMO.OfficeColor DefaultBorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 0);
 
-    internal static global::OfficeIMO.OfficeAlignment ToPdfAlign(RtfTextAlignment alignment) {
+    internal static global::OfficeIMO.OfficeAlignment ToPdfAlign(OfficeAlignment alignment) {
         switch (alignment) {
-            case RtfTextAlignment.Center:
+            case OfficeAlignment.Center:
                 return global::OfficeIMO.OfficeAlignment.Center;
-            case RtfTextAlignment.Right:
+            case OfficeAlignment.Right:
                 return global::OfficeIMO.OfficeAlignment.Right;
-            case RtfTextAlignment.Justify:
+            case OfficeAlignment.Justify:
                 return global::OfficeIMO.OfficeAlignment.Justify;
             default:
                 return global::OfficeIMO.OfficeAlignment.Left;

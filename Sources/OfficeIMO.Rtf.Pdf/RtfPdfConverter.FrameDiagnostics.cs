@@ -21,7 +21,7 @@ internal static partial class RtfPdfConverter {
             Record(GetHeaderFooter(declarations, RtfHeaderFooterKind.FirstHeader), isFooter: false);
             Record(GetHeaderFooter(declarations, RtfHeaderFooterKind.FirstFooter), isFooter: true);
         }
-        if (document.Settings.FacingPages == true) {
+        if (document.Settings.DifferentOddAndEvenPages == true) {
             Record(GetHeaderFooter(declarations, RtfHeaderFooterKind.LeftHeader), isFooter: false);
             Record(GetHeaderFooter(declarations, RtfHeaderFooterKind.LeftFooter), isFooter: true);
         }

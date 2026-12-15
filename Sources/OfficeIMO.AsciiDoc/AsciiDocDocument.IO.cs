@@ -17,7 +17,9 @@ public sealed partial class AsciiDocDocument {
         options = (options ?? new AsciiDocLoadOptions()).Copy();
         options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        return AsciiDocParser.Parse(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, options.Encoding, cancellationToken), options, cancellationToken);
+        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
+        using var source = new MemoryStream(bytes, writable: false);
+        return AsciiDocParser.Parse(OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Asynchronously loads an AsciiDoc file with syntax and recovery diagnostics.</summary>
@@ -46,7 +48,9 @@ public sealed partial class AsciiDocDocument {
         options = (options ?? new AsciiDocLoadOptions()).Copy();
         options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        string text = await OfficeTextReader.ReadAllTextAsync(stream, options.MaxInputLength, options.Encoding, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
+        using var source = new MemoryStream(bytes, writable: false);
+        string text = OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return AsciiDocParser.Parse(text, options, cancellationToken);
     }

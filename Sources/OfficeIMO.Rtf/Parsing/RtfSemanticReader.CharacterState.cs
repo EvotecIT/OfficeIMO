@@ -18,10 +18,10 @@ internal static partial class RtfSemanticReader {
 
         /// <summary>Authored Italic override. Null inherits from the selected style; an explicit default clears that style value.</summary>
         public bool? DirectItalic { get; set; }
-        public RtfUnderlineStyle UnderlineStyle { get => DirectUnderlineStyle ?? RtfUnderlineStyle.None; set => DirectUnderlineStyle = value; }
+        public OfficeTextDecorationStyle UnderlineStyle { get => DirectUnderlineStyle ?? OfficeTextDecorationStyle.None; set => DirectUnderlineStyle = value; }
 
         /// <summary>Authored UnderlineStyle override. Null inherits from the selected style; an explicit default clears that style value.</summary>
-        public RtfUnderlineStyle? DirectUnderlineStyle { get; set; }
+        public OfficeTextDecorationStyle? DirectUnderlineStyle { get; set; }
         public bool Strikethrough { get; set; }
         public bool DoubleStrikethrough { get; set; }
         public bool Hidden { get => DirectHidden ?? false; set => DirectHidden = value; }
@@ -57,10 +57,10 @@ internal static partial class RtfSemanticReader {
         public int? CharacterRevisionSaveId { get; set; }
         public int? InsertionRevisionSaveId { get; set; }
         public int? DeletionRevisionSaveId { get; set; }
-        public RtfTextAlignment Alignment { get => DirectAlignment ?? RtfTextAlignment.Left; set => DirectAlignment = value; }
+        public OfficeAlignment Alignment { get => DirectAlignment ?? OfficeAlignment.Left; set => DirectAlignment = value; }
 
         /// <summary>Authored Alignment override. Null inherits from the selected style; an explicit default clears that style value.</summary>
-        public RtfTextAlignment? DirectAlignment { get; set; }
+        public OfficeAlignment? DirectAlignment { get; set; }
         public RtfTextDirection? ParagraphDirection { get; set; }
         public int? ParagraphStyleId { get; set; }
         public int? ListId { get; set; }
@@ -236,7 +236,7 @@ internal static partial class RtfSemanticReader {
             UseDefaultCharacterFormatting = true;
             Bold = false;
             Italic = false;
-            UnderlineStyle = RtfUnderlineStyle.None;
+            UnderlineStyle = OfficeTextDecorationStyle.None;
             Strikethrough = false;
             DoubleStrikethrough = false;
             Hidden = false;

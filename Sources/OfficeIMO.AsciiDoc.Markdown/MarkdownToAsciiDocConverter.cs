@@ -236,7 +236,7 @@ internal static class MarkdownToAsciiDocConverter {
     private static string ConvertImage(ImageBlock source, MarkdownAsciiDocExportOptions options) {
         string metadata = ConvertMetadata(source, source.Caption, options.LineBreak);
         return metadata + "image::" + source.Path.Replace("[", "\\[").Replace("]", "\\]") +
-            "[" + EscapeAttribute(source.Alt ?? string.Empty) +
+            "[" + EscapeAttribute(source.AltText ?? string.Empty) +
             (string.IsNullOrEmpty(source.Title) ? string.Empty : ",\"" + EscapeAttribute(source.Title!) + "\"") + "]";
     }
 

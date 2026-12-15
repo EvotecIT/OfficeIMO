@@ -103,9 +103,31 @@ public sealed partial class RtfSection {
         return table;
     }
 
-    /// <summary>Adds a picture block to the section.</summary>
-    public RtfImage AddImage(RtfImageFormat format, byte[] data) {
-        var image = new RtfImage(format, data);
+    /// <summary>Adds a picture from an image file; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="path">The image file.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+#pragma warning disable RS0026 // Each overload takes a different image source, so calls stay unambiguous.
+    public RtfImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(path), width, height, options);
+
+    /// <summary>Adds a picture read from a stream; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="stream">The image stream, read from its current position. It stays open.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(stream), width, height, options);
+
+    /// <summary>Adds a picture from encoded image bytes; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="bytes">The encoded image.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
+#pragma warning restore RS0026
+        var image = RtfImage.Create(bytes, width, height, options);
         _blocks.Add(image);
         _document?.RegisterSectionBlock(this, image);
         return image;

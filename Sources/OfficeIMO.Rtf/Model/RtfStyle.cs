@@ -87,7 +87,7 @@ public sealed partial class RtfStyle {
     public bool? TextHidden { get; set; }
 
     /// <summary>Optional direct underline setting carried by the stylesheet entry.</summary>
-    public RtfUnderlineStyle? UnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? UnderlineStyle { get; set; }
 
     /// <summary>Optional direct font size in points carried by the stylesheet entry.</summary>
     public OfficeLength? FontSize { get; set; }
@@ -105,7 +105,7 @@ public sealed partial class RtfStyle {
     public IReadOnlyList<RtfTabStop> TabStops => _tabStops.AsReadOnly();
 
     /// <summary>Optional direct paragraph alignment carried by the stylesheet entry.</summary>
-    public RtfTextAlignment? ParagraphAlignment { get; set; }
+    public OfficeAlignment? ParagraphAlignment { get; set; }
 
     /// <summary>Optional direct paragraph text direction carried by the stylesheet entry.</summary>
     public RtfTextDirection? ParagraphDirection { get; set; }

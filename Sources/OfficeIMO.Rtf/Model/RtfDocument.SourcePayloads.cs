@@ -10,10 +10,9 @@ public sealed partial class RtfDocument {
     public OfficeEmbeddedPayloadInspection InspectEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null,
         CancellationToken cancellationToken = default) => new OfficeEmbeddedPayloadInspection(GetSourcePayloads(cancellationToken), options, cancellationToken);
 
-    /// <summary>Returns original-source payload descriptors under explicit limits. Optional hashes scan complete payloads within those limits.</summary>
-    public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions options,
+    /// <summary>Returns original-source payload descriptors under the given limits, or the default limits when options is null. Optional hashes scan complete payloads within those limits.</summary>
+    public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
         using OfficeEmbeddedPayloadInspection inspection = InspectEmbeddedPayloads(options, cancellationToken);
         return inspection.Payloads;
     }

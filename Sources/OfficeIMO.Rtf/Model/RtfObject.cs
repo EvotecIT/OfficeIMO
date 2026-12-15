@@ -28,7 +28,7 @@ public sealed partial class RtfObject : IRtfInline, IRtfBlock {
         set { _data = value; _deferredPayload = null; }
     }
     /// <summary>Available decoded byte length without materializing a deferred source payload.</summary>
-    public long PayloadLength => _data?.LongLength ?? _deferredPayload!.ActualLength;
+    public long Length => _data?.LongLength ?? _deferredPayload!.ActualLength;
     internal void SetDeferredPayload(RtfPayloadSource source) { _data = null; _deferredPayload = source; }
 
     /// <summary>Object source width in twips or object units when declared by <c>\objw</c>.</summary>
