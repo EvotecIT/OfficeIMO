@@ -58,13 +58,15 @@ namespace OfficeIMO.Tests {
                 }
             });
 
+            bool waiting;
             lock (document) {
                 export.Start();
-                SpinWait.SpinUntil(() => (export.ThreadState & ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(30));
+                waiting = SpinWait.SpinUntil(() => (export.ThreadState & ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(30));
                 cancellation.Cancel();
             }
             export.Join();
 
+            Assert.True(waiting, "The export did not reach the document lock.");
             Assert.IsAssignableFrom<OperationCanceledException>(failure);
             Assert.Equal(body, BodyXml(document));
         }

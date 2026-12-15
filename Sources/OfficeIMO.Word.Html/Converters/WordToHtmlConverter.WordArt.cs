@@ -142,9 +142,10 @@ namespace OfficeIMO.Word.Html {
         /// <summary>A WordArt run's font, size, weight, style, fill and outline as SVG presentation attributes.</summary>
         private static List<(string Name, string Value)> GetWordArtRunFormatting(List<OfficeXmlNode> sources, WordDocument document) {
             var attributes = new List<(string Name, string Value)>();
-            // An rFonts without a Latin font, as clearing a run's font leaves, does not hide the font a style gives it.
+            // An rFonts without a Latin font, as clearing a run's font leaves, does not hide the font a style gives it,
+            // while a theme font selection does, ahead of any family name cached beside it.
             foreach (OfficeXmlNode properties in sources) {
-                if (properties.WChild("rFonts").Attribute(WordXml.W, "ascii") is { Length: > 0 } family) {
+                if (ResolveRunFonts(properties.WChild("rFonts"), document) is { Length: > 0 } family) {
                     attributes.Add(("font-family", family));
                     break;
                 }

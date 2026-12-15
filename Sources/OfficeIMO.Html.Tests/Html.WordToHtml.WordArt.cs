@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests {
     public partial class HtmlWordToHtml {
@@ -129,6 +130,30 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Fancy", "plain" }, spans.Select(_ => _.TextContent.Trim()).ToArray());
             Assert.Equal("Impact", spans[0].GetAttribute("font-family"));
             Assert.NotEqual("Impact", spans[1].GetAttribute("font-family") ?? text.GetAttribute("font-family"));
+        }
+
+        // A run's theme font selection takes precedence over a Latin font named lower down, as in the document defaults.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunKeepsItsThemeFontOverALowerFont() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Themed", new WordArtOptions { Warp = WordTextWarp.Wave });
+            string? themeFont = null;
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                themeFont = package.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface!.Value;
+                var defaults = WordPackageFixture.Styles(package).DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                defaults.RemoveAllChildren<W.RunFonts>();
+                defaults.PrependChild(new W.RunFonts { Ascii = "Impact", HighAnsi = "Impact" });
+                foreach (W.Run run in WordPackageFixture.Body(package).Descendants<W.Run>().Where(_ => _.InnerText == "Themed").ToList()) {
+                    W.RunProperties properties = run.RunProperties ?? run.PrependChild(new W.RunProperties());
+                    properties.RemoveAllChildren<W.RunFonts>();
+                    properties.PrependChild(new W.RunFonts { AsciiTheme = W.ThemeFontValues.MajorHighAnsi });
+                }
+            });
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            Assert.False(string.IsNullOrEmpty(themeFont));
+            Assert.Equal(themeFont, text.GetAttribute("font-family"));
         }
 
         // A malformed shadow color leaves the shadow black rather than failing the export.
