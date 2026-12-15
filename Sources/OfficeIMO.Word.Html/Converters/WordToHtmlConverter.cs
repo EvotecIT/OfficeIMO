@@ -571,6 +571,18 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
+                // Runs come in document order, so their paragraph children do too: search on from the last one found.
+                int nextParagraphChild = 0;
+                int ParagraphChildIndex(OfficeXmlNode container) {
+                    for (int index = nextParagraphChild; index < paragraphChildren.Count; index++) {
+                        if (paragraphChildren[index].Equals(container)) return nextParagraphChild = index;
+                    }
+                    for (int index = 0; index < nextParagraphChild; index++) {
+                        if (paragraphChildren[index].Equals(container)) return nextParagraphChild = index;
+                    }
+                    return -1;
+                }
+
                 for (int i = 0; i < runs.Count; i++) {
                     var run = runs[i];
                     OfficeXmlNode runContentContainer = run.HyperlinkNode();
@@ -578,7 +590,7 @@ namespace OfficeIMO.Word.Html {
                     if (runContentContainer.IsNone) runContentContainer = run.RunNode();
                     OfficeXmlNode runContainer =
                         WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
-                    int runIndex = runContainer.IsNone ? int.MaxValue : paragraphChildren.IndexOf(runContainer);
+                    int runIndex = runContainer.IsNone ? int.MaxValue : ParagraphChildIndex(runContainer);
                     AppendEquationNodesBefore(runIndex < 0 ? int.MaxValue : runIndex);
                     List<WordEquationOccurrence> coveringEquations = equations
                         .Where(equation => equation.ContainsChildIndex(runIndex))
