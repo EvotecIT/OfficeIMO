@@ -4,7 +4,8 @@
   "id": "reader",
   "title": "OfficeIMO.Reader",
   "packages": [
-    "OfficeIMO.Reader"
+    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Rtf"
   ],
   "entries": [
     {
@@ -111,6 +112,24 @@
         "ReaderPdfOptions.MinMixedPageImageAreaRatio"
       ],
       "replacement": "`ReaderPdfOptions.Password` and `ReadOptions` → one `LoadOptions` (`PdfLoadOptions`, which carries `Password`); `MinimumMixedPageImageAreaRatio` → `MinMixedPageImageAreaRatio`."
+    },
+    {
+      "id": "reader-rtf-read-result",
+      "title": "RTF reader extensions",
+      "action": "rename",
+      "old": [
+        "RtfReadResultReaderExtensions"
+      ],
+      "new": [
+        "RtfDocumentReaderExtensions"
+      ],
+      "replacement": "`RtfReadResultReaderExtensions.ReadDocument(this RtfReadResult, ...)` → `RtfDocumentReaderExtensions.ReadDocument(this RtfDocument, ...)`. Call it on the loaded document; the result includes the document's read diagnostics.",
+      "renames": [
+        {
+          "old": "RtfReadResultReaderExtensions",
+          "new": "RtfDocumentReaderExtensions"
+        }
+      ]
     }
   ]
 }

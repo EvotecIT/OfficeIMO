@@ -10,7 +10,7 @@ using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Rtf;
 
-RtfDocument rtf = RtfDocument.Load("input.rtf").Document;
+RtfDocument rtf = RtfDocument.Load("input.rtf");
 OfficeConversionReport report = null!;
 using WordDocument word = rtf.ToWord(new RtfWordExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => report = r });
 word.Save("output.docx");

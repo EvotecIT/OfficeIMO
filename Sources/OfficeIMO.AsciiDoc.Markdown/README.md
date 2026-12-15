@@ -8,7 +8,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.AsciiDoc;
 using OfficeIMO.AsciiDoc.Markdown;
 
-AsciiDocDocument source = AsciiDocDocument.Parse(asciiDoc).Document;
+AsciiDocDocument source = AsciiDocDocument.Parse(asciiDoc);
 OfficeConversionReport report = null!;
 MarkdownDocument converted = source.ToMarkdown(new() { OnReport = r => report = r });
 

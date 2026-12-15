@@ -133,12 +133,12 @@ These diagnostics describe conversion losses. Strict callers can reject them wit
 ```csharp
 RtfLoadOptions limits = RtfLoadOptions.UntrustedDefaults;
 using FileStream input = File.OpenRead("upload.rtf");
-RtfReadResult read = await RtfDocument.LoadAsync(input, limits, cancellationToken: cancellationToken);
+RtfDocument read = await RtfDocument.LoadAsync(input, limits, cancellationToken: cancellationToken);
 
 var htmlOptions = new RtfHtmlExportOptions();
 OfficeConversionReport conversion = null!;
 htmlOptions.OnReport = r => conversion = r;
-string html = read.Document.ToHtml(htmlOptions);
+string html = read.ToHtml(htmlOptions);
 
 var report = new RtfConversionReport();
 report.AddReadDiagnostics(read.Diagnostics, "upload.rtf");

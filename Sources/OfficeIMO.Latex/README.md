@@ -7,8 +7,8 @@ The native parser retains every input character, exposes tokens, groups, command
 ```csharp
 using OfficeIMO.Latex;
 
-LatexDocument document = LatexDocument.Parse(source).Document;
-LatexParseResult result = LatexDocument.Parse(source);
+LatexDocument document = LatexDocument.Parse(source);
+foreach (var diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);
 
 LatexHeading first = document.Headings[0];
 first.Command.GetRequiredArgument(0)!.Content = "Updated section";
@@ -21,11 +21,11 @@ Named profiles make semantic assumptions explicit and testable:
 ```csharp
 LatexDocument semantic = LatexDocument.Parse(
     source,
-    LatexLoadOptions.CreateProfile(LatexDocumentProfile.OfficeIMO)).Document;
+    LatexLoadOptions.CreateProfile(LatexDocumentProfile.OfficeIMO));
 
 LatexDocument preserved = LatexDocument.Parse(
     source,
-    LatexLoadOptions.CreateProfile(LatexDocumentProfile.PreserveOnly)).Document;
+    LatexLoadOptions.CreateProfile(LatexDocumentProfile.PreserveOnly));
 ```
 
 `OfficeIMO` binds the typed document semantics described below. `PreserveOnly` retains the structural syntax tree without profile-specific headings, paragraphs, lists, figures, tables, citations, references, labels, theorems, footnotes, or macro-definition projections. Both profiles remain lossless and non-executing.
@@ -36,7 +36,7 @@ The profile recognizes article/report/book structure, paragraphs, lists, figures
 
 ```csharp
 LatexDocument document = LatexDocument.Parse(
-    @"\begin{document}Text\footnote{Original note.}\end{document}").Document;
+    @"\begin{document}Text\footnote{Original note.}\end{document}");
 document.Footnotes[0].Content = "Updated note.";
 string updated = document.ToLatex();
 ```
@@ -52,7 +52,7 @@ LatexDocument document = LatexDocument.Parse(
     source,
     new LatexLoadOptions {
         MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
-    }).Document;
+    });
 
 LatexMacroExpansionResult expansion = document.ExpandSimpleMacros(@"\project{OfficeIMO}");
 ```

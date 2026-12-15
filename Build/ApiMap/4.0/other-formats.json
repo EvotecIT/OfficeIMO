@@ -1355,6 +1355,29 @@
       ]
     },
     {
+      "id": "bibliography-reading",
+      "title": "Bibliography reading",
+      "action": "change",
+      "old": [
+        "BibliographyReadResult",
+        "BibliographyDocument.Load(path, format, options, encoding, cancellationToken)",
+        "BibliographyDocument.Parse(source, format, options, cancellationToken)"
+      ],
+      "new": [
+        "BibliographyDocument.Load",
+        "BibliographyDocument.Parse",
+        "BibliographyLoadOptions.Format",
+        "BibliographyLoadOptions.Encoding",
+        "BibliographyLoadOptions.OnReport"
+      ],
+      "replacement": "`BibliographyDocument.Parse`, `Load` and `LoadAsync` return the `BibliographyDocument`, and `BibliographyReadResult` is gone. Each has one overload per source, `(source, options = null, cancellationToken = default)`.\n\n- The `format` and `encoding` parameters move to `BibliographyLoadOptions.Format` and `Encoding`. Without `Format`, `Parse` and stream loads detect the format from the content and path loads use the file extension.\n- Read diagnostics stay on `document.Diagnostics`, with `HasErrors` for error-level findings. `OnReport` on the options receives them as an `OfficeConversionReport`.\n- Drop `.Document` after the call.",
+      "example": {
+        "language": "csharp",
+        "before": "BibliographyReadResult read = BibliographyDocument.Load(\"refs.txt\", BibliographyFormat.Ris, encoding: Encoding.Latin1);\nBibliographyDocument library = read.Document;",
+        "after": "BibliographyDocument library = BibliographyDocument.Load(\"refs.txt\", new BibliographyLoadOptions {\n    Format = BibliographyFormat.Ris,\n    Encoding = Encoding.Latin1\n});"
+      }
+    },
+    {
       "id": "onenote-page-orientation",
       "title": "`OneNotePage.Orientation`",
       "action": "merge",
