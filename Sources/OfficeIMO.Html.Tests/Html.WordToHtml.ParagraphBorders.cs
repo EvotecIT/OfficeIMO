@@ -168,6 +168,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Points(3), paragraph.LineSpacingBefore);
         }
 
+        [Theory]
+        [InlineData(WordHtmlTableCaptionPosition.Above)]
+        [InlineData(WordHtmlTableCaptionPosition.Below)]
+        public void Test_HtmlToWord_ParagraphBorders_BorderedCaptionKeepsItsBorder(WordHtmlTableCaptionPosition position) {
+            string html = "<table><caption style=\"border-top:1px solid black;padding-top:8px\">Cap</caption><tr><td>A</td></tr></table>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = position });
+
+            var caption = Assert.Single(document.Paragraphs, _ => _.Text == "Cap");
+            Assert.Equal(WordBorderStyle.Single, caption.Borders.TopStyle);
+            Assert.Equal(OfficeLength.Points(6), caption.Borders.TopSpace);
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();

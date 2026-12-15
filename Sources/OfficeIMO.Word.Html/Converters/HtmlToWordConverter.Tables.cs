@@ -46,6 +46,8 @@ namespace OfficeIMO.Word.Html {
                 foreach (var child in caption.ChildNodes) {
                     ProcessNode(child, doc, section, options, captionParagraph, listStack, fmt, cell, headerFooter);
                 }
+                // The caption's padding beside a border is that border's space, so the border must be drawn too.
+                ApplyParagraphFrameFromCss(captionParagraph, caption);
             }
 
             WordTable wordTable;
@@ -221,6 +223,7 @@ namespace OfficeIMO.Word.Html {
                 foreach (var child in caption.ChildNodes) {
                     ProcessNode(child, doc, section, options, captionParagraphBelow, listStack, fmtBelow, cell, headerFooter);
                 }
+                ApplyParagraphFrameFromCss(captionParagraphBelow, caption);
             }
         }
 
