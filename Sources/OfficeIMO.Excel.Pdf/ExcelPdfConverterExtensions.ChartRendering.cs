@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Pdf {
         private static OfficeDrawing RenderChart(ExcelPdfExportOptions options, string sheetName, ExcelChartInfo snapshot,
             OfficeChartSnapshot chart) {
             var diagnostics = new List<OfficeDiagnostic>();
-            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart, null, diagnostics);
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart,
+                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas }, diagnostics);
             foreach (OfficeDiagnostic diagnostic in diagnostics)
                 AddWarning(options, sheetName, diagnostic.Code, diagnostic.Message, diagnostic.LossKind);
             AddChartQualityWarning(options, sheetName, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing));

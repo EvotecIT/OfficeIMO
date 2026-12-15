@@ -22,6 +22,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ScopedRegularExpressionReplaceMatchesAcrossRunsAndWholeWords() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Order ").AddText("12");
+            document.AddParagraph("cats and cat");
+            var regex = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression };
+            var wholeWords = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression, WholeWords = true };
+
+            Assert.Equal(1, WordDocument.ReplaceAll(document.Paragraphs, @"^Order (\d+)$", "Ticket $1", regex));
+            Assert.Equal(2, WordDocument.ReplaceAll(document.Paragraphs, "cat|cats", "pet", wholeWords));
+
+            Assert.Equal(1, document.Find("Ticket 12").MatchCount);
+            Assert.Equal(1, document.Find("pet and pet").MatchCount);
+        }
+
+        [Fact]
         public void Test_DocumentFindAndReplace() {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentSearchFunctionality.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

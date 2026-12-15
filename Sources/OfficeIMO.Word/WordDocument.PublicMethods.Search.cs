@@ -262,16 +262,27 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(paragraphs);
             int count = 0;
             if (OfficeTextSearch.IsRegularExpression(options)) {
-                OfficeTextSearch.CreateRegex(text, options);
+                Regex pattern = OfficeTextSearch.CreateRegex(text, options, options!.WholeWords);
+                string evaluated = replacement ?? string.Empty;
+                // Run handles of one paragraph share its text, so each paragraph is matched once across all of its runs.
+                var matches = new List<(WordRange Range, Match Match)>();
+                var seen = new HashSet<OfficeXmlNode>();
                 foreach (WordParagraph? paragraph in paragraphs) {
                     if (paragraph == null) continue;
-                    int found = 0;
-                    string updated = OfficeTextSearch.Replace(paragraph.Text ?? string.Empty, text, replacement, options, ref found);
-                    if (found == 0) continue;
-                    paragraph.Text = updated;
-                    count += found;
+                    OfficeXmlNode node = paragraph.ParagraphNode;
+                    if (node.IsNone || !seen.Add(node)) continue;
+                    WordTextMap map = WordTextMap.Build(node);
+                    foreach (Match match in pattern.Matches(map.Text)) {
+                        if (match.Length == 0) continue;
+                        matches.Add((new WordRange(paragraph._document, node, match.Index, node, match.Index + match.Length), match));
+                    }
                 }
-                return count;
+                foreach (var (range, _) in matches) range.ValidateReplace();
+                // Replacing from the end keeps the offsets of earlier matches in the same paragraph unchanged.
+                for (int index = matches.Count - 1; index >= 0; index--) {
+                    matches[index].Range.Replace(matches[index].Match.Result(evaluated));
+                }
+                return matches.Count;
             }
             ReplaceText(paragraphs, text, replacement, ref count, true, OfficeTextSearch.GetComparison(options), options?.WholeWords == true);
             return count;

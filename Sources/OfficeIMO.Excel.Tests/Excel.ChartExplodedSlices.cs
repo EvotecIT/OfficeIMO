@@ -143,6 +143,31 @@ public sealed class ExcelChartExplodedSlicesTests {
     }
 
     [Fact]
+    public void PdfExportHonorsTheChartCanvasSetting() {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+                new OfficeSeries("Trend", new[] { 1d, 3d, 2d })
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Points(120), Height = OfficeLength.Points(80) });
+
+        string expanded = PdfTestText(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        string source = PdfTestText(document.ToPdf(new ExcelPdfExportOptions { ChartRendering = { ExpandToMinimumCanvas = false } }).ToBytes());
+
+        Assert.NotEqual(expanded, source);
+    }
+
+    // Page and form content only, so document IDs and timestamps do not decide the comparison.
+    private static string PdfTestText(byte[] pdf) {
+        var (objects, _) = OfficeIMO.Pdf.PdfSyntax.ParseObjects(pdf);
+        var text = new System.Text.StringBuilder();
+        foreach (var entry in objects.OrderBy(entry => entry.Key)) {
+            if (entry.Value.Value is not OfficeIMO.Pdf.PdfStream stream ||
+                stream.Dictionary.Items.ContainsKey("Type") || stream.Dictionary.Items.ContainsKey("Length1")) continue;
+            text.Append(PdfOperatorSearchText.Decode(stream, objects));
+        }
+        return text.ToString();
+    }
+
+    [Fact]
     public void UnsupportedNativeExplosion_BestEffortExportDrawsTheChartAndReportsTheApproximation() {
         using var created = ExcelDocument.Create();
         created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {

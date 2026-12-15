@@ -88,7 +88,7 @@ internal static class OfficeTextSearch {
         if (!IsRegularExpression(options)) return Count(value, text, GetComparison(options), options?.WholeWords == true, precedingText, followingText);
         bool wholeWords = options!.WholeWords;
         int count = 0;
-        foreach (Match match in CreateRegex(text, options).Matches(value)) {
+        foreach (Match match in CreateRegex(text, options, wholeWords).Matches(value)) {
             if (match.Length > 0 && (!wholeWords || HasWordBoundaries(value, match.Index, match.Length, precedingText, followingText))) count++;
         }
         return count;
@@ -104,7 +104,9 @@ internal static class OfficeTextSearch {
         bool wholeWords = options!.WholeWords;
         string pattern = replacement ?? string.Empty;
         int found = 0;
-        string result = CreateRegex(text, options).Replace(value, match => {
+        // The boundaries are part of the pattern so alternations and quantifiers backtrack to a whole word; the
+        // callback still checks the text around this fragment.
+        string result = CreateRegex(text, options, wholeWords).Replace(value, match => {
             if (match.Length == 0 || (wholeWords && !HasWordBoundaries(value, match.Index, match.Length, precedingText, followingText))) return match.Value;
             found++;
             return match.Result(pattern);
