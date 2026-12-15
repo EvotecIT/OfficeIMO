@@ -9,7 +9,9 @@ namespace OfficeIMO.Word.Html {
             WordParagraph run,
             WordHtmlExportOptions options,
             Dictionary<string, WordComment> commentsById,
+            Dictionary<string, WordComment> commentsByParaId,
             List<(int Number, WordComment Comment)> comments,
+            HashSet<WordComment> listedCommentRoots,
             Dictionary<string, int> commentMap,
             List<INode> nodes,
             OfficeXmlNode occurrence = default) {
@@ -34,9 +36,9 @@ namespace OfficeIMO.Word.Html {
             // thread member whose reference is met anchors the thread, whether it is the root (the usual case) or a
             // reply (when the root's reference was removed or comes later). Further references to that member
             // repeat the anchor; references to the thread's other members are skipped.
-            WordComment root = ResolveCommentThreadRoot(comment, commentsById);
+            WordComment root = ResolveCommentThreadRoot(comment, commentsByParaId);
             if (!commentMap.TryGetValue(commentId!, out int number)) {
-                if (comments.Any(entry => ReferenceEquals(entry.Comment, root))) {
+                if (!listedCommentRoots.Add(root)) {
                     return true;
                 }
 
@@ -63,14 +65,39 @@ namespace OfficeIMO.Word.Html {
             return true;
         }
 
-        private static WordComment ResolveCommentThreadRoot(WordComment comment, Dictionary<string, WordComment> commentsById) {
+        /// <summary>The comments by paragraph identifier, the first one winning, so a reply finds its parent by lookup.</summary>
+        private static Dictionary<string, WordComment> IndexCommentsByParaId(IEnumerable<WordComment> comments) {
+            var index = new Dictionary<string, WordComment>(StringComparer.Ordinal);
+            foreach (WordComment comment in comments) {
+                if (!string.IsNullOrEmpty(comment.ParaId) && !index.ContainsKey(comment.ParaId!)) index.Add(comment.ParaId!, comment);
+            }
+            return index;
+        }
+
+        /// <summary>
+        /// The replies to each comment by the parent's paragraph identifier, in document order, read once so the comment list
+        /// does not reload every comment for each one it writes.
+        /// </summary>
+        private static Dictionary<string, List<WordComment>> IndexCommentRepliesByParent(IReadOnlyList<WordComment> comments) {
+            var replies = new Dictionary<string, List<WordComment>>(StringComparer.Ordinal);
+            foreach (WordComment comment in comments) {
+                string? parentParaId = comment.ParentParaId;
+                if (string.IsNullOrEmpty(parentParaId)) continue;
+                if (!replies.TryGetValue(parentParaId!, out List<WordComment>? siblings)) {
+                    siblings = new List<WordComment>();
+                    replies.Add(parentParaId!, siblings);
+                }
+                siblings.Add(comment);
+            }
+            return replies;
+        }
+
+        private static WordComment ResolveCommentThreadRoot(WordComment comment, Dictionary<string, WordComment> commentsByParaId) {
             var visited = new HashSet<WordComment>();
             WordComment current = comment;
             while (visited.Add(current) && !string.IsNullOrEmpty(current.ParentParaId)) {
                 string parentParaId = current.ParentParaId!;
-                WordComment? parent = commentsById.Values.FirstOrDefault(candidate =>
-                    string.Equals(candidate.ParaId, parentParaId, StringComparison.Ordinal));
-                if (parent == null || visited.Contains(parent)) break;
+                if (!commentsByParaId.TryGetValue(parentParaId, out WordComment? parent) || visited.Contains(parent)) break;
                 current = parent;
             }
 
@@ -81,6 +108,7 @@ namespace OfficeIMO.Word.Html {
             IDocument htmlDoc,
             IElement body,
             List<(int Number, WordComment Comment)> comments,
+            Dictionary<string, List<WordComment>> repliesByParent,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
             if (!options.IncludeComments || comments.Count == 0) {
@@ -94,13 +122,19 @@ namespace OfficeIMO.Word.Html {
             var ol = CreateOutputElement(htmlDoc, "ol");
             foreach (var (number, comment) in comments) {
                 cancellationToken.ThrowIfCancellationRequested();
-                AppendCommentListItem(htmlDoc, ol, $"comment{number.ToString(CultureInfo.InvariantCulture)}", comment, cancellationToken);
+                AppendCommentListItem(htmlDoc, ol, $"comment{number.ToString(CultureInfo.InvariantCulture)}", comment, repliesByParent, cancellationToken);
             }
             commentSection.AppendChild(ol);
             body.AppendChild(commentSection);
         }
 
-        private static void AppendCommentListItem(IDocument htmlDoc, IElement parent, string id, WordComment comment, CancellationToken cancellationToken) {
+        private static void AppendCommentListItem(
+            IDocument htmlDoc,
+            IElement parent,
+            string id,
+            WordComment comment,
+            Dictionary<string, List<WordComment>> repliesByParent,
+            CancellationToken cancellationToken) {
             var li = CreateOutputElement(htmlDoc, "li");
             SetOutputAttribute(li, "id", id, "Comment:id");
             SetIfNotEmpty(li, "data-word-comment-id", comment.Id);
@@ -114,13 +148,13 @@ namespace OfficeIMO.Word.Html {
             SetOutputText(htmlDoc, paragraph, comment.Text ?? string.Empty, "Comment:text");
             li.AppendChild(paragraph);
 
-            var replies = comment.Replies;
-            if (replies.Count > 0) {
+            string? paraId = comment.ParaId;
+            if (!string.IsNullOrEmpty(paraId) && repliesByParent.TryGetValue(paraId!, out List<WordComment>? replies)) {
                 var replyList = CreateOutputElement(htmlDoc, "ol");
                 SetOutputAttribute(replyList, "class", "comment-replies", "CommentReplies:class");
                 for (int i = 0; i < replies.Count; i++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    AppendCommentListItem(htmlDoc, replyList, $"{id}-reply{(i + 1).ToString(CultureInfo.InvariantCulture)}", replies[i], cancellationToken);
+                    AppendCommentListItem(htmlDoc, replyList, $"{id}-reply{(i + 1).ToString(CultureInfo.InvariantCulture)}", replies[i], repliesByParent, cancellationToken);
                 }
                 li.AppendChild(replyList);
             }

@@ -194,12 +194,15 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
+            IReadOnlyList<WordComment> documentComments = options.IncludeComments ? document.Comments : Array.Empty<WordComment>();
             Dictionary<string, WordComment> commentsById = options.IncludeComments
-                ? document.Comments
+                ? documentComments
                     .Where(comment => !string.IsNullOrEmpty(comment.Id))
                     .ToDictionary(comment => comment.Id!, comment => comment, StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, WordComment>(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, int> commentMap = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, WordComment> commentsByParaId = IndexCommentsByParaId(commentsById.Values);
+            var listedCommentRoots = new HashSet<WordComment>();
 
             HashSet<string> paragraphStyles = new();
             HashSet<string> runStyles = new();
@@ -264,7 +267,7 @@ namespace OfficeIMO.Word.Html {
 
                     bool commentArtifact = artifactElement.IsW("commentReference") && artifactElement.IsModelElement();
                     if ((includeAll || commentArtifact) &&
-                        TryAppendCommentReference(htmlDoc, run, options, commentsById, comments, commentMap, target,
+                        TryAppendCommentReference(htmlDoc, run, options, commentsById, commentsByParaId, comments, listedCommentRoots, commentMap, target,
                             commentArtifact ? artifactElement : default)) {
                         return true;
                     }
@@ -1875,7 +1878,7 @@ namespace OfficeIMO.Word.Html {
             DiscoverTransitiveNotes(footnotes, footnoteMap, endnotes, endnoteMap, options, cancellationToken);
             AppendFootnotes(htmlDoc, body, footnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendEndnotes(htmlDoc, body, endnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
-            AppendComments(htmlDoc, body, comments, options, cancellationToken);
+            AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
             AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
