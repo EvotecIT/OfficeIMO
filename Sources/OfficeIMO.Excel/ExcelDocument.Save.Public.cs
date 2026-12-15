@@ -8,8 +8,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
 
         /// <summary>Opens the associated workbook in the operating system's registered application.</summary>
-        public void OpenInApplication(string? filePath = null) {
-            string? target = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
+        public void OpenInApplication(string? path = null) {
+            string? target = string.IsNullOrEmpty(path) ? FilePath : path;
             if (string.IsNullOrEmpty(target)) {
                 throw new InvalidOperationException("The workbook has no associated file path.");
             }

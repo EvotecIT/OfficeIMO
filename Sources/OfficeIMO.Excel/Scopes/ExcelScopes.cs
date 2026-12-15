@@ -4,9 +4,9 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
     /// <summary>
-    /// Creates a workbook associated with <paramref name="filePath"/> and composes its sheets with the scoped DSL.
+    /// Creates a workbook associated with <paramref name="path"/> and composes its sheets with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the workbook, written on <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/>.</param>
+    /// <param name="path">Destination associated with the workbook, written on <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the workbook's scope: sheets, cells, ranges, tables and charts.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed workbook. Saving it stays a separate call, as with every other way of building a workbook.</returns>
@@ -20,10 +20,10 @@ public partial class ExcelDocument {
     /// </code>
     /// </example>
 #pragma warning disable RS0026 // Same optional options parameter as the other Create overloads; compose is required, so no call is ambiguous.
-    public static ExcelDocument Create(string filePath, Action<ExcelDocumentScope> compose, ExcelCreateOptions? options = null) {
+    public static ExcelDocument Create(string path, Action<ExcelDocumentScope> compose, ExcelCreateOptions? options = null) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
-        ExcelDocument document = Create(filePath, options);
+        ExcelDocument document = Create(path, options);
         try {
             compose(new ExcelDocumentScope(document));
         } catch {

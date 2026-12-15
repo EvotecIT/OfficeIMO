@@ -37,7 +37,7 @@ public sealed class XpsDocumentTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void CreatesReopensEditsAndPreservesNativeParts(XpsFormat format) {
-        var document = XpsDocument.Create(format);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = document.AddFont(Font);
         document.AddResource("Metadata/opaque.bin", new byte[] { 3, 7, 9 }, "application/octet-stream");
         document.AddPage(320, 160).AddPath("M10,10 L310,10 310,150 10,150Z", "#FF0080FF").Page.AddText("{Hello XPS}", font, 24, 30, 80);
@@ -129,7 +129,7 @@ public sealed class XpsDocumentTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void ImagesRetainPlacementAndPixels(XpsFormat dialect) {
-        var doc = XpsDocument.Create(dialect);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = dialect });
         string image = doc.AddResource("Resources/test.png", OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue)), "image/png");
         var page = doc.AddPage(80, 60).AddImage(image, 10, 20, 40, 20).Page;
         var loaded = XpsDocument.Load(doc.ToBytes());

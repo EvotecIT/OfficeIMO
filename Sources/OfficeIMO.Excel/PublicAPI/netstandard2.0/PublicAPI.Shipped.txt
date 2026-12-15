@@ -1285,7 +1285,7 @@ OfficeIMO.Excel.ExcelDocument.ListNamedRanges(bool includeBuiltIn = true, bool i
 OfficeIMO.Excel.ExcelDocument.MergeWorkbookFrom(OfficeIMO.Excel.ExcelDocument! sourceDocument, OfficeIMO.Excel.ExcelWorkbookMergeOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookMergeResult!
 OfficeIMO.Excel.ExcelDocument.MergeWorksheets(OfficeIMO.Excel.ExcelSheet! targetSheet, OfficeIMO.Excel.ExcelSheet! sourceSheet, OfficeIMO.Excel.ExcelWorksheetMergeOptions? options = null) -> OfficeIMO.Excel.ExcelWorksheetMergeResult!
 OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
-OfficeIMO.Excel.ExcelDocument.OpenInApplication(string? filePath = null) -> void
+OfficeIMO.Excel.ExcelDocument.OpenInApplication(string? path = null) -> void
 OfficeIMO.Excel.ExcelDocument.PersistenceMode.get -> OfficeIMO.DocumentPersistenceMode
 OfficeIMO.Excel.ExcelDocument.PreflightWorkbook() -> void
 OfficeIMO.Excel.ExcelDocument.Properties.get -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
@@ -1328,7 +1328,7 @@ OfficeIMO.Excel.ExcelDocument.SaveAsync(string! filePath, OfficeIMO.Excel.ExcelS
 OfficeIMO.Excel.ExcelDocument.SaveCopy(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null) -> void
 OfficeIMO.Excel.ExcelDocument.SaveCopyAsync(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Excel.ExcelDocument.SaveEmbeddedPayload(string! id, string! filePath, long? maxBytes = null) -> void
-OfficeIMO.Excel.ExcelDocument.SaveMacros(string! filePath, long? maxBytes = null) -> void
+OfficeIMO.Excel.ExcelDocument.SaveMacros(string! path, long? maxBytes = null) -> void
 OfficeIMO.Excel.ExcelDocument.SearchFormulas(OfficeIMO.Excel.ExcelFormulaSearchOptions! options) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFormulaCellInfo!>!
 OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, OfficeIMO.Excel.ExcelCustomProperty! property) -> void
 OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, object? value) -> void
@@ -5442,8 +5442,8 @@ static OfficeIMO.Excel.ExcelDateSystemConverter.FromSerial(double serial, Office
 static OfficeIMO.Excel.ExcelDateSystemConverter.ToSerial(System.DateTime value, OfficeIMO.Excel.ExcelDateSystem dateSystem) -> double
 static OfficeIMO.Excel.ExcelDocument.Create(OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocument.Create(System.IO.Stream! stream, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
-static OfficeIMO.Excel.ExcelDocument.Create(string! filePath, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
-static OfficeIMO.Excel.ExcelDocument.Create(string! filePath, System.Action<OfficeIMO.Excel.ExcelDocumentScope!>! compose, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.ExcelDocument.Create(string! path, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.ExcelDocument.Create(string! path, System.Action<OfficeIMO.Excel.ExcelDocumentScope!>! compose, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocument.CreateWriter(OfficeIMO.Excel.ExcelFileFormat format, System.IO.Stream! stream, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null, bool leaveOpen = false) -> OfficeIMO.Excel.ExcelWorkbookWriter!
 static OfficeIMO.Excel.ExcelDocument.CreateWriter(OfficeIMO.Excel.ExcelFileFormat format, string! path, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null) -> OfficeIMO.Excel.ExcelWorkbookWriter!
 static OfficeIMO.Excel.ExcelDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null, bool leaveOpen = false) -> OfficeIMO.Excel.ExcelWorkbookWriter!
@@ -5459,7 +5459,7 @@ static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoa
 static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDocument!>!
 static OfficeIMO.Excel.ExcelDocument.LoadAsync(System.Uri! uri, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDocument!>!
-static OfficeIMO.Excel.ExcelDocument.LoadAsync(string! filePath, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDocument!>!
+static OfficeIMO.Excel.ExcelDocument.LoadAsync(string! path, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDocument!>!
 static OfficeIMO.Excel.ExcelDocument.NormalizeDefinedName(string! name, OfficeIMO.Excel.ExcelDefinedNameValidationMode mode = OfficeIMO.Excel.ExcelDefinedNameValidationMode.Sanitize) -> string!
 static OfficeIMO.Excel.ExcelDocument.OpenReader(System.IO.Stream! stream, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookDataReader!
 static OfficeIMO.Excel.ExcelDocument.OpenReader(string! path, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookDataReader!

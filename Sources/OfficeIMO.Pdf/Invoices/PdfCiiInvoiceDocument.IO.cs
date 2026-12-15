@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // Path and stream saves share the document save shape: optional options, then the token.
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCiiInvoiceDocument {
@@ -17,16 +18,57 @@ public sealed partial class PdfCiiInvoiceDocument {
         return new PdfCiiInvoiceDocument(OfficeIMO.Internal.Invoicing.InvoicePreservedXml.Load(stream));
     }
 
-    /// <summary>Writes the stored XML bytes at the current position and leaves the caller's stream open.</summary>
-    public void Save(Stream stream) {
-        Guard.NotNull(stream, nameof(stream));
-        byte[] snapshot = ToBytes();
-        stream.Write(snapshot, 0, snapshot.Length);
+    /// <summary>Saves the stored XML bytes to a file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. The XML is written unchanged.</returns>
+    public OfficeConversionReport Save(string path, PdfCiiInvoiceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(path, nameof(path));
+        options = PdfCiiInvoiceSaveOptions.Snapshot(options);
+        return OfficeIMO.Core.Internal.OfficeOutputBytes.SaveToPath("CII", path, options, 1, _ => _source.ToBytes(), cancellationToken, requireAtomicReplacement: true);
     }
 
-    /// <summary>Saves the stored XML bytes to a file, replacing any existing contents.</summary>
-    public void Save(string path) {
+    /// <summary>Writes the stored XML bytes to a stream, which stays open. A seekable stream is truncated first and rewound afterwards.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. The XML is written unchanged.</returns>
+    public OfficeConversionReport Save(Stream stream, PdfCiiInvoiceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(stream, nameof(stream));
+        options = PdfCiiInvoiceSaveOptions.Snapshot(options);
+        return OfficeIMO.Core.Internal.OfficeOutputBytes.SaveToStream("CII", stream, options, 1, _ => _source.ToBytes(), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the stored XML bytes to a file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. The XML is written unchanged.</returns>
+    public Task<OfficeConversionReport> SaveAsync(string path, PdfCiiInvoiceSaveOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(path, nameof(path));
-        File.WriteAllBytes(path, ToBytes());
+        options = PdfCiiInvoiceSaveOptions.Snapshot(options);
+        return OfficeIMO.Core.Internal.OfficeOutputBytes.SaveToPathAsync("CII", path, options, 1, _ => _source.ToBytes(), cancellationToken, requireAtomicReplacement: true);
+    }
+
+    /// <summary>Asynchronously writes the stored XML bytes to a stream and leaves the stream open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. The XML is written unchanged.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, PdfCiiInvoiceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(stream, nameof(stream));
+        options = PdfCiiInvoiceSaveOptions.Snapshot(options);
+        return OfficeIMO.Core.Internal.OfficeOutputBytes.SaveToStreamAsync("CII", stream, options, 1, _ => _source.ToBytes(), cancellationToken);
+    }
+
+    /// <summary>Returns a copy of the stored XML bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public byte[] ToBytes(PdfCiiInvoiceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeIMO.Core.Internal.OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        options = PdfCiiInvoiceSaveOptions.Snapshot(options);
+        return OfficeIMO.Core.Internal.OfficeOutputBytes.Check(_source.ToBytes(), options);
     }
 }

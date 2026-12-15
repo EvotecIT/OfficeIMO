@@ -24,6 +24,8 @@ internal sealed class ExcelSpreadsheetXmlOptions {
     /// <summary>Optional measured maximum digit width of the workbook default font at 96 DPI.
     /// When omitted, installed font metrics are used, with a reported seven-pixel approximation if unavailable.</summary>
     public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
+    /// <summary>On export, the digit width the workbook was read with from XML Spreadsheet 2003, reused so point widths round-trip.</summary>
+    internal double? RoundTripDigitWidth { get; set; }
     /// <summary>Cancellation checked during input, worksheet and cell processing.</summary>
     public CancellationToken CancellationToken { get; set; }
 

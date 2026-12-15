@@ -20,18 +20,18 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Loads supported master metadata from a `.vsdx`, `.vssx`, or `.vstx` package into a generated OfficeIMO stencil catalog.
         /// </summary>
-        /// <param name="packagePath">Path to a Visio package.</param>
+        /// <param name="path">Path to a Visio package.</param>
         /// <param name="options">Load options.</param>
-        public static VisioStencilCatalog Load(string packagePath, VisioStencilPackageLoadOptions? options = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-            if (!File.Exists(packagePath)) throw new FileNotFoundException("Visio package was not found.", packagePath);
+        public static VisioStencilCatalog Load(string path, VisioStencilPackageLoadOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            if (!File.Exists(path)) throw new FileNotFoundException("Visio package was not found.", path);
 
             options ??= new VisioStencilPackageLoadOptions();
             if (options.DefaultWidth <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultWidth), "Default width must be positive.");
             if (options.DefaultHeight <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultHeight), "Default height must be positive.");
 
-            string fileName = Path.GetFileNameWithoutExtension(packagePath);
-            string extension = Path.GetExtension(packagePath).TrimStart('.').ToLowerInvariant();
+            string fileName = Path.GetFileNameWithoutExtension(path);
+            string extension = Path.GetExtension(path).TrimStart('.').ToLowerInvariant();
             string catalogName = string.IsNullOrWhiteSpace(options.CatalogName) ? fileName : options.CatalogName!;
             string category = string.IsNullOrWhiteSpace(options.Category) ? catalogName : options.Category!;
             string? idPrefix = string.IsNullOrWhiteSpace(options.IdPrefix) ? null : Slug(options.IdPrefix!);
@@ -41,14 +41,14 @@ namespace OfficeIMO.Visio.Stencils {
             Dictionary<string, VisioAssets.MasterContent> masterContents = options.LearnMasterDimensions ||
                                                                             options.ExtractPreviewImageMetadata ||
                                                                             options.ExtractConnectionPointMetadata
-                ? VisioAssets.LoadMasterContents(packagePath)
+                ? VisioAssets.LoadMasterContents(path)
                     .GroupBy(master => master.Id, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, VisioAssets.MasterContent>(StringComparer.OrdinalIgnoreCase);
 
             VisioStencilCatalogBuilder builder = new(catalogName);
             HashSet<string> usedIds = new(StringComparer.OrdinalIgnoreCase);
-            foreach (VisioAssets.MasterInfo master in VisioAssets.ListMasters(packagePath)) {
+            foreach (VisioAssets.MasterInfo master in VisioAssets.ListMasters(path)) {
                 if (!VisioMasterIdentity.MatchesAny(master, filter)) {
                     continue;
                 }
@@ -108,7 +108,7 @@ namespace OfficeIMO.Visio.Stencils {
                     tags,
                     master.NameU,
                     defaultUnit,
-                    Path.GetFullPath(packagePath),
+                    Path.GetFullPath(path),
                     previewImage,
                     sourceConnectionPoints,
                     supported,

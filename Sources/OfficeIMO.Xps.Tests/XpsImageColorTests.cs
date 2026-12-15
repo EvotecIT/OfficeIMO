@@ -16,7 +16,7 @@ public sealed class XpsImageColorTests {
         foreach (string row in File.ReadAllLines(Path.Combine(Images, "expected.csv")).Skip(1)) {
             string[] values = row.Split(',');
             string file = values[0];
-            var doc = XpsDocument.Create(format);
+            var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = doc.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
             var page = doc.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
             if (file.Contains("associated")) {
@@ -42,7 +42,7 @@ public sealed class XpsImageColorTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void AssociatedProfileOverridesEmbeddedAndUsesDictionaryBase(XpsFormat format) {
-        var doc = XpsDocument.Create(format);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         doc.AddResource("Resources/Images/source.png", File.ReadAllBytes(Path.Combine(Images, "RGB-png-embedded.png")), "image/png");
         doc.AddResource("Resources/Profiles/source.icc", Profile("littlecms-rgb-matrix.icc"), "application/vnd.ms-color.iccprofile");
         var page = doc.AddPage(16, 16); var markup = page.GetMarkup(); XNamespace ns = markup.Name.Namespace;
@@ -66,7 +66,7 @@ public sealed class XpsImageColorTests {
     [InlineData(XpsFormat.Xps, "CMYK-jpg-embedded.jpg", true)]
     [InlineData(XpsFormat.OpenXps, "CMYK-tif-embedded.tif", true)]
     public void UnusableAssociatedProfilesFallBackToUsableEmbeddedProfiles(XpsFormat format, string file, bool incompatible) {
-        var document = XpsDocument.Create(format);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
         var page = document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
         OfficeColor expected = Raster(page).GetPixel(8, 8);
@@ -86,7 +86,7 @@ public sealed class XpsImageColorTests {
     [InlineData(XpsFormat.Xps, "CMYK-tif-associated.tif")]
     [InlineData(XpsFormat.OpenXps, "CMYK-tif-associated.tif")]
     public void UnprofiledCmykImagesRejectUnqualifiedDeviceColorApproximation(XpsFormat format, string file) {
-        var document = XpsDocument.Create(format);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
         var page = document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());

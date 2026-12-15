@@ -21,7 +21,7 @@ public sealed class XpsJpegXrMultichannelTests {
             byte[] expected = JpegXrTestFixture.ConvertDeviceReference(
                 File.ReadAllBytes(Path.Combine(corpus, Path.ChangeExtension(fields[0], ".nchannel"))), int.Parse(fields[3]), int.Parse(fields[4]), profile!);
             foreach (bool embedded in new[] { false, true }) {
-                var document = XpsDocument.Create(format);
+                var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
                 byte[] source = embedded ? JpegXrTestFixture.WithField(encoded, 0x8773, 7, profileBytes) : encoded;
                 string imageUri = document.AddResource("Images/source.jxr", source, "image/jxr");
                 var page = document.AddPage(width * 3, height * 3).AddImage(imageUri, 0, 0, width * 3, height * 3).Page;

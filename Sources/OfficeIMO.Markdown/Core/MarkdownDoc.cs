@@ -38,10 +38,10 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     /// <summary>Creates a Markdown document associated with a path, without writing the file.</summary>
-    public static MarkdownDocument Create(string filePath, MarkdownCreateOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    public static MarkdownDocument Create(string path, MarkdownCreateOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         MarkdownDocument document = Create(options);
-        document._filePath = System.IO.Path.GetFullPath(filePath);
+        document._filePath = System.IO.Path.GetFullPath(path);
         return document;
     }
 

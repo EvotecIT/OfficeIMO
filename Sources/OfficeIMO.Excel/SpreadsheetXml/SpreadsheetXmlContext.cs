@@ -14,6 +14,8 @@ internal sealed class SpreadsheetXmlContext {
     private int _names;
     private readonly Dictionary<string, HashSet<uint?>> _definedNameScopes = new(StringComparer.OrdinalIgnoreCase);
     internal readonly Dictionary<uint, uint> DateStyles = new();
+    /// <summary>The default-font digit width, in pixels, that this read or write used to convert column widths.</summary>
+    internal double? ResolvedDigitWidth;
 
     // The diagnostic report has historically listed declared attributes in schema order.
     private static readonly string[] WorkbookPropertyAttributes = {

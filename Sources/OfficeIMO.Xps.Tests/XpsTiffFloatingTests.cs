@@ -15,7 +15,7 @@ public sealed class XpsTiffFloatingTests {
         foreach (string row in File.ReadLines(Path.Combine(Corpus, "manifest.csv")).Skip(1)) {
             string[] fields = row.Split(',');
             byte[] expected = File.ReadAllBytes(Path.Combine(Corpus, Path.ChangeExtension(fields[0], ".rgba")));
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(Corpus, fields[0])), "image/tiff");
             document.AddPage(57, 51).AddImage(source, 0, 0, 57, 51);
             if (fields[0].Contains("photo5", StringComparison.Ordinal)) {

@@ -17,7 +17,7 @@ public sealed class XpsColorTests {
     public void ContextColorsRenderIndependentRgbAndCmykSwatches(XpsFormat format) {
         foreach (string row in File.ReadAllLines(Path.Combine(Corpus, "reference-srgb.csv")).Skip(1)) {
             string[] fields = row.Split(',');
-            var doc = XpsDocument.Create(format);
+            var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string uri = doc.AddResource("Profiles/color.icc", File.ReadAllBytes(Path.Combine(Corpus, fields[0])), ProfileType);
             var page = doc.AddPage(20, 20);
             string channels = string.Join(",", fields[1].Split(':').Select(s => (int.Parse(s, CultureInfo.InvariantCulture) / 255D).ToString("R", CultureInfo.InvariantCulture)));
@@ -36,7 +36,7 @@ public sealed class XpsColorTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ExternalSolidAndGradientResourcesResolveTheirOwnProfileBase(bool gradient) {
-        var doc = XpsDocument.Create(XpsFormat.Xps); var page = doc.AddPage(20, 20);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps }); var page = doc.AddPage(20, 20);
         string uri = doc.AddResource("Resources/Profiles/color.icc", File.ReadAllBytes(Path.Combine(Corpus, "littlecms-rgb-matrix.icc")), ProfileType);
         var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace, key = "http://schemas.microsoft.com/winfx/2006/xaml";
         string color = "ContextColor ../Profiles/color.icc 2,2,-1,0";
@@ -77,7 +77,7 @@ public sealed class XpsColorTests {
         var image = new OfficeRasterImage(8, 4, OfficeColor.Red);
         for (int y = 0; y < 4; y++) for (int x = 4; x < 8; x++) image.SetPixel(x, y, OfficeColor.Blue);
         byte[] tiff = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Tiff, new OfficeRasterEncodingOptions { Resolution = new OfficeImageResolution(192, 192), WriteResolutionMetadata = true });
-        var doc = XpsDocument.Create(format);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string uri = doc.AddResource("Images/color.tif", tiff, "image/tiff");
         var page = doc.AddPage(80, 40).AddImage(uri, 0, 0, 80, 40).Page;
         Assert.Equal("0,0,4,2", (string?)page.GetMarkup().Descendants().Single(e => e.Name.LocalName == "ImageBrush").Attribute("Viewbox"));

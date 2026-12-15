@@ -116,12 +116,12 @@ public sealed partial class IWorkSourceDocument {
     });
 
     /// <summary>Opens the bytes of a ZIP-based iWork package.</summary>
-    /// <param name="data">A Pages, Numbers or Keynote package.</param>
+    /// <param name="bytes">A Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(byte[] data, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(data);
-        using var stream = new MemoryStream(data, writable: false);
+    public static IWorkSourceDocument Load(byte[] bytes, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(bytes);
+        using var stream = new MemoryStream(bytes, writable: false);
         return Load(stream, options, cancellationToken);
     }
 
@@ -131,8 +131,8 @@ public sealed partial class IWorkSourceDocument {
     internal static IWorkSourceDocument Load(Stream stream, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
         CancellationToken cancellationToken = default) => Load(stream, Expect(expectedKind, options), cancellationToken);
 
-    internal static IWorkSourceDocument Load(byte[] data, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => Load(data, Expect(expectedKind, options), cancellationToken);
+    internal static IWorkSourceDocument Load(byte[] bytes, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Load(bytes, Expect(expectedKind, options), cancellationToken);
 
     private static IWorkLoadOptions Expect(IWorkDocumentKind kind, IWorkLoadOptions? options) {
         IWorkLoadOptions expecting = options?.Clone() ?? new IWorkLoadOptions();

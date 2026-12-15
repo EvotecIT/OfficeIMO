@@ -1448,7 +1448,7 @@ OfficeIMO.Pdf.PdfDocumentScope.Section(System.Action<OfficeIMO.Pdf.PdfPageBuilde
 OfficeIMO.Pdf.PdfDocumentScope.Settings(System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfDocumentScope!
 OfficeIMO.Pdf.PdfDocumentScope.Typography(OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Pdf.PdfDocumentScope!
 static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.Create(string! filePath, System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfDocument.Create(string! path, System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfProjectionOptions
 *REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.AssetPolicy.get -> OfficeIMO.Pdf.PdfProjectionAssetPolicy
 *REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.AssetPolicy.set -> void
@@ -1509,3 +1509,14 @@ static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Pdf.
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream) -> void
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path) -> void
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes() -> byte[]!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes(OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.Clone() -> OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions!
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.PdfCiiInvoiceSaveOptions() -> void

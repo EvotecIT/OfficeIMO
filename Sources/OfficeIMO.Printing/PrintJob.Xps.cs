@@ -8,7 +8,7 @@ public sealed partial class PrintJob {
     internal byte[]? ComposeXps(double dpi, CancellationToken token) {
         if (ContentKind != PrintContentKind.Vector || Plan.ColorMode == PrintColorMode.Grayscale) return null;
         var source = PdfReadDocument.OpenOwned(_content, null, token);
-        var package = XpsDocument.Create(XpsFormat.Xps);
+        var package = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });
         int vectors = 0;
         long used = 0;
         foreach (var sheet in Plan.Sheets) {

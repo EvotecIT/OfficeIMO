@@ -1346,7 +1346,7 @@ OfficeIMO.Word.WordDocument.MarkIndexEntriesFromConcordance(string! concordanceP
 OfficeIMO.Word.WordDocument.NormalizeTablesForOnline() -> void
 OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Word.WordDocument.OpenImageStreams() -> System.Collections.Generic.IReadOnlyList<System.IO.Stream!>!
-OfficeIMO.Word.WordDocument.OpenInApplication(string? filePath = null) -> void
+OfficeIMO.Word.WordDocument.OpenInApplication(string? path = null) -> void
 OfficeIMO.Word.WordDocument.OptimizeImages(OfficeIMO.Word.WordImageOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordImageOptimizationReport!
 OfficeIMO.Word.WordDocument.PageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
 OfficeIMO.Word.WordDocument.PageNumberSettings.get -> OfficeIMO.Word.WordPageNumberSettings!
@@ -1640,9 +1640,9 @@ OfficeIMO.Word.WordEmbeddedDocument.GetHtmlAsync(System.Threading.CancellationTo
 OfficeIMO.Word.WordEmbeddedDocument.OpenRead() -> System.IO.Stream!
 OfficeIMO.Word.WordEmbeddedDocument.Remove() -> void
 OfficeIMO.Word.WordEmbeddedDocument.Save(System.IO.Stream! stream) -> void
-OfficeIMO.Word.WordEmbeddedDocument.Save(string! fileName) -> void
+OfficeIMO.Word.WordEmbeddedDocument.Save(string! path) -> void
 OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(string! fileName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Word.WordEmbeddedDocument.ToBytes() -> byte[]!
 OfficeIMO.Word.WordEmbeddedDocument.ToStream() -> System.IO.MemoryStream!
 OfficeIMO.Word.WordEmbeddedDocument.WordEmbeddedDocument(OfficeIMO.Word.WordDocument! wordDocument, string! fileNameOrContent, OfficeIMO.Word.WordAlternativeFormatImportPartType? alternativeFormatImportPartType, bool htmlFragment) -> void
@@ -2256,7 +2256,7 @@ OfficeIMO.Word.WordImage.Remove() -> void
 OfficeIMO.Word.WordImage.Rotation.get -> int?
 OfficeIMO.Word.WordImage.Rotation.set -> void
 OfficeIMO.Word.WordImage.Save(System.IO.Stream! stream) -> void
-OfficeIMO.Word.WordImage.Save(string! fileToSave) -> void
+OfficeIMO.Word.WordImage.Save(string! path) -> void
 OfficeIMO.Word.WordImage.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Word.WordImage.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Word.WordImage.Shape.get -> OfficeIMO.Drawing.OfficePresetShapeType?
@@ -5498,8 +5498,8 @@ static OfficeIMO.Word.WordDatePickerFluent.Date(this OfficeIMO.Word.WordDatePick
 static OfficeIMO.Word.WordDatePickerFluent.Tag(this OfficeIMO.Word.WordDatePicker! wordDatePicker, string? value) -> OfficeIMO.Word.WordDatePicker!
 static OfficeIMO.Word.WordDocument.Create(OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocument.Create(System.IO.Stream! stream, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocument.Create(string! filePath, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocument.Create(string! filePath, System.Action<OfficeIMO.Word.WordDocumentScope!>! compose, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocument.Create(string! path, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocument.Create(string! path, System.Action<OfficeIMO.Word.WordDocumentScope!>! compose, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Word.WordWriterOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
 static OfficeIMO.Word.WordDocument.CreateWriter(string! path, OfficeIMO.Word.WordWriterOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
 static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
@@ -5507,7 +5507,7 @@ static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word
 static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordDocument!>!
-static OfficeIMO.Word.WordDocument.LoadAsync(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordDocument!>!
+static OfficeIMO.Word.WordDocument.LoadAsync(string! path, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordDocument!>!
 static OfficeIMO.Word.WordDocument.RemoveProvenance(byte[]! documentBytes, string! fileName = "document.docx", OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.Word.WordDocument.RemoveProvenance(string! inputPath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.Word.WordDocument.RemoveSelectedContent(byte[]! documentBytes, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!

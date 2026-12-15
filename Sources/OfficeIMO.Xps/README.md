@@ -59,7 +59,7 @@ for the precise rendering and preservation boundaries.
 ```csharp
 using OfficeIMO.Xps;
 
-XpsDocument document = XpsDocument.Create(XpsFormat.OpenXps);
+XpsDocument document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
 string font = document.AddFont(File.ReadAllBytes("licensed-font.ttf"));
 XpsPage page = document.AddPage(816, 1056);
 page.AddPath("M48,48 H768 V1008 H48 Z", "#FFF2F5FA");

@@ -830,7 +830,7 @@ static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCapt
 static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocument.Load(string! path, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
@@ -1068,3 +1068,9 @@ OfficeIMO.Word.WordMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
 *REMOVED*OfficeIMO.Word.WordEmbeddedDocument.ToStream() -> System.IO.MemoryStream!
 *REMOVED*OfficeIMO.Word.WordImage.ToStream() -> System.IO.MemoryStream!
+*REMOVED*OfficeIMO.Word.WordDocument.ExtractMacros() -> byte[]!
+*REMOVED*OfficeIMO.Word.WordDocument.ExtractMacros(long maxBytes) -> byte[]!
+*REMOVED*OfficeIMO.Word.WordDocument.SaveMacros(string! filePath) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.SaveMacros(string! filePath, long maxBytes) -> void
+OfficeIMO.Word.WordDocument.ExtractMacros(long? maxBytes = null) -> byte[]!
+OfficeIMO.Word.WordDocument.SaveMacros(string! path, long? maxBytes = null) -> void

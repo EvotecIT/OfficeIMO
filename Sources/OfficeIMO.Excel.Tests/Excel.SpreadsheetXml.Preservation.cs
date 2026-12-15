@@ -133,15 +133,21 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     }
 
     [Fact]
-    public void Automatic_font_metrics_report_the_physical_column_width_approximation() {
+    public void Automatic_font_metrics_approximate_on_import_and_round_trip_point_widths_on_save() {
         byte[] source = Xml("<Styles><Style ss:ID='Default'><Font ss:FontName='Calibri' ss:Size='11'/></Style></Styles>"
-            + "<Worksheet ss:Name='Data'><Table><Column ss:Width='105.5'/></Table></Worksheet>");
+            + "<Worksheet ss:Name='Data'><Table ss:DefaultColumnWidth='60.75'><Column ss:Width='105'/></Table></Worksheet>");
         var imported = SpreadsheetXmlRoute.Import(source);
         using ExcelDocument document = imported.Value;
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "excel-xml-approximation"
             && item.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.Contains(SpreadsheetXmlRoute.Export(document).Report.Diagnostics, item => item.Code == "excel-xml-approximation"
-            && item.LossKind == OfficeConversionLossKind.Approximation);
+
+        // Saving back to XML Spreadsheet 2003 reuses the widths' own conversion, so the default loss policy accepts it.
+        using var saved = new MemoryStream();
+        OfficeConversionReport report = document.Save(saved, new ExcelSaveOptions { Format = ExcelFileFormat.SpreadsheetMl2003 });
+        Assert.False(report.HasLoss);
+        XElement table = XDocument.Parse(Encoding.UTF8.GetString(saved.ToArray())).Descendants(Ss + "Table").Single();
+        Assert.Equal("60.75", (string?)table.Attribute(Ss + "DefaultColumnWidth"));
+        Assert.Equal("105", (string?)table.Element(Ss + "Column")!.Attribute(Ss + "Width"));
     }
 
     [Fact]

@@ -11,6 +11,9 @@ public partial class ExcelDocument {
     private const string SpreadsheetXmlNamespace = "urn:schemas-microsoft-com:office:spreadsheet";
     private long _sourceMaxCharactersInPart;
 
+    /// <summary>The digit width, in pixels, that column widths were converted with when the workbook was read from XML Spreadsheet 2003.</summary>
+    internal double? SpreadsheetXmlDigitWidth { get; set; }
+
     /// <summary>Whether the bytes are an XML document whose root is an XML Spreadsheet 2003 Workbook.</summary>
     internal static bool IsSpreadsheetXml(byte[] bytes) {
         if (bytes.Length < 2) return false;
@@ -54,8 +57,10 @@ public partial class ExcelDocument {
             imported = SpreadsheetXmlReader.Read(input, settings);
         }
         ExcelDocument document = imported.Value;
+        double? digitWidth = document.SpreadsheetXmlDigitWidth;
         try {
             if (readOnly) document = ReopenProjectedWorkbookReadOnly(document);
+            document.SpreadsheetXmlDigitWidth = digitWidth;
             settings.CancellationToken.ThrowIfCancellationRequested();
             document.SourceFormat = ExcelFileFormat.SpreadsheetMl2003;
             document._sourceLoadDiagnostics = imported.Report.Diagnostics.ToArray();
@@ -99,7 +104,8 @@ public partial class ExcelDocument {
         }
         BeginSave();
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options);
-        ExcelSpreadsheetXmlOptions settings = CreateSpreadsheetXmlExportOptions(options, cancellationToken);
+        ExcelSpreadsheetXmlOptions settings = CreateSpreadsheetXmlExportOptions(options, cancellationToken,
+            SourceFormat == ExcelFileFormat.SpreadsheetMl2003 ? SpreadsheetXmlDigitWidth : null);
         OfficeConversionResult<byte[], ExcelSpreadsheetXmlReport> exported = ExportSpreadsheetXml(settings);
         using SaveReportScope saving = BeginSaveReport(CancellationToken.None);
         saving.Report.Add(exported.Report.Diagnostics);
@@ -110,7 +116,8 @@ public partial class ExcelDocument {
     }
 
     // The save options bound the XML output and the workbook snapshot it is written from; counts are bounded by the bytes.
-    private static ExcelSpreadsheetXmlOptions CreateSpreadsheetXmlExportOptions(ExcelSaveOptions? options, CancellationToken cancellationToken) {
+    private static ExcelSpreadsheetXmlOptions CreateSpreadsheetXmlExportOptions(ExcelSaveOptions? options, CancellationToken cancellationToken,
+        double? roundTripDigitWidth = null) {
         long snapshotLimit = options == null ? ExcelSaveOptions.DefaultMaxInMemoryPackageBytes : options.MaxInMemoryPackageBytes ?? int.MaxValue;
         long outputLimit = Math.Min(options?.MaxOutputBytes ?? OfficeOutputOptions.DefaultMaxOutputBytes, snapshotLimit);
         return new ExcelSpreadsheetXmlOptions {
@@ -123,6 +130,7 @@ public partial class ExcelDocument {
             MaxXmlElements = int.MaxValue,
             MaxXmlDepth = 64,
             DefaultFontMaximumDigitWidth = options?.DefaultFontMaximumDigitWidth,
+            RoundTripDigitWidth = roundTripDigitWidth,
             CancellationToken = cancellationToken
         }.Snapshot();
     }

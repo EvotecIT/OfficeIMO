@@ -978,6 +978,27 @@
         "before": "markup.SaveAsWord(path, options, saveOptions: new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
         "after": "options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsWord(path, options);"
       }
+    },
+    {
+      "id": "word-save-macros",
+      "title": "`ExtractMacros` and `SaveMacros` take an optional size limit",
+      "action": "merge",
+      "old": [
+        "WordDocument.ExtractMacros()",
+        "WordDocument.ExtractMacros(long)",
+        "WordDocument.SaveMacros(string)",
+        "WordDocument.SaveMacros(string, long)"
+      ],
+      "new": [
+        "WordDocument.ExtractMacros(long?)",
+        "WordDocument.SaveMacros(string, long?)"
+      ],
+      "replacement": "Each pair is one method with an optional `maxBytes`, matching Excel. Calls without a limit compile unchanged; a method group such as `document.ExtractMacros` needs a lambda.",
+      "example": {
+        "language": "csharp",
+        "before": "Func<byte[]> extract = document.ExtractMacros;",
+        "after": "Func<byte[]> extract = () => document.ExtractMacros();"
+      }
     }
   ]
 }

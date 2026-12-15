@@ -5,12 +5,12 @@ public sealed partial class ArchiveReader {
     /// (memory up to 8 MiB, then a temporary file) within <see cref="ArchiveReaderOptions.MaxInputBytes"/>; indexing then
     /// runs on the calling thread, as it does for a seekable source.</summary>
     /// <inheritdoc cref="Open(Stream, ArchiveReaderOptions?, CancellationToken)"/>
-    public static async Task<ArchiveReader> OpenAsync(Stream source, ArchiveReaderOptions? options = null,
+    public static async Task<ArchiveReader> OpenAsync(Stream stream, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
-        if (source.CanSeek) return Open(source, options, cancellationToken);
+        ArgumentNullException.ThrowIfNull(stream);
+        if (stream.CanSeek) return Open(stream, options, cancellationToken);
         options ??= new ArchiveReaderOptions();
-        using ArchiveSpillStream staged = await StageAsync(source, options, cancellationToken).ConfigureAwait(false);
+        using ArchiveSpillStream staged = await StageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         try {
             return Open(staged, options, cancellationToken, options.SourceName == null ? null : Path.GetFileName(options.SourceName),
                 formatHint: null, inputAdmitted: options.OperationBudget != null);

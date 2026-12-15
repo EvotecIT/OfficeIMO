@@ -1103,6 +1103,28 @@
           "new": "ReaderPdfExportOptions"
         }
       ]
+    },
+    {
+      "id": "pdf-cii-invoice-save",
+      "title": "CII invoice saves take `PdfCiiInvoiceSaveOptions` and return a report",
+      "action": "change",
+      "old": [
+        "PdfCiiInvoiceDocument.Save(string)",
+        "PdfCiiInvoiceDocument.Save(Stream)",
+        "PdfCiiInvoiceDocument.ToBytes()"
+      ],
+      "new": [
+        "PdfCiiInvoiceDocument.Save",
+        "PdfCiiInvoiceDocument.SaveAsync",
+        "PdfCiiInvoiceDocument.ToBytes",
+        "PdfCiiInvoiceSaveOptions"
+      ],
+      "replacement": "`Save`, `SaveAsync` and `ToBytes` take optional `PdfCiiInvoiceSaveOptions` and a cancellation token and return an `OfficeConversionReport`, like every document save. `FileConflict` and `MaxOutputBytes` apply. A seekable stream is now truncated before the XML is written and rewound afterwards, so it holds exactly the invoice.",
+      "example": {
+        "language": "csharp",
+        "before": "invoice.Save(path);",
+        "after": "invoice.Save(path, new PdfCiiInvoiceSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
     }
   ]
 }

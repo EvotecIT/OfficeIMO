@@ -9,19 +9,19 @@ public sealed partial class EmailDocument {
     /// Loads one EML, MSG, OFT, or TNEF artifact with the default bounded policy.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
     /// </summary>
-    public static EmailDocument Load(string filePath, EmailLoadOptions? options = null,
+    public static EmailDocument Load(string path, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocument(filePath, cancellationToken), filePath));
+            .ReadDocument(path, cancellationToken), path));
 
     /// <summary>
     /// Loads one EML, MSG, or TNEF artifact from memory. Use a source-name reader overload when bytes represent OFT.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
     /// </summary>
-    public static EmailDocument Load(byte[] data, EmailLoadOptions? options = null,
+    public static EmailDocument Load(byte[] bytes, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocument(data, cancellationToken)));
+            .ReadDocument(bytes, cancellationToken)));
 
     /// <summary>
     /// Loads one EML, MSG, or TNEF artifact without closing the stream. Seekable streams are read from the beginning
@@ -34,11 +34,11 @@ public sealed partial class EmailDocument {
             .ReadDocument(stream, cancellationToken)));
 
     /// <summary>Asynchronously loads one EML, MSG, or TNEF artifact with the default bounded policy.</summary>
-    public static Task<EmailDocument> LoadAsync(string filePath, EmailLoadOptions? options = null,
+    public static Task<EmailDocument> LoadAsync(string path, EmailLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => {
         EmailReadResult result = await new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocumentAsync(filePath, cancellationToken).ConfigureAwait(false);
-        return GetDocumentOrThrow(result, filePath);
+            .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
+        return GetDocumentOrThrow(result, path);
     });
 
     /// <summary>

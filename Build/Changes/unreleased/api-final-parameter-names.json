@@ -1,0 +1,29 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Email",
+    "OfficeIMO.iWork",
+    "OfficeIMO.Archives",
+    "OfficeIMO.Data.Parquet",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Reporting.Crystal",
+    "OfficeIMO.Reporting.Rdl",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Xps"
+  ],
+  "description": "Load, create and save methods name their parameters the same way in every package: `path`, `stream`, `bytes` and `options`. Word and Excel take one `SaveMacros(path, maxBytes)`, `ExcelCreateOptions.FileConflict` replaces `Overwrite`, `XpsDocument.Create` takes `XpsCreateOptions`, and CII invoice saves take save options and return a report. XML Spreadsheet 2003 workbooks save back to the same format without refusing the column widths they were read with.",
+  "breaking": [
+    "general/load-and-save-parameter-names",
+    "word/word-save-macros",
+    "excel/excel-save-macros-path",
+    "excel/excel-create-file-conflict",
+    "other-formats/xps-create-options",
+    "pdf/pdf-cii-invoice-save"
+  ]
+}

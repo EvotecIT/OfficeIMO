@@ -28,30 +28,30 @@ public static class OfficeReportExport {
     }
 
     /// <summary>Loads a report and attaches its rows and parameter values, for a preview or for several exports.</summary>
-    public static ReportDocument Load(string reportPath, OfficeReportExportOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ReportDocument Load(string path, OfficeReportExportOptions? options = null, CancellationToken cancellationToken = default) {
         options = OfficeReportExportOptions.CreateEffective(options);
         if (options.DataPath != null && options.Data != null)
             throw new ArgumentException("Use either a data file or rows, not both.", nameof(options));
-        if (!OfficeReportInspection.Supports(reportPath)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
-        bool crystal = OfficeReportInspection.IsCrystal(reportPath);
+        if (!OfficeReportInspection.Supports(path)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
+        bool crystal = OfficeReportInspection.IsCrystal(path);
         if (!crystal && (options.Crystal.UseSavedData || options.Crystal.FormatKey != null))
             throw new ArgumentException("Saved data and the format key apply to Crystal reports only.", nameof(options));
         if (options.Crystal.UseSavedData && (options.DataPath != null || options.Data != null))
             throw new ArgumentException("Use either the saved data or your own rows, not both.", nameof(options));
 
-        var report = crystal ? CrystalReport.Load(reportPath, options.Crystal, cancellationToken)
-            : RdlReport.Load(reportPath, options.UseUntrustedLimits ? RdlReportLoadOptions.UntrustedDefaults : null, cancellationToken);
+        var report = crystal ? CrystalReport.Load(path, options.Crystal, cancellationToken)
+            : RdlReport.Load(path, options.UseUntrustedLimits ? RdlReportLoadOptions.UntrustedDefaults : null, cancellationToken);
         return report.WithData(OfficeReportInput.Read(report, options, cancellationToken));
     }
 
     /// <summary>Saves a loaded report in the format selected by the destination extension.</summary>
-    public static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, string destination, OfficeReportExportOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, string path, OfficeReportExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
         options = OfficeReportExportOptions.CreateEffective(options);
-        if (!SupportsOutput(destination)) throw UnsupportedOutput();
-        ProtectInput(options.DataPath, destination);
-        string path = Path.GetFullPath(destination);
+        if (!SupportsOutput(path)) throw UnsupportedOutput();
+        ProtectInput(options.DataPath, path);
+        path = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         if (options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(path))
             throw new IOException("The report destination already exists.");
