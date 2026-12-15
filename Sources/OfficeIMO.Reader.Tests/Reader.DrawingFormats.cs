@@ -38,10 +38,10 @@ public class ReaderDrawingFormatTests {
     [InlineData("vtx", VisioPackageType.Template)]
     [InlineData("vsx", VisioPackageType.Stencil)]
     public void LegacyHandlerDispatchesFamiliesAndCarriesImportDiagnostics(string extension, VisioPackageType family) {
-        VisioDocument drawing = VisioDocument.Create(family);
+        VisioDocument drawing = VisioDocument.Create(new VisioCreateOptions { PackageType = family });
         if (family == VisioPackageType.Stencil) drawing.RegisterMaster("Box", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Reusable box"));
         else drawing.AddPage("Workflow").Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start workflow"));
-        byte[] bytes = drawing.ToLegacyXmlResult().Value;
+        byte[] bytes = drawing.ToBytes(new VisioSaveOptions { Format = VisioFileFormat.Vdx, LossPolicy = OfficeLossPolicy.Report });
         var reader = new OfficeDocumentReaderBuilder().AddVisioHandler().Build();
         using var stream = new MemoryStream(bytes);
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "workflow." + extension);

@@ -24,7 +24,7 @@ public class VisioFreeConnectorTests {
             + "<Connection IX='0'><X>0</X><Y>1</Y></Connection><Connection IX='6'><X>2</X><Y>0.5</Y></Connection></Shape>"
             + $"<Shape ID='2'><XForm1D>{coordinates}</XForm1D></Shape>"
             + $"</Shapes><Connects><Connect FromSheet='2' FromPart='{(start ? 9 : 12)}' ToSheet='1' ToPart='106'/></Connects></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         var shape = Assert.Single(document.Pages[0].Shapes);
         var edge = Assert.Single(document.Pages[0].Connectors);
         Assert.Same(shape.ConnectionPoints[1], start ? edge.FromConnectionPoint : edge.ToConnectionPoint);
@@ -111,7 +111,7 @@ public class VisioFreeConnectorTests {
     [Fact]
     public void IndependentPartialNurbsConnectorKeepsCurveAndFollowsItsAttachedShape() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "clickhouse-replication.vdx");
-        var imported = VisioDocument.LoadLegacyXml(path);
+        var imported = VisioLegacyRoutes.LoadXml(path);
         var page = imported.Value.Pages[0]; var curve = page.Connectors.Single(c => c.Id == "34");
         Assert.Equal(8, page.Connectors.Count); Assert.Null(curve.From); Assert.Equal("3", curve.To?.Id);
         AssertPoint(1.6832729468599, 8.01419082125604, curve.StartPoint);
@@ -128,7 +128,7 @@ public class VisioFreeConnectorTests {
         foreach (bool package in new[] { false, true }) {
             var saved = RoundTrip(imported.Value, package);
             Assert.Equal(editedPath, CurvePath(saved.Pages[0], "34"));
-            var xml = XDocument.Load(new MemoryStream(saved.ToLegacyXmlResult().Value));
+            var xml = XDocument.Load(new MemoryStream(saved.ToVdx().Value));
             var native = xml.Descendants(Legacy + "Page").Elements(Legacy + "Shapes").Elements(Legacy + "Shape").Single(s => (string?)s.Attribute("ID") == "34");
             Assert.Equal(3, native.Descendants(Legacy + "NURBSTo").Count());
             Assert.Single(LegacyConnects(saved), c => (string?)c.Attribute("FromSheet") == "34");
@@ -153,15 +153,15 @@ public class VisioFreeConnectorTests {
     [Fact]
     public void AbsoluteNurbsControlCoordinatesScaleWithEditedEndpoints() {
         const string xml = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Pages><Page ID='0'><Shapes><Shape ID='1'><XForm><PinX>2</PinX><PinY>1</PinY><Width>4</Width><Height>2</Height><LocPinX>2</LocPinX><LocPinY>1</LocPinY></XForm><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>4</EndX><EndY>0</EndY></XForm1D><Geom IX='0'><NoFill>1</NoFill><MoveTo IX='1'><X>0</X><Y>0</Y></MoveTo><NURBSTo IX='2'><X>4</X><Y>0</Y><A>1</A><B>1</B><C>0</C><D>1</D><E>NURBS(1,3,1,1,1,2,0,1,3,2,0,1)</E></NURBSTo></Geom></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))).Value;
         var connector = Assert.Single(document.Pages[0].Connectors);
         connector.EndPoint = new OfficePoint(8, 0);
         string path = CurvePath(document.Pages[0], "1");
         Assert.Equal(path, CurvePath(RoundTrip(document, true).Pages[0], "1"));
-        var saved = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var saved = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.Equal("NURBS(1,3,1,1,2,4,0,1,6,4,0,1)", Assert.Single(saved.Descendants(Legacy + "NURBSTo")).Element(Legacy + "E")!.Value);
         connector.RouteThrough(new VisioConnectorWaypoint(4, 1));
-        Assert.Empty(XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "NURBSTo"));
+        Assert.Empty(XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Legacy + "NURBSTo"));
     }
 
     [Theory]
@@ -171,7 +171,7 @@ public class VisioFreeConnectorTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Labels");
         var connector = page.AddConnector("route", new OfficePoint(1, 1), new OfficePoint(endX, endY));
         connector.Label = "Review"; connector.LabelPlacement = VisioConnectorLabelPlacement.Along(.5);
-        var xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var shape = xml.Descendants(Legacy + "Page").Elements(Legacy + "Shapes").Elements(Legacy + "Shape").Single();
         var transform = shape.Element(Legacy + "XForm")!; var text = shape.Element(Legacy + "TextXForm")!;
         double Read(XElement parent, string name) => double.Parse(parent.Element(Legacy + name)!.Value, CultureInfo.InvariantCulture);
@@ -211,8 +211,8 @@ public class VisioFreeConnectorTests {
 
     private static VisioDocument RoundTrip(VisioDocument document, bool package) => package
         ? VisioDocument.Load(new MemoryStream(document.ToBytes()))
-        : VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
-    private static XElement[] LegacyConnects(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Connect").ToArray();
+        : VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
+    private static XElement[] LegacyConnects(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Legacy + "Connect").ToArray();
     private static string CurvePath(VisioPage page, string id) => (string)XDocument.Parse(page.ToSvgText()).Descendants()
         .Single(e => (string?)e.Attribute("data-visio-connector-id") == id).Elements().First(e => e.Name.LocalName == "path").Attribute("d")!;
     private static void AssertPoint(double x, double y, OfficePoint point) { Assert.Equal(x, point.X, 7); Assert.Equal(y, point.Y, 7); }

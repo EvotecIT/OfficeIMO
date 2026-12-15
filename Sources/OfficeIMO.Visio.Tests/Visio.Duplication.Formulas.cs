@@ -30,7 +30,7 @@ public sealed class VisioDuplicationFormulaTests {
             + "<Prop ID='0' NameU='Target'><Value F='Sheet.3!Width'>1</Value></Prop>"
             + "<Scratch IX='0'><X F='Sheet.1!Width'>2</X></Scratch><Text><cp IX='7'/><pp IX='4'/>Edge</Text></Shape>"
             + "</Shapes><Connects><Connect FromSheet='4' FromCell='BeginX' ToSheet='1' ToCell='PinX'/><Connect FromSheet='4' FromCell='EndX' ToSheet='3' ToCell='PinX'/></Connects></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         var originalPage = document.Pages[0];
         VisioPage target;
         VisioShape root, other;
@@ -50,7 +50,7 @@ public sealed class VisioDuplicationFormulaTests {
         target.Shapes.Insert(0, new VisioShape("inserted", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Inserted"));
         target.Shapes.Remove(root); target.Shapes.Insert(0, root);
         var candidate = package ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
-        var xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
         var copyPage = xml.Descendants(legacy + "Page").Single(p => (string?)p.Attribute("Name") == target.Name);
         var copiedRoot = Shape("CopiedRoot"); var copiedChild = Shape("CopiedChild"); var copiedOther = Shape("CopiedOther");
         var copiedEdge = copyPage.Descendants(legacy + "Shape").Single(s => s.Element(legacy + "Text")?.Value == "CopiedEdge");

@@ -4,8 +4,9 @@ namespace OfficeIMO.Visio {
     // Save orchestrator for VisioDocument.
     public partial class VisioDocument {
         /// <summary>Opens the associated document in the operating system's registered application.</summary>
-        public void OpenInApplication(string? filePath = null) {
-            string target = string.IsNullOrEmpty(filePath) ? _filePath ?? string.Empty : filePath!;
+        /// <param name="path">The file to open, or null for the associated file.</param>
+        public void OpenInApplication(string? path = null) {
+            string target = string.IsNullOrEmpty(path) ? _filePath ?? string.Empty : path!;
             if (string.IsNullOrEmpty(target)) {
                 throw new InvalidOperationException("The document has no associated file path.");
             }
@@ -116,29 +117,49 @@ namespace OfficeIMO.Visio {
             return OfficeOutputBytes.Check(Render(options, null, new OfficeSaveReport("Visio"), out _), options);
         }
 
-        /// <summary>Returns the document in a new writable memory stream positioned at the beginning.</summary>
-        /// <param name="options">Save settings, or null for the defaults.</param>
-        /// <param name="cancellationToken">Cancels the encoding.</param>
-        public MemoryStream ToStream(VisioSaveOptions? options = null, CancellationToken cancellationToken = default) => new MemoryStream(ToBytes(options, cancellationToken));
-
         private byte[] Render(VisioSaveOptions options, string? path, OfficeSaveReport saved, out VisioPackageType type) {
             ThrowIfInvalidForSave();
-            type = options.PackageType
-                ?? (path != null && VisioPackageFormat.TryFromPath(path, out VisioPackageType named) ? named : _packageType);
+            if (path != null && IsLegacyBinaryPath(path))
+                throw new NotSupportedException("Binary VSD, VSS and VST output is not supported. Save as .vsdx, .vssx or .vstx, or as Visio 2003 XML (.vdx, .vsx, .vtx).");
+            bool legacyXml;
+            VisioPackageType legacyFamily;
+            if (path != null) {
+                legacyXml = TryGetLegacyXmlFamily(path, out legacyFamily);
+            } else {
+                legacyXml = options.Format == VisioFileFormat.Vdx;
+                legacyFamily = MacroFree(options.PackageType ?? _packageType);
+            }
+            type = legacyXml ? legacyFamily
+                : options.PackageType ?? (path != null && VisioPackageFormat.TryFromPath(path, out VisioPackageType named) ? named : _packageType);
             VisioPackageType previous = _packageType;
             _packageType = type;
             try {
-                using VisioPackage package = CreatePackage();
-                ReportDroppedContent(package, saved);
-                saved.ThrowIfRefused(options.LossPolicy, "The save would leave out some content. "
-                    + string.Join(" ", saved.Losses) + " Set VisioSaveOptions.LossPolicy to Report to save without it.");
-                using var output = new MemoryStream();
-                package.Save(output);
-                return output.ToArray();
+                byte[] bytes;
+                if (legacyXml) {
+                    bytes = RenderLegacyXml(saved);
+                    saved.ThrowIfRefused(options.LossPolicy, "Visio 2003 XML can't carry everything the document holds. "
+                        + string.Join(" ", saved.Losses) + " Set VisioSaveOptions.LossPolicy to Report to save without it.");
+                } else {
+                    using VisioPackage package = CreatePackage();
+                    ReportDroppedContent(package, saved);
+                    saved.ThrowIfRefused(options.LossPolicy, "The save would leave out some content. "
+                        + string.Join(" ", saved.Losses) + " Set VisioSaveOptions.LossPolicy to Report to save without it.");
+                    using var output = new MemoryStream();
+                    package.Save(output);
+                    bytes = output.ToArray();
+                }
+                return bytes;
             } finally {
                 _packageType = previous;
             }
         }
+
+        private static VisioPackageType MacroFree(VisioPackageType type) => type switch {
+            VisioPackageType.MacroEnabledDrawing => VisioPackageType.Drawing,
+            VisioPackageType.MacroEnabledTemplate => VisioPackageType.Template,
+            VisioPackageType.MacroEnabledStencil => VisioPackageType.Stencil,
+            _ => type
+        };
 
         private void ReportDroppedContent(VisioPackage package, OfficeSaveReport saved) {
             if (HasVbaProject && !IsMacroEnabled) {

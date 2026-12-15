@@ -21,6 +21,13 @@ public sealed class VisioSaveOptions : OfficeOutputOptions {
     /// </summary>
     public VisioPackageType? PackageType { get; set; }
 
+    /// <summary>
+    /// Gets or sets the file format written to a stream or returned by <see cref="VisioDocument.ToBytes"/>. A path's extension
+    /// chooses the format itself: <c>.vdx</c>, <c>.vsx</c> and <c>.vtx</c> write Visio 2003 XML. Defaults to <see cref="VisioFileFormat.Vsdx"/>.
+    /// </summary>
+    /// <remarks>Visio 2003 XML carries macro-free drawings, stencils and templates; what it can't carry follows <see cref="OfficeOutputOptions.LossPolicy"/>.</remarks>
+    public VisioFileFormat Format { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public VisioSaveOptions Clone() => (VisioSaveOptions)CloneCore();
 
@@ -36,6 +43,7 @@ public sealed class VisioSaveOptions : OfficeOutputOptions {
         RejectCulture("Visio");
         if (Progress != null) throw new ArgumentException("Visio saves report no progress, so Progress must stay null.", nameof(Progress));
         if (PackageType.HasValue && !Enum.IsDefined(typeof(VisioPackageType), PackageType.Value)) throw new ArgumentOutOfRangeException(nameof(PackageType));
+        if (!Enum.IsDefined(typeof(VisioFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
     }
 
     /// <summary>The validated copy one save works on.</summary>

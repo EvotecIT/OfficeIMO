@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument doc = VisioDocument.Create(target);
             doc.UseMastersByDefault = true;
-            IReadOnlyList<VisioMaster> learned = doc.LearnMastersFromVsdx(template);
+            IReadOnlyList<VisioMaster> learned = doc.ImportMasters(template);
 
             Assert.True(doc.TryGetMaster("Rectangle", out _));
             Assert.True(doc.TryGetMaster("Square", out _));
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument doc = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
 
-            IReadOnlyList<VisioMaster> imported = doc.ImportMastersAndGet(template);
+            IReadOnlyList<VisioMaster> imported = doc.ImportMasters(template);
 
             Assert.Single(imported);
             Assert.Equal("Rectangle", imported[0].NameU);

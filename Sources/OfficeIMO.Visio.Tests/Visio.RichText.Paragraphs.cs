@@ -81,10 +81,10 @@ public sealed class VisioRichTextParagraphTests {
     [Fact]
     public void RenderingProducerParagraphsDoesNotChangeNativeCellsOrMarkers() {
         VisioDocument document = Producer();
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         VisioPage page = document.Pages.Single(page => page.NameU == "runtime");
         _ = page.ToSvgText(); _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Fact]
@@ -116,12 +116,12 @@ public sealed class VisioRichTextParagraphTests {
         Assert.InRange(provider.Requests, 1, 2);
     }
 
-    private static VisioDocument Producer() => VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory,
+    private static VisioDocument Producer() => VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory,
         "Fixtures", "LegacyXml", "angularjs-concepts.vdx")).Value;
 
     private static VisioDocument Reopen(VisioDocument document, int mode) => mode switch {
         1 => VisioDocument.Load(new MemoryStream(document.ToBytes())),
-        2 => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value,
+        2 => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value,
         _ => document
     };
 
@@ -146,6 +146,6 @@ public sealed class VisioRichTextParagraphTests {
             ? $"<XForm1D><BeginX>1</BeginX><BeginY>2</BeginY><EndX>5</EndX><EndY>2</EndY></XForm1D><TextXForm><TxtWidth>4</TxtWidth><TxtHeight>{height.ToString(CultureInfo.InvariantCulture)}</TxtHeight></TextXForm>"
             : $"<XForm><PinX>3</PinX><PinY>2</PinY><Width>4</Width><Height>{height.ToString(CultureInfo.InvariantCulture)}</Height></XForm>";
         string source = $"<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><FaceNames><FaceName ID='0' Name='Arial'/></FaceNames><Pages><Page ID='0' Name='Paragraphs'><PageSheet><PageProps><PageWidth>6</PageWidth><PageHeight>4</PageHeight></PageProps></PageSheet><Shapes><Shape ID='1'>{transform}<TextBlock><VerticalAlign>0</VerticalAlign></TextBlock><Char IX='3'><Font>0</Font><Size>0.16666666666666667</Size><Color>#cc1122</Color></Char><Para IX='7'><IndFirst>0.25</IndFirst><IndLeft>0.25</IndLeft><IndRight>0.125</IndRight><SpLine>0.25</SpLine><SpAfter>0.125</SpAfter><HorzAlign>0</HorzAlign></Para><Para IX='9'><IndFirst>-0.125</IndFirst><IndLeft>0.25</IndLeft><IndRight>0.125</IndRight><SpLine>-1.5</SpLine><SpBefore>0.0625</SpBefore><HorzAlign>0</HorzAlign></Para><Text><cp IX='3'/><pp IX='7'/>FIRST\n<pp IX='9'/>{second}\nLAST</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 }

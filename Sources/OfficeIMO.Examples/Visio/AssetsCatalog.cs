@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Visio {
             string filePath = Path.Combine(folderPath, "MasterCatalog Demo.vsdx");
             var doc = VisioDocument.Create(filePath);
             doc.UseMastersByDefault = true;
-            doc.LearnMastersFromVsdx(sample, new[] { "Ellipse", "Diamond", "Triangle", "Rectangle" });
+            doc.ImportMasters(sample, new[] { "Ellipse", "Diamond", "Triangle", "Rectangle" });
             var page = doc.AddPage("Assets Demo", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
             page.Shapes.Add(new VisioShape("1") { NameU = "Ellipse", PinX = OfficeLength.Inches(6), PinY = OfficeLength.Inches(12), Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(3), Text = "Ellipse" });
             page.Shapes.Add(new VisioShape("2") { NameU = "Diamond", PinX = OfficeLength.Inches(13), PinY = OfficeLength.Inches(12), Width = OfficeLength.Inches(3.5), Height = OfficeLength.Inches(3), Text = "Diamond" });

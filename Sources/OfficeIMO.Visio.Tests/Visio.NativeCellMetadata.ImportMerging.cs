@@ -35,7 +35,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
             }
             package = stream.ToArray();
         }
-        WithPackage(package, path => destination.ImportStencilMastersAndGet(path, new[] { "Multiple roots" }));
+        WithPackage(package, path => destination.ImportStencilMasters(path, new[] { "Multiple roots" }));
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = ReadDocumentXml(candidate).Descendants(Modern + "StyleSheet").Single(s => (string?)s.Attribute("ID") == styleId);
             XElement paragraph = style.Elements(Modern + "Section").Single(s => (string?)s.Attribute("N") == "Paragraph");
@@ -60,7 +60,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
             + "'><Misc><Comment V='null'/></Misc></StyleSheet><StyleSheet ID='5' NameU='Inherited'><Line><LineColor>#123456</LineColor></Line></StyleSheet></StyleSheets>";
         var source = Load(sourceStyle + Master("<Shape ID='1'><XForm><Width>1</Width><Height>1</Height></XForm></Shape>"));
         var destination = existing ? Load(Styles(styleId, "<Misc><Comment>destination</Comment></Misc>")) : VisioDocument.Create();
-        WithPackage(source, path => destination.ImportStencilMastersAndGet(path, new[] { "Multiple roots" }));
+        WithPackage(source, path => destination.ImportStencilMasters(path, new[] { "Multiple roots" }));
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = ReadDocumentXml(candidate).Descendants(Modern + "StyleSheet").Single(s => (string?)s.Attribute("ID") == styleId);
             Assert.Equal(existing ? null : value, (string?)style.Attribute(attribute));
@@ -90,9 +90,9 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
         var source = Load(Styles(styleId, importedCells) + Master("<Shape ID='1'><XForm><Width>1</Width><Height>1</Height></XForm></Shape>"));
         var destination = Load(Styles(styleId, destinationCells));
         WithPackage(source, path => {
-            destination.ImportStencilMastersAndGet(path, new[] { "Multiple roots" });
+            destination.ImportStencilMasters(path, new[] { "Multiple roots" });
             // Repeated import must neither duplicate identities nor attach a source marker to a retained cell.
-            destination.ImportStencilMastersAndGet(path, new[] { "Multiple roots" });
+            destination.ImportStencilMasters(path, new[] { "Multiple roots" });
         });
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = Export(candidate).Descendants(Legacy + "StyleSheet").Single(s => (string?)s.Attribute("ID") == styleId);
@@ -120,7 +120,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
         VisioMaster master;
         if (route == "stencil") {
             master = null!;
-            WithPackage(source, path => master = destination.ImportStencilMastersAndGet(path, new[] { "Multiple roots" }).Single());
+            WithPackage(source, path => master = destination.ImportStencilMasters(path, new[] { "Multiple roots" }).Single());
         } else master = route == "same" ? source.GetMaster("Multiple roots") : destination.RegisterMaster(source.GetMaster("Multiple roots"));
         // The canonical ID owner must continue reserving all preserved raw root identities.
         master.Shape.Children.Add(new VisioShape("2", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
@@ -166,10 +166,10 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
         + "<Misc><Comment V='null' F='Inh' Err='raw error'/></Misc><Text>RawConnector</Text></Shape>";
     private static string Styles(string id, string cells) => "<StyleSheets><StyleSheet ID='" + id + "' NameU='Shared'>" + cells + "</StyleSheet></StyleSheets>";
     private static string Master(string shapes) => "<Masters><Master ID='0' NameU='Multiple roots'><Shapes>" + shapes + "</Shapes></Master></Masters>";
-    private static VisioDocument Load(string content) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string content) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'>" + content + "</VisioDocument>")), VisioPackageType.Stencil).Value;
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XDocument ReadDocumentXml(VisioDocument document) => PackageEntries.ReadXml(document.ToBytes(), "visio/document.xml");
     private static void AssertState(XElement cell, string error) {
         Assert.Equal("", cell.Value); Assert.Equal("null", (string?)cell.Attribute("V"));

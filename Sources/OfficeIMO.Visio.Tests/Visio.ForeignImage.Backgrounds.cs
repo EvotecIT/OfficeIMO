@@ -19,9 +19,9 @@ public partial class VisioForeignImageRenderingTests {
         background.PageScale = new VisioScaleSetting(.5, VisioMeasurementUnit.Inches);
         source.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).BackgroundPage(background);
         foreach (VisioDocument document in new[] { source,
-            VisioDocument.LoadLegacyXml(new MemoryStream(source.ToLegacyXmlResult().Value)).Value,
+            VisioLegacyRoutes.LoadXml(new MemoryStream(source.ToVdx().Value)).Value,
             VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             var options = new VisioImageExportOptions { Scale = 0.75D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) };
             OfficeRasterImage reference = DecodeBackground(document.Pages[0].ToImage(options).Bytes);
             OfficeRasterImage native = DecodeBackground(document.Pages[1].ToImage(options).Bytes);
@@ -34,7 +34,7 @@ public partial class VisioForeignImageRenderingTests {
                 Assert.Equal(reference.GetPixel(x, y), svg!.GetPixel(x, y + 72));
             }
             Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 16 * 16 }));
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 

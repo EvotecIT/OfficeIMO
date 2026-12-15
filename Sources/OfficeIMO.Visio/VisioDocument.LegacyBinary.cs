@@ -4,29 +4,31 @@ using OfficeIMO.Visio.Legacy;
 
 namespace OfficeIMO.Visio {
     public partial class VisioDocument {
-        /// <summary>Imports a bounded Visio 2003–2010 VSD drawing, VSS stencil or VST template with a loss report.</summary>
-        /// <remarks>The binary source is never associated with Save. Save writes a modern package of the imported family.</remarks>
-        public static OfficeConversionResult<VisioDocument, LegacyImportReport> LoadLegacyBinary(string path,
-            VsdImportOptions? options = null, CancellationToken cancellationToken = default) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            VisioPackageType family = Path.GetExtension(path).ToLowerInvariant() switch {
-                ".vsd" => VisioPackageType.Drawing, ".vss" => VisioPackageType.Stencil, ".vst" => VisioPackageType.Template,
-                _ => throw new NotSupportedException("Legacy binary import supports .vsd, .vss and .vst paths.")
+        /// <summary>The OLE compound file signature that binary VSD, VSS and VST files start with.</summary>
+        private static readonly byte[] CompoundSignature = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
+
+        private static bool IsLegacyBinaryPath(string path) =>
+            Path.GetExtension(path).ToLowerInvariant() is ".vsd" or ".vss" or ".vst";
+
+        private static bool HasCompoundSignature(byte[] bytes, int count) =>
+            count >= CompoundSignature.Length && CompoundSignature.SequenceEqual(bytes.Take(CompoundSignature.Length));
+
+        private static VisioPackageType LegacyBinaryFamily(string? path, VisioLoadOptions options) {
+            if (options.PackageType is { } requested) return requested;
+            return path == null ? VisioPackageType.Drawing : Path.GetExtension(path).ToLowerInvariant() switch {
+                ".vss" => VisioPackageType.Stencil, ".vst" => VisioPackageType.Template, _ => VisioPackageType.Drawing
             };
-            cancellationToken.ThrowIfCancellationRequested();
-            using var stream = File.OpenRead(path);
-            return LoadLegacyBinary(stream, family, options, cancellationToken);
         }
 
-        /// <summary>Imports the binary profile from a caller-owned stream, returning the existing editable Visio model.</summary>
-        /// <remarks>Seekable streams are read from the beginning and their position is restored. Nonseekable streams are read from their current position. Specify the drawing, stencil or template family explicitly when needed.</remarks>
-        public static OfficeConversionResult<VisioDocument, LegacyImportReport> LoadLegacyBinary(Stream stream,
-            VisioPackageType packageType = VisioPackageType.Drawing, VsdImportOptions? options = null,
-            CancellationToken cancellationToken = default) {
+        /// <summary>Reconstructs the cached model of a Visio 2003–2010 binary drawing, stencil or template as an editable document.</summary>
+        private static VisioDocument LoadLegacyBinary(byte[] bytes, VisioPackageType packageType, VisioLoadOptions options,
+            CancellationToken cancellationToken) {
             if (packageType is not (VisioPackageType.Drawing or VisioPackageType.Stencil or VisioPackageType.Template))
                 throw new NotSupportedException("Binary import reconstructs macro-free drawing, stencil and template packages.");
-            VsdImportOptions operation = (options ?? new()).Snapshot();
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, operation.Limits.MaxInputBytes);
+            VsdImportOptions operation = VsdImportOptions.From(options.Limits ?? throw new ArgumentNullException(nameof(options.Limits)));
+            if (bytes.Length > operation.Limits.MaxInputBytes)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(LegacyImportLimits.MaxInputBytes),
+                    operation.Limits.MaxInputBytes, bytes.Length, "The binary Visio source is larger than the configured input budget.");
             var codec = new VisioLegacyBinaryCodec(bytes, operation, cancellationToken);
             var xml = codec.Read();
             var normalizationReport = new VisioXmlConversionReport();
@@ -34,9 +36,9 @@ namespace OfficeIMO.Visio {
             cancellationToken.ThrowIfCancellationRequested();
             using VisioPackage package = VisioPackage.Open(normalized);
             VisioDocument document = LoadCore(package, filePath: null, cancellationToken: cancellationToken);
-            LegacyImportReport report = codec.CreateReport(normalizationReport);
+            document._importReport = codec.CreateReport(normalizationReport);
             cancellationToken.ThrowIfCancellationRequested();
-            return new OfficeConversionResult<VisioDocument, LegacyImportReport>(document, report);
+            return document;
         }
     }
 }

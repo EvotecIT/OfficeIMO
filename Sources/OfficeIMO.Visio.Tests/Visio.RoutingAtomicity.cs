@@ -12,10 +12,10 @@ public class VisioRoutingAtomicityTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Atomic routes");
         var connector = page.AddConnector("route", new OfficePoint(1, 1), new OfficePoint(5, 3));
         connector.RouteThrough(new VisioConnectorWaypoint(2, 1), new VisioConnectorWaypoint(2, 3));
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         if (nullEntry) Assert.Throws<ArgumentException>(() => connector.RouteThrough(new[] { new VisioConnectorWaypoint(3, 1), null! }));
         else Assert.Throws<InvalidOperationException>(() => connector.RouteThrough(FailingEnumeration()));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Theory]
@@ -25,9 +25,9 @@ public class VisioRoutingAtomicityTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Finite routes");
         var connector = page.AddConnector("route", new OfficePoint(1, 1), new OfficePoint(5, 3));
         connector.RouteThrough(new VisioConnectorWaypoint(2, 1), new VisioConnectorWaypoint(2, 3));
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         Assert.Throws<ArgumentException>(() => connector.RouteThrough(new VisioConnectorWaypoint(x, y)));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     private static IEnumerable<VisioConnectorWaypoint> FailingEnumeration() {

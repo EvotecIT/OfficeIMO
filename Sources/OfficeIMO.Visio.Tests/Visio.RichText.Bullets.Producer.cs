@@ -10,9 +10,9 @@ public sealed partial class VisioRichTextBulletTests {
     [InlineData(1)]
     [InlineData(2)]
     public void ProducerRoundBulletsRetainNativeRowsAndTextAcrossReopening(int mode) {
-        var document = Reopen(VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory,
+        var document = Reopen(VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory,
             "Fixtures", "LegacyXml", "shorewall-netfilter.vdx")).Value, mode);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         var page = document.Pages[0];
         var shape = page.Shapes.Single(s => s.Id == "32");
         var label = XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
@@ -25,6 +25,6 @@ public sealed partial class VisioRichTextBulletTests {
         }
         Assert.Equal("Raw\nMangle\nNat\n", shape.Text);
         _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 }

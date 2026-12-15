@@ -174,18 +174,20 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Lists masters available in a given VSDX file (helper that proxies <see cref="VisioAssets.ListMasters"/>).
         /// </summary>
-        public static IReadOnlyList<VisioAssets.MasterInfo> ListMastersIn(string vsdxPath) => VisioAssets.ListMasters(vsdxPath);
+        public static IReadOnlyList<VisioAssets.MasterInfo> ListMastersIn(string path) => VisioAssets.ListMasters(path);
 
         /// <summary>
-        /// Learns master names from a VSDX file and registers only the library-supported
+        /// Imports master names from a Visio package and registers only the library-supported
         /// generated equivalents so shapes can reference them by NameU. This does not ingest,
-        /// clone, or depend on the source VSDX as a runtime template.
+        /// clone, or depend on the source package as a runtime template; <see cref="ImportStencilMasters(string, IEnumerable{string}?)"/>
+        /// keeps the package artwork. If <paramref name="names"/> is null or empty, all discoverable supported masters are registered.
         /// </summary>
-        /// <param name="vsdxPath">Path to a Visio package that contains master metadata.</param>
+        /// <param name="path">Path to a Visio package that contains master metadata.</param>
         /// <param name="names">Optional filters matching master NameU, display name, relationship id, numeric id, or normalized slug.</param>
-        public IReadOnlyList<VisioMaster> LearnMastersFromVsdx(string vsdxPath, IEnumerable<string>? names = null) {
+        /// <returns>The registered generated masters that the library implements natively.</returns>
+        public IReadOnlyList<VisioMaster> ImportMasters(string path, IEnumerable<string>? names = null) {
             HashSet<string>? filter = names != null ? new HashSet<string>(names, StringComparer.OrdinalIgnoreCase) : null;
-            IReadOnlyList<VisioAssets.MasterInfo> discovered = VisioAssets.ListMasters(vsdxPath);
+            IReadOnlyList<VisioAssets.MasterInfo> discovered = VisioAssets.ListMasters(path);
             List<VisioMaster> imported = new();
             foreach (VisioAssets.MasterInfo masterInfo in discovered) {
                 if (!VisioMasterIdentity.MatchesAny(masterInfo, filter)) {
@@ -201,46 +203,21 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Imports master names from a VSDX file and registers only the library-supported
-        /// generated equivalents so shapes can reference them by NameU. If <paramref name="names"/>
-        /// is null or empty, all discoverable supported masters are registered.
-        /// </summary>
-        public void ImportMasters(string vsdxPath, IEnumerable<string>? names = null) {
-            LearnMastersFromVsdx(vsdxPath, names);
-        }
-
-        /// <summary>
-        /// Imports master names from a VSDX file and returns the registered generated masters
-        /// that are natively implemented by the library.
-        /// </summary>
-        public IReadOnlyList<VisioMaster> ImportMastersAndGet(string vsdxPath, IEnumerable<string>? names = null) {
-            return LearnMastersFromVsdx(vsdxPath, names);
-        }
-
-        /// <summary>
         /// Imports actual master definitions from a user-supplied Visio stencil, drawing, or template package.
-        /// Unlike <see cref="LearnMastersFromVsdx"/>, this preserves the package master XML so shapes can use
+        /// Unlike <see cref="ImportMasters"/>, this preserves the package master XML so shapes can use
         /// real external stencil artwork. Use this only for stencil packs the caller is allowed to embed.
         /// </summary>
-        /// <param name="packagePath">Path to a `.vssx`, `.vsdx`, or `.vstx` package.</param>
+        /// <param name="path">Path to a `.vssx`, `.vsdx`, or `.vstx` package.</param>
         /// <param name="names">Optional filters matching master NameU, display name, relationship id, numeric id, or normalized slug.</param>
-        public void ImportStencilMasters(string packagePath, IEnumerable<string>? names = null) {
-            ImportStencilMastersAndGet(packagePath, names);
-        }
+        /// <returns>The registered masters.</returns>
+        public IReadOnlyList<VisioMaster> ImportStencilMasters(string path, IEnumerable<string>? names = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            if (!File.Exists(path)) throw new FileNotFoundException("Visio package was not found.", path);
 
-        /// <summary>
-        /// Imports actual master definitions from a user-supplied Visio stencil, drawing, or template package and returns the registered masters.
-        /// </summary>
-        /// <param name="packagePath">Path to a `.vssx`, `.vsdx`, or `.vstx` package.</param>
-        /// <param name="names">Optional filters matching master NameU, display name, relationship id, numeric id, or normalized slug.</param>
-        public IReadOnlyList<VisioMaster> ImportStencilMastersAndGet(string packagePath, IEnumerable<string>? names = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-            if (!File.Exists(packagePath)) throw new FileNotFoundException("Visio package was not found.", packagePath);
-
-            IEnumerable<string>? resolvedNames = ResolvePackageMasterNameFilters(packagePath, names);
-            IReadOnlyList<VisioAssets.MasterContent> contents = VisioAssets.LoadMasterContents(packagePath, resolvedNames);
+            IEnumerable<string>? resolvedNames = ResolvePackageMasterNameFilters(path, names);
+            IReadOnlyList<VisioAssets.MasterContent> contents = VisioAssets.LoadMasterContents(path, resolvedNames);
             string normalizedPackagePath = VisioStencilMetadata.NormalizePath(
-                packagePath) ?? Path.GetFullPath(packagePath);
+                path) ?? Path.GetFullPath(path);
             foreach (VisioAssets.MasterContent content in contents) {
                 if (_builtinMasters.TryGetValue(content.NameU,
                         out VisioMaster? registeredMaster)
@@ -250,7 +227,7 @@ namespace OfficeIMO.Visio {
                 }
             }
 
-            var fontIds = ImportStencilPackageVisualContext(packagePath, out var nativeCells, out var textBackgroundColors, out var fontWire);
+            var fontIds = ImportStencilPackageVisualContext(path, out var nativeCells, out var textBackgroundColors, out var fontWire);
             List<VisioMaster> imported = new();
             foreach (VisioAssets.MasterContent content in contents) {
                 XDocument rawMasterXml = new(content.MasterXml);
@@ -295,22 +272,15 @@ namespace OfficeIMO.Visio {
         /// Shapes loaded from multiple `.vssx`, `.vstx`, or `.vsdx` packages are grouped by source package.
         /// </summary>
         /// <param name="shapes">Stencil shapes with <see cref="VisioStencilShape.SourcePackagePath"/> metadata.</param>
-        public void ImportStencilMasters(IEnumerable<VisioStencilShape> shapes) {
-            ImportStencilMastersAndGet(shapes);
-        }
-
-        /// <summary>
-        /// Imports the package-backed masters required by the provided stencil shapes and returns the imported masters.
-        /// </summary>
-        /// <param name="shapes">Stencil shapes with <see cref="VisioStencilShape.SourcePackagePath"/> metadata.</param>
-        public IReadOnlyList<VisioMaster> ImportStencilMastersAndGet(IEnumerable<VisioStencilShape> shapes) {
+        /// <returns>The imported masters.</returns>
+        public IReadOnlyList<VisioMaster> ImportStencilMasters(IEnumerable<VisioStencilShape> shapes) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             List<VisioMaster> imported = new();
             foreach (IGrouping<string, VisioStencilShape> group in shapes
                 .Where(shape => shape != null && !string.IsNullOrWhiteSpace(shape.SourcePackagePath))
                 .GroupBy(shape => shape.SourcePackagePath!, StringComparer.OrdinalIgnoreCase)) {
-                IReadOnlyList<VisioMaster> importedFromPackage = ImportStencilMastersAndGet(group.Key, group.Select(shape => shape.MasterNameU));
+                IReadOnlyList<VisioMaster> importedFromPackage = ImportStencilMasters(group.Key, group.Select(shape => shape.MasterNameU));
                 imported.AddRange(importedFromPackage);
                 foreach (VisioStencilShape shape in group) {
                     if (TryGetMaster(shape.MasterNameU, out VisioMaster? master) && master != null) {
@@ -383,48 +353,33 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Creates a detached document that must be saved explicitly to a path or stream.</summary>
-        public static VisioDocument Create() => new VisioDocument();
+        /// <param name="options">The package family, or null for a drawing.</param>
+        public static VisioDocument Create(VisioCreateOptions? options = null) =>
+            new VisioDocument { _packageType = options?.PackageType ?? VisioPackageType.Drawing };
 
-        /// <summary>Creates a detached document for the specified Visio package family.</summary>
-        public static VisioDocument Create(VisioPackageType packageType) =>
-            new VisioDocument { _packageType = packageType };
-
-        /// <summary>
-        /// Creates a new <see cref="VisioDocument"/> with the given save path.
-        /// </summary>
-        /// <param name="path">Path where the document will be saved.</param>
-        public static VisioDocument Create(string path) {
+        /// <summary>Creates a new document associated with the path it will be saved to.</summary>
+        /// <param name="path">
+        /// Destination path. Without <see cref="VisioCreateOptions.PackageType"/>, its extension names the family: <c>.vsdx</c>,
+        /// <c>.vstx</c>, <c>.vssx</c>, their macro-enabled forms, or Visio 2003 XML <c>.vdx</c>, <c>.vtx</c>, <c>.vsx</c>.
+        /// </param>
+        /// <param name="options">The package family, or null for the family the extension names.</param>
+        public static VisioDocument Create(string path, VisioCreateOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            return new VisioDocument {
-                _filePath = path,
-                _packageType = VisioPackageFormat.FromPath(path)
-            };
+            VisioPackageType type = options?.PackageType
+                ?? (TryGetLegacyXmlFamily(path, out VisioPackageType legacy) ? legacy : VisioPackageFormat.FromPath(path));
+            return new VisioDocument { _filePath = path, _packageType = type };
         }
 
-        /// <summary>Creates a new document with an explicit package family and save path.</summary>
-        public static VisioDocument Create(string path, VisioPackageType packageType) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            return new VisioDocument { _filePath = path, _packageType = packageType };
-        }
-
-        /// <summary>
-        /// Creates a new <see cref="VisioDocument"/> that will be saved to the provided stream.
-        /// </summary>
-        /// <param name="stream">Destination stream for the VSDX package.</param>
-        public static VisioDocument Create(Stream stream) {
+        /// <summary>Creates a new document associated with the stream it will be saved to.</summary>
+        /// <param name="stream">Writable, seekable destination stream.</param>
+        /// <param name="options">The package family, or null for a drawing.</param>
+        public static VisioDocument Create(Stream stream, VisioCreateOptions? options = null) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanWrite) throw new ArgumentException("Stream must be writable.", nameof(stream));
             if (!OfficeStreamWriter.CanReplaceContents(stream)) {
                 throw new ArgumentException("Stream must support seeking when used as an associated destination.", nameof(stream));
             }
-            return new VisioDocument { _sourceStream = stream };
-        }
-
-        /// <summary>Creates a stream-backed document with an explicit package family.</summary>
-        public static VisioDocument Create(Stream stream, VisioPackageType packageType) {
-            VisioDocument document = Create(stream);
-            document._packageType = packageType;
-            return document;
+            return new VisioDocument { _sourceStream = stream, _packageType = options?.PackageType ?? VisioPackageType.Drawing };
         }
 
         private static IEnumerable<string>? ResolvePackageMasterNameFilters(string packagePath, IEnumerable<string>? names) {

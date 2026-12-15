@@ -109,7 +109,7 @@ public sealed class VisioConnectorTextFrameTests {
         connector.Data["OfficeIMOConnectorLabelPlacement"] = "future-version";
         Assert.Equal("future-version", Callout(Reopen(document, "vdx")).Data["OfficeIMOConnectorLabelPlacement"]);
         connector.PlaceLabelAt(5, 8);
-        Assert.Throws<NotSupportedException>(() => document.ToLegacyXmlResult());
+        Assert.Throws<NotSupportedException>(() => document.ToVdx());
         Assert.Equal("future-version", connector.Data["OfficeIMOConnectorLabelPlacement"]);
     }
 
@@ -248,13 +248,13 @@ public sealed class VisioConnectorTextFrameTests {
         page.AddRectangle(OfficeLength.Inches((bounds.Left.ToInches() + bounds.Right.ToInches()) / 2), OfficeLength.Inches((bounds.Bottom.ToInches() + bounds.Top.ToInches()) / 2), OfficeLength.Inches(.5), OfficeLength.Inches(.5), "Obstacle");
     }
 
-    private static VisioDocument Producer() => VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-chocolatebox.vdx")).Value;
+    private static VisioDocument Producer() => VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-chocolatebox.vdx")).Value;
     private static VisioConnector Callout(VisioDocument document) => document.Pages.SelectMany(page => page.Connectors).Single(c => c.Label?.StartsWith("This implication") == true);
     private static VisioDocument Reopen(VisioDocument document, string format) => format == "vdx"
-        ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+        ? VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         : VisioDocument.Load(new MemoryStream(document.ToBytes()));
     private static bool IsCallout(XElement shape) => shape.Element(Legacy + "Text")?.Value.StartsWith("This implication") == true;
-    private static XElement CalloutElement(VisioDocument document, string? pageName = null) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+    private static XElement CalloutElement(VisioDocument document, string? pageName = null) => XDocument.Load(new MemoryStream(document.ToVdx().Value))
         .Descendants(Legacy + "Shape").Single(shape => IsCallout(shape) && (pageName == null || (string?)shape.Ancestors(Legacy + "Page").Single().Attribute("Name") == pageName));
     private static (double X, double Y, double Width, double Height, double Angle) ExportFrame(VisioDocument document, string? pageName = null) {
         XElement shape = CalloutElement(document, pageName), frame = shape.Element(Legacy + "XForm")!, text = shape.Element(Legacy + "TextXForm")!;

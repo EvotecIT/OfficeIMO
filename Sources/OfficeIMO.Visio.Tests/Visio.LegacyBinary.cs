@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
         [InlineData("vst", "vtx", VisioPackageType.Template)]
         [InlineData("vss", "vsx", VisioPackageType.Stencil)]
         public void ReadsIndependentNativeFamiliesThroughTheExistingModel(string binary, string xml, VisioPackageType family) {
-            var imported = VisioDocument.LoadLegacyBinary(Fixture(binary));
-            VisioDocument expected = VisioDocument.LoadLegacyXml(Fixture(xml)).Value;
+            var imported = VisioLegacyRoutes.LoadBinary(Fixture(binary));
+            VisioDocument expected = VisioLegacyRoutes.LoadXml(Fixture(xml)).Value;
             Assert.Equal(family, imported.Value.PackageType);
             Assert.Equal(expected.Pages.Count, imported.Value.Pages.Count);
             Assert.Equal(3, imported.Value.Masters.Count);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeDrawingUsesTheExistingSvgAndPdfConversionRoutes() {
-            var imported = VisioDocument.LoadLegacyBinary(Fixture("vsd"));
+            var imported = VisioLegacyRoutes.LoadBinary(Fixture("vsd"));
             string svg = Assert.Single(imported.Value.Pages).ToSvgText();
             XDocument artifact = XDocument.Parse(svg);
             Assert.Equal("svg", artifact.Root!.Name.LocalName);
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void PairedNativeXmlKeepsTextOnlyMasterChildrenAndCachedPaint() {
-            var document = VisioDocument.LoadLegacyXml(Fixture("vdx")).Value;
+            var document = VisioLegacyRoutes.LoadXml(Fixture("vdx")).Value;
             XDocument svg = XDocument.Parse(document.Pages[0].ToSvgText());
             XNamespace ns = svg.Root!.Name.Namespace;
             XElement text = Assert.Single(svg.Descendants(ns + "g"), element => (string?)element.Attribute("data-visio-shape-id") == "31");
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
                 </VisioDocument>
                 """;
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            var document = VisioDocument.LoadLegacyXml(input).Value;
+            var document = VisioLegacyRoutes.LoadXml(input).Value;
             var shape = Assert.Single(Assert.Single(document.Pages).Shapes);
             Assert.Equal(0, shape.FillColor.R);
             Assert.Equal(128, shape.FillColor.G);
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
                 </VisioDocument>
                 """;
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            var document = VisioDocument.LoadLegacyXml(input).Value;
+            var document = VisioLegacyRoutes.LoadXml(input).Value;
             var shape = Assert.Single(Assert.Single(document.Pages).Shapes);
             Assert.Equal(255, shape.FillColor.R); Assert.Equal(0, shape.FillColor.G); Assert.Equal(64, shape.FillColor.A);
             Assert.Equal(0, shape.LineColor.R); Assert.Equal(255, shape.LineColor.G); Assert.Equal(128, shape.LineColor.A);
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
                 </VisioDocument>
                 """;
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            var document = VisioDocument.LoadLegacyXml(input).Value;
+            var document = VisioLegacyRoutes.LoadXml(input).Value;
             var page = Assert.Single(document.Pages);
             Assert.Equal(2, page.Connectors.Count);
             Assert.Equal(255, page.Connectors[0].LineColor.B); Assert.Equal(128, page.Connectors[0].LineColor.A);
@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
                 </VisioDocument>
                 """;
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-            var document = VisioDocument.LoadLegacyXml(input).Value;
+            var document = VisioLegacyRoutes.LoadXml(input).Value;
             var page = Assert.Single(document.Pages);
             Assert.Equal(5, page.Connectors.Count);
             Assert.Equal(255, page.Connectors[0].LineColor.B); Assert.Equal(128, page.Connectors[0].LineColor.A);
@@ -230,25 +230,25 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CallerStreamIsRestoredAndLimitsAndCancellationAreEnforced() {
             using var source = File.OpenRead(Fixture("vsd")); source.Position = 9;
-            VisioDocument.LoadLegacyBinary(source);
+            VisioLegacyRoutes.LoadBinary(source);
             Assert.True(source.CanRead); Assert.Equal(9, source.Position);
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { Limits = new() { MaxInputBytes = 128 } }));
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { MaxDecompressedBytes = 128 }));
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { Limits = new() { MaxItems = 1 } }));
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { Limits = new() { MaxTextCharacters = 1 } }));
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { Limits = new() { MaxRecords = 1 } }));
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source, options: new() { MaxDepth = 1 }));
+            Assert.Throws<OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxInputBytes = 128 } } }));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDecompressedBytes = 128 } }));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxItems = 1 } } }));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxTextCharacters = 1 } } }));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxRecords = 1 } } }));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDepth = 1 } }));
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
-            Assert.ThrowsAny<OperationCanceledException>(() => VisioDocument.LoadLegacyBinary(source, cancellationToken: cancelled.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() => VisioLegacyRoutes.LoadBinary(source, cancellationToken: cancelled.Token));
             Assert.Equal(9, source.Position); Assert.True(source.CanRead);
         }
 
         [Fact]
         public void UnsupportedGenerationsAndInvalidContainersFailExplicitly() {
             string old = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyBinary", "pronom-visio-v5.vsd");
-            Assert.Throws<NotSupportedException>(() => VisioDocument.LoadLegacyBinary(old));
+            Assert.Throws<NotSupportedException>(() => VisioLegacyRoutes.LoadBinary(old));
             using var source = new MemoryStream(new byte[512]);
-            Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyBinary(source));
+            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source));
             Assert.True(source.CanRead);
         }
 

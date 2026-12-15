@@ -76,7 +76,7 @@ public class VisioNativeFontWireTests {
         Assert.Contains(PackageEntries.ReadXml(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!.Elements(Native + "FaceName"),
             face => (string?)face.Attribute("NameU") == "Consolas");
         foreach (VisioDocument candidate in new[] { document, LoadNative(package) }) {
-            XDocument xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            XDocument xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             string id = xml.Descendants(Legacy + "Char").Single(row => (string?)row.Attribute("IX") == "1").Element(Legacy + "Font")!.Value;
             Assert.Equal("Consolas", (string?)xml.Descendants(Legacy + "FaceName").Single(face => (string?)face.Attribute("ID") == id).Attribute("Name"));
         }
@@ -94,7 +94,7 @@ public class VisioNativeFontWireTests {
                 new XElement(Native + "Cell", new XAttribute("N", "BulletFont"), new XAttribute("V", "Arial")))));
         }));
         VisioDocument reopened = LoadNative(changed);
-        XDocument legacy = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value));
+        XDocument legacy = XDocument.Load(new MemoryStream(reopened.ToVdx().Value));
         foreach (string name in new[] { "AsianFont", "ComplexScriptFont", "BulletFont" }) {
             string id = legacy.Descendants(Legacy + name).Single().Value;
             Assert.NotEqual("0", id);
@@ -158,7 +158,7 @@ public class VisioNativeFontWireTests {
                 .Single(section => (string?)section.Attribute("N") == "Character").Descendants(Native + "Cell")
                 .Where(cell => (string?)cell.Attribute("N") == "Font").Select(cell => (string?)cell.Attribute("V")).ToArray());
             document = LoadNative(package);
-            XDocument restored = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+            XDocument restored = XDocument.Load(new MemoryStream(document.ToVdx().Value));
             foreach (string name in new[] { "Fonts", "FaceNames" })
                 Assert.True(XNode.DeepEquals(LogicalXml(original.Root!.Element(Legacy + name)!), LogicalXml(restored.Root!.Element(Legacy + name)!)), name);
             Assert.Equal(FontCells(original), FontCells(restored));
@@ -231,12 +231,12 @@ public class VisioNativeFontWireTests {
         var document = LoadLegacy("<VisioDocument xmlns='" + Legacy + "'><FaceNames><FaceName ID='5' Name='Arial'/></FaceNames>"
             + "<Pages><Page ID='0'><Shapes>" + Shape("1", "errors", rows + geometry, connector ? "OneD='1'" : "")
             + "</Shapes></Page></Pages></VisioDocument>");
-        XDocument untouched = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        XDocument untouched = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.Equal("font error", (string?)untouched.Descendants(Legacy + "Font").Single().Attribute("Err"));
         VisioTextStyle style = connector ? document.Pages[0].Connectors.Single().TextStyle! : document.Pages[0].Shapes.Single().TextStyle!;
         style.FontFamily = "Arial";
         for (int round = 0; round < 2; round++) {
-            XDocument legacy = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+            XDocument legacy = XDocument.Load(new MemoryStream(document.ToVdx().Value));
             Assert.Null(legacy.Descendants(Legacy + "Font").Single().Attribute("Err"));
             Assert.Equal("size error", (string?)legacy.Descendants(Legacy + "Size").Single().Attribute("Err"));
             document = LoadNative(document.ToBytes());
@@ -292,7 +292,7 @@ public class VisioNativeFontWireTests {
         return copy;
     }
 
-    private static VisioDocument LoadLegacy(string source, VisioPackageType type = VisioPackageType.Drawing) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), type).Value;
+    private static VisioDocument LoadLegacy(string source, VisioPackageType type = VisioPackageType.Drawing) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), type).Value;
     private static VisioDocument LoadNative(byte[] bytes) => VisioDocument.Load(new MemoryStream(bytes, writable: false));
 
     private static void RewritePart(ZipArchive archive, string path, Action<XDocument> rewrite) =>

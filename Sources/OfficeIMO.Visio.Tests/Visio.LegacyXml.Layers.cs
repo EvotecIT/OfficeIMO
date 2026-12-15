@@ -80,7 +80,7 @@ public class VisioLegacyLayerTests {
             + "<Shape ID='2'><XForm><Width>1</Width><Height>1</Height></XForm>" + membership + "<Text>Nested</Text></Shape>"
             + "</Shapes></Shape><Shape ID='3'><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>2</EndX><EndY>2</EndY></XForm1D>"
             + membership + "<Text>Free route</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         VisioPage page = document.Pages[0];
         if (edit == "clear") {
             page.Shapes[0].Children[0].LayerNames.Clear();
@@ -112,7 +112,7 @@ public class VisioLegacyLayerTests {
             + "<Shape ID='2'><XForm><Width>1</Width><Height>1</Height></XForm>" + member + "</Shape></Shapes></Shape>"
             + "<Shape ID='3'><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>2</EndX><EndY>2</EndY></XForm1D>" + member + "</Shape>"
             + "</Shapes></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         VisioPage page = document.Pages[0];
         foreach (VisioShape shape in page.AllShapes()) shape.LayerNames.Clear();
         page.Connectors[0].LayerNames.Clear();
@@ -139,7 +139,7 @@ public class VisioLegacyLayerTests {
             + "<ColorTrans F='Sheet.1!User.Transparency' Err='#VALUE!'>0</ColorTrans></Layer></PageSheet><Shapes><Shape ID='1'>"
             + "<XForm><Width>2</Width><Height>1</Height></XForm><User ID='1' NameU='Shown'><Value>1</Value></User>"
             + "<User ID='2' NameU='Transparency'><Value>0</Value></User><Text>Source</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         VisioPage first = document.DuplicatePage(document.Pages[0], "Copy");
         document.DuplicatePage(first, "Second");
         foreach (VisioDocument candidate in new[] { document, Reopen(document) }) {
@@ -160,7 +160,7 @@ public class VisioLegacyLayerTests {
     public void IndependentProducerPageLayersKeepIdentityPropertiesAndMembership(string file) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file);
         XDocument original = XDocument.Load(path);
-        VisioDocument document = VisioDocument.LoadLegacyXml(path).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(path).Value;
         foreach (VisioDocument candidate in new[] { document, Reopen(document) }) {
             XDocument saved = Export(candidate);
             foreach (XElement sourcePage in original.Descendants(Legacy + "Pages").Elements(Legacy + "Page")) {
@@ -192,9 +192,9 @@ public class VisioLegacyLayerTests {
             + "<Layer IX='5'><Name>Hidden</Name><Visible Unit='BOOL' F='GUARD(FALSE)' Err='#VALUE!'>0</Visible><Print F='GUARD(FALSE)'>0</Print></Layer>"
             + "</PageSheet><Shapes><Shape ID='1'><XForm><PinX>2</PinX><PinY>2</PinY><Width>2</Width><Height>1</Height></XForm>"
             + "<LayerMem><LayerMember>1</LayerMember></LayerMem><Text>Layer member</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
 }

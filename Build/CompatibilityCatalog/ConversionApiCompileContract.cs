@@ -163,20 +163,17 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.OpenDocument.Ods.Pdf.OdsPdfConversionExtensions.ToOds(pdf);
         _ = OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfConversionExtensions.ToPdf(odp);
         _ = OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfConversionExtensions.ToOdp(pdf);
-        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryVisio = VisioDocument.LoadLegacyBinary(stream);
-        LegacyImportReport binaryImportReport = binaryVisio.Report;
-        binaryVisio.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryStencil = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Stencil);
-        LegacyImportReport stencilImportReport = binaryStencil.Report;
-        binaryStencil.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryTemplate = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Template);
-        LegacyImportReport templateImportReport = binaryTemplate.Report;
-        binaryTemplate.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryPageSource = VisioDocument.LoadLegacyBinary(source);
-        LegacyImportReport pageSourceImportReport = binaryPageSource.Report;
-        string binarySvg = System.Text.Encoding.UTF8.GetString(binaryPageSource.Value.Pages[0].ToImage(new OfficeIMO.Visio.VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        OfficeConversionReport binaryImportReport = null!;
+        VisioDocument.Load(stream, new VisioLoadOptions { OnReport = report => binaryImportReport = report }).Save(stream);
+        OfficeConversionReport stencilImportReport = null!;
+        VisioDocument.Load(stream, new VisioLoadOptions { PackageType = VisioPackageType.Stencil, OnReport = report => stencilImportReport = report }).Save(stream);
+        OfficeConversionReport templateImportReport = null!;
+        VisioDocument.Load(stream, new VisioLoadOptions { PackageType = VisioPackageType.Template, OnReport = report => templateImportReport = report }).Save(stream);
+        OfficeConversionReport pageSourceImportReport = null!;
+        VisioDocument binaryPageSource = VisioDocument.Load(source, new VisioLoadOptions { OnReport = report => pageSourceImportReport = report });
+        string binarySvg = System.Text.Encoding.UTF8.GetString(binaryPageSource.Pages[0].ToImage(new OfficeIMO.Visio.VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         OfficeConversionReport binaryPdfReport = null!;
-        PdfDocument binaryPdf = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(binaryPageSource.Value,
+        PdfDocument binaryPdf = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(binaryPageSource,
             new OfficeIMO.Visio.Pdf.VisioPdfExportOptions { Mode = OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.DiagramPages, OnReport = r => binaryPdfReport = r });
         _ = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(visio);
         _ = OfficeIMO.Publisher.Pdf.PublisherPdfConversionExtensions.ToPdf(publisher);

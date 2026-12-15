@@ -27,7 +27,7 @@ public sealed class VisioDrawingScaleRenderingTests {
         document.DuplicatePage(page, "Copy");
         foreach (VisioDocument candidate in Reopened(document)) {
             foreach (VisioPage current in candidate.Pages) {
-                byte[] before = candidate.ToLegacyXmlResult().Value;
+                byte[] before = candidate.ToVdx().Value;
                 XDocument svg = RenderSvg(current);
                 Assert.Equal(Math.Ceiling(12 * ratio * Density), Read(svg.Root!, "width"));
                 Assert.Equal(Math.Ceiling(8 * ratio * Density), Read(svg.Root!, "height"));
@@ -45,7 +45,7 @@ public sealed class VisioDrawingScaleRenderingTests {
                 Assert.Equal(OfficeColor.Red, png.GetPixel(png.Width / 2, png.Height / 2));
                 int bluePixels = Enumerable.Range(0, png.Width).Count(column => png.GetPixel(column, png.Height / 2) == OfficeColor.Blue);
                 Assert.InRange(bluePixels, 8, 12); // Two edges, each approximately .1 physical inch thick.
-                Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+                Assert.Equal(before, candidate.ToVdx().Value);
                 Assert.Equal(12, current.Width.ToInches());
                 Assert.Equal(4, current.Shapes[0].Width.ToInches());
             }
@@ -61,7 +61,7 @@ public sealed class VisioDrawingScaleRenderingTests {
         VisioDocument document = TextDocument(ratio, rich);
         foreach (VisioDocument candidate in Reopened(document)) {
             VisioPage page = candidate.Pages[0];
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             XDocument svg = RenderSvg(page);
             XElement background = Assert.Single(svg.Descendants(Svg + "rect"), node => node.Attribute("data-officeimo-text-background") != null);
             Assert.Equal(6.1 * Density, Read(background, "x") + Read(background, "width") / 2, 3);
@@ -69,7 +69,7 @@ public sealed class VisioDrawingScaleRenderingTests {
             Assert.Equal(rich, svg.Descendants().Any(node => node.Attribute("data-officeimo-rich-text") != null));
             Assert.All(svg.Descendants().Attributes("font-size"), font => Assert.Equal(8, Parse(font.Value), 3));
             AssertRedCenter(RenderPng(page), 6.1 * Density, (8 - 4.2) * Density);
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
             Assert.Equal(8 / ratio, page.Shapes[0].TextStyle!.TextWidth);
             Assert.Equal(0.4, page.Shapes[0].TextStyle!.LeftMargin);
         }
@@ -87,7 +87,7 @@ public sealed class VisioDrawingScaleRenderingTests {
     [Fact]
     public void GroupRotationProjectsInheritedFrameAndPhysicalMarginsAfterCopyAndReopening() {
         VisioDocument source = TextDocument(0.25, rich: true);
-        XDocument xml = XDocument.Load(new MemoryStream(source.ToLegacyXmlResult().Value));
+        XDocument xml = XDocument.Load(new MemoryStream(source.ToVdx().Value));
         XElement shapes = xml.Descendants(Legacy + "Page").Single().Element(Legacy + "Shapes")!;
         XElement child = shapes.Element(Legacy + "Shape")!;
         child.Remove();
@@ -99,16 +99,16 @@ public sealed class VisioDrawingScaleRenderingTests {
             new XElement(Legacy + "Fill", new XElement(Legacy + "FillPattern", "0")),
             new XElement(Legacy + "Line", new XElement(Legacy + "LinePattern", "0")),
             new XElement(Legacy + "Shapes", child)));
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
         document.DuplicatePage(document.Pages[0], "Copy");
         foreach (VisioDocument candidate in Reopened(document)) {
             foreach (VisioPage page in candidate.Pages) {
-                byte[] before = candidate.ToLegacyXmlResult().Value;
+                byte[] before = candidate.ToVdx().Value;
                 XElement background = Assert.Single(RenderSvg(page).Descendants(Svg + "rect"), node => node.Attribute("data-officeimo-text-background") != null);
                 Assert.Equal(3.8 * Density, Read(background, "x") + Read(background, "width") / 2, 3);
                 Assert.Equal((8 - 6.1) * Density, Read(background, "y") + Read(background, "height") / 2, 3);
                 AssertRedCenter(RenderPng(page), 3.8 * Density, (8 - 6.1) * Density);
-                Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+                Assert.Equal(before, candidate.ToVdx().Value);
             }
         }
     }
@@ -179,7 +179,7 @@ public sealed class VisioDrawingScaleRenderingTests {
     [Fact]
     public void OriginalPronomPageProjectsToItsIndependentPhysicalDimensionsBeforeRasterAllocation() {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "pronom-visio2002.vtx");
-        VisioDocument document = VisioDocument.LoadLegacyXml(fixture).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(fixture).Value;
         XDocument svg = RenderSvg(document.Pages[0]);
         Assert.Equal(36 * Density, Read(svg.Root!, "width"));
         Assert.Equal(24 * Density, Read(svg.Root!, "height"));
@@ -211,7 +211,7 @@ public sealed class VisioDrawingScaleRenderingTests {
             + "<Para IX='0'><HorzAlign>1</HorzAlign>" + (paragraphs ? "<IndLeft>0.2</IndLeft><IndFirst>0.1</IndFirst><IndRight>0.2</IndRight><SpBefore>0.1</SpBefore><SpAfter>0.1</SpAfter><SpLine>0.3</SpLine><Bullet>1</Bullet><BulletFontSize>0.16666666666666666</BulletFontSize><TextPosAfterBullet>0.25</TextPosAfterBullet>" : "")
             + "</Para><Text>" + (rich ? "<cp IX='0'/>Hello <cp IX='1'/>world" : "Hello world")
             + "</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         SetScale(document.Pages[0], ratio);
         return document;
     }
@@ -219,7 +219,7 @@ public sealed class VisioDrawingScaleRenderingTests {
     private static IEnumerable<VisioDocument> Reopened(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 
     private static XDocument RenderSvg(VisioPage page, bool overlap = true) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {

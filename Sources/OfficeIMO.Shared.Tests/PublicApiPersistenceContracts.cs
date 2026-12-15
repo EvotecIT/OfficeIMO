@@ -48,7 +48,6 @@ public sealed class PublicApiPersistenceContracts {
         Assert.Contains("Save", names);
         Assert.Contains("SaveAsync", names);
         Assert.Contains("ToBytes", names);
-        Assert.Contains("ToStream", names);
     }
 
     private static void AssertImageSaveContract(Type type, params string[] methodNames) {

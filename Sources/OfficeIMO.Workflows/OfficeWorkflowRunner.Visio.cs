@@ -19,10 +19,10 @@ public sealed partial class OfficeWorkflowRunner {
             PackageSecurity = CreateOpenXmlPackageSecurity(request.Limits)
         };
         string extension = Path.GetExtension(request.InputPath).ToLowerInvariant();
-        OfficeConversionResult<VisioDocument, VisioXmlConversionReport>? imported = extension is ".vdx" or ".vtx"
-            ? VisioDocument.LoadLegacyXml(stream, extension == ".vtx" ? VisioPackageType.Template : VisioPackageType.Drawing, loadOptions, token)
-            : null;
-        VisioDocument source = imported?.Value ?? VisioDocument.Load(stream, loadOptions, token);
+        if (extension == ".vtx") loadOptions.PackageType = VisioPackageType.Template;
+        OfficeConversionReport? imported = null;
+        if (extension is ".vdx" or ".vtx") loadOptions.OnReport = report => imported = report;
+        VisioDocument source = VisioDocument.Load(stream, loadOptions, token);
         var options = settings.Visio ?? new VisioPdfExportOptions();
         options.SourceName ??= request.InputPath;
         var facts = new Dictionary<string, string> {
@@ -34,13 +34,13 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocumentConversionResult? conversion = null;
         try {
             conversion = source.ConvertToPdfWithEvidence(options, token);
-            if (imported != null) conversion = conversion.WithSourceConversionReport(imported.Report);
+            if (imported != null) conversion = conversion.WithSourceConversionReport(imported);
             var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token, facts);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OfficeConversionException exception) {
             var reports = new List<OfficeConversionReport>();
-            if (imported != null) reports.Add(imported.Report);
+            if (imported != null) reports.Add(imported);
             reports.Add(exception.Report);
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(reports, facts));
         } catch (Exception exception) when (conversion != null && exception is not WorkflowConversionFailureException and not OperationCanceledException

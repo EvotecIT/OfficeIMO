@@ -107,6 +107,6 @@ public sealed class VisioJustifyRenderingTests {
             + $"<Para IX='0'><HorzAlign>{alignment}</HorzAlign><SpLine>-1.2</SpLine></Para>"
             + "<Text><pp IX='0'/><cp IX='0'/>AA <cp IX='1'/>BB <cp IX='0'/>CC <cp IX='1'/>DD "
             + "<cp IX='0'/>EE <cp IX='1'/>FF <cp IX='0'/>GG</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
     }
 }

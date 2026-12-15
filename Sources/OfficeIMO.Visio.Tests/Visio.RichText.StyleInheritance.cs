@@ -15,9 +15,9 @@ public sealed class VisioRichTextStyleInheritanceTests {
     [InlineData(1)]
     [InlineData(2)]
     public void IndependentBulletLabelInheritsArialEightPointTextWithoutRewritingSource(int reopen) {
-        VisioDocument document = Reopen(VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory,
+        VisioDocument document = Reopen(VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory,
             "Fixtures", "LegacyXml", "shorewall-netfilter.vdx")).Value, reopen);
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         VisioPage page = document.Pages[0];
         VisioShape shape = page.Shapes.Single(value => value.Id == "32");
         VisioRichTextProjection projection = Assert.IsType<VisioRichTextProjection>(
@@ -31,7 +31,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         });
         _ = page.ToSvgText();
         Assert.Equal("Raw\nMangle\nNat\n", shape.Text);
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         VisioDocument document = Load("<StyleSheets><StyleSheet ID='0'/></StyleSheets>" + master,
             Element(false, "Master='8' TextStyle='0'", "", "<cp IX='9'/><pp IX='9'/>Instance"));
         foreach (VisioDocument candidate in Candidates(document)) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             VisioShape shape = Assert.Single(candidate.Pages[0].Shapes);
             Assert.Null(shape.TextStyle?.FontSize);
             Assert.Null(shape.TextStyle?.HorizontalAlignment);
@@ -85,11 +85,11 @@ public sealed class VisioRichTextStyleInheritanceTests {
             XElement text = Assert.Single(LabelSvg(candidate, false).Descendants(Svg + "text"));
             Assert.Equal("Instance", text.Value);
             Assert.InRange(double.Parse((string)text.Attribute("font-size")!, CultureInfo.InvariantCulture), 13.332, 13.334);
-            XDocument native = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            XDocument native = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             Assert.Equal("0", (string?)Assert.Single(native.Descendants(Legacy + "Page")
                 .Descendants(Legacy + "Shape")).Attribute("TextStyle"));
             _ = candidate.Pages[0].ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
     }
 
@@ -116,14 +116,14 @@ public sealed class VisioRichTextStyleInheritanceTests {
             + "</Shape></Shapes></Master></Masters>";
         VisioDocument document = Load(master, Element(false, "Master='8'", "", "Instance"));
         foreach (VisioDocument candidate in Candidates(document)) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             VisioRichTextProjection projection = Project(candidate, false);
             AssertRun(Assert.Single(projection.Runs), 18, OfficeColor.FromRgb(204, 17, 34));
             Assert.Equal(OfficeTextAlignment.Right, Assert.Single(projection.Paragraphs).Alignment);
             XElement text = Assert.Single(LabelSvg(candidate, false).Descendants(Svg + "text"));
             Assert.Equal("24", (string?)text.Attribute("font-size"));
             _ = candidate.Pages[0].ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
     }
 
@@ -169,13 +169,13 @@ public sealed class VisioRichTextStyleInheritanceTests {
             ? "<XForm1D><BeginX>1</BeginX><BeginY>2.5</BeginY><EndX>6</EndX><EndY>2.5</EndY></XForm1D>"
                 + "<TextXForm><TxtWidth>5</TxtWidth><TxtHeight>2</TxtHeight></TextXForm>"
             : ShapeTransform) + properties + "<Text>" + text + "</Text></Shape>";
-    private static VisioDocument Load(string documentContent, string element) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string documentContent, string element) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'><FaceNames><FaceName ID='4' Name='Arial'/></FaceNames>" + documentContent
         + "<Pages><Page ID='0' Name='Text'><PageSheet><PageProps><PageWidth>7</PageWidth><PageHeight>5</PageHeight></PageProps></PageSheet>"
         + "<Shapes>" + element + "</Shapes></Page></Pages></VisioDocument>"))).Value;
     private static VisioDocument Reopen(VisioDocument document, int mode) => mode switch {
         1 => VisioDocument.Load(new MemoryStream(document.ToBytes())),
-        2 => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value,
+        2 => VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value,
         _ => document
     };
     private static IEnumerable<VisioDocument> Candidates(VisioDocument document) {

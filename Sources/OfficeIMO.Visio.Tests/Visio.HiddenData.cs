@@ -14,7 +14,7 @@ public class VisioHiddenDataTests {
     public void RemoveHiddenData_ScrubsIdentityAndImageMetadataAndKeepsDigitalSourceTypeUntilProvenanceIsSelected() {
         string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
         try {
-            VisioDocument imported = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(ImageDrawing().ToString()))).Value;
+            VisioDocument imported = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(ImageDrawing().ToString()))).Value;
             imported.Properties.Author = "Private Author";
             imported.Pages[0].AddComment("Private remark", "Private Reviewer", "PR");
             imported.Pages[0].AddComment("Kept remark", "Private Reviewer", "PR");

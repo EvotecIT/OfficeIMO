@@ -127,6 +127,6 @@ public sealed class VisioGeneratedChildPrimitivesTests {
     }
 
     private static VisioDocument Reopen(VisioDocument document, string format) => format == "vdx"
-        ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+        ? VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         : VisioDocument.Load(new MemoryStream(document.ToBytes()));
 }

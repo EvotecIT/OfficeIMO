@@ -16,7 +16,7 @@ public class VisioLegacyForeignDataTests {
     public void PreservesForeignBytesThroughXmlPackageAndTypedEdits(bool stencil) {
         var family = stencil ? VisioPackageType.Stencil : VisioPackageType.Drawing;
         using var input = Fixture(stencil, false);
-        var imported = VisioDocument.LoadLegacyXml(input, family);
+        var imported = VisioLegacyRoutes.LoadXml(input, family);
         Assert.DoesNotContain(imported.Report.Diagnostics, d => d.Code == "VDX_FOREIGN_DATA");
         if (stencil) imported.Value.Masters.Single().Shape.Text = "Edited master";
         else imported.Value.Pages[0].Shapes[0].Text = "Edited diagram";
@@ -27,7 +27,7 @@ public class VisioLegacyForeignDataTests {
             Assert.Equal(Pixel, bytes.ToArray());
         }
         var reopened = VisioDocument.Load(new MemoryStream(package));
-        var legacy = reopened.ToLegacyXmlResult();
+        var legacy = reopened.ToVdx();
         Assert.DoesNotContain(legacy.Report.Diagnostics, d => d.Code == "VDX_PACKAGE_PART" && d.Location!.Contains("media"));
         var xml = XDocument.Load(new MemoryStream(legacy.Value));
         var foreign = Assert.Single(xml.Descendants(Ns + "ForeignData"));
@@ -35,7 +35,7 @@ public class VisioLegacyForeignDataTests {
         Assert.Equal("PNG", (string?)foreign.Attribute("CompressionType"));
         Assert.Equal(Pixel, Convert.FromBase64String(foreign.Value));
         Assert.Contains(stencil ? "Edited master" : "Edited diagram", xml.ToString());
-        Assert.Equal(Pixel, Convert.FromBase64String(XDocument.Load(new MemoryStream(VisioDocument.LoadLegacyXml(new MemoryStream(legacy.Value), family).Value.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData").Single().Value));
+        Assert.Equal(Pixel, Convert.FromBase64String(XDocument.Load(new MemoryStream(VisioLegacyRoutes.LoadXml(new MemoryStream(legacy.Value), family).Value.ToVdx().Value)).Descendants(Ns + "ForeignData").Single().Value));
     }
 
     [Theory]
@@ -52,12 +52,12 @@ public class VisioLegacyForeignDataTests {
             new XElement(Ns + "X", new XAttribute("F", "Width*0.5"), "1"),
             new XElement(Ns + "Y", "0.5")));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(input.ToString()));
-        var document = VisioDocument.LoadLegacyXml(stream, family).Value;
+        var document = VisioLegacyRoutes.LoadXml(stream, family).Value;
         var root = document.Masters.Single().Shape;
         root.Text = "Edited image master";
         root.Width = OfficeLength.Inches(4);
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            var xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             XElement savedRoot = xml.Descendants(Ns + "Master").Single().Element(Ns + "Shapes")!.Element(Ns + "Shape")!;
             Assert.Equal("4", savedRoot.Element(Ns + "XForm")!.Element(Ns + "Width")!.Value);
             Assert.Equal("GUARD(3)", (string?)savedRoot.Element(Ns + "XForm")!.Element(Ns + "Height")!.Attribute("F"));
@@ -71,7 +71,7 @@ public class VisioLegacyForeignDataTests {
         root.Children.Clear();
         using var package = new ZipArchive(new MemoryStream(document.ToBytes()));
         Assert.DoesNotContain(package.Entries, entry => entry.FullName.StartsWith("visio/media/foreign") || entry.FullName.StartsWith("visio/embeddings/foreign"));
-        Assert.Empty(XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData"));
+        Assert.Empty(XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Ns + "ForeignData"));
     }
 
     [Theory]
@@ -85,7 +85,7 @@ public class VisioLegacyForeignDataTests {
         var transform = input.Descendants(Ns + "Master").Single().Element(Ns + "Shapes")!.Element(Ns + "Shape")!.Element(Ns + "XForm")!;
         if (explicitPin) transform.Add(new XElement(Ns + "LocPinX", "0"), new XElement(Ns + "LocPinY", "0"));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(input.ToString()));
-        var document = VisioDocument.LoadLegacyXml(stream, VisioPackageType.Stencil).Value;
+        var document = VisioLegacyRoutes.LoadXml(stream, VisioPackageType.Stencil).Value;
         var shape = document.Masters.Single().Shape;
         double localX = shape.LocPinX.ToInches(), localY = shape.LocPinY.ToInches();
         shape.Width = OfficeLength.Inches(4); shape.Height = OfficeLength.Inches(5);
@@ -97,15 +97,15 @@ public class VisioLegacyForeignDataTests {
     [Fact]
     public void AppliesEmbeddedPayloadPolicyBeforeLoadingForeignObjects() {
         using var input = Fixture(false, true);
-        Assert.ThrowsAny<Exception>(() => VisioDocument.LoadLegacyXml(input, options: VisioLoadOptions.UntrustedDefaults));
+        Assert.ThrowsAny<Exception>(() => VisioLegacyRoutes.LoadXml(input, options: VisioLoadOptions.UntrustedDefaults));
         input.Position = 0;
-        var imported = VisioDocument.LoadLegacyXml(input);
+        var imported = VisioLegacyRoutes.LoadXml(input);
         using var disguisedInput = Fixture(false, false);
         var disguised = XDocument.Load(disguisedInput);
         disguised.Descendants(Ns + "ForeignData").Single().Value = Convert.ToBase64String(Encoding.ASCII.GetBytes("opaque object bytes"));
         using var disguisedStream = new MemoryStream(Encoding.UTF8.GetBytes(disguised.ToString()));
-        Assert.ThrowsAny<Exception>(() => VisioDocument.LoadLegacyXml(disguisedStream, options: VisioLoadOptions.UntrustedDefaults));
-        Assert.Equal(Pixel, Convert.FromBase64String(XDocument.Load(new MemoryStream(imported.Value.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData").Single().Value));
+        Assert.ThrowsAny<Exception>(() => VisioLegacyRoutes.LoadXml(disguisedStream, options: VisioLoadOptions.UntrustedDefaults));
+        Assert.Equal(Pixel, Convert.FromBase64String(XDocument.Load(new MemoryStream(imported.Value.ToVdx().Value)).Descendants(Ns + "ForeignData").Single().Value));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class VisioLegacyForeignDataTests {
             var copy = new XElement(shape); copy.SetAttributeValue("ID", (index + 3).ToString()); shapes.Add(copy);
         }
         using var excessive = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString(SaveOptions.DisableFormatting)));
-        Assert.Throws<InvalidDataException>(() => VisioDocument.LoadLegacyXml(excessive));
+        Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadXml(excessive));
     }
 
     [Theory]
@@ -136,13 +136,13 @@ public class VisioLegacyForeignDataTests {
         if (!occupied) secondPage.Element(Ns + "Shapes")!.RemoveNodes();
         xml.Root!.Element(Ns + "Pages")!.Add(secondPage);
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()));
-        var source = VisioDocument.LoadLegacyXml(input).Value;
+        var source = VisioLegacyRoutes.LoadXml(input).Value;
         foreach (VisioPage page in source.Pages) page.AutoResizeDrawing = false; // Auto-size is a separate unsupported legacy setting.
         var destination = crossDocument ? VisioDocument.Load(new MemoryStream(source.ToBytes())) : source;
         var moved = source.Pages[0].Shapes[0];
         source.Pages[0].Shapes.Remove(moved); destination.Pages[1].Shapes.Add(moved);
         if (crossDocument) destination.Pages[0].Shapes.Clear();
-        XDocument saved = XDocument.Load(new MemoryStream(destination.ToLegacyXmlResult().Value));
+        XDocument saved = XDocument.Load(new MemoryStream(destination.ToVdx().Value));
         var payloads = saved.Descendants(Ns + "Page").Last().Descendants(Ns + "ForeignData").Select(foreign => Convert.FromBase64String(foreign.Value)).ToList();
         Assert.Contains(payloads, bytes => bytes.SequenceEqual(Pixel));
         Assert.Equal(occupied ? 2 : 1, payloads.Count);
@@ -150,26 +150,26 @@ public class VisioLegacyForeignDataTests {
         // Moving a child out of the group exercises the same payload ownership contract.
         var child = moved.Children[0]; moved.Children.Remove(child); destination.Pages[1].Shapes.Add(child);
         destination.Pages[1].Shapes.Remove(moved);
-        Assert.Contains(XDocument.Load(new MemoryStream(destination.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData"), foreign => Convert.FromBase64String(foreign.Value).SequenceEqual(Pixel));
+        Assert.Contains(XDocument.Load(new MemoryStream(destination.ToVdx().Value)).Descendants(Ns + "ForeignData"), foreign => Convert.FromBase64String(foreign.Value).SequenceEqual(Pixel));
         destination.Pages[1].Shapes.Clear();
         using var deletedPackage = new ZipArchive(new MemoryStream(destination.ToBytes()));
         Assert.DoesNotContain(deletedPackage.Entries, entry => entry.FullName.StartsWith("visio/media/foreign") || entry.FullName.StartsWith("visio/embeddings/foreign"));
-        var deletionResult = destination.ToLegacyXmlResult();
-        Assert.False(deletionResult.Report.HasOmissions, string.Join("; ", deletionResult.Report.Diagnostics.Select(diagnostic => diagnostic.Code + " " + diagnostic.Location + " " + diagnostic.Message)));
-        using var output = new MemoryStream(); destination.SaveLegacyXml(output);
+        var deletionResult = destination.ToVdx();
+        Assert.False(deletionResult.Report.Diagnostics.Any(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission), string.Join("; ", deletionResult.Report.Diagnostics.Select(diagnostic => diagnostic.Code + " " + diagnostic.Location + " " + diagnostic.Message)));
+        using var output = new MemoryStream(); destination.Save(output, new VisioSaveOptions { Format = VisioFileFormat.Vdx, LossPolicy = OfficeLossPolicy.Report });
         Assert.Empty(XDocument.Load(new MemoryStream(output.ToArray())).Descendants(Ns + "ForeignData"));
     }
 
     [Fact]
     public void DuplicatedShapesAndPagesKeepTheirOwnForeignContentAfterOriginalDeletion() {
         using var input = Fixture(false, false);
-        var document = VisioDocument.LoadLegacyXml(input).Value;
+        var document = VisioLegacyRoutes.LoadXml(input).Value;
         var page = document.Pages[0];
         page.DuplicateShapes(new[] { page.Shapes[0] });
         page.Shapes.RemoveAt(0);
         var duplicate = document.DuplicatePage(page);
         page.Shapes.Clear();
-        XDocument xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        XDocument xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.Equal(Pixel, Convert.FromBase64String(Assert.Single(xml.Descendants(Ns + "ForeignData")).Value));
         Assert.Equal("0.25", Assert.Single(xml.Descendants(Ns + "Foreign")).Element(Ns + "ImgOffsetX")!.Value);
         duplicate.Shapes.Clear();

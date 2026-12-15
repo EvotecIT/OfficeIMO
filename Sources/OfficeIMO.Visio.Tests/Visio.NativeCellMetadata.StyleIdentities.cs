@@ -20,8 +20,8 @@ public sealed class VisioNativeCellMetadataStyleIdentityTests {
         var source = Load(Style(sourceId, "<Misc><Comment V='null' F='Inh' Err='source error'/>"
             + "<ShapeKeywords V='null' F='Inh' Err='added error'/></Misc>") + Master);
         WithPackage(source, path => {
-            destination.ImportStencilMastersAndGet(path, new[] { "Tiny" });
-            destination.ImportStencilMastersAndGet(path, new[] { "Tiny" });
+            destination.ImportStencilMasters(path, new[] { "Tiny" });
+            destination.ImportStencilMasters(path, new[] { "Tiny" });
         });
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = NumericStyle(Export(candidate), Legacy, destinationId);
@@ -41,7 +41,7 @@ public sealed class VisioNativeCellMetadataStyleIdentityTests {
         // Saving a leading-zero generated style must not synthesize a second numeric identity.
         NumericStyle(ReadDocumentXml(source), Modern, sourceId);
         var destination = VisioDocument.Create();
-        WithPackage(source, path => destination.ImportStencilMastersAndGet(path, new[] { "Tiny" }));
+        WithPackage(source, path => destination.ImportStencilMasters(path, new[] { "Tiny" }));
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = NumericStyle(Export(candidate), Legacy, sourceId);
             Assert.Equal("1", (string?)style.Attribute("IsCustomNameU"));
@@ -62,8 +62,8 @@ public sealed class VisioNativeCellMetadataStyleIdentityTests {
             + "<Prompt V='null' F='Inh' Err='added error'/></User>"
             + "<User ID='8' NameU='Fresh' Del='1'><Value V='null' F='Inh' Err='new error'/></User>") + Master);
         WithPackage(source, path => {
-            destination.ImportStencilMastersAndGet(path, new[] { "Tiny" });
-            destination.ImportStencilMastersAndGet(path, new[] { "Tiny" });
+            destination.ImportStencilMasters(path, new[] { "Tiny" });
+            destination.ImportStencilMasters(path, new[] { "Tiny" });
         });
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XElement style = NumericStyle(Export(candidate), Legacy, styleId);
@@ -83,10 +83,10 @@ public sealed class VisioNativeCellMetadataStyleIdentityTests {
 
     private const string Master = "<Masters><Master ID='0' NameU='Tiny'><Shapes><Shape ID='1'><XForm><Width>1</Width><Height>1</Height></XForm></Shape></Shapes></Master></Masters>";
     private static string Style(string id, string cells, string attributes = "") => "<StyleSheets><StyleSheet ID='" + id + "' NameU='Shared'" + attributes + ">" + cells + "</StyleSheet></StyleSheets>";
-    private static VisioDocument Load(string content) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string content) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='" + Legacy + "'>" + content + "</VisioDocument>")), VisioPackageType.Stencil).Value;
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XElement NumericStyle(XDocument xml, XNamespace ns, string id) => Assert.Single(xml.Descendants(ns + "StyleSheet"),
         s => ulong.Parse((string)s.Attribute("ID")!, CultureInfo.InvariantCulture) == ulong.Parse(id, CultureInfo.InvariantCulture));
     private static XDocument ReadDocumentXml(VisioDocument document) => PackageEntries.ReadXml(document.ToBytes(), "visio/document.xml");

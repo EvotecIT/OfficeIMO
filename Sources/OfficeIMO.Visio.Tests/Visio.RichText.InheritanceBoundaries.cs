@@ -62,7 +62,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
         VisioDocument document = Load("<StyleSheet ID='6' TextStyle='7'><Char IX='0'><Size>0.1666666666666667</Size></Char></StyleSheet>"
             + (kind == "cycle" ? "<StyleSheet ID='7' TextStyle='6'/>" : kind == "depth" ? string.Concat(Enumerable.Range(7, 70)
                 .Select(id => $"<StyleSheet ID='{id}' TextStyle='{id + 1}'/>")) : ""));
-        string source = Encoding.UTF8.GetString(document.ToLegacyXmlResult().Value);
+        string source = Encoding.UTF8.GetString(document.ToVdx().Value);
         foreach (VisioDocument candidate in Candidates(document)) {
             var diagnostics = new List<OfficeImageExportDiagnostic>();
             var resolver = new VisioNativeTextStyleResolver(candidate, default, diagnostics, "test");
@@ -77,7 +77,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 Assert.Contains(error.Report.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
             }
         }
-        Assert.Equal(source, Encoding.UTF8.GetString(document.ToLegacyXmlResult().Value));
+        Assert.Equal(source, Encoding.UTF8.GetString(document.ToVdx().Value));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 Assert.Equal(OfficeColor.FromRgb(17, 24, 39), run.Color);
             }
             if (sectionDeleted) {
-                VisioXmlConversionReport report = document.ToLegacyXmlResult().Report;
+                OfficeConversionReport report = document.ToVdx().Report;
                 Assert.Contains(report.Diagnostics, d => d.Code == "VDX_SECTION_DELETION");
                 Assert.Throws<OfficeConversionException>(() => report.ThrowIfLoss());
             }
@@ -133,7 +133,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             new XAttribute("Name", "Deleted cached font")));
         VisioDocument document = WithNonzeroSectionDeletion(original, character);
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             VisioPage page = candidate.Pages[0];
             VisioRichTextProjection projection = Assert.IsType<VisioRichTextProjection>(connector
                 ? VisioRichTextProjection.Create(page, Assert.Single(page.Connectors), 72, default)
@@ -148,7 +148,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
             if (character) Assert.DoesNotContain(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Diagnostics,
                 diagnostic => diagnostic.Message.Contains("Deleted cached font"));
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
             using var archive = new ZipArchive(new MemoryStream(candidate.ToBytes()), ZipArchiveMode.Read);
             using var source = archive.GetEntry("visio/pages/page1.xml")!.Open();
             XElement section = XDocument.Load(source).Descendants(Native + "Section")
@@ -212,7 +212,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
         Assert.Throws<OperationCanceledException>(() => new VisioNativeTextStyleResolver(document, cancelled.Token));
     }
 
-    private static VisioDocument Load(string styles, string local = "", string text = "VISIBLE", bool connector = false) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(
+    private static VisioDocument Load(string styles, string local = "", string text = "VISIBLE", bool connector = false) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(
         "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><StyleSheets>" + styles + "</StyleSheets>"
         + "<Pages><Page ID='0'><PageSheet><PageProps><PageWidth>4</PageWidth><PageHeight>2</PageHeight></PageProps></PageSheet><Shapes>"
         + "<Shape ID='1' TextStyle='6'>" + (connector
@@ -224,6 +224,6 @@ public sealed class VisioTextInheritanceBoundaryTests {
     private static IEnumerable<VisioDocument> Candidates(VisioDocument document) {
         yield return document;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
     }
 }

@@ -10,7 +10,7 @@ public sealed class VisioDrawingProjectionTests {
     [InlineData(VisioPackageType.Drawing)]
     [InlineData(VisioPackageType.Template)]
     public void PhysicalPageSizesBlankPagesAndCachedScaleSurviveBothSerializationFamilies(VisioPackageType family) {
-        VisioDocument source = VisioDocument.Create(family);
+        VisioDocument source = VisioDocument.Create(new VisioCreateOptions { PackageType = family });
         VisioPage first = source.AddPage("Scaled", OfficeLength.Inches(12), OfficeLength.Inches(8));
         first.PageScale = new VisioScaleSetting(0.25, VisioMeasurementUnit.Inches);
         first.DrawingScale = new VisioScaleSetting(1, VisioMeasurementUnit.Inches);
@@ -19,7 +19,7 @@ public sealed class VisioDrawingProjectionTests {
         source.AddPage("Tiny", OfficeLength.Inches(0.001), OfficeLength.Inches(0.002));
         source.AddPage("Blank", OfficeLength.Inches(2), OfficeLength.Inches(3));
         foreach (VisioDocument candidate in Reopened(source)) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             var projected = candidate.ToDrawings();
             Assert.Equal(3, projected.Value.Count);
             Assert.Equal((216D, 144D), (projected.Value[0].Width, projected.Value[0].Height));
@@ -34,7 +34,7 @@ public sealed class VisioDrawingProjectionTests {
             Assert.Equal((144D, 216D), pdf.Pages[2].GetPageSize());
             Assert.Contains("Searchable label", NormalizeText(pdf.ExtractText()));
             Assert.DoesNotContain(conversionReport.Diagnostics, warning => warning.Code == "pdf-projection-visio-semantic-fallback");
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
     }
 
@@ -76,7 +76,7 @@ public sealed class VisioDrawingProjectionTests {
 
     [Fact]
     public void StencilProjectionRequiresExplicitInstantiationAndUndefinedModesAreRejected() {
-        VisioDocument stencil = VisioDocument.Create(VisioPackageType.Stencil);
+        VisioDocument stencil = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         stencil.RegisterMaster("Box", new VisioShape("master", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Reusable"));
         Assert.Throws<InvalidOperationException>(() => stencil.ToDrawings());
         Assert.Throws<InvalidOperationException>(() => stencil.ToPdf(DiagramOptions()).ToBytes());
@@ -108,9 +108,9 @@ public sealed class VisioDrawingProjectionTests {
     [InlineData("clickhouse-distributed-insert.vdx", "INSERT INTO")]
     [InlineData("nxbre-chocolatebox.vdx", "binder")]
     public void IndependentProducerRunsProjectToSearchablePageContentWithoutChangingNativeXml(string name, string text) {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", name)).Value;
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", name)).Value;
         foreach (VisioDocument candidate in Reopened(document)) {
-            byte[] before = candidate.ToLegacyXmlResult().Value;
+            byte[] before = candidate.ToVdx().Value;
             VisioPdfExportOptions options = DiagramOptions();
             options.DrawingOptions = new VisioDrawingOptions();
             byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
@@ -122,14 +122,14 @@ public sealed class VisioDrawingProjectionTests {
             Assert.Equal(candidate.Pages.Count, pdf.Pages.Count);
             Assert.Contains(text, NormalizeText(pdf.ExtractText()), StringComparison.OrdinalIgnoreCase);
             Assert.Contains(conversionReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_TEXT_LAYOUT");
-            Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
+            Assert.Equal(before, candidate.ToVdx().Value);
         }
     }
 
     [Fact]
     public void AngularBitmapStaysAnImageInDiagramPdfAndRetainsDecodeDiagnostics() {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx")).Value;
-        byte[] before = document.ToLegacyXmlResult().Value;
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx")).Value;
+        byte[] before = document.ToVdx().Value;
         OfficeConversionReport conversionReport = null!;
         var conversion = document.ToPdf(DiagramOptions(r => conversionReport = r));
         PdfExtractedImage image = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes())).Pages.SelectMany(page => page.GetImages()));
@@ -137,8 +137,8 @@ public sealed class VisioDrawingProjectionTests {
         Assert.Equal((113, 155), (raster!.Width, raster.Height));
         Assert.Contains(conversionReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_BITMAP_SIZE_NORMALIZED" && diagnostic.LossKind == OfficeConversionLossKind.None);
         Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxTotalImageBytes = 1 }));
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
-        VisioDocument repeated = VisioDocument.LoadLegacyXml(new MemoryStream(before)).Value;
+        Assert.Equal(before, document.ToVdx().Value);
+        VisioDocument repeated = VisioLegacyRoutes.LoadXml(new MemoryStream(before)).Value;
         repeated.DuplicatePage(repeated.Pages[0], "Repeated image");
         Assert.Throws<InvalidDataException>(() => repeated.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 113 * 155 }));
     }
@@ -167,7 +167,7 @@ public sealed class VisioDrawingProjectionTests {
             FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
         };
         foreach (VisioDocument document in Reopened(source)) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             OfficeConversionReport resultReport = null!;
             var result = document.ToPdf(DiagramOptions(r => resultReport = r));
             string text = NormalizeText(PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText());
@@ -175,7 +175,7 @@ public sealed class VisioDrawingProjectionTests {
             Assert.Contains("Overflows the block", text);
             Assert.Contains(resultReport.Diagnostics, item => item.Code == "VISIO_DRAWING_TEXT_CLIPPED" &&
                 item.LossKind == OfficeConversionLossKind.Omission && item.Location!.StartsWith("page:1:Fitting:shape:"));
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -185,7 +185,7 @@ public sealed class VisioDrawingProjectionTests {
 
     private static IEnumerable<VisioDocument> Reopened(VisioDocument source) {
         yield return source;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(source.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(source.ToVdx().Value)).Value;
         yield return VisioDocument.Load(new MemoryStream(source.ToBytes()));
     }
 }

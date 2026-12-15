@@ -47,7 +47,7 @@ using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 
-VisioDocument diagram = VisioDocument.LoadLegacyXml("architecture.vdx").Value;
+VisioDocument diagram = VisioDocument.Load("architecture.vdx");
 var drawingOptions = new VisioDrawingOptions {
     LayerMode = VisioLayerRenderMode.Printable
 };
@@ -105,7 +105,7 @@ explicitly; loaded VDX, VSX and VTX documents use the same conversion path. To
 include a raster diagram preview alongside the searchable semantic content:
 
 ```csharp
-VisioDocument diagram = VisioDocument.LoadLegacyXml("architecture.vdx").Value;
+VisioDocument diagram = VisioDocument.Load("architecture.vdx");
 OfficeConversionReport report = diagram.SaveAsPdf("architecture.pdf", new VisioPdfExportOptions {
     Mode = VisioPdfProjectionMode.SemanticReport,
     SourceName = "architecture.vdx",

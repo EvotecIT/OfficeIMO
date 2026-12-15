@@ -104,7 +104,7 @@ public sealed class VisioOpenPathFillTests {
             "<Pages><Page ID='0' Name='Page'><PageSheet><PageProps><PageWidth>4</PageWidth><PageHeight>4</PageHeight></PageProps>" +
             "</PageSheet><Shapes><Shape ID='2' Master='1'><XForm><PinX>1.5</PinX><PinY>1.5</PinY><Width>2</Width><Height>2</Height>" +
             "<LocPinX>1</LocPinX><LocPinY>1</LocPinY></XForm></Shape></Shapes></Page></Pages></VisioDocument>";
-        var source = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var source = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         Style(source.Pages[0].Shapes[0]);
         Assert.Empty(source.Pages[0].Shapes[0].PreservedGeometrySections);
         AssertOpenCurve(source.Pages[0], resized: true);
@@ -122,7 +122,7 @@ public sealed class VisioOpenPathFillTests {
             "<XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>2</EndX><EndY>2</EndY></XForm1D><Geom IX='0'><NoFill>0</NoFill>" +
             "<MoveTo IX='1'><X>0</X><Y>0</Y></MoveTo><NURBSTo IX='2'><X>1</X><Y>1</Y><A>1</A><B>1</B><C>0</C><D>1</D>" +
             "<E>NURBS(2,2,1,1,0.5,0.8,1,1)</E></NURBSTo></Geom></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         VisioConnector connector = Assert.Single(document.Pages[0].Connectors);
         var before = VisioConnectorGeometry.GetPoints(connector).ToArray();
         string geometry = SavedGeometry(document);
@@ -184,7 +184,7 @@ public sealed class VisioOpenPathFillTests {
     }
 
     private static VisioDocument Reopen(VisioDocument document, string route) => route == "direct" ? document : route == "vdx"
-        ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+        ? VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         : VisioDocument.Load(new MemoryStream(document.ToBytes()));
 
     private static string SavedGeometry(VisioDocument document) {

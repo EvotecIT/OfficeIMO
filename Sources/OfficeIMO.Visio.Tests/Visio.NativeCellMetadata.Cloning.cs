@@ -90,7 +90,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
     [InlineData("register")]
     [InlineData("stencil")]
     public void IndependentNxbreMastersCarryTheirThreeMarkersAcrossAllImportAndCopyRoutes(string route) {
-        var source = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
+        var source = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var (document, master) = Transfer(source, "Atom", route);
         var page = document.AddPage("Instances");
         var instance = page.AddShape("named-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Height.ToInches(), page.DefaultUnit)));
@@ -254,7 +254,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         var destination = collision ? Load($"<VisioDocument xmlns='{Legacy}'>" + string.Format(style, "") + "</VisioDocument>") : VisioDocument.Create();
         string path = PackagePath();
         try {
-            File.WriteAllBytes(path, source.ToBytes()); destination.ImportStencilMastersAndGet(path, new[] { "Tiny" });
+            File.WriteAllBytes(path, source.ToBytes()); destination.ImportStencilMasters(path, new[] { "Tiny" });
             foreach (var candidate in new[] { destination, Reopen(destination) }) {
                 var comment = Export(candidate).Descendants(Legacy + "StyleSheet").Single(s => (string?)s.Attribute("ID") == "10")
                     .Element(Legacy + "Misc")!.Element(Legacy + "Comment")!;
@@ -273,7 +273,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         string path = PackagePath();
         try {
             File.WriteAllBytes(path, source.ToBytes());
-            var master = destination.ImportStencilMastersAndGet(path, new[] { "Font master" }).Single();
+            var master = destination.ImportStencilMasters(path, new[] { "Font master" }).Single();
             destination.AddPage("Font instance").AddShape("font-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
             foreach (var candidate in new[] { destination, Reopen(destination) }) {
                 var xml = Export(candidate);
@@ -298,7 +298,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         var destination = VisioDocument.Create();
         if (route == "register") return (destination, destination.RegisterMaster(source.GetMaster(name)));
         string path = PackagePath();
-        try { File.WriteAllBytes(path, source.ToBytes()); return (destination, destination.ImportStencilMastersAndGet(path, new[] { name }).Single()); }
+        try { File.WriteAllBytes(path, source.ToBytes()); return (destination, destination.ImportStencilMasters(path, new[] { name }).Single()); }
         finally { File.Delete(path); }
     }
 
@@ -319,9 +319,9 @@ public sealed class VisioNativeCellMetadataCloningTests {
         return Load($"<VisioDocument xmlns='{Legacy}'>" + container + "</VisioDocument>", withMaster ? VisioPackageType.Stencil : VisioPackageType.Drawing);
     }
 
-    private static VisioDocument Load(string xml, VisioPackageType type = VisioPackageType.Drawing) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), type).Value;
+    private static VisioDocument Load(string xml, VisioPackageType type = VisioPackageType.Drawing) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)), type).Value;
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XElement Shape(XDocument xml, string name, string? page = null) => (page == null ? xml.Descendants(Legacy + "Page") : xml.Descendants(Legacy + "Page").Where(p => (string?)p.Attribute("Name") == page))
         .Descendants(Legacy + "Shape").Single(s => (string?)s.Attribute("NameU") == name);
     private static XElement UserValue(XElement shape) => shape.Elements(Legacy + "User").Single(r => (string?)r.Attribute("NameU") == "Nullable").Element(Legacy + "Value")!;
