@@ -63,6 +63,7 @@ public sealed class SaveCancellationContractTests {
         ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),
         ["Mhtml"] = () => MhtmlDocument.Create("<p>Reopened</p>"),
         ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),
+        ["OneNoteNotebook"] = () => With(OneNoteNotebook.Create(), notebook => notebook.AddSection(With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })))),
         ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage("Reopened")),
         ["Odp"] = () => With(OdpDocument.Create(), deck => deck.AddSlide().AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2)), "Reopened")),
         ["Ods"] = () => With(OdsDocument.Create(), workbook => workbook.AddSheet("Data").Cell(0, 0).Text("Reopened")),
@@ -282,7 +283,7 @@ public sealed class SaveCancellationContractTests {
         ["PowerPoint pot"] = ".pot", ["PowerPoint pps"] = ".pps", ["PowerPoint pptm"] = ".pptm", ["Project"] = ".xml", ["Project mpp14"] = ".mpp",
         ["Project opened"] = ".mpp", ["Project mpt12"] = ".mpt", ["Project mpp9"] = ".mpp", ["Project mpp8"] = ".mpp", ["Project mpx"] = ".mpx", ["Publisher"] = ".pub",
         ["Visio"] = ".vsdx", ["Visio template"] = ".vstx", ["Word"] = ".docx", ["Word doc"] = ".doc", ["Word docm"] = ".docm",
-        ["Word dotx"] = ".dotx", ["OneNote package"] = ".one"
+        ["Word dotx"] = ".dotx", ["OneNote package"] = ".one", ["OneNoteNotebook"] = ".onepkg"
     };
 
     internal static string ExtensionFor(string name) =>
