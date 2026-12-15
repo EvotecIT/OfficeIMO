@@ -146,9 +146,9 @@ internal static class BrowserPortablePdfProfile {
 
     private static OfficeFontFaceCollection CreateLayoutFonts(FontPackData data, FallbackFontData? fallback) {
         var fonts = new OfficeFontFaceCollection()
-            .Add(DefaultFontFamily, data.CarlitoRegular, OfficeFontStyle.Regular)
-            .Add(DefaultFontFamily, data.CarlitoBold, OfficeFontStyle.Bold)
-            .Add(DefaultFontFamily, data.CarlitoItalic, OfficeFontStyle.Italic)
+            .Add(DefaultFontFamily, data.CarlitoRegular)
+            .Add(DefaultFontFamily, data.CarlitoBold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
+            .Add(DefaultFontFamily, data.CarlitoItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic))
             .Add(DefaultFontFamily, data.CarlitoBoldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
         foreach (string alias in PortableSansSerifAliases) {
             fonts.AddAlias(alias, DefaultFontFamily);

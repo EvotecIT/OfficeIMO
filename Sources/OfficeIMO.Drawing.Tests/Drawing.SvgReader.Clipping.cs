@@ -70,7 +70,7 @@ public sealed class DrawingSvgClippingTests {
         };
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 20 20'>" +
             content + "</svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         SaveClipEvidence(svg, drawing!, "viewport-" + kind);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
@@ -90,7 +90,7 @@ public sealed class DrawingSvgClippingTests {
 
     private static OfficeRasterImage ReadClippedSvg(string content) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" + content + "</svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         SaveClipEvidence(svg, drawing!, "clip");
         return OfficeDrawingRasterRenderer.Render(drawing!);
@@ -116,7 +116,7 @@ public sealed class DrawingSvgClippingTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30' " + (scope == "root" ? clip : "") + ">" +
             "<defs><clipPath id='window'><rect x='10' y='5' width='20' height='20'/></clipPath></defs>" +
             "<g " + (scope == "group" ? clip : "") + "><rect width='40' height='30' fill='red' " + (scope == "shape" ? clip : "") + "/></g></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
         Assert.Equal(OfficeColor.Red, image.GetPixel(20, 15));
@@ -131,7 +131,7 @@ public sealed class DrawingSvgClippingTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'><defs>" +
             "<clipPath id='clip' " + attributes + ">" + geometry + "</clipPath></defs>" +
             "<rect width='40' height='30' fill='red' clip-path='url(#clip)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
         Assert.True(unsupported > 0);
     }
 
@@ -144,7 +144,7 @@ public sealed class DrawingSvgClippingTests {
             ? "<svg x='5' y='5' width='40' height='20' viewBox='0 0 20 20'>" + content + "</svg>"
             : "<defs><symbol id='paint' viewBox='0 0 20 20'>" + content + "</symbol></defs><use href='#paint' x='5' y='5' width='40' height='20'/>";
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='50' height='30'>" + child + "</svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
         Assert.Equal(OfficeColor.Red, image.GetPixel(7, 15));

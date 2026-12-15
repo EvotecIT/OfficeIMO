@@ -168,7 +168,7 @@ public partial class DrawingTests {
     public void SvgFilterGraphReportsUnsupportedGraphAndPreservesSource(string primitives) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><filter id='f'>"
             + primitives + "</filter></defs><rect x='2' y='2' width='5' height='5' fill='lime' filter='url(#f)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.True(OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(4, 4).G > 240);
     }
@@ -179,7 +179,7 @@ public partial class DrawingTests {
             + "<filter id='f'><feColorMatrix/></filter></defs><g filter='url(#f)'>"
             + "<text x='5' y='15'>Searchable label</text><a href='https://example.test/kept'>"
             + "<rect x='60' y='2' width='5' height='5'/></a></g></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.Contains("Searchable label", OfficeDrawingSvgExporter.ToSvg(drawing!), StringComparison.Ordinal);
         Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingLink>());
@@ -191,14 +191,14 @@ public partial class DrawingTests {
         const string huge = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs>"
             + "<filter id='f' filterUnits='userSpaceOnUse' width='100000' height='100000'><feColorMatrix/></filter></defs>"
             + "<rect width='10' height='10' fill='red' filter='url(#f)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(huge), out OfficeDrawing? bounded, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(huge), null, out OfficeDrawing? bounded, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.Empty(FilterGraphElements(bounded!).OfType<OfficeDrawingImage>());
         const string shared = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><defs>"
             + "<filter id='f'><feGaussianBlur in='SourceAlpha' stdDeviation='32'/></filter></defs>"
             + "<rect x='40' y='40' width='300' height='300' filter='url(#f)'/>"
             + "<rect x='40' y='40' width='300' height='300' filter='url(#f)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(shared), out OfficeDrawing? drawing, out unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(shared), null, out OfficeDrawing? drawing, out unsupported));
         Assert.Equal(1, unsupported);
         Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
         Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>());
@@ -223,7 +223,7 @@ public partial class DrawingTests {
     }
 
     private static OfficeDrawing ReadFilterGraph(string svg) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         return drawing!;
     }

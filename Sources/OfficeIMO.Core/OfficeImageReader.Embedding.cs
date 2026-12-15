@@ -6,10 +6,15 @@ public static partial class OfficeImageReader {
     /// <summary>Converts HEIC still images to PNG for Office document embedding, leaving other recognized formats unchanged.</summary>
     /// <remarks>Uses an explicit request codec or the registered platform fallback. The returned array is the
     /// original caller-owned input for other formats, and a new PNG for HEIC. No system codec is redistributed.</remarks>
+    /// <param name="encodedBytes">Encoded image bytes.</param>
+    /// <param name="options">Decode limits and the optional codec used for HEIC.</param>
+    /// <param name="info">The format and size of the returned bytes.</param>
+    /// <param name="cancellationToken">Cancels identification and conversion.</param>
     /// <exception cref="NotSupportedException">The required system codec is unavailable or the HEIC profile is unsupported.</exception>
-    public static byte[] NormalizeForEmbedding(byte[] encodedBytes, OfficeRasterDecodeOptions? options, out OfficeImageInfo info) {
+    public static byte[] NormalizeForEmbedding(byte[] encodedBytes, OfficeRasterDecodeOptions? options, out OfficeImageInfo info,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(encodedBytes);
-        var effective = options ?? new OfficeRasterDecodeOptions();
+        var effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
         if (encodedBytes.Length > effective.MaxEncodedBytes ||

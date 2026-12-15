@@ -1721,13 +1721,11 @@ namespace OfficeIMO.Tests {
                 new OfficeIMO.Drawing.OfficeFontFaceCollection()
                     .Add(
                         "Scoped Metric",
-                        CreateFontWithLineMetrics(800, -200, 'A'),
-                        OfficeIMO.Drawing.OfficeFontStyle.Regular,
+                        CreateFontWithLineMetrics(800, -200, 'A'), OfficeFontFaceDescriptor.FromStyle(OfficeIMO.Drawing.OfficeFontStyle.Regular),
                         onlyA)
                     .Add(
                         "Scoped Metric",
-                        CreateFontWithLineMetrics(1200, -400, 'B'),
-                        OfficeIMO.Drawing.OfficeFontStyle.Regular,
+                        CreateFontWithLineMetrics(1200, -400, 'B'), OfficeFontFaceDescriptor.FromStyle(OfficeIMO.Drawing.OfficeFontStyle.Regular),
                         onlyB));
             var saveOptions = new WordPdfExportOptions()
                 .RenderingProfile(profile);

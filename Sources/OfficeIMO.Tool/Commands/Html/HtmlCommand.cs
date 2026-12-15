@@ -339,14 +339,13 @@ claim conformance without passing external validator evidence.
         byte[]? italic,
         byte[]? boldItalic) {
         options.DefaultFontFamily = familyName;
-        options.Fonts.Add(familyName, regular, OfficeFontStyle.Regular);
-        if (bold != null) options.Fonts.Add(familyName, bold, OfficeFontStyle.Bold);
-        if (italic != null) options.Fonts.Add(familyName, italic, OfficeFontStyle.Italic);
+        options.Fonts.Add(familyName, regular);
+        if (bold != null) options.Fonts.Add(familyName, bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
+        if (italic != null) options.Fonts.Add(familyName, italic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
         if (boldItalic != null) {
             options.Fonts.Add(
                 familyName,
-                boldItalic,
-                OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+                boldItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
         }
     }
 

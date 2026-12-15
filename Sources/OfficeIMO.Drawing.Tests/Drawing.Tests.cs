@@ -3443,7 +3443,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontReadsDefaultFontOutlinesWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? path = font?.SourcePath;
         if (font == null) {
             return;
         }
@@ -3459,7 +3460,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontResolvesCssFontFamilyFallbackWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamily("\"Definitely Missing\", sans-serif", out string? path);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamily("\"Definitely Missing\", sans-serif");
+        string? path = font?.SourcePath;
         if (font == null) {
             return;
         }

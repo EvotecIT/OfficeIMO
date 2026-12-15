@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     /// <summary>Converts a drawing to an SVG document.</summary>
     /// <param name="drawing">Drawing to export.</param>
     /// <param name="scale">Scale applied to the exported SVG width and height.</param>

@@ -37,6 +37,10 @@ public sealed class OfficeRasterImage {
     /// <summary>Image height in pixels.</summary>
     public int Height { get; }
 
+    /// <summary>Source format, frame, loss, and orientation evidence when the image came from <see cref="OfficeRasterImageDecoder"/>; otherwise null.</summary>
+    /// <remarks>Copies made with <see cref="Clone"/> do not carry it.</remarks>
+    public OfficeRasterDecodeInfo? DecodeInfo { get; internal set; }
+
     /// <summary>Returns an independent copy of the tightly packed RGBA pixels.</summary>
     /// <remarks>The source and snapshot must fit the managed image working-set limit, as for <see cref="Clone"/>.</remarks>
     public byte[] GetPixels() {

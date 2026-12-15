@@ -714,9 +714,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             face.Program.UnitsPerEm,
             OfficeTextDirection.LeftToRight,
             "en",
-            default,
-            fontCollectionIndex: null,
-            coordinates);
+            fontCollectionIndex: null, variationCoordinates: coordinates, cancellationToken: default);
         coordinates[axis] = value == 700F ? 100F : 400F;
 
         OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(

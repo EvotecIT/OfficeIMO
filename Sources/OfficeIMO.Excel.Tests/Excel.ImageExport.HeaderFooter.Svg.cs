@@ -14,7 +14,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     [Fact]
     public void PersistedSvgHeaderAndFooterMatchPngControl() {
         byte[] svg = Encoding.UTF8.GetBytes(ColorsSvg);
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int loss));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int loss));
         Assert.Equal(0, loss);
         byte[] png = OfficeDrawingRasterRenderer.ToPng(drawing!);
         OfficeImageExportResult vector = ExportPersisted(svg, "image/svg+xml");
@@ -116,7 +116,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     public void SvgHeaderAndFooterRetainCallerTextShapingContext(bool footer) {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'>"
             + "<text x='4' y='24' font-family='Arial' font-size='20'>A</text></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int loss));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int loss));
         Assert.Equal(0, loss);
         var direct = new RecordingShaper();
         OfficeDrawingRasterRenderer.Render(drawing!, new OfficeDrawingRasterRenderOptions {

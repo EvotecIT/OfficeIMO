@@ -37,6 +37,7 @@ public sealed class OfficeRasterDecodeOptions {
     private long _maximumDecodedPixels = 50_000_000L;
     private int _maximumEncodedBytes = 128 * 1024 * 1024;
     private OfficeRasterFrameLossPolicy _frameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame;
+    private int _maximumFrames = 256;
 
     /// <summary>Zero-based frame or page to decode.</summary>
     public int FrameIndex {
@@ -56,6 +57,15 @@ public sealed class OfficeRasterDecodeOptions {
                 throw new System.ArgumentOutOfRangeException(nameof(FrameLossPolicy));
             }
             _frameLossPolicy = value;
+        }
+    }
+
+    /// <summary>Maximum frame or page count accepted when every frame is decoded, from one to 4096; the default is 256.</summary>
+    public int MaxFrames {
+        get => _maximumFrames;
+        set {
+            if (value < 1 || value > 4096) throw new System.ArgumentOutOfRangeException(nameof(MaxFrames));
+            _maximumFrames = value;
         }
     }
 
@@ -82,8 +92,8 @@ public sealed class OfficeRasterDecodeOptions {
     /// Cancellation is checked before and after the synchronous codec call.</remarks>
     public IOfficeRasterImageCodec? ImageCodec { get; set; }
 
-    /// <summary>Cancellation observed while reading, parsing, or decoding the request.</summary>
-    public System.Threading.CancellationToken CancellationToken { get; set; }
+    // The public decode calls take the token as an argument and carry it here for the decoders.
+    internal System.Threading.CancellationToken CancellationToken { get; set; }
 
     /// <summary>Whether orientation-aware decoders normalize EXIF display orientation; defaults to true.</summary>
     /// <remarks>Set false to retain JPEG and TIFF stored sample order for workflows that apply orientation explicitly.
@@ -101,7 +111,7 @@ public sealed class OfficeRasterDecodeOptions {
     /// Lossless scans still require complete entropy data. Other image formats are unaffected.</remarks>
     public bool JpegAllowTruncatedData { get; set; }
 
-    /// <summary>Creates an independent settings snapshot, retaining the trusted codec and cancellation token by reference/value.</summary>
+    /// <summary>Creates an independent settings snapshot, retaining the trusted codec by reference.</summary>
     public OfficeRasterDecodeOptions Clone() => WithAdditionalRetainedManagedBytes(0L);
 
     internal long RetainedManagedBytes { get; set; }
@@ -117,6 +127,7 @@ public sealed class OfficeRasterDecodeOptions {
             FrameLossPolicy = FrameLossPolicy,
             MaxEncodedBytes = MaxEncodedBytes,
             MaxDecodedPixels = MaxDecodedPixels,
+            MaxFrames = MaxFrames,
             MaximumInspectionWorkPixels = MaximumInspectionWorkPixels,
             IgnoreTiffOrientation = IgnoreTiffOrientation,
             ApplyExifOrientation = ApplyExifOrientation,
@@ -136,6 +147,16 @@ public sealed class OfficeRasterDecodeOptions {
         if (MaximumInspectionWorkPixels < 1L || MaximumInspectionWorkPixels > OfficeRasterGuards.MaxPixels) {
             throw new System.ArgumentOutOfRangeException(nameof(MaximumInspectionWorkPixels));
         }
+    }
+}
+
+internal static class OfficeRasterDecodeOptionsCancellation {
+    /// <summary>Carries a call's cancellation token on a private copy of the caller's options.</summary>
+    internal static OfficeRasterDecodeOptions? WithCancellation(this OfficeRasterDecodeOptions? options, System.Threading.CancellationToken cancellationToken) {
+        if (!cancellationToken.CanBeCanceled) return options;
+        OfficeRasterDecodeOptions copy = options?.WithAdditionalRetainedManagedBytes(0L) ?? new OfficeRasterDecodeOptions();
+        copy.CancellationToken = cancellationToken;
+        return copy;
     }
 }
 

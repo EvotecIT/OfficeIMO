@@ -35,7 +35,7 @@ public partial class DrawingSvgTileSourcePixelTests {
         }
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='60' height='26' viewBox='0 0 45 19.5'>"
             + "<rect width='45' height='19.5' fill='white'/>" + content + "</svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
 
         var control = new OfficeDrawing(60, 26);

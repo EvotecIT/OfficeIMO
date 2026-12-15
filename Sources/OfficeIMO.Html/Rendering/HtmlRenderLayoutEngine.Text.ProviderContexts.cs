@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             IReadOnlyList<OfficeBidiTextRun> directional = OfficeBidiTextResolver.ResolveVisualRuns(text, OfficeTextDirection.RightToLeft);
             if (directional.Count != 1 || directional[0].Direction != OfficeTextDirection.RightToLeft) continue;
             OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
-            if (!_fonts.TryResolveFaceForText(text, fontInfo.FamilyName, style.FontDescriptor, fontInfo.Size, out OfficeFontFace? face)
+            if (!_fonts.TryResolveFaceForText(text, fontInfo.FamilyName, out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size)
                 || face == null || face.Program is not IOfficeBoundedFontProgram
                 || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) {
                 Report(pieces[0].Run, "cross-inline-font-context-not-retained");
@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (InlineWordSlice piece in pieces) {
                 CheckCancellation();
                 if (!_fonts.TryResolveFaceForText(piece.Run.LogicalText.Substring(piece.Offset, piece.Length),
-                    fontInfo.FamilyName, style.FontDescriptor, fontInfo.Size, out OfficeFontFace? selected)
+                    fontInfo.FamilyName, out OfficeFontFace? selected, style.FontDescriptor, fontInfo.Size)
                     || !ReferenceEquals(selected?.Program, font)) { sameProgram = false; break; }
             }
             if (!sameProgram) { Report(pieces[0].Run, "cross-inline-font-context-not-retained"); continue; }
@@ -195,8 +195,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || style.WritingMode != "horizontal-tb") return false;
         string logical = OfficeArabicTextShaper.ToLogicalText(text);
         OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
-        if (!_fonts.TryResolveFaceForText(logical, fontInfo.FamilyName, style.FontDescriptor, fontInfo.Size,
-                out OfficeFontFace? face) || face?.Program is not IOfficeBoundedFontProgram
+        if (!_fonts.TryResolveFaceForText(logical, fontInfo.FamilyName,
+                out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size) || face?.Program is not IOfficeBoundedFontProgram
             || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) return false;
         ChargeLayoutOperations(1L + (logical.Length + 31L) / 32L, "directional glyph retention");
         OfficeTextShapingResult? shaped = ShapeConfiguredText(logical, face.Program, fontInfo, style,

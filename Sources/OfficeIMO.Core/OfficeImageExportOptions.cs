@@ -80,6 +80,19 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     public bool SvgTextAsPaths { get; set; }
 
     /// <summary>
+    /// Unit written on the SVG root width and height. <see cref="OfficeSvgSizeUnit.Pixel"/> (the default) writes CSS pixels;
+    /// <see cref="OfficeSvgSizeUnit.Point"/> writes points at the same physical size. The view box stays in drawing coordinates.
+    /// Raster formats ignore it.
+    /// </summary>
+    public OfficeSvgSizeUnit SvgSizeUnit { get; set; } = OfficeSvgSizeUnit.Pixel;
+
+    /// <summary>
+    /// Optional prefix for the resource IDs (gradients, clip paths, fonts) written in SVG output, so several SVG images can be
+    /// inlined in one HTML document. ASCII letters, digits, '-', '_', '.' and ':' only. Raster formats ignore it.
+    /// </summary>
+    public string? SvgResourceIdPrefix { get; set; }
+
+    /// <summary>
     /// Maximum number of pixels allocated for one raster export. Encoder-specific limits may reduce
     /// the effective ceiling further.
     /// </summary>
@@ -187,6 +200,8 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         target.MaxOutputHeight = MaxOutputHeight;
         target.BackgroundColor = BackgroundColor;
         target.SvgTextAsPaths = SvgTextAsPaths;
+        target.SvgSizeUnit = SvgSizeUnit;
+        target.SvgResourceIdPrefix = SvgResourceIdPrefix;
         target.RasterEncoding = RasterEncoding.Clone();
         target.MaxRasterPixels = MaxRasterPixels;
         target.RasterOverflowBehavior = RasterOverflowBehavior;
@@ -236,6 +251,14 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(OfficeImageExportFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
         ChartRendering.Validate();
         ValidateScale(Scale, nameof(Scale));
+        if (!Enum.IsDefined(typeof(OfficeSvgSizeUnit), SvgSizeUnit)) throw new ArgumentOutOfRangeException(nameof(SvgSizeUnit));
+        if (SvgResourceIdPrefix != null) {
+            foreach (char character in SvgResourceIdPrefix) {
+                if ((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9')
+                    || character == '-' || character == '_' || character == '.' || character == ':') continue;
+                throw new ArgumentException("An SVG resource ID prefix can contain only ASCII letters, digits, '-', '_', '.' and ':'.", nameof(SvgResourceIdPrefix));
+            }
+        }
         if (MaxRasterPixels < 1L) {
             throw new ArgumentOutOfRangeException(nameof(MaxRasterPixels), "Maximum raster pixels must be positive.");
         }
@@ -247,6 +270,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         }
         if (!Enum.IsDefined(typeof(OfficeRasterOverflowBehavior), RasterOverflowBehavior)) {
             throw new ArgumentOutOfRangeException(nameof(RasterOverflowBehavior));
+        }
+        if (RasterEncoding.Metadata != null) {
+            throw new ArgumentException("Image exports write their own metadata, so RasterEncoding.Metadata must stay null.", nameof(RasterEncoding));
         }
         if (RasterEncoding.Resolution != null) {
             ValidateDpi(RasterEncoding.Resolution.Horizontal, nameof(RasterEncoding.Resolution));

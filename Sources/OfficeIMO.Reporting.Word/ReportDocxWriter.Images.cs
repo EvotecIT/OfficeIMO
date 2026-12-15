@@ -39,8 +39,7 @@ internal sealed partial class ReportDocxWriter {
         Charge((long)info.Width * info.Height);
         bool normalize = info.Format == OfficeImageFormat.Bmp;
         if (normalize) {
-            if (!OfficeImagePngConverter.TryConvertToPng(bytes, new OfficeRasterDecodeOptions { CancellationToken = _token },
-                out byte[] png, out _)) throw BrokenImage();
+            if (!OfficeImagePngConverter.TryConvertToPng(bytes, null, out byte[] png, out _, _token)) throw BrokenImage();
             bytes = png;
         } else if (!OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {
             throw BrokenImage();

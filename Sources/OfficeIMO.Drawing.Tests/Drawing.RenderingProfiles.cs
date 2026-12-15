@@ -74,7 +74,7 @@ public sealed class DrawingRenderingProfileTests {
                 .Add("Shared", callerFace)
         };
         var profileFonts = new OfficeFontFaceCollection()
-            .Add("Shared", profileRangeFace, OfficeFontStyle.Regular, onlyA);
+            .Add("Shared", profileRangeFace, OfficeFontFaceDescriptor.Regular, onlyA);
 
         options.RenderingProfile(
             new OfficeRenderingProfile("overlay-range", profileFonts),

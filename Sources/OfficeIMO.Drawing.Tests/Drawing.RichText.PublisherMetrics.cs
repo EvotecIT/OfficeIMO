@@ -93,10 +93,8 @@ namespace OfficeIMO.Tests {
             Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0041", out var primaryRange));
             Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0042", out var fallbackRange));
             var fonts = new OfficeFontFaceCollection();
-            Assert.True(fonts.TryAdd("Primary", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false, 1400),
-                OfficeFontStyle.Regular, primaryRange));
-            Assert.True(fonts.TryAdd("Fallback", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false),
-                OfficeFontStyle.Regular, completeFallback ? OfficeFontUnicodeRangeSet.All : fallbackRange));
+            Assert.True(fonts.TryAdd("Primary", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false, 1400), OfficeFontFaceDescriptor.Regular, primaryRange));
+            Assert.True(fonts.TryAdd("Fallback", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false), OfficeFontFaceDescriptor.Regular, completeFallback ? OfficeFontUnicodeRangeSet.All : fallbackRange));
             fonts.AddFallbackFamily("Fallback");
             var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts);
             var metrics = canvas.CreateDrawingTextMetrics();

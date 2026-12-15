@@ -62,8 +62,8 @@ namespace OfficeIMO.Tests {
             var fonts = new OfficeFontFaceCollection();
             Assert.True(fonts.TryAddInstalledFamily(family, OfficeFontFaceDescriptor.Regular,
                 128 * 1024 * 1024, System.Threading.CancellationToken.None, out _, out _));
-            Assert.True(fonts.TryResolveFaceForText(text, family, OfficeFontFaceDescriptor.Regular,
-                out OfficeFontFace? face));
+            Assert.True(fonts.TryResolveFaceForText(text, family,
+                out OfficeFontFace? face, OfficeFontFaceDescriptor.Regular));
             Assert.Equal(numeric.FaceDescriptor, face!.Descriptor);
             Assert.NotNull(fonts.CreateSubstitutionDiagnostic(text, family));
             Assert.NotNull(fonts.Clone().CreateSubstitutionDiagnostic(text, family));

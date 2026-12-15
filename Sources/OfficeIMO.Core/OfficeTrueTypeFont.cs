@@ -159,45 +159,28 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return new string(result);
     }
 
-    /// <summary>Attempts to load a common platform font without using operating-system font APIs.</summary>
-    /// <returns>The first suitable font found, or <see langword="null"/> when none can be loaded.</returns>
-    public static OfficeTrueTypeFont? TryLoadDefault() {
-        return TryLoadDefault(out _);
-    }
+    /// <summary>Full path of the font file this face was loaded from, or null when it was decoded from bytes.</summary>
+    public string? SourcePath { get; private set; }
 
-    /// <summary>
-    /// Attempts to load a common platform font file without using platform font APIs.
-    /// </summary>
-    public static OfficeTrueTypeFont? TryLoadDefault(out string? resolvedPath) {
+    /// <summary>Attempts to load a common platform font without using operating-system font APIs.</summary>
+    /// <returns>The first suitable font found, or <see langword="null"/> when none can be loaded. <see cref="SourcePath"/> names its file.</returns>
+    public static OfficeTrueTypeFont? TryLoadDefault() {
         foreach (var path in CandidatePaths()) {
             var font = TryLoad(path);
-            if (font != null && font.HasGlyphs("OfficeIMO 0123456789")) {
-                resolvedPath = path;
-                return font;
-            }
+            if (font != null && font.HasGlyphs("OfficeIMO 0123456789")) return font;
         }
 
-        resolvedPath = null;
         return null;
     }
 
     /// <summary>
     /// Attempts to load the first resolvable font from a CSS/Office-style font-family fallback list.
     /// </summary>
+    /// <returns>The resolved font, or <see langword="null"/> when no family in the list can be loaded. <see cref="SourcePath"/> names its file.</returns>
     public static OfficeTrueTypeFont? TryLoadFontFamily(string? fontFamily) {
-        return TryLoadFontFamily(fontFamily, out _);
-    }
-
-    /// <summary>
-    /// Attempts to load the first resolvable font from a CSS/Office-style font-family fallback list.
-    /// </summary>
-    public static OfficeTrueTypeFont? TryLoadFontFamily(string? fontFamily, out string? resolvedPath) {
         string cacheKey = NormalizeFontFamilyCacheKey(fontFamily);
         lock (FontCacheLock) {
-            if (FontFamilyCache.TryGetValue(cacheKey, out FontFamilyResolution cached)) {
-                resolvedPath = cached.Path;
-                return cached.Font;
-            }
+            if (FontFamilyCache.TryGetValue(cacheKey, out FontFamilyResolution cached)) return cached.Font;
         }
 
         FontFamilyResolution resolved = ResolveFontFamily(fontFamily);
@@ -206,27 +189,15 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             FontFamilyCache[cacheKey] = resolved;
         }
 
-        resolvedPath = resolved.Path;
         return resolved.Font;
     }
 
-    /// <summary>Attempts to load a standalone font or the first suitable face in a font collection.</summary>
-    /// <param name="path">Path to a TrueType font file, including an OpenType file that uses TrueType <c>glyf</c> outlines.</param>
-    /// <returns>The loaded font, or <see langword="null"/> when the path or font data is invalid or inaccessible.</returns>
-    public static OfficeTrueTypeFont? TryLoad(string? path) => TryLoad(path, null, null);
-
-    /// <summary>Attempts to load a specific face from a font collection.</summary>
+    /// <summary>Attempts to load a font face from a file, optionally selecting a collection index and face name.</summary>
     /// <param name="path">Path to a TrueType font file or collection, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
-    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to select the first suitable face.</param>
-    /// <returns>The loaded font, or <see langword="null"/> when the path, index, or font data is invalid or inaccessible.</returns>
-    public static OfficeTrueTypeFont? TryLoad(string? path, int? collectionIndex) => TryLoad(path, collectionIndex, null);
-
-    /// <summary>Attempts to load a font face that matches an optional collection index and face name.</summary>
-    /// <param name="path">Path to a TrueType font file or collection, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
-    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection.</param>
+    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
     /// <returns>The matching font, or <see langword="null"/> when the file cannot be read or no matching supported face exists.</returns>
-    public static OfficeTrueTypeFont? TryLoad(string? path, int? collectionIndex, string? faceName) {
+    public static OfficeTrueTypeFont? TryLoad(string? path, int? collectionIndex = null, string? faceName = null) {
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         if (string.IsNullOrWhiteSpace(path)) return null;
         try {
@@ -237,6 +208,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
 
             var font = File.Exists(fullPath) ? TryLoad(File.ReadAllBytes(fullPath), collectionIndex, faceName) : null;
+            if (font != null) font.SourcePath = fullPath;
             lock (FontCacheLock) {
                 if (FontCache.Count >= MaxFontCacheEntries) FontCache.Clear();
                 FontCache[cacheKey] = font;
@@ -252,23 +224,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return null;
     }
 
-    /// <summary>Attempts to decode a standalone font or the first suitable face in a font collection.</summary>
-    /// <param name="data">Complete TrueType font data, including OpenType data that uses TrueType <c>glyf</c> outlines.</param>
-    /// <returns>The decoded font, or <see langword="null"/> when the data is unsupported or malformed.</returns>
-    public static OfficeTrueTypeFont? TryLoad(byte[] data) => TryLoad(data, null, null);
-
-    /// <summary>Attempts to decode a specific face from in-memory font data.</summary>
+    /// <summary>Attempts to decode a font face from memory, optionally selecting a collection index and face name.</summary>
     /// <param name="data">Complete TrueType font or collection data, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
-    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to select the first suitable face.</param>
-    /// <returns>The decoded font, or <see langword="null"/> when the data or requested index is invalid.</returns>
-    public static OfficeTrueTypeFont? TryLoad(byte[] data, int? collectionIndex) => TryLoad(data, collectionIndex, null);
-
-    /// <summary>Attempts to decode a font face matching an optional collection index and face name.</summary>
-    /// <param name="data">Complete TrueType font or collection data, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
-    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection.</param>
+    /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
     /// <returns>The matching font, or <see langword="null"/> when the data is malformed, unsupported, or contains no matching face.</returns>
-    public static OfficeTrueTypeFont? TryLoad(byte[] data, int? collectionIndex, string? faceName) {
+    public static OfficeTrueTypeFont? TryLoad(byte[] data, int? collectionIndex = null, string? faceName = null) {
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         try {
             if (data.Length < 12) return null;
@@ -1330,8 +1291,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
     private static FontFamilyResolution ResolveFontFamily(string? fontFamily) {
         if (string.IsNullOrEmpty(fontFamily)) {
-            OfficeTrueTypeFont? defaultFont = TryLoadDefault(out string? defaultPath);
-            return new FontFamilyResolution(defaultFont, defaultPath);
+            OfficeTrueTypeFont? defaultFont = TryLoadDefault();
+            return new FontFamilyResolution(defaultFont, defaultFont?.SourcePath);
         }
 
         foreach (string family in ExpandFontFamilyFallbacks(fontFamily!)) {

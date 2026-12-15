@@ -396,8 +396,9 @@ var options = new VisioDrawingOptions { LayerMode = VisioLayerRenderMode.Printab
 var projected = document.ToDrawings(options);
 for (int index = 0; index < projected.Value.Count; index++) {
     OfficeDrawing page = projected.Value[index];
-    File.WriteAllText($"page-{index + 1}.svg",
-        OfficeDrawingSvgExporter.ToSvg(page, 1, OfficeSvgSizeUnit.Point));
+    File.WriteAllBytes($"page-{index + 1}.svg", page.ToImage(new OfficeImageExportOptions {
+        Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point
+    }).Bytes);
 }
 foreach (var diagnostic in projected.Report.Diagnostics)
     Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");

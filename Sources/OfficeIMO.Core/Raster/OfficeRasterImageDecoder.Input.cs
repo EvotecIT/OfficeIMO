@@ -9,7 +9,7 @@ public static partial class OfficeRasterImageDecoder {
     /// caller-owned memory buffer. This operation bounds input; it does not validate an image format.
     /// </remarks>
     /// <exception cref="InvalidDataException">The input is empty, incomplete, or exceeds the configured limits.</exception>
-    public static byte[] ReadEncodedBytes(Stream stream, OfficeRasterDecodeOptions? options = null) {
+    internal static byte[] ReadEncodedBytes(Stream stream, OfficeRasterDecodeOptions? options = null) {
         return ReadEncodedBytes(stream, out _, options);
     }
 

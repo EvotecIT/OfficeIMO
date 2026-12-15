@@ -27,9 +27,6 @@ public sealed class OfficeImageOptimizationRequest {
     /// <summary>Optimization mode. Downsample preserves the existing no-unnecessary-rewrite behavior.</summary>
     public OfficeImageOptimizationMode Mode { get; set; } = OfficeImageOptimizationMode.Downsample;
 
-    /// <summary>Cancellation observed during decoding, resampling, and encoding.</summary>
-    public System.Threading.CancellationToken CancellationToken { get; set; }
-
     /// <summary>Creates an optimization request for a target pixel bounding box.</summary>
     public OfficeImageOptimizationRequest(int targetPixelWidth, int targetPixelHeight) {
         TargetPixelWidth = targetPixelWidth;
@@ -187,11 +184,16 @@ public static class OfficeImageOptimizer {
     /// Resizes managed static raster input for a known placement and emits PNG, JPEG, TIFF, or WebP.
     /// Animated input is rejected so optimization never silently discards frames.
     /// </summary>
+    /// <param name="encodedBytes">Encoded source image.</param>
+    /// <param name="request">Placement-derived resize and encoding policy.</param>
+    /// <param name="fileName">Optional file name used as a format hint.</param>
+    /// <param name="cancellationToken">Cancels decoding, resampling, and encoding.</param>
     /// <exception cref="ArgumentException">The encoded input exceeds the managed size limit.</exception>
-    public static OfficeImageOptimizationResult Optimize(byte[] encodedBytes, OfficeImageOptimizationRequest request, string? fileName = null) {
+    public static OfficeImageOptimizationResult Optimize(byte[] encodedBytes, OfficeImageOptimizationRequest request, string? fileName = null,
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(encodedBytes);
         ArgumentNullException.ThrowIfNull(request);
-        request.CancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         ValidateRequest(request);
         ValidateInputLength(encodedBytes.Length);
         if (!OfficeImageReader.TryIdentify(encodedBytes, fileName, out OfficeImageInfo original)) {
@@ -211,7 +213,7 @@ public static class OfficeImageOptimizer {
 
         var decodeOptions = new OfficeRasterDecodeOptions {
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
-            CancellationToken = request.CancellationToken
+            CancellationToken = cancellationToken
         };
         if (!OfficeRasterImageDecoder.TryDecode(encodedBytes, decodeOptions, out OfficeRasterImage? decoded, out _) || decoded == null) {
             OfficeImageMetadataSnapshot failedMetadata = OfficeImageMetadataInspector.Inspect(
@@ -253,7 +255,7 @@ public static class OfficeImageOptimizer {
             ? decoded
             : OfficeRasterResampler.Resize(
                 decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
-                retainedResamplingBytes, request.CancellationToken);
+                retainedResamplingBytes, cancellationToken);
         ResolveMetadataForOutput(original.Format, outputFormat, metadata, requestedMetadata,
             out OfficeJpegMetadata jpegMetadata, out OfficeImageMetadataKinds preservedMetadata,
             out OfficeImageMetadataKinds normalizedMetadata);
@@ -289,7 +291,7 @@ public static class OfficeImageOptimizer {
                 retainedEncodingBytes + decoded.PixelBuffer.LongLength + 24L);
         }
         byte[] candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
-            writeResolution, dpiX, dpiY, retainedEncodingBytes);
+            writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
         OfficeImageInfo final = OfficeImageReader.Identify(candidate);
         if (request.KeepOriginalWhenNotSmaller && !rewriteRequired &&
             candidate.LongLength >= encodedBytes.LongLength) {
@@ -431,7 +433,8 @@ public static class OfficeImageOptimizer {
         bool writeResolution,
         double dpiX,
         double dpiY,
-        long retainedManagedBytes) {
+        long retainedManagedBytes,
+        System.Threading.CancellationToken cancellationToken) {
         OfficeImageExportFormat exportFormat = ToExportFormat(format);
         var options = new OfficeRasterEncodingOptions {
             Resolution = new OfficeImageResolution(dpiX, dpiY),
@@ -455,7 +458,7 @@ public static class OfficeImageOptimizer {
             }
         };
         return OfficeRasterImageEncoder.Encode(image, exportFormat, options,
-            OfficeRasterGuards.MaxEncodedBytes, request.CancellationToken,
+            OfficeRasterGuards.MaxEncodedBytes, cancellationToken,
             exportFormat == OfficeImageExportFormat.Jpeg ? 0L : retainedManagedBytes);
     }
 

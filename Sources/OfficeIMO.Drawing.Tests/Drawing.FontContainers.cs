@@ -18,7 +18,7 @@ public sealed class DrawingFontContainerTests {
         foreach ((string family, string boldPath) in candidates) {
             if (!File.Exists(boldPath)) continue;
             var installed = new OfficeFontFaceCollection();
-            Assert.True(installed.TryAdd("Installed Bold", File.ReadAllBytes(boldPath), OfficeFontStyle.Bold));
+            Assert.True(installed.TryAdd("Installed Bold", File.ReadAllBytes(boldPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold)));
 
             byte[] bySystemFamily = DrawBoldText(family, null);
             byte[] byInstalledFace = DrawBoldText("Installed Bold", installed);

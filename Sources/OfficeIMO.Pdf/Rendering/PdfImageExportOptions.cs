@@ -84,15 +84,15 @@ public sealed class PdfImageExportOptions : OfficeImageExportOptions {
         Fonts.Add(pdfFamily, faces.RegularSnapshot);
         AddStandardFontFace(normal, bold: false, italic: false, faces.FamilyName);
         if (faces.BoldSnapshot is { } bold) {
-            Fonts.Add(pdfFamily, bold, OfficeFontStyle.Bold);
+            Fonts.Add(pdfFamily, bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             AddStandardFontFace(normal, bold: true, italic: false, faces.FamilyName);
         }
         if (faces.ItalicSnapshot is { } italic) {
-            Fonts.Add(pdfFamily, italic, OfficeFontStyle.Italic);
+            Fonts.Add(pdfFamily, italic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
             AddStandardFontFace(normal, bold: false, italic: true, faces.FamilyName);
         }
         if (faces.BoldItalicSnapshot is { } boldItalic) {
-            Fonts.Add(pdfFamily, boldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+            Fonts.Add(pdfFamily, boldItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
             AddStandardFontFace(normal, bold: true, italic: true, faces.FamilyName);
         }
         return this;

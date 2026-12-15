@@ -15,31 +15,48 @@ internal enum OfficeRasterEncodingCheckpoint {
 
 public static partial class OfficeRasterImageEncoder {
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
-    /// <remarks>The destination remains open after encoding.</remarks>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    /// <remarks>
+    /// The destination remains open after encoding. <see cref="OfficeRasterEncodingOptions.MaxEncodedBytes"/> is enforced as bytes are
+    /// written, and <see cref="OfficeRasterEncodingOptions.Metadata"/>, when set, is written into the container. Cancellation and
+    /// failure can leave partial output in the destination.
+    /// </remarks>
+    /// <param name="image">Image to encode.</param>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="destination">Writable stream that receives the encoded bytes.</param>
+    /// <param name="options">Format settings, output ceiling, and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
     public static void EncodeTo(
-#pragma warning restore RS0026
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         Stream destination,
-        OfficeRasterEncodingOptions? options = null) {
-        EncodeToCore(image, format, destination, options, CancellationToken.None);
+        OfficeRasterEncodingOptions? options = null,
+        CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(image);
+        OfficeRasterOutput.EnsureWritable(destination);
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
+        if (effective.Metadata != null) {
+            byte[] encoded = EncodeWithMetadata(image, format, effective, cancellationToken);
+            destination.Write(encoded, 0, encoded.Length);
+            return;
+        }
+        if (effective.MaxEncodedBytes == OfficeRasterGuards.MaxEncodedBytes && !cancellationToken.CanBeCanceled) {
+            EncodeToCore(image, format, destination, effective, CancellationToken.None);
+            return;
+        }
+        EncodeTo(image, format, destination, effective, effective.MaxEncodedBytes, cancellationToken);
     }
 
-    /// <summary>
-    /// Encodes an RGBA image directly to a caller-owned writable stream while observing cancellation
-    /// and enforcing an encoded-byte ceiling as bytes are produced.
-    /// </summary>
-    /// <remarks>The destination remains open after encoding.</remarks>
-#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
-    public static void EncodeTo(
+    // Engines pass the ceiling of the export they belong to.
+    internal static void EncodeTo(
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         Stream destination,
         OfficeRasterEncodingOptions? options,
         long maxEncodedBytes,
         CancellationToken cancellationToken = default) {
-#pragma warning restore RS0026
         var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         EncodeTo(image, format, destination, options, budget, cancellationToken);
     }
@@ -143,16 +160,23 @@ public static partial class OfficeRasterImageEncoder {
 
 #if NET8_0_OR_GREATER
     /// <summary>Encodes an RGBA image directly to a caller-owned buffer writer.</summary>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    /// <remarks>Limits, metadata, and cancellation are those of the stream overload.</remarks>
+    /// <param name="image">Image to encode.</param>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="destination">Buffer writer that receives the encoded bytes.</param>
+    /// <param name="options">Format settings, output ceiling, and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
     public static void EncodeTo(
-#pragma warning restore RS0026
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         IBufferWriter<byte> destination,
-        OfficeRasterEncodingOptions? options = null) {
+        OfficeRasterEncodingOptions? options = null,
+        CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(destination);
         using var stream = new OfficeBufferWriterStream(destination);
-        EncodeTo(image, format, stream, options);
+        EncodeTo(image, format, stream, options, cancellationToken);
     }
 #endif
 }

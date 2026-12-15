@@ -116,7 +116,7 @@ public sealed partial class HtmlRenderingTests {
         };
         if (documentFonts) {
             options.Fonts.Add("Scoped", regular);
-            options.Fonts.Add("Scoped", bold, OfficeFontStyle.Bold);
+            options.Fonts.Add("Scoped", bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         } else options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Scoped", regular, bold));
         string html = NaturalLineSource("<div id='subject' style='font:20px Scoped;font-weight:bold'>AB</div>");
         HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).RenderPdf(
@@ -137,7 +137,7 @@ public sealed partial class HtmlRenderingTests {
         };
         string fonts = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts");
         options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Regular.ttf")));
-        options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
+        options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         return options;
     }
 

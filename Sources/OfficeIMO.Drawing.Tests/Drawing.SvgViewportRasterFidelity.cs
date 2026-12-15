@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static OfficeDrawing ReadBars() {
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Bars), out OfficeDrawing? drawing, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Bars), null, out OfficeDrawing? drawing, out int unsupported));
             Assert.Equal(0, unsupported);
             return drawing!;
         }

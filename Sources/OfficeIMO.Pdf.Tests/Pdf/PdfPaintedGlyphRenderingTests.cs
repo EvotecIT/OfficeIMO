@@ -300,7 +300,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         PdfReadPage page = PdfReadDocument.Open(File.ReadAllBytes(path)).Pages[0];
         OfficeFontFace embedded = Assert.Single(page.ToDrawing().Fonts.Faces);
         byte[] replacement = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B');
-        var fonts = new OfficeFontFaceCollection().Add(embedded.FamilyName, replacement, embedded.Style);
+        var fonts = new OfficeFontFaceCollection().Add(embedded.FamilyName, replacement, OfficeFontFaceDescriptor.FromStyle(embedded.Style));
 
         OfficeDrawing configured = page.ToDrawing(fonts);
 

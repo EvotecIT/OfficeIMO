@@ -59,6 +59,10 @@ public sealed class OfficeTextShapingRequest {
     /// <param name="unitsPerEm">Font design units per em.</param>
     /// <param name="direction">Resolved base direction for the run.</param>
     /// <param name="language">Optional BCP 47 language hint.</param>
+    /// <param name="fontCollectionIndex">Zero-based face index when <paramref name="fontData"/> is a font collection.</param>
+    /// <param name="variationCoordinates">Variable-font axis values by four-character tag, or null for the default instance.</param>
+    /// <param name="featureSettings">Explicit OpenType feature values, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels shaping.</param>
     public OfficeTextShapingRequest(
         string text,
         string fontName,
@@ -66,138 +70,11 @@ public sealed class OfficeTextShapingRequest {
         bool isOpenTypeCff,
         int unitsPerEm,
         OfficeTextDirection direction = OfficeTextDirection.Auto,
-        string? language = null)
-        : this(
-            text,
-            fontName,
-            fontData,
-            isOpenTypeCff,
-            unitsPerEm,
-            direction,
-            language,
-            default,
-            fontCollectionIndex: null,
-            variationCoordinates: null,
-            cloneFontData: true,
-            featureSettings: null) {
-    }
-
-    /// <summary>Creates an immutable text-shaping request with explicit OpenType feature values.</summary>
-    public OfficeTextShapingRequest(
-        string text,
-        string fontName,
-        byte[] fontData,
-        bool isOpenTypeCff,
-        int unitsPerEm,
-        OfficeTextDirection direction,
-        string? language,
-        OfficeTextFeatureSettings featureSettings)
-        : this(
-            text,
-            fontName,
-            fontData,
-            isOpenTypeCff,
-            unitsPerEm,
-            direction,
-            language,
-            default,
-            fontCollectionIndex: null,
-            variationCoordinates: null,
-            cloneFontData: true,
-            featureSettings: featureSettings) {
-    }
-
-    /// <summary>Creates an immutable text-shaping request with cooperative cancellation.</summary>
-    public OfficeTextShapingRequest(
-        string text,
-        string fontName,
-        byte[] fontData,
-        bool isOpenTypeCff,
-        int unitsPerEm,
-        OfficeTextDirection direction,
-        string? language,
-        System.Threading.CancellationToken cancellationToken)
-        : this(
-            text,
-            fontName,
-            fontData,
-            isOpenTypeCff,
-            unitsPerEm,
-            direction,
-            language,
-            cancellationToken,
-            fontCollectionIndex: null,
-            variationCoordinates: null,
-            cloneFontData: true,
-            featureSettings: null) {
-    }
-
-    /// <summary>Creates an immutable text-shaping request for a selected face in a font collection.</summary>
-    public OfficeTextShapingRequest(
-        string text,
-        string fontName,
-        byte[] fontData,
-        bool isOpenTypeCff,
-        int unitsPerEm,
-        OfficeTextDirection direction,
-        string? language,
-        System.Threading.CancellationToken cancellationToken,
-        int? fontCollectionIndex)
-        : this(
-            text,
-            fontName,
-            fontData,
-            isOpenTypeCff,
-            unitsPerEm,
-            direction,
-            language,
-            cancellationToken,
-            fontCollectionIndex,
-            variationCoordinates: null,
-            cloneFontData: true,
-            featureSettings: null) {
-    }
-
-    /// <summary>Creates an immutable text-shaping request for a selected variable-font instance.</summary>
-    public OfficeTextShapingRequest(
-        string text,
-        string fontName,
-        byte[] fontData,
-        bool isOpenTypeCff,
-        int unitsPerEm,
-        OfficeTextDirection direction,
-        string? language,
-        System.Threading.CancellationToken cancellationToken,
-        int? fontCollectionIndex,
-        IReadOnlyDictionary<string, float>? variationCoordinates)
-        : this(
-            text,
-            fontName,
-            fontData,
-            isOpenTypeCff,
-            unitsPerEm,
-            direction,
-            language,
-            cancellationToken,
-            fontCollectionIndex,
-            variationCoordinates,
-            cloneFontData: true,
-            featureSettings: null) {
-    }
-
-    /// <summary>Creates an immutable text-shaping request for a selected variable-font instance with explicit OpenType feature values.</summary>
-    public OfficeTextShapingRequest(
-        string text,
-        string fontName,
-        byte[] fontData,
-        bool isOpenTypeCff,
-        int unitsPerEm,
-        OfficeTextDirection direction,
-        string? language,
-        System.Threading.CancellationToken cancellationToken,
-        int? fontCollectionIndex,
-        IReadOnlyDictionary<string, float>? variationCoordinates,
-        OfficeTextFeatureSettings featureSettings)
+        string? language = null,
+        int? fontCollectionIndex = null,
+        IReadOnlyDictionary<string, float>? variationCoordinates = null,
+        OfficeTextFeatureSettings? featureSettings = null,
+        System.Threading.CancellationToken cancellationToken = default)
         : this(
             text,
             fontName,

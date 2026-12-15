@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     private static void AppendDrawingContent(StringBuilder builder, OfficeDrawing drawing,
         IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId,
         CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget,

@@ -18,7 +18,7 @@ internal static class BundleExporter {
         var fonts = new OfficeFontFaceCollection().Add(suite.FontFamily, fontBytes).AddFallbackFamily(suite.FontFamily);
         byte[]? boldFontBytes = suite.BoldFontPath == null
             ? null : File.ReadAllBytes(ArtifactPaths.Resolve(repository, suite.BoldFontPath));
-        if (boldFontBytes != null) fonts.Add(suite.FontFamily, boldFontBytes, OfficeFontStyle.Bold);
+        if (boldFontBytes != null) fonts.Add(suite.FontFamily, boldFontBytes, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var profile = new OfficeRenderingProfile("conversion-consistency", fonts, OfficeManagedTextShapingProvider.Instance);
         var provenance = await ArtifactPaths.ProvenanceAsync(repository);
         Directory.CreateDirectory(output);

@@ -88,8 +88,8 @@ public sealed class HtmlEmailImageExportTests {
         Assert.Equal("A", subject.Attribute("aria-label")?.Value);
         OfficeDrawingShape subjectInk = ReadInk(subject);
 
-        Assert.True(options.Fonts.TryResolveFaceForText("A", ManagedTextShapingTestAssets.FamilyName,
-            OfficeFontFaceDescriptor.Regular, out OfficeFontFace? face));
+        Assert.True(options.Fonts.TryResolveFaceForText("A", ManagedTextShapingTestAssets.FamilyName, out OfficeFontFace? face,
+            OfficeFontFaceDescriptor.Regular));
         Assert.True(face!.Program.TryGetGlyphMetrics('A', out _, out int advance));
         Assert.Equal(500, advance);
         Assert.Equal(1000, face.Program.UnitsPerEm);

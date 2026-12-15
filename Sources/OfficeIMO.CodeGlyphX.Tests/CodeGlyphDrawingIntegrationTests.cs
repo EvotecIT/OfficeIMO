@@ -15,7 +15,7 @@ public sealed class CodeGlyphDrawingIntegrationTests {
         QrCode qr = QR.Encode("https://evotec.xyz/codeglyphx");
         string svg = SvgQrRenderer.Render(qr.Modules, new QrSvgRenderOptions());
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
         Assert.NotEmpty(EnumerateElements(drawing!).OfType<OfficeDrawingShape>());

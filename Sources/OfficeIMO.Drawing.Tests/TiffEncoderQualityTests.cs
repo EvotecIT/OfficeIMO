@@ -156,8 +156,10 @@ public sealed class TiffEncoderQualityTests {
             IccProfile = icc,
             Resolution = new OfficeImageResolution(200, 100)
         };
-        var options = new OfficeRasterEncodingOptions { Tiff = Group4(), WriteResolutionMetadata = writeResolution };
-        byte[] encoded = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Tiff, metadata, options).RequireMetadataPreservation();
+        var options = new OfficeRasterEncodingOptions {
+            Tiff = Group4(), WriteResolutionMetadata = writeResolution, Metadata = metadata, RequireMetadataPreservation = true
+        };
+        byte[] encoded = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Tiff, options);
         Assert.Equal(icc, OfficeImageMetadata.Read(encoded).IccProfile);
         Assert.Equal(4, Scalar(encoded, 259));
         AssertDecoded(image, encoded);

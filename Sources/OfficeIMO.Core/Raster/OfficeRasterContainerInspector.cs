@@ -7,12 +7,17 @@ public static class OfficeRasterContainerInspector {
         TryInspect(encodedBytes, options: null, out container);
 
     /// <summary>Attempts to inspect a bounded encoded raster container using per-request limits.</summary>
+    /// <param name="encodedBytes">Encoded raster container.</param>
+    /// <param name="options">Resource limits and codec policy.</param>
+    /// <param name="container">The inspected frame and page inventory on success, otherwise null.</param>
+    /// <param name="cancellationToken">Cancels inspection.</param>
     public static bool TryInspect(
         byte[]? encodedBytes,
         OfficeRasterDecodeOptions? options,
-        out OfficeRasterContainerInfo? container) =>
+        out OfficeRasterContainerInfo? container,
+        CancellationToken cancellationToken = default) =>
         TryInspectCore(
-            encodedBytes, options, enforceAllTiffPagePixelLimits: true, out container, out _, out _, out _);
+            encodedBytes, options.WithCancellation(cancellationToken), enforceAllTiffPagePixelLimits: true, out container, out _, out _, out _);
 
     internal static bool TryInspectForDecode(
         byte[]? encodedBytes,
@@ -101,12 +106,17 @@ public static class OfficeRasterContainerInspector {
     }
 
     /// <summary>Attempts to inspect a bounded encoded raster stream and leaves a seekable stream at its original position.</summary>
+    /// <param name="stream">Stream positioned at the encoded raster container.</param>
+    /// <param name="options">Resource limits and codec policy.</param>
+    /// <param name="container">The inspected frame and page inventory on success, otherwise null.</param>
+    /// <param name="cancellationToken">Cancels reading and inspection.</param>
     public static bool TryInspect(
         Stream stream,
         OfficeRasterDecodeOptions? options,
-        out OfficeRasterContainerInfo? container) {
+        out OfficeRasterContainerInfo? container,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
+        OfficeRasterDecodeOptions effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {

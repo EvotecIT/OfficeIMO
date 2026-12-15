@@ -24,8 +24,7 @@ public sealed partial class HtmlRenderingTests {
             SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Typography", fontBytes));
-        options.Fonts.Add("Typography", fontBytes,
-            bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular);
+        options.Fonts.Add("Typography", fontBytes, OfficeFontFaceDescriptor.FromStyle(bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular));
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);
 
@@ -84,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p dir='ltr' style='font:700 22px Typography'>" + source + "</p>");
         var options = new HtmlRenderOptions { SystemFontFallback = false };
         options.Fonts.Add("Typography", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf")), OfficeFontStyle.Bold);
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf")), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);
 

@@ -424,8 +424,10 @@ var card = database.Forms.Add("StockCard", new AccessDesign("Stock", OfficeLengt
 var drawing = card.CreateFormPreview(
     new[] { new AccessRowValues { ["Item"] = "Długopis & papier", ["Units"] = 12 } },
     new AccessPreviewOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL") });
-var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
-File.WriteAllText("stock.svg", svg);
+var svg = drawing.ToImage(new OfficeImageExportOptions {
+    Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point
+});
+File.WriteAllBytes("stock.svg", svg.Bytes);
 ```
 
 To add a lookup to a new Jet 4 or ACE 12 form, bind an Int32 field to a local key and a Short Text label. The lookup is stored as a two-column SELECT. Use `SetLookup` on the control to change the lookup without changing the bound field.
@@ -577,8 +579,10 @@ var pages = plan.Paginate(records, paper);
 var drawings = new System.Collections.Generic.List<string>();
 foreach (var page in pages) {
     var drawing = page.CreateDrawing();
-    drawings.Add(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(
-        drawing, 1, OfficeIMO.Drawing.OfficeSvgSizeUnit.Point));
+    var svg = drawing.ToImage(new OfficeImageExportOptions {
+        Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeIMO.Drawing.OfficeSvgSizeUnit.Point
+    });
+    drawings.Add(System.Text.Encoding.UTF8.GetString(svg.Bytes));
 }
 ```
 <!-- /powerforge:code -->

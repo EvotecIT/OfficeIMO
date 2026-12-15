@@ -64,8 +64,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasCoveringMetricFont(HtmlRenderText text, OfficeFontFaceCollection fonts) {
         foreach (OfficeFontFallbackRun run in fonts.PlanFallbackRuns(text.Text, text.Font.FamilyName, text.FontDescriptor)) {
             CheckCancellation();
-            if (!fonts.TryResolveFaceForText(run.Text, run.FamilyName, text.FontDescriptor,
-                    text.Font.Size, out _)) return false;
+            if (!fonts.TryResolveFaceForText(run.Text, run.FamilyName, out _, text.FontDescriptor,
+                    text.Font.Size)) return false;
         }
         return true;
     }

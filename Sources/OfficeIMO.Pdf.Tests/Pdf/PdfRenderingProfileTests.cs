@@ -75,8 +75,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "First",
-                ManagedTextShapingTestAssets.CreateFont('A', 'B'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A', 'B'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add("Second", ManagedTextShapingTestAssets.CreateFont('A', 'B'))
             .AddFallbackFamily("First")
@@ -242,7 +241,7 @@ public sealed class PdfRenderingProfileTests {
         byte[] secondRegular = ManagedTextShapingTestAssets.CreateFont('C');
         var firstFonts = new OfficeFontFaceCollection()
             .Add("Shared", firstRegular)
-            .Add("Shared", firstBold, OfficeFontStyle.Bold);
+            .Add("Shared", firstBold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var secondFonts = new OfficeFontFaceCollection()
             .Add("Shared", secondRegular);
         var options = new PdfCreateOptions()
@@ -304,7 +303,7 @@ public sealed class PdfRenderingProfileTests {
         byte[] bold = ManagedTextShapingTestAssets.CreateFont('B');
         var fonts = new OfficeFontFaceCollection()
             .Add("Styled", regular)
-            .Add("Styled", bold, OfficeFontStyle.Bold)
+            .Add("Styled", bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Styled");
         var options = new PdfCreateOptions();
 
@@ -323,8 +322,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("scoped", fonts));
@@ -348,13 +346,11 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A', 'B'),
-                OfficeFontStyle.Bold,
+                ManagedTextShapingTestAssets.CreateFont('A', 'B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold),
                 onlyA)
             .AddFallbackFamily("Scoped");
         var options = new PdfCreateOptions()
@@ -387,8 +383,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Arial",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("scoped-system-name", fonts));
@@ -413,9 +408,9 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('B', 'B')
         });
         var first = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA);
         var second = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyB);
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.Regular, onlyB);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("first", first))
             .RenderingProfile(
@@ -442,8 +437,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A', 'B'));
         var options = new PdfCreateOptions()
@@ -501,9 +495,9 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('A', 'A')
         });
         var first = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA);
         var second = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.Regular, onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("first", first))
             .RenderingProfile(
@@ -532,9 +526,9 @@ public sealed class PdfRenderingProfileTests {
         byte[] firstData = ManagedTextShapingTestAssets.CreateFont('A');
         byte[] newestData = ManagedTextShapingTestAssets.CreateFont('A', 'B');
         var first = new OfficeFontFaceCollection()
-            .Add("Scoped", firstData, OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", firstData, OfficeFontFaceDescriptor.Regular, onlyA);
         var second = new OfficeFontFaceCollection()
-            .Add("Scoped", newestData, OfficeFontStyle.Regular, aThroughB);
+            .Add("Scoped", newestData, OfficeFontFaceDescriptor.Regular, aThroughB);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("first", first))
             .RenderingProfile(
@@ -560,8 +554,8 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('B', 'B')
         });
         var fonts = new OfficeFontFaceCollection()
-            .Add("First", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA)
-            .Add("Second", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyB);
+            .Add("First", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA)
+            .Add("Second", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.Regular, onlyB);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("multiple-scoped", fonts));
 
@@ -586,8 +580,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Primary", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.Regular,
                 onlyB);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("mixed-families", fonts));
@@ -614,13 +607,11 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "First",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add(
                 "Second",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Bold,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold),
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("styled-family-list", fonts));
@@ -644,7 +635,7 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('A', 'A')
         });
         var first = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA)
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA)
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'));
         var second = new OfficeFontFaceCollection()
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('C'));
@@ -676,8 +667,8 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('A', 'A')
         });
         var fonts = new OfficeFontFaceCollection()
-            .Add("Primary", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA)
-            .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Bold)
+            .Add("Primary", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA)
+            .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("bold-only-fallback", fonts));
@@ -698,7 +689,7 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontUnicodeRange('A', 'A')
         });
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular, onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("slot-fallback", fonts))
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(
@@ -764,8 +755,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont(' ', 'A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont(' ', 'A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("scoped-whitespace", fonts));
@@ -792,8 +782,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont(' ', 'A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont(' ', 'A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("scoped-leading-whitespace", fonts));
@@ -848,8 +837,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A', 0x2003),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A', 0x2003), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("scoped-boundary", fonts));
@@ -872,13 +860,11 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Bold,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold),
                 onlyA)
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("styled-scoped", fonts));
@@ -909,8 +895,8 @@ public sealed class PdfRenderingProfileTests {
         byte[] bold = ManagedTextShapingTestAssets.CreateFont('A', 'B');
         byte[] regular = ManagedTextShapingTestAssets.CreateFont('A', 'B', 'C');
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", bold, OfficeFontStyle.Bold, aThroughB)
-            .Add("Scoped", regular, OfficeFontStyle.Regular, aThroughC);
+            .Add("Scoped", bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold), aThroughB)
+            .Add("Scoped", regular, OfficeFontFaceDescriptor.Regular, aThroughC);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile(
                 "styled-overlap",
@@ -943,8 +929,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Shared",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('B'));
 
@@ -967,14 +952,12 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Bold);
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("styled-catch-all", fonts));
 
@@ -1003,8 +986,8 @@ public sealed class PdfRenderingProfileTests {
         var first = ManagedTextShapingTestAssets.CreateFont('A');
         var newest = ManagedTextShapingTestAssets.CreateFont('A', 'B');
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", first, OfficeFontStyle.Regular, onlyA)
-            .Add("Scoped", newest, OfficeFontStyle.Regular, onlyA);
+            .Add("Scoped", first, OfficeFontFaceDescriptor.Regular, onlyA)
+            .Add("Scoped", newest, OfficeFontFaceDescriptor.Regular, onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("newest-scoped", fonts));
 
@@ -1028,8 +1011,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("family-list", fonts));
@@ -1102,8 +1084,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Marks",
-                ManagedTextShapingTestAssets.CreateFont('\u0301'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('\u0301'), OfficeFontFaceDescriptor.Regular,
                 markRange)
             .AddFallbackFamily("Marks");
         options.RenderingProfile(
@@ -1158,8 +1139,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add("Secondary", ManagedTextShapingTestAssets.CreateFont('B'))
             .AddFallbackFamily("Secondary");
@@ -1189,14 +1169,12 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Primary",
-                ManagedTextShapingTestAssets.CreateFont('C'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('C'), OfficeFontFaceDescriptor.Regular,
                 onlyC)
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("styled-fallback", fonts));
@@ -1219,8 +1197,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("global-styled-fallback", fonts));
@@ -1242,13 +1219,11 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Bold,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold),
                 onlyA)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
@@ -1277,8 +1252,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("First", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Second",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("First")
             .AddFallbackFamily("Second");
         var options = new PdfCreateOptions()
@@ -1299,8 +1273,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('A'))
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("bold-italic", fonts));
@@ -1319,12 +1292,10 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('B'),
-                OfficeFontStyle.Italic)
+                ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("registration-order", fonts));
@@ -1344,8 +1315,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('\u0416'))
             .Add(
                 "Fallback",
-                ManagedTextShapingTestAssets.CreateFont('\u0419'),
-                OfficeFontStyle.Bold)
+                ManagedTextShapingTestAssets.CreateFont('\u0419'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("diagnostic-style", fonts));
@@ -1379,8 +1349,7 @@ public sealed class PdfRenderingProfileTests {
         var initialFonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         initialFonts.AddFallbackFamily(initialFonts.Faces[0].ResourceFamilyName);
         var options = new PdfCreateOptions()
@@ -1391,8 +1360,7 @@ public sealed class PdfRenderingProfileTests {
         var overlayFonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('C'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('C'), OfficeFontFaceDescriptor.Regular,
                 onlyC);
 
         options.RenderingProfile(
@@ -1478,8 +1446,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("preflight-scoped", fonts));
@@ -1502,8 +1469,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .AddFallbackFamily("Scoped");
         var options = new PdfCreateOptions()
@@ -1527,8 +1493,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
             .RenderingProfile(new OfficeRenderingProfile("clear-scoped", fonts));
@@ -1965,8 +1930,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFont('A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
                 onlyA)
             .AddFallbackFamily("Scoped");
         string resourceFamilyName = fonts.Faces[0].ResourceFamilyName;
@@ -2244,8 +2208,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add(
                 "ScopedWord",
-                ManagedTextShapingTestAssets.CreateFont(' ', 'A'),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFont(' ', 'A'), OfficeFontFaceDescriptor.Regular,
                 onlyA);
         byte[] pdf;
         var saveOptions = new OfficeIMO.Word.Pdf.WordPdfExportOptions {
@@ -2511,8 +2474,7 @@ public sealed class PdfRenderingProfileTests {
         for (int index = 0; index < PdfCreateOptions.MaximumNamedFontFamilies; index++) {
             fonts.Add(
                 "Scoped",
-                profileData,
-                OfficeFontStyle.Regular,
+                profileData, OfficeFontFaceDescriptor.Regular,
                 new OfficeFontUnicodeRangeSet(new[] {
                     new OfficeFontUnicodeRange(index + 1, index + 1)
                 }));

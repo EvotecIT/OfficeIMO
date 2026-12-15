@@ -42,7 +42,7 @@ public sealed partial class OfficeFontFaceCollection {
     /// <summary>
     /// Reports whether any registered face can serve the family list and descriptor. Without one,
     /// <see cref="PlanFallbackRuns(string?, string?, OfficeFontFaceDescriptor)"/> keeps the requested
-    /// families and <see cref="TryResolveFaceForText(string?, string?, OfficeFontFaceDescriptor, out OfficeFontFace?)"/>
+    /// families and <see cref="TryResolveFaceForText(string, string, out OfficeFontFace, OfficeFontFaceDescriptor, double?)"/>
     /// resolves no text.
     /// </summary>
     internal bool HasSelectableFaces(string? familyNames, OfficeFontFaceDescriptor descriptor) =>

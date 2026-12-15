@@ -40,15 +40,15 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Exports a detached drawing in <see cref="OfficeImageExportOptions.Format"/> through the shared density, encoding, font, diagnostic and safety contracts.</summary>
+    /// <remarks>
+    /// SVG output reads <see cref="OfficeImageExportOptions.SvgSizeUnit"/> for the root size unit and
+    /// <see cref="OfficeImageExportOptions.SvgResourceIdPrefix"/> for generated resource IDs; the UTF-8 markup is in
+    /// <see cref="OfficeImageExportResult.Bytes"/>.
+    /// </remarks>
     public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Image(options, "Drawing", () => ToImage(options, OfficeSvgSizeUnit.Pixel, svgResourceIdPrefix: null, cancellationToken));
+        OfficeImageReportDelivery.Image(options, "Drawing", () => ExportImage(options, cancellationToken));
 
-    /// <summary>
-    /// Exports the drawing with format-owned SVG root settings: <paramref name="svgSizeUnit"/> writes the root size in pixels or
-    /// in points at the same physical size, and <paramref name="svgResourceIdPrefix"/> prefixes generated resource IDs.
-    /// </summary>
-    internal OfficeImageExportResult ToImage(OfficeImageExportOptions? options, OfficeSvgSizeUnit svgSizeUnit, string? svgResourceIdPrefix,
-        CancellationToken cancellationToken) {
+    internal OfficeImageExportResult ExportImage(OfficeImageExportOptions? options, CancellationToken cancellationToken) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         OfficeImageExportFormat format = effective.Format;
         return OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
@@ -68,9 +68,9 @@ public sealed partial class OfficeDrawing {
                 }
                 double scale = effective.GetEffectiveScale(Width, Height);
                 // Point-sized roots keep the physical size of the pixel output: 96 pixels are 72 points.
-                double rootScale = svgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
-                byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, rootScale, svgSizeUnit, codec,
-                    resourceIdPrefix: svgResourceIdPrefix, maximumUtf8Bytes: effective.MaxOutputBytes, cancellationToken: token,
+                double rootScale = effective.SvgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
+                byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, rootScale, effective.SvgSizeUnit, codec,
+                    resourceIdPrefix: effective.SvgResourceIdPrefix, maximumUtf8Bytes: effective.MaxOutputBytes, cancellationToken: token,
                     maximumRasterPixels: effective.MaxRasterPixels, diagnosticSink: diagnostics, diagnosticSource: source);
                 return effective.EnsureAccepted(new OfficeImageExportResult(format, (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Width * scale)),
                     (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Height * scale)), svg, source: source, diagnostics: diagnostics));

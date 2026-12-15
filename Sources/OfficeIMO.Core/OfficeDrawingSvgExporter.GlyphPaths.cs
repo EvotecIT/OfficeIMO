@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     // Painted runs need no reshaping. The explicit option additionally permits
     // simple logical runs shaped by the shared managed/host shaping provider.
     // Unsupported layouts retain text and their registered fonts.
@@ -48,8 +48,8 @@ public static partial class OfficeDrawingSvgExporter {
             IReadOnlyList<OfficeFontFallbackRun> fallbackRuns = metrics.Fonts.PlanFallbackRuns(
                 text.RasterText, text.Font.FamilyName, text.Font.Face);
             if (fallbackRuns.Count != 1) return false;
-            if (!metrics.Fonts.TryResolveFaceForText(text.RasterText, fallbackRuns[0].FamilyRequest,
-                    text.Font.Face, size, out OfficeFontFace? face) || face == null ||
+            if (!metrics.Fonts.TryResolveFaceForText(text.RasterText, fallbackRuns[0].FamilyRequest, out OfficeFontFace? face,
+                    text.Font.Face, size) || face == null ||
                 face.Program is not IOfficeBoundedFontProgram resolved ||
                 face.Style != OfficeFontFace.NormalizeStyle(text.Font.Style)) return false;
             font = resolved;

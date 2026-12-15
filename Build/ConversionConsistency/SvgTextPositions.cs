@@ -89,7 +89,7 @@ internal static class SvgTextPositions {
         var isolated = new XElement(source.Root.Name, source.Root.Attributes(), Definitions(source.Root), branch);
         var options = new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 100000 };
         if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(isolated.ToString(SaveOptions.DisableFormatting)),
-                options, out OfficeDrawing? drawing, out int unsupported) || drawing == null || unsupported != 0) return false;
+                out OfficeDrawing? drawing, options) || drawing == null || drawing.UnsupportedSvgFeatureCount != 0) return false;
         var points = new List<OfficePoint>();
         if (!ReadPoints(drawing, OfficeTransform.Identity, points) || points.Count < 3) return false;
         double sx = expected.Width / drawing.Width, sy = expected.Height / drawing.Height;

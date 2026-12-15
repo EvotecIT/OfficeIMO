@@ -154,7 +154,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ExcelRange_ImageExportHonorsCallerScopedFontBeforePlatformFallback() {
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+            string? fontPath = font?.SourcePath;
             if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");

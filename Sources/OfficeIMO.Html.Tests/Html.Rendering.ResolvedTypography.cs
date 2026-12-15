@@ -106,7 +106,7 @@ public sealed partial class HtmlRenderingTests {
             LossPolicy = OfficeLossPolicy.Report,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, data));
-        options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, data, bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular);
+        options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, data, OfficeFontFaceDescriptor.FromStyle(bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular));
         return options;
     }
 }

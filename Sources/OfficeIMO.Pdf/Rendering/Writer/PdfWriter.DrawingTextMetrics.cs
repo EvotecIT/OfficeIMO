@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
             lock (gate) {
                 if (!canvases.TryGetValue(key, out OfficeRasterCanvas? canvas)) {
                     var fonts = new OfficeFontFaceCollection();
-                    if (fonts.TryAdd(family, data, style)) {
+                    if (fonts.TryAdd(family, data, OfficeFontFaceDescriptor.FromStyle(style))) {
                         canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), null, fonts,
                             options.TextShapingProvider, options.EffectiveTextShapingLanguage, cancellationToken: cancellationToken);
                     }

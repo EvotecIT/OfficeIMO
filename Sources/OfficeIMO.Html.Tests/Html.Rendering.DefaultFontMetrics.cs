@@ -46,8 +46,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);
         HtmlRenderText body = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>(), item => item.Text == "VISIBLE");
-        Assert.True(rendered.Fonts.TryResolveFaceForText(body.Text, body.Font.FamilyName,
-            body.FontDescriptor, body.Font.Size, out OfficeFontFace? face));
+        Assert.True(rendered.Fonts.TryResolveFaceForText(body.Text, body.Font.FamilyName, out OfficeFontFace? face,
+            body.FontDescriptor, body.Font.Size));
 
         Assert.Equal(face!.Program.Measure(body.Text, body.Font.Size), body.TextAdvanceWidth!.Value, 6);
         Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated);

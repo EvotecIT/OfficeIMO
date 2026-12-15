@@ -326,7 +326,9 @@ public sealed partial class BrowserConversionService {
                 MaxElements = 12_000,
                 MaxRasterPixels = 16_000_000
             });
-        byte[] bytes = Encoding.UTF8.GetBytes(OfficeDrawingSvgExporter.ToSvg(drawing));
+        byte[] bytes = drawing.ToImage(new OfficeImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point, BackgroundColor = OfficeColor.Transparent
+        }).Bytes;
         return new BrowserConversionArtifact(
             bytes,
             Path.GetFileNameWithoutExtension(source.Name) + ".page-1.layout.svg",

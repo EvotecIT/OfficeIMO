@@ -8,26 +8,26 @@ public static partial class OfficeRasterImageDecoder {
     /// propagates. FrameIndex must be zero; FrameLossPolicy does not reject animation because all frames
     /// are retained. GIF/APNG frames contain the rendered canvas after blending and before disposal.
     /// Source timing is retained without substituting a playback delay for zero-duration frames.
+    /// On success <see cref="OfficeRasterFrames.DecodeInfo"/> holds the source descriptors; returned GIF/APNG pixels are
+    /// already composed canvases, so do not apply source blend or disposal instructions to them again.
     /// </remarks>
     /// <param name="bytes">Encoded raster container.</param>
-    /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence.</param>
     /// <param name="frames">Complete decoded sequence on success, otherwise null.</param>
-    /// <param name="maxFrames">Maximum frame or page count, from one to 4096; the default is 256.</param>
-#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
-    public static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
-        out OfficeRasterFrames? frames, int maxFrames = 256) =>
-#pragma warning restore RS0026
-        TryDecodeFrames(bytes, options, out frames, out _, maxFrames);
+    /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence and MaxFrames its frame or page count.</param>
+    /// <param name="cancellationToken">Cancels parsing and decoding.</param>
+    public static bool TryDecodeFrames(byte[]? bytes, out OfficeRasterFrames? frames, OfficeRasterDecodeOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        if (!TryDecodeFrames(bytes, options.WithCancellation(cancellationToken), out frames, out OfficeRasterDecodeInfo info) || frames == null) {
+            frames = null;
+            return false;
+        }
+        frames.DecodeInfo = info;
+        return true;
+    }
 
-    /// <summary>Decodes a complete bounded sequence and retains detected format, source descriptors, and failure evidence.</summary>
-    /// <remarks>Descriptors describe the source container. Returned GIF/APNG pixels are already composed canvases;
-    /// do not apply source blend/disposal instructions to them again. Metadata descriptors do not promise per-page metadata preservation.</remarks>
-#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
-    public static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
-        out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info, int maxFrames = 256) {
-#pragma warning restore RS0026
+    internal static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
+        out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) {
         frames = null;
-        if (maxFrames < 1 || maxFrames > 4096) throw new ArgumentOutOfRangeException(nameof(maxFrames));
         var effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
@@ -36,7 +36,7 @@ public static partial class OfficeRasterImageDecoder {
         selected.FrameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame;
         if (!TryDecode(bytes, selected, out OfficeRasterImage? first, out info) || first == null) return false;
         int count = info.FrameCount;
-        if (count < 1 || count > maxFrames) {
+        if (count < 1 || count > effective.MaxFrames) {
             info = FramesFailure(info, OfficeRasterDecodeFailure.FrameCountLimit, "The source exceeds the requested frame count.");
             return false;
         }

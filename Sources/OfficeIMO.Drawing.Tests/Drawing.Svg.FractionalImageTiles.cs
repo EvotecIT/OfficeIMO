@@ -37,7 +37,7 @@ public partial class DrawingSvgTileSourcePixelTests {
             + "<image width='7.5' height='4' preserveAspectRatio='none' image-rendering='optimizeSpeed'"
             + " style='image-rendering:pixelated' href='" + href + "'/></pattern></defs>"
             + "<rect x='8' y='8' width='" + width + "' height='4' fill='url(#p)'/></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
 
         var control = new OfficeDrawing(60, 26);

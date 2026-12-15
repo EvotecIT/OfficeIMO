@@ -687,7 +687,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void PngRendererDrawsTextWithCallerSuppliedFonts() {
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+            string? fontPath = font?.SourcePath;
             var fonts = new OfficeFontFaceCollection();
             if (font == null || string.IsNullOrWhiteSpace(fontPath) || !fonts.TryAdd("OfficeIMO Supplied Font", File.ReadAllBytes(fontPath))) {
                 return;

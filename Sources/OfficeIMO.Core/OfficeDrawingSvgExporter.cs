@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Exports dependency-free OfficeIMO drawings to SVG for consumers that need a portable visual fallback.
 /// </summary>
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     internal static void AppendEmbeddedFonts(
         StringBuilder sb,
         OfficeFontFaceCollection fonts,

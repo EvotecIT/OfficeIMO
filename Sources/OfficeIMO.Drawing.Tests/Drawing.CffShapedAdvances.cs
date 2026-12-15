@@ -12,7 +12,7 @@ public sealed class DrawingCffShapedAdvanceTests {
         byte[] data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
         IOfficeFontProgram font = Assert.Single(new OfficeFontFaceCollection().Add("CFF advance", data).Faces).Program;
         var request = new OfficeTextShapingRequest(source, "CFF advance", data, true, font.UnitsPerEm,
-            direction, "en", OfficeTextFeatureSettings.Default.With("kern", 1).With("liga", 1));
+            direction, "en", featureSettings: OfficeTextFeatureSettings.Default.With("kern", 1).With("liga", 1));
 
         OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(request));
 

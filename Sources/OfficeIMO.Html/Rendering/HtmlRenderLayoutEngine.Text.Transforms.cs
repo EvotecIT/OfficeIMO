@@ -107,8 +107,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (OfficeFontFallbackRun fallback in _fonts.PlanFallbackRuns(text, style.Font.FamilyName, style.FontDescriptor)) {
             CheckCancellation();
             if (!ContainsSmallCapital(fallback.Text, capitals)) continue;
-            if (!_fonts.TryResolveFaceForText(fallback.Text, fallback.FamilyName, style.FontDescriptor, style.Font.Size,
-                    out OfficeFontFace? face) || face?.Program == null) return false;
+            if (!_fonts.TryResolveFaceForText(fallback.Text, fallback.FamilyName,
+                    out OfficeFontFace? face, style.FontDescriptor, style.Font.Size) || face?.Program == null) return false;
             if (!OfficeOpenTypeSmallCaps.CanSubstitute(face.Program, fallback.Text, capitals, style.TextFeatureSettings,
                     _cancellationToken)) return false;
         }

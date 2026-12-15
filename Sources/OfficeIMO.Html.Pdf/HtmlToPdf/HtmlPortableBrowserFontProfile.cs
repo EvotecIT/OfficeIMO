@@ -66,10 +66,10 @@ public sealed class HtmlPortableBrowserFontProfile {
         byte[] symbols = Read(readAsset, "NotoSansSymbols2-Regular.ttf");
 
         var fonts = new OfficeFontFaceCollection()
-            .Add(DefaultFontFamily, regular, OfficeFontStyle.Regular)
-            .Add(DefaultFontFamily, bold, OfficeFontStyle.Bold)
-            .Add(DefaultFontFamily, italic, OfficeFontStyle.Italic)
-            .Add(DefaultFontFamily, boldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+            .Add(DefaultFontFamily, regular)
+            .Add(DefaultFontFamily, bold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
+            .Add(DefaultFontFamily, italic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic))
+            .Add(DefaultFontFamily, boldItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
         foreach (string alias in PortableDefaultAliases) fonts.AddAlias(alias, DefaultFontFamily);
         fonts.Add(SymbolFallbackFontFamily, symbols);
         foreach (string alias in PortableSymbolAliases) fonts.AddAlias(alias, SymbolFallbackFontFamily);

@@ -15,7 +15,7 @@ public class DrawingSvgFontResourceTests {
         byte[] bytes = FontSafetySvg(SafetyFontFace(font, ";font-style:normal;font-weight:" + weight, "woff2"));
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(bytes));
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         if (weight == "100 900") {
             // The editable importer reports the range as unsupported; fallback must use the original SVG.
             Assert.True(unsupported > 0);

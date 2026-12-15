@@ -135,8 +135,8 @@ public static partial class OfficeMathRenderer {
             _cancellationToken = cancellationToken;
             _measurer = OfficeTextMeasurer.Create(options.Font);
             _measureScopedText = measureScopedText ?? OfficeRasterCanvas.CreateScopedPositionedTextMeasurement(options.Fonts, cancellationToken, options.Scale);
-            if (options.PreferFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName,
-                    options.Font.Face, AuthoredFontSize(1D), out OfficeFontFace? face))
+            if (options.PreferFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName, out OfficeFontFace? face,
+                    options.Font.Face, AuthoredFontSize(1D)))
                 _mathConstants = (face!.Program as IOfficeMathFontProgram)?.MathConstants;
         }
 
@@ -272,8 +272,8 @@ public static partial class OfficeMathRenderer {
             text is "(" or ")" or "[" or "]" or "{" or "}" or "|" or "‖" or "⟨" or "⟩";
 
         private double MathAxis(double scale) => _mathConstants != null ? MathValue(OfficeMathConstant.AxisHeight, scale) :
-            _options.Fonts.TryResolveFaceForText("x", _options.Font.FamilyName, _options.Font.Face,
-                FontSize(scale), out _)
+            _options.Fonts.TryResolveFaceForText("x", _options.Font.FamilyName, out _, _options.Font.Face,
+                FontSize(scale))
                 ? Text("x", scale).Baseline / 2D : FontSize(scale) * 0.25D;
 
         private LayoutBox Fraction(OfficeMathExpression expression, double scale) {

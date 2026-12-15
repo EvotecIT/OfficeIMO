@@ -54,8 +54,8 @@ public sealed class DrawingFontUnicodeRangeTests {
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0590-05FF", out OfficeFontUnicodeRangeSet? hebrew));
         var fonts = new OfficeFontFaceCollection();
 
-        Assert.True(fonts.TryAdd("Scoped", font, OfficeFontStyle.Regular, latin));
-        Assert.True(fonts.TryAdd("Scoped", font, OfficeFontStyle.Regular, hebrew));
+        Assert.True(fonts.TryAdd("Scoped", font, OfficeFontFaceDescriptor.Regular, latin));
+        Assert.True(fonts.TryAdd("Scoped", font, OfficeFontFaceDescriptor.Regular, hebrew));
 
         IReadOnlyList<OfficeFontFallbackRun> runs = fonts.PlanFallbackRuns("A\u05D0", "Scoped");
 
@@ -77,7 +77,7 @@ public sealed class DrawingFontUnicodeRangeTests {
         const string text = "A\u200D";
         byte[] font = ManagedTextShapingTestAssets.CreateFont('A');
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0041", out OfficeFontUnicodeRangeSet? latin));
-        var fonts = new OfficeFontFaceCollection().Add("Scoped", font, OfficeFontStyle.Regular, latin!);
+        var fonts = new OfficeFontFaceCollection().Add("Scoped", font, OfficeFontFaceDescriptor.Regular, latin!);
         string resourceFamily = Assert.Single(fonts.Faces).ResourceFamilyName;
 
         OfficeFontFallbackRun run = Assert.Single(fonts.PlanFallbackRuns(text, "Scoped"));
@@ -92,8 +92,8 @@ public sealed class DrawingFontUnicodeRangeTests {
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0000-007F", out OfficeFontUnicodeRangeSet? latin));
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0590-05FF", out OfficeFontUnicodeRangeSet? hebrew));
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", font, OfficeFontStyle.Bold, latin!)
-            .Add("Scoped", font, OfficeFontStyle.Regular, hebrew!);
+            .Add("Scoped", font, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold), latin!)
+            .Add("Scoped", font, OfficeFontFaceDescriptor.Regular, hebrew!);
         string boldFamily = Assert.Single(fonts.Faces, face => face.Style == OfficeFontStyle.Bold).ResourceFamilyName;
         string regularFamily = Assert.Single(fonts.Faces, face => face.Style == OfficeFontStyle.Regular).ResourceFamilyName;
 
@@ -124,22 +124,22 @@ public sealed class DrawingFontUnicodeRangeTests {
         Assert.True(fonts.TryResolveFaceForText(
             "A",
             "Scoped",
-            new OfficeFontFaceDescriptor(450, 100D),
-            out OfficeFontFace? nearestWeight));
+            out OfficeFontFace? nearestWeight,
+            new OfficeFontFaceDescriptor(450, 100D)));
         Assert.Equal(500, nearestWeight!.Descriptor.Weight);
 
         Assert.True(fonts.TryResolveFaceForText(
             "A",
             "Scoped",
-            new OfficeFontFaceDescriptor(650, 75D),
-            out OfficeFontFace? condensed));
+            out OfficeFontFace? condensed,
+            new OfficeFontFaceDescriptor(650, 75D)));
         Assert.Equal(75D, condensed!.Descriptor.StretchPercent);
 
         Assert.True(fonts.TryResolveFaceForText(
             "A",
             "Scoped",
-            new OfficeFontFaceDescriptor(700, 100D, OfficeFontSlant.Oblique, 16D),
-            out OfficeFontFace? oblique));
+            out OfficeFontFace? oblique,
+            new OfficeFontFaceDescriptor(700, 100D, OfficeFontSlant.Oblique, 16D)));
         Assert.Equal(20D, oblique!.Descriptor.ObliqueAngleDegrees);
         Assert.Equal(5, fonts.Faces.Select(face => face.ResourceFamilyName).Distinct(StringComparer.Ordinal).Count());
     }
@@ -156,8 +156,7 @@ public sealed class DrawingFontUnicodeRangeTests {
             out OfficeFontUnicodeRangeSet? arabic));
         var fonts = new OfficeFontFaceCollection().Add(
             "Scoped",
-            font,
-            OfficeFontStyle.Regular,
+            font, OfficeFontFaceDescriptor.Regular,
             arabic!);
         OfficeFontFallbackRun selected = Assert.Single(
             fonts.PlanFallbackRuns("\u0627\u0628", "Scoped"));
@@ -184,8 +183,8 @@ public sealed class DrawingFontUnicodeRangeTests {
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0000-007F", out OfficeFontUnicodeRangeSet? latin));
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0590-05FF", out OfficeFontUnicodeRangeSet? hebrew));
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", font, OfficeFontStyle.Regular, latin!)
-            .Add("Scoped", font, OfficeFontStyle.Regular, hebrew!);
+            .Add("Scoped", font, OfficeFontFaceDescriptor.Regular, latin!)
+            .Add("Scoped", font, OfficeFontFaceDescriptor.Regular, hebrew!);
 
         Assert.True(fonts.TryMeasureText("A\u05D0", 12D, "Scoped", OfficeFontStyle.Regular, out double width));
         Assert.True(width > 0D);
@@ -222,8 +221,8 @@ public sealed class DrawingFontUnicodeRangeTests {
         Assert.NotNull(latin);
         Assert.NotNull(hebrew);
         var drawing = new OfficeDrawing(120D, 30D);
-        drawing.Fonts.Add("Scoped", font, OfficeFontStyle.Regular, latin!);
-        drawing.Fonts.Add("Scoped", font, OfficeFontStyle.Regular, hebrew!);
+        drawing.Fonts.Add("Scoped", font, OfficeFontFaceDescriptor.Regular, latin!);
+        drawing.Fonts.Add("Scoped", font, OfficeFontFaceDescriptor.Regular, hebrew!);
         drawing.AddText("A\u05D0", 0D, 0D, 120D, 30D, new OfficeFontInfo("Scoped", 12D));
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);

@@ -182,9 +182,8 @@ internal static class PowerPointRoadmapVisualCorpus {
             throw new InvalidOperationException(
                 $"Visual corpus SVG slide {slideNumber} has no valid canvas.");
         }
-        if (!OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing,
-                out int unsupportedFeatureCount) || drawing == null
-            || unsupportedFeatureCount != 0) {
+        if (!OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing) || drawing == null
+            || drawing.UnsupportedSvgFeatureCount != 0) {
             throw new InvalidOperationException(
                 $"Visual corpus SVG slide {slideNumber} could not be fully projected through the shared vector reader.");
         }

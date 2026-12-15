@@ -24,7 +24,7 @@ public sealed class PdfDrawingPositionedTextTests {
 
         // A scoped profile alias would clone with a conflicting program and clear the retained carrier.
         var profileFonts = new OfficeFontFaceCollection().Add(family,
-            ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular,
+            ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular,
             new OfficeFontUnicodeRangeSet(new[] { new OfficeFontUnicodeRange('A', 'A') }));
         Assert.NotEqual(family, Assert.Single(profileFonts.Faces).ResourceFamilyName);
         var options = new PdfCreateOptions {

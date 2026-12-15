@@ -305,8 +305,7 @@ public sealed partial class PdfDocument {
         if (sourceInfo.Format == OfficeImageFormat.Heic) {
             // HEIF composition owns orientation and source color together. Normalize once before
             // the PDF metadata path, which otherwise handles orientation on retained JPEG/PNG samples.
-            byte[] png = OfficeImageReader.NormalizeForEmbedding(data,
-                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out _);
+            byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, cancellationToken);
             PreparedImage prepared = PrepareImageBytesCore(png, cancellationToken);
             return new PreparedImage(prepared.Data, prepared.Info, OfficeImageFormat.Heic,
                 wasTranscoded: true, prepared.PreparedStream);
@@ -346,8 +345,8 @@ public sealed partial class PdfDocument {
                     throw new NotSupportedException(SupportedImageMessage + " " + jpegTranscodeLimitReason);
                 }
                 if (!OfficeImagePngConverter.TryConvertToPng(data,
-                        new OfficeRasterDecodeOptions { ApplyExifOrientation = false, CancellationToken = cancellationToken },
-                        out byte[] normalizedJpegPng, out _) ||
+                        new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
+                        out byte[] normalizedJpegPng, out _, cancellationToken) ||
                     !OfficeImageReader.TryIdentify(normalizedJpegPng, null, cancellationToken, out OfficeImageInfo normalizedJpegInfo)) {
                     throw new NotSupportedException(SupportedImageMessage + " JPEG data could not be normalized safely for PDF embedding.");
                 }
@@ -404,8 +403,8 @@ public sealed partial class PdfDocument {
                 CancellationToken = cancellationToken
             });
         } else if (!OfficeImagePngConverter.TryConvertToPng(data,
-                new OfficeRasterDecodeOptions { ApplyExifOrientation = false, CancellationToken = cancellationToken },
-                out normalizedPng, out _)) {
+                new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
+                out normalizedPng, out _, cancellationToken)) {
             throw new NotSupportedException(
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
         }

@@ -100,7 +100,7 @@ public partial class DrawingTests {
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 8, 4)), new OfficeDrawingImageOptions { Interpolate = interpolate });
         byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(drawing).GetPixels(),
             OfficeDrawingRasterRenderer.Render(imported!).GetPixels());

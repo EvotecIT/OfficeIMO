@@ -42,13 +42,12 @@ internal static partial class PdfWriter {
                     image.Data,
                     new OfficeImageOptimizationRequest(targetWidth, targetHeight) {
                         Mode = options.Mode,
-                        CancellationToken = cancellationToken,
                         ResamplingMode = options.ResamplingMode,
                         JpegQuality = options.JpegQuality,
                         MetadataPolicy = options.MetadataPolicy,
                         MetadataSelection = options.MetadataSelection,
                         KeepOriginalWhenNotSmaller = options.KeepOriginalWhenNotSmaller
-                    });
+                    }, cancellationToken: cancellationToken);
             } catch (Exception exception) when (
                 exception is ArgumentException ||
                 exception is FormatException ||

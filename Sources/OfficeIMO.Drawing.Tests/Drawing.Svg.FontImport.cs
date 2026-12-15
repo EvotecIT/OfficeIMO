@@ -36,9 +36,9 @@ public partial class DrawingSvgFontImportTests {
         Assert.Contains("@font-face", xml.Descendants().Single(element => element.Name.LocalName == "style").Value);
         string textFamily = xml.Descendants().First(element => element.Name.LocalName == "text").Attribute("font-family")!.Value;
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(exported), out OfficeDrawing? reopened, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(exported), null, out OfficeDrawing? reopened, out int unsupported));
         Assert.Equal(0, unsupported);
-        Assert.True(reopened!.Fonts.TryResolveFaceForText("ABC", textFamily, descriptor, out OfficeFontFace? imported));
+        Assert.True(reopened!.Fonts.TryResolveFaceForText("ABC", textFamily, out OfficeFontFace? imported, descriptor));
         Assert.Equal(descriptor, imported!.Descriptor);
         Assert.Equal(font, imported.Data);
         Assert.Contains(reopened.Fonts.Faces, face => face.FamilyName == prefix + family && face.UnicodeRanges.Equals(ranges));
@@ -98,13 +98,13 @@ public partial class DrawingSvgFontImportTests {
         string sources = FontFace("FixtureFont", font, ";font-weight:300;unicode-range:U+0041")
             + FontFace("FixtureFont", font, ";font-weight:500;unicode-range:U+0041")
             + FontFace("FixtureFont", font, ";font-weight:500;unicode-range:U+0042");
-        Assert.True(OfficeSvgDrawingReader.TryRead(SvgFontImportDocument(sources), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(SvgFontImportDocument(sources), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(3, drawing!.Fonts.Faces.Count);
-        Assert.True(drawing.Fonts.TryResolveFaceForText("A", "FixtureFont", new OfficeFontFaceDescriptor(450), out OfficeFontFace? a));
+        Assert.True(drawing.Fonts.TryResolveFaceForText("A", "FixtureFont", out OfficeFontFace? a, new OfficeFontFaceDescriptor(450)));
         Assert.Equal(500, a!.Descriptor.Weight);
         Assert.False(a.UnicodeRanges.Contains('B'));
-        Assert.True(drawing.Fonts.TryResolveFaceForText("B", "FixtureFont", new OfficeFontFaceDescriptor(500), out OfficeFontFace? b));
+        Assert.True(drawing.Fonts.TryResolveFaceForText("B", "FixtureFont", out OfficeFontFace? b, new OfficeFontFaceDescriptor(500)));
         Assert.False(b!.UnicodeRanges.Contains('A'));
     }
 
@@ -114,7 +114,7 @@ public partial class DrawingSvgFontImportTests {
         byte[] bytes = SvgFontImportDocument("@font-face{font-family:FixtureFont;src:url('data:font/woff;base64,"
             + Convert.ToBase64String(woff) + "') format('woff');}", "<text x='8' y='24'>A</text>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.True(drawing!.Fonts.TryResolveFaceForText("A", "FixtureFont", OfficeFontStyle.Regular, out OfficeFontFace? face));
         Assert.Equal(OfficeFontContainerFormat.Woff, face!.ContainerFormat);

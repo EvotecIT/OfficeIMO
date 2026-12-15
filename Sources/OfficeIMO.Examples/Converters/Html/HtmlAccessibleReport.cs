@@ -16,7 +16,7 @@ internal static partial class Html {
                 .EmbedStandardFont(PdfStandardFont.HelveticaBold, boldFont, "Carlito Bold")
         };
         options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        options.Fonts.Add("Helvetica", regularFont).Add("Helvetica", boldFont, OfficeFontStyle.Bold);
+        options.Fonts.Add("Helvetica", regularFont).Add("Helvetica", boldFont, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(result);

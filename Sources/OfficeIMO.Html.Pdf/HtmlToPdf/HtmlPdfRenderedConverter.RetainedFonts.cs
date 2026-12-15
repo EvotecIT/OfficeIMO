@@ -127,7 +127,7 @@ internal static partial class HtmlPdfRenderedConverter {
         // Admission is all-or-nothing. Failed staging cannot change the selected face
         // or leave measurement authoritative for a font that paint does not retain.
         resources.AcceptDecodedFontBytes(acceptedBytes);
-        fonts.AddRangePreservingExisting(staged);
+        fonts.AddRange(staged, OfficeFontCollisionPolicy.Keep);
         return true;
 
         void Report(string code, string detail) => diagnostics.Add("OfficeIMO.Html.Renderer", code,

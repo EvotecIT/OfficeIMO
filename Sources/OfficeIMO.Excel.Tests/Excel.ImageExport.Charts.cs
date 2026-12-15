@@ -1301,7 +1301,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ExcelRange_ImageExportUsesCallerScopedChartFont() {
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+            string? fontPath = font?.SourcePath;
             if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
@@ -1323,16 +1324,13 @@ namespace OfficeIMO.Tests {
                 File.ReadAllBytes(fontPath));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Bold);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Italic);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
 
             OfficeImageExportResult svg = sheet.Range("A1:H9")
                 .ToImage(options.WithFormat(OfficeImageExportFormat.Svg));

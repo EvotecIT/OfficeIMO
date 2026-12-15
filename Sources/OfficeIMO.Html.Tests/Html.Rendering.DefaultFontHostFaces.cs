@@ -50,8 +50,8 @@ public sealed partial class HtmlRenderingTests {
             rendered.ThrowIfLoss();
 
             OfficeFontFace Resolve(HtmlRenderText run) {
-                Assert.True(rendered.Fonts.TryResolveFaceForText(run.Text, run.Font.FamilyName,
-                    run.FontDescriptor, run.Font.Size, out OfficeFontFace? face));
+                Assert.True(rendered.Fonts.TryResolveFaceForText(run.Text, run.Font.FamilyName, out OfficeFontFace? face,
+                    run.FontDescriptor, run.Font.Size));
                 Assert.Equal(run.FontDescriptor, face!.Descriptor);
                 return face;
             }

@@ -20,9 +20,9 @@ public sealed partial class DrawingSvgMixedRangeFontTests {
         byte[] actualBytes = Document(splitCss, anchor, paint);
         byte[] controlBytes = Document(Face(complete, null), anchor, paint);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(actualBytes, out OfficeDrawing? actual, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(actualBytes, null, out OfficeDrawing? actual, out int unsupported));
         Assert.Equal(0, unsupported);
-        Assert.True(OfficeSvgDrawingReader.TryRead(controlBytes, out OfficeDrawing? control, out int controlUnsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(controlBytes, null, out OfficeDrawing? control, out int controlUnsupported));
         Assert.Equal(0, controlUnsupported);
         byte[] pixels = OfficeDrawingRasterRenderer.Render(actual!).GetPixels();
         Assert.Contains(pixels, value => value != 0);

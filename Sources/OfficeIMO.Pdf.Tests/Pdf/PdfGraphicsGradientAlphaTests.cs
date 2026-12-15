@@ -49,7 +49,7 @@ public sealed class PdfGraphicsGradientAlphaTests {
     [Fact]
     public void SvgGradientRetainsStraightRgbAndDoesNotReuseCanvasShading() {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><defs><linearGradient id='g'><stop stop-color='red'/><stop offset='1' stop-color='blue' stop-opacity='0'/></linearGradient></defs><rect width='80' height='80' fill='url(#g)'/></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
         var canvas = OfficeShape.Rectangle(80D, 80D); canvas.StrokeWidth = 0D;
         canvas.FillGradient = OfficeLinearGradient.Horizontal(OfficeColor.Red, OfficeColor.FromRgba(0, 0, 255, 0));

@@ -68,12 +68,13 @@ internal static class DjVuReaderAdapter {
 
     /// <summary>Encodes one page image as PNG within the remaining allowance.</summary>
     private static byte[] EncodePage(OfficeRasterImage image, long maximumBytes, PageImageTime? time, CancellationToken token) {
-        if (time == null) return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, null, maximumBytes, token);
+        var options = new OfficeRasterEncodingOptions { MaxEncodedBytes = maximumBytes };
+        if (time == null) return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, token);
         TimeSpan remaining = time.Remaining(token);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(remaining);
         try {
-            return time.Charge(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, null, maximumBytes, deadline.Token));
+            return time.Charge(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, deadline.Token));
         } catch (OperationCanceledException exception) when (!token.IsCancellationRequested && deadline.IsCancellationRequested) {
             throw time.Exceeded(exception);
         }

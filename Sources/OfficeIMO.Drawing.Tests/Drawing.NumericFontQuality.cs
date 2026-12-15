@@ -64,7 +64,7 @@ public sealed class DrawingNumericFontQualityTests {
         drawing.AddText("A", 10, 10, 180, 60, new OfficeFontInfo("Scoped", 20, face), OfficeColor.Black);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
         Assert.Contains($"font-weight=\"{weight}\"", svg);
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var imported, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(face, TextElements(imported!).Single().Font.Face);
     }
@@ -80,7 +80,7 @@ public sealed class DrawingNumericFontQualityTests {
     [InlineData(50, "lighter", 50)]
     public void RelativeSvgWeightsUseTheInheritedNumericWeight(int inherited, string relative, int expected) {
         string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='90'><g font-weight='{inherited}'><text x='10' y='50' font-size='20' font-weight='{relative}'>A</text></g></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(expected, TextElements(drawing!).Single().Font.Face.Weight);
     }
@@ -90,7 +90,7 @@ public sealed class DrawingNumericFontQualityTests {
     [InlineData("NaN")]
     public void NotANumberSvgWeightsKeepTheInheritedWeight(string weight) {
         string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='200' height='90'><g font-weight='300'><text x='10' y='50' font-size='20' font-weight='{weight}'>A</text></g></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out _));
         Assert.Equal(300, TextElements(drawing!).Single().Font.Face.Weight);
     }
 

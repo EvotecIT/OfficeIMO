@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
 
         private static OfficeRasterImage RenderSvg(string content) {
             string source = "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'>" + content + "</svg>";
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), out OfficeDrawing? drawing, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), null, out OfficeDrawing? drawing, out int unsupported));
             Assert.NotNull(drawing);
             Assert.Equal(0, unsupported);
             return OfficeDrawingRasterRenderer.Render(drawing!, 1D, OfficeColor.White);

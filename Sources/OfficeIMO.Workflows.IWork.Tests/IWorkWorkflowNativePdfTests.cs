@@ -253,7 +253,7 @@ public sealed partial class IWorkWorkflowTests {
         foreach (var (name, style) in new[] {
             ("Regular", OfficeFontStyle.Regular), ("Bold", OfficeFontStyle.Bold),
             ("Italic", OfficeFontStyle.Italic), ("BoldItalic", OfficeFontStyle.Bold | OfficeFontStyle.Italic)
-        }) fonts.Add("Carlito", File.ReadAllBytes(Path.Combine(fontRoot, "Carlito-" + name + ".ttf")), style);
+        }) fonts.Add("Carlito", File.ReadAllBytes(Path.Combine(fontRoot, "Carlito-" + name + ".ttf")), OfficeFontFaceDescriptor.FromStyle(style));
         fonts.Add("Noto Emoji", File.ReadAllBytes(Path.Combine(fontRoot, "NotoEmoji-VariableFont_wght.ttf")))
             .AddFallbackFamily("Noto Emoji");
         fonts.Add("Noto JP Common", File.ReadAllBytes(Path.Combine(fontRoot, "NotoSansJP-OfficeIMO-Common.ttf")))

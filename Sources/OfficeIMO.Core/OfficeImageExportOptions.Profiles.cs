@@ -30,7 +30,7 @@ public static class OfficeImageExportOptionsExtensions {
             options.ImageCodec = profile.ImageCodec;
         } else {
             options.Fonts ??= new OfficeFontFaceCollection();
-            options.Fonts.AddRangePreservingExisting(profile.FontsSnapshot);
+            options.Fonts.AddRange(profile.FontsSnapshot, OfficeFontCollisionPolicy.Keep);
             if (profile.TextShapingProvider != null) {
                 options.TextShapingProvider = profile.TextShapingProvider;
             }

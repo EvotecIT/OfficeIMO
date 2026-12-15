@@ -17,7 +17,7 @@ bool nativeOnly = args.Length >= 3 && args[2] == "native";
 string output = Path.GetFullPath(args[0]);
 if (Directory.Exists(output)) throw new IOException("Choose a new output directory.");
 var fonts = new OfficeFontFaceCollection().Add("Arial", File.ReadAllBytes(args[1]));
-if (args.Length == 4) fonts.Add("Arial", File.ReadAllBytes(args[3]), OfficeFontStyle.Bold);
+if (args.Length == 4) fonts.Add("Arial", File.ReadAllBytes(args[3]), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
 var typography = new OfficeRenderingProfile("report-proof", fonts, OfficeManagedTextShapingProvider.Instance);
 Directory.CreateDirectory(output);
 if (args.Length >= 3 && args[2] == "premium") return PremiumReportProof.Run(output, typography);

@@ -13,7 +13,8 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelChartImageExportTests {
     [Fact]
     public void RangeSvgDrawsChartTextAsPathsWhenRequested() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
         using var book = ExcelDocument.Create();
         ExcelSheet sheet = book.AddSheet("Report");
@@ -26,7 +27,7 @@ public sealed class ExcelChartImageExportTests {
         string Svg(bool paths) {
             var options = new ExcelImageExportOptions { Gridlines = null, SvgTextAsPaths = paths };
             options.Fonts.Add("OfficeIMO Path Font", fontBytes);
-            options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontStyle.Bold);
+            options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             return Encoding.UTF8.GetString(sheet.Range("A1:F12").ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         }
 

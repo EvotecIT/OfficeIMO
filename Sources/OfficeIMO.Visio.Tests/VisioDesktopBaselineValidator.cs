@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
         private static bool HasVisibleSvgContent(XElement root) {
             byte[] svgBytes = Encoding.UTF8.GetBytes(
                 root.ToString(SaveOptions.DisableFormatting));
-            if (!OfficeSvgDrawingReader.TryRead(svgBytes,
+            if (!OfficeSvgDrawingReader.TryRead(svgBytes, null,
                     out OfficeDrawing? drawing, out _)
                 || drawing == null || drawing.Width <= 0D
                 || drawing.Height <= 0D) {

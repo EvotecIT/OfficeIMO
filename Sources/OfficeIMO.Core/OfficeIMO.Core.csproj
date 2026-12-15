@@ -77,6 +77,10 @@
     <InternalsVisibleTo Include="OfficeIMO.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Visio" />
+    <InternalsVisibleTo Include="OfficeIMO.CodeGlyphX" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Ocr" />
+    <InternalsVisibleTo Include="OfficeIMO.Access.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Access.Verification" />
     <InternalsVisibleTo Include="OfficeIMO.Epub" />
     <InternalsVisibleTo Include="OfficeIMO.Comic" />
     <InternalsVisibleTo Include="OfficeIMO.Fb2" />

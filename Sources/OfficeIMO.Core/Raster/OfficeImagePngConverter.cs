@@ -11,11 +11,17 @@ internal static class OfficeImagePngConverter {
     }
 
     /// <summary>Attempts to convert a selected static raster frame to PNG with typed loss evidence.</summary>
-    internal static bool TryConvertToPng(byte[]? imageBytes, OfficeRasterDecodeOptions? options, out byte[] pngBytes, out OfficeRasterDecodeInfo decodeInfo) {
+    /// <param name="imageBytes">Encoded raster bytes.</param>
+    /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
+    /// <param name="pngBytes">The PNG bytes on success, otherwise empty.</param>
+    /// <param name="decodeInfo">Source format, frame, loss, and failure evidence.</param>
+    /// <param name="cancellationToken">Cancels decoding and encoding.</param>
+    internal static bool TryConvertToPng(byte[]? imageBytes, OfficeRasterDecodeOptions? options, out byte[] pngBytes, out OfficeRasterDecodeInfo decodeInfo,
+        System.Threading.CancellationToken cancellationToken = default) {
         pngBytes = System.Array.Empty<byte>();
-        var effective = options ?? new OfficeRasterDecodeOptions();
+        var effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
-        System.Threading.CancellationToken cancellationToken = effective.CancellationToken;
+        cancellationToken = effective.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         if (!OfficeRasterImageDecoder.TryDecode(imageBytes, effective, out OfficeRasterImage? image, out decodeInfo)) {
             if (effective.FrameIndex != 0) return false;

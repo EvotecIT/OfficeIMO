@@ -19,17 +19,33 @@ public static partial class OfficeRasterImageDecoder {
     /// <summary>
     /// Attempts to decode image bytes into an RGBA raster buffer supported by dependency-free export.
     /// </summary>
-    public static bool TryDecode(byte[]? bytes, out OfficeRasterImage? image) =>
-        TryDecode(bytes, options: null, out image, out _);
+    /// <remarks>
+    /// Returns <see langword="false"/> for unsupported, malformed, or over-limit input; cancellation and invalid options still throw.
+    /// On success <see cref="OfficeRasterImage.DecodeInfo"/> holds the source format, frame, loss, and orientation evidence.
+    /// Use <see cref="Decode(byte[], OfficeRasterDecodeOptions, CancellationToken)"/> to get the failure reason as an exception.
+    /// </remarks>
+    /// <param name="bytes">Encoded raster container.</param>
+    /// <param name="image">The decoded image on success, otherwise null.</param>
+    /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
+    /// <param name="cancellationToken">Cancels parsing and decoding.</param>
+    public static bool TryDecode(byte[]? bytes, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        if (!TryDecode(bytes, options.WithCancellation(cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
+            image = null;
+            return false;
+        }
+        image.DecodeInfo = info;
+        return true;
+    }
 
     /// <summary>
     /// Attempts to decode image bytes into tightly packed, top-to-bottom, straight-alpha RGBA bytes that the caller owns.
     /// </summary>
     /// <remarks>
-    /// Unlike <see cref="OfficeRasterImage.GetPixels"/> after <see cref="TryDecode(byte[], out OfficeRasterImage)"/>,
-    /// the managed decoders hand over the buffer they decoded into, so the pixels are not copied.
+    /// Unlike <see cref="OfficeRasterImage.GetPixels"/> after a decode, the managed decoders hand over the buffer they decoded into,
+    /// so the pixels are not copied.
     /// </remarks>
-    public static bool TryDecodeRgba32(byte[]? bytes, out byte[]? pixels, out int width, out int height) =>
+    internal static bool TryDecodeRgba32(byte[]? bytes, out byte[]? pixels, out int width, out int height) =>
         TryDecodeRgba32(bytes, options: null, out pixels, out width, out height, out _);
 
     /// <summary>
@@ -40,7 +56,7 @@ public static partial class OfficeRasterImageDecoder {
     /// copied, because that codec may keep the image it returned; the method returns <see langword="false"/> when that
     /// copy would exceed the managed working-set limit.
     /// </remarks>
-    public static bool TryDecodeRgba32(
+    internal static bool TryDecodeRgba32(
         byte[]? bytes,
         OfficeRasterDecodeOptions? options,
         out byte[]? pixels,
@@ -68,13 +84,22 @@ public static partial class OfficeRasterImageDecoder {
     /// <summary>
     /// Attempts to decode a bounded raster stream and leaves a seekable stream at its original position.
     /// </summary>
-    public static bool TryDecode(Stream stream, out OfficeRasterImage? image) =>
-        TryDecode(stream, options: null, out image, out _);
+    /// <remarks>Failure and evidence are reported as for <see cref="TryDecode(byte[], out OfficeRasterImage, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="stream">Stream positioned at the encoded raster container.</param>
+    /// <param name="image">The decoded image on success, otherwise null.</param>
+    /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+    public static bool TryDecode(Stream stream, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        if (!TryDecode(stream, options.WithCancellation(cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
+            image = null;
+            return false;
+        }
+        image.DecodeInfo = info;
+        return true;
+    }
 
-    /// <summary>
-    /// Attempts to decode a bounded raster stream using explicit selection, loss, resource, and cancellation policy.
-    /// </summary>
-    public static bool TryDecode(
+    internal static bool TryDecode(
         Stream stream,
         OfficeRasterDecodeOptions? options,
         out OfficeRasterImage? image,
@@ -118,10 +143,8 @@ public static partial class OfficeRasterImageDecoder {
     internal static bool IsWithinPixelLimit(int width, int height, long maximumRasterPixels) =>
         width > 0 && height > 0 && width <= maximumRasterPixels && height <= maximumRasterPixels / width;
 
-    /// <summary>
-    /// Attempts to decode image bytes using explicit frame and animation-loss policy.
-    /// </summary>
-    public static bool TryDecode(
+    // Engines read the decode evidence, including the failure reason, directly.
+    internal static bool TryDecode(
         byte[]? bytes,
         OfficeRasterDecodeOptions? options,
         out OfficeRasterImage? image,

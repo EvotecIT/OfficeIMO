@@ -326,7 +326,7 @@ public class DrawingManagedTextShapingProviderTests {
         Assert.True(loaded.TryGetGlyphMetrics('A', out int aGlyph, out _));
         Assert.True(loaded.TryGetGlyphMetrics('V', out int vGlyph, out _));
         var request = new OfficeTextShapingRequest("VA", ManagedTextShapingTestAssets.FamilyName, font, false, 1000,
-            OfficeTextDirection.RightToLeft, "en", OfficeTextFeatureSettings.Default.With("kern", 1));
+            OfficeTextDirection.RightToLeft, "en", featureSettings: OfficeTextFeatureSettings.Default.With("kern", 1));
 
         OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(request));
 
@@ -359,11 +359,9 @@ public class DrawingManagedTextShapingProviderTests {
     public void ManagedProvider_DeclinesExplicitKerningThatTheLegacyResultCannotRepresent() {
         byte[] font = ManagedTextShapingTestAssets.CreateContextualPositioningFont();
         var enabled = new OfficeTextShapingRequest("ABC", ManagedTextShapingTestAssets.FamilyName,
-            font, false, 1000, OfficeTextDirection.LeftToRight, "en",
-            OfficeTextFeatureSettings.Default.With("kern", 1));
+            font, false, 1000, OfficeTextDirection.LeftToRight, "en", featureSettings: OfficeTextFeatureSettings.Default.With("kern", 1));
         var disabled = new OfficeTextShapingRequest("ABC", ManagedTextShapingTestAssets.FamilyName,
-            font, false, 1000, OfficeTextDirection.LeftToRight, "en",
-            OfficeTextFeatureSettings.Default.With("kern", 0));
+            font, false, 1000, OfficeTextDirection.LeftToRight, "en", featureSettings: OfficeTextFeatureSettings.Default.With("kern", 0));
 
         Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeText(enabled));
 

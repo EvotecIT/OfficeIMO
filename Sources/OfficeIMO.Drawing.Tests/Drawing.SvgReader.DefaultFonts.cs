@@ -27,8 +27,8 @@ public sealed class DrawingSvgReaderDefaultFontTests {
 
         Assert.False(OfficeSvgDrawingReader.TryRead(
             Encoding.UTF8.GetBytes(svg),
-            new OfficeSvgDrawingReaderOptions { DefaultFontFamily = " " },
-            out _));
+            out _,
+            new OfficeSvgDrawingReaderOptions { DefaultFontFamily = " " }));
     }
 
     [Fact]
