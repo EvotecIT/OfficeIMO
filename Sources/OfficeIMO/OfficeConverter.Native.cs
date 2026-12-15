@@ -121,7 +121,7 @@ public static partial class OfficeConverter {
         ExcelLoadOptions options = settings.ExcelLoad?.Snapshot() ?? new();
         options.PersistenceMode = DocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaxInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
         options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;

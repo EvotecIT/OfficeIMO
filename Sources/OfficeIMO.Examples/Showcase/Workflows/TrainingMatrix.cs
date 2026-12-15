@@ -19,7 +19,7 @@ internal static class TrainingMatrix {
         ExcelSheet sheet = document.AddSheet("Training");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Team training coverage").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Three required modules. Change a status and the counts follow.");
 
         ExcelTable table = sheet.AddTable(training, [

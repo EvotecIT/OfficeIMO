@@ -38,7 +38,7 @@ public static partial class ExcelIWorkConverter {
                 if (text.Strikethrough.HasValue) sheet.Cell(row, column).Strikethrough(text.Strikethrough.Value);
                 if (text.FontSizePoints.HasValue) cell.FontSize(global::OfficeIMO.OfficeLength.Points(text.FontSizePoints.Value));
                 if (!string.IsNullOrWhiteSpace(text.FontName)) cell.FontFamily(text.FontName!);
-                if (text.Color != null) cell.Color(OfficeColor.FromRgba(text.Color.Red, text.Color.Green, text.Color.Blue, text.Color.Alpha));
+                if (text.Color != null) cell.FontColor(OfficeColor.FromRgba(text.Color.Red, text.Color.Green, text.Color.Blue, text.Color.Alpha));
                 if (style.Alignment is { } alignment) sheet.Cell(row, column).HorizontalAlignment(alignment switch {
                     IWorkTextAlignment.Center => ExcelHorizontalAlignment.Center,
                     IWorkTextAlignment.Right => ExcelHorizontalAlignment.Right,

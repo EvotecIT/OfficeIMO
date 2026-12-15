@@ -70,7 +70,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static NamedRangeConversionPlan BuildNamedRangeConversionPlan(
-        IReadOnlyList<ExcelNamedRangeInspectionInfo> namedRanges) {
+        IReadOnlyList<ExcelNamedRangeInfo> namedRanges) {
         var entries = new List<NamedRangeConversionEntry>();
         var globalNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var localNames = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
@@ -79,12 +79,12 @@ public static partial class ExcelOdsConverterExtensions {
         int unsupportedExpressionCount = 0;
         int disambiguatedCount = 0;
 
-        foreach (ExcelNamedRangeInspectionInfo named in namedRanges) {
+        foreach (ExcelNamedRangeInfo named in namedRanges) {
             if (named.IsBuiltIn) {
                 builtInCount++;
                 continue;
             }
-            string address = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(named.ReferenceA1, named.SheetName);
+            string address = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(named.Reference, named.SheetName);
             if (address.Length == 0) {
                 unsupportedExpressionCount++;
                 continue;

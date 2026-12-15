@@ -18,16 +18,15 @@ public static class ExcelVisualPlacementExtensions {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(conversion);
         ExcelImage image = sheet.AddImage(row, column, conversion.GetPlacementBytes(), new OfficeIMO.Excel.ExcelImageOptions {
-            ContentType = conversion.PlacementMediaType,
             Width = conversion.Width,
             Height = conversion.Height,
             OffsetX = offsetX,
             OffsetY = offsetY,
             Name = null,
-            Description = conversion.AlternativeText,
+            AltText = conversion.AlternativeText,
             LockAspectRatio = true
         });
-        if (!conversion.IsDecorative) image.Title = ResolveTitle(conversion);
+        if (!conversion.IsDecorative) image.AltTextTitle = ResolveTitle(conversion);
         return image;
     }
 
@@ -46,10 +45,10 @@ public static class ExcelVisualPlacementExtensions {
         OfficeImageFit fit = OfficeImageFit.Contain) {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(conversion);
-        var bounds = sheet.GetRangeBounds(range);
+        ExcelRange bounds = sheet.Range(range);
         var size = sheet.GetRangeSize(range);
         var fitted = conversion.WithSize(size.Width, size.Height, fit);
-        return PlaceInRange(sheet, bounds.r1, bounds.c1, size.Width, size.Height, fitted);
+        return PlaceInRange(sheet, bounds.FirstRow, bounds.FirstColumn, size.Width, size.Height, fitted);
     }
 
     private static ExcelImage PlaceInRange(ExcelSheet sheet, int row, int column, OfficeLength width, OfficeLength height,

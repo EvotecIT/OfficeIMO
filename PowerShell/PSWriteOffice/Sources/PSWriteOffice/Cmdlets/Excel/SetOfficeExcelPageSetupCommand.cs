@@ -131,7 +131,7 @@ public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
         if (MarginPreset.HasValue) page.Margins(MarginPreset.Value);
         if (MarginLeft.HasValue || MarginRight.HasValue || MarginTop.HasValue || MarginBottom.HasValue || MarginHeader.HasValue || MarginFooter.HasValue) {
             var margins = page.Margins;
-            page.Margins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.Header, MarginFooter ?? margins?.Footer);
+            page.Margins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.HeaderDistance, MarginFooter ?? margins?.FooterDistance);
         }
         if (FitToWidth.HasValue) page.FitToWidth = FitToWidth;
         if (FitToHeight.HasValue) page.FitToHeight = FitToHeight;

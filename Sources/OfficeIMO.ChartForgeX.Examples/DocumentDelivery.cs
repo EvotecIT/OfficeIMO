@@ -52,7 +52,7 @@ internal static class DocumentDelivery {
         foreach (var specimen in specimens) {
             var sheet = document.AddSheet(specimen.Name);
             for (int column = 1; column <= 9; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(12D));
-            for (int row = 1; row <= 26; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            for (int row = 1; row <= 26; row++) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(18D));
             sheet.Range("B1:I2").Merge();
             sheet.Cell(1, 2).Value(Heading(specimen));
             sheet.Cell(1, 2).FontFamily(Style.FontFamily); sheet.Cell(1, 2).FontSize(Style.HeadingSize);

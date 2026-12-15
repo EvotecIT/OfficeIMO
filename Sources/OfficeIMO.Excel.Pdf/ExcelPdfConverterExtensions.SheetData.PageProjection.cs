@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel.Pdf {
                             ExcelCellStyleInfo originalStyle = source.Styles?[region.Row, region.Column] ?? new ExcelCellStyleInfo();
                             ExcelCellStyleInfo fragmentStyle = originalStyle.CopyWithBorder(
                                 CreateMergeFragmentBorder(source.Styles, region, row, column, rowSpan, columnSpan, plan.RightToLeft));
-                            if (viewport != null && string.IsNullOrWhiteSpace(fragmentStyle.VerticalAlignment)) fragmentStyle.VerticalAlignment = "bottom";
+                            if (viewport != null && string.IsNullOrWhiteSpace(fragmentStyle.VerticalAlignmentToken)) fragmentStyle.VerticalAlignmentToken = "bottom";
                             styles[localRow, localColumn] = fragmentStyle;
                         }
                     }

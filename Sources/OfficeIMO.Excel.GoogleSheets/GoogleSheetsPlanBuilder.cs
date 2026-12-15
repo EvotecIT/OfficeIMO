@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 ExcelSheetPageSetup pageSetup = sheet.PageSetup;
                 if (HasText(pageSetup.Header) || HasText(pageSetup.Footer)
                     || pageSetup.DifferentFirstPage
-                    || pageSetup.DifferentOddEven) {
+                    || pageSetup.DifferentOddAndEvenPages) {
                     plan.HeaderFooterSheetCount++;
                 }
 

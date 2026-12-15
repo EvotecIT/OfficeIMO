@@ -70,7 +70,7 @@ public sealed class GetOfficeExcelNamedRangeCommand : AsyncPSCmdlet {
     }
     private void Query(ExcelDocument document) {
         var scope = Sheet == null ? null : Sheet.Resolve(document.Sheets, s => s.Name);
-        foreach (var entry in document.ListNamedRanges()) {
+        foreach (var entry in document.GetNamedRanges()) {
             if (!string.Equals(entry.SheetName, scope?.Name, StringComparison.OrdinalIgnoreCase)) continue;
             if (Name != null && !new WildcardPattern(Name, WildcardOptions.IgnoreCase).IsMatch(entry.Name)) continue;
             var item = PSObject.AsPSObject(entry);

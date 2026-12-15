@@ -20,7 +20,7 @@ internal static class OperationalTrends {
         ExcelSheet sheet = document.AddSheet("Weekly trend");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Support workload over six weeks").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Requests received and resolved, August and September 2026.");
 
         ExcelTable table = sheet.AddTable(weeks, [

@@ -147,13 +147,12 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
         var options = new ExcelImageOptions {
             Width = Width, Height = Height, ScalePercent = Scale,
             OffsetX = OffsetX, OffsetY = OffsetY, EndOffsetX = EndOffsetX, EndOffsetY = EndOffsetY,
-            Name = Name, Title = Decorative ? null : Title ?? visual?.Title,
-            Description = Decorative ? null : AltText ?? visual?.AlternativeText,
-            LockAspectRatio = !NoLockAspectRatio, Placement = Placement, RotationDegrees = Rotation
+            Name = Name, AltTextTitle = Decorative ? null : Title ?? visual?.Title,
+            AltText = Decorative ? null : AltText ?? visual?.AlternativeText,
+            LockAspectRatio = !NoLockAspectRatio, Placement = Placement, Rotation = Rotation
         };
         ExcelImage image;
         if (visual != null) {
-            options.ContentType = visual.PlacementMediaType;
             if (!range) {
                 options.ScalePercent = null;
                 options.Width ??= visual.Width * ((Scale ?? 100) / 100D);

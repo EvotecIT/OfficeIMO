@@ -9,19 +9,16 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ref bool multipleFilterNoticeAdded,
             ref bool customFilterNoticeAdded) {
             var requests = new List<GoogleSheetsRequest>();
-            var filterSources = new List<(ExcelAutoFilterInspectionInfo Filter, string Title)>();
+            var filterSources = new List<(ExcelAutoFilterInfo Filter, string Title)>();
 
-            if (worksheet.AutoFilter != null) {
-                filterSources.Add((worksheet.AutoFilter, worksheet.Name + " Filter"));
-            }
-
-            foreach (var table in worksheet.Tables) {
-                if (table.AutoFilter != null) {
-                    var title = string.IsNullOrWhiteSpace(table.Name)
+            // The worksheet filter comes first so it becomes the basic filter; table filters follow as filter views.
+            foreach (var filter in worksheet.AutoFilters.OrderBy(filter => filter.IsTableFilter)) {
+                var title = !filter.IsTableFilter
+                    ? worksheet.Name + " Filter"
+                    : string.IsNullOrWhiteSpace(filter.TableName)
                         ? worksheet.Name + " Table Filter"
-                        : table.Name + " Filter";
-                    filterSources.Add((table.AutoFilter, title));
-                }
+                        : filter.TableName + " Filter";
+                filterSources.Add((filter, title));
             }
 
             if (filterSources.Count == 0) {
@@ -42,7 +39,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (i == 0) {
                     requests.Add(new GoogleSheetsSetBasicFilterRequest {
                         SheetName = worksheet.Name,
-                        A1Range = source.Filter.A1Range,
+                        A1Range = source.Filter.Range,
                         StartRowIndex = source.Filter.StartRow - 1,
                         EndRowIndexExclusive = source.Filter.EndRow,
                         StartColumnIndex = source.Filter.StartColumn - 1,
@@ -53,7 +50,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     requests.Add(new GoogleSheetsAddFilterViewRequest {
                         SheetName = worksheet.Name,
                         Title = source.Title,
-                        A1Range = source.Filter.A1Range,
+                        A1Range = source.Filter.Range,
                         StartRowIndex = source.Filter.StartRow - 1,
                         EndRowIndexExclusive = source.Filter.EndRow,
                         StartColumnIndex = source.Filter.StartColumn - 1,
@@ -68,7 +65,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static IReadOnlyList<GoogleSheetsFilterColumnCriteria> BuildFilterCriteria(
             ExcelWorksheetInfo worksheet,
-            ExcelAutoFilterInspectionInfo filter,
+            ExcelAutoFilterInfo filter,
             TranslationReport report,
             ref bool customFilterNoticeAdded) {
             var criteria = new List<GoogleSheetsFilterColumnCriteria>();
@@ -82,8 +79,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             foreach (var filterColumn in filter.Columns) {
                 GoogleSheetsBooleanCondition? condition = null;
-                if (filterColumn.CustomFilters != null) {
-                    condition = BuildBooleanCondition(filterColumn.CustomFilters, report, ref customFilterNoticeAdded);
+                if (filterColumn.Kind == ExcelAutoFilterCriteriaKind.Custom && filterColumn.Conditions.Count > 0) {
+                    condition = BuildBooleanCondition(filterColumn, report, ref customFilterNoticeAdded);
                 }
 
                 List<string> hiddenValues = new List<string>();
@@ -91,7 +88,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 } else {
                     var allowedValues = new HashSet<string>(filterColumn.Values, StringComparer.OrdinalIgnoreCase);
                     var observedValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var absoluteColumn = filter.StartColumn + filterColumn.ColumnId;
+                    var absoluteColumn = filter.StartColumn + (int)filterColumn.ColumnOffset;
 
                     for (int row = filter.StartRow + 1; row <= filter.EndRow; row++) {
                         if (cellMap.TryGetValue(GetWorksheetCellKey(row, absoluteColumn), out var cell)) {
@@ -112,7 +109,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 }
 
                 criteria.Add(new GoogleSheetsFilterColumnCriteria {
-                    ColumnId = filter.StartColumn + filterColumn.ColumnId - 1,
+                    ColumnId = filter.StartColumn + (int)filterColumn.ColumnOffset - 1,
                     HiddenValues = hiddenValues,
                     Condition = condition,
                 });
@@ -122,7 +119,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static GoogleSheetsBooleanCondition? BuildBooleanCondition(
-            ExcelCustomFiltersInfo customFilters,
+            ExcelAutoFilterColumnInfo customFilters,
             TranslationReport report,
             ref bool customFilterNoticeAdded) {
             if (customFilters.Conditions.Count == 2) {
@@ -144,7 +141,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 return null;
             }
 
-            var value = condition.Value;
+            var value = condition.Value!;
             var filterOperator = condition.Operator ?? "equal";
             if (TryBuildTextWildcardCondition(filterOperator, value, out var textCondition)) {
                 return textCondition;
@@ -164,7 +161,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool TryBuildNumericRangeCondition(
-            ExcelCustomFiltersInfo customFilters,
+            ExcelAutoFilterColumnInfo customFilters,
             out GoogleSheetsBooleanCondition? condition) {
             condition = null;
             if (customFilters.Conditions.Count != 2) {
@@ -283,7 +280,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool TryNormalizeNumericCondition(
-            ExcelCustomFilterConditionInfo condition,
+            ExcelAutoFilterConditionInfo condition,
             out string normalizedOperator,
             out string normalizedValue) {
             normalizedOperator = string.Empty;

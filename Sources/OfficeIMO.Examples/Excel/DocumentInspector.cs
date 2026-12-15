@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Excel {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
                 summary.Cell(1, 1).Value("Revenue");
-                summary.SetComment(1, 1, "Numbers are preliminary.", "Jane Doe");
+                summary.AddComment(1, 1, "Numbers are preliminary.", "Jane Doe");
                 ExcelSheet workings = document.AddSheet("Workings");
                 workings.Cell(1, 1).Value("Internal margin");
                 workings.Hidden(true);

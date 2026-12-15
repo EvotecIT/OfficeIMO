@@ -167,8 +167,9 @@ public static partial class ReportExcelExtensions {
             }));
         } else if (text.Hyperlink is { } target) {
             SpendLayoutWork(ref remainingWork, target.Length + (text.ToolTip?.Length ?? 0), location);
-            sheet.SetHyperlink(cells.Top, cells.Left, target, ReportExcelTextLayout.WorksheetText(text.Value, text.UsesInlineTabs),
-                style: false, tooltip: text.ToolTip);
+            sheet.SetHyperlink(cells.Top, cells.Left, new Uri(target, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions {
+                Display = ReportExcelTextLayout.WorksheetText(text.Value, text.UsesInlineTabs), Style = false, Tooltip = text.ToolTip
+            });
         } else {
             WriteCellValue(cell, text.UsesInlineTabs ? text with {
                 Value = ReportExcelTextLayout.WorksheetText(text.Value, usesInlineTabs: true)
@@ -187,7 +188,7 @@ public static partial class ReportExcelExtensions {
         if (text.Decoration.Underline) cell.Underline();
         if (text.Appearance.Italic) cell.Italic();
         if (fit.Family is { } family) cell.FontFamily(family);
-        if (text.Appearance.TextRgb is int color) cell.Color(Rgb(color));
+        if (text.Appearance.TextRgb is int color) cell.FontColor(Rgb(color));
         if (text.Appearance.BackgroundRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
         OfficeColor? borderColor = text.Appearance.BorderRgb is int borderRgb ? Rgb(borderRgb) : null;
         ExcelBorderStyle? frame = null;
@@ -250,7 +251,6 @@ public static partial class ReportExcelExtensions {
             var picture = sheet.AddImage(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), image.Bytes, new ExcelImageOptions {
                 Width = OfficeLength.Points(bounds.Width),
                 Height = OfficeLength.Points(bounds.Height),
-                ContentType = info.ContentType,
                 Deduplicate = true
             });
             if (image.Hyperlink is { } target) picture.Hyperlink(new Uri(target, UriKind.Absolute), image.ToolTip);
@@ -264,12 +264,12 @@ public static partial class ReportExcelExtensions {
         try {
             if (rule.Thickness <= 0) throw new ArgumentOutOfRangeException(nameof(rule), "A rule needs a positive thickness.");
             sheet.AddShape(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), new ExcelShapeOptions {
-                Preset = OfficePresetShapeType.Line,
+                ShapeType = OfficePresetShapeType.Line,
                 Width = OfficeLength.Points(bounds.Width),
                 Height = OfficeLength.Points(bounds.Height),
-                OutlineColor = Rgb(rule.StrokeRgb),
-                OutlineWidth = OfficeLength.Points(rule.Thickness),
-                OutlineDashStyle = rule.DashStyle
+                StrokeColor = Rgb(rule.StrokeRgb),
+                StrokeWidth = OfficeLength.Points(rule.Thickness),
+                StrokeDashStyle = rule.DashStyle
             });
         } catch (ArgumentOutOfRangeException ex) {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "A rule's geometry exceeds the worksheet drawing range.", ex);

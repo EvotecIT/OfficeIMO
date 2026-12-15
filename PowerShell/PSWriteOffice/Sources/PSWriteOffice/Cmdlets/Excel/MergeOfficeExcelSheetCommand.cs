@@ -119,7 +119,7 @@ public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
     private ExcelSheetMergeResult CopyRows(ExcelSheet target, ExcelSheetMergeOptions options) {
         using var source = ExcelWorkbookCommandService.ResolveSourceWorkbook(this, target.Document, Source);
         ExcelSheet selected = SourceSheet.Resolve(source.Document.Sheets, sheet => sheet.Name);
-        return target.Document.MergeWorksheets(target, selected, options);
+        return target.Document.MergeSheets(target, selected, options);
     }
 
     private ExcelSheetMergeOptions BuildOptions() {

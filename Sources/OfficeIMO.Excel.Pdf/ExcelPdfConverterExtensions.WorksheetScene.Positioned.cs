@@ -71,7 +71,7 @@ public static partial class ExcelPdfConverterExtensions {
         plan.PageSetup is { Orientation: not null } or { PaperSizeCode: not null } or { Scale: not null }
             or { FitToWidth: not null } or { FitToHeight: not null } or { Margins: not null }
         || plan.PrintOptions is { HorizontalCentered: true } or { VerticalCentered: true }
-        || plan.HeaderFooter is { } running && (running.DifferentFirstPage || running.DifferentOddEven
+        || plan.HeaderFooter is { } running && (running.DifferentFirstPage || running.DifferentOddAndEvenPages
             || running.HeaderHasPicturePlaceholder || running.FooterHasPicturePlaceholder || running.SourceImageByteCount > 0
             || EnumerateHeaderFooterTextZones(running).Any(text => !string.IsNullOrEmpty(text)));
 

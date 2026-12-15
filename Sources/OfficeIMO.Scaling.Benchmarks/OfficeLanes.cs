@@ -149,7 +149,7 @@ internal sealed class ExcelNamedRangesLane : ExcelEditLane {
         }
     }
 
-    protected override int Count(ExcelDocument loaded) => loaded.GetAllNamedRanges().Count;
+    protected override int Count(ExcelDocument loaded) => loaded.GetNamedRanges().Count;
 }
 
 internal sealed class ExcelTablesLane : ExcelEditLane {
@@ -179,7 +179,7 @@ internal sealed class ExcelCommentsLane : ExcelEditLane {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int i = 0; i < Units; i++) {
             sheet.Cell(i + 1, 1).Value(i);
-            sheet.SetComment(i + 1, 1, $"Comment {i}");
+            sheet.AddComment(i + 1, 1, $"Comment {i}");
         }
     }
 

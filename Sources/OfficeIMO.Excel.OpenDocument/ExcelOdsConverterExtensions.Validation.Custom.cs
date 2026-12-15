@@ -6,9 +6,9 @@ namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
     private static bool TryCreateOdsCustomValidationCondition(
-        ExcelDataValidationInspectionInfo validation, out OdsValidationConditionSyntax? condition) {
+        ExcelDataValidationInfo validation, out OdsValidationConditionSyntax? condition) {
         condition = null;
-        if (validation.A1Ranges.Count != 1 || !string.IsNullOrWhiteSpace(validation.Formula2)
+        if (validation.Ranges.Count != 1 || !string.IsNullOrWhiteSpace(validation.Formula2)
             || !string.IsNullOrWhiteSpace(validation.Operator)
             || string.IsNullOrWhiteSpace(validation.Formula1)) return false;
 

@@ -90,7 +90,7 @@ public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
             if (PassThru) WriteObject(comment);
         } else {
             var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, Address);
-            sheet.SetComment(row, column, Text, author, Initials);
+            sheet.AddComment(row, column, Text, author, Initials);
             if (PassThru) WriteObject(ExcelCommentRecordService.CreateRecord(sheet.FindComments(new ExcelCommentFilter { A1Range = Address }).Single(), sheet.Name, sheet.Document.FilePath));
         }
     }

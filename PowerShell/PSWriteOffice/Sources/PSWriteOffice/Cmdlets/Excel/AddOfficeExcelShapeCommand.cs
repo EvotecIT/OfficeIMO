@@ -102,14 +102,14 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
         try {
             ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
             var options = new ExcelShapeOptions {
-                Preset = Type, TextBox = TextBox, Text = Text, Name = Name, Description = AltText,
+                ShapeType = Type, TextBox = TextBox, Text = Text, Name = Name, AltText = AltText,
                 Fill = GradientColor is { Length: > 0 }
                     ? OfficeShapeFill.LinearGradient(GradientAngle, GradientColor)
                     : FillColor.HasValue ? OfficeShapeFill.Solid(FillColor.Value) : null,
-                OutlineColor = OutlineColor, Width = Width, Height = Height,
+                StrokeColor = OutlineColor, Width = Width, Height = Height,
                 TextAlignment = TextAlignment, TextVerticalAlignment = TextVerticalAlignment, Placement = Placement
             };
-            if (OutlineWidth.HasValue) options.OutlineWidth = OutlineWidth.Value;
+            if (OutlineWidth.HasValue) options.StrokeWidth = OutlineWidth.Value;
             ExcelShape shape = sheet.AddShape(Address, options);
             if (PassThru) WriteObject(shape);
         } catch (Exception error) when (error is ArgumentException) {

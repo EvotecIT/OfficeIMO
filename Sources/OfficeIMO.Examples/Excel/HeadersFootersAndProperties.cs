@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Excel {
             var logoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OfficeIMO.png");
             if (File.Exists(logoPath)) {
                 var bytes = File.ReadAllBytes(logoPath);
-                sheet.PageSetup.Header.Center.Image(bytes, contentType: "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                sheet.PageSetup.Header.Center.Image(bytes, width: OfficeLength.Points(96), height: OfficeLength.Points(32));
             } else {
                 Console.WriteLine($"Logo file not found: {logoPath}");
             }

@@ -19,7 +19,7 @@ internal static class InventoryReorder {
         ExcelSheet sheet = document.AddSheet("Reorder");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Inventory replenishment plan").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Stock count of 14 September 2026, costs in EUR. Order quantity is the gap to target.");
 
         ExcelTable table = sheet.AddTable(stock, [

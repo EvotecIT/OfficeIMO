@@ -158,7 +158,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
 
             int validationOrdinal = 0;
-            foreach (ExcelDataValidationInspectionInfo validation in worksheet.Validations) {
+            foreach (ExcelDataValidationInfo validation in worksheet.Validations) {
                 validationOrdinal++;
                 if (!TryCreateOdsValidationCondition(validation, source.DateSystem,
                     out OdsValidationConditionSyntax? condition)) {
@@ -167,7 +167,7 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 string? customBaseCellAddress = null;
                 if (condition!.ValueKind == OdsValidationValueKind.CustomFormula
-                    && !TryFormatExcelValidationBaseCell(validation.A1Ranges[0], worksheet.Name,
+                    && !TryFormatExcelValidationBaseCell(validation.Ranges[0], worksheet.Name,
                         out customBaseCellAddress)) {
                     skippedValidations++;
                     continue;
@@ -178,7 +178,7 @@ public static partial class ExcelOdsConverterExtensions {
                 bool assigned = false;
                 bool validationIncomplete = false;
                 bool validationLimitReached = false;
-                foreach (string a1Range in validation.A1Ranges) {
+                foreach (string a1Range in validation.Ranges) {
                     if (validationLimitReached) break;
                     if (!SpreadsheetRangeReference.TryParse(a1Range, SpreadsheetAddressDialect.ExcelA1, out SpreadsheetRangeReference? parsed)
                         || !parsed!.Start.IsCell || parsed.Start.SheetName != null
@@ -531,7 +531,7 @@ public static partial class ExcelOdsConverterExtensions {
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
-            if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value)));
+            if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value));
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -595,7 +595,7 @@ public static partial class ExcelOdsConverterExtensions {
                     else if (needsIndividualLayout) truncated = true;
                     if (hiddenRowRun && canMaterializeLayout) { sheet.RowHidden(excelRow, true); rowLayouts++; }
                     if (rowHeight.HasValue && !uniformDefaultRowHeight.HasValue && canMaterializeLayout) {
-                        if (rowHeight.Value.TryToPoints(out double points)) sheet.RowHeight(excelRow, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(points)));
+                        if (rowHeight.Value.TryToPoints(out double points)) sheet.RowHeight(excelRow, OfficeIMO.OfficeLength.Points(points));
                         else unsupportedMeasurements++;
                         rowLayouts++;
                     } else if (rowHeight.HasValue && uniformDefaultRowHeight.HasValue) {
@@ -704,7 +704,7 @@ public static partial class ExcelOdsConverterExtensions {
                                 string commentText = cellRun.Annotations.Count == 1 && !preserveSingleMetadata
                                     ? first.Text
                                     : OdfTextCodec.JoinBounded(cellRun.Annotations.Select(FormatAnnotationForExcel), "\n\n");
-                                sheet.SetComment(excelRow, excelColumn, commentText,
+                                sheet.AddComment(excelRow, excelColumn, commentText,
                                     string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!);
                                 comments += cellRun.Annotations.Count;
                                 if (cellRun.Annotations.Count > 1) combinedComments += cellRun.Annotations.Count;
@@ -759,7 +759,7 @@ public static partial class ExcelOdsConverterExtensions {
             activeTarget.Hidden(false);
             forcedVisibleWorksheets++;
         }
-        if (activeTarget != null) target.ActiveWorksheet(activeTarget);
+        if (activeTarget != null) target.ActiveSheet(activeTarget);
 
         int convertedCharts = ConvertOdsCharts(source, chartTargets, effective, ref expandedCells, ref truncated);
         int convertedPivots = ConvertOdsDataPilots(source, chartTargets, effective, pivotConvertedCells);

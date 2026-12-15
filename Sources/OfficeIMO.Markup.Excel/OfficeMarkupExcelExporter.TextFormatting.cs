@@ -11,7 +11,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var fontColor = GetAttribute(attributes,
             "color", "font-color", "fontColor", "text-color", "textColor", "textcolor");
         if (!string.IsNullOrWhiteSpace(fontColor)) {
-            sheet.Cell(row, column).Color(OfficeColor.Parse(fontColor!));
+            sheet.Cell(row, column).FontColor(OfficeColor.Parse(fontColor!));
         }
 
         var fontName = GetAttribute(attributes, "font", "font-name", "fontName", "font-family", "fontFamily");
@@ -36,7 +36,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         var underline = GetAttribute(attributes, "underline", "underline-style", "underlineStyle");
         if (TryParseUnderline(underline, out OfficeTextDecorationStyle underlineStyle)) {
-            sheet.Cell(row, column).Underline(underlineStyle);
+            sheet.Cell(row, column).UnderlineStyle(underlineStyle);
         }
 
         var strike = GetAttribute(attributes, "strike", "strikethrough", "strike-through");
@@ -46,7 +46,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         var baseline = GetAttribute(attributes, "baseline", "script");
         if (TryParseTextBaseline(baseline, out OfficeTextBaseline textBaseline)) {
-            sheet.Cell(row, column).VerticalTextAlignment(textBaseline);
+            sheet.Cell(row, column).Baseline(textBaseline);
         }
 
         var textCase = GetAttribute(attributes, "text-case", "textCase", "case");

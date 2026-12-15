@@ -70,16 +70,16 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 Italic = style.Italic,
                 Underline = style.Underline,
                 Strikethrough = style.Strikethrough,
-                FontName = style.FontName,
+                FontName = style.FontFamily,
                 FontSize = style.FontSize?.ToPoints(),
                 FontColorArgb = style.FontColorArgb,
                 FillColorArgb = style.FillColorArgb,
                 Borders = BuildBorders(style.Border),
-                HorizontalAlignment = style.HorizontalAlignment,
-                VerticalAlignment = style.VerticalAlignment,
+                HorizontalAlignment = style.HorizontalAlignmentToken,
+                VerticalAlignment = style.VerticalAlignmentToken,
                 WrapText = style.WrapText,
                 TextRotation = style.TextRotation,
-                TextIndent = style.TextIndent,
+                TextIndent = style.Indent,
             };
         }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             };
         }
 
-        private static GoogleSheetsComment? BuildComment(ExcelCommentInspectionInfo? comment) {
+        private static GoogleSheetsComment? BuildComment(ExcelCommentInfo? comment) {
             if (comment == null || string.IsNullOrWhiteSpace(comment.Text)) {
                 return null;
             }

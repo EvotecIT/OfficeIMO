@@ -113,8 +113,10 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
             case ExcelDocument excel:
                 CheckEditable(excel.AccessMode, excel.PersistenceMode, excel.InspectSignatures().HasSignatures);
                 if (all || Restriction.Contains(OfficeProtectionRestriction.Structure) || Restriction.Contains(OfficeProtectionRestriction.Windows))
-                    excel.UnprotectWorkbook(structure: all || Restriction.Contains(OfficeProtectionRestriction.Structure),
-                        windows: all || Restriction.Contains(OfficeProtectionRestriction.Windows));
+                    excel.UnprotectWorkbook(new ExcelWorkbookProtectionOptions {
+                        ProtectStructure = all || Restriction.Contains(OfficeProtectionRestriction.Structure),
+                        ProtectWindows = all || Restriction.Contains(OfficeProtectionRestriction.Windows)
+                    });
                 if (all || Restriction.Contains(OfficeProtectionRestriction.ReadOnlyRecommended)) excel.ClearWriteReservation();
                 if (output != null) {
                     var save = new ExcelSaveOptions(); if (all) save.Password = null;

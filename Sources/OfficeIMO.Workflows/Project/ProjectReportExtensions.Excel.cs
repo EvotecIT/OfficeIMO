@@ -54,8 +54,8 @@ public static partial class ProjectReportExtensions {
     }
 
     private static void FinishSheet(ExcelSheet sheet, CancellationToken token, int rows, int columns = 4, int repeatedColumns = 0) {
-        sheet.UsedRange.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(12)).Color(OfficeColor.Parse("183047"));
-        sheet.Range("A1:" + sheet.Cell(1, columns).Address).Bold().FillColor(OfficeColor.Parse("183047")).Color(OfficeColor.Parse("FFFFFF"));
+        sheet.UsedRange.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(12)).FontColor(OfficeColor.Parse("183047"));
+        sheet.Range("A1:" + sheet.Cell(1, columns).Address).Bold().FillColor(OfficeColor.Parse("183047")).FontColor(OfficeColor.Parse("FFFFFF"));
         sheet.View.Freeze(1); sheet.AutoFitColumns(cancellationToken: token);
         for (int c = 1; c <= columns; c++) {
             token.ThrowIfCancellationRequested();

@@ -140,7 +140,7 @@ namespace OfficeIMO.Examples.Excel
                 composer.Sheet.PageSetup.Header.Center.Text = "Domain Detective";
                 composer.Sheet.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (logo != null)
-                    composer.Sheet.PageSetup.Header.Center.Image(logo, "image/png", OfficeLength.Points(96), OfficeLength.Points(32));
+                    composer.Sheet.PageSetup.Header.Center.Image(logo, OfficeLength.Points(96), OfficeLength.Points(32));
                 // Back links to TOC on all sheets
                 doc.AddBackLinksToToc();
                 // Horizontal band: avoid full-sheet auto-fit to prevent column width fights

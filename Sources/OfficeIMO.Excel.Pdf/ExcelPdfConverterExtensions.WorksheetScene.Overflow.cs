@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double GetIndentWidth(ExcelCellStyleInfo? style, WorksheetTextMeasurer measurer) =>
-            style?.TextIndent is uint indent && indent > 0U ? indent * 3D * measurer.Measure(" ", style) : 0D;
+            style?.Indent is uint indent && indent > 0U ? indent * 3D * measurer.Measure(" ", style) : 0D;
 
         private static void TryAddTextOverflow(
             WorksheetSceneTextPlan result,
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel.Pdf {
             double needed,
             double virtualRightRoom,
             ExcelCellStyleInfo? style) {
-            global::OfficeIMO.OfficeAlignment? alignment = GetOverflowAlignment(style?.HorizontalAlignment);
+            global::OfficeIMO.OfficeAlignment? alignment = GetOverflowAlignment(style?.HorizontalAlignmentToken);
             if (!alignment.HasValue) return;
             double cellLeft = columnLeft[column];
             double cellRight = columnLeft[column + 1];

@@ -100,9 +100,9 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
-                string? alternativeText = string.IsNullOrWhiteSpace(image.Description)
-                    ? string.IsNullOrWhiteSpace(image.Title) ? null : image.Title
-                    : image.Description;
+                string? alternativeText = string.IsNullOrWhiteSpace(image.AltText)
+                    ? string.IsNullOrWhiteSpace(image.AltTextTitle) ? null : image.AltTextTitle
+                    : image.AltText;
                 images.Add(new WorksheetImageExportData(
                     preparedBytes,
                     image.Width.ToPoints(),
@@ -112,9 +112,9 @@ namespace OfficeIMO.Excel.Pdf {
                     image.ColumnIndex,
                     image.OffsetX.ToPoints(),
                     image.OffsetY.ToPoints(),
-                    image.RotationDegrees,
-                    image.FlipHorizontal,
-                    image.FlipVertical,
+                    image.Rotation,
+                    image.HorizontalFlip,
+                    image.VerticalFlip,
                     alternativeText,
                     ReadWorksheetImageCrop(image, options, sheetName),
                     ReadWorksheetImageLink(image, options, sheetName)));
@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         // DrawingML crop ratios are fractions of the source; outsets or a collapsed rectangle fit the whole image instead.
         private static global::OfficeIMO.OfficeImageSourceCrop? ReadWorksheetImageCrop(ExcelImage image, ExcelPdfExportOptions options, string sheetName) {
-            double left = image.CropLeftRatio, top = image.CropTopRatio, right = image.CropRightRatio, bottom = image.CropBottomRatio;
+            double left = image.Crop.Left, top = image.Crop.Top, right = image.Crop.Right, bottom = image.Crop.Bottom;
             if (left == 0D && top == 0D && right == 0D && bottom == 0D) return null;
             if (left >= 0D && top >= 0D && right >= 0D && bottom >= 0D && left + right < 1D && top + bottom < 1D) {
                 return new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);

@@ -47,7 +47,7 @@ public sealed class MoveOfficeExcelSheetCommand : OfficeDocumentCmdlet<ExcelDocu
         try {
             ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
             if (Position > sheet.Document.Sheets.Count) throw new ArgumentOutOfRangeException(nameof(Position), "Position is outside the workbook.");
-            sheet.Document.ReorderWorksheet(sheet, Position - 1);
+            sheet.Document.MoveSheet(sheet, Position - 1);
             if (PassThru) WriteObject(sheet);
         } catch (ArgumentException error) { InvalidArgument(error, Document); }
         catch (Exception error) when (error is not (PipelineStoppedException or ActionPreferenceStopException)) {

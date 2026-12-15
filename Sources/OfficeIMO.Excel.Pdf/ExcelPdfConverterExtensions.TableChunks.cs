@@ -343,12 +343,12 @@ namespace OfficeIMO.Excel.Pdf {
                 : null;
             string? linkContents = linkUri == null && linkDestinationName == null || string.IsNullOrWhiteSpace(text) ? null : text;
             IReadOnlyList<PdfCore.PdfTableCellImage>? pdfImages = ToPdfTableCellImages(cellImages);
-            PdfCore.PdfStandardFont? font = MapFont(style?.FontName, defaultFontFamily);
+            PdfCore.PdfStandardFont? font = MapFont(style?.FontFamily, defaultFontFamily);
             double? fontSize = style?.FontSize is global::OfficeIMO.OfficeLength authoredFontSize && authoredFontSize > global::OfficeIMO.OfficeLength.Zero
                 ? authoredFontSize.ToPoints() * fontScale
                 : null;
-            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontName) ? null : style!.FontName;
-            IReadOnlyList<PdfCore.PdfTextRun> runs = (style != null && (style.Bold || style.Italic || style.Underline || style.Strikethrough || style.VerticalTextAlignment.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null)) || bold || textColor.HasValue
+            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontFamily) ? null : style!.FontFamily;
+            IReadOnlyList<PdfCore.PdfTextRun> runs = (style != null && (style.Bold || style.Italic || style.Underline || style.Strikethrough || style.Baseline.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null)) || bold || textColor.HasValue
                 ? new[] { new PdfCore.PdfTextRun(
                     text,
                     bold: bold,
@@ -358,7 +358,7 @@ namespace OfficeIMO.Excel.Pdf {
                     strikethrough: style?.Strikethrough == true,
                     fontSize: ((double?)(fontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                     standardFont: font,
-                    baseline: MapExcelPdfBaseline(style?.VerticalTextAlignment),
+                    baseline: MapExcelPdfBaseline(style?.Baseline),
                     fontFamily: fontFamily,
                     underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
                     strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }

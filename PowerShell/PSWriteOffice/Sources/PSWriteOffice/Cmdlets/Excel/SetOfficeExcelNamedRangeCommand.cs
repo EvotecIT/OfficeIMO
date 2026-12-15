@@ -80,7 +80,7 @@ public sealed class SetOfficeExcelNamedRangeCommand : PSCmdlet {
         document.SetNamedRange(Name, Range, scope, save: false, hidden: Hidden, validationMode: ValidationMode ?? ExcelDefinedNameValidationMode.Sanitize);
         if (PassThru) {
             string name = ExcelDocument.NormalizeDefinedName(Name, ValidationMode ?? ExcelDefinedNameValidationMode.Sanitize);
-            WriteObject(document.ListNamedRanges().Single(item => item.Name == name && item.SheetName == scope?.Name));
+            WriteObject(document.GetNamedRanges().Single(item => item.Name == name && item.SheetName == scope?.Name));
         }
     }
 

@@ -295,17 +295,13 @@ public static partial class HtmlExcelConverterExtensions {
                         ContentType = contentType,
                         Width = OfficeIMO.OfficeLength.Pixels(imageWidth),
                         Height = OfficeIMO.OfficeLength.Pixels(imageHeight),
-                        Description = image.AlternativeText
+                        AltText = image.AlternativeText
                     });
                     if (image.Opacity < 0.999D) {
                         nativeImage.TransparencyPercent = (int)Math.Round((1D - image.Opacity) * 100D);
                     }
                     if (image.SourceCrop.HasCrop) {
-                        nativeImage.CropRatio(
-                            image.SourceCrop.Left,
-                            image.SourceCrop.Top,
-                            image.SourceCrop.Right,
-                            image.SourceCrop.Bottom);
+                        nativeImage.Crop = image.SourceCrop;
                     }
                     result.Images++;
                     imageReservation.Commit();
@@ -522,7 +518,7 @@ public static partial class HtmlExcelConverterExtensions {
             Width = OfficeIMO.OfficeLength.Pixels(width),
             Height = OfficeIMO.OfficeLength.Pixels(height),
             Name = null,
-            Description = string.IsNullOrWhiteSpace(resource.AlternateText) ? null : resource.AlternateText
+            AltText = string.IsNullOrWhiteSpace(resource.AlternateText) ? null : resource.AlternateText
         });
         ApplyImageHyperlink(importedImage, resource.Hyperlink, result);
         result.Images++;
@@ -566,7 +562,7 @@ public static partial class HtmlExcelConverterExtensions {
         string cellFont = HtmlRenderCssValues.FirstFontFamily(style?.GetValue("font-family")) ?? string.Empty;
         if (cellFont.Length > 0) cell.FontFamily(cellFont);
         if (TryParseCssPixels(style?.GetValue("font-size"), out double cellFontPixels)) cell.FontSize(OfficeLength.Points(cellFontPixels * 0.75D));
-        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.Color(fontColor);
+        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.FontColor(fontColor);
         if (HtmlRenderCssValues.TryColor(style?.GetValue("background-color"), out OfficeColor fillColor)) cell.FillColor(fillColor);
         if (!allowRichText) ApplyScalarCellFormatting(cell, runs);
 

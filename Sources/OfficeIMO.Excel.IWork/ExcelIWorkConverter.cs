@@ -290,7 +290,7 @@ public static partial class ExcelIWorkConverter {
                     Width = OfficeIMO.OfficeLength.Pixels(width),
                     Height = OfficeIMO.OfficeLength.Pixels(height),
                     Name = "Numbers visual fallback",
-                    Description = "Visual fallback from the source Numbers package"
+                    AltText = "Visual fallback from the source Numbers package"
                 });
             }
 

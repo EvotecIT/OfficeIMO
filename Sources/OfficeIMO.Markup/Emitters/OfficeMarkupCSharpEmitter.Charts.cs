@@ -165,7 +165,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         if (localSource.IndexOf(':') >= 0) {
             sb.AppendLine($"var (chartR1_{chartIndex}, chartC1_{chartIndex}, chartR2_{chartIndex}, chartC2_{chartIndex}) = ExcelA1.ParseRange({CsString(localSource)});");
         } else {
-            sb.AppendLine($"var chartSourceRange{chartIndex} = {sourceSheetVariable}.GetTableRange({CsString(localSource)}) ?? throw new global::System.InvalidOperationException({CsString("Chart source table was not found.")});");
+            sb.AppendLine($"var chartSourceRange{chartIndex} = {sourceSheetVariable}.Table({CsString(localSource)}).Range ?? throw new global::System.InvalidOperationException({CsString("Chart source table was not found.")});");
             sb.AppendLine($"var (chartR1_{chartIndex}, chartC1_{chartIndex}, chartR2_{chartIndex}, chartC2_{chartIndex}) = ExcelA1.ParseRange(chartSourceRange{chartIndex});");
         }
 

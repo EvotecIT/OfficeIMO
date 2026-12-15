@@ -183,7 +183,7 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) range.Bold(Bold);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(WrapText))) range.WrapText(WrapText);
         if (BackgroundColor.HasValue) range.FillColor(BackgroundColor.Value);
-        if (Color.HasValue) range.Color(Color.Value);
+        if (Color.HasValue) range.FontColor(Color.Value);
         if (Alignment.HasValue) range.HorizontalAlignment(Alignment == OfficeExcelColumnAlignment.Left ? ExcelHorizontalAlignment.Left : Alignment == OfficeExcelColumnAlignment.Right ? ExcelHorizontalAlignment.Right : ExcelHorizontalAlignment.Center);
         if (BackgroundByText != null || ColorByText != null || BoldByText != null) {
             var (first, _, last, _) = ExcelA1.ParseRange(target);
@@ -191,7 +191,7 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
                 var cell = sheet.Cell(row, column);
                 string text = cell.GetFormattedText();
                 ApplyColorMap(BackgroundByText, text, color => cell.FillColor(color));
-                ApplyColorMap(ColorByText, text, color => cell.Color(color));
+                ApplyColorMap(ColorByText, text, color => cell.FontColor(color));
                 if (BoldByText?.Contains(text, CaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase) == true) cell.Bold();
             }
         }

@@ -52,10 +52,9 @@ public static class ExcelBarcodeExtensions {
     }
 
     private static ExcelImageOptions CreateImageOptions(OfficeBarcodeRendering rendering) => new ExcelImageOptions {
-        ContentType = "image/svg+xml",
         Width = rendering.Width,
         Height = rendering.Height,
-        Description = rendering.AlternativeText,
+        AltText = rendering.AlternativeText,
         LockAspectRatio = true
     };
 }

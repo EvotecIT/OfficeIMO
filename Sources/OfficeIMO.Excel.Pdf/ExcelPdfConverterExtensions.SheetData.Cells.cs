@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return true;
             }
 
-            return PdfCore.PdfStandardFontMapper.TryMapFontFamily(style.FontName, out PdfCore.PdfStandardFont font) &&
+            return PdfCore.PdfStandardFontMapper.TryMapFontFamily(style.FontFamily, out PdfCore.PdfStandardFont font) &&
                 PdfCore.PdfStandardFontMapper.GetFontFamily(font) != defaultFontFamily;
         }
 

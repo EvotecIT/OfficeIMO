@@ -154,20 +154,20 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/column/{column.StartIndex}:{column.EndIndex}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{(column.Width?.CharacterCount)}|{column.Hidden}|{column.OutlineLevel}"));
                 }
                 for (int validationIndex = 0; validationIndex < sheet.Validations.Count; validationIndex++) {
-                    ExcelDataValidationInspectionInfo validation = sheet.Validations[validationIndex];
+                    ExcelDataValidationInfo validation = sheet.Validations[validationIndex];
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/validation/{validationIndex}")] = Hash(
-                        $"{validation.Type}|{validation.Operator}|{validation.AllowBlank}|{validation.Formula1}|{validation.Formula2}|{string.Join("~", validation.A1Ranges)}");
+                        $"{validation.Type}|{validation.Operator}|{validation.AllowBlank}|{validation.Formula1}|{validation.Formula2}|{string.Join("~", validation.Ranges)}");
                 }
                 foreach (ExcelMergedRangeInfo merge in sheet.MergedRanges) result[$"sheet/{sheet.Name}/merge/{merge.A1Range}"] = Hash(merge.A1Range);
-                foreach (ExcelTableInspectionInfo table in sheet.Tables) result[$"sheet/{sheet.Name}/table/{table.Name}"] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{table.A1Range}|{table.StyleName}|{table.TotalsRowShown}"));
+                foreach (ExcelTableInfo table in sheet.Tables) result[$"sheet/{sheet.Name}/table/{table.Name}"] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{table.Range}|{table.StyleName}|{table.TotalsRowShown}"));
                 AddConditionalFormatHashes(result, sheet.Name, sourceSheet);
                 AddFilterHashes(result, sheet);
             }
-            foreach (ExcelNamedRangeInspectionInfo name in snapshot.NamedRanges) {
+            foreach (ExcelNamedRangeInfo name in snapshot.NamedRanges) {
                 string path = string.IsNullOrWhiteSpace(name.SheetName)
                     ? $"name/{name.Name}"
                     : $"name/sheet/{name.SheetName}/{name.Name}";
-                result[path] = Hash(name.ReferenceA1);
+                result[path] = Hash(name.Reference);
             }
             return result;
         }
@@ -250,7 +250,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static string StyleFingerprint(ExcelCellStyleInfo? style) {
             if (style == null) return string.Empty;
-            return GoogleWorkspaceCheckpointFormat.Format($"{style.NumberFormatId}|{style.NumberFormatCode}|{style.IsDateLike}|{style.Bold}|{style.Italic}|{style.Underline}|{style.Strikethrough}|{style.FontName}|{style.FontSize?.ToPoints()}|{style.FontColorArgb}|{style.FillColorArgb}|{BorderFingerprint(style.Border)}|{style.HorizontalAlignment}|{style.VerticalAlignment}|{style.WrapText}|{style.TextRotation}|{style.TextIndent}");
+            return GoogleWorkspaceCheckpointFormat.Format($"{style.NumberFormatId}|{style.NumberFormatCode}|{style.IsDateLike}|{style.Bold}|{style.Italic}|{style.Underline}|{style.Strikethrough}|{style.FontFamily}|{style.FontSize?.ToPoints()}|{style.FontColorArgb}|{style.FillColorArgb}|{BorderFingerprint(style.Border)}|{style.HorizontalAlignment}|{style.VerticalAlignment}|{style.WrapText}|{style.TextRotation}|{style.Indent}");
         }
 
         private static string BorderFingerprint(ExcelCellBorderInfo? border) {

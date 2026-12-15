@@ -81,7 +81,7 @@ public sealed class SetOfficeExcelSheetCommand : OfficeDocumentCmdlet<ExcelDocum
             if (Visibility == ExcelSheetVisibility.Visible) sheet.Hidden(false);
             else if (Visibility == ExcelSheetVisibility.Hidden) sheet.Hidden(true);
             else if (Visibility == ExcelSheetVisibility.VeryHidden) sheet.VeryHidden(true);
-            if (Active) sheet.Document.ActiveWorksheet(sheet);
+            if (Active) sheet.Document.ActiveSheet = sheet;
             if (TabColor.HasValue) sheet.TabColor(TabColor.Value);
             else if (NoTabColor) sheet.ClearTabColor();
             if (PassThru) WriteObject(sheet);

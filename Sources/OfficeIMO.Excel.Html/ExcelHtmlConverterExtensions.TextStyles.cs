@@ -14,8 +14,8 @@ public static partial class ExcelHtmlConverterExtensions {
         if (!string.IsNullOrEmpty(boxCss)) css.Append(boxCss);
         AppendCss(css, "font-weight", style.Bold ? "700" : "normal");
         AppendCss(css, "font-style", style.Italic ? "italic" : null);
-        AppendCss(css, "font-family", (!includeDefaultStyles || style.IsFontFamilyExplicit) && !string.IsNullOrWhiteSpace(style.FontName)
-            ? OfficeHtmlText.CssFontFamily(style.FontName!) : null);
+        AppendCss(css, "font-family", (!includeDefaultStyles || style.IsFontFamilyExplicit) && !string.IsNullOrWhiteSpace(style.FontFamily)
+            ? OfficeHtmlText.CssFontFamily(style.FontFamily!) : null);
         AppendCss(css, "font-size", style.FontSize.HasValue
             ? style.FontSize.Value.ToPoints().ToString("0.###", CultureInfo.InvariantCulture) + "pt" : null);
         AppendCss(css, "color", !string.IsNullOrWhiteSpace(style.FontColorHex) ? "#" + style.FontColorHex : null);
@@ -32,9 +32,9 @@ public static partial class ExcelHtmlConverterExtensions {
                 .Append(OfficeHtmlText.EscapeAttribute(style.UnderlineStyle.Value.ToString()))
                 .Append('"');
         }
-        if (style.VerticalTextAlignment.HasValue) {
+        if (style.Baseline.HasValue) {
             body.Append(" data-officeimo-excel-vertical-align=\"")
-                .Append(OfficeHtmlText.EscapeAttribute(style.VerticalTextAlignment.Value.ToString()))
+                .Append(OfficeHtmlText.EscapeAttribute(style.Baseline.Value.ToString()))
                 .Append('"');
         }
         if (splitDecorations) {
@@ -61,7 +61,7 @@ public static partial class ExcelHtmlConverterExtensions {
         bool strikethrough = run.StrikethroughSpecified ? run.Strikethrough : cellStyle.Strikethrough;
         bool splitDecorations = RequiresIndependentExcelDecorations(underlineStyle, strikethrough);
         AppendExcelDecorations(css, underlineStyle, strikethrough, emitNone: true, splitDecorations: splitDecorations);
-        OfficeTextBaseline? verticalTextAlignment = run.VerticalTextAlignment ?? cellStyle.VerticalTextAlignment;
+        OfficeTextBaseline? verticalTextAlignment = run.VerticalTextAlignment ?? cellStyle.Baseline;
         AppendCss(css, "vertical-align", verticalTextAlignment switch {
             OfficeTextBaseline.Superscript => "super",
             OfficeTextBaseline.Subscript => "sub",

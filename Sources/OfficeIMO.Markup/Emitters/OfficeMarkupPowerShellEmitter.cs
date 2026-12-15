@@ -490,7 +490,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{fluent}::Color({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
+                sb.AppendLine($"{fluent}::FontColor({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {

@@ -62,14 +62,12 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
         Uri? url = ImageUrl;
         if (url != null) ExcelImageUrlPolicy.RequireWebUrl(url.ToString());
         byte[]? bytes = null;
-        string? contentType = null;
         if (ImagePath != null) {
             string path = OfficePath.ResolveInput(SessionState, ImagePath, literal: true)[0];
             bytes = File.ReadAllBytes(path);
             using var image = new MemoryStream(bytes, writable: false);
-            if (!OfficeImageReader.TryValidateContent(image, path, out var info))
+            if (!OfficeImageReader.TryValidateContent(image, path, out _))
                 throw new PSArgumentException("ImagePath must contain a supported complete image.");
-            contentType = info.ContentType;
         }
         bool? first = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(DifferentFirstPage));
         bool? oddEven = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(DifferentOddEven));
@@ -81,16 +79,16 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
         if (Center != null) target.Center.Text = Center;
         if (Right != null) target.Right.Text = Right;
         if (first.HasValue) page.DifferentFirstPage = first.Value;
-        if (oddEven.HasValue) page.DifferentOddEven = oddEven.Value;
+        if (oddEven.HasValue) page.DifferentOddAndEvenPages = oddEven.Value;
         if (noAlign.HasValue) page.AlignHeaderFooterWithMargins = !noAlign.Value;
         if (noScale.HasValue) page.ScaleHeaderFooterWithDocument = !noScale.Value;
         ExcelHeaderFooterSection imageSection = ImagePosition == ExcelHeaderFooterPosition.Left ? target.Left
             : ImagePosition == ExcelHeaderFooterPosition.Center ? target.Center
             : target.Right;
         if (bytes != null) {
-            imageSection.Image(bytes, contentType!, ImageWidth, ImageHeight);
+            imageSection.Image(bytes, ImageWidth, ImageHeight);
         } else if (url != null) {
-            await imageSection.SetImageFromUrlAsync(url.AbsoluteUri, ImageWidth, ImageHeight, CancelToken).ConfigureAwait(false);
+            await imageSection.SetImageAsync(url, ImageWidth, ImageHeight, cancellationToken: CancelToken).ConfigureAwait(false);
         }
         if (PassThru) WriteObject(sheet);
     }

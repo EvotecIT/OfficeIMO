@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Excel;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
@@ -60,8 +61,8 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
 
     /// <summary>Explicit row height in points.</summary>
     [Parameter(ParameterSetName = "Default")]
-    [ExcelColumnWidthTransformation(RowHeight = true)]
-    public ExcelColumnWidth? Height { get; set; }
+    [OfficeLengthTransformation]
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Clear any custom row height.</summary>
     [Parameter(ParameterSetName = "Default")]

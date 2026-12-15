@@ -265,7 +265,7 @@ public static partial class HtmlExcelConverterExtensions {
         if (IsCssBold(css)) target.Bold();
         if (IsCssItalic(css)) target.Italic();
         OfficeTextDecorationStyle? underline = ResolveImportedUnderline(source, css);
-        if (underline.HasValue && underline.Value != OfficeTextDecorationStyle.None) target.Underline(underline.Value);
+        if (underline.HasValue && underline.Value != OfficeTextDecorationStyle.None) target.UnderlineStyle(underline.Value);
         if (HasDecoration(css, "line-through") ||
             string.Equals(source.GetAttribute("data-officeimo-excel-strikethrough"), "true", StringComparison.OrdinalIgnoreCase)) {
             target.Strikethrough();
@@ -273,15 +273,15 @@ public static partial class HtmlExcelConverterExtensions {
         string nativeVerticalAlign = (source.GetAttribute("data-officeimo-excel-vertical-align") ?? string.Empty).Trim();
         if (Enum.TryParse(nativeVerticalAlign, ignoreCase: true, out OfficeTextBaseline nativeAlignment)
             && Enum.IsDefined(typeof(OfficeTextBaseline), nativeAlignment)) {
-            target.VerticalTextAlignment(nativeAlignment);
+            target.Baseline(nativeAlignment);
         } else if (TryGetCss(css, "vertical-align", out string verticalAlign)) {
             if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) target.Superscript();
             if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) target.Subscript();
-            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.Baseline();
+            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.Baseline(OfficeTextBaseline.Normal);
         }
         if (TryGetCss(css, "font-family", out string fontFamily)) target.FontFamily(HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty);
         if (TryGetCssPoints(css, "font-size", out double fontSize)) target.FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.Color(fontColor);
+        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.FontColor(fontColor);
     }
 
     private static ExcelRichTextRun CreateImportedRichTextRun(

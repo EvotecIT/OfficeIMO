@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     batch.Add(new GoogleSheetsAddTableRequest {
                         SheetName = worksheet.Name,
                         TableName = string.IsNullOrWhiteSpace(table.Name) ? $"Table_{worksheet.Name}_{table.StartRow}_{table.StartColumn}" : table.Name,
-                        A1Range = table.A1Range,
+                        A1Range = table.Range,
                         StartRowIndex = table.StartRow - 1,
                         EndRowIndexExclusive = table.EndRow,
                         StartColumnIndex = table.StartColumn - 1,
@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     Name = targetName,
                     SourceName = namedRange.Name,
                     SheetName = namedRange.SheetName,
-                    A1Range = namedRange.ReferenceA1,
+                    A1Range = namedRange.Reference,
                 });
             }
 
@@ -259,7 +259,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static void ResolveGridSize(
             ExcelWorksheetInfo worksheet,
             ExcelSheet? sourceSheet,
-            IReadOnlyList<ExcelNamedRangeInspectionInfo> namedRanges,
+            IReadOnlyList<ExcelNamedRangeInfo> namedRanges,
             IReadOnlyList<NativePivotCompilation> nativePivots,
             GoogleSheetsSaveOptions options,
             out int rowCount,
@@ -272,8 +272,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 columnCount = Math.Max(columnCount, lastColumn);
             }
 
-            foreach (ExcelDataValidationInspectionInfo validation in worksheet.Validations) {
-                foreach (string a1Range in validation.A1Ranges) {
+            foreach (ExcelDataValidationInfo validation in worksheet.Validations) {
+                foreach (string a1Range in validation.Ranges) {
                     ExpandGridToInclude(a1Range, ref rowCount, ref columnCount);
                 }
             }
@@ -282,8 +282,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 ExpandGridToInclude(mergedRange.A1Range, ref rowCount, ref columnCount);
             }
 
-            foreach (ExcelTableInspectionInfo table in worksheet.Tables) {
-                ExpandGridToInclude(table.A1Range, ref rowCount, ref columnCount);
+            foreach (ExcelTableInfo table in worksheet.Tables) {
+                ExpandGridToInclude(table.Range, ref rowCount, ref columnCount);
             }
 
             foreach (NativePivotCompilation pivot in nativePivots) {
@@ -291,7 +291,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             if (worksheet.AutoFilter != null) {
-                ExpandGridToInclude(worksheet.AutoFilter.A1Range, ref rowCount, ref columnCount);
+                ExpandGridToInclude(worksheet.AutoFilter.Range, ref rowCount, ref columnCount);
             }
 
             if (sourceSheet != null) {
@@ -322,9 +322,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 }
             }
 
-            foreach (ExcelNamedRangeInspectionInfo namedRange in namedRanges.Where(range => !range.IsBuiltIn)) {
+            foreach (ExcelNamedRangeInfo namedRange in namedRanges.Where(range => !range.IsBuiltIn)) {
                 string? targetSheetName = namedRange.SheetName;
-                string rangeText = namedRange.ReferenceA1.TrimStart('=').Replace("$", string.Empty);
+                string rangeText = namedRange.Reference.TrimStart('=').Replace("$", string.Empty);
                 if (TrySplitSheetQualifiedRange(rangeText, out string? explicitSheetName, out string unqualifiedRange)) {
                     targetSheetName = explicitSheetName;
                     rangeText = unqualifiedRange;

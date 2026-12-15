@@ -129,7 +129,7 @@ public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
         if (sheets.Count == 0) throw new ArgumentException("No source worksheets matched Sheet.", nameof(Sheet));
         if (Name != null) {
             if (sheets.Count != 1) throw new ArgumentException("Name requires exactly one source worksheet. Use NamePrefix for several sheets.", nameof(Name));
-            return new[] { target.CopyWorksheetFrom(source.Document, sheets[0].Name, (NamePrefix ?? string.Empty) + Name,
+            return new[] { target.ImportSheet(sheets[0], (NamePrefix ?? string.Empty) + Name,
                 ValidationMode, new ExcelSheetImportOptions { CopyMode = CopyMode }) };
         }
         ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(source.Document, new ExcelWorkbookMergeOptions {

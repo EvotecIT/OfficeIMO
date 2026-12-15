@@ -189,7 +189,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
             sheet.Cell(row, 1).Bold(true);
             if (context.Options.StyleMarkdownHeadings) {
                 sheet.Cell(row, 1).FillColor(OfficeColor.Parse("1F4E78"));
-                sheet.Cell(row, 1).Color(OfficeColor.White);
+                sheet.Cell(row, 1).FontColor(OfficeColor.White);
             }
         }
 

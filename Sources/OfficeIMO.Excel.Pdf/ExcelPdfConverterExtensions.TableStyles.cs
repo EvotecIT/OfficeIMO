@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 for (int column = columnOffset; column < columns; column++) {
-                    global::OfficeIMO.OfficeAlignment? alignment = ToPdfHorizontalAlignment(styles[row, column]?.HorizontalAlignment);
+                    global::OfficeIMO.OfficeAlignment? alignment = ToPdfHorizontalAlignment(styles[row, column]?.HorizontalAlignmentToken);
                     if (alignment.HasValue) {
                         alignments ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
                         alignments[(localRow, column - columnOffset)] = alignment.Value;
@@ -421,7 +421,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 for (int column = columnOffset; column < columns; column++) {
-                    global::OfficeIMO.OfficeTextVerticalAlignment? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignment);
+                    global::OfficeIMO.OfficeTextVerticalAlignment? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignmentToken);
                     if (alignment.HasValue) {
                         alignments ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
                         alignments[(localRow, column - columnOffset)] = alignment.Value;
