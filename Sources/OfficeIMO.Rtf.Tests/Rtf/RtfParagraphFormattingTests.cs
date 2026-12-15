@@ -13,7 +13,7 @@ public class RtfParagraphFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         RtfParagraph boxed = result.Paragraphs[0];
         Assert.Equal("Boxed", boxed.ToPlainText());
@@ -106,7 +106,7 @@ public class RtfParagraphFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Pattern", paragraph.ToPlainText());
         Assert.Equal(1, paragraph.BackgroundColorIndex);

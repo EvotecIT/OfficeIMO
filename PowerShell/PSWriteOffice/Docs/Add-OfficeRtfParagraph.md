@@ -11,12 +11,12 @@ Adds a paragraph to an RTF document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <RtfUnderlineStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <RtfUnderlineStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [-Document <RtfDocument>] [<CommonParameters>]
+Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [-Document <RtfDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -214,7 +214,7 @@ Accept wildcard characters: False
 Native RTF underline variant.
 
 ```yaml
-Type: RtfUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Context, Document
 Aliases: None
 Possible values: None, Single, Words, Double, Dotted, Dash, DashDot, DashDotDot, Thick, ThickDotted, ThickDash, ThickDashDot, ThickDashDotDot, Wave, HeavyWave, DoubleWave, LongDash, ThickLongDash

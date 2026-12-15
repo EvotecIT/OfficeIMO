@@ -24,7 +24,7 @@ public sealed class ReaderSourceProvenanceTests {
         foreach (OfficeDocumentReadResult document in new[] { sync, asyncResult }) {
             Assert.Equal(ReaderInputKind.Zip, document.Kind);
             Assert.Equal("members.zip", document.Source.Path);
-            Assert.Equal(bytes.Length, document.Source.LengthBytes);
+            Assert.Equal(bytes.Length, document.Source.Length);
             Assert.Equal(Sha256(bytes), document.Source.SourceHash);
             Assert.Contains("officeimo.reader.zip", document.CapabilitiesUsed);
             if (empty) continue;
@@ -33,7 +33,7 @@ public sealed class ReaderSourceProvenanceTests {
                 Assert.NotEqual(document.Source.SourceId, chunk.SourceId);
                 Assert.StartsWith("members.zip::", chunk.Location.Path);
                 Assert.NotEqual(document.Source.SourceHash, chunk.SourceHash);
-                Assert.True(chunk.SourceLengthBytes < document.Source.LengthBytes);
+                Assert.True(chunk.SourceLength < document.Source.Length);
             });
         }
     }
@@ -93,12 +93,12 @@ public sealed class ReaderSourceProvenanceTests {
             if (email) {
                 Assert.Equal(envelope.Source.SourceId, chunk.SourceId);
                 Assert.Equal(envelope.Source.SourceHash, chunk.SourceHash);
-                Assert.Equal(source.LongLength, chunk.SourceLengthBytes);
+                Assert.Equal(source.LongLength, chunk.SourceLength);
             } else {
                 string memberSourceId = outerArchive ? "src:" + Sha256(Encoding.UTF8.GetBytes(expectedPath)) : child.SourceId!;
                 Assert.Equal(memberSourceId, chunk.SourceId);
                 Assert.Equal(Sha256(member.Bytes), chunk.SourceHash);
-                Assert.Equal(member.Bytes.LongLength, chunk.SourceLengthBytes);
+                Assert.Equal(member.Bytes.LongLength, chunk.SourceLength);
                 Assert.Equal(child.SourceLastWriteUtc, chunk.SourceLastWriteUtc);
             }
         }
@@ -123,7 +123,7 @@ public sealed class ReaderSourceProvenanceTests {
                 Assert.Equal(sync.Source.SourceId, actual.Source.SourceId);
                 Assert.Equal(sync.Source.SourceHash, actual.Source.SourceHash);
                 Assert.Equal(sync.Source.LastWriteUtc, actual.Source.LastWriteUtc);
-                Assert.Equal(sync.Source.LengthBytes, actual.Source.LengthBytes);
+                Assert.Equal(sync.Source.Length, actual.Source.Length);
                 AssertChunkProvenance(sync.Chunks, actual.Chunks);
             }
             Assert.NotNull(sync.Source.SourceHash);
@@ -192,7 +192,7 @@ public sealed class ReaderSourceProvenanceTests {
                 ReaderChunk after = actual.Chunks[index];
                 Assert.Equal(before.SourceId, after.SourceId);
                 Assert.Equal(before.SourceHash, after.SourceHash);
-                Assert.Equal(before.SourceLengthBytes, after.SourceLengthBytes);
+                Assert.Equal(before.SourceLength, after.SourceLength);
                 Assert.Equal(before.SourceLastWriteUtc, after.SourceLastWriteUtc);
                 Assert.NotEqual(before.ChunkHash, after.ChunkHash);
                 Assert.EndsWith(" processed", after.Text);
@@ -213,7 +213,7 @@ public sealed class ReaderSourceProvenanceTests {
             Assert.Equal(1, result.FilesParsed);
             Assert.Equal(1, result.FilesSkipped);
             Assert.Equal(bytes.Length, result.BytesRead);
-            Assert.Equal(bytes.Length, result.Files[0].SourceLengthBytes);
+            Assert.Equal(bytes.Length, result.Files[0].SourceLength);
         } finally { Directory.Delete(folder, true); }
     }
 
@@ -225,17 +225,17 @@ public sealed class ReaderSourceProvenanceTests {
             ReadStream = (_, name, _, _) => new[] {
                 new ReaderChunk {
                     Id = "member", Text = "body", SourceId = "child-source", SourceHash = "child-hash",
-                    SourceLengthBytes = 4, Location = new ReaderLocation { Path = name + "::child" }
+                    SourceLength = 4, Location = new ReaderLocation { Path = name + "::child" }
                 }
             }
         }).AddProcessor(new DelegateOfficeDocumentProcessor("pass", (document, _) => document)).Build();
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes("input"), "input.rdr",
             new ReaderOptions { ComputeHashes = false });
         Assert.Null(result.Source.SourceHash);
-        Assert.Equal(5, result.Source.LengthBytes);
+        Assert.Equal(5, result.Source.Length);
         Assert.Equal("child-source", Assert.Single(result.Chunks).SourceId);
         Assert.Equal("child-hash", result.Chunks[0].SourceHash);
-        Assert.Equal(4, result.Chunks[0].SourceLengthBytes);
+        Assert.Equal(4, result.Chunks[0].SourceLength);
     }
 
     private static OfficeDocumentReader CreateZipReader() =>
@@ -282,7 +282,7 @@ public sealed class ReaderSourceProvenanceTests {
             Assert.Equal(expected[index].SourceId, actual[index].SourceId);
             Assert.Equal(expected[index].SourceHash, actual[index].SourceHash);
             Assert.Equal(expected[index].SourceLastWriteUtc, actual[index].SourceLastWriteUtc);
-            Assert.Equal(expected[index].SourceLengthBytes, actual[index].SourceLengthBytes);
+            Assert.Equal(expected[index].SourceLength, actual[index].SourceLength);
             Assert.Equal(expected[index].ChunkHash, actual[index].ChunkHash);
         }
     }

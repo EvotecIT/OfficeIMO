@@ -29,7 +29,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Equal("/word/document.xml", revision.Attributes["partUri"]);
         Assert.Equal("false", revision.Attributes["acceptedOrRejected"]);
         Assert.Contains(result.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Comment && item.Attributes["isReply"] == "true" && item.Value == "Reply evidence");
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(result.ToJson());
         Assert.Contains(restored.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Revision && item.Value == revision.Value && item.Attributes["partUri"] == revision.Attributes["partUri"]);
         Assert.Contains(restored.ExtractStructured().Records, item => item.Value == "Tracked source" && item.Location?.SourceBlockKind == "revision");
         // Inspection must leave authored review markup intact for a subsequent read.
@@ -173,7 +173,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Equal(bytes.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture), package.Attributes["packageBytes"]);
         Assert.Equal("source-container", package.Attributes["scope"]);
         Assert.Equal("1", package.Attributes["externalRelationshipCount"]); Assert.Equal("false", package.Attributes["executed"]);
-        Assert.Contains(OfficeDocumentReadResultJson.Deserialize(result.ToJson()).Metadata, item => item.Id == package.Id && item.Attributes["externalRelationshipCount"] == "1");
+        Assert.Contains(OfficeDocumentReadResult.Parse(result.ToJson()).Metadata, item => item.Id == package.Id && item.Attributes["externalRelationshipCount"] == "1");
     }
 
     [Fact]

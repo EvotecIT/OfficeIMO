@@ -36,20 +36,20 @@ In PowerShell, `New-OfficeMarkdown -Path ... { }` runs the content block and sav
 ```csharp
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .H1("Release notes")
-    .H2("Highlights")
-    .Paragraph("Plain paragraph text.")
-    .Paragraph(p => p
-        .Text("This is ")
-        .Bold("important")
-        .Text(", this is ")
-        .Italic("emphasized")
-        .Text(", and this is ")
-        .Code("inline code")
-        .Text(". See ")
-        .Link("the docs", "https://example.com/docs")
-        .Text("."));
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddHeading("Release notes", 1);
+document.AddHeading("Highlights", 2);
+document.AddParagraph("Plain paragraph text.");
+document.AddParagraph(p => p
+    .Text("This is ")
+    .Bold("important")
+    .Text(", this is ")
+    .Italic("emphasized")
+    .Text(", and this is ")
+    .Code("inline code")
+    .Text(". See ")
+    .Link("the docs", "https://example.com/docs")
+    .Text("."));
 
 Console.WriteLine(document.ToMarkdown());
 ```
@@ -75,22 +75,22 @@ using OfficeIMO.Markdown;
 
 string[] features = { "Cross-platform", "No dependencies", "Fluent API" };
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .H2("Features")
-    .BulletList(features)
-    .H2("Steps")
-    .NumberedList(list => list
-        .Item("Build")
-        .Item("Test")
-        .Item("Publish"))
-    .H2("Checklist")
-    .BulletList(list => list
-        .ItemTask("Packages published", done: true)
-        .ItemTask("Change approved"))
-    .H2("Terms")
-    .DefinitionList(list => list
-        .Item("API", "Application Programming Interface")
-        .Item("SDK", "Software Development Kit"));
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddHeading("Features", 2);
+document.AddList(features);
+document.AddHeading("Steps", 2);
+document.AddNumberedList(list => list
+    .Item("Build")
+    .Item("Test")
+    .Item("Publish"));
+document.AddHeading("Checklist", 2);
+document.AddList(list => list
+    .ItemTask("Packages published", done: true)
+    .ItemTask("Change approved"));
+document.AddHeading("Terms", 2);
+document.AddDefinitionList(list => list
+    .Item("API", "Application Programming Interface")
+    .Item("SDK", "Software Development Kit"));
 
 Console.WriteLine(document.ToMarkdown());
 ```
@@ -120,19 +120,19 @@ Product[] products = {
     new("Widget B", 14.99m, 75)
 };
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .H2("Team")
-    .Table(table => table
-        .Headers("Name", "Role", "Location")
-        .Row("Alice", "Developer", "New York")
-        .Row("Bob", "Designer", "London")
-        .Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right))
-    .H2("Stock");
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddHeading("Team", 2);
+document.AddTable(table => table
+    .Headers("Name", "Role", "Location")
+    .Row("Alice", "Developer", "New York")
+    .Row("Bob", "Designer", "London")
+    .Align(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
+document.AddHeading("Stock", 2);
 
 TableBlock stock = document.AddTable(products, new MarkdownTableOptions { AlignNumeric = true });
 stock.Rows.Add(new[] { "Widget C", "4.50", "300" });
 
-document.H2("Selected columns");
+document.AddHeading("Selected columns", 2);
 document.AddTable(products,
     ("Product", p => p.Name),
     ("Price ($)", p => p.Price.ToString("F2")),
@@ -165,16 +165,16 @@ Callouts are written as GitHub alerts (`> [!NOTE]`).
 ```csharp
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .Code("csharp", "Console.WriteLine(\"Hello, World!\");")
-    .Code("json", "{ \"name\": \"OfficeIMO\" }")
-    .Caption("package.json configuration")
-    .Quote("The best way to predict the future is to invent it.")
-    .Quote(q => q
-        .Line("First line of the quote.")
-        .Line("Second line of the quote."))
-    .Callout("note", "Important", "This feature requires .NET 8 or later.")
-    .Callout("warning", "Breaking change", "The API signature changed in 2.0.");
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddCode("csharp", "Console.WriteLine(\"Hello, World!\");");
+document.AddCode("json", "{ \"name\": \"OfficeIMO\" }");
+document.Caption("package.json configuration");
+document.AddQuote("The best way to predict the future is to invent it.");
+document.AddQuote(q => q
+    .Line("First line of the quote.")
+    .Line("Second line of the quote."));
+document.AddCallout("note", "Important", "This feature requires .NET 8 or later.");
+document.AddCallout("warning", "Breaking change", "The API signature changed in 2.0.");
 
 Console.WriteLine(document.ToMarkdown());
 ```
@@ -199,13 +199,14 @@ Image sizes are `OfficeLength` values. Plain pixel numbers are written as `{widt
 using OfficeIMO;
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .Image("screenshot.png", "Dashboard screenshot", "Dashboard")
-    .Image("logo.png", "Logo", width: OfficeLength.Pixels(200), height: OfficeLength.Pixels(60))
-    .HorizontalRule()
-    .Details("Click to expand", body => body
-        .Paragraph("This content is hidden by default.")
-        .Code("sh", "echo 'Revealed!'"));
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddImage("screenshot.png", "Dashboard screenshot", "Dashboard");
+document.AddImage("logo.png", "Logo", width: OfficeLength.Pixels(200), height: OfficeLength.Pixels(60));
+document.AddHorizontalRule();
+document.AddDetails("Click to expand", body => {
+    body.AddParagraph("This content is hidden by default.");
+    body.AddCode("sh", "echo 'Revealed!'");
+});
 
 Console.WriteLine(document.ToMarkdown());
 ```
@@ -222,29 +223,29 @@ New-OfficeMarkdown -Path .\Report.md {
 
 ## Add front matter and a table of contents
 
-Front matter is written as YAML. `Toc` inserts a table of contents built from the document's headings when it is written.
+Front matter is written as YAML. `AddTableOfContents` inserts a table of contents built from the document's headings when it is written.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .FrontMatter(new {
-        title = "Deployment checklist",
-        date = "2026-01-15",
-        tags = new[] { "runbook", "deployment" }
-    })
-    .H1("Deployment checklist")
-    .Toc(options => {
-        options.Title = "Contents";
-        options.MinLevel = 2;
-        options.MaxLevel = 3;
-    })
-    .H2("Pre-flight")
-    .Paragraph("Check the packages.")
-    .H2("Rollout")
-    .Paragraph("Deploy to the first ring.");
+MarkdownDocument document = MarkdownDocument.Create();
+document.FrontMatter(new {
+    title = "Deployment checklist",
+    date = "2026-01-15",
+    tags = new[] { "runbook", "deployment" }
+});
+document.AddHeading("Deployment checklist", 1);
+document.AddTableOfContents(new MarkdownTocOptions {
+    Title = "Contents",
+    MinLevel = 2,
+    MaxLevel = 3
+});
+document.AddHeading("Pre-flight", 2);
+document.AddParagraph("Check the packages.");
+document.AddHeading("Rollout", 2);
+document.AddParagraph("Deploy to the first ring.");
 
 document.Save("checklist.md");
 ```

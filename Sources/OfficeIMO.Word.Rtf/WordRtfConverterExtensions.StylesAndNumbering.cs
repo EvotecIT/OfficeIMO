@@ -370,8 +370,8 @@ public static partial class WordRtfConverterExtensions {
     private static string? FormatInt(int? value) => value?.ToString(CultureInfo.InvariantCulture);
     private static string FormatOnOff(bool value) => value ? "true" : "false";
     // Alignments are w:jc tokens.
-    private static RtfTextAlignment? ToRtfTextAlignment(string? value) => value == "center" ? RtfTextAlignment.Center : value == "right" ? RtfTextAlignment.Right : value == "both" ? RtfTextAlignment.Justify : value != null ? RtfTextAlignment.Left : null;
-    private static string ToWordTextAlignment(RtfTextAlignment value) => value == RtfTextAlignment.Center ? "center" : value == RtfTextAlignment.Right ? "right" : value == RtfTextAlignment.Justify ? "both" : "left";
+    private static OfficeAlignment? ToRtfTextAlignment(string? value) => value == "center" ? OfficeAlignment.Center : value == "right" ? OfficeAlignment.Right : value == "both" ? OfficeAlignment.Justify : value != null ? OfficeAlignment.Left : null;
+    private static string ToWordTextAlignment(OfficeAlignment value) => value == OfficeAlignment.Center ? "center" : value == OfficeAlignment.Right ? "right" : value == OfficeAlignment.Justify ? "both" : "left";
     private static RtfListLevelAlignment? ToRtfListAlignment(WordListLevelAlignment? value) => value switch {
         WordListLevelAlignment.Center => RtfListLevelAlignment.Center,
         WordListLevelAlignment.Right => RtfListLevelAlignment.Right,

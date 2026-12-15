@@ -15,7 +15,7 @@ public class RtfLosslessRoundTripTests {
 
         Assert.DoesNotContain(tree.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(rtf, tree.ToRtf());
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -31,10 +31,10 @@ public class RtfLosslessRoundTripTests {
             File.WriteAllBytes(inputPath, bytes);
 
             RtfDocument result = RtfDocument.Load(inputPath);
-            result.SaveLossless(outputPath);
+            result.Save(outputPath, new RtfSaveOptions { PreserveSource = true });
 
             Assert.Equal(bytes, File.ReadAllBytes(outputPath));
-            Assert.Equal(@"{\rtf1\ansi\bin1 " + (char)0x80 + "}", result.ToRtfLossless());
+            Assert.Equal(@"{\rtf1\ansi\bin1 " + (char)0x80 + "}", result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         } finally {
             if (File.Exists(inputPath)) File.Delete(inputPath);
             if (File.Exists(outputPath)) File.Delete(outputPath);
@@ -49,8 +49,8 @@ public class RtfLosslessRoundTripTests {
 
         RtfDocument result = RtfDocument.Load(bytes);
 
-        Assert.Equal(bytes, result.ToBytesLossless());
-        Assert.Equal(@"{\rtf1\ansi\bin1 " + (char)0x80 + "}", result.ToRtfLossless());
+        Assert.Equal(bytes, result.ToBytes(new RtfSaveOptions { PreserveSource = true }));
+        Assert.Equal(@"{\rtf1\ansi\bin1 " + (char)0x80 + "}", result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -66,10 +66,10 @@ public class RtfLosslessRoundTripTests {
             File.WriteAllBytes(inputPath, bytes);
 
             RtfDocument result = await RtfDocument.LoadAsync(inputPath);
-            await result.SaveLosslessAsync(outputPath);
+            await result.SaveAsync(outputPath, new RtfSaveOptions { PreserveSource = true });
 
             Assert.Equal(bytes, File.ReadAllBytes(outputPath));
-            Assert.Equal(bytes, result.ToBytesLossless());
+            Assert.Equal(bytes, result.ToBytes(new RtfSaveOptions { PreserveSource = true }));
         } finally {
             if (File.Exists(inputPath)) File.Delete(inputPath);
             if (File.Exists(outputPath)) File.Delete(outputPath);
@@ -87,7 +87,7 @@ public class RtfLosslessRoundTripTests {
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
-        await result.SaveLosslessAsync(output);
+        await result.SaveAsync(output, new RtfSaveOptions { PreserveSource = true });
         byte[] saved = output.ToArray();
 
         Assert.Equal(0, input.Position);
@@ -103,16 +103,16 @@ public class RtfLosslessRoundTripTests {
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
-        await editor.SaveLosslessAsync(output);
+        await editor.SaveAsync(output);
         byte[] saved = output.ToArray();
 
         Assert.Equal(0, output.Position);
-        Assert.Equal(editor.ToBytesLossless(), saved);
+        Assert.Equal(editor.ToBytes(), saved);
         Assert.Contains(@"{\*\unknown Keep}", editor.ToRtf(), StringComparison.Ordinal);
         Assert.Contains(@"{\pict\pngblip\bin3 abc}", editor.ToRtf(), StringComparison.Ordinal);
 
         RtfDocument edited = RtfDocument.Parse(editor.ToRtf());
-        Assert.Equal(editor.ToRtf(), edited.ToRtfLossless());
+        Assert.Equal(editor.ToRtf(), edited.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]

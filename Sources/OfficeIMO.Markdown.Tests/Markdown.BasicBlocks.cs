@@ -200,13 +200,13 @@ code
         public void TocMarkerBlock_ToHtmlFragment_Generates_Toc_From_Typed_Ast() {
             var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
             markdown.Add(new OfficeIMO.Markdown.TocMarkerBlock { MinLevel = 2, MaxLevel = 3, IncludeTitle = true, Title = "Contents" });
-            markdown.H1("Report");
-            markdown.H2("Region");
-            markdown.H3("Pipeline");
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
+            markdown.AddHeading("Pipeline", 3);
 
             string html = markdown.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions
             {
-                Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -219,16 +219,10 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_TocBuilder_Title_Only_As_Native_Toc_Title() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Report")
-                .Toc(options => {
-                    options.IncludeTitle = true;
-                    options.Title = "Contents";
-                    options.TitleLevel = 2;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 4;
-                }, placeAtTop: true)
-                .H2("Region");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Report", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions { IncludeTitle = true, Title = "Contents", MinLevel = 2, MaxLevel = 4, PlaceAtTop = true });
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
@@ -244,14 +238,10 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_DocumentToc_RequireTopLevel_As_Native_Toc_From_LevelOne() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .Toc(options => {
-                    options.IncludeTitle = false;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 4;
-                }, placeAtTop: true)
-                .H1("Report")
-                .H2("Region");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, MaxLevel = 4, PlaceAtTop = true });
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
@@ -264,8 +254,8 @@ code
         public void MarkdownToWord_Renders_Typed_TocMarkerBlock_As_Native_Word_TableOfContents() {
             var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
             markdown.Add(new OfficeIMO.Markdown.TocMarkerBlock { MinLevel = 2, MaxLevel = 4, IncludeTitle = true, Title = "Contents" });
-            markdown.H1("Report");
-            markdown.H2("Region");
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
@@ -277,18 +267,17 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_Scoped_Toc_From_Realized_Entries() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Section")
-                .TocHere(options => {
-                    options.IncludeTitle = true;
-                    options.Title = "Contents";
-                    options.Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 3;
-                })
-                .H2("Inside")
-                .H1("Other")
-                .H2("Outside");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Section", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions {
+                IncludeTitle = true,
+                Title = "Contents",
+                Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading,
+                MinLevel = 2
+            });
+            markdown.AddHeading("Inside", 2);
+            markdown.AddHeading("Other", 1);
+            markdown.AddHeading("Outside", 2);
 
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));
@@ -303,15 +292,15 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_EmptyScopedToc_Without_NativeDocumentToc() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Empty Section")
-                .TocHere(options => {
-                    options.Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 3;
-                })
-                .H1("Other")
-                .H2("Outside");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Empty Section", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions {
+                IncludeTitle = false,
+                Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading,
+                MinLevel = 2
+            });
+            markdown.AddHeading("Other", 1);
+            markdown.AddHeading("Outside", 2);
 
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));

@@ -16,6 +16,6 @@ public sealed class ReaderPublisherTransportTests {
         Assert.Contains(payload.RootElement.GetProperty("kind").GetString(),
             schema.RootElement.GetProperty("properties").GetProperty("kind").GetProperty("enum")
                 .EnumerateArray().Select(value => value.GetString()));
-        Assert.Equal(ReaderInputKind.Publisher, OfficeDocumentReadResultJson.Deserialize(json).Kind);
+        Assert.Equal(ReaderInputKind.Publisher, OfficeDocumentReadResult.Parse(json).Kind);
     }
 }

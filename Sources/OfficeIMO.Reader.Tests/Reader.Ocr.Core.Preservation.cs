@@ -30,7 +30,7 @@ public sealed partial class ReaderOcrCoreTests {
 
         Assert.Equal(recognize ? 1 : 0, execution.Report.RecognizedCandidateCount);
         Assert.Same(child, Assert.Single(execution.Document.NestedDocuments).Document);
-        var restored = OfficeDocumentReadResultJson.Deserialize(execution.Document.ToJson());
+        var restored = OfficeDocumentReadResult.Parse(execution.Document.ToJson());
         var nested = Assert.Single(restored.NestedDocuments);
         Assert.Equal("attachment.pdf", nested.Path);
         Assert.Equal(childBefore, nested.Document.ToJson());

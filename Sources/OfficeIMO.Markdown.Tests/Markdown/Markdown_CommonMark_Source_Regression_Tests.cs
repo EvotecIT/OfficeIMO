@@ -336,7 +336,7 @@ public sealed class Markdown_CommonMark_Source_Regression_Tests {
     }
 
     private static MarkdownHtmlExportOptions PlainHtml() => new() {
-        Style = MarkdownHtmlStyle.Plain,
+        Style = OfficeHtmlStyle.Plain,
         DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
         ArticleClass = null,
         AutoHeadingIdentifiers = false,

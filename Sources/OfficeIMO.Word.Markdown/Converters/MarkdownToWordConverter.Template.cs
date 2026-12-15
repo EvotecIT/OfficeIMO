@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.Markdown {
                     listLevel: 0,
                     quoteDepth: 0,
                     pageContentWidthPixels: pageContentWidthPixels,
-                    alignment: Omd.MarkdownColumnAlignment.None);
+                    alignment: null);
             }
 
             foreach (var block in blocks) {
@@ -67,7 +67,7 @@ namespace OfficeIMO.Word.Markdown {
                     listLevel: 0,
                     quoteDepth: 0,
                     pageContentWidthPixels: pageContentWidthPixels,
-                    alignment: Omd.MarkdownColumnAlignment.None);
+                    alignment: null);
             }
         }
 

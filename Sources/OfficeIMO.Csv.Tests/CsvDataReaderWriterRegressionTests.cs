@@ -448,7 +448,7 @@ public class CsvDataReaderWriterRegressionTests
         stream.Write(new byte[5000], 0, 5000);
 
         if (kind == "reader") CsvDocument.WriteDataReader(stream, reader, options);
-        else if (kind == "parallel") CsvDocument.WriteDataReaderParallel(stream, reader, options);
+        else if (kind == "parallel") CsvDocument.WriteDataReader(stream, reader, CsvParallelTestOptions.With(options, null));
         else CsvDocument.WriteDataTable(stream, table, options);
 
         Assert.Equal(0, stream.Position);

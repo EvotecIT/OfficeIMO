@@ -29,7 +29,7 @@ public sealed class IWorkCellCommentCorpusTests {
         var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
         OfficeDocumentReadResult read = reader.ReadDocument(path);
         string json = read.ToJson();
-        OfficeDocumentReadResult transported = OfficeDocumentReadResultJson.Deserialize(json);
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(json);
         Assert.Equal(json, transported.ToJson());
         foreach (JsonElement expected in manifest.RootElement.GetProperty("cases").EnumerateArray()) {
             string sourceSheet = expected.GetProperty("sheet").GetString()!, sourceTable = expected.GetProperty("table").GetString()!;

@@ -84,22 +84,22 @@ public partial class RtfHtmlConverterTests {
     }
 
     [Theory]
-    [InlineData("justify", RtfTextAlignment.Justify)]
-    [InlineData("justify-all", RtfTextAlignment.Justify)]
-    [InlineData("-webkit-center", RtfTextAlignment.Center)]
-    [InlineData("-moz-right", RtfTextAlignment.Right)]
-    public void Html_ToRtfDocument_Maps_Justified_And_Vendor_Text_Alignment(string value, RtfTextAlignment expected) {
+    [InlineData("justify", OfficeAlignment.Justify)]
+    [InlineData("justify-all", OfficeAlignment.Justify)]
+    [InlineData("-webkit-center", OfficeAlignment.Center)]
+    [InlineData("-moz-right", OfficeAlignment.Right)]
+    public void Html_ToRtfDocument_Maps_Justified_And_Vendor_Text_Alignment(string value, OfficeAlignment expected) {
         RtfDocument document = HtmlConversionDocument.Parse("<p style=\"text-align:" + value + "\">Aligned</p>").ToRtf();
 
         Assert.Equal(expected, Assert.Single(document.Paragraphs).Alignment);
     }
 
     [Theory]
-    [InlineData("<p style=\"text-align:start\">Aligned</p>", RtfTextAlignment.Left)]
-    [InlineData("<p dir=\"rtl\" style=\"text-align:start\">Aligned</p>", RtfTextAlignment.Right)]
-    [InlineData("<div dir=\"rtl\"><p style=\"text-align:end\">Aligned</p></div>", RtfTextAlignment.Left)]
-    [InlineData("<p dir=\"rtl\" style=\"text-align:left\">Aligned</p>", RtfTextAlignment.Left)]
-    public void Html_ToRtfDocument_Resolves_Logical_Paragraph_Alignment(string html, RtfTextAlignment expected) {
+    [InlineData("<p style=\"text-align:start\">Aligned</p>", OfficeAlignment.Left)]
+    [InlineData("<p dir=\"rtl\" style=\"text-align:start\">Aligned</p>", OfficeAlignment.Right)]
+    [InlineData("<div dir=\"rtl\"><p style=\"text-align:end\">Aligned</p></div>", OfficeAlignment.Left)]
+    [InlineData("<p dir=\"rtl\" style=\"text-align:left\">Aligned</p>", OfficeAlignment.Left)]
+    public void Html_ToRtfDocument_Resolves_Logical_Paragraph_Alignment(string html, OfficeAlignment expected) {
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
 
         Assert.Equal(expected, Assert.Single(document.Paragraphs, paragraph => paragraph.Runs.Any(run => run.Text == "Aligned")).Alignment);
@@ -112,7 +112,7 @@ public partial class RtfHtmlConverterTests {
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
-        Assert.Equal(RtfTextAlignment.Center, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Center, paragraph.Alignment);
         RtfRun critical = Assert.Single(paragraph.Runs, run => run.Text == "critical");
         Assert.True(critical.Bold);
         Assert.True(critical.Italic);
@@ -307,7 +307,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(0, document.Paragraphs[0].OutlineLevel);
         Assert.Contains(document.Paragraphs[0].Runs, run => run.Text == "Assessment" && run.Bold);
         Assert.Equal(2, document.Paragraphs[1].OutlineLevel);
-        Assert.Equal(RtfTextAlignment.Right, document.Paragraphs[1].Alignment);
+        Assert.Equal(OfficeAlignment.Right, document.Paragraphs[1].Alignment);
 
         string rtf = document.ToRtf();
         Assert.Contains(@"\outlinelevel0", rtf, StringComparison.Ordinal);
@@ -322,7 +322,7 @@ public partial class RtfHtmlConverterTests {
     public void RtfDocument_ToHtml_Renders_Outline_Paragraphs_As_Headings() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Assessment").OutlineLevel(0);
-        document.AddParagraph("Plan").OutlineLevel(2).Alignment(RtfTextAlignment.Right);
+        document.AddParagraph("Plan").OutlineLevel(2).Alignment(OfficeAlignment.Right);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,

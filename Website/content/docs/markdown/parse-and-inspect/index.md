@@ -174,9 +174,8 @@ File.WriteAllText("README.md", "# MyProject\n\nA data processing library.\n");
 
 MarkdownDocument document = MarkdownDocument.Load("README.md");
 if (!document.HasHeading("Install")) {
-    document
-        .H2("Install")
-        .Code("sh", "dotnet add package MyProject");
+    document.AddHeading("Install", 2);
+    document.AddCode("sh", "dotnet add package MyProject");
 }
 
 document.Save("README.md");

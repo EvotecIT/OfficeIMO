@@ -14,7 +14,7 @@ public class RtfColorSlotRegressionTests {
         const string input = @"{\rtf1\ansi{\colortbl\red255\green0\blue0;\red0\green0\blue255;}\cf0 Red\cf1 Blue\par}";
         RtfDocument read = RtfDocument.Parse(input);
         RtfDocument document = read;
-        Assert.Equal(input, read.ToRtfLossless());
+        Assert.Equal(input, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("#FF0000", document.GetColor(document.Paragraphs[0].Runs[0].ForegroundColorIndex!.Value)!.ToString());
         Assert.Equal("#0000FF", document.GetColor(document.Paragraphs[0].Runs[1].ForegroundColorIndex!.Value)!.ToString());
         string html = document.ToHtml();

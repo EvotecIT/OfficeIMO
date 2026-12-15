@@ -258,7 +258,7 @@ lazy continuation
     }
 
     private static MarkdownHtmlExportOptions CreateMarkdigDefinitionListHtmlOptions() => new() {
-        Style = MarkdownHtmlStyle.Plain,
+        Style = OfficeHtmlStyle.Plain,
         DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
         ArticleClass = null,
         AutoHeadingIdentifiers = false

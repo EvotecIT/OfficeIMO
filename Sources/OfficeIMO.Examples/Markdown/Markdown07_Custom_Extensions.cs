@@ -23,7 +23,7 @@ Lead {{**Bold** core}} tail
             var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions {
                 DocumentOutput = { Title = "Custom extension sample" },
-                Style = MarkdownHtmlStyle.GithubAuto
+                Style = OfficeHtmlStyle.GitHubLike
             });
 
             string markdownPath = Path.Combine(mdFolder, "CustomExtensions.Source.md");

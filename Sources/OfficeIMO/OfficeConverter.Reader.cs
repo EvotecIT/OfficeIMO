@@ -10,7 +10,7 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     internal static OfficeDocumentReader CaptureReader(OfficeConversionOptions options) => new OfficeDocumentReaderBuilder()
-        .AddEmailHandler(options.ReaderEmail).AddEpubHandler(options.ReaderEpub).AddVisioHandler(options.ReaderVisio).Build();
+        .AddEmailHandler(options.ReaderEmail).AddEpubHandler(options.ReaderEpub == null ? null : new OfficeIMO.Reader.Epub.ReaderEpubOptions { LoadOptions = options.ReaderEpub }).AddVisioHandler(options.ReaderVisio).Build();
 
     private static async Task<OfficeConversionReport> ConvertReaderPdfAsync(Stream source, Stream destination,
         OfficeConversionOptions options, CancellationToken token) {

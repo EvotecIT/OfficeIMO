@@ -49,8 +49,8 @@ internal static partial class RtfHtmlReader {
         }
 
         /// <summary>Resolves start and end against the element's own direction, its ancestors' or the document's.</summary>
-        private RtfTextAlignment ResolveTextAlignment(HtmlStyleDeclaration style) {
-            RtfTextAlignment alignment = style.TextAlignment!.Value;
+        private OfficeAlignment ResolveTextAlignment(HtmlStyleDeclaration style) {
+            OfficeAlignment alignment = style.TextAlignment!.Value;
             if (!style.TextAlignmentIsLogical) return alignment;
             RtfTextDirection? direction = style.Direction;
             if (!direction.HasValue) {
@@ -63,8 +63,8 @@ internal static partial class RtfHtmlReader {
             }
             direction ??= _document.Settings.Direction;
             if (direction != RtfTextDirection.RightToLeft) return alignment;
-            return alignment == RtfTextAlignment.Left ? RtfTextAlignment.Right
-                : alignment == RtfTextAlignment.Right ? RtfTextAlignment.Left
+            return alignment == OfficeAlignment.Left ? OfficeAlignment.Right
+                : alignment == OfficeAlignment.Right ? OfficeAlignment.Left
                 : alignment;
         }
 

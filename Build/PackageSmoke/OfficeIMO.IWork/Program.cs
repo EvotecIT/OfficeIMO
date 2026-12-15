@@ -41,8 +41,8 @@ try {
         string hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
         OfficeDocumentReadResult read = await reader.ReadDocumentAsync(path);
         if (read.Kind != ReaderInputKind.IWork || read.Source.SourceHash != hash
-            || read.Source.LengthBytes != payload.LongLength
-            || read.Chunks.Any(chunk => chunk.SourceHash != hash || chunk.SourceLengthBytes != payload.LongLength)
+            || read.Source.Length != payload.LongLength
+            || read.Chunks.Any(chunk => chunk.SourceHash != hash || chunk.SourceLength != payload.LongLength)
             || !read.Chunks.Any(chunk => chunk.Text.Contains(text, StringComparison.Ordinal))) {
             throw new InvalidOperationException("Packed Reader ingestion failed for " + extension + ".");
         }

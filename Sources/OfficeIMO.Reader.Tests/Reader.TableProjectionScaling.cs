@@ -26,7 +26,7 @@ public sealed class ReaderTableProjectionScalingTests {
                         Chunks = new[] { new ReaderChunk { Tables = chunk } } };
                     int expected = Math.Max(aggregate.Length, Math.Max(page.Length, chunk.Length));
                     Assert.Equal(expected, document.EnumerateTables().Count());
-                    var transported = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document));
+                    var transported = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document));
                     Assert.Equal(expected, transported.EnumerateTables().Count());
                 }
     }
@@ -44,7 +44,7 @@ public sealed class ReaderTableProjectionScalingTests {
                 Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { page } } },
                 Chunks = new[] { new ReaderChunk { Tables = aggregateFirst ? new[] { aggregate, page } : new[] { page, aggregate } } }
             };
-            foreach (var source in new[] { document, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)) })
+            foreach (var source in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) })
                 Assert.Equal(2, source.EnumerateTables().Count());
         }
     }
@@ -65,7 +65,7 @@ public sealed class ReaderTableProjectionScalingTests {
             Pages = owner == "aggregate" ? Array.Empty<OfficeDocumentPage>() : new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { shared } } },
             Chunks = new[] { new ReaderChunk { Tables = sharedFirst ? new[] { shared, Table() } : new[] { Table(), shared } } }
         };
-        foreach (var source in new[] { document, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)) }) {
+        foreach (var source in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) }) {
             Assert.Equal(2, source.EnumerateTables().Count());
             Assert.Equal(2, source.EnumerateContent().Count(item => item.Table != null));
         }

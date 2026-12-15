@@ -45,7 +45,7 @@ public sealed class ReaderPdfModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(pdf.Length, c.SourceLengthBytes);
+            Assert.Equal(pdf.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
             Assert.NotNull(c.Diagnostics);
             Assert.Equal("pdf", c.Diagnostics!.SourceKind);
@@ -108,7 +108,7 @@ public sealed class ReaderPdfModularTests {
         Assert.All(chunks, chunk => {
             Assert.Equal(ReaderInputKind.Pdf, chunk.Kind);
             Assert.Equal("bytes.pdf", chunk.Location.Path);
-            Assert.Equal(pdf.Length, chunk.SourceLengthBytes);
+            Assert.Equal(pdf.Length, chunk.SourceLength);
             Assert.False(string.IsNullOrWhiteSpace(chunk.SourceHash));
         });
 
@@ -118,15 +118,15 @@ public sealed class ReaderPdfModularTests {
             readerOptions: new ReaderOptions { MaxChars = 8_000 });
 
         Assert.Equal("bytes-result.pdf", result.Source.Path);
-        Assert.Equal(pdf.Length, result.Source.LengthBytes);
+        Assert.Equal(pdf.Length, result.Source.Length);
         Assert.Contains("Reader PDF page one", result.Markdown, StringComparison.Ordinal);
         Assert.Equal(2, result.Pages.Count);
         Assert.Equal(2, result.Chunks.Count);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             pdf,
             sourceName: " bytes-json.pdf ",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
@@ -211,7 +211,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, result.SchemaVersion);
         Assert.Equal(ReaderInputKind.Pdf, result.Kind);
         Assert.Equal("readback.pdf", result.Source.Path);
-        Assert.Equal(pdf.Length, result.Source.LengthBytes);
+        Assert.Equal(pdf.Length, result.Source.Length);
         Assert.False(string.IsNullOrWhiteSpace(result.Source.SourceId));
         Assert.False(string.IsNullOrWhiteSpace(result.Source.SourceHash));
         Assert.Contains("officeimo.reader.pdf", result.CapabilitiesUsed);
@@ -292,10 +292,10 @@ public sealed class ReaderPdfModularTests {
         byte[] pdf = BuildTwoPagePdf();
         using var stream = new MemoryStream(pdf, writable: false);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             stream,
             sourceName: " json.pdf ",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
@@ -318,10 +318,10 @@ public sealed class ReaderPdfModularTests {
         byte[] pdf = BuildOpenAndCatalogActionsPdf();
         using var stream = new MemoryStream(pdf, writable: false);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             stream,
             sourceName: "open-catalog-actions.pdf",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement chunk = document.RootElement.GetProperty("chunks")[0];

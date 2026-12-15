@@ -53,7 +53,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
         }
 
         var completed = BuildCompletedSet(items.Count);
-        doc.BulletList(builder =>
+        doc.AddList(builder =>
         {
             for (var i = 0; i < items.Count; i++)
             {

@@ -183,7 +183,7 @@ public static partial class HtmlRtfConverterExtensions {
         double twipsPerCssPixel) {
         string source = HtmlImageSourceResolver.ResolveImageSource(
             sourceImage, options.BaseUri, options.GetResourceUrlPolicy());
-        if (!TryReadRtfRegionImage(source, out RtfImageFormat format, out byte[] bytes, out string detail)) {
+        if (!TryReadRtfRegionImage(source, out OfficeImageFormat format, out byte[] bytes, out string detail)) {
             options.AddDiagnostic(new HtmlRtfConversionDiagnostic(
                 HtmlEditableLayoutDiagnosticCodes.RegionImageOmitted,
                 "A picture inside an editable RTF layout region was omitted.",
@@ -193,8 +193,8 @@ public static partial class HtmlRtfConverterExtensions {
                 RtfConversionAction.Omitted));
             return;
         }
-        RtfImage nativeImage = paragraph.AddImage(format, bytes);
-        nativeImage.Description = sourceImage.AlternativeText;
+        RtfImage nativeImage = paragraph.AddImage(bytes, options: new RtfImageOptions { Format = format });
+        nativeImage.AltText = sourceImage.AlternativeText;
         if (visual == null) return;
         nativeImage.DesiredWidthTwips = ToBoundedFrameSize(
             visual.Width, twipsPerCssPixel, out bool widthSimplified);
@@ -252,10 +252,10 @@ public static partial class HtmlRtfConverterExtensions {
 
     private static bool TryReadRtfRegionImage(
         string source,
-        out RtfImageFormat format,
+        out OfficeImageFormat format,
         out byte[] bytes,
         out string detail) {
-        format = RtfImageFormat.Unknown;
+        format = OfficeImageFormat.Unknown;
         bytes = Array.Empty<byte>();
         detail = string.Empty;
         if (!HtmlImageDataUri.TryParse(source, out HtmlImageDataUri dataUri) || !dataUri.IsBase64) {
@@ -263,17 +263,17 @@ public static partial class HtmlRtfConverterExtensions {
             return false;
         }
         if (dataUri.MediaType.Equals("image/png", StringComparison.OrdinalIgnoreCase)) {
-            format = RtfImageFormat.Png;
+            format = OfficeImageFormat.Png;
         } else if (dataUri.MediaType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase)
                    || dataUri.MediaType.Equals("image/jpg", StringComparison.OrdinalIgnoreCase)) {
-            format = RtfImageFormat.Jpeg;
+            format = OfficeImageFormat.Jpeg;
         } else {
             detail = "The RTF editable frame supports PNG and JPEG picture payloads.";
             return false;
         }
         if (!dataUri.TryDecodeBytes(out bytes) || bytes.Length == 0) {
             detail = "The embedded layout-region picture payload could not be decoded.";
-            format = RtfImageFormat.Unknown;
+            format = OfficeImageFormat.Unknown;
             bytes = Array.Empty<byte>();
             return false;
         }

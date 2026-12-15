@@ -91,7 +91,7 @@ public sealed class DrawioOfficeTests {
         DrawioMarkdownAdapter.Materialize(document, diagnostic: diagnostics.Add);
 
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
-        Assert.Contains("Review steps", image.PlainAlt);
+        Assert.Contains("Review steps", image.PlainAltText);
         Assert.Equal("Review workflow", image.Caption);
         string embeddedSvg = ReadEmbeddedSvg(image.Path);
         Assert.Contains("Approve request", embeddedSvg);

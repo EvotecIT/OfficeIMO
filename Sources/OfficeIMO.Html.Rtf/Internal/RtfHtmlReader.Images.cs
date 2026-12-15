@@ -4,7 +4,7 @@ internal static partial class RtfHtmlReader {
     private sealed partial class ReadContext {
         private void AddImage(IElement token) {
             string source = HtmlImageSourceResolver.ResolveImageSource(token, _baseUri, _options.GetResourceUrlPolicy());
-            if (string.IsNullOrWhiteSpace(source) || !TryReadDataImage(source, out RtfImageFormat format, out byte[]? data)) {
+            if (string.IsNullOrWhiteSpace(source) || !TryReadDataImage(source, out OfficeImageFormat format, out byte[]? data)) {
                 string? alt = GetAttribute(token, "alt");
                 if (!string.IsNullOrWhiteSpace(alt)) {
                     AppendText(alt!);
@@ -13,8 +13,8 @@ internal static partial class RtfHtmlReader {
                 return;
             }
 
-            RtfImage image = EnsureInlineParagraph().AddImage(format, data!);
-            image.Description = GetAttribute(token, "alt");
+            RtfImage image = EnsureInlineParagraph().AddImage(data!, options: new RtfImageOptions { Format = format });
+            image.AltText = GetAttribute(token, "alt");
             bool intrinsic = ApplyImageSize(token, image);
             var metadata = RtfHtmlMetadataCodec.Decode(GetAttribute(token, "data-officeimo-rtf-picture"));
             if (metadata.TryGetValue("version", out string? version) && version == "1") {
@@ -109,17 +109,17 @@ internal static partial class RtfHtmlReader {
             return true;
         }
 
-        private static bool TryReadDataImage(string source, out RtfImageFormat format, out byte[]? data) {
-            format = RtfImageFormat.Unknown;
+        private static bool TryReadDataImage(string source, out OfficeImageFormat format, out byte[]? data) {
+            format = OfficeImageFormat.Unknown;
             data = null;
             if (!HtmlImageDataUri.TryParse(source, out HtmlImageDataUri dataUri) || !dataUri.IsBase64) {
                 return false;
             }
 
             if (dataUri.MediaType.Equals("image/png", StringComparison.OrdinalIgnoreCase)) {
-                format = RtfImageFormat.Png;
+                format = OfficeImageFormat.Png;
             } else if (dataUri.MediaType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase) || dataUri.MediaType.Equals("image/jpg", StringComparison.OrdinalIgnoreCase)) {
-                format = RtfImageFormat.Jpeg;
+                format = OfficeImageFormat.Jpeg;
             } else {
                 return false;
             }
@@ -129,7 +129,7 @@ internal static partial class RtfHtmlReader {
             }
 
             if (data == null || data.Length == 0) {
-                format = RtfImageFormat.Unknown;
+                format = OfficeImageFormat.Unknown;
                 data = null;
             }
 

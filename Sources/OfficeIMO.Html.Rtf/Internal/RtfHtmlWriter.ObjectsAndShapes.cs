@@ -123,7 +123,7 @@ internal static partial class RtfHtmlWriter {
 
         AppendMetadataAttribute(builder, prefix + "-format", FormatImageFormat(image.Format));
         AppendMetadataAttribute(builder, prefix + "-data", EncodeBytes(image.Data));
-        AppendMetadataAttribute(builder, prefix + "-description", image.Description);
+        AppendMetadataAttribute(builder, prefix + "-description", image.AltText);
         AppendMetadataAttribute(builder, prefix + "-source-width", image.SourceWidth);
         AppendMetadataAttribute(builder, prefix + "-source-height", image.SourceHeight);
         AppendMetadataAttribute(builder, prefix + "-desired-width", image.DesiredWidthTwips);
@@ -183,17 +183,17 @@ internal static partial class RtfHtmlWriter {
         }
     }
 
-    private static string FormatImageFormat(RtfImageFormat format) {
+    private static string FormatImageFormat(OfficeImageFormat format) {
         switch (format) {
-            case RtfImageFormat.Png:
+            case OfficeImageFormat.Png:
                 return "png";
-            case RtfImageFormat.Jpeg:
+            case OfficeImageFormat.Jpeg:
                 return "jpeg";
-            case RtfImageFormat.Dib:
+            case OfficeImageFormat.Dib:
                 return "dib";
-            case RtfImageFormat.Wmf:
+            case OfficeImageFormat.Wmf:
                 return "wmf";
-            case RtfImageFormat.Emf:
+            case OfficeImageFormat.Emf:
                 return "emf";
             default:
                 return "unknown";

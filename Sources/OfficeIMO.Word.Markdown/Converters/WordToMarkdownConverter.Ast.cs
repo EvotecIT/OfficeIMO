@@ -1823,21 +1823,21 @@ namespace OfficeIMO.Word.Markdown {
             return new OmdTableCell(blocks);
         }
 
-        private static MarkdownColumnAlignment GetAlignment(WordTableCell cell) {
+        private static OfficeAlignment? GetAlignment(WordTableCell cell) {
             var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
             if (alignment == OfficeAlignment.Center) {
-                return MarkdownColumnAlignment.Center;
+                return OfficeAlignment.Center;
             }
 
             if (alignment == OfficeAlignment.Right || alignment == OfficeAlignment.End) {
-                return MarkdownColumnAlignment.Right;
+                return OfficeAlignment.Right;
             }
 
             if (alignment == OfficeAlignment.Left || alignment == OfficeAlignment.Start) {
-                return MarkdownColumnAlignment.Left;
+                return OfficeAlignment.Left;
             }
 
-            return MarkdownColumnAlignment.None;
+            return null;
         }
 
         private static IMarkdownBlock WrapQuotedBlock(IMarkdownBlock block, int depth) {

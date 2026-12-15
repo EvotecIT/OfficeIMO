@@ -11,8 +11,8 @@ public class TomlBoundedInputTests {
         packet[0] = packet[packet.Length - 1] = 0xff;
         bytes.CopyTo(packet, 1);
         var input = new ReadOnlyMemory<byte>(packet, 1, bytes.Length);
-        Assert.Throws<OfficeLimitExceededException>(() => TomlDocument.ParseUtf8(input, new TomlLoadOptions { MaxInputBytes = bytes.Length - 1 }));
-        using var document = TomlDocument.ParseUtf8(input, new TomlLoadOptions { MaxInputBytes = bytes.Length });
+        Assert.Throws<OfficeLimitExceededException>(() => TomlDocument.Load(input, new TomlLoadOptions { MaxInputBytes = bytes.Length - 1 }));
+        using var document = TomlDocument.Load(input, new TomlLoadOptions { MaxInputBytes = bytes.Length });
         Array.Clear(packet, 0, packet.Length);
         Assert.Equal("Łódź", Assert.IsType<TomlValue>(document.Select("name")).Value);
         using var saved = new MemoryStream();

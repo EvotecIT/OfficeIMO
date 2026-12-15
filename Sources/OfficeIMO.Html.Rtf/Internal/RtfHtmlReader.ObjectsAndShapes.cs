@@ -141,7 +141,7 @@ internal static partial class RtfHtmlReader {
             }
 
             RtfImage image = new RtfImage(ParseImageFormat(GetAttribute(token, prefix + "-format")), data) {
-                Description = GetAttribute(token, prefix + "-description"),
+                AltText = GetAttribute(token, prefix + "-description"),
                 SourceWidth = ReadIntegerAttribute(token, prefix + "-source-width"),
                 SourceHeight = ReadIntegerAttribute(token, prefix + "-source-height"),
                 DesiredWidthTwips = ReadIntegerAttribute(token, prefix + "-desired-width"),
@@ -234,21 +234,21 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private static RtfImageFormat ParseImageFormat(string? value) {
+        private static OfficeImageFormat ParseImageFormat(string? value) {
             switch ((value ?? string.Empty).Trim().ToLowerInvariant()) {
                 case "png":
-                    return RtfImageFormat.Png;
+                    return OfficeImageFormat.Png;
                 case "jpeg":
                 case "jpg":
-                    return RtfImageFormat.Jpeg;
+                    return OfficeImageFormat.Jpeg;
                 case "dib":
-                    return RtfImageFormat.Dib;
+                    return OfficeImageFormat.Dib;
                 case "wmf":
-                    return RtfImageFormat.Wmf;
+                    return OfficeImageFormat.Wmf;
                 case "emf":
-                    return RtfImageFormat.Emf;
+                    return OfficeImageFormat.Emf;
                 default:
-                    return RtfImageFormat.Unknown;
+                    return OfficeImageFormat.Unknown;
             }
         }
 

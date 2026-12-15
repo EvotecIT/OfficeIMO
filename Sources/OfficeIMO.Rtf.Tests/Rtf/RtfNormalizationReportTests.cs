@@ -30,7 +30,7 @@ public sealed class RtfNormalizationReportTests {
     public void Normalization_Reports_Unbound_Source_Content_Even_When_Read_Warnings_Are_Disabled(bool warn) {
         const string source = @"{\rtf1\ansi{\*\vendorpayload Secret metadata}\pard Visible\par}";
         RtfDocument read = RtfDocument.Parse(source, new RtfLoadOptions { WarnOnUnsupportedDestinations = warn });
-        Assert.Equal(source, read.ToRtfLossless());
+        Assert.Equal(source, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfConversionResult<string> output = read.ToRtfResult();
         Assert.Contains(output.Report.NativeDiagnostics, diagnostic => diagnostic.Feature == "vendorpayload" && diagnostic.Action == RtfConversionAction.Omitted);
         Assert.Throws<RtfConversionLossException>(() => output.ThrowIfLoss());

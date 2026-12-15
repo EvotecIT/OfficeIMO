@@ -46,7 +46,7 @@ public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Code(Language ?? string.Empty, Text ?? string.Empty);
+        doc.AddCode(Language ?? string.Empty, Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {

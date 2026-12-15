@@ -230,10 +230,10 @@ public sealed class ReaderNativeLeanProjectionTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().AddExcelHandler().AddPowerPointHandler().Build();
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1 };
         try {
-            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadOutcomesAsync(new[] { path }, options));
             Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolder(directory, options: options).ToArray());
             File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3 });
-            ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, new ReaderOptions {
+            ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, new ReaderOptions {
                 Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1024 * 1024
             }));
             Assert.False(malformed.Succeeded);

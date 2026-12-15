@@ -197,8 +197,8 @@ public sealed class RtfPdfFontAdmissionTests {
         bool converted = scenario is "converted" or "failed-conversion";
         int imageCount = scenario == "converted" ? 2 : 1;
         for (int index = 0; index < imageCount; index++) {
-            RtfImage image = paragraph.AddImage(converted ? RtfImageFormat.Emf : RtfImageFormat.Png,
-                converted ? new byte[] { 1, 2, 3 } : png);
+            RtfImage image = paragraph.AddImage(converted ? new byte[] { 1, 2, 3 } : png,
+                options: new RtfImageOptions { Format = converted ? OfficeImageFormat.Emf : OfficeImageFormat.Png });
             image.DesiredWidthTwips = 240;
             image.DesiredHeightTwips = 160;
         }

@@ -129,14 +129,17 @@ public class CsvDataReaderWriteBenchmarks
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         using var reader = new BenchmarkArrayDataReader(Headers, _rows, FieldTypes);
-        CsvDocument.WriteDataReaderParallel(
+        CsvDocument.WriteDataReader(
             writer,
             reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions
+            new CsvSaveOptions
             {
-                MaxDegreeOfParallelism = ParallelDegree,
-                BatchSize = ParallelBatchSize
+                NewLine = "\n",
+                ParallelProcessing = new CsvWriteParallelOptions
+                {
+                    MaxDegreeOfParallelism = ParallelDegree,
+                    BatchSize = ParallelBatchSize
+                }
             });
         return CompleteWrite(writer);
     }

@@ -28,7 +28,7 @@ public partial class WordRtfConverterTests {
             .FootnotePlacement(RtfFootnotePlacement.BeneathText)
             .EndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
             .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
-        rtfDocument.Settings.FacingPages = true;
+        rtfDocument.Settings.DifferentOddAndEvenPages = true;
         rtfDocument.Settings.MirrorMargins = true;
         rtfDocument.AddHeader().AddParagraph("Header ").AddText("bold").Bold();
         rtfDocument.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First header");

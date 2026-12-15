@@ -156,7 +156,7 @@ public static partial class WordRtfConverterExtensions {
     private static void CountRtfImage(RtfImage image, ref int omittedImageCount, ref int normalizedImageCount) {
         if (!CanWriteToWord(image)) {
             omittedImageCount++;
-        } else if (image.Format == RtfImageFormat.Dib) {
+        } else if (image.Format == OfficeImageFormat.Dib) {
             normalizedImageCount++;
         }
     }
@@ -270,7 +270,7 @@ public static partial class WordRtfConverterExtensions {
                 out bool animationDiscarded);
             if (converted == null) {
                 omittedImageCount++;
-            } else if (converted.Format == RtfImageFormat.Png &&
+            } else if (converted.Format == OfficeImageFormat.Png &&
                        sourceFormat != OfficeImageFormat.Png) {
                 normalizedImageCount++;
             }

@@ -1346,7 +1346,7 @@ public sealed class ReaderDocumentReaderTests {
                 Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
                 Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-                Assert.True(c.SourceLengthBytes.HasValue && c.SourceLengthBytes.Value > 0);
+                Assert.True(c.SourceLength.HasValue && c.SourceLength.Value > 0);
             });
         } finally {
             if (File.Exists(path)) File.Delete(path);

@@ -27,7 +27,7 @@ internal static partial class HtmlPdfRenderedConverter {
             style,
             linkUri: suppressLink || fragmentLink ? null : visual.LinkUri,
             linkContents: suppressLink || visual.LinkUri == null || fragmentLink ? null : visual.Source,
-            altText: string.IsNullOrWhiteSpace(visual.AlternativeText) ? null : visual.AlternativeText,
+            altText: string.IsNullOrWhiteSpace(visual.AltText) ? null : visual.AltText,
             logicalOrder: visual.SemanticSourceOrder);
         if (fragmentLink) {
             canvas.LinkToNamedDestination(

@@ -136,10 +136,10 @@ internal sealed partial class ReportRtfWriter {
     private void WriteText(PlacedReportText source, RtfParagraph destination, string location, bool writeLabel = true) {
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) destination.AddText(Text(label, location) + ": ").Bold = true;
         destination.Alignment = source.Alignment switch {
-            ReportTextAlignment.Right => RtfTextAlignment.Right,
-            ReportTextAlignment.Center => RtfTextAlignment.Center,
-            ReportTextAlignment.Justify => RtfTextAlignment.Justify,
-            _ => RtfTextAlignment.Left
+            ReportTextAlignment.Right => OfficeAlignment.Right,
+            ReportTextAlignment.Center => OfficeAlignment.Center,
+            ReportTextAlignment.Justify => OfficeAlignment.Justify,
+            _ => OfficeAlignment.Left
         };
         var targetParagraph = LinkResult(source, destination, location);
         foreach (var part in source.ReadingRuns) WriteTextRun(source, targetParagraph, part, location);
@@ -185,7 +185,7 @@ internal sealed partial class ReportRtfWriter {
         ChargeImage(2 * picture.Bytes.LongLength, losses.Location);
         losses.Bitmap |= picture.Normalized;
         losses.ToolTips |= HasStandaloneToolTip(source);
-        var image = LinkResult(source, destination, losses.Location).AddImage(picture.Format, picture.Bytes);
+        var image = LinkResult(source, destination, losses.Location).AddImage(picture.Bytes, options: new RtfImageOptions { Format = picture.Format });
         image.SourceWidth = picture.Width;
         image.SourceHeight = picture.Height;
         image.DesiredWidth = FromTwips(Twips(source.Rectangle.Width, losses.Location, minimum: 1));
@@ -200,10 +200,10 @@ internal sealed partial class ReportRtfWriter {
             ChargeImage(pixels, location);
             if (info.Format == OfficeImageFormat.Bmp && OfficeImagePngConverter.TryConvertToPng(bytes,
                 null, out byte[] png, out _, _token)) {
-                return new Picture(RtfImageFormat.Png, png, info.Width, info.Height, Normalized: true);
+                return new Picture(OfficeImageFormat.Png, png, info.Width, info.Height, Normalized: true);
             }
             if (info.Format != OfficeImageFormat.Bmp && OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {
-                return new Picture(info.Format == OfficeImageFormat.Png ? RtfImageFormat.Png : RtfImageFormat.Jpeg,
+                return new Picture(info.Format == OfficeImageFormat.Png ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
                     bytes, info.Width, info.Height);
             }
         }
@@ -262,5 +262,5 @@ internal sealed partial class ReportRtfWriter {
         internal bool DetailTable { get; set; }
     }
 
-    private readonly record struct Picture(RtfImageFormat Format, byte[] Bytes, int Width, int Height, bool Normalized = false);
+    private readonly record struct Picture(OfficeImageFormat Format, byte[] Bytes, int Width, int Height, bool Normalized = false);
 }

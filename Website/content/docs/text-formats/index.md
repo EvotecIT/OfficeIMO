@@ -199,7 +199,7 @@ using OfficeIMO.Adf;
 using OfficeIMO.Markdown;
 
 AdfDocument generated = MarkdownDocument.Parse("## Status\n\nReady for **review**.").ToAdf();
-string adfJson = generated.ToJson(indented: true);
+string adfJson = generated.ToJson(new AdfSaveOptions { Indented = true });
 
 AdfDocument document = AdfDocument.Parse(adfJson);
 bool lossy = false;

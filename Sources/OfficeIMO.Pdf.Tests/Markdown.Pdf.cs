@@ -809,10 +809,10 @@ tags: [pdf, yaml]
 
         MarkdownDocument document = MarkdownDocument.Create();
         document.Add(toc);
-        document.H1("PDF Playbook");
-        document.Callout("warning", "Deployment note", "Keep backup enabled.");
-        document.Details("More detail", body => body.Paragraph("Hidden content."), open: true);
-        document.DefinitionList(list => list.Item("Term", "Definition value"));
+        document.AddHeading("PDF Playbook", 1);
+        document.AddCallout("warning", "Deployment note", "Keep backup enabled.");
+        document.AddDetails("More detail", body => body.AddParagraph("Hidden content."), open: true);
+        document.AddDefinitionList(list => list.Item("Term", "Definition value"));
         document.Add(new SemanticFencedBlock("diagram", "mermaid", "graph TD\nA-->B", "Flow caption"));
         document.Add(new FootnoteDefinitionBlock("audit", "Footnote audit trail."));
 
@@ -840,19 +840,14 @@ tags: [pdf, yaml]
 
     [Fact]
     public void Markdown_SaveAsPdf_RendersFluentTocAsLinkedThemedPanel() {
-        MarkdownDocument document = MarkdownDocument.Create()
-            .Toc(options => {
-                options.Title = "Contents";
-                options.Layout = MarkdownTocLayout.Panel;
-                options.MinLevel = 1;
-                options.MaxLevel = 2;
-            }, placeAtTop: true)
-            .H1("PDF Playbook")
-            .Paragraph("Introductory copy.")
-            .H2("Install")
-            .Paragraph("Installation notes.")
-            .H2("Validate")
-            .Paragraph("Validation notes.");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddTableOfContents(new MarkdownTocOptions { Title = "Contents", Layout = MarkdownTocLayout.Panel, MaxLevel = 2, PlaceAtTop = true });
+        document.AddHeading("PDF Playbook", 1);
+        document.AddParagraph("Introductory copy.");
+        document.AddHeading("Install", 2);
+        document.AddParagraph("Installation notes.");
+        document.AddHeading("Validate", 2);
+        document.AddParagraph("Validation notes.");
 
         var options = new MarkdownPdfExportOptions {
             Style = MarkdownPdfStyle.TechnicalDocument(),

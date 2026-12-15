@@ -81,12 +81,12 @@ public sealed class ReaderPublisherInMemoryTests {
         Assert.All(chunks, chunk => { Assert.Equal(path, chunk.Location.Path); Assert.Null(chunk.Location.Page); });
         Assert.Equal(original.Source.SourceId, result.Source.SourceId);
         Assert.Null(result.Source.SourceHash);
-        Assert.Null(result.Source.LengthBytes);
+        Assert.Null(result.Source.Length);
         Assert.Null(result.Source.LastWriteUtc);
         Assert.All(result.Chunks, chunk => {
             Assert.Equal(result.Source.SourceId, chunk.SourceId);
             Assert.Null(chunk.SourceHash);
-            Assert.Null(chunk.SourceLengthBytes);
+            Assert.Null(chunk.SourceLength);
             Assert.Null(chunk.SourceLastWriteUtc);
             Assert.NotNull(chunk.ChunkHash);
         });

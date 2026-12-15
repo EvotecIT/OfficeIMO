@@ -292,7 +292,7 @@ When set, reads run in input order so each native owner receives the remaining a
 `MaxDegreeOfParallelism` remains an upper bound. Per-file and registered default limits still apply.
 Directory packages use their native bounded reader and snapshot length.
 
-`ReadDocumentsDetailedAsync` and `ReadDocumentsAsCompletedAsync` report a source that does not fit
+`ReadDocumentsAsCompletedAsync` reports a source that does not fit
 as a failed outcome and continue with the remaining sources. `ReadDocumentsAsync` throws instead.
 The other operation budgets still span the complete batch; terminal safety limits retain their
 existing behavior.
@@ -308,20 +308,21 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-IReadOnlyList<ReaderDocumentReadOutcome> outcomes = await reader.ReadDocumentsDetailedAsync(
-    Directory.EnumerateFiles("inbox"), new ReaderOptions { OpenPassword = "shared-secret" });
-
-foreach (ReaderDocumentReadOutcome outcome in outcomes.Where(item => !item.Succeeded)) {
-    string action = outcome.ErrorCode switch {
-        ReaderErrorCodes.PasswordRequired or ReaderErrorCodes.InvalidPassword => "ask for the password",
-        ReaderErrorCodes.InvalidContent => "quarantine",
-        _ => "retry later"
-    };
-    Console.WriteLine($"{outcome.Path}: {outcome.ErrorCode} -> {action}");
-}
+await reader.ReadDocumentsAsCompletedAsync(
+    Directory.EnumerateFiles("inbox"),
+    outcome => {
+        if (outcome.Succeeded) return;
+        string action = outcome.ErrorCode switch {
+            ReaderErrorCodes.PasswordRequired or ReaderErrorCodes.InvalidPassword => "ask for the password",
+            ReaderErrorCodes.InvalidContent => "quarantine",
+            _ => "retry later"
+        };
+        Console.WriteLine($"{outcome.Path}: {outcome.ErrorCode} -> {action}");
+    },
+    new ReaderOptions { OpenPassword = "shared-secret" });
 ```
 
-`ReaderDocumentReadOutcome.ErrorCode` covers `ReadDocumentsDetailedAsync` and `ReadDocumentsAsCompletedAsync`.
+`ReaderDocumentReadOutcome.ErrorCode` is set for every failed `ReadDocumentsAsCompletedAsync` outcome.
 Folder reads set `ReaderSourceDocument.ErrorCode` and `ReaderIngestFileResult.ErrorCode` on files skipped because
 reading them failed; files skipped by a folder byte budget have no code. Single-document reads keep throwing; pass the
 exception, and for a file its path and options, to `reader.ClassifyReadError(exception, path, options)` to get the same

@@ -118,7 +118,7 @@ public sealed class TextSpreadsheetImportTests {
         Assert.Equal(extension == "slk" ? SpreadsheetFormat.Sylk : SpreadsheetFormat.Dif, SpreadsheetImporter.Detect(source, options).Format);
         using SpreadsheetImportResult imported = SpreadsheetImporter.Import(source, options);
         Assert.Equal("Zażółć", Assert.Single(imported.Cells).CachedValue);
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = options }).Build();
         OfficeDocumentReadResult result = reader.ReadDocument(source, "book." + extension);
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Zażółć", StringComparison.Ordinal));
     }
@@ -172,7 +172,7 @@ public sealed class TextSpreadsheetImportTests {
     [Fact]
     public void ReaderSnapshotsEncodingAndImportOptionsForTextInterchange() {
         var options = new SpreadsheetImportOptions { TextEncoding = new UTF8Encoding(false, true) };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = options }).Build();
         options.TextEncoding = Encoding.ASCII;
         options.Limits.MaxItems = 1;
         byte[] source = Encoding.UTF8.GetBytes("ID;PTEST\nC;X1;Y1;K\"Łódź\"\nC;X2;K42\nE\n");

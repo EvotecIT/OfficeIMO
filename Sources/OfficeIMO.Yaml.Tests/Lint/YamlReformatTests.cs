@@ -4,31 +4,44 @@ using Xunit;
 
 namespace OfficeIMO.Yaml.Tests;
 
-public class YamlFormatterTests {
+public class YamlReformatTests {
     public static TheoryData<string> Layouts => new() { "default", "indent4-indented", "compact-double-crlf", "indent3-single-nofinal" };
 
-    private static YamlFormatOptions Layout(string name) => name switch {
-        "indent4-indented" => new YamlFormatOptions { IndentWidth = 4, SequenceIndentation = YamlSequenceIndentation.Indented },
-        "compact-double-crlf" => new YamlFormatOptions { SequenceIndentation = YamlSequenceIndentation.Compact, Quotes = YamlQuoteStyle.Double, LineEnding = YamlLineEnding.CrLf },
-        "indent3-single-nofinal" => new YamlFormatOptions { IndentWidth = 3, Quotes = YamlQuoteStyle.Single, FinalNewline = false },
-        _ => new YamlFormatOptions()
+    private static YamlSaveOptions Layout(string name) => name switch {
+        "indent4-indented" => new YamlSaveOptions { MappingIndent = 4, SequenceIndent = 6, SequenceDashOffset = 4 },
+        "compact-double-crlf" => new YamlSaveOptions { SequenceIndent = 2, SequenceDashOffset = 0, QuoteStyle = YamlStyle.DoubleQuoted, NewLine = "\r\n" },
+        "indent3-single-nofinal" => new YamlSaveOptions { MappingIndent = 3, SequenceIndent = 2, SequenceDashOffset = 0, QuoteStyle = YamlStyle.SingleQuoted, FinalNewline = false },
+        _ => new YamlSaveOptions()
     };
+
+    /// <summary>Reformats text the way a reformatting save does, accepting dropped comments inside flow collections.</summary>
+    private static string Format(string yaml, YamlSaveOptions? options = null, YamlLoadOptions? loadOptions = null) {
+        using YamlDocument document = YamlDocument.Parse(yaml, loadOptions);
+        return Format(document, options);
+    }
+
+    private static string Format(YamlDocument document, YamlSaveOptions? options) {
+        YamlSaveOptions save = options?.Clone() ?? new YamlSaveOptions();
+        save.Reformat = true;
+        save.LossPolicy = OfficeLossPolicy.Report;
+        return document.ToYaml(save);
+    }
 
     [Theory]
     [MemberData(nameof(Layouts))]
     public void FormattingTheCorpusKeepsValuesAndCommentsAndIsIdempotent(string layout) {
-        YamlFormatOptions options = Layout(layout);
+        YamlSaveOptions options = Layout(layout);
         int formatted = 0;
         foreach (YamlCorpusFile file in YamlCorpus.Load()) {
             string source = YamlTextTestHelpers.DecodeSuiteInput(file.Bytes);
             string once;
             try {
-                once = YamlFormatter.Format(source, options);
+                once = Format(source, options);
             } catch (YamlException) {
                 continue;
             }
             formatted++;
-            string twice = YamlFormatter.Format(once, options);
+            string twice = Format(once, options);
             Assert.True(once == twice, file.Path + ": formatting again changed the text.");
             using YamlDocument before = YamlDocument.Parse(source);
             using YamlDocument after = YamlDocument.Parse(once);
@@ -53,10 +66,10 @@ public class YamlFormatterTests {
                 continue;
             }
             using (before) {
-                string once = YamlFormatter.Format(source);
+                string once = Format(source);
                 using YamlDocument after = YamlDocument.Parse(once);
                 Assert.True(YamlValueEquivalence.SameValues(before, after), test.Id + ": formatting changed a value.");
-                Assert.True(once == YamlFormatter.Format(once), test.Id + ": formatting again changed the text.");
+                Assert.True(once == Format(once), test.Id + ": formatting again changed the text.");
                 formatted++;
             }
         }
@@ -65,20 +78,20 @@ public class YamlFormatterTests {
 
     [Fact]
     public void CommentAboveAnInlineRootStaysOnItsOwnLine() {
-        Assert.Equal("# note\n!foo \"bar\"\n", YamlFormatter.Format("# note\n!foo \"bar\"\n"));
-        Assert.Equal("---\n# note\n{a: 1}\n", YamlFormatter.Format("---\n# note\n{ a: 1 }\n"));
-        Assert.Equal("---\n---\n", YamlFormatter.Format("---\n---\n"));
+        Assert.Equal("# note\n!foo \"bar\"\n", Format("# note\n!foo \"bar\"\n"));
+        Assert.Equal("---\n# note\n{a: 1}\n", Format("---\n# note\n{ a: 1 }\n"));
+        Assert.Equal("---\n---\n", Format("---\n---\n"));
     }
 
     /// <summary>The structural rules the formatter promises to satisfy for its own layout.</summary>
-    private static YamlLintOptions MatchingLint(YamlFormatOptions options) {
+    private static YamlLintOptions MatchingLint(YamlSaveOptions options) {
         var lint = new YamlLintOptions();
         foreach (YamlLintRuleOptions rule in lint.Rules) rule.Enabled = false;
         lint.Indentation.Enabled = true;
-        lint.Indentation.Spaces = options.IndentWidth;
-        lint.Indentation.Sequences = options.SequenceIndentation switch {
-            YamlSequenceIndentation.Compact => YamlLintSequenceIndentation.NotIndented,
-            YamlSequenceIndentation.Indented => YamlLintSequenceIndentation.Indented,
+        lint.Indentation.Spaces = options.MappingIndent;
+        lint.Indentation.Sequences = options.SequenceDashOffset switch {
+            0 => YamlLintSequenceIndentation.NotIndented,
+            > 0 => YamlLintSequenceIndentation.Indented,
             _ => YamlLintSequenceIndentation.Consistent
         };
         lint.TrailingSpaces.Enabled = true;
@@ -103,47 +116,47 @@ public class YamlFormatterTests {
     public void IndentWidthAndSequenceStyleAreApplied() {
         string yaml = "a:\n   b: 1\n   list:\n   - x\n   -   y\n";
         Assert.Equal("a:\n    b: 1\n    list:\n        - x\n        - y\n",
-            YamlFormatter.Format(yaml, new YamlFormatOptions { IndentWidth = 4, SequenceIndentation = YamlSequenceIndentation.Indented }));
+            Format(yaml, new YamlSaveOptions { MappingIndent = 4, SequenceIndent = 6, SequenceDashOffset = 4 }));
         Assert.Equal("a:\n  b: 1\n  list:\n  - x\n  - y\n",
-            YamlFormatter.Format(yaml, new YamlFormatOptions { IndentWidth = 2, SequenceIndentation = YamlSequenceIndentation.Compact }));
+            Format(yaml, new YamlSaveOptions { MappingIndent = 2, SequenceIndent = 2, SequenceDashOffset = 0 }));
     }
 
     [Fact]
     public void QuoteStyleChangesQuotesButNotValues() {
         string yaml = "a: 'one'\nb: \"two\"\nc: \"bell\\a\"\nd: plain\ne: 'yes'\n";
-        Assert.Equal("a: \"one\"\nb: \"two\"\nc: \"bell\\a\"\nd: plain\ne: \"yes\"\n", YamlFormatter.Format(yaml, new YamlFormatOptions { Quotes = YamlQuoteStyle.Double }));
+        Assert.Equal("a: \"one\"\nb: \"two\"\nc: \"bell\\a\"\nd: plain\ne: \"yes\"\n", Format(yaml, new YamlSaveOptions { QuoteStyle = YamlStyle.DoubleQuoted }));
         // The bell character needs a double-quoted escape, so that value keeps its double quotes.
-        Assert.Equal("a: 'one'\nb: 'two'\nc: \"bell\\a\"\nd: plain\ne: 'yes'\n", YamlFormatter.Format(yaml, new YamlFormatOptions { Quotes = YamlQuoteStyle.Single }));
-        Assert.Equal(yaml, YamlFormatter.Format(yaml));
+        Assert.Equal("a: 'one'\nb: 'two'\nc: \"bell\\a\"\nd: plain\ne: 'yes'\n", Format(yaml, new YamlSaveOptions { QuoteStyle = YamlStyle.SingleQuoted }));
+        Assert.Equal(yaml, Format(yaml));
     }
 
     [Fact]
     public void AnchorsTagsAndCommentsSurvive() {
         string yaml = "# header\n\nbase: &base\n    port: 80   # http\nweb:\n    <<: *base\n    when: !!str 2024-01-01\n    run: !Ref name\n";
         Assert.Equal("# header\n\nbase: &base\n  port: 80 # http\nweb:\n  <<: *base\n  when: !!str 2024-01-01\n  run: !Ref name\n",
-            YamlFormatter.Format(yaml, new YamlFormatOptions { IndentWidth = 2 }));
+            Format(yaml, new YamlSaveOptions { MappingIndent = 2 }));
     }
 
     [Fact]
     public void LineEndingAndFinalNewlineAreApplied() {
-        Assert.Equal("a: 1\r\nb: 2\r\n", YamlFormatter.Format("a: 1\nb: 2\n", new YamlFormatOptions { LineEnding = YamlLineEnding.CrLf }));
-        Assert.Equal("a: 1\nb: 2\n", YamlFormatter.Format("a: 1\r\nb: 2\r\n", new YamlFormatOptions { LineEnding = YamlLineEnding.Lf }));
-        Assert.Equal("a: 1\r\nb: 2\r\n", YamlFormatter.Format("a: 1\r\nb: 2\r\n"));
-        Assert.Equal("a: 1\nb: 2", YamlFormatter.Format("a: 1\nb: 2\n", new YamlFormatOptions { FinalNewline = false }));
+        Assert.Equal("a: 1\r\nb: 2\r\n", Format("a: 1\nb: 2\n", new YamlSaveOptions { NewLine = "\r\n" }));
+        Assert.Equal("a: 1\nb: 2\n", Format("a: 1\r\nb: 2\r\n", new YamlSaveOptions { NewLine = "\n" }));
+        Assert.Equal("a: 1\r\nb: 2\r\n", Format("a: 1\r\nb: 2\r\n"));
+        Assert.Equal("a: 1\nb: 2", Format("a: 1\nb: 2\n", new YamlSaveOptions { FinalNewline = false }));
         // The line break is part of the block scalar's value, so it stays.
-        Assert.Equal("a: |\n  text\n", YamlFormatter.Format("a: |\n  text\n", new YamlFormatOptions { FinalNewline = false }));
+        Assert.Equal("a: |\n  text\n", Format("a: |\n  text\n", new YamlSaveOptions { FinalNewline = false }));
     }
 
     [Fact]
     public void FormattingAnEditedDocumentIncludesTheEdits() {
         using YamlDocument document = YamlDocument.Parse("a:\n    b: 1\n");
         document.Set("a.c", "new");
-        Assert.Equal("a:\n  b: 1\n  c: new\n", YamlFormatter.Format(document, new YamlFormatOptions { IndentWidth = 2 }));
+        Assert.Equal("a:\n  b: 1\n  c: new\n", Format(document, new YamlSaveOptions { MappingIndent = 2 }));
         Assert.Equal("a:\n    b: 1\n    c: new\n", document.ToString());
     }
 
     [Fact]
     public void InvalidYamlThrows() {
-        Assert.Throws<YamlException>(() => YamlFormatter.Format("a: [1, 2\n"));
+        Assert.Throws<YamlException>(() => Format("a: [1, 2\n"));
     }
 }

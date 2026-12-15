@@ -4,7 +4,7 @@ This guide covers the `OfficeIMO.Markdown` API beyond the [package README](../So
 
 ## Building documents
 
-The chaining methods are shortcuts for the model methods, which return the block they append: `H1`–`H6` call `AddHeading(text, level)`, `Paragraph` calls `AddParagraph`, `BulletList`, `NumberedList` and `DefinitionList` call `AddList`, `AddOrderedList` and `AddDefinitionList`, `Image` calls `AddImage`, and `Table` and `TableAuto` call `AddTable`. `Add` returns the same concrete block you append. `AddRange` returns a read-only snapshot of its inputs in source order; input enumeration and null validation finish before the document changes.
+The chaining methods are shortcuts for the model methods, which return the block they append: `H1`–`H6` call `AddHeading(text, level)`, `Paragraph` calls `AddParagraph`, `BulletList`, `NumberedList` and `DefinitionList` call `AddList`, `AddNumberedList` and `AddDefinitionList`, `Image` calls `AddImage`, and `Table` and `TableAuto` call `AddTable`. `Add` returns the same concrete block you append. `AddRange` returns a read-only snapshot of its inputs in source order; input enumeration and null validation finish before the document changes.
 
 ```csharp
 using OfficeIMO.Markdown;
@@ -13,7 +13,7 @@ using var document = MarkdownDocument.Create();
 HeadingBlock heading = document.AddHeading("Deployment", 2);
 ParagraphBlock paragraph = document.AddParagraph("Deployment ");
 paragraph.Inlines.Text("complete");
-OrderedListBlock steps = document.AddOrderedList(new[] { "Build", "Verify" });
+OrderedListBlock steps = document.AddNumberedList(new[] { "Build", "Verify" });
 steps.Start = 3;
 var added = document.AddRange(new IMarkdownBlock[] {
     new HeadingBlock(2, "Next steps"),
@@ -39,8 +39,7 @@ using OfficeIMO;
 using OfficeIMO.Markdown;
 
 using var document = MarkdownDocument.Create();
-document.Image("images/badge.png", "Badge",
-    width: OfficeLength.Inches(1), height: OfficeLength.Pixels(48));
+document.AddImage("images/badge.png", "Badge", width: OfficeLength.Inches(1), height: OfficeLength.Pixels(48));
 string markdown = document.ToMarkdown(); // ![Badge](images/badge.png){width=96 height=48}
 string html = document.ToHtml();          // width="96" height="48"
 ```
@@ -89,12 +88,12 @@ var results = new[] {
     new { Name = "Bob", Role = "Ops", Score = 91.0 }
 };
 
-var document = MarkdownDocument.Create()
-    .H2("Team")
-    .Table(table => table.FromSequence(results,
-        ("Name", item => item.Name),
-        ("Role", item => item.Role),
-        ("Score", item => item.Score)));
+var document = MarkdownDocument.Create();
+document.AddHeading("Team", 2);
+document.AddTable(table => table.FromSequence(results,
+    ("Name", item => item.Name),
+    ("Role", item => item.Role),
+    ("Score", item => item.Score)));
 ```
 
 ### Load or parse directly, with diagnostics when needed
@@ -133,26 +132,25 @@ var snapshot = native.ToSnapshot();
 ### Front matter, task lists, callouts, details, and TOC
 
 ```csharp
-var document = MarkdownDocument.Create()
-    .FrontMatter(new {
-        title = "Deployment checklist",
-        owner = "Platform",
-        tags = new[] { "runbook", "deployment" }
-    })
-    .H1("Deployment checklist")
-    .Toc(options => {
-        options.Title = "Contents";
-        options.MinLevel = 2;
-        options.MaxLevel = 3;
-    })
-    .H2("Pre-flight")
-    .BulletList(list => list
-        .ItemTask("Packages published", done: true)
-        .ItemTask("Change approved")
-        .ItemTask("Rollback plan attached"))
-    .Callout("warning", "Freeze window", "Do not deploy outside the approved window.")
-    .Details("Rollback commands", body => body
-        .Code("powershell", "dotnet nuget locals all --clear"));
+var document = MarkdownDocument.Create();
+document.FrontMatter(new {
+    title = "Deployment checklist",
+    owner = "Platform",
+    tags = new[] { "runbook", "deployment" }
+});
+document.AddHeading("Deployment checklist", 1);
+document.AddTableOfContents(new MarkdownTocOptions {
+    Title = "Contents",
+    MinLevel = 2,
+    MaxLevel = 3
+});
+document.AddHeading("Pre-flight", 2);
+document.AddList(list => list
+    .ItemTask("Packages published", done: true)
+    .ItemTask("Change approved")
+    .ItemTask("Rollback plan attached"));
+document.AddCallout("warning", "Freeze window", "Do not deploy outside the approved window.");
+document.AddDetails("Rollback commands", body => body.AddCode("powershell", "dotnet nuget locals all --clear"));
 
 string markdown = document.ToMarkdown();
 ```
@@ -218,13 +216,13 @@ $$
 ### HTML fragments, full documents, and parts
 
 ```csharp
-var document = MarkdownDocument.Create()
-    .H1("Status")
-    .Paragraph(p => p.Text("Generated ").Bold("today").Text(" for the portal."))
-    .TableAuto(table => table
-        .Headers("Service", "Status", "Latency")
-        .Row("API", "Green", "42")
-        .Row("Jobs", "Yellow", "210"));
+var document = MarkdownDocument.Create();
+document.AddHeading("Status", 1);
+document.AddParagraph(p => p.Text("Generated ").Bold("today").Text(" for the portal."));
+document.AddTable(table => table
+    .Headers("Service", "Status", "Latency")
+    .Row("API", "Green", "42")
+    .Row("Jobs", "Yellow", "210").AlignDatesCenter().AlignNumericRight());
 
 string fragment = document.ToHtml(new MarkdownHtmlExportOptions());
 string fullPage = document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } });
@@ -235,7 +233,7 @@ document.SaveAsHtml("status.html");
 ```
 
 The default `Plain` style keeps the source markup and table alignment without a
-stylesheet. Select `MarkdownHtmlStyle.Clean`, `Word`, a GitHub style, or an
+stylesheet. Select `OfficeHtmlStyle.Clean`, `Word`, a GitHub style, or an
 explicit `Theme` to add presentation styling. `Clean` declares `--office-*`
 custom properties for colours, fonts, type scale and table tokens.
 
@@ -246,8 +244,8 @@ var parsed = MarkdownDocument.Parse(File.ReadAllText("README.md"),
     MarkdownLoadOptions.CreateOfficeIMOProfile());
 
 if (!parsed.HasHeading("Install")) {
-    parsed.H2("Install")
-          .Code("powershell", "dotnet add package OfficeIMO.Markdown");
+    parsed.AddHeading("Install", 2);
+    parsed.AddCode("powershell", "dotnet add package OfficeIMO.Markdown");
 }
 
 foreach (var heading in parsed.GetHeadingInfos()) {

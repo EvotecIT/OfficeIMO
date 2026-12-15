@@ -14,7 +14,7 @@ public sealed class PageFragmentEvidenceTests {
                 new OfficeDocumentPage { Number = 1, Blocks = new[] { new OfficeDocumentBlock { Id = "source", Text = "Alpha.", Region = new() { X = 1 } } } },
                 new OfficeDocumentPage { Number = 2, Blocks = new[] { new OfficeDocumentBlock { Id = "source", Text = "Beta.", Region = new() { X = 2 } } } }
             } };
-        if (roundTrip) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (roundTrip) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, source);
         Assert.Equal(new[] { "Alpha.", "Beta." }, document.Evidence.Select(item => item.Text));
         Assert.Equal(new double[] { 1, 2 }, document.Evidence.Select(item => item.Region!.X));

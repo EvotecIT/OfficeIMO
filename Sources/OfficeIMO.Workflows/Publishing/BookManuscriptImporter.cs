@@ -55,7 +55,7 @@ public static partial class BookManuscriptImporter {
         cancellationToken.ThrowIfCancellationRequested();
         var markdownOptions = new MarkdownHtmlExportOptions {
             DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = options.Title ?? "Book", DefaultStyles = OfficeHtmlStyleDelivery.None },
-            Style = MarkdownHtmlStyle.Plain, AssetMode = MarkdownAssetMode.Offline, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Allow
+            Style = OfficeHtmlStyle.Plain, AssetMode = MarkdownAssetMode.Offline, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Allow
         };
         string html = document.ToHtml(markdownOptions);
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html, htmlOptions, cancellationToken);

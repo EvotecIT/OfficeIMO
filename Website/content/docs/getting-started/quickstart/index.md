@@ -89,21 +89,19 @@ workbook.Save();
 ```csharp
 using OfficeIMO.Markdown;
 
-var doc = MarkdownDocument.Create()
-    .H1("Project Status Report")
-    .Paragraph("Generated automatically by OfficeIMO.Markdown.")
-    .H2("Summary")
-    .Table(t => t
-        .Headers("Task", "Status", "Owner")
-        .Row("Backend API", "Complete", "Alice")
-        .Row("Frontend UI", "In Progress", "Bob")
-        .Row("Documentation", "Planned", "Carol")
-    )
-    .H2("Notes")
-    .BulletList(ul => ul
-        .Item("Sprint ends Friday")
-        .Item("Demo scheduled for Monday")
-    );
+var doc = MarkdownDocument.Create();
+doc.AddHeading("Project Status Report", 1);
+doc.AddParagraph("Generated automatically by OfficeIMO.Markdown.");
+doc.AddHeading("Summary", 2);
+doc.AddTable(t => t
+    .Headers("Task", "Status", "Owner")
+    .Row("Backend API", "Complete", "Alice")
+    .Row("Frontend UI", "In Progress", "Bob")
+    .Row("Documentation", "Planned", "Carol"));
+doc.AddHeading("Notes", 2);
+doc.AddList(ul => ul
+    .Item("Sprint ends Friday")
+    .Item("Demo scheduled for Monday"));
 
 var markdown = doc.ToMarkdown();
 File.WriteAllText("status.md", markdown);

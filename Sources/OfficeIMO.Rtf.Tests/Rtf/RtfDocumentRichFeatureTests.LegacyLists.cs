@@ -11,7 +11,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Legacy", paragraph.ToPlainText());
         Assert.Equal(RtfListKind.Decimal, paragraph.ListKind);
@@ -42,7 +42,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.Italic = false;
             numbering.AllCaps = true;
             numbering.SmallCaps = false;
-            numbering.UnderlineStyle = RtfUnderlineStyle.Double;
+            numbering.UnderlineStyle = OfficeTextDecorationStyle.Double;
             numbering.Strikethrough = true;
             numbering.ForegroundColorIndex = 2;
             numbering.TextBefore = "(";
@@ -73,7 +73,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.False(roundTrip.LegacyNumbering.Italic);
         Assert.True(roundTrip.LegacyNumbering.AllCaps);
         Assert.False(roundTrip.LegacyNumbering.SmallCaps);
-        Assert.Equal(RtfUnderlineStyle.Double, roundTrip.LegacyNumbering.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, roundTrip.LegacyNumbering.UnderlineStyle);
         Assert.True(roundTrip.LegacyNumbering.Strikethrough);
         Assert.Equal(2, roundTrip.LegacyNumbering.ForegroundColorIndex);
         Assert.Equal("(", roundTrip.LegacyNumbering.TextBefore);
@@ -95,7 +95,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfStyle style = Assert.Single(read.Styles);
         Assert.Equal(1, style.Id);
         Assert.Equal("Numbered Heading", style.Name);
@@ -152,7 +152,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Item", paragraph.ToPlainText());
         Assert.NotNull(paragraph.ListText);

@@ -1472,12 +1472,12 @@ Lead {{core}} tail
 
     [Fact]
     public void FluentDocument_Assigns_ObjectModel_Parents_Without_SyntaxTree() {
-        var document = MarkdownDocument.Create()
-            .H1("Title")
-            .BulletList(list => {
-                list.Item("first");
-                list.Item("second");
-            });
+        var document = MarkdownDocument.Create();
+        document.AddHeading("Title", 1);
+        document.AddList(list => {
+            list.Item("first");
+            list.Item("second");
+        });
 
         var heading = Assert.IsType<HeadingBlock>(document.Blocks[0]);
         var list = Assert.IsType<UnorderedListBlock>(document.Blocks[1]);
@@ -2164,7 +2164,7 @@ Lead {{core}} tail
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });

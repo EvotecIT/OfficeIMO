@@ -57,7 +57,7 @@ public static partial class WebArticleEpubCapture {
             } else {
                 using ReaderWebDownload page = await ReaderWebTransport.DownloadCaptureAsync(
                     source.Url, limit, options.Web, options.HttpClient, token).ConfigureAwait(false);
-                remainingPages -= page.LengthBytes;
+                remainingPages -= page.Length;
                 responseUrl = page.ResponseUri;
                 if (!IsWebUri(responseUrl)) throw new InvalidDataException("The final web article URL exceeds the capture URL limit.");
                 htmlOptions.BaseUri = responseUrl;

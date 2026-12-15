@@ -25,7 +25,7 @@ public sealed class TabularInteropTests {
 
         using var reconstructed = ParquetDocument.Open(fromExcel);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReader(result, reconstructed);
+        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reconstructed);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] { "Id,Label", "42,Słownik", "7,Różowy" }, lines);
     }
@@ -42,7 +42,7 @@ public sealed class TabularInteropTests {
         parquet.Position = 0;
         using var reader = ParquetDocument.Open(parquet);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReader(result, reader);
+        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reader);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] {
             "Amount",

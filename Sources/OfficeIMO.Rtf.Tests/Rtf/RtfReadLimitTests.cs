@@ -10,7 +10,7 @@ public class RtfReadLimitTests {
         var options = new RtfLoadOptions();
 
         Assert.Equal(128, options.Limits.MaxDepth);
-        Assert.Equal(16L * 1024 * 1024, options.Limits.MaxInputBytes);
+        Assert.Equal(16L * 1024 * 1024, options.MaxInputBytes);
         Assert.Equal(16 * 1024 * 1024, options.Limits.MaxInputCharacters);
         Assert.Equal(1_000_000, options.Limits.MaxTokens);
         Assert.Equal(250_000, options.Limits.MaxGroups);
@@ -29,7 +29,7 @@ public class RtfReadLimitTests {
         RtfLoadOptions options = RtfLoadOptions.CreateCompatibilityProfile();
 
         Assert.Equal(RtfReadLimits.CompatibilityMaxDepth, options.Limits.MaxDepth);
-        Assert.Null(options.Limits.MaxInputBytes);
+        Assert.Equal(long.MaxValue, options.MaxInputBytes);
         Assert.Null(options.Limits.MaxInputCharacters);
         Assert.Null(options.Limits.MaxTokens);
         Assert.Null(options.Limits.MaxGroups);
@@ -45,7 +45,7 @@ public class RtfReadLimitTests {
         RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
 
         Assert.Equal(128, options.Limits.MaxDepth);
-        Assert.Equal(16L * 1024 * 1024, options.Limits.MaxInputBytes);
+        Assert.Equal(16L * 1024 * 1024, options.MaxInputBytes);
         Assert.Equal(1_000_000, options.Limits.MaxTokens);
         Assert.Equal(4 * 1024 * 1024, options.Limits.MaxBinaryPayloadBytes);
         Assert.Equal(256, options.Limits.MaxImages);
@@ -82,7 +82,7 @@ public class RtfReadLimitTests {
     public void Byte_Limit_Is_Checked_Before_Seekable_Stream_Is_Read() {
         byte[] bytes = Encoding.ASCII.GetBytes(@"{\rtf1 Too large}");
         using var stream = new MemoryStream(bytes);
-        var options = new RtfLoadOptions { Limits = { MaxInputBytes = 4 }};
+        var options = new RtfLoadOptions { MaxInputBytes = 4};
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Load(stream, options));
 
@@ -94,13 +94,13 @@ public class RtfReadLimitTests {
     public async Task Byte_Limit_Is_Enforced_By_Async_Stream_Load() {
         byte[] bytes = Encoding.ASCII.GetBytes(@"{\rtf1 Too large}");
         using var stream = new MemoryStream(bytes);
-        var options = new RtfLoadOptions { Limits = { MaxInputBytes = 4 }};
+        var options = new RtfLoadOptions { MaxInputBytes = 4};
 
         OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             RtfDocument.LoadAsync(stream, options));
 
         Assert.Equal("RtfInputByteLimitExceeded", exception.Code);
-        Assert.Equal(nameof(RtfReadLimits.MaxInputBytes), exception.LimitName);
+        Assert.Equal(nameof(RtfLoadOptions.MaxInputBytes), exception.LimitName);
     }
 
     [Theory]
@@ -196,7 +196,7 @@ public class RtfReadLimitTests {
         Assert.Empty(result.Blocks.OfType<RtfObject>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF105");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF106");
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class RtfReadLimitTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF105");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF106");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class RtfReadLimitTests {
 
         Assert.Equal("Visible", result.Paragraphs[0].ToPlainText());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("vendorprivate"));
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Theory]
@@ -239,7 +239,7 @@ public class RtfReadLimitTests {
         Assert.Equal("Visible", paragraph.ToPlainText());
         Assert.Empty(paragraph.Inlines.OfType<RtfField>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]

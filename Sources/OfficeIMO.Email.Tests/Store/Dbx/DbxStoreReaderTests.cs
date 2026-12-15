@@ -282,11 +282,11 @@ public sealed partial class DbxStoreReaderTests {
             using (EmailStoreSession session = EmailStoreSession.Open(catalogPath)) {
                 Assert.Equal(session.GetDurableSourceFingerprint(), first.Source.SourceHash);
             }
-            Assert.Equal(catalog.LongLength + sibling.LongLength, first.Source.LengthBytes);
+            Assert.Equal(catalog.LongLength + sibling.LongLength, first.Source.Length);
             Assert.NotEmpty(first.Chunks);
             Assert.All(first.Chunks, chunk => {
                 Assert.Equal(first.Source.SourceHash, chunk.SourceHash);
-                Assert.Equal(first.Source.LengthBytes, chunk.SourceLengthBytes);
+                Assert.Equal(first.Source.Length, chunk.SourceLength);
             });
 
             DateTime timestamp = File.GetLastWriteTimeUtc(siblingPath);
@@ -295,7 +295,7 @@ public sealed partial class DbxStoreReaderTests {
             File.SetLastWriteTimeUtc(siblingPath, timestamp);
             OfficeDocumentReadResult second = reader.ReadDocument(catalogPath);
             Assert.Equal(first.Source.SourceId, second.Source.SourceId);
-            Assert.Equal(first.Source.LengthBytes, second.Source.LengthBytes);
+            Assert.Equal(first.Source.Length, second.Source.Length);
             Assert.NotEqual(first.Source.SourceHash, second.Source.SourceHash);
         } finally {
             Directory.Delete(root, recursive: true);

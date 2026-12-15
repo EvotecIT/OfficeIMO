@@ -36,7 +36,7 @@ public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.HorizontalRule();
+        doc.AddHorizontalRule();
 
         if (PassThru.IsPresent)
         {

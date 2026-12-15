@@ -121,7 +121,7 @@ public class TableConversionTests {
     [Fact]
     public void StructuredDataReaderFeedsAnyDataReaderConsumer() {
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Records));
-        using StructuredDataReader reader = StructuredDataReader.Open(stream, OfficeDocumentFormat.Json);
+        using StructuredDataReader reader = StructuredDataReader.Open(stream, DataFormat.Json);
         var table = new DataTable();
         table.Load(reader);
         Assert.Equal(2, table.Rows.Count);

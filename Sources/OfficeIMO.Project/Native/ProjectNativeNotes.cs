@@ -146,7 +146,7 @@ internal sealed class ProjectNativeNotes {
     private static bool ReplaceLine(RtfParagraph paragraph, string original, string line) {
         var runs = paragraph.Inlines.Cast<RtfRun>().ToArray();
         // Unicode escapes can split otherwise identical runs.
-        if (runs.All(run => CompatibleText(runs[0], run))) return paragraph.ReplaceText(original, line) == 1;
+        if (runs.All(run => CompatibleText(runs[0], run))) return paragraph.ReplaceAll(original, line) == 1;
         int start = 0, suffix = 0, length = Math.Min(original.Length, line.Length);
         while (start < length && line[start] == original[start]) start++;
         while (suffix < length - start && original[original.Length - suffix - 1] == line[line.Length - suffix - 1]) suffix++;
@@ -224,7 +224,7 @@ internal sealed class ProjectNativeNotes {
     private static bool HasRichFormatting(RtfDocument document, RtfParagraph paragraph) {
         bool hasStyles = document.Styles.Count != 0;
         RtfParagraph effective = hasStyles ? document.ResolveParagraphFormatting(paragraph) : paragraph;
-        if (effective.Alignment != RtfTextAlignment.Left || effective.ListId is > 0 || effective.ListText != null
+        if (effective.Alignment != OfficeAlignment.Left || effective.ListId is > 0 || effective.ListText != null
             || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.SpaceBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpaceAfter.GetValueOrDefault() != OfficeLength.Zero

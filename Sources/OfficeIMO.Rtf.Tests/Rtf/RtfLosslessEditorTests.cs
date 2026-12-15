@@ -10,7 +10,7 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\unknown Target}{\fonttbl{\f0 Target;}}{\*\userprops{\propname Target}\proptype30{\staticval Target}}{\*\docvar {Target}{Target}}\pard Replaced {\b Replaced}\par{\field{\*\fldinst HYPERLINK ""https://example.test/Target""}{\fldrslt Replaced}}}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        int replacements = editor.ReplaceText("Target", "Replaced");
+        int replacements = editor.ReplaceAll("Target", "Replaced");
 
         Assert.Equal(3, replacements);
         Assert.Equal(expected, editor.ToRtf());
@@ -29,7 +29,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\pard Target\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.ReplaceText("Target", @"A{\B} ż");
+        editor.ReplaceAll("Target", @"A{\B} ż");
 
         Assert.Equal(@"{\rtf1\ansi\pard A\{\\B\} \u380?\par}", editor.ToRtf());
         Assert.Equal(@"A{\B} ż", editor.ToDocument().Paragraphs[0].ToPlainText());
@@ -773,17 +773,17 @@ public class RtfLosslessEditorTests {
         try {
             using var input = new MemoryStream(sourceBytes);
             RtfLosslessEditor editor = RtfDocument.Load(input).EditLossless();
-            editor.ReplaceText("Old", "New");
+            editor.ReplaceAll("Old", "New");
 
             using var output = new MemoryStream();
-            editor.SaveLossless(output);
-            editor.SaveLossless(outputPath);
+            editor.Save(output);
+            editor.Save(outputPath);
 
             byte[] expected = new byte[] {
                 123, 92, 114, 116, 102, 49, 92, 97, 110, 115, 105, 123, 92, 42, 92, 117, 110, 107, 110, 111, 119, 110, 32, 0x80, 125,
                 92, 112, 97, 114, 100, 32, 78, 101, 119, 92, 112, 97, 114, 125
             };
-            Assert.Equal(expected, editor.ToBytesLossless());
+            Assert.Equal(expected, editor.ToBytes());
             Assert.Equal(expected, output.ToArray());
             Assert.Equal(expected, File.ReadAllBytes(outputPath));
         } finally {

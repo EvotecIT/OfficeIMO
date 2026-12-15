@@ -50,7 +50,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         paragraph.Edit(sdkParagraph => sdkParagraph.AppendChild(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--note-->")));
 
         RtfParagraph converted = Assert.IsType<RtfParagraph>(Assert.Single(document.ToRtf().Blocks));
-        Assert.Equal("Inline image", Assert.IsType<RtfImage>(Assert.Single(converted.Inlines)).Description);
+        Assert.Equal("Inline image", Assert.IsType<RtfImage>(Assert.Single(converted.Inlines)).AltText);
     }
 
     private static byte[] OnePixelPng() => Convert.FromBase64String(

@@ -72,7 +72,7 @@ public sealed class ReaderDocBookIntegrityContractsTests {
             (bold ? " role='bold'" : "") + ">" + content + "</emphasis></para></article>";
         var chunks = DocBookReaderAdapter.Read(DocBookDocument.Parse(xml), readerOptions: new ReaderOptions { MaxChars = maxChars }).ToArray();
         var markdown = MarkdownDocument.Parse(string.Concat(chunks.Select(chunk => chunk.Markdown)));
-        string html = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string html = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = System.Xml.Linq.XElement.Parse(html.Trim());
 
         Assert.Equal(string.Concat(chunks.Select(chunk => chunk.Text)), paragraph.Value);

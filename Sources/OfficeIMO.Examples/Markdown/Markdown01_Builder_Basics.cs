@@ -9,35 +9,33 @@ namespace OfficeIMO.Examples.Markdown {
             Directory.CreateDirectory(mdFolder);
             string path = Path.Combine(mdFolder, "BuilderReadme.md");
 
-            MarkdownDocument md = MarkdownDocument
-                .Create()
-                .FrontMatter(new { title = "DomainDetective", tags = new[] { "dns", "email", "security" } })
-                .H1("DomainDetective")
-                .Paragraph("All-in-one DNS, email, and TLS analyzer with rich reports.")
-                .Callout("info", "Early access", "APIs may change before 1.0.")
-                .H2("Install")
-                .Code("bash", "dotnet tool install -g DomainDetective")
-                .H2("Quick start")
-                .Code("powershell",
-                    "Test-DDMailDomainClassification -DomainName 'evotec.pl','evotec.xyz' -ExportFormat Word")
-                .H2("Features")
-                .BulletList(ul => ul
-                    .Item("SPF/DKIM/DMARC scoring")
-                    .Item("TLS/SSL tests and cipher hints")
-                    .Item("WHOIS, MX, PTR, DNSSEC, BIMI")
-                    .Item("Exports: Word, HTML, PDF, Markdown"))
-                .H2("Testimonials")
-                .Quote(q => q
-                    .Line("OfficeIMO.Markdown keeps our release notes consistent.")
-                    .Quote(inner => inner
-                        .Line("Nested quotes help us show conversation context.")
-                        .Line("Great for highlighting support threads."))
-                    .Paragraph(p => p.Text("— Docs Team")))
-                .HorizontalRule()
-                .H2("Links")
-                .BulletList(ul => ul
-                    .ItemLink("Docs", "https://evotec.xyz/hub/")
-                    .ItemLink("Issues", "https://github.com/EvotecIT/DomainDetective/issues"));
+            MarkdownDocument md = MarkdownDocument.Create();
+            md.FrontMatter(new { title = "DomainDetective", tags = new[] { "dns", "email", "security" } });
+            md.AddHeading("DomainDetective", 1);
+            md.AddParagraph("All-in-one DNS, email, and TLS analyzer with rich reports.");
+            md.AddCallout("info", "Early access", "APIs may change before 1.0.");
+            md.AddHeading("Install", 2);
+            md.AddCode("bash", "dotnet tool install -g DomainDetective");
+            md.AddHeading("Quick start", 2);
+            md.AddCode("powershell", "Test-DDMailDomainClassification -DomainName 'evotec.pl','evotec.xyz' -ExportFormat Word");
+            md.AddHeading("Features", 2);
+            md.AddList(ul => ul
+                .Item("SPF/DKIM/DMARC scoring")
+                .Item("TLS/SSL tests and cipher hints")
+                .Item("WHOIS, MX, PTR, DNSSEC, BIMI")
+                .Item("Exports: Word, HTML, PDF, Markdown"));
+            md.AddHeading("Testimonials", 2);
+            md.AddQuote(q => q
+                .Line("OfficeIMO.Markdown keeps our release notes consistent.")
+                .Quote(inner => inner
+                    .Line("Nested quotes help us show conversation context.")
+                    .Line("Great for highlighting support threads."))
+                .Paragraph(p => p.Text("— Docs Team")));
+            md.AddHorizontalRule();
+            md.AddHeading("Links", 2);
+            md.AddList(ul => ul
+                .ItemLink("Docs", "https://evotec.xyz/hub/")
+                .ItemLink("Issues", "https://github.com/EvotecIT/DomainDetective/issues"));
 
             string markdown = md.ToMarkdown();
             File.WriteAllText(path, markdown, Encoding.UTF8);

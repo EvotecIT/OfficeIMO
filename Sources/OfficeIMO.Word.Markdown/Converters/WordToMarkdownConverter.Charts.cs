@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Markdown {
                     : "data:image/svg+xml;base64," + System.Convert.ToBase64String(svgBytes);
                 string alt = string.IsNullOrWhiteSpace(snapshot.Title) ? "Word chart" : snapshot.Title!;
                 var sequence = new InlineSequence { AutoSpacing = false };
-                sequence.AddRaw(new ImageInline(alt, source, title: null, plainAlt: alt));
+                sequence.AddRaw(new ImageInline(alt, source, title: null, plainAltText: alt));
                 block = new ParagraphBlock(sequence);
                 options.Warn("Rendered Word chart '" + displayName + "' as an SVG Markdown image fallback.");
                 return true;

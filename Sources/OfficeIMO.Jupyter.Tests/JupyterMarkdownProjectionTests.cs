@@ -6,6 +6,12 @@ using Xunit;
 namespace OfficeIMO.Jupyter.Tests;
 
 public sealed class JupyterMarkdownProjectionTests {
+    private static string MarkdownText(JupyterDocument notebook, JupyterMarkdownExportOptions? options = null) {
+        using var destination = new MemoryStream();
+        notebook.SaveAsMarkdown(destination, options);
+        return Encoding.UTF8.GetString(destination.ToArray());
+    }
+
     [Fact]
     public async Task TextExportPreservesAuthoredCellSpellingAndKeepsSavedOutputs() {
         const string source = "Heading  \r\n=======\r\n\r\n*literal dialect*  \r\n<div>retained Markdown source</div>";
@@ -23,7 +29,7 @@ public sealed class JupyterMarkdownProjectionTests {
         Assert.Contains("generate()", markdown, StringComparison.Ordinal);
         Assert.Contains("saved-result", markdown, StringComparison.Ordinal);
         Assert.True(markdown.IndexOf("generate()", StringComparison.Ordinal) < markdown.IndexOf("saved-result", StringComparison.Ordinal));
-        Assert.DoesNotContain("=======", notebook.ToMarkdownText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("=======", MarkdownText(notebook), StringComparison.Ordinal);
         Assert.False(report.HasLoss);
     }
 
@@ -31,14 +37,14 @@ public sealed class JupyterMarkdownProjectionTests {
     public async Task EveryMarkdownFormStopsAtTheSameOutputLimit() {
         using JupyterDocument notebook = JupyterDocument.Create();
         notebook.AddMarkdownCell("Za\u017c\u00f3\u0142\u0107");
-        int size = Encoding.UTF8.GetByteCount(notebook.ToMarkdownText());
+        int size = Encoding.UTF8.GetByteCount(MarkdownText(notebook));
         var exact = new JupyterMarkdownExportOptions { MaxOutputBytes = size };
         var tooSmall = new JupyterMarkdownExportOptions { MaxOutputBytes = size - 1 };
 
         using var destination = new MemoryStream();
         await notebook.SaveAsMarkdownAsync(destination, exact);
-        Assert.Equal(notebook.ToMarkdownText(exact), Encoding.UTF8.GetString(destination.ToArray()));
-        Assert.Throws<OfficeConversionException>(() => notebook.ToMarkdownText(tooSmall));
+        Assert.Equal(MarkdownText(notebook, exact), Encoding.UTF8.GetString(destination.ToArray()));
+        Assert.Throws<OfficeConversionException>(() => MarkdownText(notebook, tooSmall));
         await Assert.ThrowsAsync<OfficeConversionException>(() => notebook.SaveAsMarkdownAsync(new MemoryStream(), tooSmall));
 
         using var syncDestination = new MemoryStream();
@@ -100,7 +106,7 @@ public sealed class JupyterMarkdownProjectionTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-attachment-unavailable" && diagnostic.Location == "cells[1]");
 
         OfficeConversionReport sourceReport = null!;
-        string sourceText = notebook.ToMarkdownText(new JupyterMarkdownExportOptions { PreserveMarkdownSource = true, OnReport = r => sourceReport = r });
+        string sourceText = MarkdownText(notebook, new JupyterMarkdownExportOptions { PreserveMarkdownSource = true, OnReport = r => sourceReport = r });
         Assert.Contains("[plot]: attachment:one.png", sourceText, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/png", sourceText, StringComparison.Ordinal);
         Assert.Contains(sourceReport.Diagnostics, diagnostic =>

@@ -131,7 +131,7 @@ public sealed partial class AgentIWorkConversionTests {
             ZipFile.CreateFromDirectory(files.Input, input, CompressionLevel.NoCompression, false);
         }
         var registration = registry.RegisterIWorkSnapshot(input, directoryPackage, hash, timestamp, CancellationToken.None,
-            capturedLengthBytes: captured.Source.LengthBytes);
+            capturedLengthBytes: captured.Source.Length);
         Assert.Equal(expectedId, registration.SourceId);
         Assert.Contains("hello pages", captured.Markdown);
         var changed = await reader.ReadDocumentAsync(input, options);

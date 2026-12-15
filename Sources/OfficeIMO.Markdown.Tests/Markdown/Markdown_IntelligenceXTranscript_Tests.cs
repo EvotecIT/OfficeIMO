@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlStyle_ChatAuto_EmitsChatMarkerAndAutoThemeCss() {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Hello");
-            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.ChatAuto });
+            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.ChatAuto });
 
             Assert.Contains("omd-chat", parts.Css);
             Assert.Contains("prefers-color-scheme", parts.Css);
@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownRendererPresets_CreateIntelligenceXTranscript_UsesChatStyleAndScopedCss() {
             var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript();
-            Assert.Equal(MarkdownHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
         }
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownRendererPresets_CreateStrict_UsesGenericStyleAndLeavesChatChromeOff() {
             var opts = MarkdownRendererPresets.CreateStrict();
 
-            Assert.Equal(MarkdownHtmlStyle.GithubAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.GitHubLike, opts.HtmlOptions.Style);
             Assert.Equal("article.markdown-body", opts.HtmlOptions.CssScopeSelector);
             Assert.False(opts.EnableCodeCopyButtons);
             Assert.False(opts.EnableTableCopyButtons);
@@ -33,9 +33,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateStrictPortable_Disables_OfficeImoOnly_Reader_Extensions() {
-            var opts = MarkdownRendererPresets.CreateStrictPortable();
+            var opts = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
 
-            Assert.Equal(MarkdownHtmlStyle.GithubAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.GitHubLike, opts.HtmlOptions.Style);
             Assert.Equal("article.markdown-body", opts.HtmlOptions.CssScopeSelector);
             Assert.False(opts.ReaderOptions.Callouts);
             Assert.False(opts.ReaderOptions.TaskLists);
@@ -48,9 +48,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateIntelligenceXTranscriptPortable_Disables_OfficeImoOnly_Reader_Extensions() {
-            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscriptPortable();
+            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
 
-            Assert.Equal(MarkdownHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
             Assert.False(opts.ReaderOptions.Callouts);
             Assert.False(opts.ReaderOptions.TaskLists);
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownRendererPresets_CreateStrict_Can_Target_CommonMark_Profile() {
             var opts = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.CommonMark);
 
-            Assert.Equal(MarkdownHtmlStyle.GithubAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.GitHubLike, opts.HtmlOptions.Style);
             Assert.False(opts.ReaderOptions.FrontMatter);
             Assert.False(opts.ReaderOptions.Callouts);
             Assert.False(opts.ReaderOptions.TaskLists);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownRendererPresets_CreateIntelligenceXTranscript_Can_Target_Gfm_Profile() {
             var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown);
 
-            Assert.Equal(MarkdownHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
             Assert.False(opts.ReaderOptions.FrontMatter);
             Assert.False(opts.ReaderOptions.Callouts);
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             MarkdownRendererIntelligenceXAdapter.Apply(opts);
             MarkdownRendererIntelligenceXLegacyMigration.Apply(opts);
 
-            Assert.Equal(MarkdownHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
+            Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
             Assert.False(opts.EnableCodeCopyButtons);
             Assert.False(opts.EnableTableCopyButtons);
@@ -240,7 +240,7 @@ flowchart LR
 ```
 """;
 
-            var native = IntelligenceXMarkdownRenderer.ParseTranscriptNativeDesktopShell(markdown);
+            var native = IntelligenceXMarkdownRenderer.ParseTranscriptNative(markdown, IntelligenceXTranscriptVariant.DesktopShell);
 
             var visual = Assert.IsType<MarkdownNativeVisualBlock>(Assert.Single(native.Blocks));
             Assert.Equal(MarkdownSemanticKinds.Mermaid, visual.SemanticKind);
@@ -258,7 +258,7 @@ flowchart LR
             var infoString = "chartforgex " + kind + " v1";
             var markdown = "```" + infoString + "\nvisual payload\n```";
 
-            var native = IntelligenceXMarkdownRenderer.ParseTranscriptNativeDesktopShell(markdown);
+            var native = IntelligenceXMarkdownRenderer.ParseTranscriptNative(markdown, IntelligenceXTranscriptVariant.DesktopShell);
 
             var visual = Assert.IsType<MarkdownNativeVisualBlock>(Assert.Single(native.Blocks));
             Assert.Equal("chartforgex", visual.SemanticKind);
@@ -636,7 +636,7 @@ flowchart LR
 
         [Fact]
         public void IntelligenceXMarkdownRenderer_CreateTranscriptDesktopShell_Matches_CorePreset() {
-            var viaPackage = IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell();
+            var viaPackage = IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.DesktopShell);
             var viaCore = MarkdownRendererPresets.CreateIntelligenceXTranscriptDesktopShell();
 
             Assert.Equal(viaCore.HtmlOptions.Style, viaPackage.HtmlOptions.Style);
@@ -1019,7 +1019,7 @@ Dataview preview:
         [Fact]
         public void HtmlStyle_ChatAuto_Includes_Bubble_Css_Classes() {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Hello");
-            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.ChatAuto });
+            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.ChatAuto });
 
             Assert.Contains(".omd-chat-bubble", parts.Css, StringComparison.Ordinal);
             Assert.Contains(".omd-chat-row", parts.Css, StringComparison.Ordinal);

@@ -44,7 +44,7 @@ The packages target `netstandard2.0` and .NET 10; Windows builds also target .NE
 | Capability | Status | Contract and evidence |
 | --- | --- | --- |
 | <!-- capability:core-parse --> Core parsing | Full | `RtfDocument.Parse/Load` parse groups, controls, text, binary payloads, and recoverable malformed input. |
-| <!-- capability:lossless-roundtrip --> Lossless round trip | Full | `ToRtfLossless` and lossless save preserve source bytes, unknown destinations, binary payloads, and trailing bytes. Semantic writes are normalized. |
+| <!-- capability:lossless-roundtrip --> Lossless round trip | Full | `RtfSaveOptions.PreserveSource` saves preserve source bytes, unknown destinations, binary payloads, and trailing bytes. Semantic writes are normalized. |
 | <!-- capability:bounded-ingestion --> Bounded ingestion | Full | `RtfLoadOptions.UntrustedDefaults` caps input bytes/chars, depth, tokens, groups, text, binary, images, objects, and semantic blocks. |
 | <!-- capability:cancellation --> Cancellation | Full | String, byte, file, and stream routes support cooperative cancellation through tokenization and semantic binding. |
 | <!-- capability:unknown-diagnostics --> Unknown and preserve-only destinations | Full | Stable diagnostics identify unknown ignorable destinations and classified advanced families while the lossless path retains syntax. |

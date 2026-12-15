@@ -55,7 +55,7 @@ public sealed class AdfTaskProjectionTests {
 
         Assert.Equal(2, result.Value.Content.Count);
         Assert.False(string.IsNullOrWhiteSpace(result.Value.Content[1].GetStringAttribute("localId")));
-        Assert.Contains("Deep content", result.Value.ToJson(limits.Limits));
+        Assert.Contains("Deep content", result.Value.ToJson(new AdfSaveOptions { MaxDepth = 128 }));
         Assert.Throws<System.IO.InvalidDataException>(() => result.Value.ToJson());
     }
 
@@ -89,7 +89,7 @@ public sealed class AdfTaskProjectionTests {
         AdfDocument document = AdfCapture.FromMarkdown(addedDocument, limits).Value;
         Assert.True(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxNodes = 64 }).IsValid);
         Assert.False(string.IsNullOrWhiteSpace(document.Content[0].GetStringAttribute("localId")));
-        Assert.Contains("taskList", document.ToJson(limits.Limits));
+        Assert.Contains("taskList", document.ToJson(new AdfSaveOptions { MaxNodes = 64 }));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class AdfTaskProjectionTests {
         var list = new AdfNode("taskList") {
             Content = { item }
         }.SetAttribute("localId", "list-1");
-        var document = new AdfDocument(new[] { list });
+        var document = AdfDocument.Create(new[] { list });
 
         Assert.True(document.Validate().IsValid);
 

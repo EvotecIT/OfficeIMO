@@ -8,24 +8,24 @@ namespace OfficeIMO.Tests.Rtf;
 
 public class RtfCharacterFormattingTests {
     [Theory]
-    [InlineData(@"\ul", RtfUnderlineStyle.Single)]
-    [InlineData(@"\ulw", RtfUnderlineStyle.Words)]
-    [InlineData(@"\uldb", RtfUnderlineStyle.Double)]
-    [InlineData(@"\uld", RtfUnderlineStyle.Dotted)]
-    [InlineData(@"\uldash", RtfUnderlineStyle.Dash)]
-    [InlineData(@"\uldashd", RtfUnderlineStyle.DashDot)]
-    [InlineData(@"\uldashdd", RtfUnderlineStyle.DashDotDot)]
-    [InlineData(@"\ulth", RtfUnderlineStyle.Thick)]
-    [InlineData(@"\ulthd", RtfUnderlineStyle.ThickDotted)]
-    [InlineData(@"\ulthdash", RtfUnderlineStyle.ThickDash)]
-    [InlineData(@"\ulthdashd", RtfUnderlineStyle.ThickDashDot)]
-    [InlineData(@"\ulthdashdd", RtfUnderlineStyle.ThickDashDotDot)]
-    [InlineData(@"\ulwave", RtfUnderlineStyle.Wave)]
-    [InlineData(@"\ulhwave", RtfUnderlineStyle.HeavyWave)]
-    [InlineData(@"\uldbwave", RtfUnderlineStyle.DoubleWave)]
-    [InlineData(@"\ulldash", RtfUnderlineStyle.LongDash)]
-    [InlineData(@"\ulthldash", RtfUnderlineStyle.ThickLongDash)]
-    public void Read_Binds_Rich_Underline_Styles(string control, RtfUnderlineStyle expectedStyle) {
+    [InlineData(@"\ul", OfficeTextDecorationStyle.Single)]
+    [InlineData(@"\ulw", OfficeTextDecorationStyle.Words)]
+    [InlineData(@"\uldb", OfficeTextDecorationStyle.Double)]
+    [InlineData(@"\uld", OfficeTextDecorationStyle.Dotted)]
+    [InlineData(@"\uldash", OfficeTextDecorationStyle.Dashed)]
+    [InlineData(@"\uldashd", OfficeTextDecorationStyle.DotDash)]
+    [InlineData(@"\uldashdd", OfficeTextDecorationStyle.DotDotDash)]
+    [InlineData(@"\ulth", OfficeTextDecorationStyle.Thick)]
+    [InlineData(@"\ulthd", OfficeTextDecorationStyle.DottedHeavy)]
+    [InlineData(@"\ulthdash", OfficeTextDecorationStyle.DashedHeavy)]
+    [InlineData(@"\ulthdashd", OfficeTextDecorationStyle.DotDashHeavy)]
+    [InlineData(@"\ulthdashdd", OfficeTextDecorationStyle.DotDotDashHeavy)]
+    [InlineData(@"\ulwave", OfficeTextDecorationStyle.Wavy)]
+    [InlineData(@"\ulhwave", OfficeTextDecorationStyle.WavyHeavy)]
+    [InlineData(@"\uldbwave", OfficeTextDecorationStyle.WavyDouble)]
+    [InlineData(@"\ulldash", OfficeTextDecorationStyle.DashedLong)]
+    [InlineData(@"\ulthldash", OfficeTextDecorationStyle.DashedLongHeavy)]
+    public void Read_Binds_Rich_Underline_Styles(string control, OfficeTextDecorationStyle expectedStyle) {
         string rtf = $@"{{\rtf1\ansi\pard {control} Text\ulnone plain\par}}";
 
         RtfDocument result = RtfDocument.Parse(rtf);
@@ -33,29 +33,29 @@ public class RtfCharacterFormattingTests {
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Contains(paragraph.Runs, run => run.Text == "Text" && run.UnderlineStyle == expectedStyle);
         RtfRun plain = paragraph.Runs.Single(run => run.Text == "plain");
-        Assert.Equal(RtfUnderlineStyle.None, plain.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, plain.UnderlineStyle);
         Assert.False(plain.Underline);
     }
 
     [Theory]
-    [InlineData(@"\ul", RtfUnderlineStyle.Single)]
-    [InlineData(@"\ulw", RtfUnderlineStyle.Words)]
-    [InlineData(@"\uldb", RtfUnderlineStyle.Double)]
-    [InlineData(@"\uld", RtfUnderlineStyle.Dotted)]
-    [InlineData(@"\uldash", RtfUnderlineStyle.Dash)]
-    [InlineData(@"\uldashd", RtfUnderlineStyle.DashDot)]
-    [InlineData(@"\uldashdd", RtfUnderlineStyle.DashDotDot)]
-    [InlineData(@"\ulth", RtfUnderlineStyle.Thick)]
-    [InlineData(@"\ulthd", RtfUnderlineStyle.ThickDotted)]
-    [InlineData(@"\ulthdash", RtfUnderlineStyle.ThickDash)]
-    [InlineData(@"\ulthdashd", RtfUnderlineStyle.ThickDashDot)]
-    [InlineData(@"\ulthdashdd", RtfUnderlineStyle.ThickDashDotDot)]
-    [InlineData(@"\ulwave", RtfUnderlineStyle.Wave)]
-    [InlineData(@"\ulhwave", RtfUnderlineStyle.HeavyWave)]
-    [InlineData(@"\uldbwave", RtfUnderlineStyle.DoubleWave)]
-    [InlineData(@"\ulldash", RtfUnderlineStyle.LongDash)]
-    [InlineData(@"\ulthldash", RtfUnderlineStyle.ThickLongDash)]
-    public void Write_Emits_Rich_Underline_Styles(string expectedControl, RtfUnderlineStyle style) {
+    [InlineData(@"\ul", OfficeTextDecorationStyle.Single)]
+    [InlineData(@"\ulw", OfficeTextDecorationStyle.Words)]
+    [InlineData(@"\uldb", OfficeTextDecorationStyle.Double)]
+    [InlineData(@"\uld", OfficeTextDecorationStyle.Dotted)]
+    [InlineData(@"\uldash", OfficeTextDecorationStyle.Dashed)]
+    [InlineData(@"\uldashd", OfficeTextDecorationStyle.DotDash)]
+    [InlineData(@"\uldashdd", OfficeTextDecorationStyle.DotDotDash)]
+    [InlineData(@"\ulth", OfficeTextDecorationStyle.Thick)]
+    [InlineData(@"\ulthd", OfficeTextDecorationStyle.DottedHeavy)]
+    [InlineData(@"\ulthdash", OfficeTextDecorationStyle.DashedHeavy)]
+    [InlineData(@"\ulthdashd", OfficeTextDecorationStyle.DotDashHeavy)]
+    [InlineData(@"\ulthdashdd", OfficeTextDecorationStyle.DotDotDashHeavy)]
+    [InlineData(@"\ulwave", OfficeTextDecorationStyle.Wavy)]
+    [InlineData(@"\ulhwave", OfficeTextDecorationStyle.WavyHeavy)]
+    [InlineData(@"\uldbwave", OfficeTextDecorationStyle.WavyDouble)]
+    [InlineData(@"\ulldash", OfficeTextDecorationStyle.DashedLong)]
+    [InlineData(@"\ulthldash", OfficeTextDecorationStyle.DashedLongHeavy)]
+    public void Write_Emits_Rich_Underline_Styles(string expectedControl, OfficeTextDecorationStyle style) {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph().AddText("Text").Underline(style);
 
@@ -73,7 +73,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         int red = document.AddColor(255, 0, 0);
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Styled").Underline(RtfUnderlineStyle.Double).UnderlineColor(red);
+        paragraph.AddText("Styled").Underline(OfficeTextDecorationStyle.Double).UnderlineColor(red);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -86,10 +86,10 @@ public class RtfCharacterFormattingTests {
 
         RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         RtfRun styled = readParagraph.Runs.Single(run => run.Text == "Styled");
-        Assert.Equal(RtfUnderlineStyle.Double, styled.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, styled.UnderlineStyle);
         Assert.Equal(red, styled.UnderlineColorIndex);
         RtfRun plain = readParagraph.Runs.Single(run => run.Text == " Plain");
-        Assert.Equal(RtfUnderlineStyle.None, plain.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, plain.UnderlineStyle);
         Assert.Null(plain.UnderlineColorIndex);
     }
 
@@ -106,7 +106,7 @@ public class RtfCharacterFormattingTests {
         using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfRun rtfRun = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs, run => run.Text == "Styled");
-        Assert.Equal(RtfUnderlineStyle.DoubleWave, rtfRun.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, rtfRun.UnderlineStyle);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfRun.UnderlineColorIndex!.Value)!.ToString());
         Assert.Contains(@"\uldbwave", rtf, StringComparison.Ordinal);
         Assert.Contains($@"\ulc{rtfRun.UnderlineColorIndex}", rtf, StringComparison.Ordinal);
@@ -120,7 +120,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         int colorId = rtfDocument.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Styled").Underline(RtfUnderlineStyle.ThickDashDotDot).UnderlineColor(colorId);
+        paragraph.AddText("Styled").Underline(OfficeTextDecorationStyle.DotDotDashHeavy).UnderlineColor(colorId);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
@@ -139,7 +139,7 @@ public class RtfCharacterFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         RtfRun styled = paragraph.Runs.Single(run => run.Text == "Styled");
         Assert.Equal(1, styled.CharacterBackgroundColorIndex);
@@ -327,7 +327,7 @@ public class RtfCharacterFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(RtfVerticalPosition.Superscript, paragraph.Runs.Single(run => run.Text == "Raised").VerticalPosition);
         Assert.Equal(RtfVerticalPosition.Baseline, paragraph.Runs.Single(run => run.Text == "Plain ").VerticalPosition);
@@ -363,7 +363,7 @@ public class RtfCharacterFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(1045, result.Settings.DefaultLanguageId);
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(1045, paragraph.Runs.Single(run => run.Text == "Default ").LanguageId);
@@ -416,7 +416,7 @@ public class RtfCharacterFormattingTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, paragraph.Runs.Single(run => run.Text == "RTL").Direction);
         Assert.Equal(RtfTextDirection.LeftToRight, paragraph.Runs.Single(run => run.Text == "LTR").Direction);

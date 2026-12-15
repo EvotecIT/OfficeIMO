@@ -34,7 +34,7 @@ public sealed class NewOfficeLatexLoadOptionsCommand : OfficeCmdlet {
         var options = new OfficeIMO.Latex.LatexLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
         if (MacroExpansion != null) options.MacroExpansion = MacroExpansion.Value;
-        if (MaxInputLength != null) options.MaxInputLength = MaxInputLength.Value;
+        if (MaxInputLength != null) options.MaxInputCharacters = MaxInputLength.Value;
         if (MaxInputBytes != null) options.MaxInputBytes = MaxInputBytes.Value;
         if (MaxTokenCount != null) options.MaxTokenCount = MaxTokenCount.Value;
         if (MaxNestingDepth != null) options.MaxNestingDepth = MaxNestingDepth.Value;

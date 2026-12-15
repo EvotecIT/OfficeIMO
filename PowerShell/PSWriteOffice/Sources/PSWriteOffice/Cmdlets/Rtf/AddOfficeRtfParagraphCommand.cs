@@ -29,7 +29,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter Italic { get; set; }
     /// <summary>Native RTF underline variant.</summary>
-    [Parameter] public RtfUnderlineStyle? Underline { get; set; }
+    [Parameter] public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Apply strikethrough; explicit false clears it.</summary>
     [Parameter] public SwitchParameter Strikethrough { get; set; }
     /// <summary>Font family registered in the document font table.</summary>
@@ -64,10 +64,10 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
         int? colorIndex = color.HasValue ? document.AddColor(color.Value.R, color.Value.G, color.Value.B) : null;
         var paragraph = document.AddParagraph(Text!);
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
-            OfficeAlignment.Center => RtfTextAlignment.Center,
-            OfficeAlignment.Right or OfficeAlignment.End => RtfTextAlignment.Right,
-            OfficeAlignment.Justify => RtfTextAlignment.Justify,
-            _ => RtfTextAlignment.Left
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Right or OfficeAlignment.End => OfficeAlignment.Right,
+            OfficeAlignment.Justify => OfficeAlignment.Justify,
+            _ => OfficeAlignment.Left
         };
         foreach (var run in paragraph.Runs) {
             if (BoundSwitch(nameof(Bold)) is bool bold) run.Bold = bold;

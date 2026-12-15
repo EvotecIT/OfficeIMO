@@ -47,7 +47,7 @@ public sealed class ReaderFormatIdentifierTests {
         using var schema = JsonDocument.Parse(OfficeDocumentReadResultSchema.GetJsonSchema(OfficeDocumentReadResultSchema.CurrentVersion));
         Assert.Contains(name, schema.RootElement.GetProperty("properties").GetProperty("kind").GetProperty("enum")
             .EnumerateArray().Select(item => item.GetString()));
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
         Assert.Equal(kind, restored.Kind);
         Assert.Equal(kind, Assert.Single(restored.Chunks).Kind);
         Assert.Equal(kind, Assert.Single(restored.NestedDocuments).Document.Kind);
@@ -72,14 +72,14 @@ public sealed class ReaderFormatIdentifierTests {
             var source = new OfficeDocumentReadResult { SchemaVersion = version, Kind = kind };
             Assert.Throws<JsonException>(() => source.ToJson());
             source.Kind = ReaderInputKind.Text;
-            Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(
+            Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(
                 source.ToJson().Replace("\"kind\":\"Text\"", "\"kind\":\"" + name + "\"")));
             source.Chunks = new[] { new ReaderChunk { Kind = kind } };
             Assert.Throws<JsonException>(() => source.ToJson());
             source.Chunks = new[] { new ReaderChunk { Kind = ReaderInputKind.Text } };
             JsonNode chunkEnvelope = JsonNode.Parse(source.ToJson())!;
             chunkEnvelope["chunks"]![0]!["kind"] = name;
-            Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(chunkEnvelope.ToJsonString()));
+            Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(chunkEnvelope.ToJsonString()));
             if (version < 9) continue;
             source.Chunks = Array.Empty<ReaderChunk>();
             source.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "nested", Document = new() { Kind = kind } } };
@@ -87,7 +87,7 @@ public sealed class ReaderFormatIdentifierTests {
             source.NestedDocuments[0].Document.Kind = ReaderInputKind.Text;
             JsonNode nestedEnvelope = JsonNode.Parse(source.ToJson())!;
             nestedEnvelope["nestedDocuments"]![0]!["document"]!["kind"] = name;
-            Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(nestedEnvelope.ToJsonString()));
+            Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(nestedEnvelope.ToJsonString()));
         }
     }
 }

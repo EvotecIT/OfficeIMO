@@ -76,7 +76,7 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 Console.WriteLine($"✓ Markdown: {mdPath}");
                 // 4) Export to styled HTML (via Markdown); the Word TOC becomes the HTML TOC
                 string htmlPath = Path.Combine(outDir, "EndToEnd.html");
-                doc.ToMarkdown().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo" }, Style = MarkdownHtmlStyle.Word, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                doc.ToMarkdown().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo" }, Style = OfficeHtmlStyle.WordLike, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine($"✓ Styled HTML (via Markdown+Word style): {htmlPath}");
             }
 
@@ -95,7 +95,7 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 string md2 = (round.ToMarkdown()).ToMarkdown();
                 File.WriteAllText(Path.Combine(outDir, "EndToEnd.RoundTrip.md"), md2);
                 string rtHtmlPath = Path.Combine(outDir, "EndToEnd.RoundTrip.html");
-                round.ToMarkdown().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo (Round-Trip)" }, Style = MarkdownHtmlStyle.Word, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                round.ToMarkdown().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo (Round-Trip)" }, Style = OfficeHtmlStyle.WordLike, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine("✓ Round-trip: Word ⇄ Markdown and Word ⇄ HTML written");
             }
         }

@@ -603,7 +603,7 @@ public sealed class LegacySpreadsheetImportTests {
             FormatHint = SpreadsheetFormat.Lotus123,
             Limits = new LegacyImportLimits { MaxInputBytes = 1024 }
         };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = options }).Build();
         options.FormatHint = SpreadsheetFormat.Multiplan;
         options.Limits.MaxInputBytes = 1;
 
@@ -653,9 +653,9 @@ public sealed class LegacySpreadsheetImportTests {
     public void ReaderLimitCannotRaiseConfiguredLegacySpreadsheetLimit() {
         byte[] source = LegacyFixtureFactory.Wk();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacySpreadsheetHandler(new SpreadsheetImportOptions {
+            .AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = new SpreadsheetImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = source.Length - 1 }
-            })
+            } })
             .Build();
 
         using var stream = new MemoryStream(source);
@@ -667,9 +667,9 @@ public sealed class LegacySpreadsheetImportTests {
     public void LegacySpreadsheetHandlerUsesConfiguredLimitBeforeBufferingNonSeekableStreams() {
         byte[] source = LegacyFixtureFactory.Wk().Concat(new byte[256 * 1024]).ToArray();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacySpreadsheetHandler(new SpreadsheetImportOptions {
+            .AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = new SpreadsheetImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 

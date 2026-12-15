@@ -17,7 +17,7 @@ public class CsvDocumentFromObjectsTests
             new { Name = "B", Value = 2 }
         };
 
-        var doc = CsvDocument.FromObjects(items, ';');
+        var doc = CsvDocument.FromObjects(items, new CsvSaveOptions { Delimiter = ';' });
 
         Assert.Equal(';', doc.Delimiter);
         Assert.Equal(new[] { "Name", "Value" }, doc.Header);

@@ -22,8 +22,8 @@ public sealed class ReaderDjVuContractTests {
         Assert.Contains("DjVu", currentKinds);
 
         var existing = new OfficeDocumentReadResult { Kind = ReaderInputKind.Chm, SchemaVersion = 11 };
-        string existingJson = OfficeDocumentReadResultJson.Serialize(existing);
-        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResultJson.Deserialize(existingJson).Kind);
+        string existingJson = OfficeDocumentReadResultJson.ToJson(existing);
+        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResult.Parse(existingJson).Kind);
         using var serialized = JsonDocument.Parse(existingJson);
         Assert.Equal(11, serialized.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Chm", serialized.RootElement.GetProperty("kind").GetString());
@@ -32,24 +32,24 @@ public sealed class ReaderDjVuContractTests {
     [Fact]
     public void DjVuTransportRejectsVersionElevenAtEnvelopeChunkAndNestedBoundaries() {
         var native = new OfficeDocumentReadResult { Kind = ReaderInputKind.DjVu };
-        string json = OfficeDocumentReadResultJson.Serialize(native);
-        Assert.Equal(ReaderInputKind.DjVu, OfficeDocumentReadResultJson.Deserialize(json).Kind);
+        string json = OfficeDocumentReadResultJson.ToJson(native);
+        Assert.Equal(ReaderInputKind.DjVu, OfficeDocumentReadResult.Parse(json).Kind);
         var envelope = JsonNode.Parse(json)!;
         envelope["schemaVersion"] = 11;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
         native.SchemaVersion = 11;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(native));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(native));
 
         var projected = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Text,
             Chunks = new[] { new ReaderChunk { Kind = ReaderInputKind.DjVu, Text = "stored text" } }
         };
-        string projectedJson = OfficeDocumentReadResultJson.Serialize(projected);
+        string projectedJson = OfficeDocumentReadResultJson.ToJson(projected);
         var projectedEnvelope = JsonNode.Parse(projectedJson)!;
         projectedEnvelope["schemaVersion"] = 11;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(projectedEnvelope.ToJsonString()));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(projectedEnvelope.ToJsonString()));
         projected.SchemaVersion = 11;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(projected));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(projected));
 
         var archive = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Zip,
@@ -61,6 +61,6 @@ public sealed class ReaderDjVuContractTests {
                 }
             }
         };
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(archive));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(archive));
     }
 }

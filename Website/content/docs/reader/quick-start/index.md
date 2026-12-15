@@ -38,7 +38,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler()
     .Build();
 
-string markdown = reader.ToMarkdown("Policy.docx");
+string markdown = reader.ReadDocument("Policy.docx").Markdown ?? string.Empty;
 File.WriteAllText("Policy.md", markdown);
 ```
 
@@ -72,7 +72,7 @@ Console.WriteLine($"{document.Kind}: {document.Pages.Count} pages, {document.Chu
 string json = document.ToJson(indented: true);
 File.WriteAllText("Handbook.json", json);
 
-OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
 ```
 
 ### PowerShell
@@ -98,7 +98,7 @@ using OfficeIMO.Reader.Word;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
 
 using FileStream upload = File.OpenRead("upload.bin");
-string markdown = reader.ToMarkdown(upload, "Contract.docx");
+string markdown = reader.ReadDocument(upload, "Contract.docx").Markdown ?? string.Empty;
 ```
 
 ## Next steps

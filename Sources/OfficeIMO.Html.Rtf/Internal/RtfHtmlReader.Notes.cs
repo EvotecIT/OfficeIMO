@@ -110,8 +110,8 @@ internal static partial class RtfHtmlReader {
                     target.AddGeneratedText(generatedText.Kind, generatedText.FallbackText).Note = generatedText.Note;
                     break;
                 case RtfImage image:
-                    RtfImage copiedImage = target.AddImage(image.Format, image.Data);
-                    copiedImage.Description = image.Description;
+                    RtfImage copiedImage = target.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format });
+                    copiedImage.AltText = image.AltText;
                     copiedImage.SourceWidth = image.SourceWidth;
                     copiedImage.SourceHeight = image.SourceHeight;
                     copiedImage.DesiredWidthTwips = image.DesiredWidthTwips;

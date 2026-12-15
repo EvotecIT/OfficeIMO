@@ -146,7 +146,7 @@ internal static partial class RtfHtmlReader {
             }
 
             _tableColumnIndex += columnSpan;
-            _cellTextAlignment = isHeader ? RtfTextAlignment.Center : null;
+            _cellTextAlignment = isHeader ? OfficeAlignment.Center : null;
             ApplyCellStyle(style);
             ApplyCellAttributes(token);
             ApplyTableCellMetadataAttributes(token, columnStart, columnSpan);
@@ -352,7 +352,7 @@ internal static partial class RtfHtmlReader {
             }
 
             string? align = GetAttribute(token, "align");
-            if (!string.IsNullOrWhiteSpace(align) && TryParseTextAlign(align!, out RtfTextAlignment textAlignment)) {
+            if (!string.IsNullOrWhiteSpace(align) && TryParseTextAlign(align!, out OfficeAlignment textAlignment)) {
                 _cellTextAlignment = textAlignment;
             }
 
@@ -394,23 +394,23 @@ internal static partial class RtfHtmlReader {
                 : 1;
         }
 
-        private static bool TryParseTextAlign(string value, out RtfTextAlignment alignment) {
+        private static bool TryParseTextAlign(string value, out OfficeAlignment alignment) {
             switch (value.Trim().ToLowerInvariant()) {
                 case "center":
                 case "middle":
-                    alignment = RtfTextAlignment.Center;
+                    alignment = OfficeAlignment.Center;
                     return true;
                 case "right":
-                    alignment = RtfTextAlignment.Right;
+                    alignment = OfficeAlignment.Right;
                     return true;
                 case "justify":
-                    alignment = RtfTextAlignment.Justify;
+                    alignment = OfficeAlignment.Justify;
                     return true;
                 case "left":
-                    alignment = RtfTextAlignment.Left;
+                    alignment = OfficeAlignment.Left;
                     return true;
                 default:
-                    alignment = RtfTextAlignment.Left;
+                    alignment = OfficeAlignment.Left;
                     return false;
             }
         }
@@ -433,15 +433,15 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private static bool TryMapTableAlignment(RtfTextAlignment textAlignment, out RtfTableAlignment alignment) {
+        private static bool TryMapTableAlignment(OfficeAlignment textAlignment, out RtfTableAlignment alignment) {
             switch (textAlignment) {
-                case RtfTextAlignment.Center:
+                case OfficeAlignment.Center:
                     alignment = RtfTableAlignment.Center;
                     return true;
-                case RtfTextAlignment.Right:
+                case OfficeAlignment.Right:
                     alignment = RtfTableAlignment.Right;
                     return true;
-                case RtfTextAlignment.Left:
+                case OfficeAlignment.Left:
                     alignment = RtfTableAlignment.Left;
                     return true;
                 default:
@@ -488,7 +488,7 @@ internal static partial class RtfHtmlReader {
                 RtfTableRow? row,
                 RtfTableCell? cell,
                 RtfParagraph? paragraph,
-                RtfTextAlignment? cellTextAlignment,
+                OfficeAlignment? cellTextAlignment,
                 int tableColumnIndex,
                 IEnumerable<RowSpanState> rowSpans) {
                 Table = table;
@@ -508,7 +508,7 @@ internal static partial class RtfHtmlReader {
             internal RtfTableRow? Row { get; }
             internal RtfTableCell? Cell { get; }
             internal RtfParagraph? Paragraph { get; }
-            internal RtfTextAlignment? CellTextAlignment { get; }
+            internal OfficeAlignment? CellTextAlignment { get; }
             internal int TableColumnIndex { get; }
             internal IReadOnlyList<RowSpanState> RowSpans { get; }
         }

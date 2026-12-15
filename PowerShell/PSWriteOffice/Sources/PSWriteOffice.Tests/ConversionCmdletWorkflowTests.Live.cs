@@ -175,7 +175,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 var pdf = PdfDocument.Create();
                 pdf.Compose(compose => compose.Content(content => content.Paragraph(p => p.AddText(text))));
                 return pdf;
-            case "Markdown": return OfficeIMO.Markdown.MarkdownDocument.Create().H1(text);
+            case "Markdown": var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading(text, 1);
+            return markdown;
             case "Html": return OfficeIMO.Html.HtmlConversionDocument.Parse("<h1>" + text + "</h1>");
             case "Rtf":
                 var rtf = OfficeIMO.Rtf.RtfDocument.Create();

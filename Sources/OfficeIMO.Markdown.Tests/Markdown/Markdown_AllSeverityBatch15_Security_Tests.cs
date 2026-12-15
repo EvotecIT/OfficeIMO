@@ -12,7 +12,7 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
 
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -110,7 +110,9 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     [Fact]
     public void InvalidThemeColorsCannotEscapeTheStyleElement() {
         string payload = "red;}</style><script>alert(1)</script>";
-        string html = MarkdownDocument.Create().H1("safe").ToHtml(new MarkdownHtmlExportOptions
+        var markdown3 = MarkdownDocument.Create();
+        markdown3.AddHeading("safe", 1);
+        string html = markdown3.ToHtml(new MarkdownHtmlExportOptions
         {
             ColorOverrides = new MarkdownHtmlColorOverrides { AccentLight = payload },
 
@@ -136,24 +138,28 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     [Fact]
     public void CallerControlledCssScopesDoNotGrowStaticCache() {
         for (int index = 0; index < 128; index++) {
-            MarkdownDocument.Create().H1("safe").ToHtml(new MarkdownHtmlExportOptions
+            var markdown2 = MarkdownDocument.Create();
+            markdown2.AddHeading("safe", 1);
+            markdown2.ToHtml(new MarkdownHtmlExportOptions
             {
                 CssScopeSelector = ".tenant-" + index,
 
                 DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
-            MarkdownDocument.Create().H1("safe").ToHtml(new MarkdownHtmlExportOptions
+            var markdown = MarkdownDocument.Create();
+            markdown.AddHeading("safe", 1);
+            markdown.ToHtml(new MarkdownHtmlExportOptions
             {
-                Theme = new MarkdownVisualTheme { HtmlStyle = (MarkdownHtmlStyle)(20_000 + index) },
+                Theme = new MarkdownVisualTheme { HtmlStyle = (OfficeHtmlStyle)(20_000 + index) },
 
                 DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
         }
 
         FieldInfo field = typeof(HtmlRenderer).GetField("_unscopedBaseCssCache", BindingFlags.NonPublic | BindingFlags.Static)!;
-        object cache = Assert.IsType<System.Collections.Concurrent.ConcurrentDictionary<MarkdownHtmlStyle, string>>(field.GetValue(null));
+        object cache = Assert.IsType<System.Collections.Concurrent.ConcurrentDictionary<OfficeHtmlStyle, string>>(field.GetValue(null));
         int count = (int)cache.GetType().GetProperty("Count")!.GetValue(cache)!;
-        Assert.InRange(count, 1, Enum.GetValues(typeof(MarkdownHtmlStyle)).Length);
+        Assert.InRange(count, 1, Enum.GetValues(typeof(OfficeHtmlStyle)).Length);
     }
 
     [Fact]

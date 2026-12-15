@@ -29,7 +29,7 @@ public sealed class NewOfficeAsciiDocLoadOptionsCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var options = new OfficeIMO.AsciiDoc.AsciiDocLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
-        if (MaxInputLength != null) options.MaxInputLength = MaxInputLength.Value;
+        if (MaxInputLength != null) options.MaxInputCharacters = MaxInputLength.Value;
         if (MaxBlockCount != null) options.MaxBlockCount = MaxBlockCount.Value;
         if (MaxInlineNestingDepth != null) options.MaxInlineNestingDepth = MaxInlineNestingDepth.Value;
         if (MaxInlineNodeCount != null) options.MaxInlineNodeCount = MaxInlineNodeCount.Value;

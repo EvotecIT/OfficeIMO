@@ -57,9 +57,9 @@ foreach (var (name, kind, sha256) in fixtures) {
     } else {
         Require(result.Tables.Count > 0, "Reader lost Numbers tables.");
     }
-    string json = OfficeDocumentReadResultJson.Serialize(result);
-    OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(json);
-    Require(OfficeDocumentReadResultJson.Serialize(roundTrip) == json,
+    string json = OfficeDocumentReadResultJson.ToJson(result);
+    OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(json);
+    Require(OfficeDocumentReadResultJson.ToJson(roundTrip) == json,
         name + " Reader transport changed during JSON round-trip.");
     if (name == "comments.numbers") VerifyComments(roundTrip);
 

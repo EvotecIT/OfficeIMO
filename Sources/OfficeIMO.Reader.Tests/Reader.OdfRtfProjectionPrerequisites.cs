@@ -68,7 +68,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         RtfDocument loaded = RtfDocument.Parse(@"{\rtf1 visible{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
             new RtfLoadOptions { DeferBinaryPayloads = true });
         Assert.NotEmpty(loaded.Diagnostics);
-        loaded.ReplaceText("visible", "edited native text");
+        loaded.ReplaceAll("visible", "edited native text");
         OfficeDocumentReadResult projected = loaded.ReadDocument("logical-only.rtf", new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, MaxInputBytes = 1, ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 }
         });

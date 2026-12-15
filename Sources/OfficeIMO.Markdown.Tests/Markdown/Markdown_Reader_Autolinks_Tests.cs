@@ -7,7 +7,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Http_Inside_Text() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://example.com.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://example.com\">https://example.com</a>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("https://example.com.</a>", html, StringComparison.Ordinal);
@@ -16,7 +16,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Trim_Trailing_Bang_And_Question() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://example.com! And https://example.com?");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://example.com\">https://example.com</a>!", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"https://example.com\">https://example.com</a>?", html, StringComparison.Ordinal);
@@ -27,7 +27,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Keep_Balanced_Parentheses_In_Http_Urls() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://en.wikipedia.org/wiki/Function_(mathematics) and continue.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains(
             "<a href=\"https://en.wikipedia.org/wiki/Function_(mathematics)\">https://en.wikipedia.org/wiki/Function_(mathematics)</a>",
@@ -38,7 +38,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Http_Urls_After_Open_Paren() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See (https://en.wikipedia.org/wiki/Function_(mathematics)) now.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://en.wikipedia.org/wiki/Function_(mathematics)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>See (https://en.wikipedia.org/wiki/Function_(mathematics)) now.</p>", html, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Ambiguous_Paren_Suffixed_Urls() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/path_(x)).");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com/path_(x)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit https://example.com/path_(x)).</p>", html, StringComparison.Ordinal);
@@ -56,7 +56,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Balanced_Paren_Urls_With_Trailing_Comma() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/path_(x), ok");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com/path_(x)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit https://example.com/path_(x), ok</p>", html, StringComparison.Ordinal);
@@ -65,7 +65,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Balanced_Paren_Urls_With_Trailing_Dot() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.example.com/path_(x).");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com/path_(x)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit www.example.com/path_(x).</p>", html, StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Www_Inside_Text() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See www.example.com, thanks.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://www.example.com\">www.example.com</a>", html, StringComparison.Ordinal);
     }
@@ -84,7 +84,7 @@ public class Markdown_Reader_Autolinks_Tests {
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("http://[::1]/", options).ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -95,7 +95,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Keep_Balanced_Parentheses_In_Www_Urls() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See www.example.com/path_(demo) next.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains(
             "<a href=\"https://www.example.com/path_(demo)\">www.example.com/path_(demo)</a>",
@@ -106,7 +106,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Http_Urls_With_Query_Parentheses() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/search?q=(x) now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com/search?q=(x)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit https://example.com/search?q=(x) now</p>", html, StringComparison.Ordinal);
@@ -115,7 +115,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Urls_With_Query_Parentheses() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.example.com/search?q=(x) now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com/search?q=(x)\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit www.example.com/search?q=(x) now</p>", html, StringComparison.Ordinal);
@@ -124,7 +124,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Still_Link_Path_Parentheses_Before_Query_String() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/path_(demo)?q=value now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains(
             "<a href=\"https://example.com/path_(demo)?q=value\">https://example.com/path_(demo)?q=value</a>",
@@ -135,7 +135,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Http_Urls_With_Query_Ampersands() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/path?q=1&next=2 now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com/path?q=1&amp;next=2\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit https://example.com/path?q=1&amp;next=2 now</p>", html, StringComparison.Ordinal);
@@ -146,7 +146,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit https://example.com/path?q=1&next=2 now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -170,7 +170,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit https://пример.рф/path now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -200,7 +200,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "[site](//éxample.com/a) ![alt](//пример.рф/img.png)";
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("href=\"//xn--xample-9ua.com/a\"", html, StringComparison.Ordinal);
         Assert.Contains("src=\"//xn--e1afmkfd.xn--p1ai/img.png\"", html, StringComparison.Ordinal);
@@ -212,7 +212,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit ftp://пример.рф/path now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -242,7 +242,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit https://example.com/ścieżka?q=zażółć now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, EscapeNonAsciiText = false });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -272,10 +272,10 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit https://example.com/path~tilde now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var defaultHtml = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var defaultHtml = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var markdigHtml = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             PercentEncodeTildeInUrlAttributes = true
@@ -314,7 +314,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var semanticParagraph = Assert.Single(result.Document.Blocks.OfType<ParagraphBlock>());
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -339,7 +339,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var semanticParagraph = Assert.Single(result.Document.Blocks.OfType<ParagraphBlock>());
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -365,7 +365,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var semanticParagraph = Assert.Single(result.Document.Blocks.OfType<ParagraphBlock>());
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -389,7 +389,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkAllowClosingBracketInUrl = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -422,7 +422,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkKeepTrailingQuotePunctuation = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -456,7 +456,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkValidPreviousCharacters = "_('";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var semanticParagraph = Assert.Single(result.Document.Blocks.OfType<ParagraphBlock>());
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -481,7 +481,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkKeepTrailingSemicolonPunctuation = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -515,7 +515,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -549,7 +549,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -579,7 +579,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit www.пример.рф/path now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -609,7 +609,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Visit https://example.com/path_(x)). now\n";
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -643,7 +643,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkAllowTrailingPunctuationBeforeClosingParenthesis = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -677,7 +677,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkAllowTrailingPunctuationBeforeClosingParenthesis = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -712,7 +712,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkAllowTrailingPunctuationBeforeClosingParenthesis = true;
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains(expectedHtml, html, StringComparison.Ordinal);
     }
@@ -725,7 +725,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var links = paragraph.Children.Where(node => node.Kind == MarkdownSyntaxKind.InlineLink).ToList();
         var targets = links
@@ -759,7 +759,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkRejectUnderscoreInWwwHost = true;
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.exa_mple.com and www.example.com_ now", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("Visit www.exa_mple.com and", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"http://www.exa_mple.com\"", html, StringComparison.Ordinal);
@@ -773,7 +773,7 @@ public class Markdown_Reader_Autolinks_Tests {
         };
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.foo.bar_baz.com now", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://www.foo.bar_baz.com\">www.foo.bar_baz.com</a>", html, StringComparison.Ordinal);
     }
@@ -782,9 +782,9 @@ public class Markdown_Reader_Autolinks_Tests {
     public void Gfm_Autolinks_Require_Lowercase_Www_Prefix_But_Allow_Mixed_Case_Host() {
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         var upperPrefix = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit WWW.example.com now", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var mixedHost = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.Example.com now", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=", upperPrefix, StringComparison.Ordinal);
         Assert.Contains("<p>Visit WWW.example.com now</p>", upperPrefix, StringComparison.Ordinal);
@@ -796,7 +796,7 @@ public class Markdown_Reader_Autolinks_Tests {
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         var html = MarkdownReader
             .Parse("Fetch FTP://example.com/file and ftp://example.com/file; call TEL:+123 and tel:+123; mail MAILTO:user@example.com and mailto:user@example.com.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"FTP://example.com/file\"", html, StringComparison.Ordinal);
         Assert.Contains("FTP://example.com/file", html, StringComparison.Ordinal);
@@ -816,7 +816,7 @@ public class Markdown_Reader_Autolinks_Tests {
 
         var html = MarkdownReader
             .Parse("Use mailto:user@example.com, ftp://example.com/file, tel:+123, and xmpp:user@example.com.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"mailto:user@example.com\">mailto:user@example.com</a>", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"ftp://example.com/file\">ftp://example.com/file</a>", html, StringComparison.Ordinal);
@@ -832,7 +832,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkBareMailtoDisplayAddressOnly = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -865,7 +865,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -899,7 +899,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var semanticParagraph = Assert.Single(result.Document.Blocks.OfType<ParagraphBlock>());
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -924,7 +924,7 @@ public class Markdown_Reader_Autolinks_Tests {
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = Assert.Single(result.SyntaxTree.Children);
         var link = Assert.Single(paragraph.Children, node => node.Kind == MarkdownSyntaxKind.InlineLink);
         var target = Assert.Single(link.Children, node => node.Kind == MarkdownSyntaxKind.InlineLinkTarget);
@@ -952,7 +952,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Http_Urls_With_Fragment_Ampersands() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit https://example.com/path#frag&next now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com/path#frag&amp;next\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit https://example.com/path#frag&amp;next now</p>", html, StringComparison.Ordinal);
@@ -964,7 +964,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [InlineData("Visit &https://example.com now")]
     public void Autolinks_DoNot_Link_Http_Urls_After_Invalid_Left_Boundaries(string markdown) {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
         Assert.Contains(markdown.Replace("&", "&amp;"), html, StringComparison.Ordinal);
@@ -981,7 +981,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [InlineData("Visit [https://example.com now")]
     public void Autolinks_DoNot_Link_Http_Urls_After_Common_Prefix_Punctuation(string markdown) {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
         Assert.Contains(markdown, html, StringComparison.Ordinal);
@@ -990,7 +990,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Http_Urls_After_Apostrophe() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit 'https://example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit &#39;https://example.com now</p>", html, StringComparison.Ordinal);
@@ -999,7 +999,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Urls_With_Query_Ampersands() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit www.example.com/path?q=1&next=2 now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com/path?q=1&amp;next=2\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit www.example.com/path?q=1&amp;next=2 now</p>", html, StringComparison.Ordinal);
@@ -1008,7 +1008,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Urls_After_Invalid_Left_Boundaries() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit _www.example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit _www.example.com now</p>", html, StringComparison.Ordinal);
@@ -1017,7 +1017,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Urls_After_Ampersand() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit &www.example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit &amp;www.example.com now</p>", html, StringComparison.Ordinal);
@@ -1033,7 +1033,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [InlineData("Visit [www.example.com now")]
     public void Autolinks_DoNot_Link_Www_Urls_After_Common_Prefix_Punctuation(string markdown) {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
         Assert.Contains(markdown, html, StringComparison.Ordinal);
@@ -1042,7 +1042,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Www_Urls_After_Apostrophe() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Visit 'www.example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Visit &#39;www.example.com now</p>", html, StringComparison.Ordinal);
@@ -1052,7 +1052,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Email_Inside_Text() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Email user@example.com.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"mailto:user@example.com\">user@example.com</a>", html, StringComparison.Ordinal);
     }
@@ -1060,7 +1060,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Mailto_Email_Tokens() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact mailto:user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact mailto:user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1069,7 +1069,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Slash() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact /user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact /user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1078,7 +1078,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Colon() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact foo:user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact foo:user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1087,7 +1087,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Equals() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact foo=user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact foo=user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1096,7 +1096,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Open_Bracket() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact [user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact [user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1105,7 +1105,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Ampersand() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact &user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact &amp;user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1114,7 +1114,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Open_Paren() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact (user@example.com) now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact (user@example.com) now</p>", html, StringComparison.Ordinal);
@@ -1127,7 +1127,7 @@ public class Markdown_Reader_Autolinks_Tests {
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(
             markdown,
             MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = result.Document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("This shouldn&#39;t crash everything", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<a ", html, StringComparison.OrdinalIgnoreCase);
@@ -1139,7 +1139,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_After_Apostrophe() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact 'user@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact &#39;user@example.com now</p>", html, StringComparison.Ordinal);
@@ -1148,7 +1148,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_With_Path_Suffixes() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact user@example.com/path now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact user@example.com/path now</p>", html, StringComparison.Ordinal);
@@ -1157,7 +1157,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_DoNot_Link_Plain_Emails_With_Fragment_Suffixes() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact user@example.com#frag now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>Contact user@example.com#frag now</p>", html, StringComparison.Ordinal);
@@ -1166,7 +1166,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Link_Plain_Emails_With_Plus_Tags() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact user.name+tag@example.com now");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains(
             "<a href=\"mailto:user.name+tag@example.com\">user.name+tag@example.com</a>",
@@ -1177,7 +1177,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Angle_Autolinks_Explicit_Mailto_Are_Supported() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact <mailto:user@example.com>.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"mailto:user@example.com\">mailto:user@example.com</a>", html, StringComparison.Ordinal);
     }
@@ -1189,7 +1189,7 @@ public class Markdown_Reader_Autolinks_Tests {
             AllowedUrlSchemes = new[] { "http", "https" }
         };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Contact <mailto:user@example.com>.", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"mailto:user@example.com\"", html, StringComparison.Ordinal);
         Assert.Contains("&lt;mailto:user@example.com&gt;", html, StringComparison.Ordinal);
@@ -1198,7 +1198,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Angle_Autolinks_Explicit_Absolute_Uris_Are_Supported() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Fetch <ftp://example.com/file.txt>.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"ftp://example.com/file.txt\">ftp://example.com/file.txt</a>", html, StringComparison.Ordinal);
     }
@@ -1206,7 +1206,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Angle_Autolinks_Explicit_Tel_Uris_Are_Supported() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Call <tel:+123456789>.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"tel:+123456789\">tel:+123456789</a>", html, StringComparison.Ordinal);
     }
@@ -1214,7 +1214,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Angle_Autolinks_Explicit_Urn_Uris_Are_Supported() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Lookup <urn:isbn:9780143127741>.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"urn:isbn:9780143127741\">urn:isbn:9780143127741</a>", html, StringComparison.Ordinal);
     }
@@ -1226,7 +1226,7 @@ public class Markdown_Reader_Autolinks_Tests {
             AllowedUrlSchemes = new[] { "http", "https" }
         };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Fetch <ftp://example.com/file.txt>.", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"ftp://example.com/file.txt\"", html, StringComparison.Ordinal);
         Assert.Contains("&lt;ftp://example.com/file.txt&gt;", html, StringComparison.Ordinal);
@@ -1239,7 +1239,7 @@ public class Markdown_Reader_Autolinks_Tests {
             AllowedUrlSchemes = new[] { "http", "https" }
         };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Call <tel:+123456789>.", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"tel:+123456789\"", html, StringComparison.Ordinal);
         Assert.Contains("&lt;tel:+123456789&gt;", html, StringComparison.Ordinal);
@@ -1248,7 +1248,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Bare_Scheme_Autolinks_Are_Opt_In_For_Ftp_And_Tel() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Fetch ftp://example.com/file.txt and call tel:+123456789.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"ftp://example.com/file.txt\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"tel:+123456789\"", html, StringComparison.Ordinal);
@@ -1260,7 +1260,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Fetch ftp://example.com/file.txt and call tel:+123-456.";
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"ftp://example.com/file.txt\">ftp://example.com/file.txt</a>", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"tel:+123-456\">+123-456</a>.", html, StringComparison.Ordinal);
@@ -1269,7 +1269,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Gfm_Autolinks_Reject_Ftp_Domain_Without_Period() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Fetch ftp://localhost/file and ftp://example.com/file", MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"ftp://localhost/file\"", html, StringComparison.Ordinal);
         Assert.Contains("ftp://localhost/file", html, StringComparison.Ordinal);
@@ -1286,7 +1286,7 @@ public class Markdown_Reader_Autolinks_Tests {
 - Email user@example.com
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://www.example.com\">www.example.com</a>", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"mailto:user@example.com\">user@example.com</a>", html, StringComparison.Ordinal);
@@ -1301,7 +1301,7 @@ public class Markdown_Reader_Autolinks_Tests {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(
             "See https://localhost and www.local and https://example.com and www.example.com",
             options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://localhost\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"https://www.local\"", html, StringComparison.Ordinal);
@@ -1312,7 +1312,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Default_Profile_Preserves_Domain_Without_Period_Legacy_Behavior() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://localhost and www.local");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<a href=\"https://localhost\">https://localhost</a>", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"https://www.local\">www.local</a>", html, StringComparison.Ordinal);
@@ -1325,7 +1325,7 @@ public class Markdown_Reader_Autolinks_Tests {
         };
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See _https://example.com and (www.example.com) and 'user@example.com", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("_<a href=\"https://example.com\">https://example.com</a>", html, StringComparison.Ordinal);
         Assert.Contains("(<a href=\"https://www.example.com\">www.example.com</a>)", html, StringComparison.Ordinal);
@@ -1345,7 +1345,7 @@ public class Markdown_Reader_Autolinks_Tests {
         };
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://localhost\"", html, StringComparison.Ordinal);
         Assert.Contains("<td>https://localhost</td>", html, StringComparison.Ordinal);
@@ -1360,7 +1360,7 @@ public class Markdown_Reader_Autolinks_Tests {
             AutolinkEmails = false
         };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://example.com and www.example.com and user@example.com", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
@@ -1371,7 +1371,7 @@ public class Markdown_Reader_Autolinks_Tests {
     public void Autolinks_Can_Use_Portable_Profile() {
         var options = MarkdownLoadOptions.CreatePortableProfile();
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("See https://example.com and www.example.com and user@example.com and <angle@example.com>", options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"https://www.example.com\"", html, StringComparison.Ordinal);
@@ -1384,9 +1384,9 @@ public class Markdown_Reader_Autolinks_Tests {
         var options = MarkdownLoadOptions.CreatePortableProfile();
 
         var callout = OfficeIMO.Markdown.MarkdownDocument.Parse("> [!NOTE]\n> body", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var taskList = OfficeIMO.Markdown.MarkdownDocument.Parse("- [ ] task", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("class=\"callout", callout, StringComparison.Ordinal);
         Assert.Contains("[!NOTE]", callout, StringComparison.Ordinal);
@@ -1397,7 +1397,7 @@ public class Markdown_Reader_Autolinks_Tests {
     [Fact]
     public void Autolinks_Require_Left_Boundary() {
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("prefixhttps://example.com should not linkify.");
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
     }

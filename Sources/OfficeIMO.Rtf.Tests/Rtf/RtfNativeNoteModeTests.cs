@@ -55,7 +55,7 @@ public class RtfNativeNoteModeTests {
     public void Clone_Metadata_Edit_And_Normalization_Retain_Parsed_Mode(
         string controls, string normalizedMode, bool endnote) {
         RtfDocument read = RtfDocument.Parse(Source(controls));
-        Assert.Equal(Source(controls), read.ToRtfLossless());
+        Assert.Equal(Source(controls), read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfDocument copy = read.Clone();
         copy.Properties.Title = "Edited metadata";
         string written = copy.ToRtf();
@@ -136,7 +136,7 @@ public class RtfNativeNoteModeTests {
     public void Unsupported_Mode_Is_Lossless_In_Syntax_And_Diagnosed_During_Normalization() {
         string text = Source(@"\fet9");
         RtfDocument read = RtfDocument.Parse(text);
-        Assert.Equal(text, read.ToRtfLossless());
+        Assert.Equal(text, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Contains(read.Diagnostics, d => d.Code == "RTF108");
         RtfConversionResult<string> normalized = read.ToRtfResult();
         Assert.True(normalized.Report.HasLoss);

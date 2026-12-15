@@ -73,7 +73,7 @@ public sealed class LatexAuditRegressionTests {
     [Fact]
     public void ParserAndTokenizerEnforceInputLimitsAndPreCancellation() {
         const string source = "\n\n";
-        var options = new LatexLoadOptions { MaxInputLength = 1 };
+        var options = new LatexLoadOptions { MaxInputCharacters = 1 };
         Assert.Throws<ArgumentException>(() => LatexDocument.Parse(source, options));
         Assert.Throws<ArgumentException>(() => LatexTokenizer.Tokenize(source, options));
         using var cancellation = new CancellationTokenSource();

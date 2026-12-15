@@ -26,7 +26,7 @@ internal static class OfficeYamlDocuments {
             result.MaxNodes = Math.Min(result.MaxNodes, cap.MaxNodes);
             result.MaxAliasExpansion = Math.Min(result.MaxAliasExpansion, cap.MaxAliasExpansion);
             result.MaxScalarLength = Math.Min(result.MaxScalarLength, cap.MaxScalarLength);
-            result.MaxInputBytes = Math.Min(result.MaxInputBytes ?? long.MaxValue, cap.MaxInputBytes!.Value);
+            result.MaxInputBytes = Math.Min(result.MaxInputBytes, cap.MaxInputBytes);
         }
         if (strict.HasValue) result.Strict = strict.Value;
         if (schema.HasValue) result.Schema = schema.Value;

@@ -58,12 +58,12 @@ public class RtfGoldenCorpusTests {
             RtfDocument result = RtfDocument.Load(sourceBytes);
 
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
-            Assert.Equal(sourceBytes, result.ToBytesLossless());
+            Assert.Equal(sourceBytes, result.ToBytes(new RtfSaveOptions { PreserveSource = true }));
             string normalized = result.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
             RtfDocument normalizedResult = RtfDocument.Parse(normalized);
             Assert.DoesNotContain(normalizedResult.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
-            string source = result.ToRtfLossless();
+            string source = result.ToRtf(new RtfSaveOptions { PreserveSource = true });
             foreach (string control in fixture.RequiredControls) {
                 Assert.Contains(control, source, StringComparison.Ordinal);
             }

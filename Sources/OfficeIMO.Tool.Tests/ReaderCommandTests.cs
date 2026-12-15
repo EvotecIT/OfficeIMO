@@ -77,7 +77,7 @@ public sealed class ReaderCommandTests {
             input,
             output,
             error);
-        OfficeDocumentReadResult document = OfficeDocumentReadResultJson.Deserialize(output.ToString());
+        OfficeDocumentReadResult document = OfficeDocumentReadResult.Parse(output.ToString());
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, document.SchemaVersion);

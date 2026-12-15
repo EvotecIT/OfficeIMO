@@ -23,8 +23,8 @@ public partial class WordRtfConverterTests {
 
         Assert.Collection(
             conversion.Value.Blocks,
-            block => Assert.Equal("First run image", Assert.IsType<RtfImage>(block).Description),
-            block => Assert.Equal("Second run image", Assert.IsType<RtfImage>(block).Description));
+            block => Assert.Equal("First run image", Assert.IsType<RtfImage>(block).AltText),
+            block => Assert.Equal("Second run image", Assert.IsType<RtfImage>(block).AltText));
         Assert.DoesNotContain(conversion.Report.Diagnostics, diagnostic =>
             diagnostic.Code == "WordRtfImagesOmitted");
         conversion.ThrowIfLoss();
@@ -46,7 +46,7 @@ public partial class WordRtfConverterTests {
         RtfParagraph converted = Assert.Single(conversion.Value.Paragraphs);
         Assert.Collection(
             converted.Inlines,
-            inline => Assert.Equal("Inline image", Assert.IsType<RtfImage>(inline).Description),
+            inline => Assert.Equal("Inline image", Assert.IsType<RtfImage>(inline).AltText),
             inline => Assert.Equal("After image", Assert.IsType<RtfRun>(inline).Text));
         conversion.ThrowIfLoss();
         Assert.Same(conversion.Value, conversion.Value);

@@ -39,7 +39,7 @@ public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Quote(Text ?? string.Empty);
+        doc.AddQuote(Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {

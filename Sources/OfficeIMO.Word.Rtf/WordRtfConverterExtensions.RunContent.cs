@@ -43,7 +43,7 @@ public static partial class WordRtfConverterExtensions {
             foreach (WordImage wordImage in images) {
                 RtfImage? image = CreateRtfImage(wordImage, out _, out _);
                 if (image == null) continue;
-                CopyImage(image, paragraph.AddImage(image.Format, image.Data));
+                CopyImage(image, paragraph.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format }));
                 hasContent = true;
             }
             previousRun = null;

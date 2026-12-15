@@ -180,8 +180,9 @@ public class CsvDocumentSaveBenchmarks {
     private void WriteDataReaderCore(Stream output, bool parallel) {
         using var reader = new BenchmarkArrayDataReader(Headers, _rows, FieldTypes);
         if (parallel) {
-            CsvDocument.WriteDataReaderParallel(output, reader, _options,
-                new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 512 });
+            CsvSaveOptions options = _options.Clone();
+            options.ParallelProcessing = new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 512 };
+            CsvDocument.WriteDataReader(output, reader, options);
         } else {
             CsvDocument.WriteDataReader(output, reader, _options);
         }

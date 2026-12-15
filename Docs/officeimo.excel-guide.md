@@ -2397,7 +2397,7 @@ var sheet = document["Data"];
 DataTable table = sheet.ToDataTable("A1:C100");
 JsonNode? json = sheet.ToJson(new DataConversionOptions { Range = "A1:C100" });
 
-using var rows = StructuredDataReader.Open(new MemoryStream("[{\"Name\":\"Gamma\",\"Amount\":30}]"u8.ToArray()), OfficeDocumentFormat.Json);
+using var rows = StructuredDataReader.Open(new MemoryStream("[{\"Name\":\"Gamma\",\"Amount\":30}]"u8.ToArray()), DataFormat.Json);
 sheet.InsertDataReader(rows, startRow: 8, startColumn: 1, createTable: false);
 ```
 

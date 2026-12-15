@@ -64,7 +64,7 @@ public class WorkbookConversionTests {
             Assert.Equal("Alpha", first);
         }
 
-        var noHeader = new DataConversionOptions { CsvSave = new CsvSaveOptions { IncludeHeader = false } };
+        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeader = false } };
         Assert.Equal("Alpha,1\r\nBeta,2\r\n", Text(Run(book, DataFormat.Xlsx, DataFormat.Csv, noHeader)));
     }
 
@@ -108,7 +108,7 @@ public class WorkbookConversionTests {
         }
 
         byte[] ods = Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods);
-        var noHeader = new DataConversionOptions { CsvSave = new CsvSaveOptions { IncludeHeader = false } };
+        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeader = false } };
         Assert.Equal("1,1\r\na,b\r\n", Text(Run(ods, DataFormat.Ods, DataFormat.Csv, noHeader)));
         Assert.Throws<OfficeConversionException>(() => Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods, new DataConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }

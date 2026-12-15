@@ -17,33 +17,28 @@ namespace OfficeIMO.Examples.Markdown {
                     table.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.9);
                     table.CellPaddingX = global::OfficeIMO.OfficeLength.Points(8);
                     table.CellPaddingY = global::OfficeIMO.OfficeLength.Points(6);
-                    table.UseRowStripes = true;
+                    table.BandedRows = true;
                 });
 
-            MarkdownDocument doc = MarkdownDocument.Create()
-                .FrontMatter(new { title = "Shared Theme Report", theme = "report", scheme = "emerald" })
-                .H1("Shared Theme Report")
-                .Toc(o => {
-                    o.MinLevel = 2;
-                    o.MaxLevel = 3;
-                    o.Layout = MarkdownTocLayout.Panel;
-                    o.Title = "Contents";
-                }, placeAtTop: true)
-                .Paragraph("One Markdown AST can now drive HTML, PDF, and Word with a single shared visual theme.")
-                .H2("Evidence")
-                .BulletList(ul => ul
-                    .Item("Headings use the same accent family.")
-                    .Item("Tables share borders, header colors, padding, and row stripes.")
-                    .Item("Code, quotes, callouts, and links follow the same palette."))
-                .Table(t => t
-                    .Headers("Surface", "Save API", "Theme source")
-                    .Row("Markdown", "SaveAsMarkdown", "semantic source")
-                    .Row("HTML", "SaveAsHtml", "HtmlOptions.Theme")
-                    .Row("PDF", "SaveAsPdf", "MarkdownPdfExportOptions.Theme")
-                    .Row("Word", "ToWordDocument", "MarkdownWordExportOptions.Theme"))
-                .Callout("success", "Consistent visuals", "The same theme object controls the conversion-specific renderer details.")
-                .H2("Code")
-                .Code("csharp", """
+            MarkdownDocument doc = MarkdownDocument.Create();
+            doc.FrontMatter(new { title = "Shared Theme Report", theme = "report", scheme = "emerald" });
+            doc.AddHeading("Shared Theme Report", 1);
+            doc.AddTableOfContents(new MarkdownTocOptions { MinLevel = 2, Layout = MarkdownTocLayout.Panel, Title = "Contents", PlaceAtTop = true });
+            doc.AddParagraph("One Markdown AST can now drive HTML, PDF, and Word with a single shared visual theme.");
+            doc.AddHeading("Evidence", 2);
+            doc.AddList(ul => ul
+                .Item("Headings use the same accent family.")
+                .Item("Tables share borders, header colors, padding, and row stripes.")
+                .Item("Code, quotes, callouts, and links follow the same palette."));
+            doc.AddTable(t => t
+                .Headers("Surface", "Save API", "Theme source")
+                .Row("Markdown", "SaveAsMarkdown", "semantic source")
+                .Row("HTML", "SaveAsHtml", "HtmlOptions.Theme")
+                .Row("PDF", "SaveAsPdf", "MarkdownPdfExportOptions.Theme")
+                .Row("Word", "ToWordDocument", "MarkdownWordExportOptions.Theme"));
+            doc.AddCallout("success", "Consistent visuals", "The same theme object controls the conversion-specific renderer details.");
+            doc.AddHeading("Code", 2);
+            doc.AddCode("csharp", """
 var theme = MarkdownVisualTheme.Report()
     .WithColorScheme(MarkdownColorSchemeKind.Emerald)
     .WithColors(accent: "SeaGreen", heading: "#064e3b")

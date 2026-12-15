@@ -534,7 +534,7 @@ public sealed class ReaderPageLocationTests {
     [Fact]
     public void RtfReader_PageBreakBeforeUsesSourceOccupancyWhenProjectionOmitsABlock() {
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Png, new byte[] { 137, 80, 78, 71 });
+        rtf.AddImage(new byte[] { 137, 80, 78, 71 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         rtf.AddParagraph("Paragraph after omitted image.").PageBreakBefore = true;
 
         OfficeDocumentReadResult document = RtfReaderAdapter.ReadDocument(

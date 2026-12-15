@@ -14,7 +14,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         byte[] source = File.ReadAllBytes(path);
         PublisherDocument document = PublisherDocument.Load(source);
         PublisherPicture originalPicture = Assert.Single(document.Pages[0].Pictures);
-        var payloadOptions = new ReaderPublisherOptions { IncludeImagePayloads = true };
+        var payloadOptions = new ReaderPublisherOptions { IncludeAssetPayloads = true };
         var hashOptions = new ReaderOptions { ComputeHashes = true };
         OfficeDocumentReadResult original = document.ReadDocument("logical.pub", hashOptions, payloadOptions);
         OfficeDocumentAsset originalAsset = Assert.Single(original.Assets);
@@ -31,7 +31,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         OfficeDocumentReadResult current = document.ReadDocument("logical.pub", hashOptions, payloadOptions);
         OfficeDocumentAsset editedAsset = Assert.Single(current.Assets, asset => asset.Id == currentAssetId);
         Assert.Equal(replacement, editedAsset.PayloadBytes);
-        Assert.Equal(replacement.Length, editedAsset.LengthBytes);
+        Assert.Equal(replacement.Length, editedAsset.Length);
         Assert.Equal("image/png", editedAsset.MediaType);
         Assert.Equal(currentImageId.ToString(CultureInfo.InvariantCulture), editedAsset.SourceObjectId);
         Assert.Equal(OfficeDocumentAssetHash.ComputeSha256Hex(replacement), editedAsset.PayloadHash);
@@ -42,14 +42,14 @@ public sealed class ReaderPublisherPictureEditingTests {
         Assert.Equal(source, File.ReadAllBytes(path));
         Assert.Equal(document.Pages.Count, current.Pages.Count);
         Assert.Null(current.Source.SourceHash);
-        Assert.Null(current.Source.LengthBytes);
+        Assert.Null(current.Source.Length);
         Assert.Contains(current.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_LAYOUT_OMITTED");
         foreach (var finding in document.ReadReport.Diagnostics)
             Assert.Contains(current.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message);
 
         OfficeDocumentReadResult withoutPayloads = document.ReadDocument("logical.pub", hashOptions);
         OfficeDocumentAsset metadata = Assert.Single(withoutPayloads.Assets, asset => asset.Id == currentAssetId);
-        Assert.Equal(replacement.Length, metadata.LengthBytes);
+        Assert.Equal(replacement.Length, metadata.Length);
         Assert.Equal("image/png", metadata.MediaType);
         Assert.Null(metadata.PayloadBytes);
         Assert.Null(metadata.PayloadHash);

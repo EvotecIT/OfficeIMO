@@ -14,7 +14,7 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddStyle(2, "Hyperlink", RtfStyleKind.Character).Additive = true;
 
         RtfParagraph heading = document.AddParagraph("Heading");
-        heading.Style(1).Alignment(RtfTextAlignment.Center);
+        heading.Style(1).Alignment(OfficeAlignment.Center);
         RtfParagraph item = document.AddParagraph();
         item.List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
         item.AddText("Docs at ");
@@ -33,7 +33,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal("OfficeIMO", read.Properties.Author);
         Assert.Contains(read.Styles, style => style.Id == 1 && style.Name == "Heading 1");
         Assert.Contains(read.Styles, style => style.Id == 2 && style.Kind == RtfStyleKind.Character && style.Additive);
-        Assert.Equal(RtfTextAlignment.Center, read.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, read.Paragraphs[0].Alignment);
         Assert.Equal(1, read.Paragraphs[0].StyleId);
         Assert.Single(read.ListDefinitions);
         Assert.Single(read.ListOverrides);
@@ -272,7 +272,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfStyle style = document.AddStyle(7, "Accent");
         style.Bold = true;
         style.Italic = true;
-        style.UnderlineStyle = RtfUnderlineStyle.Double;
+        style.UnderlineStyle = OfficeTextDecorationStyle.Double;
         style.FontSize = OfficeLength.Points(15.5);
         style.FontId = fontId;
         style.ForegroundColorIndex = red;
@@ -288,7 +288,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal("Accent", readStyle.Name);
         Assert.Equal(true, readStyle.Bold);
         Assert.Equal(true, readStyle.Italic);
-        Assert.Equal(RtfUnderlineStyle.Double, readStyle.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, readStyle.UnderlineStyle);
         Assert.Equal(OfficeLength.Points(15.5), readStyle.FontSize);
         Assert.Equal(fontId, readStyle.FontId);
         Assert.Equal(red, readStyle.ForegroundColorIndex);
@@ -337,7 +337,7 @@ public partial class RtfDocumentRichFeatureTests {
             .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue)
             .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
             .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
-        style.ParagraphAlignment = RtfTextAlignment.Justify;
+        style.ParagraphAlignment = OfficeAlignment.Justify;
         document.AddParagraph("Styled").Style(style.Id);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -400,7 +400,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(blue, readStyle.LeftBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Dotted, readStyle.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, readStyle.RightBorder.Style);
-        Assert.Equal(RtfTextAlignment.Justify, readStyle.ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Justify, readStyle.ParagraphAlignment);
         Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
     }
 

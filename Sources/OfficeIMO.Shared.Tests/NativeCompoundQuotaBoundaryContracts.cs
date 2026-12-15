@@ -90,8 +90,8 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         byte[] bytes = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream(format == "word" ? "Workbook" : "WordDocument", new byte[] { 1 }) });
         var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
         var builder = new OfficeDocumentReaderBuilder();
-        if (format == "word") builder.AddLegacyWordHandler(new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions { Limits = limits });
-        else builder.AddLegacySpreadsheetHandler(new global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions { Limits = limits });
+        if (format == "word") builder.AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions { Limits = limits } });
+        else builder.AddLegacySpreadsheetHandler(new ReaderExcelOptions { LegacyImport = new global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions { Limits = limits } });
         OfficeDocumentReader reader = builder.Build();
         var options = new ReaderOptions { DetectionMode = route == "probe" ? ReaderDetectionMode.PreferContent : ReaderDetectionMode.ContentWhenUnknown };
         string extension = format == "word" ? ".lwp" : ".qpw";
@@ -101,7 +101,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
             Directory.CreateDirectory(directory); string path = Path.Combine(directory, "source" + extension);
             try {
                 File.WriteAllBytes(path, bytes);
-                if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             } finally { File.Delete(path); Directory.Delete(directory); }
         });
@@ -122,7 +122,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + (format == "word" ? ".lwp" : ".qpw"));
         try {
             File.WriteAllBytes(path, new byte[1024]);
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }));
             Assert.False(outcome.Succeeded); Assert.Null(outcome.Document);
             Assert.IsType<InvalidDataException>(outcome.Error);
         } finally { if (File.Exists(path)) File.Delete(path); }

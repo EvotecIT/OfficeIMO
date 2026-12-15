@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Pixels(40), img!.Width);
             Assert.Equal(OfficeLength.Pixels(30), img!.Height);
             Assert.Equal("logo.png", img.Path);
-            Assert.Equal("logo", img.Alt);
+            Assert.Equal("logo", img.AltText);
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             var model = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(model.Blocks[0]);
             Assert.Equal(new[] { "Alpha", "Beta" }, table.Headers);
-            Assert.Equal(new[] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right }, table.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Right }, table.Alignments);
             Assert.Single(table.Rows);
             Assert.Equal(new[] { "left", "right" }, table.Rows[0]);
         }
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             var model = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(model.Blocks[0]);
             Assert.Equal(new[] { "X", "Y" }, table.Headers);
-            Assert.Equal(new[] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right }, table.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Right }, table.Alignments);
             Assert.Single(table.Rows);
             Assert.Equal(new[] { "1", "2" }, table.Rows[0]);
         }
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             var model = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(model.Blocks[0]);
             Assert.Equal(new[] { "Header" }, table.Headers);
-            Assert.Equal(new[] { MarkdownColumnAlignment.None }, table.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { null }, table.Alignments);
             Assert.Single(table.Rows);
             Assert.Equal(new[] { "Row" }, table.Rows[0]);
         }
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             var model = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(model.Blocks[0]);
             Assert.Equal(new[] { "ColA", "ColB" }, table.Headers);
-            Assert.Equal(new[] { MarkdownColumnAlignment.None, MarkdownColumnAlignment.None }, table.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { null, null }, table.Alignments);
             Assert.Single(table.Rows);
             Assert.Equal(new[] { "1", "2" }, table.Rows[0]);
         }

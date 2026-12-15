@@ -10,7 +10,7 @@ public sealed class ReaderYamlModularTests {
     [Fact]
     public void FormatByteCeilingAppliesBeforeReadingTheWholeSource() {
         var reader = new OfficeDocumentReaderBuilder()
-            .AddYamlHandler(new YamlReadOptions { LoadOptions = new OfficeIMO.Yaml.YamlLoadOptions { MaxInputBytes = 8 } })
+            .AddYamlHandler(new ReaderYamlOptions { LoadOptions = new OfficeIMO.Yaml.YamlLoadOptions { MaxInputBytes = 8 } })
             .Build();
         using var stream = new MemoryStream(new byte[4096], writable: false);
         Assert.ThrowsAny<IOException>(() => reader.Enumerate(stream, "large.yaml", new ReaderOptions { MaxInputBytes = 8192 }).ToList());
@@ -45,7 +45,7 @@ public sealed class ReaderYamlModularTests {
         var chunks = YamlReaderAdapter.Read(
             stream,
             sourceName: "service.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 4,
                 IncludeMarkdown = true
             }).ToList();
@@ -68,7 +68,7 @@ public sealed class ReaderYamlModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(stream.Length, c.SourceLengthBytes);
+            Assert.Equal(stream.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
         });
     }
@@ -87,7 +87,7 @@ public sealed class ReaderYamlModularTests {
         var chunk = Assert.Single(YamlReaderAdapter.Read(
             stream,
             sourceName: "tagged.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -108,7 +108,7 @@ public sealed class ReaderYamlModularTests {
         var chunk = Assert.Single(YamlReaderAdapter.Read(
             stream,
             sourceName: "quoted.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -136,7 +136,7 @@ public sealed class ReaderYamlModularTests {
         var chunk = Assert.Single(YamlReaderAdapter.Read(
             stream,
             sourceName: "numbers.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = false
             }));
@@ -157,7 +157,7 @@ public sealed class ReaderYamlModularTests {
                 stream,
                 sourceName: "slice.yaml",
                 readerOptions: new ReaderOptions { MaxInputBytes = yaml.Length },
-                yamlOptions: new YamlReadOptions {
+                yamlOptions: new ReaderYamlOptions {
                     ChunkRows = 10,
                     IncludeMarkdown = false
                 })
@@ -176,7 +176,7 @@ public sealed class ReaderYamlModularTests {
         var chunk = Assert.Single(YamlReaderAdapter.Read(
             stream,
             sourceName: "script.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -199,7 +199,7 @@ public sealed class ReaderYamlModularTests {
         var chunks = YamlReaderAdapter.Read(
             stream,
             sourceName: "service.yaml",
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }).ToList();
@@ -220,7 +220,7 @@ public sealed class ReaderYamlModularTests {
             stream,
             sourceName: "service.yaml",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },
-            yamlOptions: new YamlReadOptions {
+            yamlOptions: new ReaderYamlOptions {
                 ChunkRows = 2,
                 IncludeMarkdown = true
             }).ToList());
@@ -243,7 +243,7 @@ public sealed class ReaderYamlModularTests {
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.ChunkHash));
             Assert.True(warningChunk.TokenEstimate.HasValue && warningChunk.TokenEstimate.Value >= 1);
-            Assert.True(warningChunk.SourceLengthBytes.HasValue && warningChunk.SourceLengthBytes.Value > 0);
+            Assert.True(warningChunk.SourceLength.HasValue && warningChunk.SourceLength.Value > 0);
             Assert.True(warningChunk.SourceLastWriteUtc.HasValue);
         } finally {
             if (File.Exists(path)) File.Delete(path);
@@ -278,7 +278,7 @@ public sealed class ReaderYamlModularTests {
         }
 
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddYamlHandler(new YamlReadOptions { LoadOptions = loadOptions })
+            .AddYamlHandler(new ReaderYamlOptions { LoadOptions = loadOptions })
             .Build();
         const string yaml = "root:\n  child:\n    value: \"aaaaaaaaaaaaaaaa\"\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml), writable: false);
@@ -323,7 +323,7 @@ public sealed class ReaderYamlModularTests {
             "copy: *base\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml), writable: false);
 
-        var chunks = YamlReaderAdapter.Read(stream, sourceName: "alias.yaml", yamlOptions: new YamlReadOptions { ChunkRows = 1 }).ToList();
+        var chunks = YamlReaderAdapter.Read(stream, sourceName: "alias.yaml", yamlOptions: new ReaderYamlOptions { ChunkRows = 1 }).ToList();
 
         Assert.Equal(new[] { "$.base.port", "$.copy.port" }, chunks.Select(static c => c.Tables![0].Rows[0][0]));
         Assert.Equal("443", chunks[1].Tables![0].Rows[0][2]);
@@ -335,7 +335,7 @@ public sealed class ReaderYamlModularTests {
         const string yaml = "name: first\nname: second\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml), writable: false);
 
-        var chunk = Assert.Single(YamlReaderAdapter.Read(stream, sourceName: "duplicates.yaml", yamlOptions: new YamlReadOptions {
+        var chunk = Assert.Single(YamlReaderAdapter.Read(stream, sourceName: "duplicates.yaml", yamlOptions: new ReaderYamlOptions {
             LoadOptions = new OfficeIMO.Yaml.YamlLoadOptions { DuplicateKeys = OfficeIMO.Yaml.YamlDuplicateKeyPolicy.LastWins }
         }));
 

@@ -49,7 +49,7 @@ public sealed class ReaderMixedCorpusTests {
                 new[] { wordPath, excelPath, markdownPath, pstPath, ostPath },
                 paths);
 
-            IReadOnlyList<ReaderDocumentReadOutcome> outcomes = await reader.ReadDocumentsDetailedAsync(
+            IReadOnlyList<ReaderDocumentReadOutcome> outcomes = await reader.ReadOutcomesAsync(
                 paths,
                 batchOptions: new ReaderBatchOptions {
                     MaxDocuments = int.MaxValue,

@@ -43,7 +43,7 @@ public class Markdown_Write_Profile_Tests {
 """);
         var options = new MarkdownHtmlExportOptions {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             ArticleClass = null,
             EscapeNonAsciiText = false
         };
@@ -66,7 +66,7 @@ public class Markdown_Write_Profile_Tests {
 """);
         var options = new MarkdownHtmlExportOptions {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             ArticleClass = null,
             EscapeNonAsciiText = false
         };
@@ -87,7 +87,7 @@ public class Markdown_Write_Profile_Tests {
 """);
         var options = new MarkdownHtmlExportOptions {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             ArticleClass = null,
             EscapeNonAsciiText = false
         };
@@ -115,15 +115,10 @@ public class Markdown_Write_Profile_Tests {
 
     [Fact]
     public void Portable_Html_Fallbacks_Render_Toc_As_Plain_List() {
-        var doc = MarkdownDocument.Create()
-            .H2("Section")
-            .H3("Child")
-            .TocHere(options => {
-                options.IncludeTitle = true;
-                options.Title = "Contents";
-                options.TitleLevel = 2;
-                options.Layout = MarkdownTocLayout.Panel;
-            });
+        var doc = MarkdownDocument.Create();
+        doc.AddHeading("Section", 2);
+        doc.AddHeading("Child", 3);
+        doc.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = true, Title = "Contents", Layout = MarkdownTocLayout.Panel });
         var options = new MarkdownHtmlExportOptions { ArticleClass = null };
         MarkdownBlockRenderBuiltInExtensions.AddPortableHtmlFallbacks(options);
 
@@ -387,9 +382,9 @@ Text
 
     [Fact]
     public void CommonMark_Write_Profile_Omits_FrontMatter() {
-        var doc = MarkdownDocument.Create()
-            .FrontMatter(new Dictionary<string, object?> { ["title"] = "OfficeIMO" })
-            .H1("Title");
+        var doc = MarkdownDocument.Create();
+        doc.FrontMatter(new Dictionary<string, object?> { ["title"] = "OfficeIMO" });
+        doc.AddHeading("Title", 1);
 
         var markdown = doc.ToMarkdown(MarkdownSaveOptions.CreateCommonMarkProfile()).Replace("\r\n", "\n").Trim();
 
@@ -604,14 +599,10 @@ HTML text
 
     [Fact]
     public void Markdown_Block_Render_Extension_Can_Use_Public_Write_Context() {
-        var doc = MarkdownDocument.Create()
-            .H1("Intro")
-            .H2("Child")
-            .TocHere(options => {
-                options.IncludeTitle = false;
-                options.MinLevel = 2;
-                options.MaxLevel = 6;
-            });
+        var doc = MarkdownDocument.Create();
+        doc.AddHeading("Intro", 1);
+        doc.AddHeading("Child", 2);
+        doc.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, MaxLevel = 6 });
 
         var options = new MarkdownSaveOptions();
         options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
@@ -744,7 +735,7 @@ HTML text
         MarkdownSourceSlice originalSlice = default;
         var originalOk = false;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockHtmlRenderExtension.CreateContextual(
             "quote-syntax-html",
             MarkdownSyntaxKind.Quote,
@@ -769,7 +760,7 @@ HTML text
         MarkdownSourceSlice sourceSlice = default;
         var sourceOk = false;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.InlineRenderExtensions.Add(MarkdownInlineHtmlRenderExtension.CreateContextual(
             "code-type",
             typeof(CodeSpanInline),
@@ -835,7 +826,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockHtmlRenderExtension.CreateContextual(
             "nested-paragraph-syntax-html",
             MarkdownSyntaxKind.Paragraph,
@@ -855,7 +846,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.BlockRenderExtensions.Add(MarkdownBlockHtmlRenderExtension.CreateContextual(
             "nested-paragraph-type-html",
             typeof(ParagraphBlock),
@@ -901,7 +892,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockHtmlRenderExtension.CreateContextual(
             "context-child-paragraph-html",
             MarkdownSyntaxKind.Paragraph,
@@ -1004,7 +995,7 @@ HTML text
         MarkdownSourceSlice sourceSlice = default;
         var sourceOk = false;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockHtmlRenderExtension.CreateContextual(
             "tight-list-custom-container-html",
             MarkdownSyntaxKind.CustomContainer,
@@ -1039,7 +1030,7 @@ HTML text
             CustomContainers = true
         }).Document;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockHtmlRenderExtension.CreateContextual(
             "tight-list-custom-container-child-html",
             MarkdownSyntaxKind.Paragraph,
@@ -1113,7 +1104,7 @@ HTML text
         var closingMarkerOk = false;
         var titleOk = false;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.BlockRenderExtensions.Add(MarkdownBlockHtmlRenderExtension.CreateContextual(
             "callout-token-source-html",
             typeof(CalloutBlock),
@@ -1154,7 +1145,7 @@ HTML text
         var originalOk = false;
 
         var options = new MarkdownHtmlExportOptions {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1194,7 +1185,7 @@ HTML text
 
         var rendered = document.ToMarkdown(writeOptions);
 
-        var htmlOptions = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var htmlOptions = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         htmlOptions.BlockRenderExtensions.Add(MarkdownBlockHtmlRenderExtension.CreateContextual(
             "quote-original-failure-html",
             typeof(QuoteBlock),
@@ -1229,7 +1220,7 @@ HTML text
 
         var rendered = document.ToMarkdown(writeOptions);
 
-        var htmlOptions = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var htmlOptions = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         htmlOptions.InlineRenderExtensions.Add(MarkdownInlineHtmlRenderExtension.CreateContextual(
             "code-original-failure-html",
             typeof(CodeSpanInline),
@@ -1288,7 +1279,7 @@ HTML text
         var sourceOk = false;
 
         var options = new MarkdownHtmlExportOptions {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1319,7 +1310,7 @@ HTML text
         var targetOk = false;
         var titleOk = false;
 
-        var options = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var options = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
         options.SyntaxInlineRenderExtensions.Add(MarkdownSyntaxInlineHtmlRenderExtension.CreateContextual(
             "link-token-source-html",
             MarkdownSyntaxKind.InlineLink,

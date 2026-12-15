@@ -219,7 +219,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
                 ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
                 : new CsvSaveOptions { Delimiter = ResolveDelimiter(temporaryPath, options.OutputDelimiter) };
             save.IncludeHeader = options.HasHeaderRow;
-            conversion.CsvSave = save;
+            conversion.CsvWriter = save;
         }
 
         foreach (OfficeIMO.Data.OfficeTableFormat provider in Providers.Formats) conversion.Formats.Add(provider);
@@ -264,12 +264,10 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
             return DataConversion.OpenSheet(input, Format(options.InputPath), read, options.HasHeaderRow, cancellationToken);
         }
 
-        return StructuredDataReader.Open(input, Format(options.InputPath) switch {
-            DataFormat.Json or DataFormat.JsonLines => OfficeIMO.OfficeDocumentFormat.Json,
-            DataFormat.Yaml => OfficeIMO.OfficeDocumentFormat.Yaml,
-            DataFormat.Toml => OfficeIMO.OfficeDocumentFormat.Toml,
-            _ => OfficeIMO.OfficeDocumentFormat.Xml
-        }, new DataConversionOptions { InferTypes = true, JsonLines = Format(options.InputPath) == DataFormat.JsonLines });
+        DataFormat format = Format(options.InputPath) is DataFormat.Json or DataFormat.JsonLines or DataFormat.Yaml or DataFormat.Toml
+            ? Format(options.InputPath)
+            : DataFormat.Xml;
+        return StructuredDataReader.Open(input, format, new DataConversionOptions { InferTypes = true }, cancellationToken);
     }
 
     private static CsvLoadOptions CsvLoadOptions(TabularArguments options, bool inferSchema) {

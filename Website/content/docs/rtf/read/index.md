@@ -80,7 +80,7 @@ Console.WriteLine(read.Paragraphs.Count);
 
 ## Keep an exact copy of the source
 
-`SaveLossless` writes the original bytes back, including content the semantic model does not represent.
+A save with `RtfSaveOptions.PreserveSource` writes the original bytes back, including content the semantic model does not represent.
 
 ### C#
 
@@ -90,7 +90,7 @@ using OfficeIMO.Rtf;
 File.WriteAllText("legacy.rtf", @"{\rtf1\ansi{\*\customdest kept as is}Legacy text\par}");
 
 RtfDocument read = RtfDocument.Load("legacy.rtf");
-read.SaveLossless("legacy-copy.rtf");
+read.Save("legacy-copy.rtf", new RtfSaveOptions { PreserveSource = true });
 
 Console.WriteLine(File.ReadAllText("legacy-copy.rtf") == File.ReadAllText("legacy.rtf"));
 ```

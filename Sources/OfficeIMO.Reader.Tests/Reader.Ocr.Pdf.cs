@@ -174,7 +174,7 @@ public sealed class ReaderOcrPdfTests {
                     Kind = "image",
                     MediaType = "image/png",
                     Extension = ".png",
-                    LengthBytes = payload.LongLength,
+                    Length = payload.LongLength,
                     PayloadBytes = payload,
                     PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload),
                     Location = location

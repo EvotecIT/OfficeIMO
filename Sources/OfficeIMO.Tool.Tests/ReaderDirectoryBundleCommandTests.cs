@@ -16,7 +16,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         int exitCode = await ReaderCommand.RunAsync(new[] { "read", bundle + Path.DirectorySeparatorChar, "--format", "json" },
             Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
-        OfficeDocumentReadResult document = OfficeDocumentReadResultJson.Deserialize(output.ToString());
+        OfficeDocumentReadResult document = OfficeDocumentReadResult.Parse(output.ToString());
         Assert.Equal(bundle, document.Source.Path);
         Assert.NotEmpty(document.Source.SourceHash!);
         Assert.NotEmpty(document.Chunks);
@@ -41,7 +41,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         string saved = Assert.Single(Directory.EnumerateFiles(outputDirectory));
         Assert.Equal("document.pages.reader.json", Path.GetFileName(saved));
-        Assert.Equal(bundle, OfficeDocumentReadResultJson.Deserialize(File.ReadAllText(saved)).Source.Path);
+        Assert.Equal(bundle, OfficeDocumentReadResult.Parse(File.ReadAllText(saved)).Source.Path);
 
         string boundedOutput = Path.Combine(temporary.Path, "bounded");
         exitCode = await ReaderCommand.RunAsync(new[] {

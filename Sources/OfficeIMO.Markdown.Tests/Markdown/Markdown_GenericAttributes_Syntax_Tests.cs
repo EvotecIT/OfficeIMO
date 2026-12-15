@@ -55,7 +55,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<p id=\"intro\" class=\"lead\">Alpha paragraph  </p>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -127,7 +127,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             AutoHeadingIdentifiers = false
@@ -268,7 +268,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<h1 id=\"h\" class=\"wide\">Heading</h1><p id=\"p\" class=\"lead\">Paragraph </p>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -392,7 +392,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<blockquote><ul id=\"list\" class=\"wide\"><li>item</li></ul></blockquote>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -491,7 +491,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<table id=\"tbl\" class=\"wide\"><thead><tr><th>A</th></tr></thead><tbody><tr><td>B</td></tr></tbody></table>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -715,7 +715,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<pre><code id=\"code\" class=\"language-cs wide\">var x = 1;\n</code></pre>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -778,7 +778,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<ul><li><p>item</p><pre><code id=\"code\" class=\"language-cs wide\">x\n</code></pre></li></ul>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -844,7 +844,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<blockquote><pre><code id=\"code\" class=\"language-cs wide\">x\n</code></pre></blockquote>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -914,7 +914,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<pre><code id=\"code\" class=\"wide\">var x = 1;\n</code></pre>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -994,7 +994,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<pre><code id=\"h\" class=\"wide\">var x = 1;\n</code></pre>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -1055,7 +1055,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<pre><code id=\"code\" class=\"wide language-cs\">var x = 1;\n</code></pre>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -1111,7 +1111,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<pre><code id=\"code\" class=\"wide language-cs\">var x = 1;\n</code></pre>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -1167,7 +1167,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<img src=\"image.png\" alt=\"Alt\" title=\"Title\" id=\"img\" class=\"wide\" />",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -1707,7 +1707,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.Equal(markdown, result.Document.ToMarkdown().TrimEnd('\r', '\n'));
         Assert.Equal(expectedHtml, result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }));
@@ -1752,7 +1752,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.Equal(markdown, result.Document.ToMarkdown().TrimEnd('\r', '\n'));
         Assert.Equal("<p><em><strong id=\"both\" class=\"mix\">both</strong></em> tail</p>", result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }));
@@ -1827,7 +1827,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "{#ref .wide}",
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 GitHubFootnoteHtml = true
@@ -1883,7 +1883,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<p><u>hi</u> tail</p>",
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             }));
@@ -1935,7 +1935,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             "<p><br> tail</p>",
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             }));
@@ -1974,7 +1974,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false,
@@ -2038,7 +2038,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -2082,7 +2082,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -2120,7 +2120,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -2168,7 +2168,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -2335,7 +2335,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -2428,7 +2428,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });

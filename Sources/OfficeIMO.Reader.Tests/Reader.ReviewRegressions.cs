@@ -241,7 +241,7 @@ public sealed class ReaderReviewRegressionTests {
     private static ReaderOptions Options(ReaderResourceLimits limits) => new ReaderOptions { ComputeHashes = false, ResourceLimits = limits };
     private static OfficeDocumentReadResult Rich() => new OfficeDocumentReadResult {
         Blocks = new[] { new OfficeDocumentBlock { Text = "block" } },
-        Assets = new[] { new OfficeDocumentAsset { LengthBytes = 3, PayloadBytes = new byte[3] } }
+        Assets = new[] { new OfficeDocumentAsset { Length = 3, PayloadBytes = new byte[3] } }
     };
     private sealed class CountingStream : Stream {
         private readonly MemoryStream _inner;

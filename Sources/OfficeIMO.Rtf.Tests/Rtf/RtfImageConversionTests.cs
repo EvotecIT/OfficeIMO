@@ -36,7 +36,7 @@ public sealed class RtfImageConversionTests {
     public async Task ImageBridgeRetainsUpstreamLossAndRejectsBeforePublishingAnImage() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Visible text");
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         OfficeImageExportResult result = Assert.Single(document.ToImages(new RtfImageExportOptions { Scale = .1 }));
         Assert.Contains(result.CreateReport().Diagnostics, finding => finding.Code == "unsupported-image" && finding.LossKind != OfficeConversionLossKind.None);
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-rtf-loss-" + Guid.NewGuid().ToString("N"));

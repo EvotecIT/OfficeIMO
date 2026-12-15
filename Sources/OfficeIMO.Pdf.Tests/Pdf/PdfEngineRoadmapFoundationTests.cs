@@ -150,7 +150,7 @@ public class PdfEngineRoadmapFoundationTests {
                 new OfficeDocumentBlock { Id = "body", Kind = "paragraph", Text = "The release is ready." }
             },
             Assets = new[] {
-                new OfficeDocumentAsset { Id = "attachment-1", Kind = "attachment", FileName = "notes.txt", MediaType = "text/plain", LengthBytes = 12 }
+                new OfficeDocumentAsset { Id = "attachment-1", Kind = "attachment", FileName = "notes.txt", MediaType = "text/plain", Length = 12 }
             },
             Diagnostics = new[] {
                 new OfficeDocumentDiagnostic {

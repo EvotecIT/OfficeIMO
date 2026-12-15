@@ -209,7 +209,7 @@ public sealed class ReaderProcessorPipelineTests {
         Assert.StartsWith("processed:", Assert.Single((await first.ReadDocumentAsync(markdown, "note.md")).Chunks).Text, StringComparison.Ordinal);
         Assert.StartsWith("processed:", Assert.Single((await first.ReadDocumentAsync(markdown, "note.md")).Chunks).Text, StringComparison.Ordinal);
 
-        using JsonDocument json = JsonDocument.Parse(first.ReadDocumentJson(markdown, "note.md"));
+        using JsonDocument json = JsonDocument.Parse(first.ReadDocument(markdown, "note.md").ToJson());
         Assert.Equal("Applied", json.RootElement.GetProperty("metadata")[0].GetProperty("name").GetString());
     }
 
@@ -293,7 +293,7 @@ public sealed class ReaderProcessorPipelineTests {
 
         Assert.Equal("[redacted]", document.Markdown);
         Assert.All(document.Blocks, block => Assert.Equal("[redacted]", block.Text));
-        string json = reader.ReadDocumentJson(source, "secret.md");
+        string json = reader.ReadDocument(source, "secret.md").ToJson();
         Assert.Contains("[redacted]", json, StringComparison.Ordinal);
         Assert.DoesNotContain("Sensitive body", json, StringComparison.Ordinal);
     }
@@ -324,7 +324,7 @@ public sealed class ReaderProcessorPipelineTests {
         Assert.Equal("[redacted]", Assert.Single(asyncResult.NestedDocuments).Document.Markdown);
         Assert.All(Assert.Single(sync.NestedDocuments).Document.Chunks, chunk => Assert.Equal("[redacted]", chunk.Text));
         Assert.All(Assert.Single(asyncResult.NestedDocuments).Document.Blocks, block => Assert.Equal("[redacted]", block.Text));
-        Assert.DoesNotContain(sensitive, reader.ReadDocumentJson(zip, "bundle.zip"), StringComparison.Ordinal);
+        Assert.DoesNotContain(sensitive, reader.ReadDocument(zip, "bundle.zip").ToJson(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -398,13 +398,13 @@ public sealed class ReaderProcessorPipelineTests {
         OfficeDocumentReadResult asyncResult = await reader.ReadDocumentAsync(source, "root.txt");
         Assert.Equal("[redacted]", Assert.Single(sync.NestedDocuments).Document.Markdown);
         Assert.Equal("[redacted]", Assert.Single(asyncResult.NestedDocuments).Document.Markdown);
-        Assert.DoesNotContain(sensitive, reader.ReadDocumentJson(source, "root.txt"), StringComparison.Ordinal);
+        Assert.DoesNotContain(sensitive, reader.ReadDocument(source, "root.txt").ToJson(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void BuiltInProcessorsNormalizeAndFilterSharedModels() {
-        var kept = new OfficeDocumentAsset { Id = "keep", Kind = "image", LengthBytes = 10 };
-        var removed = new OfficeDocumentAsset { Id = "drop", Kind = "preview", LengthBytes = 1000 };
+        var kept = new OfficeDocumentAsset { Id = "keep", Kind = "image", Length = 10 };
+        var removed = new OfficeDocumentAsset { Id = "drop", Kind = "preview", Length = 1000 };
         var table = new ReaderTable {
             Title = "  Settings  ",
             Columns = new[] { " Key ", " " },
@@ -430,7 +430,7 @@ public sealed class ReaderProcessorPipelineTests {
             .Add(new OfficeDocumentBlockNormalizationProcessor())
             .Add(new OfficeDocumentTableNormalizationProcessor())
             .Add(new OfficeDocumentLinkNormalizationProcessor())
-            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.LengthBytes <= 100))
+            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.Length <= 100))
             .Build();
 
         pipeline.Process(result);
@@ -512,11 +512,11 @@ public sealed class ReaderProcessorPipelineTests {
     public void AssetFilter_KeepsOcrForAnAssetIdThatSurvivesInAnotherScope() {
         var document = new OfficeDocumentReadResult {
             Assets = new[] {
-                new OfficeDocumentAsset { Id = "shared", LengthBytes = 10 }
+                new OfficeDocumentAsset { Id = "shared", Length = 10 }
             },
             Pages = new[] {
                 new OfficeDocumentPage {
-                    Assets = new[] { new OfficeDocumentAsset { Id = "shared", LengthBytes = null } }
+                    Assets = new[] { new OfficeDocumentAsset { Id = "shared", Length = null } }
                 }
             },
             OcrCandidates = new[] {
@@ -528,7 +528,7 @@ public sealed class ReaderProcessorPipelineTests {
         };
 
         new OfficeDocumentProcessorPipelineBuilder()
-            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.LengthBytes.HasValue))
+            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.Length.HasValue))
             .Build()
             .Process(document);
 
@@ -541,7 +541,7 @@ public sealed class ReaderProcessorPipelineTests {
     [Fact]
     public void AssetFilter_PreservesUnrelatedOcrDiagnosticsWithoutCandidates() {
         var document = new OfficeDocumentReadResult {
-            Assets = new[] { new OfficeDocumentAsset { Id = "drop", LengthBytes = 1000 } },
+            Assets = new[] { new OfficeDocumentAsset { Id = "drop", Length = 1000 } },
             OcrCandidates = new[] {
                 new OfficeDocumentOcrCandidate {
                     Id = "drop-ocr",
@@ -566,7 +566,7 @@ public sealed class ReaderProcessorPipelineTests {
         };
 
         new OfficeDocumentProcessorPipelineBuilder()
-            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.LengthBytes <= 100))
+            .Add(new OfficeDocumentAssetFilterProcessor(asset => asset.Length <= 100))
             .Build()
             .Process(document);
 

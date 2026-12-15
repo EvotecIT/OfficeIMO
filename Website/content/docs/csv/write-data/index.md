@@ -13,7 +13,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`CsvDocument` is the editable model for building a file in memory. For exports, write rows directly: `SaveObjects` writes a sequence of objects, and `WriteDataReader` streams a database result to disk without materializing it.
+`CsvDocument` is the editable model for building a file in memory. For exports, write rows directly with `CsvRowWriter`: `WriteObject` writes objects, and `WriteDataReader` streams a database result to disk without materializing it.
 
 ## Write objects
 
@@ -29,9 +29,11 @@ var rows = new[] {
 
 CsvDocument.FromObjects(rows).Save("summary.csv");
 
-CsvDocument.SaveObjects("summary.csv.gz", rows, new CsvSaveOptions {
+using (var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
     CompressionType = CsvCompressionType.Auto
-});
+})) {
+    foreach (var row in rows) writer.WriteObject(row);
+}
 ```
 
 The `.gz` extension selects gzip compression when `CompressionType` is `Auto`.
@@ -54,15 +56,16 @@ using System.Data;
 using OfficeIMO.Csv;
 
 static void ExportOrders(IDataReader orders) {
-    CsvDocument.WriteDataReader("orders.csv", orders, new CsvSaveOptions {
+    using var writer = CsvRowWriter.CreateFile("orders.csv", new CsvSaveOptions {
         NullValue = "",
         DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
         ConvertToUtc = true
     });
+    writer.WriteDataReader(orders);
 }
 ```
 
-For very wide or CPU-heavy exports, `CsvDocument.WriteDataReaderParallel` formats row batches on several threads and writes them in the original order. Measure both on your data: for simple rows the sequential writer is often faster.
+For very wide or CPU-heavy exports, `CsvSaveOptions.ParallelProcessing` formats row batches on several threads and writes them in the original order. Measure both on your data: for simple rows the sequential writer is often faster.
 
 ## Protect spreadsheet users from formula injection
 

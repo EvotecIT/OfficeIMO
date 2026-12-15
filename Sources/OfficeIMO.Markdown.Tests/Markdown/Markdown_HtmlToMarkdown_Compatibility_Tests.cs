@@ -115,7 +115,7 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
 
         Assert.Equal("https://example.com/docs/media/photo.png", image.Path);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
         Assert.Equal("Caption text", image.Caption);
     }
 
@@ -142,7 +142,7 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         Assert.Equal("https://example.com/docs/large.png", image.Path);
         Assert.Equal("https://example.com/docs/small.png", image.PictureFallbackPath);
         Assert.Equal("https://example.com/docs/large.png", source.Path);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
 
         Assert.Equal("https://example.com/docs/photo.png", image.Path);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
 
         Assert.Equal("https://example.com/docs/real.png", image.Path);
         Assert.Equal("https://example.com/docs/real.png", image.PictureFallbackPath);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
     }
 
     [Fact]

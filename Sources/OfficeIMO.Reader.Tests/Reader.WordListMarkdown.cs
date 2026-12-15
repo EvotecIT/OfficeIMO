@@ -27,7 +27,7 @@ public sealed class ReaderWordListMarkdownTests {
         Assert.Equal(portable + " First item", markdown);
         Assert.Equal(marker, block.Marker);
         Assert.Equal(ordered ? 12 : (int?)null, block.ListIndex);
-        OfficeDocumentReadResult transported = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(page));
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(page));
         Assert.Equal(markdown, Assert.Single(transported.GetPageMarkdown(new OfficeDocumentPageMarkdownOptions { IncludePageMarkers = false })).Markdown);
         IMarkdownBlock parsed = Assert.Single(MarkdownDocument.Parse(markdown).Blocks);
         if (ordered) Assert.Equal(12, Assert.IsType<OrderedListBlock>(parsed).Start);

@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Contains("<td style=\"text-align:left\">34</td>", plain);
 
             foreach (var options in new[] {
-                new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = MarkdownHtmlStyle.Clean },
+                new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = OfficeHtmlStyle.Clean },
                 new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Theme = MarkdownVisualTheme.Default() },
                 new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Theme = MarkdownVisualTheme.Report() }
             }) {
@@ -45,13 +45,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             theme.Table.BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2);
             theme.Table.CellPaddingX = global::OfficeIMO.OfficeLength.Points(11);
-            theme.Table.UseRowStripes = false;
+            theme.Table.BandedRows = false;
 
             Assert.Equal("2E8B57", theme.Palette.Accent.ToRgbHex());
             Assert.Equal("064E3B", theme.Palette.Heading.ToRgbHex());
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.2), theme.Table.BorderWidth);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(11), theme.Table.CellPaddingX);
-            Assert.False(theme.Table.UseRowStripes);
+            Assert.False(theme.Table.BandedRows);
         }
 
         [Fact]
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             MarkdownVisualTheme theme = MarkdownVisualTheme.Default();
 
             Assert.Equal(OfficeHtmlStyle.WordLike, theme.Kind);
-            Assert.Equal(MarkdownHtmlStyle.Word, theme.HtmlStyle);
+            Assert.Equal(OfficeHtmlStyle.WordLike, theme.HtmlStyle);
             Assert.Equal("1F2937", theme.Palette.Text.ToRgbHex());
             Assert.Equal("111827", theme.Palette.Heading.ToRgbHex());
         }
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Equal(OfficeHtmlStyle.Report, theme!.Kind);
             Assert.Equal("059669", theme.Palette.Accent.ToRgbHex());
             Assert.Equal("064E3B", theme.Palette.Heading.ToRgbHex());
-            Assert.Equal(MarkdownHtmlStyle.Word, theme.HtmlStyle);
+            Assert.Equal(OfficeHtmlStyle.WordLike, theme.HtmlStyle);
         }
     }
 }

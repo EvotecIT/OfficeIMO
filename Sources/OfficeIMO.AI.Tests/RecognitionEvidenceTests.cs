@@ -22,7 +22,7 @@ public sealed class RecognitionEvidenceTests {
         var engine = new AdaptiveOcrEngine("comparison", [Attempt("first", "42"), Attempt("second", disagree ? "99" : "42")],
             new OcrReviewPolicy(OcrRetryMode.CompareAll, minimumWordConfidence: .98));
         var execution = nested ? await source.ApplyOcrTreeAsync(engine) : await source.ApplyOcrAsync(engine);
-        var transport = OfficeDocumentReadResultJson.Deserialize(execution.Document.ToJson());
+        var transport = OfficeDocumentReadResult.Parse(execution.Document.ToJson());
         var document = OfficeAiDocument.FromReadResult([1], transport);
         var evidence = Assert.Single(document.Evidence);
         Assert.NotNull(evidence.Recognition);
@@ -73,7 +73,7 @@ public sealed class RecognitionEvidenceTests {
     public void SuppliedOcrWithoutAssessmentRemainsExplicitlyUnknownAfterTransport() {
         var source = new OfficeDocumentReadResult { OcrCandidates = [new() { Id = "scan" }] };
         var enriched = source.ApplyOcrResults([new() { CandidateId = "scan", Text = "Total 42", Provider = "external", Confidence = .99 }]).Document;
-        var document = OfficeAiDocument.FromReadResult([1], OfficeDocumentReadResultJson.Deserialize(enriched.ToJson()));
+        var document = OfficeAiDocument.FromReadResult([1], OfficeDocumentReadResult.Parse(enriched.ToJson()));
         var recognition = Assert.Single(document.Evidence).Recognition!;
         Assert.Equal(.99, recognition.Confidence);
         Assert.Null(recognition.ReviewRecommended);

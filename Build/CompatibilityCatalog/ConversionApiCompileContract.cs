@@ -200,10 +200,10 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsCsv(System.Text.Json.Nodes.JsonNode.Parse(stream), stream, dataOptions);
         _ = OfficeIMO.Data.Conversions.ExcelDataConversions.SaveAsExcel(System.Text.Json.Nodes.JsonNode.Parse(stream), stream, dataOptions);
         _ = OfficeIMO.Data.Conversions.ExcelDataConversions.SaveAsJson(excel, stream, dataOptions);
-        using var dataRows = OfficeIMO.Data.Conversions.StructuredDataReader.Open(stream, OfficeDocumentFormat.Json);
+        using var dataRows = OfficeIMO.Data.Conversions.StructuredDataReader.Open(stream, OfficeIMO.Data.Conversions.DataFormat.Json);
         using (DbfDataReader dbf = DbfDataReader.Open(source))
         using (StringWriter csvOutput = new StringWriter()) {
-            CsvDocument.WriteDataReader(csvOutput, dbf);
+            using (var csvWriter = new CsvRowWriter(csvOutput, null, leaveOpen: true)) csvWriter.WriteDataReader(dbf);
         }
         using (DbfDataReader dbf = DbfDataReader.Open(source)) {
             var destination1 = stream;

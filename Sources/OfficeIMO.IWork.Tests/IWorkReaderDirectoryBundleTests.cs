@@ -20,9 +20,9 @@ public sealed class IWorkReaderDirectoryBundleTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(bundle.Path);
 
         Assert.Equal(ReaderInputKind.IWork, result.Kind);
-        Assert.Equal(source.ContainerLengthBytes, result.Source.LengthBytes);
+        Assert.Equal(source.ContainerLengthBytes, result.Source.Length);
         Assert.Equal(Directory.EnumerateFiles(bundle.Path, "*", SearchOption.AllDirectories)
-            .Sum(path => new FileInfo(path).Length), result.Source.LengthBytes);
+            .Sum(path => new FileInfo(path).Length), result.Source.Length);
         Assert.Equal(IWorkSourceDocument.Load(Fixture(fixture)).ComputePackageContentHash(),
             result.Source.SourceHash);
         Assert.Equal(source.ComputePackageContentHash(), result.Source.SourceHash);
@@ -31,7 +31,7 @@ public sealed class IWorkReaderDirectoryBundleTests {
         Assert.All(result.Chunks, chunk => {
             Assert.Equal(bundle.Path, chunk.Location.Path);
             Assert.Equal(result.Source.SourceHash, chunk.SourceHash);
-            Assert.Equal(result.Source.LengthBytes, chunk.SourceLengthBytes);
+            Assert.Equal(result.Source.Length, chunk.SourceLength);
         });
         Assert.Equal(result.Chunks.Count, ((await reader.ReadDocumentAsync(bundle.Path)).Chunks).Count);
         Assert.Equal(result.Chunks.Select(chunk => chunk.Text), reader.Enumerate(bundle.Path).Select(chunk => chunk.Text));
@@ -53,11 +53,11 @@ public sealed class IWorkReaderDirectoryBundleTests {
 
         ReaderPathDocumentResult detailed = reader.ReadPathDocumentsDetailed(bundle.Path);
         Assert.Equal(1, detailed.FilesParsed);
-        Assert.Equal(result.Source.LengthBytes, detailed.BytesRead);
+        Assert.Equal(result.Source.Length, detailed.BytesRead);
         ReaderIngestResult folder = reader.ReadFolderDetailed(bundle.Root);
         Assert.Equal(1, folder.FilesParsed);
         Assert.Equal(result.Source.SourceHash, Assert.Single(folder.Files).SourceHash);
-        Assert.Equal(result.Source.LengthBytes, folder.BytesRead);
+        Assert.Equal(result.Source.Length, folder.BytesRead);
     }
 
     [Theory]
@@ -115,7 +115,7 @@ public sealed class IWorkReaderDirectoryBundleTests {
         Assert.Equal(new[] { bundle.Path }, reader.EnumerateDocumentPaths(new[] { bundle.Root },
             new ReaderFolderOptions { MaxTotalBytes = length }).ToArray());
         Assert.Equal(length, reader.ReadDocument(bundle.Path,
-            new ReaderOptions { MaxInputBytes = length }).Source.LengthBytes);
+            new ReaderOptions { MaxInputBytes = length }).Source.Length);
     }
 
     [Fact]

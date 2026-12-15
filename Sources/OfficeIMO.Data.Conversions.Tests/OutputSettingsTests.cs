@@ -34,7 +34,7 @@ public sealed class OutputSettingsTests : IDisposable {
         string input = Write("in.json", "[" + string.Join(",", Enumerable.Repeat("{\"a\":\"0123456789\"}", 200)) + "]");
         string output = Write(name, "existing");
         // The nested writer settings allow more; the conversion's own limit applies.
-        var options = new DataConversionOptions { MaxOutputBytes = 500, CsvSave = name == "out.csv" ? new CsvSaveOptions { MaxOutputBytes = 1_000_000 } : null };
+        var options = new DataConversionOptions { MaxOutputBytes = 500, CsvWriter = name == "out.csv" ? new CsvSaveOptions { MaxOutputBytes = 1_000_000 } : null };
 
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => DataConversion.Convert(input, output, options)).LimitName);
 

@@ -118,7 +118,7 @@ public sealed class ReaderLatexModularTests {
         ReaderChunk chunk = Assert.Single(LatexReaderAdapter.Read(LatexDocument.Parse(source),
             latexOptions: new ReaderLatexOptions { ChunkByBlock = blocks }));
         OfficeIMO.Markdown.TableBlock table = Assert.Single(OfficeIMO.Markdown.MarkdownDocument.Parse(chunk.Markdown!).Blocks.OfType<OfficeIMO.Markdown.TableBlock>());
-        Assert.Equal(new[] { OfficeIMO.Markdown.MarkdownColumnAlignment.Left, OfficeIMO.Markdown.MarkdownColumnAlignment.Center, OfficeIMO.Markdown.MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeIMO.OfficeAlignment?[] { OfficeIMO.OfficeAlignment.Left, OfficeIMO.OfficeAlignment.Center, OfficeIMO.OfficeAlignment.Right }, table.Alignments);
         Assert.Contains("left\tcenter\tright", chunk.Text, StringComparison.Ordinal);
     }
 
@@ -377,7 +377,7 @@ public sealed class ReaderLatexModularTests {
     public void NativeParserLimitExceptionsRetainTheirType() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         Assert.Throws<InvalidDataException>(() => LatexReaderAdapter.Read(stream,
-            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputLength = 8 } }).ToArray());
+            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputCharacters = 8 } }).ToArray());
         Assert.Equal(0, stream.Position);
     }
 
@@ -605,7 +605,7 @@ public sealed class ReaderLatexModularTests {
         Assert.Contains("opaque", clone.ParseOptions.VerbatimEnvironmentNames);
         using var limited = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         Assert.Throws<IOException>(() => LatexReaderAdapter.Read(limited, latexOptions: clone).ToArray());
-        clone.ParseOptions.MaxInputBytes = null;
+        clone.ParseOptions.MaxInputBytes = long.MaxValue;
         const string opaque = "\\documentclass{article}\\begin{document}\\begin{opaque}\\section{FAKE}\\end{opaque}\\end{document}";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(opaque));
         ReaderChunk[] chunks = LatexReaderAdapter.Read(input, latexOptions: clone).ToArray();

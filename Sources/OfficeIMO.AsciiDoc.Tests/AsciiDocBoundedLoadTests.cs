@@ -67,7 +67,7 @@ public sealed class AsciiDocBoundedLoadTests {
     [InlineData(true)]
     public async Task OversizedNonSeekableInputStopsAfterBoundedRead(bool asynchronous) {
         using var stream = new CountingTextStream(1024 * 1024);
-        var options = new AsciiDocLoadOptions { MaxInputLength = 10 };
+        var options = new AsciiDocLoadOptions { MaxInputCharacters = 10 };
         if (asynchronous) {
             await Assert.ThrowsAsync<InvalidDataException>(() => AsciiDocDocument.LoadAsync(stream, options));
         } else {

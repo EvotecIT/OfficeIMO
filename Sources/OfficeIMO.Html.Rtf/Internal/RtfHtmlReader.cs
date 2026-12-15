@@ -38,7 +38,7 @@ internal static partial class RtfHtmlReader {
         private int _tableHead;
         private int _tableColumnIndex;
         private int _nextListId = 1;
-        private RtfTextAlignment? _cellTextAlignment;
+        private OfficeAlignment? _cellTextAlignment;
         private bool _pageBreakAfterParagraph;
         private int _headDepth;
         private int _titleDepth;

@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 internal static partial class RtfHtmlWriter {
     private static bool HasRichUnderline(RtfRun run) =>
         run.Underline &&
-        (run.UnderlineStyle != RtfUnderlineStyle.Single || run.UnderlineColorIndex.HasValue);
+        (run.UnderlineStyle != OfficeTextDecorationStyle.Single || run.UnderlineColorIndex.HasValue);
 
     private static bool HasRichStrike(RtfRun run) => run.DoubleStrikethrough;
 
@@ -51,66 +51,66 @@ internal static partial class RtfHtmlWriter {
         }
     }
 
-    private static string FormatCssUnderlineStyle(RtfUnderlineStyle style) {
+    private static string FormatCssUnderlineStyle(OfficeTextDecorationStyle style) {
         switch (style) {
-            case RtfUnderlineStyle.Double:
+            case OfficeTextDecorationStyle.Double:
                 return "double";
-            case RtfUnderlineStyle.Dotted:
-            case RtfUnderlineStyle.ThickDotted:
+            case OfficeTextDecorationStyle.Dotted:
+            case OfficeTextDecorationStyle.DottedHeavy:
                 return "dotted";
-            case RtfUnderlineStyle.Dash:
-            case RtfUnderlineStyle.DashDot:
-            case RtfUnderlineStyle.DashDotDot:
-            case RtfUnderlineStyle.ThickDash:
-            case RtfUnderlineStyle.ThickDashDot:
-            case RtfUnderlineStyle.ThickDashDotDot:
-            case RtfUnderlineStyle.LongDash:
-            case RtfUnderlineStyle.ThickLongDash:
+            case OfficeTextDecorationStyle.Dashed:
+            case OfficeTextDecorationStyle.DotDash:
+            case OfficeTextDecorationStyle.DotDotDash:
+            case OfficeTextDecorationStyle.DashedHeavy:
+            case OfficeTextDecorationStyle.DotDashHeavy:
+            case OfficeTextDecorationStyle.DotDotDashHeavy:
+            case OfficeTextDecorationStyle.DashedLong:
+            case OfficeTextDecorationStyle.DashedLongHeavy:
                 return "dashed";
-            case RtfUnderlineStyle.Wave:
-            case RtfUnderlineStyle.HeavyWave:
-            case RtfUnderlineStyle.DoubleWave:
+            case OfficeTextDecorationStyle.Wavy:
+            case OfficeTextDecorationStyle.WavyHeavy:
+            case OfficeTextDecorationStyle.WavyDouble:
                 return "wavy";
             default:
                 return "solid";
         }
     }
 
-    private static string FormatRtfUnderlineStyle(RtfUnderlineStyle style) {
+    private static string FormatRtfUnderlineStyle(OfficeTextDecorationStyle style) {
         switch (style) {
-            case RtfUnderlineStyle.None:
+            case OfficeTextDecorationStyle.None:
                 return "none";
-            case RtfUnderlineStyle.Words:
+            case OfficeTextDecorationStyle.Words:
                 return "words";
-            case RtfUnderlineStyle.Double:
+            case OfficeTextDecorationStyle.Double:
                 return "double";
-            case RtfUnderlineStyle.Dotted:
+            case OfficeTextDecorationStyle.Dotted:
                 return "dotted";
-            case RtfUnderlineStyle.Dash:
+            case OfficeTextDecorationStyle.Dashed:
                 return "dash";
-            case RtfUnderlineStyle.DashDot:
+            case OfficeTextDecorationStyle.DotDash:
                 return "dash-dot";
-            case RtfUnderlineStyle.DashDotDot:
+            case OfficeTextDecorationStyle.DotDotDash:
                 return "dash-dot-dot";
-            case RtfUnderlineStyle.Thick:
+            case OfficeTextDecorationStyle.Thick:
                 return "thick";
-            case RtfUnderlineStyle.ThickDotted:
+            case OfficeTextDecorationStyle.DottedHeavy:
                 return "thick-dotted";
-            case RtfUnderlineStyle.ThickDash:
+            case OfficeTextDecorationStyle.DashedHeavy:
                 return "thick-dash";
-            case RtfUnderlineStyle.ThickDashDot:
+            case OfficeTextDecorationStyle.DotDashHeavy:
                 return "thick-dash-dot";
-            case RtfUnderlineStyle.ThickDashDotDot:
+            case OfficeTextDecorationStyle.DotDotDashHeavy:
                 return "thick-dash-dot-dot";
-            case RtfUnderlineStyle.Wave:
+            case OfficeTextDecorationStyle.Wavy:
                 return "wave";
-            case RtfUnderlineStyle.HeavyWave:
+            case OfficeTextDecorationStyle.WavyHeavy:
                 return "heavy-wave";
-            case RtfUnderlineStyle.DoubleWave:
+            case OfficeTextDecorationStyle.WavyDouble:
                 return "double-wave";
-            case RtfUnderlineStyle.LongDash:
+            case OfficeTextDecorationStyle.DashedLong:
                 return "long-dash";
-            case RtfUnderlineStyle.ThickLongDash:
+            case OfficeTextDecorationStyle.DashedLongHeavy:
                 return "thick-long-dash";
             default:
                 return "single";

@@ -39,7 +39,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
         Assert.Contains("officeimo.reader.projection.text-and-metadata", lean.CapabilitiesUsed);
         Assert.Equal("archive!/current-model", lean.Source.Path);
         Assert.Null(lean.Source.SourceHash);
-        Assert.Null(lean.Source.LengthBytes);
+        Assert.Null(lean.Source.Length);
         Assert.All(lean.Chunks, chunk => Assert.Equal("archive!/current-model", chunk.Location.Path));
 
         using OfficeEmbeddedPayloadInspection payloads = fixture.Inspect();

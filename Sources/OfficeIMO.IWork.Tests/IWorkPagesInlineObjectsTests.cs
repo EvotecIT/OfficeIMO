@@ -104,7 +104,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, source.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Count(run => run.InlineObject != null));
         package.Position = 0;
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => IWorkReaderAdapter.ReadDocument(package, "sample.pages",
-            new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeImagePayloads = true }, CancellationToken.None));
+            new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeAssetPayloads = true }, CancellationToken.None));
         Assert.Equal(byteLimit ? "MaxProjectedImageBytes" : "MaxProjectedImages", failure.LimitName);
         Assert.Contains(byteLimit ? "Projected destination image data" : "iWork image count", failure.Message);
     }
@@ -127,7 +127,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = InlineImagePackage("repeatedDrawable");
         byte[] expected = ValidPreviewPng();
         var result = IWorkReaderAdapter.ReadDocument(package, "sample.pages", new ReaderOptions(),
-            new ReaderIWorkOptions { IncludeImagePayloads = true,
+            new ReaderIWorkOptions { IncludeAssetPayloads = true,
                 ReadOptions = new IWorkLoadOptions { MaxProjectedImages = 2, MaxProjectedImageBytes = 2L * expected.Length } },
             CancellationToken.None);
         Assert.Equal(2, result.Assets.Count);

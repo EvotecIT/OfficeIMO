@@ -26,7 +26,7 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
         Assert.Equal(2, result.Assets.Count);
         Assert.Same(result.Assets[0].PayloadBytes, result.Assets[1].PayloadBytes);
         Assert.Empty(result.Pages);
-        Assert.Contains(OfficeDocumentReadResultJson.Deserialize(result.ToJson()).Blocks, block => block.Text.Contains("Header source") && block.Location.SourceBlockKind == "header");
+        Assert.Contains(OfficeDocumentReadResult.Parse(result.ToJson()).Blocks, block => block.Text.Contains("Header source") && block.Location.SourceBlockKind == "header");
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
         Assert.Contains(result.Blocks, block => block.Text.Contains("Notes source") && block.Location.SourceBlockKind == "speaker-notes");
         Assert.Equal(4, result.Links.Count); Assert.Equal(2, result.Assets.Count); Assert.Single(result.Pages);
         Assert.Same(result.Assets[0].PayloadBytes, result.Assets[1].PayloadBytes);
-        Assert.Contains(OfficeDocumentReadResultJson.Deserialize(result.ToJson()).Assets, asset => asset.Location.SourceBlockKind == "master-shape" && asset.PayloadHash != null);
+        Assert.Contains(OfficeDocumentReadResult.Parse(result.ToJson()).Assets, asset => asset.Location.SourceBlockKind == "master-shape" && asset.PayloadHash != null);
         Assert.Equal(3, result.Pages[0].Links.Count); Assert.Single(result.Pages[0].Assets);
         Assert.Contains(result.Metadata, item => item.Name == "form-widgets" && item.Value == "owner-model-unavailable");
     }

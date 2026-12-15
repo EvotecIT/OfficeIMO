@@ -125,7 +125,7 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
         return node switch {
             HeadingBlock heading => heading.Text,
             CodeBlock code => code.Content,
-            ImageBlock image => image.Alt,
+            ImageBlock image => image.AltText,
             _ => null
         };
     }

@@ -184,13 +184,13 @@ namespace OfficeIMO.Word.Markdown {
                 _runs.Add(CreateDetachedRun(_document, inline.Text, _fmt, _defaultFont));
 
             protected override void VisitImageInline(Omd.ImageInline inline) =>
-                _runs.Add(CreateDetachedRun(_document, inline.Alt ?? string.Empty, _fmt, _defaultFont));
+                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? string.Empty, _fmt, _defaultFont));
 
             protected override void VisitAbbreviationInline(Omd.AbbreviationInline inline) =>
                 _runs.Add(CreateDetachedRun(_document, inline.Text, _fmt, _defaultFont));
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) =>
-                _runs.Add(CreateDetachedRun(_document, inline.Alt ?? inline.ImageUrl ?? inline.LinkUrl ?? string.Empty, _fmt, _defaultFont));
+                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? inline.ImageUrl ?? inline.LinkUrl ?? string.Empty, _fmt, _defaultFont));
 
             protected override void VisitFootnoteRefInline(Omd.FootnoteRefInline inline) =>
                 _runs.Add(CreateDetachedRun(_document, "[^" + inline.Label + "]", _fmt, _defaultFont));
@@ -460,7 +460,7 @@ namespace OfficeIMO.Word.Markdown {
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) {
                 var linkUrl = inline.LinkUrl ?? string.Empty;
-                var label = inline.Alt ?? inline.ImageUrl ?? linkUrl;
+                var label = inline.AltText ?? inline.ImageUrl ?? linkUrl;
                 try {
                     if (string.IsNullOrEmpty(linkUrl)) {
                         AddRun(_paragraph, label, _fmt, _defaultFont, _defaultTextColorHex);
@@ -480,7 +480,7 @@ namespace OfficeIMO.Word.Markdown {
                 RenderMarkdownImageIntoParagraph(
                     _paragraph,
                     inline.Src,
-                    inline.PlainAlt,
+                    inline.PlainAltText,
                     null,
                     null,
                     _options,

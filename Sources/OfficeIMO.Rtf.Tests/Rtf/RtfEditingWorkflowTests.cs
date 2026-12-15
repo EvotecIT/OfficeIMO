@@ -30,7 +30,7 @@ public class RtfEditingWorkflowTests {
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell");
 
         RtfDocument clone = source.Clone();
-        clone.ReplaceText("Original", "Clone");
+        clone.ReplaceAll("Original", "Clone");
         clone.InsertParagraph(1, "Inserted");
 
         Assert.Equal("Original styled", source.Paragraphs[0].ToPlainText());
@@ -131,7 +131,7 @@ public class RtfEditingWorkflowTests {
         paragraph.AddObject(RtfObjectKind.Embedded).Result.AddText("Target");
         paragraph.AddShape().AddTextBoxParagraph("Target");
 
-        int replacements = document.ReplaceText("Target", "Updated");
+        int replacements = document.ReplaceAll("Target", "Updated");
 
         Assert.Equal(3, replacements);
         Assert.DoesNotContain("Target", paragraph.ToPlainText(), StringComparison.Ordinal);
@@ -235,7 +235,7 @@ public class RtfEditingWorkflowTests {
         RtfRun second = paragraph.AddText("lo ").Italic();
         RtfRun third = paragraph.AddText("World").Underline();
 
-        int replacements = paragraph.ReplaceText("Hello", "Hi");
+        int replacements = paragraph.ReplaceAll("Hello", "Hi");
 
         Assert.Equal(1, replacements);
         Assert.Equal("Hi World", paragraph.ToPlainText());
@@ -287,7 +287,7 @@ public class RtfEditingWorkflowTests {
     public void Lossless_Editor_Replaces_Image_And_Header_Content_Without_Touching_Unknown_Syntax() {
         const string source = "{\\rtf1\\ansi{\\header Old header}{\\pict\\pngblip 010203}{\\*\\unknown Keep}\\pard Body\\par}\r\n";
         RtfLosslessEditor editor = RtfDocument.Parse(source).EditLossless();
-        var image = new RtfImage(RtfImageFormat.Jpeg, new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }) {
+        var image = new RtfImage(OfficeImageFormat.Jpeg, new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }) {
             SourceWidth = 1,
             SourceHeight = 1
         };

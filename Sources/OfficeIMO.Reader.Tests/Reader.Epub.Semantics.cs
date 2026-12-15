@@ -45,8 +45,8 @@ public sealed partial class ReaderEpubModularTests {
             Assert.Contains("officeimo.html.quotes", result.CapabilitiesUsed);
             Assert.Contains("officeimo.html.code", result.CapabilitiesUsed);
 
-            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(
-                EpubReaderAdapter.ReadDocumentJson(epubPath));
+            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(
+                EpubReaderAdapter.ReadDocument(epubPath).ToJson());
             Assert.Equal("Accessible cover", Assert.Single(roundTrip.Assets, asset => asset.SourceObjectId == "cover").AltText);
             Assert.Contains("officeimo.html.footnotes", roundTrip.CapabilitiesUsed);
             Assert.Contains("[^note-alpha]: Source **detail**.", Assert.IsType<string>(roundTrip.Markdown), StringComparison.Ordinal);

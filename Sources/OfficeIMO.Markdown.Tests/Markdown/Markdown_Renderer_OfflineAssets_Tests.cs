@@ -10,7 +10,7 @@ public class Markdown_Renderer_OfflineAssets_Tests {
         var options = new MarkdownRendererOptions {
             HtmlOptions = new MarkdownHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 AssetMode = MarkdownAssetMode.Offline
             }
         };
@@ -55,7 +55,7 @@ public class Markdown_Renderer_OfflineAssets_Tests {
             var opts = new MarkdownRendererOptions {
                 HtmlOptions = new MarkdownHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-                    Style = MarkdownHtmlStyle.Plain,
+                    Style = OfficeHtmlStyle.Plain,
                     ArticleClass = null,
                     AssetMode = MarkdownAssetMode.Offline
                 }

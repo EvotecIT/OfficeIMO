@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "sub");
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "u");
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<sub>2</sub>", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<u>important</u>", renderedHtml, StringComparison.Ordinal);
         }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Console.WriteLine(1);", code.Content);
             Assert.Empty(footnote.ParagraphBlocks);
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<li id=\"fn:1\"><pre><code class=\"language-csharp\">Console.WriteLine(1);", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<a class=\"footnote-backref\"", renderedHtml, StringComparison.Ordinal);
         }

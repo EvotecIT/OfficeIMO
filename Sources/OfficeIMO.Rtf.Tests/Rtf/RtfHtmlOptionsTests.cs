@@ -145,7 +145,7 @@ public class RtfHtmlOptionsTests {
     public void Options_Can_Be_Reused_Without_Leaking_Diagnostics_Between_Results() {
         var options = new RtfHtmlExportOptions();
         RtfDocument lossy = RtfDocument.Create();
-        lossy.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3 });
+        lossy.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         RtfDocument clean = RtfDocument.Create();
         clean.AddParagraph("Clean");
 

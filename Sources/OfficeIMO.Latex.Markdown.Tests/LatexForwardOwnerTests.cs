@@ -57,7 +57,7 @@ public sealed class LatexForwardOwnerTests {
         var result = LatexDocument.Parse(Wrap(source)).ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (LatexToMarkdownReport)conversionReport5;
         TableBlock table = Assert.Single(result.Blocks.OfType<TableBlock>());
-        Assert.Equal(new[] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right }, table.Alignments);
         Assert.False(resultReport.HasLoss);
         var back = result.ToLatex(null);
         Assert.Equal("lcr", Assert.Single(back.Tables).ColumnSpecification);
@@ -86,21 +86,21 @@ public sealed class LatexForwardOwnerTests {
     }
 
     [Theory]
-    [InlineData(MarkdownColumnAlignment.Center, MarkdownColumnAlignment.None, "c")]
-    [InlineData(MarkdownColumnAlignment.Right, MarkdownColumnAlignment.None, "r")]
-    [InlineData(MarkdownColumnAlignment.Right, MarkdownColumnAlignment.Left, "l")]
-    [InlineData(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right, "r")]
-    public void SpannedCellsInheritLogicalColumnAlignmentAndRespectCellOverrides(MarkdownColumnAlignment column, MarkdownColumnAlignment cellOverride, string expected) {
+    [InlineData(OfficeAlignment.Center, null, "c")]
+    [InlineData(OfficeAlignment.Right, null, "r")]
+    [InlineData(OfficeAlignment.Right, OfficeAlignment.Left, "l")]
+    [InlineData(OfficeAlignment.Left, OfficeAlignment.Right, "r")]
+    public void SpannedCellsInheritLogicalColumnAlignmentAndRespectCellOverrides(OfficeAlignment? column, OfficeAlignment? cellOverride, string expected) {
         TableBlock table = Assert.Single(MarkdownDocument.Parse("| H1 | H2 | H3 | H4 |\n| --- | --- | --- | --- |\n| First | Second | Third | Last |\n").Blocks.OfType<TableBlock>());
-        table.Alignments[0] = MarkdownColumnAlignment.Left;
-        table.Alignments[1] = MarkdownColumnAlignment.Left;
+        table.Alignments[0] = OfficeAlignment.Left;
+        table.Alignments[1] = OfficeAlignment.Left;
         table.Alignments[2] = column;
         TableCell first = table.GetCell(0, 0)!;
         first.ColumnSpan = 2;
         TableCell second = table.GetCell(0, 1)!;
         second.ColumnSpan = 2;
         second.Alignment = cellOverride;
-        table.GetCell(0, 2)!.Alignment = MarkdownColumnAlignment.Center;
+        table.GetCell(0, 2)!.Alignment = OfficeAlignment.Center;
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(table);
         var result = addedDocument.ToLatex(null, out OfficeIMO.OfficeConversionReport conversionReport10);

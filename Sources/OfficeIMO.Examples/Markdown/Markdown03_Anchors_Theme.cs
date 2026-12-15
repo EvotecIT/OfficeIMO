@@ -11,11 +11,17 @@ namespace OfficeIMO.Examples.Markdown {
             string htmlPath = Path.ChangeExtension(mdPath, ".html");
 
             var md = MarkdownDocument.Create()
-                .FrontMatter(new { title = "Markdown Anchors & Theme" })
-                .H1("Report Title")
-                // Collapsible TOC at top (HTML only); avoid duplicate heading by setting IncludeTitle=false
-                .Toc(opts => { opts.MinLevel = 1; opts.MaxLevel = 3; opts.Ordered = false; opts.IncludeTitle = false; opts.Collapsible = true; opts.Collapsed = false; }, placeAtTop: true)
-                .H2("Intro").Paragraph(p => p
+                .FrontMatter(new { title = "Markdown Anchors & Theme" });
+            md.AddHeading("Report Title", 1);
+            // Collapsible TOC at top (HTML only); avoid duplicate heading by setting IncludeTitle = false
+            md.AddTableOfContents(new MarkdownTocOptions {
+                    IncludeTitle = false,
+                    Collapsible = true,
+                    Collapsed = false,
+                    PlaceAtTop = true
+                });
+            md.AddHeading("Intro", 2);
+            md.AddParagraph(p => p
                     .Text("This paragraph demonstrates ")
                     .Bold("bold")
                     .Text(", ")
@@ -24,22 +30,25 @@ namespace OfficeIMO.Examples.Markdown {
                     .Underline("underlined")
                     .Text(" text. Here's a ")
                     .Link("link", "https://evotec.xyz", "Evotec")
-                    .Text("."))
-                .H2("Section A").Paragraph("Lorem ipsum dolor sit amet.")
-                .H3("Section A.1").Paragraph("Subsection with anchor icon.")
-                .H2("Section B").Paragraph("Another section.")
-                .H3("Section B.1").Paragraph("Try the theme toggle in the top-right.")
-                .H3("Links in Tables")
-                .Table(t => t
+                    .Text("."));
+            md.AddHeading("Section A", 2);
+            md.AddParagraph("Lorem ipsum dolor sit amet.");
+            md.AddHeading("Section A.1", 3);
+            md.AddParagraph("Subsection with anchor icon.");
+            md.AddHeading("Section B", 2);
+            md.AddParagraph("Another section.");
+            md.AddHeading("Section B.1", 3);
+            md.AddParagraph("Try the theme toggle in the top-right.");
+            md.AddHeading("Links in Tables", 3);
+            md.AddTable(t => t
                     .Headers("Name","URL")
                     .Row("OfficeIMO", "[GitHub](https://github.com/EvotecIT/OfficeIMO)")
-                    .Row("DomainDetective", "[Docs](https://evotec.xyz/hub/)")
-                );
+                    .Row("DomainDetective", "[Docs](https://evotec.xyz/hub/)"));
 
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
 
             var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Markdown Anchors & Theme" },
-                Style = MarkdownHtmlStyle.Word,
+                Style = OfficeHtmlStyle.WordLike,
                 ShowAnchorIcons = true,
                 AnchorIcon = "🔗",
                 CopyHeadingLinkOnClick = true,

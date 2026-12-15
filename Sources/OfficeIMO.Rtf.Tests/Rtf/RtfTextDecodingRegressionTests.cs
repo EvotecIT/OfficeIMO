@@ -84,7 +84,7 @@ public class RtfTextDecodingRegressionTests {
     public void Read_Finalizes_Last_Paragraph_With_Active_Formatting() {
         RtfParagraph paragraph = Assert.Single(RtfDocument.Parse(@"{\rtf1\ansi\pard\qc\li720 Center}").Paragraphs);
         Assert.Equal("Center", paragraph.ToPlainText());
-        Assert.Equal(RtfTextAlignment.Center, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Center, paragraph.Alignment);
         Assert.Equal(720, paragraph.LeftIndentTwips);
     }
 

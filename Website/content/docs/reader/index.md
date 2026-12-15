@@ -127,7 +127,7 @@ Console.WriteLine($"{document.Pages.Count} pages or source containers");
 Console.WriteLine($"{document.Tables.Count} tables");
 Console.WriteLine($"{document.Assets.Count} assets");
 
-string json = OfficeDocumentReadResultJson.Serialize(document, indented: true);
+string json = OfficeDocumentReadResultJson.ToJson(document, indented: true);
 ```
 
 NuGet 3.6.2 writes document result schema version 15 and reads versions 5 through 15. Use `OfficeDocumentReadResultSchema.CurrentVersion` to discover the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.

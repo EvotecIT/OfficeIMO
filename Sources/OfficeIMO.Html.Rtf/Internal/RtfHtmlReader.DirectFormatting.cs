@@ -9,7 +9,7 @@ internal static partial class RtfHtmlReader {
             source.UseParsedParagraphDefaults = ReadBool(values, "parsedParagraphDefaults") == true;
             source.ListId = ReadInt(values, "ListId");
             source.ListLevel = ReadInt(values, "ListLevel");
-            source.DirectAlignment = ReadEnum<RtfTextAlignment>(values, "DirectAlignment");
+            source.DirectAlignment = ReadEnum<OfficeAlignment>(values, "DirectAlignment");
             source.DirectPageBreakBefore = ReadBool(values, "DirectPageBreakBefore");
             source.DirectKeepWithNext = ReadBool(values, "DirectKeepWithNext");
             source.DirectKeepLinesTogether = ReadBool(values, "DirectKeepLinesTogether");
@@ -47,7 +47,7 @@ internal static partial class RtfHtmlReader {
             source.DirectItalic = ReadBool(values, "DirectItalic");
             // Version 1 predates nullable hidden formatting; retain its CSS-derived visibility.
             if (version == "2") source.DirectHidden = ReadBool(values, "DirectHidden");
-            source.DirectUnderlineStyle = ReadEnum<RtfUnderlineStyle>(values, "DirectUnderlineStyle");
+            source.DirectUnderlineStyle = ReadEnum<OfficeTextDecorationStyle>(values, "DirectUnderlineStyle");
             source.FontSizePoints = ReadDouble(values, "FontSize");
             source.FontId = ReadInt(values, "FontId");
             source.ForegroundColorIndex = ReadInt(values, "ForegroundColorIndex");

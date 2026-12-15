@@ -95,7 +95,7 @@ public sealed class MarkdownHtmlToMarkdownTestsEpubSemantics {
         Assert.Equal("Accessible heading", heading.Text);
         Assert.Equal("Open note", link.Text);
         Assert.Equal("https://example.test/book/note.xhtml", link.Url);
-        Assert.Equal("Accessible cover chart", image.Alt);
+        Assert.Equal("Accessible cover chart", image.AltText);
         Assert.Equal("https://example.test/book/images/cover.png", image.Path);
         Assert.Equal(3, list.Start);
         Assert.Equal(MarkdownOrderedListMarkerStyle.UpperAlpha, list.MarkerStyle);

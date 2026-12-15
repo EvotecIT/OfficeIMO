@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 if (applyStyle) {
                     document.SaveAsHtml(path, new Omd.MarkdownHtmlExportOptions {
                         DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Lumen CLI" },
-                        Style = Omd.MarkdownHtmlStyle.Clean
+                        Style = OfficeIMO.OfficeHtmlStyle.Clean
                     });
                 } else {
                     document.SaveAsHtml(path);
@@ -66,16 +66,16 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownHtml_CleanStyleDiffersFromWordStyle() {
             var markdown = Omd.MarkdownDocument.Parse("# Title\n\nBody.");
-            string clean = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = Omd.MarkdownHtmlStyle.Clean });
-            string word = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = Omd.MarkdownHtmlStyle.Word });
+            string clean = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = OfficeIMO.OfficeHtmlStyle.Clean });
+            string word = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = OfficeIMO.OfficeHtmlStyle.WordLike });
             Assert.NotEqual(clean, word);
         }
 
         [Theory]
-        [InlineData(Omd.MarkdownHtmlStyle.Clean)]
-        [InlineData(Omd.MarkdownHtmlStyle.GithubLight)]
-        [InlineData(Omd.MarkdownHtmlStyle.Word)]
-        public void MarkdownHtml_TableCellsDoNotBreakShortWords(Omd.MarkdownHtmlStyle style) {
+        [InlineData(OfficeIMO.OfficeHtmlStyle.Clean)]
+        [InlineData(OfficeIMO.OfficeHtmlStyle.GitHubLight)]
+        [InlineData(OfficeIMO.OfficeHtmlStyle.WordLike)]
+        public void MarkdownHtml_TableCellsDoNotBreakShortWords(OfficeIMO.OfficeHtmlStyle style) {
             string html = Omd.MarkdownDocument.Parse(QualityTableMarkdown).ToHtml(
                 new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = style });
             HtmlRenderText[] texts = RenderTexts(html);
@@ -85,10 +85,10 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(Omd.MarkdownHtmlStyle.Clean)]
-        [InlineData(Omd.MarkdownHtmlStyle.GithubLight)]
-        [InlineData(Omd.MarkdownHtmlStyle.Word)]
-        public void MarkdownHtml_CodeUsesAMonospaceStackAndBlocksHaveOneBackground(Omd.MarkdownHtmlStyle style) {
+        [InlineData(OfficeIMO.OfficeHtmlStyle.Clean)]
+        [InlineData(OfficeIMO.OfficeHtmlStyle.GitHubLight)]
+        [InlineData(OfficeIMO.OfficeHtmlStyle.WordLike)]
+        public void MarkdownHtml_CodeUsesAMonospaceStackAndBlocksHaveOneBackground(OfficeIMO.OfficeHtmlStyle style) {
             string html = Omd.MarkdownDocument.Parse("Use `lumen`.\n\n```bash\nlumen build\nlumen serve\n```\n").ToHtml(
                 new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = style });
             HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html));
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
                 ? document.ToMarkdown(Omd.MarkdownSaveOptions.CreateCommonMarkProfile())
                 : document.ToHtml(new Omd.MarkdownHtmlExportOptions {
                     DocumentOutput = { Shell = OfficeHtmlShell.Document },
-                    Style = applyStyle ? Omd.MarkdownHtmlStyle.Clean : Omd.MarkdownHtmlStyle.Plain
+                    Style = applyStyle ? OfficeIMO.OfficeHtmlStyle.Clean : OfficeIMO.OfficeHtmlStyle.Plain
                 });
             if (applyStyle) {
                 Assert.Contains("<style", html, StringComparison.OrdinalIgnoreCase);

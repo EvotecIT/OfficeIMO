@@ -50,7 +50,7 @@ public sealed partial class IWorkBoundaryTests {
         var result = new OfficeDocumentReadResult();
         var projection = new IWorkReadProjection(result, "sample.pages",
             new ReaderOptions { MaxChars = 2 },
-            new ReaderIWorkOptions { IncludeImagePayloads = true }, CancellationToken.None);
+            new ReaderIWorkOptions { IncludeAssetPayloads = true }, CancellationToken.None);
 
         projection.AddPages(pages);
         projection.Complete(source);

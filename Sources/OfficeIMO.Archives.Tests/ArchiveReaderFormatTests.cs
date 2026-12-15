@@ -21,7 +21,7 @@ public sealed class ArchiveReaderFormatTests {
         byte[] archive = SevenZip(fixture);
         var budget = new ArchiveOperationBudget();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { OperationBudget = budget }).Build();
+            .AddArchiveHandler(options: new ReaderArchiveOptions { OperationBudget = budget }).Build();
         _ = reader.Enumerate(new MemoryStream(archive), fixture, new ReaderOptions { ComputeHashes = false }).ToArray();
         Assert.Equal(archive.Length, budget.Usage.InputBytes);
         Assert.Equal(entries, budget.Usage.EntryCount);
@@ -57,7 +57,7 @@ public sealed class ArchiveReaderFormatTests {
         Assert.Contains("within the selected-output limit", result.Text);
 
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(limits).Build();
+            .AddArchiveHandler(new ReaderArchiveOptions { Traversal = limits }).Build();
         OfficeDocumentReadResult document = reader.ReadDocument(archive, "documents.tar");
         Assert.Equal(result.Text, Assert.Single(document.Chunks).Text);
         Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
@@ -72,7 +72,7 @@ public sealed class ArchiveReaderFormatTests {
         });
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = text.Length });
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { OperationBudget = budget }).Build();
+            .AddArchiveHandler(options: new ReaderArchiveOptions { OperationBudget = budget }).Build();
         using var input = new MemoryStream(archive);
         using var chunks = reader.Enumerate(input, "documents.tar", new ReaderOptions { ComputeHashes = false }).GetEnumerator();
 
@@ -94,7 +94,7 @@ public sealed class ArchiveReaderFormatTests {
         long selected = 2L * text.Length;
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = selected });
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(null,
+            .AddArchiveHandler(
                 new ReaderArchiveOptions { OperationBudget = budget, ReadNestedArchives = false }).Build();
         using var input = new MemoryStream(archive);
 
@@ -135,7 +135,7 @@ public sealed class ArchiveReaderFormatTests {
         byte[] cabinet = ArchiveFixtures.StoredCab(("one.txt", text), ("two.txt", text), ("three.txt", text));
         var budget = new ArchiveOperationBudget();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { OperationBudget = budget }).Build();
+            .AddArchiveHandler(options: new ReaderArchiveOptions { OperationBudget = budget }).Build();
         ReaderChunk[] chunks = reader.Enumerate(new MemoryStream(cabinet), "three.cab", new ReaderOptions { ComputeHashes = false }).ToArray();
         Assert.Equal(3, chunks.Select(chunk => chunk.Location.Path).Distinct().Count());
         // One pass over the 12,000-byte folder, not one per member.
@@ -146,11 +146,11 @@ public sealed class ArchiveReaderFormatTests {
     public void CabinetMembersRespectTheTraversalExpansionLimits() {
         byte[] cabinet = ArchiveFixtures.StoredCab(("big.txt", Encoding.UTF8.GetBytes(new string('b', 2048))));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(new ArchiveTraversalOptions { MaxEntryBytes = 1024 }).Build();
+            .AddArchiveHandler(new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } }).Build();
         Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
 
         reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(new ArchiveTraversalOptions { MaxExpandedBytes = 1024 }).Build();
+            .AddArchiveHandler(new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxExpandedBytes = 1024 } }).Build();
         Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
     }
 
@@ -283,7 +283,7 @@ public sealed class ArchiveReaderFormatTests {
         Assert.DoesNotContain(".msi", plain);
 
         string[] withInstallers = Extensions(new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadInstallerPackages = true }).Build());
+            .AddArchiveHandler(options: new ReaderArchiveOptions { ReadInstallerPackages = true }).Build());
         Assert.Contains(".msi", withInstallers);
     }
 
@@ -292,13 +292,20 @@ public sealed class ArchiveReaderFormatTests {
 
     private static ReaderChunk[] Read(byte[] bytes, string name, ReaderArchiveOptions? options = null) {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: options).Build();
+            .AddArchiveHandler(options: options).Build();
         return reader.Enumerate(new MemoryStream(bytes), name, new ReaderOptions { ComputeHashes = false }).ToArray();
+    }
+
+    private static ReaderArchiveOptions? WithTraversal(ReaderArchiveOptions? options, ArchiveTraversalOptions? traversal) {
+        if (traversal == null) return options;
+        options ??= new ReaderArchiveOptions();
+        options.Traversal = traversal;
+        return options;
     }
 
     private static ReaderChunk[] ReadWith(ArchiveTraversalOptions? traversal, byte[] bytes, string name, ReaderOptions? readerOptions = null,
         ReaderArchiveOptions? options = null) =>
-        new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(traversal, options).Build()
+        new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(WithTraversal(options, traversal)).Build()
             .Enumerate(new MemoryStream(bytes), name, readerOptions ?? new ReaderOptions { ComputeHashes = false }).ToArray();
 
     /// <summary>A stored cabinet with bad.txt and good.txt in a folder each; damaging the first gives it a wrong checksum.</summary>

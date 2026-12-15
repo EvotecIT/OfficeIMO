@@ -61,7 +61,7 @@ public sealed class ReaderEmailStoreModularTests {
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
         Assert.Equal("payload.bin", asset.FileName);
         Assert.Equal("application/octet-stream", asset.MediaType);
-        Assert.Equal(4, asset.LengthBytes);
+        Assert.Equal(4, asset.Length);
         if (streamAttachments) Assert.Null(asset.PayloadBytes);
         else Assert.Equal(new byte[] { 1, 2, 3, 4 }, asset.PayloadBytes);
     }
@@ -93,7 +93,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains(result.Metadata, item =>
             item.Name == "FolderCount" && item.Value == "3");
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
-        Assert.Equal(3, asset.LengthBytes);
+        Assert.Equal(3, asset.Length);
         if (streamAttachments) Assert.Null(asset.PayloadBytes);
         else Assert.Equal(new byte[] { 9, 8, 7 }, asset.PayloadBytes);
     }
@@ -286,7 +286,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains(result.Chunks, chunk => chunk.Location.Path!.EndsWith("!/note.txt", StringComparison.Ordinal) &&
             chunk.Text.Contains(text, StringComparison.Ordinal));
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
-        Assert.Equal(payload.Length, asset.LengthBytes);
+        Assert.Equal(payload.Length, asset.Length);
         Assert.Null(asset.PayloadBytes);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_READER_FAILED");
     }

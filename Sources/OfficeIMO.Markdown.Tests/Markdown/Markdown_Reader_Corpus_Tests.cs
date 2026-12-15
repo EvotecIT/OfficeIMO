@@ -26,7 +26,7 @@ public class Markdown_Reader_Corpus_Tests {
         };
 
         var readerOptions = new MarkdownLoadOptions { HtmlBlocks = false, InlineHtml = false };
-        var htmlOptions = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
+        var htmlOptions = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null };
 
         for (int i = 0; i < samples.Length; i++) {
             var md = samples[i];

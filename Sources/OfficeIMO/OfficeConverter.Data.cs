@@ -14,8 +14,8 @@ public static partial class OfficeConverter {
         int dash = id.IndexOf('-');
         DataConversionOptions options = settings.Data?.Clone() ?? new DataConversionOptions();
         if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
-        if (options.CsvSave == null && settings.CsvSave != null) {
-            options.CsvSave = settings.CsvSave.Clone();
+        if (options.CsvWriter == null && settings.CsvSave != null) {
+            options.CsvWriter = settings.CsvSave.Clone();
             options.Culture ??= settings.CsvSave.Culture;
         }
         if (!options.Formats.Contains(ExcelDataFormats.Provider)) options.Formats.Add(ExcelDataFormats.Provider);

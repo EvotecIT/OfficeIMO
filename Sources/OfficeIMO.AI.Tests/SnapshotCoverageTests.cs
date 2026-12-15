@@ -49,7 +49,7 @@ public sealed class SnapshotCoverageTests {
             Tables = new[] { new ReaderTable { Columns = new[] { "Count" }, Rows = new[] { new[] { "12" } },
                 Location = new() { Page = 1, SourceBlockIndex = 2 } } }
         };
-        var restored = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var restored = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var snapshot = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored);
         Assert.Equal(new[] { "Before", "Count", "Count: 12", "After" }, snapshot.Evidence.Select(item => item.Text));
         Assert.Equal(new[] { "e1", "e2", "e3", "e4" }, snapshot.Evidence.Select(item => item.Id));
@@ -69,7 +69,7 @@ public sealed class SnapshotCoverageTests {
             new OfficeDocumentPage { Number = 5, Tables = new[] { roundTrip ? Table(5) : second } },
             new OfficeDocumentPage { Number = 7, Tables = new[] { Table() } }
         } };
-        var restored = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var restored = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var snapshot = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored);
         Assert.Equal(new int?[] { 3, 3, 5, 5, 7, 7 }, snapshot.Evidence.Select(item => item.Page));
         Assert.Null(first.Location);
@@ -83,7 +83,7 @@ public sealed class SnapshotCoverageTests {
         var table = new ReaderTable { Columns = new[] { "Item" }, Rows = new[] { new[] { "Widget" } } };
         var source = new OfficeDocumentReadResult { Tables = new[] { table },
             Pages = new[] { new OfficeDocumentPage { Number = 3, Tables = new[] { table } } } };
-        var restored = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var restored = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var snapshot = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored);
         Assert.Equal(2, snapshot.Evidence.Count);
         Assert.All(snapshot.Evidence, item => Assert.Equal(3, item.Page));
@@ -100,7 +100,7 @@ public sealed class SnapshotCoverageTests {
         var source = new OfficeDocumentReadResult { Blocks = new[] { second, first }, Pages = new[] {
             new OfficeDocumentPage { Number = 1, Blocks = new[] { first } }
         } };
-        var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         var captured = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored);
         Assert.Equal(new[] { "First page", "Second page" }, captured.Evidence.Select(item => item.Text));
         Assert.Equal(new int?[] { 1, 2 }, captured.Evidence.Select(item => item.Page));
@@ -132,7 +132,7 @@ public sealed class SnapshotCoverageTests {
         var source = new OfficeDocumentReadResult { Blocks = new[] { shared }, Pages = new[] {
             new OfficeDocumentPage { Number = 1, Blocks = new[] { shared, pageOnly } }
         } };
-        var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         var captured = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored, limits: new() { MaxDocumentBlocks = 2 });
         Assert.Equal(new[] { "shared", "page-only" }, captured.Evidence.Select(item => item.SourceBlockId));
         Assert.Equal(2, restored.EnumerateBlocks().Count());
@@ -306,7 +306,7 @@ public sealed class SnapshotCoverageTests {
                 Tables = new[] { new ReaderTable { Columns = new[] { "Count" }, Rows = new[] { new[] { "42" } } } } },
             new OfficeDocumentPage { Number = 8, Location = new() { SourceBlockKind = kind } }
         } };
-        var reader = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var reader = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader, limits: new() { MaxPages = 1 });
         Assert.Empty(document.Pages);
         Assert.Equal(3, document.Evidence.Count);
@@ -327,7 +327,7 @@ public sealed class SnapshotCoverageTests {
         var source = new OfficeDocumentReadResult { Blocks = new[] { "z.txt", "a.txt" }.SelectMany(path =>
             Enumerable.Range(1, 3).Select(position => new OfficeDocumentBlock { Id = path + position, Text = path + position,
                 Location = new() { Path = path, SourceBlockIndex = position } })).ToArray() };
-        var reader = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var reader = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader);
         string[] expected = { "z.txt1", "z.txt2", "z.txt3", "a.txt1", "a.txt2", "a.txt3" };
         Assert.Equal(expected, document.Evidence.Select(item => item.Text));
@@ -352,7 +352,7 @@ public sealed class SnapshotCoverageTests {
         };
         string? snapshot = null;
         foreach (bool roundTrip in new[] { false, true }) {
-            var reader = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+            var reader = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader);
             Assert.Equal(8, document.Evidence.Count);
             Assert.Equal(new int?[] { 1, 1, 1, 1, 2, 2, 2, 2 }, document.Evidence.Select(item => item.Page));
@@ -384,7 +384,7 @@ public sealed class SnapshotCoverageTests {
         };
         string? snapshotHash = null;
         foreach (bool roundTrip in new[] { false, true }) {
-            var reader = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+            var reader = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader);
             Assert.Equal(new int?[] { 1, 1, 2, 2 }, reader.EnumerateTables().Select(table => table.Location!.Page));
             Assert.Equal(new int?[] { 2, 2, 4, 4 }, reader.EnumerateTables().Select(table => table.Location!.SourceBlockIndex));

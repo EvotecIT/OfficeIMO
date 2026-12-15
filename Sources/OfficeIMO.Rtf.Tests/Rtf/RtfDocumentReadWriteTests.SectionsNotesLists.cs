@@ -11,7 +11,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(11906, result.PageSetup.PaperWidthTwips);
         Assert.Equal(16838, result.PageSetup.PaperHeightTwips);
         Assert.Equal(1440, result.PageSetup.MarginLeftTwips);
@@ -53,7 +53,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
         RtfNoteSettings settings = result.NoteSettings;
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(5, settings.FootnoteStartNumber);
         Assert.Equal(RtfNoteNumberRestart.EachSection, settings.FootnoteRestart);
         Assert.Equal(RtfNoteNumberFormat.LowerRoman, settings.FootnoteNumberFormat);
@@ -72,7 +72,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
         RtfDocumentSettings settings = result.Settings;
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, settings.UnicodeSkipCount);
         Assert.Equal(720, settings.DefaultTabWidthTwips);
         Assert.Equal(1045, settings.DefaultLanguageId);
@@ -87,7 +87,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.True(settings.HyphenateCaps);
         Assert.Equal(3, settings.ConsecutiveHyphenLimit);
         Assert.Equal(360, settings.HyphenationZoneTwips);
-        Assert.True(settings.FacingPages);
+        Assert.True(settings.DifferentOddAndEvenPages);
         Assert.True(settings.MirrorMargins);
         Assert.True(settings.FormProtection);
         Assert.False(settings.RevisionProtection);
@@ -113,7 +113,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.False(result.PageSetup.HasAnyValue);
         Assert.Equal(2, result.Sections.Count);
         RtfSection first = result.Sections[0];
@@ -184,7 +184,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("Body", Assert.Single(result.Paragraphs).ToPlainText());
         Assert.Equal(2, result.HeaderFooters.Count);
         Assert.Equal(RtfHeaderFooterKind.Header, result.HeaderFooters[0].Kind);
@@ -201,7 +201,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph body = Assert.Single(result.Paragraphs);
         Assert.Equal("Body1 after", body.ToPlainText());
         Assert.DoesNotContain("Footnote", body.ToPlainText(), StringComparison.Ordinal);
@@ -221,7 +221,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph body = Assert.Single(result.Paragraphs);
         Assert.Equal("Bodyi after", body.ToPlainText());
         Assert.DoesNotContain("Endnote", body.ToPlainText(), StringComparison.Ordinal);
@@ -241,7 +241,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfListDefinition definition = Assert.Single(result.ListDefinitions);
         Assert.Equal(100, definition.Id);
         Assert.Equal("Bullet", definition.Name);
@@ -267,7 +267,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfListDefinition definition = Assert.Single(result.ListDefinitions);
         RtfListLevel level = Assert.Single(definition.Levels);
         Assert.Equal(0, level.NumberFormat);
@@ -292,7 +292,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfListOverride listOverride = Assert.Single(result.ListOverrides);
         Assert.Equal(3, listOverride.Id);
         Assert.Equal(100, listOverride.ListId);
@@ -316,7 +316,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Name\tAmount\t12.34", paragraph.ToPlainText());
         Assert.Collection(paragraph.TabStops,
@@ -348,7 +348,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Before" + Environment.NewLine + "Line" + Environment.NewLine + "SoftLine\fPage\fSoftPage\vColumn", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,

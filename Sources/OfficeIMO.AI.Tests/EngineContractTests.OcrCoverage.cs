@@ -33,7 +33,7 @@ public sealed partial class EngineContractTests {
                 NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "scan.pdf", Document = child } }
             } } }
         };
-        var restored = OfficeDocumentReadResultJson.Deserialize(source.ToJson());
+        var restored = OfficeDocumentReadResult.Parse(source.ToJson());
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, restored);
 
         Assert.Equal(incomplete, document.HasSourceDiagnostics);
@@ -62,7 +62,7 @@ public sealed partial class EngineContractTests {
                 } }
             } } }
         };
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, OfficeDocumentReadResultJson.Deserialize(source.ToJson()));
+        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, OfficeDocumentReadResult.Parse(source.ToJson()));
         string response = System.Text.Json.JsonSerializer.Serialize(new {
             claims = Array.Empty<object>(),
             fields = new { field1 = new { status = "missing", rawValue = (string?)null, evidence = Array.Empty<object>() } },
@@ -88,7 +88,7 @@ public sealed partial class EngineContractTests {
         var source = new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = "readable", Location = new() { Page = 1 } } } };
         if (pageOwned) source.Pages = new[] { new OfficeDocumentPage { Number = 1, OcrCandidates = new[] { candidate } } };
         else source.OcrCandidates = new[] { candidate };
-        var reader = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var reader = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader);
         Assert.True(document.HasSourceDiagnostics);
         var result = await new OfficeAiEngine(new Executor(Claim("e1", "readable"))).RunAsync(document, Request());

@@ -23,7 +23,7 @@ internal static partial class RtfHtmlReader {
             ApplyBool(values, "hyphenateCaps", value => settings.HyphenateCaps = value);
             ApplyInt(values, "consecutiveHyphenLimit", value => settings.ConsecutiveHyphenLimit = value);
             ApplyInt(values, "hyphenationZone", value => settings.HyphenationZoneTwips = value);
-            ApplyBool(values, "facingPages", value => settings.FacingPages = value);
+            ApplyBool(values, "facingPages", value => settings.DifferentOddAndEvenPages = value);
             ApplyBool(values, "mirrorMargins", value => settings.MirrorMargins = value);
             ApplyBool(values, "formProtection", value => settings.FormProtection = value);
             ApplyBool(values, "revisionProtection", value => settings.RevisionProtection = value);

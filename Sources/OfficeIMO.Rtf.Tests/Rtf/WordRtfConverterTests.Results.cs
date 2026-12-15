@@ -50,7 +50,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_ToWord_Result_Reports_Unsupported_Image_Omission() {
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Unknown, new byte[] { 1, 2, 3 });
+        rtf.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Unknown });
 
         RtfConversionResult<WordDocument> result = rtf.ConvertToWordWithEvidence();
         using (result.Value) {

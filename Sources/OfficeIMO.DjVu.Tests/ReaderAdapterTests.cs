@@ -46,7 +46,7 @@ public sealed class ReaderAdapterTests {
         Assert.Equal(new[] { 2, 1 }, rich.Pages.Select(p => p.Number!.Value));
         Assert.Equal(ReaderInputKind.DjVu, rich.Kind);
         Assert.Equal(DjVuDocument.Load(bytes).SourceSha256, rich.Source.SourceHash);
-        Assert.Equal(bytes.LongLength, rich.Source.LengthBytes);
+        Assert.Equal(bytes.LongLength, rich.Source.Length);
         Assert.Equal(DjVuDocument.Load(bytes).Pages[1].GetText().Text, string.Concat(rich.Chunks.Select(c => c.Text)));
         Assert.All(rich.Chunks, c => Assert.False(c.Text.Length > 0 && (char.IsLowSurrogate(c.Text[0]) || char.IsHighSurrogate(c.Text[c.Text.Length - 1]))));
     }
@@ -69,7 +69,7 @@ public sealed class ReaderAdapterTests {
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
         var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }, options: new ReaderOptions { MaxChars = 3 });
         AssertOrder(rich);
-        var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(rich));
+        var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(rich));
         AssertOrder(restored);
         restored.Blocks = Array.Empty<OfficeDocumentBlock>();
         foreach (var page in restored.Pages) page.Blocks = Array.Empty<OfficeDocumentBlock>();
@@ -92,15 +92,15 @@ public sealed class ReaderAdapterTests {
     [Fact]
     public void DjVuTransportRequiresItsVersionedSchemaAndRetainsGeometry() {
         var rich = DjVuDocument.Load(Fixture("reader-book.djvu")).ReadDocument();
-        string json = OfficeDocumentReadResultJson.Serialize(rich);
-        var restored = OfficeDocumentReadResultJson.Deserialize(json);
+        string json = OfficeDocumentReadResultJson.ToJson(rich);
+        var restored = OfficeDocumentReadResult.Parse(json);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
         Assert.Equal(ReaderInputKind.DjVu, restored.Kind);
         Assert.Equal(rich.Blocks[0].Region!.X, restored.Blocks[0].Region!.X);
         Assert.Equal(4, restored.GetTotalPageCount());
         Assert.Equal(OfficeDocumentPageProvenance.Native, restored.GetPageProvenance());
         rich.SchemaVersion = 11;
-        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.Serialize(rich));
+        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.ToJson(rich));
     }
 
     [Fact]

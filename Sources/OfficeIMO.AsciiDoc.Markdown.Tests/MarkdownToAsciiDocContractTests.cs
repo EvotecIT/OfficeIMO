@@ -83,7 +83,8 @@ public sealed class MarkdownToAsciiDocContractTests {
 
     [Fact]
     public void UnsupportedMarkdownBlock_IsVisibleAndDiagnosed() {
-        MarkdownDocument document = MarkdownDocument.Create().HorizontalRule();
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHorizontalRule();
 
         OfficeIMO.OfficeConversionReport conversionReport5 = null!;
         var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport5 = r });
@@ -109,7 +110,8 @@ public sealed class MarkdownToAsciiDocContractTests {
 
     [Fact]
     public void CodeContainingListingFence_UsesALongerDelimiterWithoutChangingContent() {
-        MarkdownDocument document = MarkdownDocument.Create().Code("text", "before\n----\nafter");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddCode("text", "before\n----\nafter");
 
         OfficeIMO.OfficeConversionReport conversionReport7 = null!;
         var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport7 = r });

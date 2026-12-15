@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Markdown {
             WordDocument document,
             int quoteDepth,
             double pageContentWidthPixels,
-            Omd.MarkdownColumnAlignment alignment) {
+            OfficeIMO.OfficeAlignment? alignment) {
             if (string.IsNullOrWhiteSpace(html)) {
                 return true;
             }
@@ -86,7 +86,7 @@ namespace OfficeIMO.Word.Markdown {
                         listLevel: 0,
                         quoteDepth: 0,
                         pageContentWidthPixels: pageContentWidthPixels,
-                        alignment: Omd.MarkdownColumnAlignment.None);
+                        alignment: null);
                 }
 
                 foreach (var nested in fragment.Blocks ?? Array.Empty<Omd.IMarkdownBlock>()) {
@@ -99,7 +99,7 @@ namespace OfficeIMO.Word.Markdown {
                         listLevel: 0,
                         quoteDepth: 0,
                         pageContentWidthPixels: pageContentWidthPixels,
-                        alignment: Omd.MarkdownColumnAlignment.None);
+                        alignment: null);
                 }
             }
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.Word.Markdown {
             Omd.SemanticFencedBlock block,
             IWordBlockRenderHost host,
             int quoteDepth,
-            Omd.MarkdownColumnAlignment alignment,
+            OfficeIMO.OfficeAlignment? alignment,
             MarkdownWordExportOptions options) {
             if (block == null ||
                 !string.Equals(block.SemanticKind, WordMarkdownSemanticBlocks.PageBreakSemanticKind, StringComparison.OrdinalIgnoreCase)) {
@@ -202,7 +202,7 @@ namespace OfficeIMO.Word.Markdown {
             WordDocument document,
             int quoteDepth,
             double pageContentWidthPixels,
-            Omd.MarkdownColumnAlignment alignment) {
+            OfficeIMO.OfficeAlignment? alignment) {
             if (tableCell == null || tableCell.ChildBlocks.Count == 0) {
                 return;
             }
@@ -219,7 +219,7 @@ namespace OfficeIMO.Word.Markdown {
             int listLevel = 0,
             int quoteDepth = 0,
             double pageContentWidthPixels = 0,
-            Omd.MarkdownColumnAlignment alignment = Omd.MarkdownColumnAlignment.None) {
+            OfficeIMO.OfficeAlignment? alignment = null) {
             if (blocks == null) {
                 return;
             }
@@ -240,7 +240,7 @@ namespace OfficeIMO.Word.Markdown {
             WordDocument document,
             int quoteDepth,
             double pageContentWidthPixels,
-            Omd.MarkdownColumnAlignment alignment) {
+            OfficeIMO.OfficeAlignment? alignment) {
             if (entry == null) {
                 return;
             }
@@ -315,10 +315,10 @@ namespace OfficeIMO.Word.Markdown {
             int rowIndex = 0;
             bool[] numericColumns = ResolveNumericColumns(table, cols);
             bool applyPresentationAlignment = ResolveTheme(options) != null;
-            Omd.MarkdownColumnAlignment ColumnAlignment(int columnIndex) {
-                var authored = columnIndex < table.Alignments.Count ? table.Alignments[columnIndex] : Omd.MarkdownColumnAlignment.None;
-                return applyPresentationAlignment && authored == Omd.MarkdownColumnAlignment.None && numericColumns[columnIndex]
-                    ? Omd.MarkdownColumnAlignment.Right : authored;
+            OfficeIMO.OfficeAlignment? ColumnAlignment(int columnIndex) {
+                var authored = columnIndex < table.Alignments.Count ? table.Alignments[columnIndex] : null;
+                return applyPresentationAlignment && authored == null && numericColumns[columnIndex]
+                    ? OfficeIMO.OfficeAlignment.Right : authored;
             }
 
             if (headerCells.Count > 0) {
@@ -496,7 +496,7 @@ namespace OfficeIMO.Word.Markdown {
             WordDocument document,
             int quoteDepth,
             double pageContentWidthPixels,
-            Omd.MarkdownColumnAlignment alignment) {
+            OfficeIMO.OfficeAlignment? alignment) {
             var titleParagraph = host.CreateParagraph();
             ApplyBlockParagraphFormatting(titleParagraph, quoteDepth, alignment, options);
             if (callout.TitleInlines != null && callout.TitleInlines.Nodes.Count > 0) {

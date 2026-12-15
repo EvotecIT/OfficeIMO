@@ -198,13 +198,13 @@ internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode = true, 
 }
 
 internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings? ProjectionOptions = null, bool Fragment = false,
-    OfficeIMO.Markdown.MarkdownHtmlStyle Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Clean, bool IncludeInteractiveWidgets = false,
+    OfficeHtmlStyle Style = OfficeHtmlStyle.Clean, bool IncludeInteractiveWidgets = false,
     bool IncludeInteractiveCharts = false, OfficeLossPolicy LossPolicy = OfficeLossPolicy.Report) {
     internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
         bool fragment = options.HtmlOptions.DocumentOutput.Shell == OfficeHtmlShell.Fragment;
-        OfficeIMO.Markdown.MarkdownHtmlStyle style = options.HtmlOptions.Style;
+        OfficeHtmlStyle style = options.HtmlOptions.Style;
         // The shell and style are saved; every other HTML setting must keep its default.
         var defaults = new JupyterHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = options.HtmlOptions.DocumentOutput.Shell }, Style = style } };
         if (options.HtmlOptions.HasCallerRenderHooks || options.HtmlOptions.ExternalTextResolver != null ||

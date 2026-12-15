@@ -11,7 +11,7 @@ internal static class MsgRtfBodyProjection {
         try {
             RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
             int maximum = checked((int)Math.Min(state.Options.MaxDecodedPropertyBytes, int.MaxValue));
-            options.Limits.MaxInputBytes = maximum;
+            options.MaxInputBytes = maximum;
             options.Limits.MaxInputCharacters = maximum;
             options.Limits.MaxTextCharacters = maximum;
             RtfDocument result = RtfDocument.Parse(rtf!, options, state.CancellationToken);

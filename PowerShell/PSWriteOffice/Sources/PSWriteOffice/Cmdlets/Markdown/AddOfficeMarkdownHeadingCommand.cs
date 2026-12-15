@@ -49,27 +49,7 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
             throw new PSArgumentOutOfRangeException(nameof(Level), Level, "Heading level must be between 1 and 6.");
         }
 
-        switch (Level)
-        {
-            case 1:
-                doc.H1(Text);
-                break;
-            case 2:
-                doc.H2(Text);
-                break;
-            case 3:
-                doc.H3(Text);
-                break;
-            case 4:
-                doc.H4(Text);
-                break;
-            case 5:
-                doc.H5(Text);
-                break;
-            default:
-                doc.H6(Text);
-                break;
-        }
+        doc.AddHeading(Text, Level);
 
         if (PassThru.IsPresent)
         {

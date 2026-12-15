@@ -101,7 +101,7 @@ public sealed class ReaderVisioModularTests {
         Assert.Equal("preview-svg", asset.Kind);
         Assert.Equal("image/svg+xml", asset.MediaType);
         Assert.Equal("visio-page-0001-preview-svg.svg", asset.FileName);
-        Assert.True(asset.LengthBytes > 0);
+        Assert.True(asset.Length > 0);
         Assert.False(string.IsNullOrWhiteSpace(asset.PayloadHash));
         Assert.NotNull(asset.PayloadBytes);
         Assert.Same(asset, Assert.Single(page.Assets));
@@ -198,10 +198,10 @@ public sealed class ReaderVisioModularTests {
     public void DocumentReaderVisio_ReadVisioDocumentJson_EmitsStableTransportShape() {
         using MemoryStream stream = BuildSampleVisio();
 
-        string json = VisioReaderAdapter.ReadDocumentJson(
+        string json = VisioReaderAdapter.ReadDocument(
             stream,
             sourceName: "topology.vsdx",
-            visioOptions: new ReaderVisioOptions { IncludeSvgPreviewAssets = true });
+            visioOptions: new ReaderVisioOptions { IncludeSvgPreviewAssets = true }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;

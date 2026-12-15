@@ -204,7 +204,7 @@ public class RtfPdfConverterTests {
         int mono = document.AddFont("Courier New");
 
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.Alignment(RtfTextAlignment.Center);
+        paragraph.Alignment(OfficeAlignment.Center);
         paragraph.AddText("Hello ");
         paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(OfficeLength.Points(16));
         paragraph.AddLineBreak();
@@ -278,7 +278,7 @@ public class RtfPdfConverterTests {
         paragraph.AddText("Hidden").Hidden();
         paragraph.AddFootnote("1", "Skipped note");
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Skipped table");
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 0x01, 0x02, 0x03 });
+        document.AddImage(new byte[] { 0x01, 0x02, 0x03 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
 
         var options = new RtfPdfExportOptions {
             Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters & ~RtfPdfContent.Notes & ~RtfPdfContent.Tables
@@ -308,7 +308,7 @@ public class RtfPdfConverterTests {
     public void RtfDocument_ToPdfDocumentResult_ReportsFlattenedCharacterFormatting() {
         RtfDocument document = RtfDocument.Create();
         RtfRun run = document.AddParagraph().AddText("Formatted");
-        run.UnderlineStyle = RtfUnderlineStyle.Double;
+        run.UnderlineStyle = OfficeTextDecorationStyle.Double;
         run.DoubleStrikethrough = true;
         run.CapsStyle = RtfCapsStyle.SmallCaps;
         run.CharacterScalePercent = 80;
@@ -348,7 +348,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Converts_Dib_Through_Shared_Drawing() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Dib, CreateDib24(OfficeColor.FromRgb(18, 52, 86)));
+        document.AddImage(CreateDib24(OfficeColor.FromRgb(18, 52, 86)), options: new RtfImageOptions { Format = OfficeImageFormat.Dib });
         var options = new RtfPdfExportOptions();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -365,7 +365,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Uses_Configured_Vector_Image_Converter() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         int conversionCount = 0;
         var options = new RtfPdfExportOptions {
             ImageConverter = _ => {
@@ -389,7 +389,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Normalizes_Configured_Gif_Through_Shared_Drawing() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         var options = new RtfPdfExportOptions {
             ImageConverter = _ => Convert.FromBase64String("R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=")
         };
@@ -817,7 +817,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_First_And_Even_HeaderFooter_Variants() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         document.PageSetup.DifferentFirstPageHeaderFooter();
         document.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd header");
         document.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even header");

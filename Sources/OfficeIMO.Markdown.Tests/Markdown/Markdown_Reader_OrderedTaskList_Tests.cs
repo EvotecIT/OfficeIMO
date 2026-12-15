@@ -11,7 +11,7 @@ public class Markdown_Reader_OrderedTaskList_Tests {
 2. [x] Done
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<ol", html, StringComparison.Ordinal);
         Assert.Contains("contains-task-list", html, StringComparison.Ordinal);

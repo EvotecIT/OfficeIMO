@@ -48,7 +48,7 @@ public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Callout(Kind, Title, Text);
+        doc.AddCallout(Kind, Title, Text);
 
         if (PassThru.IsPresent)
         {

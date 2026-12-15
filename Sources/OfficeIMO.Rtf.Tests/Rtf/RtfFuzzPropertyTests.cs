@@ -20,7 +20,7 @@ public class RtfFuzzPropertyTests {
 
             RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
-            Assert.Equal(rtf, result.ToRtfLossless());
+            Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
             Assert.Equal(rtf, result.EditLossless().ToRtf());
         }
     }
@@ -38,11 +38,11 @@ public class RtfFuzzPropertyTests {
             string malformed = valid.Remove(bracePositions[random.Next(bracePositions.Length)], 1);
 
             RtfDocument first = RtfDocument.Parse(malformed, RtfLoadOptions.UntrustedDefaults);
-            string normalized = first.ToRtfLossless();
+            string normalized = first.ToRtf(new RtfSaveOptions { PreserveSource = true });
             RtfDocument second = RtfDocument.Parse(normalized, RtfLoadOptions.UntrustedDefaults);
 
             Assert.NotEmpty(first.Diagnostics);
-            Assert.Equal(normalized, second.ToRtfLossless());
+            Assert.Equal(normalized, second.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         }
     }
 
@@ -57,7 +57,7 @@ public class RtfFuzzPropertyTests {
 
             RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
-            Assert.Equal(rtf, result.ToRtfLossless());
+            Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
             Assert.NotNull(result);
         }
     }
@@ -78,7 +78,7 @@ public class RtfFuzzPropertyTests {
             RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
             Assert.Equal(expected, Assert.Single(result.Paragraphs).ToPlainText());
-            Assert.Equal(rtf, result.ToRtfLossless());
+            Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         }
     }
 
@@ -90,7 +90,7 @@ public class RtfFuzzPropertyTests {
             string rtf = "{\\rtf1\\ansi{\\*\\payload\\bin" + payload.Length.ToString(CultureInfo.InvariantCulture) +
                 " " + payload + "}\\pard Visible\\par}";
             RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
-            Assert.Equal(rtf, result.ToRtfLossless());
+            Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         }
 
         var options = RtfLoadOptions.UntrustedDefaults;

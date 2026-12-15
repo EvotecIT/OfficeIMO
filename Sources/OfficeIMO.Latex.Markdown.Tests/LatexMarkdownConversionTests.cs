@@ -110,7 +110,8 @@ public sealed class LatexMarkdownConversionTests {
 
     [Fact]
     public void UnsupportedMarkdown_IsVisibleInVerbatimAndDiagnosed() {
-        MarkdownDocument document = MarkdownDocument.Create().HorizontalRule();
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHorizontalRule();
 
         var result = document.ToLatex(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (MarkdownToLatexReport)conversionReport5;

@@ -42,7 +42,7 @@ public sealed class ReaderPublisherShapeEditingTests {
         foreach (var finding in document.ReadReport.Diagnostics)
             Assert.Contains(after.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message);
         Assert.Null(after.Source.SourceHash);
-        Assert.Null(after.Source.LengthBytes);
+        Assert.Null(after.Source.Length);
         Assert.Equal(OfficeDocumentPageProvenance.Native, after.GetPageProvenance());
         Assert.Same(sourceReport, document.SourceReadReport);
         Assert.Equal(input, File.ReadAllBytes(path));

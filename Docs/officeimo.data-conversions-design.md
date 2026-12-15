@@ -195,7 +195,7 @@ Each case has one behavior. Codes are added to `Sources/OfficeIMO.Core/Diagnosti
 | Fractional seconds beyond the target's precision (Excel: milliseconds) | Rounded | `datetime-precision` | A |
 | `null` into TOML | Key or array item omitted | `null-dropped` | O |
 | Values after a nested object or array of objects into TOML | Moved before the table's `[sub-table]` and `[[array]]` sections, which TOML writes last | `key-order-changed` | A |
-| A TSV value containing a tab or line break | The conversion fails; `CsvSave` with `CsvEscapeMode.Backslash` writes `\t` and `\n` escapes instead | – | – |
+| A TSV value containing a tab or line break | The conversion fails; `CsvWriter` with `CsvEscapeMode.Backslash` writes `\t` and `\n` escapes instead | – | – |
 | Non-table root into TOML; array root into XML | Wrapped in `RootName` | `root-wrapped` | A |
 | Scalar types into XML | Text | `scalar-type-dropped` | A |
 | Strings into CSV that inference would read back as other types (`"42"`) | Written as text | `scalar-type-dropped` | A |
@@ -291,12 +291,12 @@ One type, because the routes share one mapping. Each property exists for a named
 | `Culture` | European CSV (`1,5`), matching PowerShell's `-Culture` |
 | `RootName` | XML root element, and the wrapping key for TOML |
 | `JsonLines` | JSON Lines output; a `.jsonl` or `.ndjson` path selects it too |
-| `JsonReader`, `JsonWriter`, `YamlReader`, `CsvReader`, `CsvSave`, `XmlReader`, `XmlWriter` | Each format's own reader and writer options, passed through: comments, indentation, encoder, delimiter, limits. DTD processing stays prohibited |
+| `JsonReader`, `JsonWriter`, `YamlReader`, `CsvReader`, `CsvWriter`, `XmlReader`, `XmlWriter` | Each format's own reader and writer options, passed through: comments, indentation, encoder, delimiter, limits. DTD processing stays prohibited |
 
 - Writer defaults: JSON is indented with 2 spaces and uses the relaxed encoder, so non-ASCII text stays readable. The output is a JSON file, not HTML. YAML, TOML and CSV use their engines' defaults, including YAML's 1.1-safe quoting.
 - Key order is preserved, except that TOML output writes a table's values before its sub-tables (`key-order-changed`).
 - TOML output: objects become `[table]` sections and non-empty arrays whose items are all objects become `[[array]]` sections; other arrays and objects inside arrays stay on their key's line as arrays and inline tables. A table holding only sub-tables gets no header of its own. Multi-document sources become an array of tables under `RootName`.
-- TSV uses `CsvProfile.Tsv` from `OfficeIMO.Csv` for reading and writing unless `CsvReader` or `CsvSave` is set; a `.tsv` or `.tab` path selects it for `SaveAsCsv` and `OfficeConverter`. CSV to TSV is a dialect change, not a data conversion: load with `CsvDocument` and save with the TSV profile.
+- TSV uses `CsvProfile.Tsv` from `OfficeIMO.Csv` for reading and writing unless `CsvReader` or `CsvWriter` is set; a `.tsv` or `.tab` path selects it for `SaveAsCsv` and `OfficeConverter`. CSV to TSV is a dialect change, not a data conversion: load with `CsvDocument` and save with the TSV profile.
 
 ### PowerShell
 

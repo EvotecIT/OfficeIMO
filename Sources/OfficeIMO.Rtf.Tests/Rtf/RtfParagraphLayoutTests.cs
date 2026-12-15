@@ -13,7 +13,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         RtfParagraph layout = result.Paragraphs[0];
         Assert.Equal("Layout", layout.ToPlainText());
@@ -295,8 +295,8 @@ public class RtfParagraphLayoutTests {
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
-        Assert.Equal(RtfTextAlignment.Center, rtfDocument.Paragraphs[0].DirectAlignment);
-        Assert.Equal(RtfTextAlignment.Justify, rtfDocument.Paragraphs[1].DirectAlignment);
+        Assert.Equal(OfficeAlignment.Center, rtfDocument.Paragraphs[0].DirectAlignment);
+        Assert.Equal(OfficeAlignment.Justify, rtfDocument.Paragraphs[1].DirectAlignment);
         Assert.Null(rtfDocument.Paragraphs[2].DirectAlignment);
         Assert.Equal(720, rtfDocument.Paragraphs[2].LeftIndentTwips);
         Assert.Equal(360, rtfDocument.Paragraphs[2].RightIndentTwips);
@@ -324,7 +324,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         Assert.Equal(RtfTextDirection.RightToLeft, result.Paragraphs[0].Direction);
         Assert.Null(result.Paragraphs[1].Direction);
@@ -377,7 +377,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         RtfParagraph framed = result.Paragraphs[0];
         Assert.Equal("Framed", framed.ToPlainText());

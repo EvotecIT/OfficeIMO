@@ -39,7 +39,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             string path = Path.Combine(directory, "source.odp"); File.WriteAllBytes(path, bytes);
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.odp", options);
-                else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
@@ -93,7 +93,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                 else if (route.Contains("zip")) reader.ReadDocument(route == "zip" ? Wrap(bytes, "source.odt") : Wrap(Wrap(bytes, "source.odt"), "nested.zip"), "source.zip", options);
                 else {
                     string path = Path.Combine(directory, "source.odt"); File.WriteAllBytes(path, bytes);
-                    if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                    if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                     else reader.EnumerateFolder(directory, options: options).ToArray();
                 }
             }
@@ -137,7 +137,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
         try {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }));
             Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.IsType<OfficeInvalidFileException>(outcome.Error).Owner); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }

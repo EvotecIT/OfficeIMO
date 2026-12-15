@@ -52,7 +52,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
                 else {
                     string path = Path.Combine(directory, "source.xlsx"); File.WriteAllBytes(path, bytes);
                     if (route == "incremental") reader.Enumerate(path, options).ToArray();
-                    else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                    else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                     else reader.EnumerateFolder(directory, options: options).ToArray();
                 }
             });
@@ -67,7 +67,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
-            ReaderDocumentReadOutcome outcome = Assert.Single(await new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadDocumentsDetailedAsync(new[] { path }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadOutcomesAsync(new[] { path }));
             Assert.NotNull(outcome.Error); Assert.IsNotType<OfficeLimitExceededException>(outcome.Error); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }

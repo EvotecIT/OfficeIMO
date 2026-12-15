@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.Markdown {
             int listLevel = 0,
             int quoteDepth = 0,
             double pageContentWidthPixels = 0,
-            Omd.MarkdownColumnAlignment alignment = Omd.MarkdownColumnAlignment.None) {
+            OfficeIMO.OfficeAlignment? alignment = null) {
             new BlockRenderer(this, host, options, document, listLevel, quoteDepth, pageContentWidthPixels, alignment)
                 .Render(block);
         }
@@ -55,7 +55,7 @@ namespace OfficeIMO.Word.Markdown {
                 listLevel,
                 quoteDepth,
                 pageContentWidthPixels,
-                Omd.MarkdownColumnAlignment.None);
+                null);
         }
     }
 }

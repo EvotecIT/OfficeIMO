@@ -83,7 +83,7 @@ internal static partial class RtfHtmlReader {
             style.Bold = ReadBool(values, prefix + ".bold");
             style.Italic = ReadBool(values, prefix + ".italic");
             style.TextHidden = ReadBool(values, prefix + ".textHidden");
-            style.UnderlineStyle = ReadEnum<RtfUnderlineStyle>(values, prefix + ".underlineStyle");
+            style.UnderlineStyle = ReadEnum<OfficeTextDecorationStyle>(values, prefix + ".underlineStyle");
             style.FontSizePoints = ReadDouble(values, prefix + ".fontSize");
             style.FontId = ReadInt(values, prefix + ".fontId");
             style.ForegroundColorIndex = ReadInt(values, prefix + ".foregroundColor");
@@ -93,7 +93,7 @@ internal static partial class RtfHtmlReader {
         }
 
         private static void ApplyParagraphStyle(Dictionary<string, string> values, string prefix, RtfStyle style) {
-            style.ParagraphAlignment = ReadEnum<RtfTextAlignment>(values, prefix + ".alignment");
+            style.ParagraphAlignment = ReadEnum<OfficeAlignment>(values, prefix + ".alignment");
             style.ParagraphDirection = ReadEnum<RtfTextDirection>(values, prefix + ".direction");
             style.LeftIndentTwips = ReadInt(values, prefix + ".leftIndent");
             style.RightIndentTwips = ReadInt(values, prefix + ".rightIndent");

@@ -47,7 +47,8 @@ public sealed class OfficeReportDeliveryTests {
         using ExcelDocument book = ExcelDocument.Create();
         book.AddSheet("Data").Cell(1, 1).Value(1);
         OpmlDocument outline = OpmlDocument.Parse("<opml version=\"2.0\"><head/><body><outline text=\"A\"/></body></opml>");
-        MarkdownDocument markdown = MarkdownDocument.Create().H1("Title");
+        MarkdownDocument markdown = MarkdownDocument.Create();
+        markdown.AddHeading("Title", 1);
         var calls = new Action[] {
             () => AsciiDocDocument.Parse("= Title").ToAsciiDoc(new AsciiDocSaveOptions { OnReport = reports.Add }),
             () => AsciiDocDocument.Parse("= Title").ToBytes(new AsciiDocSaveOptions { OnReport = reports.Add }),

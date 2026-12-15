@@ -84,7 +84,7 @@ public class CsvRoundTripAndAppendTests
                 table.Columns.Add("B", typeof(int));
                 table.Rows.Add(3, 4);
                 using var reader = table.CreateDataReader();
-                if (kind == "parallel") CsvDocument.WriteDataReaderParallel(path, reader, options);
+                if (kind == "parallel") CsvDocument.WriteDataReader(path, reader, CsvParallelTestOptions.With(options, null));
                 else CsvDocument.WriteDataReader(path, reader, options);
             }
             Assert.Equal("A,B\n1,2\n3,4\n", File.ReadAllText(path));

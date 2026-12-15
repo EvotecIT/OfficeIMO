@@ -5,12 +5,12 @@ namespace OfficeIMO.Tests {
     public partial class Markdown {
         [Fact]
         public void Markdown_DuplicateHeadingsProduceUniqueAnchors() {
-            var doc = MarkdownDocument.Create()
-                .Toc(opts => { opts.IncludeTitle = false; opts.MinLevel = 2; opts.MaxLevel = 3; }, placeAtTop: true)
-                .H1("Intro")
-                .H2("Repeat me")
-                .H2("Repeat me")
-                .H2("Repeat me");
+            var doc = MarkdownDocument.Create();
+            doc.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, PlaceAtTop = true });
+            doc.AddHeading("Intro", 1);
+            doc.AddHeading("Repeat me", 2);
+            doc.AddHeading("Repeat me", 2);
+            doc.AddHeading("Repeat me", 2);
 
             string markdown = doc.ToMarkdown();
             Assert.Contains("- [Repeat me](#repeat-me)", markdown);

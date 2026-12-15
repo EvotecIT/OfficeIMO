@@ -134,7 +134,7 @@ public sealed class ReaderOneNoteModularTests {
                 Assert.Equal("unresolved.png", unresolved.FileName);
                 Assert.Equal(120, unresolved.Width);
                 Assert.Equal(72, unresolved.Height);
-                Assert.Null(unresolved.LengthBytes);
+                Assert.Null(unresolved.Length);
                 Assert.Null(unresolved.PayloadBytes);
             },
             available => Assert.Equal("available.png", available.FileName));
@@ -356,7 +356,7 @@ public sealed class ReaderOneNoteModularTests {
         OfficeDocumentReadResult metadataOnly = OneNoteReaderAdapter.ReadDocument(FixturePath("testOneNoteEmbeddedWordDoc.one"));
         OfficeDocumentAsset metadataAsset = Assert.Single(metadataOnly.Assets, asset => asset.Kind == "embedded-file");
         Assert.Equal("Dude this is a super cool embedded doc.docx", metadataAsset.FileName);
-        Assert.True(metadataAsset.LengthBytes > 4);
+        Assert.True(metadataAsset.Length > 4);
         Assert.False(string.IsNullOrWhiteSpace(metadataAsset.PayloadHash));
         Assert.Null(metadataAsset.PayloadBytes);
         Assert.Contains(
@@ -692,7 +692,7 @@ public sealed class ReaderOneNoteModularTests {
         outer.Position = 0;
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddOneNoteHandler()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })
+            .AddArchiveHandler(options: new ReaderArchiveOptions { ReadNestedArchives = false })
             .Build();
 
         ReaderChunk[] chunks = reader.Enumerate(outer, "outer.zip").ToArray();

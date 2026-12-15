@@ -137,7 +137,7 @@ public class CsvLoadFeatureParityTests
             new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } })
             .EnsureSchema(schema => schema.Column("Created").AsDateTime().Required());
 
-        parsed.Validate(out var errors);
+        var errors = parsed.Validate();
 
         Assert.Empty(errors);
     }

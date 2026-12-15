@@ -87,8 +87,8 @@ public sealed class ReaderDocumentReadResultAssetTests {
             Assert.True(asset.Width > 0);
             Assert.True(asset.Height > 0);
             Assert.NotNull(asset.PayloadBytes);
-            Assert.True(asset.LengthBytes > 0);
-            Assert.Equal(asset.PayloadBytes!.Length, asset.LengthBytes);
+            Assert.True(asset.Length > 0);
+            Assert.Equal(asset.PayloadBytes!.Length, asset.Length);
             Assert.True(asset.PayloadHashMatches(out string? actualHash));
             Assert.Equal(actualHash, asset.PayloadHash);
             Assert.Contains(result.Metadata, entry =>

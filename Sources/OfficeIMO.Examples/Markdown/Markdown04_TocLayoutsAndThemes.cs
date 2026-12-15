@@ -11,22 +11,42 @@ namespace OfficeIMO.Examples.Markdown {
             return (mdPath, htmlPath);
         }
 
-        private static MarkdownDocument BaseDoc() => MarkdownDocument.Create()
-            .H1("OfficeIMO.Markdown — TOC Demos")
-            .Paragraph("Demonstrates panel and sidebar TOCs with optional ScrollSpy and themes.")
-            .H2("Install").Paragraph("Installation instructions...")
-            .H2("Usage").H3("Tables").Paragraph("Table helpers...").H3("Lists").Paragraph("List helpers...")
-            .H2("Advanced").H3("Prism").Paragraph("Code highlighting...").H3("Assets").Paragraph("Online/Offline...")
-            .H2("FAQ").Paragraph("Common questions...")
-            .H2("Appendix").H3("Extra").Paragraph("Additional material...");
+        private static MarkdownDocument BaseDoc() {
+            var markdown = MarkdownDocument.Create();
+            markdown.AddHeading("OfficeIMO.Markdown — TOC Demos", 1);
+            markdown.AddParagraph("Demonstrates panel and sidebar TOCs with optional ScrollSpy and themes.");
+            markdown.AddHeading("Install", 2);
+            markdown.AddParagraph("Installation instructions...");
+            markdown.AddHeading("Usage", 2);
+            markdown.AddHeading("Tables", 3);
+            markdown.AddParagraph("Table helpers...");
+            markdown.AddHeading("Lists", 3);
+            markdown.AddParagraph("List helpers...");
+            markdown.AddHeading("Advanced", 2);
+            markdown.AddHeading("Prism", 3);
+            markdown.AddParagraph("Code highlighting...");
+            markdown.AddHeading("Assets", 3);
+            markdown.AddParagraph("Online/Offline...");
+            markdown.AddHeading("FAQ", 2);
+            markdown.AddParagraph("Common questions...");
+            markdown.AddHeading("Appendix", 2);
+            markdown.AddHeading("Extra", 3);
+            markdown.AddParagraph("Additional material...");
+            return markdown;
+        }
 
         public static void Example_Toc_PanelTop(string folderPath, bool open) {
             Console.WriteLine("[*] Markdown: TOC Panel (top)");
             var (mdPath, htmlPath) = Paths(folderPath, "Markdown_Toc_PanelTop");
             var md = BaseDoc();
-            md.Toc(o => { o.MinLevel = 1; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.Panel; o.IncludeTitle = true; o.Title = "On this page"; }, placeAtTop: true);
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Layout = MarkdownTocLayout.Panel,
+                IncludeTitle = true,
+                Title = "On this page",
+                PlaceAtTop = true
+            });
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Panel" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Panel" }, Style = OfficeHtmlStyle.WordLike, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -35,19 +55,21 @@ namespace OfficeIMO.Examples.Markdown {
             Console.WriteLine("[*] Markdown: TOC Sidebar Left (ScrollSpy, matched to right)");
             var (mdPath, htmlPath) = Paths(folderPath, "Markdown_Toc_SidebarLeft");
             var md = BaseDoc();
-            md = MarkdownDocument.Create().Toc(o => {
-                o.MinLevel = 1; o.MaxLevel = 3;
-                o.Layout = MarkdownTocLayout.SidebarLeft;
-                o.Sticky = true;
-                o.ScrollSpy = true;
-                o.Chrome = MarkdownTocChrome.Outline;
-                o.IncludeTitle = true; o.Title = "On this page";
-                o.WidthPx = 260;
-                o.HideOnNarrow = true;
-            }, placeAtTop: true);
+            md = MarkdownDocument.Create();
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Layout = MarkdownTocLayout.SidebarLeft,
+                Sticky = true,
+                ScrollSpy = true,
+                Chrome = MarkdownTocChrome.Outline,
+                IncludeTitle = true,
+                Title = "On this page",
+                WidthPx = 260,
+                HideOnNarrow = true,
+                PlaceAtTop = true
+            });
             foreach (var b in BaseDoc().Blocks) md.Add(b);
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Left" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Left" }, Style = OfficeHtmlStyle.WordLike, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -57,10 +79,18 @@ namespace OfficeIMO.Examples.Markdown {
             var (mdPath, htmlPath) = Paths(folderPath, "Markdown_Toc_SidebarRight_ScrollSpy");
             var baseDoc = BaseDoc();
             var md = MarkdownDocument.Create();
-            md.Toc(o => { o.MinLevel = 2; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.SidebarRight; o.Sticky = true; o.ScrollSpy = true; o.IncludeTitle = true; o.Title = "On this page"; }, placeAtTop: true);
+            md.AddTableOfContents(new MarkdownTocOptions {
+                MinLevel = 2,
+                Layout = MarkdownTocLayout.SidebarRight,
+                Sticky = true,
+                ScrollSpy = true,
+                IncludeTitle = true,
+                Title = "On this page",
+                PlaceAtTop = true
+            });
             foreach (var b in baseDoc.Blocks) md.Add(b);
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Right + ScrollSpy" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Right + ScrollSpy" }, Style = OfficeHtmlStyle.WordLike, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -69,13 +99,21 @@ namespace OfficeIMO.Examples.Markdown {
             Console.WriteLine("[*] Markdown: ScrollSpy Long (Indigo theme)");
             var (mdPath, htmlPath) = Paths(folderPath, "Markdown_Toc_ScrollSpy_Indigo");
             var md = MarkdownDocument.Create();
-            md.Toc(o => { o.MinLevel = 2; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.SidebarLeft; o.Sticky = true; o.ScrollSpy = true; o.IncludeTitle = true; o.Title = "On this page"; }, placeAtTop: true)
-              .H1("ScrollSpy Demo");
+            md.AddTableOfContents(new MarkdownTocOptions {
+                MinLevel = 2,
+                Layout = MarkdownTocLayout.SidebarLeft,
+                Sticky = true,
+                ScrollSpy = true,
+                IncludeTitle = true,
+                Title = "On this page",
+                PlaceAtTop = true
+            });
+            md.AddHeading("ScrollSpy Demo", 1);
             for (int i = 1; i <= 8; i++) {
-                md.H2($"Section {i}");
+                md.AddHeading($"Section {i}", 2);
                 for (int j = 1; j <= 3; j++) {
-                    md.H3($"Subsection {i}.{j}");
-                    md.Paragraph(new string('x', 1400));
+                    md.AddHeading($"Subsection {i}.{j}", 3);
+                    md.AddParagraph(new string('x', 1400));
                 }
             }
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);

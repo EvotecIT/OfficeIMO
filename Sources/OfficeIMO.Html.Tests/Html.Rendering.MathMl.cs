@@ -28,7 +28,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeDrawingText denominator = Assert.Single(drawing.Drawing.Elements.OfType<OfficeDrawingText>(), item => item.Text == "2");
 
         Assert.Equal("(x)/(2)", logical.Text);
-        Assert.Equal("x divided by two", drawing.AlternativeText);
+        Assert.Equal("x divided by two", drawing.AltText);
         Assert.Equal("Before \n(x)/(2)\n after", rendered.Text);
         Assert.True(numerator.Y < fractionBar.Y, "Expected the fraction numerator above its bar.");
         Assert.True(denominator.Y > fractionBar.Y, "Expected the fraction denominator below its bar.");
@@ -80,7 +80,7 @@ public sealed partial class HtmlRenderingTests {
             EnumerateMathMlScene(rendered.Pages[0].Scene).OfType<HtmlRenderDrawing>(),
             item => item.Source == "math#formula");
 
-        Assert.Equal("Quadratic expression", drawing.AlternativeText);
+        Assert.Equal("Quadratic expression", drawing.AltText);
     }
 
     [Fact]

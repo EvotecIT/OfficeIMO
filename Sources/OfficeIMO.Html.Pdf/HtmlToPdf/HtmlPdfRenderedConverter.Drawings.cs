@@ -251,10 +251,10 @@ internal static partial class HtmlPdfRenderedConverter {
             if (isolate) target.IsolatedGroup(group => AddElements(group, source.Elements));
             else AddElements(target, source.Elements);
         }
-        if (string.IsNullOrWhiteSpace(visual.AlternativeText)) {
+        if (string.IsNullOrWhiteSpace(visual.AltText)) {
             AddRoot(canvas);
         } else {
-            canvas.Figure(visual.AlternativeText!, AddRoot, visual.SemanticSourceOrder);
+            canvas.Figure(visual.AltText!, AddRoot, visual.SemanticSourceOrder);
         }
         double linkX = visual.ImageX * PointsPerCssPixel;
         double linkY = visual.ImageY * PointsPerCssPixel;

@@ -187,7 +187,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         Assert.Contains("Live heading", text);
         Assert.Contains("Unsaved body.", text);
         Assert.Equal(blocks, document.Blocks.Count);
-        document.Paragraph("Still live");
+        document.AddParagraph("Still live");
         Assert.Equal(blocks + 1, document.Blocks.Count);
     }
 

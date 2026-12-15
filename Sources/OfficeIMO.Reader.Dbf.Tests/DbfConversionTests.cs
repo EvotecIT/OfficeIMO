@@ -16,7 +16,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
         public void CsvUsesTheStandardTypedReaderAndPreservesMemoAndBinaryValues(string profile) {
             using DbfDataReader reader = DbfDataReader.Open(DbfReaderTests.Fixture(profile + ".dbf"));
             using StringWriter output = new StringWriter(CultureInfo.InvariantCulture);
-            CsvDocument.WriteDataReader(output, reader, new CsvSaveOptions { DateTimeFormat = "O", NullValue = "<null>" });
+            using (var csvWriter = new CsvRowWriter(output, new CsvSaveOptions { DateTimeFormat = "O", NullValue = "<null>" }, leaveOpen: true)) csvWriter.WriteDataReader(reader);
             Assert.False(reader.IsClosed);
             CsvRow[] rows = CsvDocument.Parse(output.ToString()).AsEnumerable().ToArray();
             Assert.Equal(2, rows.Length);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
             table.Rows.Add(new object[] { new byte[] { 0, 255, 1 } });
             using DataTableReader csvReader = table.CreateDataReader();
             using StringWriter text = new StringWriter(CultureInfo.InvariantCulture);
-            CsvDocument.WriteDataReader(text, csvReader);
+            using (var csvWriter = new CsvRowWriter(text, null, leaveOpen: true)) csvWriter.WriteDataReader(csvReader);
             Assert.Equal("AP8B", CsvDocument.Parse(text.ToString()).AsEnumerable().Single()[0]);
             using MemoryStream output = new MemoryStream();
             DataSet dataSet = new DataSet();

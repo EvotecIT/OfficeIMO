@@ -216,7 +216,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Contains(result.SyntaxTree.Root.Children, node => node is OfficeIMO.Rtf.Syntax.RtfGroup group && group.Destination == "pict");
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         RtfImage image = Assert.IsType<RtfImage>(result.Blocks[0]);
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(new byte[] { 97, 98, 99 }, image.Data);
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible", paragraph.ToPlainText());
@@ -228,7 +228,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(RtfDocumentCharacterSet.Ansi, result.Settings.CharacterSet);
         Assert.Equal(1250, result.Settings.AnsiCodePage);
         Assert.Equal("ŁąŚ", result.Properties.Title);
@@ -245,7 +245,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(expectedCharacterSet, result.Settings.CharacterSet);
         Assert.Null(result.Settings.AnsiCodePage);
         Assert.Equal(expectedText, result.Properties.Title);

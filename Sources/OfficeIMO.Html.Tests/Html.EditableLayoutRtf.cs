@@ -34,7 +34,7 @@ public sealed class HtmlEditableLayoutRtfTests {
         RtfParagraph paragraph = Assert.Single(result.Value.Paragraphs, item =>
             item.Inlines.OfType<RtfImage>().Any());
         RtfImage picture = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
-        Assert.Equal(RtfImageFormat.Png, picture.Format);
+        Assert.Equal(OfficeImageFormat.Png, picture.Format);
         Assert.Equal(OfficeLength.Points(18), picture.DesiredWidth);
         Assert.Equal(OfficeLength.Points(13.5), picture.DesiredHeight);
         Assert.Contains(@"\pict", result.Value.ToRtf(), StringComparison.Ordinal);

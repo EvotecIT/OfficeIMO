@@ -367,7 +367,7 @@ Q2,180,95
         Assert.False(result.HasErrors);
         var slide = Assert.IsType<OfficeMarkupSlideBlock>(Assert.Single(result.Document.Blocks));
         var chart = Assert.IsType<OfficeMarkupChartBlock>(Assert.Single(slide.Blocks));
-        Assert.Equal("column", chart.ChartType);
+        Assert.Equal("column", chart.ChartTypeText);
         Assert.Equal("Quarterly Revenue", chart.Title);
         Assert.Equal(3, chart.Data.Count);
         Assert.Equal(new[] { "Quarter", "Revenue", "Costs" }, chart.Data[0]);

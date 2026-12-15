@@ -54,8 +54,9 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         private void WriteOffice(Stream stream) {
             using StreamWriter text = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true);
             CsvSaveOptions options = new CsvSaveOptions { Culture = CultureInfo.InvariantCulture, DateTimeFormat = "O" };
-            if (Mapped) CsvDocument.WriteObjects(text, _mapped, options);
-            else CsvDocument.WriteObjects(text, _records, options);
+            using var rows = new OfficeIMO.Csv.CsvRowWriter(text, options, leaveOpen: true);
+            if (Mapped) foreach (var record in _mapped) rows.WriteObject(record);
+            else foreach (var record in _records) rows.WriteObject(record);
         }
         private void Validate(MemoryStream stream, string engine) {
             stream.Position = 0;

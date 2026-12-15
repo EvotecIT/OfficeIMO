@@ -1618,16 +1618,16 @@ After
         var native = MarkdownNativeDocument.Parse(markdown);
 
         var table = Assert.IsType<MarkdownNativeTableBlock>(Assert.Single(native.Blocks));
-        Assert.Equal(MarkdownColumnAlignment.Left, table.HeaderCells[0].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Right, table.HeaderCells[1].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Left, table.Rows[0][0].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Right, table.Rows[0][1].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.HeaderCells[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.HeaderCells[1].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.Rows[0][0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.Rows[0][1].Alignment);
         Assert.Equal(new MarkdownSourceSpan(2, 1, 2, 15), table.AlignmentRowSourceSpan);
         Assert.Equal(2, table.AlignmentCells.Count);
         Assert.Equal(":---", table.AlignmentCells[0].Markdown);
         Assert.Equal("---:", table.AlignmentCells[1].Markdown);
-        Assert.Equal(MarkdownColumnAlignment.Left, table.AlignmentCells[0].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Right, table.AlignmentCells[1].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.AlignmentCells[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.AlignmentCells[1].Alignment);
         Assert.Equal(new MarkdownSourceSpan(2, 3, 2, 6), table.AlignmentCells[0].SourceSpan);
         Assert.Equal(new MarkdownSourceSpan(2, 10, 2, 13), table.AlignmentCells[1].SourceSpan);
         Assert.Equal(9, table.Pipes.Count);
@@ -2062,8 +2062,8 @@ graph TD
         Assert.Contains(heading.Inlines, inline => inline.Kind == MarkdownNativeInlineKind.Link && inline.Metadata["target"] == "https://example.com");
 
         var table = snapshot.Blocks[1];
-        Assert.Equal(MarkdownColumnAlignment.Left, table.HeaderCells[0].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Right, table.Rows[0][1].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.HeaderCells[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.Rows[0][1].Alignment);
         Assert.Contains(table.Rows[0][0].Inlines, inline => inline.Kind == MarkdownNativeInlineKind.Strong && inline.Text == "CPU");
 
         var thematicBreak = snapshot.Blocks[2];

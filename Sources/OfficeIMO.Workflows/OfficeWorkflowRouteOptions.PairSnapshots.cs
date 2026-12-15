@@ -3,7 +3,8 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRouteOptions {
     private static OfficeIMO.AsciiDoc.AsciiDocLoadOptions? Snapshot(OfficeIMO.AsciiDoc.AsciiDocLoadOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.AsciiDocLoadOptions {
             Profile = value.Profile,
-            MaxInputLength = value.MaxInputLength,
+            MaxInputCharacters = value.MaxInputCharacters,
+            MaxInputBytes = value.MaxInputBytes,
             MaxBlockCount = value.MaxBlockCount,
             MaxInlineNestingDepth = value.MaxInlineNestingDepth,
             MaxInlineNodeCount = value.MaxInlineNodeCount,
@@ -20,7 +21,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
         if (value == null) return null;
         var copy = new OfficeIMO.Latex.LatexLoadOptions {
             Profile = value.Profile,
-            MaxInputLength = value.MaxInputLength,
+            MaxInputCharacters = value.MaxInputCharacters,
             MaxInputBytes = value.MaxInputBytes,
             MaxTokenCount = value.MaxTokenCount,
             MaxNestingDepth = value.MaxNestingDepth,

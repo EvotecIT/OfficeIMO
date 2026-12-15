@@ -41,7 +41,7 @@ public sealed class ReaderJsonModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(stream.Length, c.SourceLengthBytes);
+            Assert.Equal(stream.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
         });
     }
@@ -83,7 +83,7 @@ public sealed class ReaderJsonModularTests {
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.ChunkHash));
             Assert.True(warningChunk.TokenEstimate.HasValue && warningChunk.TokenEstimate.Value >= 1);
-            Assert.True(warningChunk.SourceLengthBytes.HasValue && warningChunk.SourceLengthBytes.Value > 0);
+            Assert.True(warningChunk.SourceLength.HasValue && warningChunk.SourceLength.Value > 0);
             Assert.True(warningChunk.SourceLastWriteUtc.HasValue);
         } finally {
             if (File.Exists(path)) File.Delete(path);

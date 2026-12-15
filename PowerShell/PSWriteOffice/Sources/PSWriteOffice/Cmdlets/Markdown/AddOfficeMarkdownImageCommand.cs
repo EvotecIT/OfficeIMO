@@ -56,7 +56,7 @@ public sealed class AddOfficeMarkdownImageCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Image(Path, Alt, Title, Width, Height);
+        doc.AddImage(Path, Alt, Title, Width, Height);
 
         if (PassThru.IsPresent)
         {

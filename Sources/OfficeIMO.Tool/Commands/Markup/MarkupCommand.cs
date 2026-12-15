@@ -468,7 +468,7 @@ internal static class MarkupCommand {
                 dto.HasHeader = namedTable.HasHeader;
                 break;
             case OfficeMarkupChartBlock chart:
-                dto.ChartType = chart.ChartType;
+                dto.ChartType = chart.ChartTypeText;
                 dto.Title = chart.Title;
                 dto.Source = chart.Source;
                 dto.Sheet = chart.Sheet;

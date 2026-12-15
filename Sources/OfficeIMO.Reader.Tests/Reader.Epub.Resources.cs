@@ -100,8 +100,8 @@ public sealed partial class ReaderEpubModularTests {
                 item.Code == "epub.reference.unsafe" &&
                 item.Attributes["reference"] == "../../../outside.xhtml");
 
-            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(
-                OfficeDocumentReadResultJson.Serialize(result, indented: false));
+            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(
+                OfficeDocumentReadResultJson.ToJson(result, indented: false));
             Assert.Contains(roundTrip.Assets, asset => asset.SourceObjectId == "audio" && asset.Kind == "audio");
             Assert.Contains(roundTrip.Links, link => link.Text == "same fragment" && link.Uri == prefix + "EPUB/text/second.xhtml#second");
             Assert.Contains(roundTrip.Diagnostics, item => item.Code == "epub.reference.unsafe");

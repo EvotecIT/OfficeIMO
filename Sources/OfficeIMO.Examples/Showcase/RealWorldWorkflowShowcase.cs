@@ -236,32 +236,29 @@ internal static class RealWorldWorkflowShowcase {
             .WithColorScheme(MarkdownColorSchemeKind.Blue);
 
         #region Excerpt:release-readiness-report
-        MarkdownDocument document = MarkdownDocument.Create()
-            .H1("Release readiness report")
-            .Paragraph(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"))
-            .H2("Readiness summary")
-            .Table(table => table
-                .Headers("Gate", "Owner", "Result", "Evidence")
-                .Row("Automated checks", "Engineering", "Passed", "1,284 tests, 0 failures")
-                .Row("Package inspection", "Release manager", "Passed", "Contents and metadata match")
-                .Row("Upgrade rehearsal", "Platform", "Passed", "4.1.x to 4.2.0 on staging")
-                .Row("Security review", "Security", "Passed", "No open findings")
-                .Row("Production approval", "Service owner", "Pending", "Awaiting sign-off"))
-            .H2("Release checklist")
-            .BulletList(list => list
-                .ItemTask("Versioned artifacts are reproducible.", done: true)
-                .ItemTask("Upgrade and rollback notes are published.", done: true)
-                .ItemTask("Monitoring ownership is confirmed.", done: true)
-                .ItemTask("Service owner records the approval.", done: false))
-            .H2("Rollout")
-            .DefinitionList(list => list
-                .Item("Window", "Tuesday 06:00-08:00 UTC")
-                .Item("Rollback", "Redeploy 4.1.8, about 15 minutes")
-                .Item("Owner", "Release manager, on call until noon"))
-            .Callout(
-                "warning",
-                "Decision required",
-                "Production publication starts only after the service owner records approval.");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("Release readiness report", 1);
+        document.AddParagraph(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"));
+        document.AddHeading("Readiness summary", 2);
+        document.AddTable(table => table
+            .Headers("Gate", "Owner", "Result", "Evidence")
+            .Row("Automated checks", "Engineering", "Passed", "1,284 tests, 0 failures")
+            .Row("Package inspection", "Release manager", "Passed", "Contents and metadata match")
+            .Row("Upgrade rehearsal", "Platform", "Passed", "4.1.x to 4.2.0 on staging")
+            .Row("Security review", "Security", "Passed", "No open findings")
+            .Row("Production approval", "Service owner", "Pending", "Awaiting sign-off"));
+        document.AddHeading("Release checklist", 2);
+        document.AddList(list => list
+            .ItemTask("Versioned artifacts are reproducible.", done: true)
+            .ItemTask("Upgrade and rollback notes are published.", done: true)
+            .ItemTask("Monitoring ownership is confirmed.", done: true)
+            .ItemTask("Service owner records the approval.", done: false));
+        document.AddHeading("Rollout", 2);
+        document.AddDefinitionList(list => list
+            .Item("Window", "Tuesday 06:00-08:00 UTC")
+            .Item("Rollback", "Redeploy 4.1.8, about 15 minutes")
+            .Item("Owner", "Release manager, on call until noon"));
+        document.AddCallout("warning", "Decision required", "Production publication starts only after the service owner records approval.");
         #endregion
 
         File.WriteAllText(sourcePath, document.ToMarkdown(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));

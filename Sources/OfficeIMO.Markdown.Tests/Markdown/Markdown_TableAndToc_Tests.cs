@@ -25,8 +25,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 new { Name = "Alice", Score = 10 },
                 new { Name = "Bob", Score = 15 }
             };
-            var md = MarkdownDocument.Create()
-                .Table(t => t.FromAny(rows).Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(rows).Align(OfficeAlignment.Left, OfficeAlignment.Right));
             var text = md.ToMarkdown();
             // Alignment row should contain :--- and ---:
             Assert.Contains("| :--- | ---: |", text.Replace("\r", ""));
@@ -38,12 +38,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 new { Host = "example.com", SPF = true, Score = 91.2 },
                 new { Host = "evotec.xyz", SPF = false, Score = 88.0 }
             };
-            var md = MarkdownDocument.Create()
-                .Table(t => t.FromSequence(rows,
-                        ("Host", x => x.Host),
-                        ("SPF", x => x.SPF ? "yes" : "no"),
-                        ("Score", x => x.Score))
-                    .AlignNumericRight());
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromSequence(rows,
+                    ("Host", x => x.Host),
+                    ("SPF", x => x.SPF ? "yes" : "no"),
+                    ("Score", x => x.Score))
+                .AlignNumericRight());
             var text = md.ToMarkdown();
             Assert.Contains("| Host | SPF | Score |", text);
             Assert.Matches(new Regex(@"\|\s*:\-\-\-\s*\|\s*:\-\-\-\s*\|\s*\-\-\-:\s*\|"), text);
@@ -107,8 +107,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                     new { Date = "01/02/2025", Amount = "$12.50" },
                     new { Date = "02/03/2025", Amount = "$100.00" },
                 };
-                var md = MarkdownDocument.Create()
-                    .Table(t => t.FromAny(rows).AlignDatesCenter().AlignNumericRight());
+                var md = MarkdownDocument.Create();
+                md.AddTable(t => t.FromAny(rows).AlignDatesCenter().AlignNumericRight());
                 var text = md.ToMarkdown().Replace("\r", "");
                 // Center for Date, Right for Amount
                 Assert.Contains("| :---: | ---: |", text);
@@ -119,11 +119,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Toc_Generates_On_Render() {
-            var md = MarkdownDocument.Create()
-                .H1("Doc")
-                .H2("Install").Paragraph("...")
-                .H2("Usage").Paragraph("...")
-                .TocAtTop("Contents", min: 2, max: 2);
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Doc", 1);
+            md.AddHeading("Install", 2);
+            md.AddParagraph("...");
+            md.AddHeading("Usage", 2);
+            md.AddParagraph("...");
+            md.AddTableOfContents(new MarkdownTocOptions { Title = "Contents", MinLevel = 2, MaxLevel = 2, PlaceAtTop = true });
             var text = md.ToMarkdown();
             Assert.Contains("- [Install](#install)", text);
             Assert.Contains("- [Usage](#usage)", text);
@@ -132,13 +134,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableFromAny_With_Options_Order_Rename_Formatters() {
             var obj = new { DmarcPolicy = "p=none", Score = 91.2345, Notes = "ok" };
-            var md = MarkdownDocument.Create()
-                .Table(t => t.FromAny(obj, o => {
-                    o.Include.UnionWith(new[] { "Score", "DmarcPolicy" });
-                    o.Order.AddRange(new[] { "DmarcPolicy", "Score" });
-                    o.HeaderRenames["DmarcPolicy"] = "DMARC Policy";
-                    o.Formatters["Score"] = v => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", v);
-                }));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(obj, o => {
+                o.Include.UnionWith(new[] { "Score", "DmarcPolicy" });
+                o.Order.AddRange(new[] { "DmarcPolicy", "Score" });
+                o.HeaderRenames["DmarcPolicy"] = "DMARC Policy";
+                o.Formatters["Score"] = v => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", v);
+            }));
             var text = md.ToMarkdown();
             var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
             Assert.Contains("| DMARC Policy | Score |", text);
@@ -147,18 +149,20 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void ToHtml_Adds_Heading_Ids() {
-            var md = MarkdownDocument.Create().H2("Install");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Install", 2);
             var html = md.ToHtml();
             Assert.Contains("<h2 id=\"install\">Install</h2>", html);
         }
 
         [Fact]
         public void ToHtml_Can_Render_Heading_Anchors_And_BackToTop_From_Block_Context() {
-            var md = MarkdownDocument.Create().H2("Install");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Install", 2);
 
             var html = md.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Clean,
+                Style = OfficeHtmlStyle.Clean,
                 IncludeAnchorLinks = true,
                 BackToTopLinks = true,
                 BackToTopMinLevel = 2
@@ -171,12 +175,19 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void TocHere_And_TocForSection_Work() {
-            var md = MarkdownDocument.Create()
-                .H1("Doc")
-                .H2("Intro").Paragraph("...")
-                .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 2; })
-                .H2("Appendix").H3("Extra")
-                .TocForPreviousHeading("Appendix Contents", min: 3, max: 3);
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Doc", 1);
+            md.AddHeading("Intro", 2);
+            md.AddParagraph("...");
+            md.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, MaxLevel = 2 });
+            md.AddHeading("Appendix", 2);
+            md.AddHeading("Extra", 3);
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Title = "Appendix Contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.PreviousHeading
+            });
             var text = md.ToMarkdown();
             Assert.Contains("- [Intro](#intro)", text);
             Assert.Contains("- [Extra](#extra)", text);
@@ -184,13 +195,18 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void TocForPreviousHeading_Markdown_Uses_Same_Scope_Rules_As_Html_Rendering() {
-            var md = MarkdownDocument.Create()
-                .H1("Doc")
-                .H2("Intro")
-                .H3("Intro Child")
-                .H2("Appendix")
-                .H3("Extra")
-                .TocForPreviousHeading("Appendix Contents", min: 3, max: 3);
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Doc", 1);
+            md.AddHeading("Intro", 2);
+            md.AddHeading("Intro Child", 3);
+            md.AddHeading("Appendix", 2);
+            md.AddHeading("Extra", 3);
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Title = "Appendix Contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.PreviousHeading
+            });
 
             var text = md.ToMarkdown().Replace("\r", "");
 
@@ -217,7 +233,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 ["Beta"] = "two",
             });
 
-            var md = MarkdownDocument.Create().Table(t => t.FromAny(data));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(data));
             var lines = md.ToMarkdown().Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
 
             Assert.Contains("| Key | Value |", lines);
@@ -232,7 +249,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 new KeyValuePair<string, object?>("Two", new [] { "x", "y" }),
             };
 
-            var md = MarkdownDocument.Create().Table(t => t.FromAny(rows));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(rows));
             var lines = md.ToMarkdown().Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
 
             Assert.Contains("| Key | Value |", lines);
@@ -247,7 +265,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 new Dictionary<string, object?> { ["Name"] = "Bob", ["Age"] = 42 }
             };
 
-            var md = MarkdownDocument.Create().Table(t => t.FromAny(rows));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(rows));
             var lines = md.ToMarkdown().Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
 
             Assert.Contains("| Name | Score | Age |", lines);
@@ -266,7 +285,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var rows = new List<ExpandoObject> { first, second };
 
-            var md = MarkdownDocument.Create().Table(t => t.FromAny(rows));
+            var md = MarkdownDocument.Create();
+            md.AddTable(t => t.FromAny(rows));
             var lines = md.ToMarkdown().Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
 
             Assert.Contains("| Name | City | Country |", lines);

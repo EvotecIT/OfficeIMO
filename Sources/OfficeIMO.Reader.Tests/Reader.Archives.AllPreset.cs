@@ -1,6 +1,7 @@
 using OfficeIMO.Archives;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Archives;
 using System.Text;
 using Xunit;
 
@@ -83,7 +84,7 @@ public sealed class ReaderArchivesAllPresetTests {
                 else TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, name.EndsWith(".gz", StringComparison.Ordinal) ? ArchiveCompression.GZip : ArchiveCompression.Stored), output, entries);
             }
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .AddAllOfficeIMOHandlers(new ReaderAllOptions { ArchiveTraversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } })
+                .AddAllOfficeIMOHandlers(new ReaderAllOptions { Archives = new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } } })
                 .Build();
 
             List<ReaderChunk> chunks = reader.Enumerate(path).ToList();

@@ -17,7 +17,7 @@ public sealed class PdfEvidenceProjectionTests {
         byte[] source = TablePdf();
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new() { ChunkByPage = perPage }).Build();
         var result = reader.ReadDocument(source, "table.pdf", new() { MaxChars = chunkSize });
-        if (roundTrip) result = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result))!;
+        if (roundTrip) result = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result))!;
         Assert.NotEmpty(result.Chunks);
         Assert.NotEmpty(result.Tables);
         Assert.All(result.EnumerateBlocks(), block => Assert.True(string.IsNullOrWhiteSpace(block.Text)));
@@ -58,7 +58,7 @@ public sealed class PdfEvidenceProjectionTests {
             Chunks = [new() { Kind = ReaderInputKind.Pdf, Text = "Independent narrative source.",
                 Location = new() { Page = page, SourceBlockKind = sourceKind } }]
         };
-        if (roundTrip) result = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result))!;
+        if (roundTrip) result = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result))!;
         var document = OfficeAiDocument.FromReadResult([1], result);
         Assert.Contains(document.Evidence, item => item.Text == "Independent narrative source.");
         Assert.Contains(document.Evidence, item => item.Kind == "table-row" && item.Text.Contains("A-100"));

@@ -65,9 +65,10 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                 }
             } else if (engine == 1) {
                 using StreamWriter text = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true);
-                CsvDocument.WriteObjects(text, _records, new CsvSaveOptions {
+                using var rows = new OfficeIMO.Csv.CsvRowWriter(text, new CsvSaveOptions {
                     Culture = CultureInfo.InvariantCulture, DateTimeFormat = "O",
-                });
+                }, leaveOpen: true);
+                foreach (TypedRecord record in _records) rows.WriteObject(record);
             } else {
                 using StreamWriter text = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true);
                 using CsvDataWriter writer = global::Sylvan.Data.Csv.CsvDataWriter.Create(text);

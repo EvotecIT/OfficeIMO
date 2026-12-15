@@ -113,11 +113,11 @@ public sealed class RtfPdfParagraphContextTests {
         RtfParagraph first = cell.AddParagraph("FIRST ");
         first.AddText("LINK").Hyperlink(new Uri("https://example.test/cell"));
         first.AddFootnote("7", "ONLY-NOTE");
-        RtfImage image = first.AddImage(RtfImageFormat.Png, OfficePngWriter.Encode(new OfficeRasterImage(12, 8, OfficeColor.Red)));
+        RtfImage image = first.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(12, 8, OfficeColor.Red)), options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.DesiredWidthTwips = 240;
         image.DesiredHeightTwips = 160;
         cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("NESTED");
-        cell.AddParagraph("LAST").Alignment(RtfTextAlignment.Right);
+        cell.AddParagraph("LAST").Alignment(OfficeAlignment.Right);
         table.Rows[0].Cells[2].AddParagraph("TOP");
         table.Rows[1].Cells[2].AddParagraph("BOTTOM");
 
@@ -154,7 +154,7 @@ public sealed class RtfPdfParagraphContextTests {
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
         RtfParagraph first = cell.AddParagraph().Style(2).Indentation(left: OfficeLength.Points(18), firstLine: OfficeLength.Points(6));
         AddMixedFontLines(first);
-        cell.AddParagraph("C").Alignment(RtfTextAlignment.Right)
+        cell.AddParagraph("C").Alignment(OfficeAlignment.Right)
             .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         return document;
     }
@@ -167,7 +167,7 @@ public sealed class RtfPdfParagraphContextTests {
         first.AddText("X").FontSize(OfficeLength.Points(12));
         first.AddLineBreak();
         first.AddText("Y").FontSize(OfficeLength.Points(24));
-        note.AddParagraph("Z").Alignment(RtfTextAlignment.Right)
+        note.AddParagraph("Z").Alignment(OfficeAlignment.Right)
             .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("body").AddNoteReference(note, "7");
         return document;

@@ -9,7 +9,7 @@ internal sealed class HtmlStyleDeclaration {
 
     internal bool? Underline { get; set; }
 
-    internal RtfUnderlineStyle? UnderlineStyle { get; set; }
+    internal OfficeTextDecorationStyle? UnderlineStyle { get; set; }
 
     internal RtfColor? UnderlineColor { get; set; }
 
@@ -35,7 +35,7 @@ internal sealed class HtmlStyleDeclaration {
 
     internal int? LanguageId { get; set; }
 
-    internal RtfTextAlignment? TextAlignment { get; set; }
+    internal OfficeAlignment? TextAlignment { get; set; }
 
     // start or end: TextAlignment holds the left-to-right side and flips for right-to-left text.
     internal bool TextAlignmentIsLogical { get; set; }

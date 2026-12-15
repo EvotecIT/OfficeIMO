@@ -33,15 +33,15 @@ Chain the builder methods and save. Each chaining method (`H1`, `Paragraph`, `Bu
 ```csharp
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .H1("Project README")
-    .Paragraph("A short description of the project.")
-    .H2("Installation")
-    .Code("sh", "dotnet add package MyProject")
-    .H2("Usage")
-    .BulletList(list => list
-        .Item("Import the namespace")
-        .Item("Create a client"));
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddHeading("Project README", 1);
+document.AddParagraph("A short description of the project.");
+document.AddHeading("Installation", 2);
+document.AddCode("sh", "dotnet add package MyProject");
+document.AddHeading("Usage", 2);
+document.AddList(list => list
+    .Item("Import the namespace")
+    .Item("Create a client"));
 
 document.Save("README.md");
 Console.WriteLine(document.ToMarkdown());
@@ -98,15 +98,16 @@ Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2
 using OfficeIMO;
 using OfficeIMO.Markdown;
 
-MarkdownDocument document = MarkdownDocument.Create()
-    .H1("Hello")
-    .Paragraph("World");
+MarkdownDocument document = MarkdownDocument.Create();
+document.AddHeading("Hello", 1);
+document.AddParagraph("World");
 
 string fragment = document.ToHtml(new MarkdownHtmlExportOptions());
 
-document.TocAtTop().SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
+document.AddTableOfContents(new MarkdownTocOptions { Title = "Contents", PlaceAtTop = true });
+document.SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
     DocumentOutput = { Shell = OfficeHtmlShell.Document },
-    Style = MarkdownHtmlStyle.GithubAuto
+    Style = OfficeHtmlStyle.GitHubLike
 });
 
 Console.WriteLine(fragment);

@@ -130,7 +130,7 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
                 createRendererOptions: () => new MarkdownRendererOptions {
                     ReaderOptions = MarkdownLoadOptions.CreateOfficeIMOProfile(),
                     HtmlOptions = new MarkdownHtmlExportOptions {
-                        Style = MarkdownHtmlStyle.Plain,
+                        Style = OfficeHtmlStyle.Plain,
                         DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                         ArticleClass = null
                     }
@@ -144,7 +144,7 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
     public void Markdown_CrossPipeline_Corpus_Retains_Core_Structure(
         CrossPipelineFixture fixture) {
         var htmlOptions = new MarkdownHtmlExportOptions {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -157,7 +157,7 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
 
         var rendererOptions = fixture.CreateRendererOptions?.Invoke() ?? new MarkdownRendererOptions {
             HtmlOptions = new MarkdownHtmlExportOptions {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             }

@@ -162,13 +162,13 @@ public partial class WordRtfConverterTests {
         RtfDocument roundTripRtf = roundTrip.ToRtf();
 
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(rtfDocument.Blocks));
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(png, image.Data);
         Assert.Equal(1, image.SourceWidth);
         Assert.Equal(1, image.SourceHeight);
         Assert.Equal(480, image.DesiredWidthTwips);
         Assert.Equal(240, image.DesiredHeightTwips);
-        Assert.Equal("Pixel image", image.Description);
+        Assert.Equal("Pixel image", image.AltText);
         Assert.Contains(@"{\pict\pngblip\picw1\pich1\picwgoal480\pichgoal240", rtf, StringComparison.Ordinal);
         Assert.Contains("89504e470d0a1a0a", rtf, StringComparison.Ordinal);
 
@@ -204,13 +204,13 @@ public partial class WordRtfConverterTests {
             inline => Assert.Equal("Before ", Assert.IsType<RtfRun>(inline).Text),
             inline => {
                 RtfImage image = Assert.IsType<RtfImage>(inline);
-                Assert.Equal(RtfImageFormat.Png, image.Format);
+                Assert.Equal(OfficeImageFormat.Png, image.Format);
                 Assert.Equal(png, image.Data);
                 Assert.Equal(1, image.SourceWidth);
                 Assert.Equal(1, image.SourceHeight);
                 Assert.Equal(360, image.DesiredWidthTwips);
                 Assert.Equal(180, image.DesiredHeightTwips);
-                Assert.Equal("Inline pixel", image.Description);
+                Assert.Equal("Inline pixel", image.AltText);
             },
             inline => Assert.Equal(" after", Assert.IsType<RtfRun>(inline).Text));
         Assert.Contains(@"{\pict\pngblip\picw1\pich1\picwgoal360\pichgoal180", rtf, StringComparison.Ordinal);
@@ -243,8 +243,8 @@ public partial class WordRtfConverterTests {
         Assert.Collection(
             converted.Inlines,
             inline => Assert.Equal("Before ", Assert.IsType<RtfRun>(inline).Text),
-            inline => Assert.Equal("First image", Assert.IsType<RtfImage>(inline).Description),
-            inline => Assert.Equal("Second image", Assert.IsType<RtfImage>(inline).Description));
+            inline => Assert.Equal("First image", Assert.IsType<RtfImage>(inline).AltText),
+            inline => Assert.Equal("Second image", Assert.IsType<RtfImage>(inline).AltText));
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -268,8 +268,8 @@ public partial class WordRtfConverterTests {
 
         Assert.Collection(
             converted.Blocks,
-            block => Assert.Equal("First image", Assert.IsType<RtfImage>(block).Description),
-            block => Assert.Equal("Second image", Assert.IsType<RtfImage>(block).Description));
+            block => Assert.Equal("First image", Assert.IsType<RtfImage>(block).AltText),
+            block => Assert.Equal("Second image", Assert.IsType<RtfImage>(block).AltText));
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
-        Assert.Equal("Embedded image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).Description);
+        Assert.Equal("Embedded image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).AltText);
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -326,7 +326,7 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
-        Assert.Equal("Fallback image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).Description);
+        Assert.Equal("Fallback image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).AltText);
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -337,7 +337,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_Word_Bridge_Normalizes_Raw_Dib_To_Png() {
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Dib, CreateOnePixelDib());
+        rtf.AddImage(CreateOnePixelDib(), options: new RtfImageOptions { Format = OfficeImageFormat.Dib });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -357,7 +357,7 @@ public partial class WordRtfConverterTests {
         png[idatOffset + 8 + length - 1] ^= 0x01;
         WriteRtfTestPngChunkCrc(png, idatOffset, length);
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Png, png);
+        rtf.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -377,7 +377,7 @@ public partial class WordRtfConverterTests {
             0xFF, 0xD9
         };
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Jpeg, markerOnlyJpeg);
+        rtf.AddImage(markerOnlyJpeg, options: new RtfImageOptions { Format = OfficeImageFormat.Jpeg });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -399,7 +399,7 @@ public partial class WordRtfConverterTests {
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks));
 
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(OfficeImageFormat.Png, OfficeImageReader.Identify(image.Data).Format);
         Assert.Contains(conversion.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "WordRtfImagesNormalized" &&
@@ -418,7 +418,7 @@ public partial class WordRtfConverterTests {
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks));
 
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         RtfConversionDiagnostic flattened = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImageAnimationFlattened");
@@ -794,7 +794,7 @@ public partial class WordRtfConverterTests {
         RtfDocument rtf = RtfDocument.Create();
         RtfRun reference = rtf.AddParagraph().AddText("note");
         var note = new RtfNote(RtfNoteKind.Footnote);
-        note.AddParagraph().AddImage(RtfImageFormat.Png, png);
+        note.AddParagraph().AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         reference.Note = note;
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();

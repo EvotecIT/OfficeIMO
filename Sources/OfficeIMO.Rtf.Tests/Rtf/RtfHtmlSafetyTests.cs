@@ -62,7 +62,7 @@ public class RtfHtmlSafetyTests {
     [Fact]
     public void Default_Profile_Uses_Validated_Image_Source_Callback() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         var options = new RtfHtmlExportOptions {
             DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             ImageSourceResolver = _ => "https://cdn.example.test/image.png"
@@ -78,7 +78,7 @@ public class RtfHtmlSafetyTests {
     [Fact]
     public void Image_Source_Callback_Cannot_Bypass_Url_Policy() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         var options = new RtfHtmlExportOptions {
             DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             ImageSourceResolver = _ => "file:///C:/private/image.png"
@@ -96,7 +96,7 @@ public class RtfHtmlSafetyTests {
     [Fact]
     public void Data_Uri_Embedding_Enforces_Per_Image_Limit() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3, 4 });
+        document.AddImage(new byte[] { 1, 2, 3, 4 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         var options = RtfHtmlTestOptions.CreateRoundTripFragment();
         options.MaxEmbeddedImageBytes = 3;
 

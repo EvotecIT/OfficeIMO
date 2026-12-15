@@ -45,7 +45,7 @@ internal static partial class HtmlPdfRenderedConverter {
             return;
         }
         var options = new PdfCore.PdfCanvasStructureOptions {
-            AltText = string.IsNullOrWhiteSpace(group.AlternativeText) ? null : group.AlternativeText,
+            AltText = string.IsNullOrWhiteSpace(group.AltText) ? null : group.AltText,
             ColumnSpan = group.ColumnSpan,
             RowSpan = group.RowSpan,
             HeaderScope = MapTableHeaderScope(group.HeaderScope),

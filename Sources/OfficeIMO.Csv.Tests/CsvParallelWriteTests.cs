@@ -62,11 +62,9 @@ public class CsvParallelWriteTests
         using var reader = new ThreadTrackingDataReader(table.CreateDataReader());
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        CsvDocument.WriteDataReaderParallel(
+        CsvDocument.WriteDataReader(
             writer,
-            reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 3 });
+            reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 3 }));
 
         Assert.Single(reader.AccessThreadIds);
         Assert.Equal(23, CsvDocument.Parse(writer.ToString()).AsEnumerable().Count());
@@ -99,11 +97,9 @@ public class CsvParallelWriteTests
             rows);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        CsvDocument.WriteDataReaderParallel(
+        CsvDocument.WriteDataReader(
             writer,
-            reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 });
+            reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 }));
 
         Assert.Equal("Id,Name,Enabled\n1,Alpha,\n2,\"Beta,quoted\",True\n", writer.ToString());
         Assert.Equal(6, reader.GetValueCallCount);
@@ -119,11 +115,9 @@ public class CsvParallelWriteTests
             rowIndex => shared.Value = ((char)('A' + rowIndex)).ToString(CultureInfo.InvariantCulture));
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        CsvDocument.WriteDataReaderParallel(
+        CsvDocument.WriteDataReader(
             writer,
-            reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 3 });
+            reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 3 }));
 
         Assert.Equal("Value\nA\nB\nC\n", writer.ToString());
     }
@@ -138,16 +132,14 @@ public class CsvParallelWriteTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CsvDocument.WriteDataReaderParallel(
+            CsvDocument.WriteDataReader(
                 writer,
-                reader,
-                new CsvSaveOptions { NewLine = "\n" },
-                new CsvWriteParallelOptions
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 4096,
                     MaxBufferedCellsPerBatch = 2
-                }));
+                })));
 
         Assert.Contains("per-batch cell budget", exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, reader.GetFieldTypeCallCount);
@@ -192,16 +184,14 @@ public class CsvParallelWriteTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CsvDocument.WriteDataReaderParallel(
+            CsvDocument.WriteDataReader(
                 writer,
-                reader,
-                new CsvSaveOptions { NewLine = "\n" },
-                new CsvWriteParallelOptions
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 4096,
                     MaxBufferedCellsPerBatch = 2
-                }));
+                })));
 
         Assert.Contains("per-batch cell budget", exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, reader.GetValueCallCount);
@@ -220,15 +210,13 @@ public class CsvParallelWriteTests
         using DataTableReader reader = table.CreateDataReader();
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => CsvDocument.WriteDataReaderParallel(
+        Assert.Throws<ArgumentOutOfRangeException>(() => CsvDocument.WriteDataReader(
             writer,
-            reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions
+            reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions
             {
                 MaxDegreeOfParallelism = degree,
                 BatchSize = batchSize
-            }));
+            })));
         Assert.Equal(string.Empty, writer.ToString());
     }
 
@@ -242,15 +230,13 @@ public class CsvParallelWriteTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            CsvDocument.WriteDataReaderParallel(
+            CsvDocument.WriteDataReader(
                 writer,
-                reader,
-                new CsvSaveOptions { NewLine = "\n" },
-                new CsvWriteParallelOptions
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions
                 {
                     MaxDegreeOfParallelism = 1,
                     MaxBufferedCellsPerBatch = maximumBufferedCells
-                }));
+                })));
 
         Assert.Equal(nameof(CsvWriteParallelOptions.MaxBufferedCellsPerBatch), exception.ParamName);
         Assert.Equal(string.Empty, writer.ToString());
@@ -266,11 +252,9 @@ public class CsvParallelWriteTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CsvDocument.WriteDataReaderParallel(
+            CsvDocument.WriteDataReader(
                 writer,
-                reader,
-                new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" },
-                new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 1 }));
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 1 })));
 
         Assert.Equal("format failed", exception.Message);
     }
@@ -304,11 +288,9 @@ public class CsvParallelWriteTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CsvDocument.WriteDataReaderParallel(
+            CsvDocument.WriteDataReader(
                 writer,
-                reader,
-                new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" },
-                new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 }));
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 })));
 
         Assert.Equal("format failed first", exception.Message);
     }
@@ -347,11 +329,9 @@ public class CsvParallelWriteTests
 
         try
         {
-            Assert.Throws<OperationCanceledException>(() => CsvDocument.WriteDataReaderParallel(
+            Assert.Throws<OperationCanceledException>(() => CsvDocument.WriteDataReader(
                 path,
-                reader,
-                new CsvSaveOptions { NewLine = "\n" },
-                new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 },
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 }),
                 cancellation.Token));
 
             Assert.Equal(original, File.ReadAllText(path));
@@ -384,11 +364,9 @@ public class CsvParallelWriteTests
         try
         {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                CsvDocument.WriteDataReaderParallel(
+                CsvDocument.WriteDataReader(
                     path,
-                    reader,
-                    new CsvSaveOptions { NewLine = "\n" },
-                    new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 }));
+                    reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 })));
 
             Assert.Equal("read failed", exception.Message);
             Assert.Equal(original, File.ReadAllText(path));
@@ -406,11 +384,9 @@ public class CsvParallelWriteTests
         using DataTableReader reader = table.CreateDataReader();
         using var destination = new MemoryStream();
 
-        CsvDocument.WriteDataReaderParallel(
+        CsvDocument.WriteDataReader(
             destination,
-            reader,
-            new CsvSaveOptions { NewLine = "\n" },
-            new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 });
+            reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 }));
 
         Assert.True(destination.CanWrite);
         Assert.Equal(5, CsvDocument.Parse(System.Text.Encoding.UTF8.GetString(destination.ToArray())).AsEnumerable().Count());
@@ -454,7 +430,7 @@ public class CsvParallelWriteTests
     {
         using DataTableReader reader = table.CreateDataReader();
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReaderParallel(writer, reader, options, parallelOptions);
+        CsvDocument.WriteDataReader(writer, reader, CsvParallelTestOptions.With(options, parallelOptions));
         return writer.ToString();
     }
 

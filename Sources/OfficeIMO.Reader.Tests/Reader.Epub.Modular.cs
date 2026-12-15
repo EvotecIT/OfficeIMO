@@ -70,8 +70,8 @@ public sealed partial class ReaderEpubModularTests {
                 item.SourceName == result.Source.Path + "::OEBPS/images/cover.png");
             Assert.StartsWith("epub-chapter-0001-html-image-", visual.Location!.BlockAnchor!, StringComparison.Ordinal);
             using (FileStream stream = File.OpenRead(epubPath)) {
-                OfficeDocumentReadResult jsonResult = OfficeDocumentReadResultJson.Deserialize(
-                    EpubReaderAdapter.ReadDocumentJson(stream, "book.epub"));
+                OfficeDocumentReadResult jsonResult = OfficeDocumentReadResult.Parse(
+                    EpubReaderAdapter.ReadDocument(stream, "book.epub").ToJson());
                 Assert.Equal(ReaderInputKind.Epub, jsonResult.Kind);
             }
             Assert.Contains("officeimo.reader.epub.rich-v5", result.CapabilitiesUsed);
@@ -87,7 +87,7 @@ public sealed partial class ReaderEpubModularTests {
             BuildEpubWithSpine(epubPath);
             var registeredOptions = new EpubLoadOptions { MaxTotalRawHtmlBytes = 1 };
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .AddEpubHandler(registeredOptions)
+                .AddEpubHandler(new ReaderEpubOptions { LoadOptions = registeredOptions })
                 .Build();
             registeredOptions.MaxTotalRawHtmlBytes = long.MaxValue;
 
@@ -485,7 +485,7 @@ public sealed partial class ReaderEpubModularTests {
                 Assert.False(string.IsNullOrWhiteSpace(chunk.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(chunk.ChunkHash));
                 Assert.True(chunk.TokenEstimate.HasValue && chunk.TokenEstimate.Value >= 1);
-                Assert.True(chunk.SourceLengthBytes.HasValue && chunk.SourceLengthBytes.Value > 0);
+                Assert.True(chunk.SourceLength.HasValue && chunk.SourceLength.Value > 0);
                 Assert.True(chunk.SourceLastWriteUtc.HasValue);
                 Assert.Equal(archiveHash, chunk.SourceHash);
             });
@@ -496,7 +496,7 @@ public sealed partial class ReaderEpubModularTests {
             Assert.NotEqual(first.SourceId, second.SourceId);
             Assert.NotEqual(first.ChunkHash, second.ChunkHash);
             Assert.Equal(first.SourceHash, second.SourceHash);
-            Assert.Equal(first.SourceLengthBytes, second.SourceLengthBytes);
+            Assert.Equal(first.SourceLength, second.SourceLength);
             Assert.Equal(first.SourceLastWriteUtc, second.SourceLastWriteUtc);
         } finally {
             if (File.Exists(epubPath)) File.Delete(epubPath);
@@ -556,7 +556,7 @@ public sealed partial class ReaderEpubModularTests {
                 Assert.False(string.IsNullOrWhiteSpace(chunk.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(chunk.ChunkHash));
                 Assert.True(chunk.TokenEstimate.HasValue && chunk.TokenEstimate.Value >= 1);
-                Assert.Equal(bytes.Length, chunk.SourceLengthBytes);
+                Assert.Equal(bytes.Length, chunk.SourceLength);
                 Assert.Null(chunk.SourceLastWriteUtc);
                 Assert.Equal(archiveHash, chunk.SourceHash);
             });
@@ -569,7 +569,7 @@ public sealed partial class ReaderEpubModularTests {
             Assert.NotEqual(first.SourceId, second.SourceId);
             Assert.NotEqual(first.ChunkHash, second.ChunkHash);
             Assert.Equal(first.SourceHash, second.SourceHash);
-            Assert.Equal(first.SourceLengthBytes, second.SourceLengthBytes);
+            Assert.Equal(first.SourceLength, second.SourceLength);
         } finally {
             if (File.Exists(epubPath)) File.Delete(epubPath);
         }

@@ -119,7 +119,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
         JupyterOutput output = Output;
         return extension switch {
             ".csv" => (stream, token) => Task.FromResult(output.SaveAsCsv(stream, cancellationToken: token)),
-            ".xlsx" => (stream, token) => Task.FromResult(output.SaveAsExcel(stream, token)),
+            ".xlsx" => (stream, token) => Task.FromResult(output.SaveAsExcel(stream, cancellationToken: token)),
             _ => throw new PSArgumentException("Export a saved structured output to .csv or .xlsx.")
         };
     }
@@ -147,7 +147,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 parameters.ContainsKey(nameof(Author))) {
                 throw new PSArgumentException("Document presentation options do not apply to PowerShell scripts.");
             }
-            return (stream, token) => JupyterPowerShellScript.SaveAsync(document, stream,
+            return (stream, token) => document.SaveAsPowerShellAsync(stream,
                 new JupyterPowerShellExportOptions { LossPolicy = lossPolicy }, token);
         }
 

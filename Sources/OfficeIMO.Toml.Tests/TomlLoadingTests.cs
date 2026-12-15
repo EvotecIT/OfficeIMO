@@ -9,7 +9,7 @@ public class TomlLoadingTests {
     public void MixedAssignmentsKeepDottedKeysAndValuePositionsAcrossLines() {
         const string input = "alpha_1-x\t. 'β' = { name = 'abc', flags = [true, false] }\n" +
             "   # note\r\nalpha_1-x . other = \"def\"\n";
-        using var doc = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+        using var doc = TomlDocument.Load(Encoding.UTF8.GetBytes(input));
         var parent = doc.Root["alpha_1-x"].AsTable();
         Assert.Equal("abc", parent["β"].AsTable()["name"].AsString());
         var other = parent["other"];
@@ -45,7 +45,7 @@ public class TomlLoadingTests {
         foreach (int quoteOffset in new[] { 32767, value.Length == 0 ? 32768 : 32768 - value.Length - 1 }) {
             string input = "#" + new string('a', quoteOffset - key.Length - 1) + key +
                 quote + value + quote + "\n#" + new string('z', 16000);
-            using var document = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+            using var document = TomlDocument.Load(Encoding.UTF8.GetBytes(input));
             Assert.Equal(value, document.Root["x"].AsString());
             Assert.Equal(input, document.ToString());
         }
@@ -59,13 +59,13 @@ public class TomlLoadingTests {
         string body = new string('Ł', 70000);
         string text = $"{prefix}{title}'\r\nbody = '{body}'\r\nid = 12 # keep\r\n";
         byte[] bytes = Encoding.UTF8.GetBytes("\uFEFF" + text);
-        using var direct = TomlDocument.ParseUtf8(bytes);
+        using var direct = TomlDocument.Load(bytes);
         using var stream = new MemoryStream(bytes);
         using var loaded = TomlDocument.Load(stream);
         stream.Position = 0;
         using var asyncLoaded = await TomlDocument.LoadAsync(stream);
         Array.Clear(bytes, 0, bytes.Length);
-        using var other = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes("#" + new string('z', body.Length * 2)));
+        using var other = TomlDocument.Load(Encoding.UTF8.GetBytes("#" + new string('z', body.Length * 2)));
         foreach (TomlDocument document in new[] { direct, loaded, asyncLoaded }) {
             using var saved = new MemoryStream();
             await document.SaveAsync(saved);
@@ -83,10 +83,10 @@ public class TomlLoadingTests {
     public void LargeUtf8ReportsMalformedInputBeforeSyntaxAndKeepsDuplicateKeyPositions() {
         string prefix = "#" + new string('a', 50000) + "\r\n";
         byte[] bytes = Encoding.UTF8.GetBytes(prefix + "id = 1\nid = 2\n#?");
-        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(bytes));
+        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.Load(bytes));
         Assert.Equal((TomlErrorCodes.DuplicateKey, 3, 1), (duplicate.Code, duplicate.Line, duplicate.Column));
         bytes[bytes.Length - 1] = 0xc3;
-        var invalid = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(bytes));
+        var invalid = Assert.Throws<TomlException>(() => TomlDocument.Load(bytes));
         Assert.Equal((TomlErrorCodes.InvalidEncoding, 4, 2), (invalid.Code, invalid.Line, invalid.Column));
     }
 
@@ -98,7 +98,7 @@ public class TomlLoadingTests {
     [InlineData("a = \"0123456789\"\n", nameof(TomlLoadOptions.MaxScalarLength))]
     [InlineData("a = 1\nb = 2\nc = 3\n", nameof(TomlLoadOptions.MaxInputBytes))]
     public void LimitsStopLoadingWithTheirName(string toml, string limit) {
-        var options = new TomlLoadOptions { MaxDepth = 4, MaxNodes = 8, MaxScalarLength = 8, MaxInputBytes = limit == nameof(TomlLoadOptions.MaxInputBytes) ? 16 : null };
+        var options = new TomlLoadOptions { MaxDepth = 4, MaxNodes = 8, MaxScalarLength = 8, MaxInputBytes = limit == nameof(TomlLoadOptions.MaxInputBytes) ? 16 : long.MaxValue };
         OfficeLimitExceededException ex = Assert.Throws<OfficeLimitExceededException>(() => TomlDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(toml)), options));
         Assert.Equal(limit, ex.LimitName);
         Assert.Equal(TomlErrorCodes.LimitExceeded, ex.Code);

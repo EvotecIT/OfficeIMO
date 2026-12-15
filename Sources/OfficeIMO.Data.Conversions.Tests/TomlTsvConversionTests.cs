@@ -87,8 +87,8 @@ public class TomlTsvConversionTests {
         Assert.Equal("007", back.RootElement[0].GetProperty("zip").GetString());
 
         Assert.ThrowsAny<Exception>(() => Convert.Run("[{\"a\":\"tab\\there\"}]", DataFormat.Json, DataFormat.Tsv));
-        var escaped = new DataConversionOptions { CsvSave = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) };
-        escaped.CsvSave.EscapeMode = CsvEscapeMode.Backslash;
+        var escaped = new DataConversionOptions { CsvWriter = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) };
+        escaped.CsvWriter.EscapeMode = CsvEscapeMode.Backslash;
         (string withEscapes, _) = Convert.Run("[{\"a\":\"tab\\there\"}]", DataFormat.Json, DataFormat.Tsv, escaped);
         Assert.Equal("a\ntab\\there\n", withEscapes);
     }

@@ -43,7 +43,7 @@ if (!DocBookDocument.Parse(docBook.ToDocBook()).Validate().IsValid) {
     throw new InvalidOperationException("The DocBook create/write/reopen path did not survive NativeAOT.");
 }
 
-string readerJson = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult {
+string readerJson = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult {
     Metadata = new[] {
         new OfficeDocumentMetadataEntry {
             Id = "metadata-1",

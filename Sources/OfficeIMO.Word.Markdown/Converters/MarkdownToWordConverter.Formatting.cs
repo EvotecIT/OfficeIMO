@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.Markdown {
         private static void AppendValueChild(OfficeXmlNode parent, string localName, string value) =>
             parent.Append(parent.CreateElement(WordXml.W, localName)).SetAttribute(WordXml.W, "val", value);
 
-        private static void ApplyBlockParagraphFormatting(WordParagraph paragraph, int quoteDepth, Omd.MarkdownColumnAlignment alignment, MarkdownWordExportOptions options) {
+        private static void ApplyBlockParagraphFormatting(WordParagraph paragraph, int quoteDepth, OfficeIMO.OfficeAlignment? alignment, MarkdownWordExportOptions options) {
             if (quoteDepth > 0) {
                 // The document's quote style owns the first level's indent. Deeper levels step in from it: a direct
                 // indent replaces the style's, so it adds the nesting to the style's own indent.
@@ -246,7 +246,7 @@ namespace OfficeIMO.Word.Markdown {
 
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 bool header = hasHeaderRow && rowIndex == 0;
-                bool stripe = !header && tableStyle.UseRowStripes && rowIndex % 2 == 0;
+                bool stripe = !header && tableStyle.BandedRows && rowIndex % 2 == 0;
                 foreach (var cell in table.Rows[rowIndex].Cells) {
                     cell.PaddingLeft = OfficeLength.Points(horizontalPadding / 20D);
                     cell.PaddingRight = OfficeLength.Points(horizontalPadding / 20D);
@@ -313,11 +313,11 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private static void ApplyAlignment(Omd.MarkdownColumnAlignment align, WordParagraph para) {
+        private static void ApplyAlignment(OfficeIMO.OfficeAlignment? align, WordParagraph para) {
             switch (align) {
-                case Omd.MarkdownColumnAlignment.Left: para.Alignment = OfficeAlignment.Left; break;
-                case Omd.MarkdownColumnAlignment.Center: para.Alignment = OfficeAlignment.Center; break;
-                case Omd.MarkdownColumnAlignment.Right: para.Alignment = OfficeAlignment.Right; break;
+                case OfficeIMO.OfficeAlignment.Left: para.Alignment = OfficeAlignment.Left; break;
+                case OfficeIMO.OfficeAlignment.Center: para.Alignment = OfficeAlignment.Center; break;
+                case OfficeIMO.OfficeAlignment.Right: para.Alignment = OfficeAlignment.Right; break;
             }
         }
     }

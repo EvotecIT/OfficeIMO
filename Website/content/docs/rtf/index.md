@@ -72,7 +72,7 @@ File.WriteAllText("contract.rtf", template.ToRtf());
 
 RtfDocument document = RtfDocument.Load("contract.rtf");
 document.InsertParagraph(0, "Confidential");
-document.ReplaceText("Contoso Ltd.", "Contoso Europe");
+document.ReplaceAll("Contoso Ltd.", "Contoso Europe");
 
 File.WriteAllText("contract-updated.rtf", document.ToRtf());
 ```
@@ -93,10 +93,10 @@ source.AddParagraph("Status: Draft");
 File.WriteAllText("input.rtf", source.ToRtf());
 
 RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
-editor.ReplaceText("Draft", "Final");
+editor.ReplaceAll("Draft", "Final");
 editor.Info(RtfDocumentInfoField.Title, "Status report");
 editor.InsertRootParagraph(editor.RootNodeCount, "Approved by the review board.");
-editor.SaveLossless("output.rtf");
+editor.Save("output.rtf");
 ```
 
 ### PowerShell

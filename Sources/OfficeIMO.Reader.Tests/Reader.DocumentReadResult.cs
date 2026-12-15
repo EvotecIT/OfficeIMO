@@ -409,7 +409,7 @@ public sealed class ReaderDocumentReadResultTests {
         byte[] bytes = Encoding.UTF8.GetBytes("# Top\n\nPara 1.\n\n## Child\n\nPara 2.\n");
         using var stream = new MemoryStream(bytes, writable: false);
 
-        string json = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocumentJson(stream, " notes.md ");
+        string json = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(stream, " notes.md ").ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;

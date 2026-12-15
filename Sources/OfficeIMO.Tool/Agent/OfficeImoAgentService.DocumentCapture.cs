@@ -35,8 +35,8 @@ internal sealed partial class OfficeImoAgentService {
         string contentHash = document.Source.SourceHash
             ?? throw new InvalidDataException("The iWork Reader capture did not provide its source hash.");
         source = expectedSourceId == null
-            ? _registry.RegisterIWorkSnapshot(path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.LengthBytes)
-            : _registry.ResolveIWorkSnapshot(expectedSourceId, path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.LengthBytes);
+            ? _registry.RegisterIWorkSnapshot(path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.Length)
+            : _registry.ResolveIWorkSnapshot(expectedSourceId, path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.Length);
         return (source, document);
     }
 }

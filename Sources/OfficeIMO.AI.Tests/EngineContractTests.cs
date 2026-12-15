@@ -427,7 +427,7 @@ public sealed partial class EngineContractTests {
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(Assert.Single(executor.Requests).Images).ToBytes());
         Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
         Assert.False(Assert.Single(Assert.Single(result.Tables).Citations).QuoteMatched);
-        OfficeDocumentReadResult reopened = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(OfficeAiArtifacts.CreateProposedReadResult(document, result)));
+        OfficeDocumentReadResult reopened = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(OfficeAiArtifacts.CreateProposedReadResult(document, result)));
         Assert.Equal(new[] { "Pencil", "12" }, Assert.Single(Assert.Single(reopened.Tables).Rows));
         Assert.Equal(1, Assert.Single(result.Tables).Table.TotalRowCount);
         Assert.Equal(1, Assert.Single(reopened.Tables).TotalRowCount);

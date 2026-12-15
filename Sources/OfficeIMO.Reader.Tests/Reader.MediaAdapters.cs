@@ -103,7 +103,7 @@ public sealed partial class ReaderMediaAdapterTests {
         byte[] png = CreatePng(1, 1);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddImageHandler(new ReaderImageOptions {
-                IncludePayload = false,
+                IncludeAssetPayloads = false,
                 CreateOcrCandidate = false
             })
             .Build();

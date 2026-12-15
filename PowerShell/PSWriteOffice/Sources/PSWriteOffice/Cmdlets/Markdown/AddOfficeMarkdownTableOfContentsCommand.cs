@@ -81,29 +81,31 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
         var doc = ResolveDocument();
         ValidateParameters();
 
+        var options = new MarkdownTocOptions
+        {
+            Title = Title ?? string.Empty,
+            MinLevel = MinLevel,
+            MaxLevel = MaxLevel,
+            Ordered = Numbered.IsPresent,
+            TitleLevel = TitleLevel
+        };
         if (!string.IsNullOrWhiteSpace(Section))
         {
-            doc.TocForSection(Section!, Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.Scope = MarkdownTocScope.HeadingTitle;
+            options.ScopeHeadingTitle = Section;
+            options.IncludeTitle = !string.IsNullOrEmpty(Title);
         }
         else if (Placement == MarkdownTocPlacement.PreviousHeading)
         {
-            doc.TocForPreviousHeading(Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.Scope = MarkdownTocScope.PreviousHeading;
+            options.IncludeTitle = !string.IsNullOrEmpty(Title);
         }
         else if (Placement == MarkdownTocPlacement.Top)
         {
-            doc.TocAtTop(Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.PlaceAtTop = true;
         }
-        else
-        {
-            doc.Toc(opts =>
-            {
-                opts.Title = Title;
-                opts.MinLevel = MinLevel;
-                opts.MaxLevel = MaxLevel;
-                opts.Ordered = Numbered.IsPresent;
-                opts.TitleLevel = TitleLevel;
-            });
-        }
+
+        doc.AddTableOfContents(options);
 
         if (PassThru.IsPresent)
         {

@@ -1,3 +1,4 @@
+using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Diagnostics;
 using OfficeIMO.Rtf.Syntax;
 using Xunit;
@@ -29,7 +30,7 @@ public class RtfTokenizerAndSyntaxTests {
     public void SyntaxParser_Enforces_MaxDepth_Before_Recursive_Tree_Building() {
         string rtf = @"{\rtf1" + new string('{', 32) + "Deep" + new string('}', 32) + "}";
 
-        RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, maxDepth: 4);
+        RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, new RtfLoadOptions { Limits = { MaxDepth = 4 } });
 
         Assert.Contains(tree.Diagnostics, diagnostic => diagnostic.Code == "RTF100");
     }

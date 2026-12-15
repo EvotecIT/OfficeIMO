@@ -43,7 +43,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Details(Summary ?? string.Empty, inner =>
+        doc.AddDetails(Summary ?? string.Empty, inner =>
         {
             using (MarkdownDslContext.Enter(inner))
             {

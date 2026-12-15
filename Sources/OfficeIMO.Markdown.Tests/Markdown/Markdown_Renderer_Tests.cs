@@ -13,7 +13,7 @@ public class Markdown_Renderer_Tests {
     public void Reader_Disallows_Javascript_Links_ByDefault() {
         var md = "[x](javascript:alert(1))";
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("javascript:", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(">x<", html, StringComparison.Ordinal); // rendered as plain text
@@ -27,7 +27,7 @@ public class Markdown_Renderer_Tests {
   > [x](file:///c:/test)
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("file:", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(">x<", html, StringComparison.Ordinal);
@@ -82,7 +82,7 @@ public class Markdown_Renderer_Tests {
         var opts = new MarkdownRendererOptions {
             MaxMarkdownChars = 5,
             MarkdownOverflowHandling = OverflowHandling.Truncate,
-            HtmlOptions = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null }
+            HtmlOptions = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null }
         };
         var html = MarkdownRenderer.MarkdownRenderer.RenderBodyHtml("0123456789", opts);
         Assert.Contains("01234", html, StringComparison.Ordinal);
@@ -94,7 +94,7 @@ public class Markdown_Renderer_Tests {
         var opts = new MarkdownRendererOptions {
             MaxBodyHtmlBytes = 1,
             BodyHtmlOverflowHandling = OverflowHandling.RenderError,
-            HtmlOptions = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = "markdown-body" }
+            HtmlOptions = new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = "markdown-body" }
         };
         var html = MarkdownRenderer.MarkdownRenderer.RenderBodyHtml("Hello", opts);
         Assert.Contains("data-omd=\"overflow\"", html, StringComparison.OrdinalIgnoreCase);
@@ -135,7 +135,7 @@ public class Markdown_Renderer_Tests {
             ReaderOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile(),
             HtmlOptions = new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -755,7 +755,7 @@ public class Markdown_Renderer_Tests {
         Assert.Equal("# Key: value {#heading}", document.ToMarkdown().Trim());
         Assert.Contains("<h1 id=\"heading\">Key: value</h1>", document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }), StringComparison.Ordinal);
@@ -769,7 +769,7 @@ public class Markdown_Renderer_Tests {
         Assert.Equal("Add ++inserted++ text", document.ToMarkdown().Trim());
         Assert.Equal("<p>Add <ins>inserted</ins> text</p>", document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }).Trim());
@@ -783,7 +783,7 @@ public class Markdown_Renderer_Tests {
         Assert.Equal("Power 2 ^10^", document.ToMarkdown().Trim());
         Assert.Equal("<p>Power 2 <sup>10</sup></p>", document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }).Trim());
@@ -797,7 +797,7 @@ public class Markdown_Renderer_Tests {
         Assert.Equal("Water H ~2~ O", document.ToMarkdown().Trim());
         Assert.Equal("<p>Water H <sub>2</sub> O</p>", document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         }).Trim());
@@ -1862,7 +1862,7 @@ Top-IDs:
 
     [Fact]
     public void MarkdownRenderer_IntelligenceXTranscriptMinimalPortable_Disables_Callouts_TaskLists_And_LiteralAutolinks() {
-        var opts = MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimalPortable();
+        var opts = MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
         var markdown = """
 > [!NOTE]
 > body
@@ -1925,7 +1925,7 @@ Visit https://example.com now.
 - [x] Done
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("contains-task-list", html, StringComparison.Ordinal);
         Assert.Contains("task-list-item", html, StringComparison.Ordinal);

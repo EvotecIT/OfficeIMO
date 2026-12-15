@@ -8,7 +8,7 @@ namespace OfficeIMO.Adf.Tests;
 public sealed class AdfProcessingIntegrationTests {
     [Fact]
     public void SharedProcessingTypeRetainsTheSelectedFullSchemaProfile() {
-        var document = new AdfDocument(new[] { new AdfNode("vendorFutureBlock") });
+        var document = AdfDocument.Create(new[] { new AdfNode("vendorFutureBlock") });
         AdfProcessingOptions options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema };
         Assert.False(document.Validate(options).IsValid);
     }
@@ -17,7 +17,7 @@ public sealed class AdfProcessingIntegrationTests {
     [InlineData(AdfValidationProfile.ForwardCompatible)]
     [InlineData(AdfValidationProfile.FullSchema)]
     public void ValidationProfilesUseCallerGraphLimits(AdfValidationProfile profile) {
-        var document = new AdfDocument(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("text") } } });
+        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("text") } } });
         var options = new AdfValidationOptions { Profile = profile, MaxDepth = 1 };
         Assert.Contains(document.Validate(options).Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
         options.MaxDepth = 64; options.MaxNodes = 1;
@@ -37,7 +37,7 @@ public sealed class AdfProcessingIntegrationTests {
             if (unsafeContent == "cycle") paragraph.Content.Add(paragraph);
             else if (unsafeContent == "null-node") paragraph.Content.Add(null!);
             else paragraph.Content.Add(AdfNode.TextNode("child", new AdfMark[] { null! }));
-            var document = new AdfDocument(new[] { paragraph });
+            var document = AdfDocument.Create(new[] { paragraph });
             using var metadata = JsonDocument.Parse("\"oversized\"");
             if (rootText) document.ExtensionData["vendorMetadata"] = metadata.RootElement.Clone();
             // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
@@ -58,7 +58,7 @@ public sealed class AdfProcessingIntegrationTests {
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         Assert.Throws<OperationCanceledException>(() =>
-            new AdfDocument().Validate(new AdfValidationOptions { Profile = profile }, cancelled.Token));
+            AdfDocument.Create().Validate(new AdfValidationOptions { Profile = profile }, cancelled.Token));
     }
 
     [Fact]
@@ -70,11 +70,11 @@ public sealed class AdfProcessingIntegrationTests {
             else item.Content.Add(inner);
             inner = new AdfNode("bulletList") { Content = { item } };
         }
-        var document = new AdfDocument(new[] { inner });
+        var document = AdfDocument.Create(new[] { inner });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
         var options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxDepth = 80 };
         Assert.True(document.Validate(options).IsValid);
-        Assert.True(AdfDocument.Parse(document.ToJson(options), options).Validate(options).IsValid);
+        Assert.True(AdfDocument.Parse(document.ToJson(new AdfSaveOptions { MaxDepth = 80 }), new AdfLoadOptions { MaxDepth = 80 }).Validate(options).IsValid);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class AdfProcessingIntegrationTests {
         var projection = MarkdownDocument.Create();
         projection.Add(quote);
         quote.ChildBlocks.Add(quote);
-        var document = new AdfDocument(new[] { new AdfNode("extension") });
+        var document = AdfDocument.Create(new[] { new AdfNode("extension") });
         Assert.Throws<InvalidOperationException>(() => AdfCapture.ToMarkdown(document, new AdfMarkdownExportOptions {
             ExtensionResolver = _ => projection
         }));

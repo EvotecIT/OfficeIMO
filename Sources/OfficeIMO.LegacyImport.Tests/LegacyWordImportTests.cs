@@ -907,9 +907,9 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void CoordinatedWordRegistrationAppliesLegacyOptionsToDosDocRouting() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 RequireStructured = true
-            })
+            } })
             .Build();
         using var stream = new MemoryStream(LegacyFixtureFactory.Write(write: false));
 
@@ -920,9 +920,9 @@ public sealed class LegacyWordImportTests {
     public void CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -937,9 +937,9 @@ public sealed class LegacyWordImportTests {
     public async Task CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeAsyncSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -957,9 +957,9 @@ public sealed class LegacyWordImportTests {
         using var package = new MemoryStream();
         document.Save(package);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            } })
             .Build();
         package.Position = 0;
 
@@ -971,9 +971,9 @@ public sealed class LegacyWordImportTests {
     public void ReaderLimitCannotRaiseConfiguredLegacyWordLimit() {
         byte[] source = LegacyFixtureFactory.WordPerfect();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new WordProcessorImportOptions {
+            .AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = source.Length - 1 }
-            })
+            } })
             .Build();
 
         using var stream = new MemoryStream(source);
@@ -985,9 +985,9 @@ public sealed class LegacyWordImportTests {
     public void LegacyWordHandlerUsesConfiguredLimitBeforeBufferingNonSeekableStreams() {
         byte[] source = LegacyFixtureFactory.WordPerfect().Concat(new byte[256 * 1024]).ToArray();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new WordProcessorImportOptions {
+            .AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -1009,7 +1009,7 @@ public sealed class LegacyWordImportTests {
             FormatHint = WordProcessorFormat.WordPerfect,
             Limits = new LegacyImportLimits { MaxInputBytes = 1024 }
         };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacyWordHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = options }).Build();
         options.FormatHint = WordProcessorFormat.AmiPro;
         options.Limits.MaxInputBytes = 1;
 

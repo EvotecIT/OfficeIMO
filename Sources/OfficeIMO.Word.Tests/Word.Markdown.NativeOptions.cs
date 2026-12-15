@@ -92,7 +92,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Equal("CCE8F5", HeaderFill(word));
 
         MarkdownVisualTheme customized = mapped.WithColors(heading: "#004400", tableHeaderBackground: "#0000FF")
-            .WithTable(table => { table.CellPaddingY = OfficeLength.Points(8); table.UseRowStripes = false; });
+            .WithTable(table => { table.CellPaddingY = OfficeLength.Points(8); table.BandedRows = false; });
         customized.Table = customized.Table.Clone();
         customized.Table.CellPaddingX = OfficeLength.Points(13);
         using WordDocument edited = source.ToWord(new MarkdownWordExportOptions { Theme = customized });

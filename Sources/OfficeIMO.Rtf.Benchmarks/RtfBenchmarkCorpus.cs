@@ -75,7 +75,7 @@ internal static class RtfBenchmarkCorpus {
     private static void AddImage(RtfDocument document) {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        RtfImage image = document.AddImage(RtfImageFormat.Png, png);
+        RtfImage image = document.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.SourceWidth = 1;
         image.SourceHeight = 1;
         image.DesiredWidth = OfficeLength.Points(12);

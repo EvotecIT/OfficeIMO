@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class ReaderBatchDetailedTests {
     [Fact]
-    public async Task DetailedBatchCapturesPerPathFailuresAndStreamsCompletedOutcomes() {
+    public async Task AsCompletedBatchCapturesPerPathFailuresAndStreamsCompletedOutcomes() {
         const string extension = ".readerbatchdetail";
         string root = Path.Combine(Path.GetTempPath(), "officeimo-reader-batch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -36,7 +36,7 @@ public sealed class ReaderBatchDetailedTests {
                 .Build();
             var completed = new ConcurrentBag<ReaderDocumentReadOutcome>();
 
-            IReadOnlyList<ReaderDocumentReadOutcome> outcomes = await reader.ReadDocumentsDetailedAsync(
+            IReadOnlyList<ReaderDocumentReadOutcome> outcomes = await reader.ReadOutcomesAsync(
                 paths,
                 batchOptions: new ReaderBatchOptions {
                     MaxDocuments = 3,
@@ -173,7 +173,7 @@ public sealed class ReaderBatchDetailedTests {
                         if (path == denied) throw new UnauthorizedAccessException("Cannot read a bundle member.");
                         if (path == failed) throw new InvalidOperationException("The registered reader could not measure a bundle.");
                         OfficeDocumentReadResult result = CreateResult(path);
-                        if (path == ready) result.Source.LengthBytes = 5;
+                        if (path == ready) result.Source.Length = 5;
                         return result;
                     }
                 })

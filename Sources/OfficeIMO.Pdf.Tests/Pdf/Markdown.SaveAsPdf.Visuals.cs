@@ -13,11 +13,10 @@ public class MarkdownSaveAsPdfVisualTests {
     [Fact]
     public void ToPdfDocument_MarkdownImageBlock_RendersDataUriImageAsStyledFigure() {
         string dataUri = CreateDataUriPng();
-        MarkdownDocument document = MarkdownDocument
-            .Create()
-            .H1("Visual report")
-            .Image(dataUri, "Operational badge", "Badge", width: OfficeIMO.OfficeLength.Pixels(42), height: OfficeIMO.OfficeLength.Pixels(28))
-            .Caption("Figure 1. Operational badge");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("Visual report", 1);
+        document.AddImage(dataUri, "Operational badge", "Badge", width: OfficeIMO.OfficeLength.Pixels(42), height: OfficeIMO.OfficeLength.Pixels(28));
+        document.Caption("Figure 1. Operational badge");
 
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
@@ -160,7 +159,7 @@ public class MarkdownSaveAsPdfVisualTests {
     public void FromMarkdownTheme_TreatsTransparentSharedFillsAsAbsent() {
         MarkdownVisualTheme sharedTheme = MarkdownVisualTheme.Report()
             .WithColors(codeBackground: "#00000000", tableStripeBackground: "Transparent")
-            .WithTable(table => table.UseRowStripes = true);
+            .WithTable(table => table.BandedRows = true);
 
         MarkdownPdfStyle pdfTheme = MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
 
@@ -195,9 +194,9 @@ public class MarkdownSaveAsPdfVisualTests {
 
     [Fact]
     public void ToPdfDocument_FrontMatterPdfThemeOverridesGenericTheme() {
-        MarkdownDocument document = MarkdownDocument.Create()
-            .FrontMatter(new { theme = "report", pdfTheme = "technicalDocument" })
-            .H1("Themed document");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.FrontMatter(new { theme = "report", pdfTheme = "technicalDocument" });
+        document.AddHeading("Themed document", 1);
         var options = new MarkdownPdfExportOptions {
             ThemeFromFrontMatter = true
         };

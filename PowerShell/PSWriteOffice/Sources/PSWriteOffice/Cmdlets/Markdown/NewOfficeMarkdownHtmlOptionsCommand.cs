@@ -20,7 +20,7 @@ public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     public OfficeHtmlShell Shell { get; set; }
     /// <summary>Native Style setting.</summary>
     [Parameter]
-    public MarkdownHtmlStyle? Style { get; set; }
+    public OfficeHtmlStyle? Style { get; set; }
     /// <summary>How the built-in styles reach the page: Inline, the default, ExternalFile, Link with -StylesheetHref, or None.</summary>
     [Parameter]
     public OfficeHtmlStyleDelivery DefaultStyles { get; set; }

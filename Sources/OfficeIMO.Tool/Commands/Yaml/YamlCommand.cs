@@ -41,7 +41,24 @@ Files keep their encoding and byte-order mark.
         public bool Write;
         public bool Check;
         public readonly YamlLintOptions LintOptions = new();
-        public readonly YamlFormatOptions FormatOptions = new();
+        public readonly YamlSaveOptions FormatOptions = new() { Reformat = true, LossPolicy = OfficeLossPolicy.Report };
+        public int? Indent;
+        public string Sequences = "preserve";
+
+        /// <summary>Applies --sequences once --indent is known: indented puts the dash at the indent width.</summary>
+        public YamlSaveOptions ResolveFormatOptions() {
+            YamlSaveOptions options = FormatOptions.Clone();
+            options.MappingIndent = Indent;
+            if (Sequences == "compact") {
+                options.SequenceIndent = 2;
+                options.SequenceDashOffset = 0;
+            } else if (Sequences == "indented") {
+                int offset = Math.Min(Indent ?? 2, 8);
+                options.SequenceIndent = offset + 2;
+                options.SequenceDashOffset = offset;
+            }
+            return options;
+        }
     }
 
     private class UsageException : Exception {
@@ -187,7 +204,8 @@ Files keep their encoding and byte-order mark.
             }
             string formatted;
             try {
-                formatted = YamlFormatter.Format(source.Text, parsed.FormatOptions);
+                using YamlDocument document = YamlDocument.Parse(source.Text);
+                formatted = document.ToYaml(parsed.ResolveFormatOptions());
             } catch (YamlException exception) {
                 await error.WriteLineAsync(Display(file) + ":" + exception.Line + ":" + exception.Column + ": error " + FirstLine(exception.Message) + " (syntax)").ConfigureAwait(false);
                 invalid = true;
@@ -299,7 +317,7 @@ Files keep their encoding and byte-order mark.
                 case "--indent":
                     int indent = Number(argument, Value(args, ref i), 1, 9);
                     parsed.LintOptions.Indentation.Spaces = indent;
-                    parsed.FormatOptions.IndentWidth = indent;
+                    parsed.Indent = indent;
                     break;
                 case "--write" when !parsed.Lint:
                     parsed.Write = true;
@@ -308,26 +326,26 @@ Files keep their encoding and byte-order mark.
                     parsed.Check = true;
                     break;
                 case "--sequences" when !parsed.Lint:
-                    parsed.FormatOptions.SequenceIndentation = Value(args, ref i) switch {
-                        "preserve" => YamlSequenceIndentation.Preserve,
-                        "compact" => YamlSequenceIndentation.Compact,
-                        "indented" => YamlSequenceIndentation.Indented,
+                    parsed.Sequences = Value(args, ref i) switch {
+                        "preserve" => "preserve",
+                        "compact" => "compact",
+                        "indented" => "indented",
                         _ => throw new UsageException("--sequences must be preserve, compact or indented.")
                     };
                     break;
                 case "--quotes" when !parsed.Lint:
-                    parsed.FormatOptions.Quotes = Value(args, ref i) switch {
-                        "preserve" => YamlQuoteStyle.Preserve,
-                        "single" => YamlQuoteStyle.Single,
-                        "double" => YamlQuoteStyle.Double,
+                    parsed.FormatOptions.QuoteStyle = Value(args, ref i) switch {
+                        "preserve" => YamlStyle.None,
+                        "single" => YamlStyle.SingleQuoted,
+                        "double" => YamlStyle.DoubleQuoted,
                         _ => throw new UsageException("--quotes must be preserve, single or double.")
                     };
                     break;
                 case "--line-ending" when !parsed.Lint:
-                    parsed.FormatOptions.LineEnding = Value(args, ref i) switch {
-                        "preserve" => YamlLineEnding.Preserve,
-                        "lf" => YamlLineEnding.Lf,
-                        "crlf" => YamlLineEnding.CrLf,
+                    parsed.FormatOptions.NewLine = Value(args, ref i) switch {
+                        "preserve" => null,
+                        "lf" => "\n",
+                        "crlf" => "\r\n",
                         _ => throw new UsageException("--line-ending must be preserve, lf or crlf.")
                     };
                     break;

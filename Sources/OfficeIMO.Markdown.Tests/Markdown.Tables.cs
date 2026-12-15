@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                     table.BorderWidth = OfficeLength.Points(1.25);
                     table.CellPaddingX = OfficeLength.Inches(0.125);
                     table.CellPaddingY = OfficeLength.Pixels(16D / 3D);
-                    table.UseRowStripes = true;
+                    table.BandedRows = true;
                 });
             string md = """
 # Report Theme
@@ -184,7 +184,7 @@ Console.WriteLine("ready");
                     tableHeaderBackground: "Transparent",
                     tableHeaderText: "Transparent",
                     tableStripeBackground: "#00000000")
-                .WithTable(table => table.UseRowStripes = true);
+                .WithTable(table => table.BandedRows = true);
             string md = """
 | Name | Value |
 | --- | --- |

@@ -85,10 +85,7 @@ public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
         var editor = RtfDocument.Load(sourcePath).EditLossless();
         if (!string.IsNullOrEmpty(OldText))
         {
-            editor.ReplaceText(
-                OldText!,
-                NewText!,
-                CaseInsensitive.IsPresent ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            editor.ReplaceAll(OldText!, NewText!, new OfficeIMO.OfficeTextSearchOptions { MatchCase = !CaseInsensitive.IsPresent });
         }
 
         if (AppendParagraph != null)
@@ -104,7 +101,7 @@ public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
         ApplyDocumentVariables(editor);
 
         PdfCommandUtilities.EnsureDirectory(outputPath);
-        editor.SaveLossless(outputPath);
+        editor.Save(outputPath);
         if (PassThru.IsPresent)
         {
             WriteObject(new FileInfo(outputPath));

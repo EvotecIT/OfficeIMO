@@ -290,7 +290,7 @@ public sealed class ReaderHierarchicalChunkingTests {
         source.SourceId = "chunk-id";
         source.SourceHash = null;
         source.SourceLastWriteUtc = null;
-        source.SourceLengthBytes = null;
+        source.SourceLength = null;
         source.Location.Path = "   ";
         DateTime lastWrite = new DateTime(2026, 7, 11, 1, 2, 3, DateTimeKind.Utc);
         var document = new OfficeDocumentReadResult {
@@ -299,7 +299,7 @@ public sealed class ReaderHierarchicalChunkingTests {
                 Path = "source.md",
                 SourceHash = "source-hash",
                 LastWriteUtc = lastWrite,
-                LengthBytes = 123
+                Length = 123
             },
             Chunks = new[] { source }
         };
@@ -317,7 +317,7 @@ public sealed class ReaderHierarchicalChunkingTests {
         Assert.Equal("source.md", inherited.Location.Path);
         Assert.Equal("source-hash", inherited.SourceHash);
         Assert.Equal(lastWrite, inherited.SourceLastWriteUtc);
-        Assert.Equal(123, inherited.SourceLengthBytes);
+        Assert.Equal(123, inherited.SourceLength);
     }
 
     [Fact]

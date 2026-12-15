@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.Markdown {
             // level of the depth a caller passed in is a quote.
             private readonly int? _quoteLevels;
             private readonly double _pageContentWidthPixels;
-            private readonly Omd.MarkdownColumnAlignment _alignment;
+            private readonly OfficeIMO.OfficeAlignment? _alignment;
 
             public BlockRenderer(
                 MarkdownToWordConverter converter,
@@ -25,7 +25,7 @@ namespace OfficeIMO.Word.Markdown {
                 int listLevel,
                 int quoteDepth,
                 double pageContentWidthPixels,
-                Omd.MarkdownColumnAlignment alignment,
+                OfficeIMO.OfficeAlignment? alignment,
                 int? quoteLevels = null) {
                 _converter = converter ?? throw new ArgumentNullException(nameof(converter));
                 _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -62,7 +62,7 @@ namespace OfficeIMO.Word.Markdown {
                 int? listLevel = null,
                 int? quoteDepth = null,
                 double? pageContentWidthPixels = null,
-                Omd.MarkdownColumnAlignment? alignment = null,
+                OfficeIMO.OfficeAlignment? alignment = null,
                 int? quoteLevels = null) {
                 new BlockRenderer(
                     _converter,
@@ -122,7 +122,7 @@ namespace OfficeIMO.Word.Markdown {
                 RenderMarkdownImageIntoParagraph(
                     paragraph,
                     block.Path ?? string.Empty,
-                    block.Alt,
+                    block.AltText,
                     block.Width,
                     block.Height,
                     _options,

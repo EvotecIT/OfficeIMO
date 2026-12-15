@@ -1535,7 +1535,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 asset.FileName,
                 asset.Width,
                 asset.Height,
-                asset.LengthBytes,
+                asset.Length,
                 asset.PayloadHash,
                 placedX = asset.Region!.X,
                 placedY = asset.Region.Y,

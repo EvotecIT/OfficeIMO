@@ -150,6 +150,8 @@ public class YamlUnityDialectTests {
         Assert.Equal(new[] { YamlLintRules.TrailingSpaces }, findings.Select(f => f.RuleId));
         Assert.Equal(Scene, YamlLinter.Fix(untidy, options).Text);
 
-        Assert.Throws<NotSupportedException>(() => YamlFormatter.Format(Scene, loadOptions: Unity));
+        using (YamlDocument scene = YamlDocument.Parse(Scene, Unity)) {
+            Assert.Throws<NotSupportedException>(() => scene.ToYaml(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report }));
+        }
     }
 }

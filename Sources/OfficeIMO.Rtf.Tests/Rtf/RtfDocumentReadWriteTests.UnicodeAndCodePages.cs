@@ -19,7 +19,7 @@ public partial class RtfDocumentReadWriteTests {
 
         Assert.Equal(expected, Assert.Single(result.Paragraphs).ToPlainText());
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF103");
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(expected + "X", Assert.Single(result.Paragraphs).ToPlainText());
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal("あX", result.Properties.Title);
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public partial class RtfDocumentReadWriteTests {
         using var input = new MemoryStream(source);
         RtfDocument result = RtfDocument.Load(input);
         using var output = new MemoryStream();
-        result.SaveLossless(output);
+        result.Save(output, new RtfSaveOptions { PreserveSource = true });
 
         Assert.Equal(source, output.ToArray());
         Assert.Equal("ŁąŚ", result.Fonts[0].Name);
@@ -105,7 +105,7 @@ public partial class RtfDocumentReadWriteTests {
         using var input = new MemoryStream(source);
         RtfDocument result = RtfDocument.Load(input);
         using var output = new MemoryStream();
-        result.SaveLossless(output);
+        result.Save(output, new RtfSaveOptions { PreserveSource = true });
 
         Assert.Equal(source, output.ToArray());
         Assert.Equal(expectedCharacterSet, result.Settings.CharacterSet);
@@ -141,7 +141,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("ż title", result.Properties.Title);
         Assert.Equal("ż body", result.Paragraphs[0].ToPlainText());
         AssertSingleHyperlinkField(result.Paragraphs[1], "ż link");
@@ -153,7 +153,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("Smile 😀", result.Properties.Title);
         Assert.Equal("Body 😀", result.Paragraphs[0].ToPlainText());
         AssertSingleHyperlinkField(result.Paragraphs[1], "Link 😀");
@@ -165,7 +165,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("A–B—C ‘quote’ “double” •", result.Properties.Title);
         Assert.Equal("A–B—C ‘quote’ “double” •", result.Paragraphs[0].ToPlainText());
         AssertSingleHyperlinkField(result.Paragraphs[1], "Link–•");

@@ -15,7 +15,7 @@ public sealed class ReaderProjectionContractTests {
         var source = new OfficeDocumentReadResult { Tables = new[] { aggregate },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { pageTable } } } };
         foreach (bool roundTrip in new[] { false, true }) {
-            var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+            var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             var table = Assert.Single(document.EnumerateTables());
             Assert.Equal(1, table.Location!.Page);
             Assert.Equal(5, table.Location.SourceBlockIndex);
@@ -35,7 +35,7 @@ public sealed class ReaderProjectionContractTests {
         var source = new OfficeDocumentReadResult { Tables = aggregate ? new[] { Table() } : Array.Empty<ReaderTable>(),
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = tables } } };
         foreach (bool roundTrip in new[] { false, true }) {
-            var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+            var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             var projected = document.EnumerateTables().ToArray();
             Assert.Equal(2, projected.Length);
             Assert.Equal(new int?[] { 0, 1 }, projected.Select(table => table.Location!.TableIndex));
@@ -66,7 +66,7 @@ public sealed class ReaderProjectionContractTests {
                 Chunks = new[] { new ReaderChunk { Location = chunkLocation, Tables = new[] { chunkTable } } }
             };
             foreach (bool roundTrip in new[] { false, true }) {
-                var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+                var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
                 Assert.Equal(conflicting ? 2 : 1, document.EnumerateTables().Count());
                 if (!conflicting) {
                     Assert.Equal(property.GetValue(chunkLocation), property.GetValue(Assert.Single(document.EnumerateTables()).Location));
@@ -90,7 +90,7 @@ public sealed class ReaderProjectionContractTests {
             new OfficeDocumentBlock { Id = "A", Text = "A", Location = Location("A") },
             new OfficeDocumentBlock { Id = "Z", Text = "Z", Location = Location("Z") }
         } };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         Assert.Equal(new[] { "Z", "A" }, document.EnumerateContent().Select(item => item.Block!.Text));
         Assert.Equal(new[] { "Z", "A" }, document.EnumerateBlocks().Select(block => block.Text));
         var hierarchy = ReaderHierarchicalChunker.Chunk(document, new ReaderHierarchicalChunkingOptions {
@@ -122,7 +122,7 @@ public sealed class ReaderProjectionContractTests {
                 Tables = tables.Skip((value - 1) * 2).Take(2).ToArray() }).ToArray()
         };
         foreach (bool roundTrip in new[] { false, true }) {
-            var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+            var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             Assert.Equal(4, document.EnumerateTables().Count());
             Assert.Equal(4, document.EnumerateContent().Count(item => item.Table != null));
         }
