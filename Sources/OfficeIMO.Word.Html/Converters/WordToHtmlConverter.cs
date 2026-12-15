@@ -225,6 +225,21 @@ namespace OfficeIMO.Word.Html {
                 var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
                 IReadOnlyList<WordEquationOccurrence> equations = para._document.EquationOccurrences(para.Node());
+                // The equations covering each paragraph child, built once instead of filtered for every run.
+                List<WordEquationOccurrence>?[]? equationsByChild = null;
+                if (equations.Count > 0) {
+                    equationsByChild = new List<WordEquationOccurrence>?[paragraphChildren.Count];
+                    foreach (WordEquationOccurrence equation in equations) {
+                        int last = Math.Min(equation.EndChildIndex, paragraphChildren.Count - 1);
+                        for (int index = Math.Max(equation.StartChildIndex, 0); index <= last; index++) {
+                            (equationsByChild[index] ??= new List<WordEquationOccurrence>()).Add(equation);
+                        }
+                    }
+                }
+                IReadOnlyList<WordEquationOccurrence> CoveringEquations(int childIndex) =>
+                    equationsByChild != null && childIndex >= 0 && childIndex < equationsByChild.Length && equationsByChild[childIndex] is { } covering
+                        ? covering
+                        : Array.Empty<WordEquationOccurrence>();
                 List<INode> nodes = new();
                 int nextEquation = 0;
                 var expandedEquationContainers = new HashSet<OfficeXmlNode>();
@@ -335,8 +350,7 @@ namespace OfficeIMO.Word.Html {
                                     imgObj.FileName ?? "image.svg",
                                     inlineMarkup: true);
                                 var svgXml = Encoding.UTF8.GetString(svgBytes);
-                                var parser = new HtmlParser();
-                                var fragment = parser.ParseFragment(svgXml, body);
+                                var fragment = FragmentParser(htmlDoc).ParseFragment(svgXml, body);
                                 var svgElement = fragment.OfType<IElement>().FirstOrDefault();
                                 if (svgElement != null) {
                                     ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
@@ -552,9 +566,7 @@ namespace OfficeIMO.Word.Html {
                             equationChildIndex < paragraphChildren.Count &&
                             paragraphChildren[equationChildIndex] is { Exists: true } container &&
                             WordConverterNodes.IsVisibleEquationContentContainer(container)) {
-                            List<WordEquationOccurrence> coveringEquations = equations
-                                .Where(equation => equation.ContainsChildIndex(equationChildIndex))
-                                .ToList();
+                            IReadOnlyList<WordEquationOccurrence> coveringEquations = CoveringEquations(equationChildIndex);
                             if (expandedEquationContainers.Add(container)) {
                                 foreach (INode expandedNode in CreateExpandedEquationContainerNodes(container, coveringEquations, para)) {
                                     AppendNode(expandedNode);
@@ -580,9 +592,7 @@ namespace OfficeIMO.Word.Html {
                         WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
                     int runIndex = runContainer.IsNone ? int.MaxValue : paragraphChildren.IndexOf(runContainer);
                     AppendEquationNodesBefore(runIndex < 0 ? int.MaxValue : runIndex);
-                    List<WordEquationOccurrence> coveringEquations = equations
-                        .Where(equation => equation.ContainsChildIndex(runIndex))
-                        .ToList();
+                    IReadOnlyList<WordEquationOccurrence> coveringEquations = CoveringEquations(runIndex);
                     if (runContainer.Exists &&
                         coveringEquations.Any(equation => equation.StartChildIndex == runIndex) &&
                         expandedEquationContainers.Add(runContainer)) {

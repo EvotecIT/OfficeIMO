@@ -5,6 +5,12 @@ using AngleSharp.Html.Parser;
 
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
+        // One parser per exported document: creating one builds a new AngleSharp browsing context and configuration.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IDocument, HtmlParser> FragmentParsers =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<IDocument, HtmlParser>();
+
+        private static HtmlParser FragmentParser(IDocument owner) => FragmentParsers.GetValue(owner, _ => new HtmlParser());
+
         private static IElement? CreateEquationNode(
             IHtmlDocument htmlDocument,
             IElement context,
@@ -62,7 +68,7 @@ namespace OfficeIMO.Word.Html {
                     options.MaxEquationNestingDepth);
                 return null;
             }
-            IElement? mathNode = new HtmlParser()
+            IElement? mathNode = FragmentParser(htmlDocument)
                 .ParseFragment(mathMl, context)
                 .OfType<IElement>()
                 .FirstOrDefault();

@@ -190,10 +190,16 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(document);
             if (paragraph.IsNone) return Array.Empty<WordEquationOccurrence>();
 
-            List<OfficeXmlNode> children = WordConverterNodes.ChildNodesIncludingMarkup(paragraph);
             var occurrences = new List<WordEquationOccurrence>();
+            Dictionary<OfficeXmlNode, int>? childIndexes = null;
             foreach (WordEquation equation in GetVisibleEquations(document, paragraph)) {
-                if (equation.TryGetChildRange(children, out int startIndex, out int endIndex))
+                // Index the paragraph's children once, so placing each equation is a lookup instead of a scan.
+                if (childIndexes == null) {
+                    List<OfficeXmlNode> children = WordConverterNodes.ChildNodesIncludingMarkup(paragraph);
+                    childIndexes = new Dictionary<OfficeXmlNode, int>(children.Count);
+                    for (int index = 0; index < children.Count; index++) childIndexes[children[index]] = index;
+                }
+                if (equation.TryGetChildRange(childIndexes, out int startIndex, out int endIndex))
                     occurrences.Add(new WordEquationOccurrence(equation, startIndex, endIndex));
             }
             return occurrences.OrderBy(occurrence => occurrence.StartChildIndex).ToList();
@@ -369,7 +375,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private bool TryGetChildRange(List<OfficeXmlNode> children, out int startIndex, out int endIndex) {
+        private bool TryGetChildRange(Dictionary<OfficeXmlNode, int> childIndexes, out int startIndex, out int endIndex) {
             OfficeXmlNode first = MathContainer.IsNone ? MathNode : MathContainer;
             OfficeXmlNode last = first;
             if (_field != null) {
@@ -378,8 +384,8 @@ namespace OfficeIMO.Word {
                 last = simple.IsNone ? runs.LastOrDefault() : simple;
             }
             OfficeXmlNode paragraph = Paragraph.ParagraphNode;
-            startIndex = children.IndexOf(GetDirectChild(paragraph, first));
-            endIndex = children.IndexOf(GetDirectChild(paragraph, last));
+            startIndex = childIndexes.TryGetValue(GetDirectChild(paragraph, first), out int start) ? start : -1;
+            endIndex = childIndexes.TryGetValue(GetDirectChild(paragraph, last), out int end) ? end : -1;
             return startIndex >= 0 && endIndex >= startIndex;
         }
 
