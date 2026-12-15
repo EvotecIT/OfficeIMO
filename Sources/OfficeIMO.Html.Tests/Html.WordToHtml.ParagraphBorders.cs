@@ -88,6 +88,25 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("border", html.QuerySelectorAll("p").Single(_ => _.TextContent == "After").GetAttribute("style") ?? string.Empty);
         }
 
+        // The group box draws the border; a quotation in it must not add the default quotation rule and padding.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_GroupedQuotationsDropTheDefaultQuotationRule() {
+            using var document = WordDocument.Create();
+            document.Styles.AddParagraphStyle("Quote");
+            AddSpacedBoxParagraph(document, "First").StyleId("Quote");
+            AddSpacedBoxParagraph(document, "Second").StyleId("Quote");
+
+            var html = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(document.ToHtml());
+
+            var group = Assert.Single(html.QuerySelectorAll("div.word-border-group"));
+            Assert.All(group.Children, _ => {
+                Assert.Equal("blockquote", _.LocalName);
+                string[] declarations = _.GetAttribute("style")!.Split(';');
+                Assert.Contains("border:0", declarations);
+                Assert.Contains("padding:0", declarations);
+            });
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_GroupRoundTripKeepsEveryParagraphsBorder() {
             using var document = WordDocument.Create();

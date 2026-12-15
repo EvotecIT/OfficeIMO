@@ -1095,9 +1095,17 @@ namespace OfficeIMO.Word.Html {
                     if (pBorderCss.Count > 0) {
                         pStyles.AddRange(pBorderCss);
                     }
-                } else if (groupPart != BorderGroupPart.First) {
+                } else {
+                    // The group box draws the border, so a quotation inside it drops the default
+                    // quotation rule and padding.
+                    if (isBlockQuote) {
+                        pStyles.Add("border:0");
+                        pStyles.Add("padding:0");
+                    }
                     // Inside a group box Word draws only the between border, above each later paragraph.
-                    pStyles.AddRange(GetParagraphBetweenBorderCss(para));
+                    if (groupPart != BorderGroupPart.First) {
+                        pStyles.AddRange(GetParagraphBetweenBorderCss(para));
+                    }
                 }
                 var borderBox = GetParagraphBorderBox(para);
                 if (!inBorderGroup) {
