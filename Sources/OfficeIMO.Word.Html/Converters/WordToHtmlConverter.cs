@@ -1219,12 +1219,7 @@ namespace OfficeIMO.Word.Html {
                         if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
                         else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
                     }
-                    long before = MeasureSerializedHtmlCharacters(element);
-                    LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart);
-                    long added = MeasureSerializedHtmlCharacters(element) - before;
-                    if (added > 0) {
-                        ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
-                    }
+                    LayOutTabs(element, para, lineStart);
                 }
                 parent.AppendChild(element);
             }
@@ -1315,6 +1310,17 @@ namespace OfficeIMO.Word.Html {
                 parent.AppendChild(group);
             }
 
+            // Lays out the tabs of an exported paragraph whose first line starts lineStart twips from the text column's edge.
+            void LayOutTabs(IElement element, WordParagraph para, int lineStart) {
+                if (element.TextContent.IndexOf('	') < 0) return;
+                long before = MeasureSerializedHtmlCharacters(element);
+                LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart);
+                long added = MeasureSerializedHtmlCharacters(element) - before;
+                if (added > 0) {
+                    ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
+                }
+            }
+
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
@@ -1322,6 +1328,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
                 AppendRuns(item, para);
+                LayOutTabs(item, para, 0);
                 definitionList.AppendChild(item);
             }
 
@@ -1347,6 +1354,7 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(figCaption, captionParagraph);
+                LayOutTabs(figCaption, captionParagraph, 0);
                 figure.AppendChild(figCaption);
             }
 
@@ -1361,6 +1369,7 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(caption, captionParagraph);
+                LayOutTabs(caption, captionParagraph, 0);
                 tableElement.AppendChild(caption);
             }
 
@@ -1850,6 +1859,8 @@ namespace OfficeIMO.Word.Html {
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
+                // A list item's text starts at the paragraph's left indent, where Word puts the text after the number.
+                LayOutTabs(li, paragraph, paragraph.IndentationBefore is OfficeLength listIndent ? checked((int)listIndent.ToTwips()) : 0);
             }
 
             void AppendHeaderFooterParagraph(IElement parent, WordParagraph paragraph) {
@@ -1977,6 +1988,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(captionPara.StyleId!);
                                 }
                                 AppendRuns(figCap, captionPara);
+                                LayOutTabs(figCap, captionPara, 0);
                                 figure.AppendChild(figCap);
                                 sectionParent.AppendChild(figure);
                                 processedParagraphs.Add(captionPara);
@@ -1991,6 +2003,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(paragraph.StyleId!);
                                 }
                                 AppendRuns(figCap, paragraph);
+                                LayOutTabs(figCap, paragraph, 0);
                                 figure.AppendChild(figCap);
                                 AppendRuns(figure, imagePara);
                                 sectionParent.AppendChild(figure);

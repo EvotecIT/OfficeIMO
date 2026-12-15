@@ -169,6 +169,21 @@ namespace OfficeIMO.Tests {
             Assert.Empty(before.TabStops);
         }
 
+        [Fact]
+        public void WordToHtml_ListItemTab_GoesToItsStop() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph item = document.AddList(WordListStyle.Bulleted).AddItem("Item");
+            item.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right, WordTabLeader.Dot);
+            item.AddTab();
+            item.AddText("9");
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("li", box.ParentElement!.LocalName);
+            Assert.Equal("right", box.GetAttribute("data-word-tab-alignment"));
+            Assert.Equal("Item9", box.TextContent);
+        }
+
         private static IElement[] TabBoxes(WordDocument document) =>
             new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
     }
