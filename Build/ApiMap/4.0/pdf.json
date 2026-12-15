@@ -6,7 +6,9 @@
   "packages": [
     "OfficeIMO.Pdf",
     "OfficeIMO.Html.Pdf",
-    "OfficeIMO.Xps"
+    "OfficeIMO.Xps",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Invoicing"
   ],
   "entries": [
     {
@@ -1107,28 +1109,6 @@
       ]
     },
     {
-      "id": "pdf-cii-invoice-save",
-      "title": "CII invoice saves take `PdfCiiInvoiceSaveOptions` and return a report",
-      "action": "change",
-      "old": [
-        "PdfCiiInvoiceDocument.Save(string)",
-        "PdfCiiInvoiceDocument.Save(Stream)",
-        "PdfCiiInvoiceDocument.ToBytes()"
-      ],
-      "new": [
-        "PdfCiiInvoiceDocument.Save",
-        "PdfCiiInvoiceDocument.SaveAsync",
-        "PdfCiiInvoiceDocument.ToBytes",
-        "PdfCiiInvoiceSaveOptions"
-      ],
-      "replacement": "`Save`, `SaveAsync` and `ToBytes` take optional `PdfCiiInvoiceSaveOptions` and a cancellation token and return an `OfficeConversionReport`, like every document save. `FileConflict` and `MaxOutputBytes` apply. A seekable stream is now truncated before the XML is written and rewound afterwards, so it holds exactly the invoice.",
-      "example": {
-        "language": "csharp",
-        "before": "invoice.Save(path);",
-        "after": "invoice.Save(path, new PdfCiiInvoiceSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
-      }
-    },
-    {
       "id": "pdf-remaining-cancellation-overloads",
       "title": "Remaining PDF methods with one optional token",
       "action": "merge",
@@ -1592,21 +1572,431 @@
     },
     {
       "id": "fixed-layout-memory-load",
-      "title": "Loading PDF, XPS, DjVu and invoice XML from memory",
+      "title": "Loading PDF, XPS and DjVu from memory",
       "action": "change",
       "old": [
         "PdfDocument.Load(byte[], PdfLoadOptions, CancellationToken)",
         "XpsDocument.Load(byte[], XpsLoadOptions, CancellationToken)",
-        "DjVuDocument.Load(byte[], DjVuLoadOptions, CancellationToken)",
-        "InvoiceSourceDocument.Load(byte[])"
+        "DjVuDocument.Load(byte[], DjVuLoadOptions, CancellationToken)"
       ],
       "new": [
         "PdfDocument.Load(ReadOnlyMemory<byte>, PdfLoadOptions, CancellationToken)",
         "XpsDocument.Load(ReadOnlyMemory<byte>, XpsLoadOptions, CancellationToken)",
-        "DjVuDocument.Load(ReadOnlyMemory<byte>, DjVuLoadOptions, CancellationToken)",
-        "InvoiceSourceDocument.Load(ReadOnlyMemory<byte>)"
+        "DjVuDocument.Load(ReadOnlyMemory<byte>, DjVuLoadOptions, CancellationToken)"
       ],
       "replacement": "Each format has one in-memory `Load` that takes `ReadOnlyMemory<byte>`. A `byte[]` converts implicitly, so C# calls compile unchanged; a `null` array now loads as empty input and fails as an invalid file instead of throwing `ArgumentNullException`."
+    },
+    {
+      "id": "pdf-cii-invoice-document-removed",
+      "title": "`PdfCiiInvoiceDocument` and `FacturXDocument`",
+      "action": "remove",
+      "old": [
+        "PdfCiiInvoiceDocument",
+        "PdfCiiInvoiceDocument.Load",
+        "PdfCiiInvoiceDocument.WithDocumentId",
+        "PdfCiiInvoiceDocument.WithIssueDate",
+        "PdfCiiInvoiceDocument.Save",
+        "PdfCiiInvoiceDocument.ToBytes",
+        "PdfCiiInvoiceDocument.MaxXmlBytes",
+        "PdfCiiInvoiceSaveOptions",
+        "PdfOptionsInvoiceExtensions.FacturXDocument"
+      ],
+      "new": [
+        "InvoiceSourceDocument",
+        "InvoiceSourceDocument.With",
+        "PdfCreateOptions.FacturX"
+      ],
+      "replacement": "`OfficeIMO.Pdf` no longer edits invoice XML; it only carries it. Edit existing CII or UBL XML with `InvoiceSourceDocument` from `OfficeIMO.Invoicing`, then attach its bytes with `options.FacturX(document.ToBytes())`. `DocumentId` is `Number` there and `CurrencyCode` is `Currency`. The 16 MiB carrier limit is unchanged.",
+      "renames": [
+        {
+          "old": "PdfCiiInvoiceDocument.Load(...)",
+          "new": "InvoiceSourceDocument.Load(...)"
+        },
+        {
+          "old": "invoice.WithDocumentId(id)",
+          "new": "invoice.With(new InvoiceSourceEdits(number: id))"
+        },
+        {
+          "old": "invoice.WithIssueDate(date)",
+          "new": "invoice.With(new InvoiceSourceEdits(issueDate: date))"
+        },
+        {
+          "old": "invoice.DocumentId",
+          "new": "invoice.Number"
+        },
+        {
+          "old": "invoice.CurrencyCode",
+          "new": "invoice.Currency"
+        },
+        {
+          "old": "PdfCiiInvoiceSaveOptions",
+          "new": "InvoiceSourceSaveOptions"
+        },
+        {
+          "old": "options.FacturXDocument(invoice, level)",
+          "new": "options.FacturX(invoice.ToBytes(), level)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var invoice = PdfCiiInvoiceDocument.Load(\"invoice.xml\").WithDocumentId(\"INV-2\");\nvar options = new PdfCreateOptions().FacturXDocument(invoice);",
+        "after": "var invoice = InvoiceSourceDocument.Load(\"invoice.xml\").With(new InvoiceSourceEdits(number: \"INV-2\"));\nvar options = new PdfCreateOptions().FacturX(invoice.ToBytes());"
+      }
+    },
+    {
+      "id": "invoice-source-editor-merged",
+      "title": "`InvoiceSourceEditor` and `InvoiceSourceEditResult`",
+      "action": "merge",
+      "old": [
+        "InvoiceSourceEditor",
+        "InvoiceSourceEditor.Apply",
+        "InvoiceSourceEditResult"
+      ],
+      "new": [
+        "InvoiceSourceDocument.With",
+        "InvoiceSourceEditException"
+      ],
+      "replacement": "Header edits are a method on the document: `source.With(edits)` returns the edited document, or the same document when `edits` is empty. A blocked edit throws `InvoiceSourceEditException`, whose `Location` names the field (`Number`, `IssueDate`, `DueDate`, `BuyerReference`, `PaymentReference` or `Source.Signature`), instead of returning a failed result. The source document never changes. Validate the edited XML against the intended standards release, as before.",
+      "example": {
+        "language": "csharp",
+        "before": "var result = InvoiceSourceEditor.Apply(source, edits);\nif (result.Succeeded) File.WriteAllBytes(path, result.Document!.ToBytes());",
+        "after": "try {\n    source.With(edits).Save(path);\n} catch (InvoiceSourceEditException blocked) {\n    Console.WriteLine(blocked.Location + \": \" + blocked.Message);\n}"
+      }
+    },
+    {
+      "id": "invoice-source-document-lifecycle",
+      "title": "`InvoiceSourceDocument` loading and saving",
+      "action": "change",
+      "old": [
+        "InvoiceSourceDocument.Load(byte[])",
+        "InvoiceSourceDocument.Load(Stream)",
+        "InvoiceSourceDocument.Load(string)",
+        "InvoiceSourceDocument.ToBytes()",
+        "InvoiceSourceDocument.MaxXmlBytes",
+        "InvoiceSourceDocument.MaxXmlNodes",
+        "InvoiceSourceDocument.MaxXmlAttributes"
+      ],
+      "new": [
+        "InvoiceSourceDocument.Load(ReadOnlyMemory<byte>, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceSourceDocument.FilePath",
+        "InvoiceSourceDocument.Save",
+        "InvoiceSourceDocument.SaveAsync",
+        "InvoiceSourceDocument.ToBytes(InvoiceSourceSaveOptions, CancellationToken)",
+        "InvoiceLoadOptions.MaxInputBytes",
+        "InvoiceSourceSaveOptions"
+      ],
+      "replacement": "`InvoiceSourceDocument` follows the shared document lifecycle. `Load` takes `ReadOnlyMemory<byte>`, a stream or a path, with optional `InvoiceLoadOptions` and a cancellation token; loading a path sets `FilePath`. `Save()` writes back to `FilePath`, `Save(path)` and `Save(stream)` write elsewhere, and every save returns an `OfficeConversionReport`; `SaveAsync` has the same three shapes. The public limit constants are gone: `InvoiceLoadOptions.MaxInputBytes` lowers the 16 MiB input limit, and the node and attribute limits stay internal.",
+      "example": {
+        "language": "csharp",
+        "before": "var source = InvoiceSourceDocument.Load(\"invoice.xml\");\nFile.WriteAllBytes(\"invoice.xml\", source.ToBytes());",
+        "after": "var source = InvoiceSourceDocument.Load(\"invoice.xml\");\nsource.Save();"
+      }
+    },
+    {
+      "id": "invoice-parser-read",
+      "title": "`InvoiceParser.Read` and FA(3) reading",
+      "action": "merge",
+      "old": [
+        "InvoiceParser.Read(byte[])",
+        "Fa3InvoiceReader",
+        "Fa3InvoiceReader.Read",
+        "Fa3InvoiceReader.NamespaceUri",
+        "Fa3InvoiceReadResult",
+        "Fa3InvoiceReadResult.WriteCommonInvoice"
+      ],
+      "new": [
+        "InvoiceParser.Read(ReadOnlyMemory<byte>, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceParser.Read(Stream, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceParser.Read(string, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceReadResult.Fa3",
+        "Fa3InvoiceDetails"
+      ],
+      "replacement": "`InvoiceParser.Read` is the one reader. It takes bytes, a stream or a path, detects CII, UBL or Polish FA(3) from the XML, and returns `InvoiceReadResult`. For FA(3), `Declaration.Syntax` is `InvoiceSyntax.Fa3` and the national data (`Kind`, `CreatedAt`, `DeclaredTotal`, `TaxSummaries`, `Lines`, `CommonMappingDiagnostics`) moves from `Fa3InvoiceReadResult` to `read.Fa3`. `HasCompleteMapping` now also requires that `Fa3.CommonMappingDiagnostics` has no error, so convert with `InvoiceConverter.Convert` instead of `WriteCommonInvoice`.",
+      "renames": [
+        {
+          "old": "Fa3InvoiceReader.Read(bytes)",
+          "new": "InvoiceParser.Read(bytes)"
+        },
+        {
+          "old": "fa3.Kind",
+          "new": "read.Fa3!.Kind"
+        },
+        {
+          "old": "fa3.CommonMappingDiagnostics",
+          "new": "read.Fa3!.CommonMappingDiagnostics"
+        },
+        {
+          "old": "fa3.WriteCommonInvoice(options)",
+          "new": "InvoiceConverter.Convert(bytes, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var fa3 = Fa3InvoiceReader.Read(File.ReadAllBytes(\"fa3.xml\"));\nConsole.WriteLine(fa3.Kind + \" \" + fa3.Invoice.Number);",
+        "after": "var read = InvoiceParser.Read(\"fa3.xml\");\nConsole.WriteLine(read.Fa3!.Kind + \" \" + read.Invoice.Number);"
+      }
+    },
+    {
+      "id": "invoice-serializer-write",
+      "title": "`InvoiceSerializer.Write` and FA(3) writing",
+      "action": "merge",
+      "old": [
+        "InvoiceSerializer.Write(Invoice, InvoiceXmlOptions)",
+        "Fa3InvoiceWriter",
+        "Fa3InvoiceWriter.Write",
+        "Fa3InvoiceWriter.Inspect",
+        "Fa3InvoiceWriteOptions"
+      ],
+      "new": [
+        "InvoiceSerializer.Write(Invoice, string, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.Write(Invoice, Stream, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.ToBytes(Invoice, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.InspectTarget",
+        "InvoiceSyntax.Fa3",
+        "InvoiceXmlOptions.Fa3",
+        "Fa3InvoiceDeclarations"
+      ],
+      "replacement": "`InvoiceSerializer` is the one writer. `ToBytes` returns the XML, and `Write` writes to a path or a stream and returns an `OfficeConversionReport` that lists each field a lower profile omitted. FA(3) is a syntax: set `Syntax = InvoiceSyntax.Fa3` and put the national declarations, which were `Fa3InvoiceWriteOptions`, in `InvoiceXmlOptions.Fa3` (`Fa3InvoiceDeclarations`, same properties). `Fa3InvoiceWriter.Inspect` is `InvoiceSerializer.InspectTarget`.",
+      "renames": [
+        {
+          "old": "InvoiceSerializer.Write(invoice, options)",
+          "new": "InvoiceSerializer.ToBytes(invoice, options)"
+        },
+        {
+          "old": "Fa3InvoiceWriter.Write(invoice, national)",
+          "new": "InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions { Syntax = InvoiceSyntax.Fa3, Fa3 = national })"
+        },
+        {
+          "old": "Fa3InvoiceWriter.Inspect(invoice, national)",
+          "new": "InvoiceSerializer.InspectTarget(invoice, options)"
+        },
+        {
+          "old": "Fa3InvoiceWriteOptions",
+          "new": "Fa3InvoiceDeclarations"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "byte[] xml = Fa3InvoiceWriter.Write(invoice, new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt });",
+        "after": "byte[] xml = InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions {\n    Syntax = InvoiceSyntax.Fa3,\n    Fa3 = { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt }\n});"
+      }
+    },
+    {
+      "id": "invoice-xml-options-settable",
+      "title": "`InvoiceXmlOptions` and `InvoiceProjectionPolicy`",
+      "action": "change",
+      "old": [
+        "InvoiceXmlOptions(InvoiceSpecificationRelease, InvoiceSyntax, InvoiceProfile, InvoiceProjectionPolicy)",
+        "InvoiceXmlOptions.ProjectionPolicy",
+        "InvoiceXmlOptions.GetSupportedTargets(InvoiceProjectionPolicy)",
+        "InvoiceProjectionPolicy"
+      ],
+      "new": [
+        "InvoiceXmlOptions()",
+        "InvoiceXmlOptions.Release",
+        "InvoiceXmlOptions.Syntax",
+        "InvoiceXmlOptions.Profile",
+        "OfficeOutputOptions.LossPolicy",
+        "InvoiceXmlOptions.GetSupportedTargets()"
+      ],
+      "replacement": "`InvoiceXmlOptions` derives from `OfficeOutputOptions` and has a parameterless constructor with settable `Release`, `Syntax` and `Profile` (EN 16931 1.3.16, CII, EN 16931 by default). An invalid combination throws from `Validate()` or when the options are used, not from the constructor. `InvoiceProjectionPolicy` is removed: `LossPolicy = OfficeLossPolicy.Fail` (the default) rejects profile data loss, and `OfficeLossPolicy.Report` allows the profile-defined reduction and reports it. `GetSupportedTargets()` takes no argument; set `LossPolicy` on the returned options.",
+      "renames": [
+        {
+          "old": "InvoiceProjectionPolicy.RejectDataLoss",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "InvoiceProjectionPolicy.AllowProfileDefinedDataLoss",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "options.ProjectionPolicy",
+          "new": "options.LossPolicy"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.Basic, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);",
+        "after": "var options = new InvoiceXmlOptions {\n    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,\n    Syntax = InvoiceSyntax.Cii,\n    Profile = InvoiceProfile.Basic,\n    LossPolicy = OfficeLossPolicy.Report\n};"
+      }
+    },
+    {
+      "id": "invoice-read-result-write-removed",
+      "title": "`InvoiceReadResult.Write`",
+      "action": "remove",
+      "old": [
+        "InvoiceReadResult.Write(InvoiceXmlOptions, bool)"
+      ],
+      "new": [
+        "InvoiceReadResult.HasCompleteMapping",
+        "InvoiceSerializer.Write",
+        "InvoiceConverter.Convert"
+      ],
+      "replacement": "Writing an edited model goes through `InvoiceSerializer`. Check `HasCompleteMapping` first; when it is false, writing the model drops the reported `UnmappedData`, which is what `allowUnmappedDataLoss: true` did. To change syntax or profile without editing, use `InvoiceConverter.Convert`, which still refuses lossy conversions.",
+      "example": {
+        "language": "csharp",
+        "before": "byte[] xml = read.Write(options);",
+        "after": "if (read.HasCompleteMapping) InvoiceSerializer.Write(read.Invoice, \"edited.xml\", options);"
+      }
+    },
+    {
+      "id": "invoice-memory-input",
+      "title": "Invoice XML input as `ReadOnlyMemory<byte>`",
+      "action": "change",
+      "old": [
+        "InvoiceConverter.Convert(byte[], InvoiceXmlOptions)",
+        "InvoiceProfileDeclaration.Read(byte[])",
+        "InvoiceProfileDeclaration.MaxXmlBytes"
+      ],
+      "new": [
+        "InvoiceConverter.Convert(ReadOnlyMemory<byte>, InvoiceXmlOptions, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceProfileDeclaration.Read(ReadOnlyMemory<byte>, InvoiceLoadOptions)",
+        "InvoiceLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "Invoice XML input is `ReadOnlyMemory<byte>`, so existing `byte[]` arguments still compile. `InvoiceConverter.Convert` also accepts `InvoiceLoadOptions` and a cancellation token. `InvoiceProfileDeclaration.MaxXmlBytes` is removed; the 16 MiB default is `new InvoiceLoadOptions().MaxInputBytes`, and a smaller value lowers the limit."
+    },
+    {
+      "id": "invoice-payload-names",
+      "title": "Invoice payload and alternative text names",
+      "action": "rename",
+      "old": [
+        "InvoiceSupportingDocument.Data",
+        "InvoiceSupportingDocument.MimeType",
+        "InvoicePdfLayoutOptions.LogoAlternativeText",
+        "KsefReceipt.GetBytes"
+      ],
+      "new": [
+        "InvoiceSupportingDocument.Bytes",
+        "InvoiceSupportingDocument.ContentType",
+        "InvoicePdfLayoutOptions.LogoAltText",
+        "KsefReceipt.ToBytes"
+      ],
+      "replacement": "Payload, media type and alternative text use the same names as the rest of OfficeIMO. Validation locations follow the property names, so `SupportingDocuments.MimeType` is reported as `SupportingDocuments.ContentType` and `SupportingDocuments.Data` as `SupportingDocuments.Bytes`.",
+      "renames": [
+        {
+          "old": "InvoiceSupportingDocument.Data",
+          "new": "InvoiceSupportingDocument.Bytes"
+        },
+        {
+          "old": "InvoiceSupportingDocument.MimeType",
+          "new": "InvoiceSupportingDocument.ContentType"
+        },
+        {
+          "old": "InvoicePdfLayoutOptions.LogoAlternativeText",
+          "new": "InvoicePdfLayoutOptions.LogoAltText"
+        },
+        {
+          "old": "KsefReceipt.GetBytes()",
+          "new": "KsefReceipt.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "xps-page-typed-paths-and-text",
+      "title": "XPS paths and text take lengths and colors",
+      "action": "change",
+      "old": [
+        "XpsPage.AddPath",
+        "XpsPage.AddText"
+      ],
+      "new": [
+        "XpsPage.AddPath",
+        "XpsPage.AddText"
+      ],
+      "replacement": "`AddPath` takes `OfficeColor?` fill and stroke and an `OfficeLength?` stroke thickness; with neither fill nor stroke the path is filled black. `AddText` takes `OfficeLength` font size and origin and an `OfficeColor?` fill (black when null). Path geometry stays in XPS units (1/96 inch). For native paints such as `ContextColor`, edit the returned visual's markup.",
+      "renames": [
+        {
+          "old": "XpsPage.AddPath(data, \"#FFF2F5FA\")",
+          "new": "XpsPage.AddPath(data, OfficeColor.Parse(\"#F2F5FA\"))",
+          "note": "XPS paint strings are #AARRGGBB; OfficeColor.Parse reads eight hex digits as #RRGGBBAA."
+        },
+        {
+          "old": "XpsPage.AddPath(data, null, stroke, thickness)",
+          "new": "XpsPage.AddPath(data, stroke: color, strokeThickness: OfficeLength.Pixels(thickness))"
+        },
+        {
+          "old": "XpsPage.AddText(text, font, size, x, y, fill)",
+          "new": "XpsPage.AddText(text, font, OfficeLength.Pixels(size), OfficeLength.Pixels(x), OfficeLength.Pixels(y), color)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.AddPath(\"M48,48 H768 V1008 H48 Z\", \"#FFF2F5FA\");\npage.AddText(\"Quarterly report\", font, 28, 72, 112);",
+        "after": "page.AddPath(\"M48,48 H768 V1008 H48 Z\", OfficeColor.Parse(\"#F2F5FA\"));\npage.AddText(\"Quarterly report\", font, OfficeLength.Pixels(28), OfficeLength.Pixels(72), OfficeLength.Pixels(112));"
+      }
+    },
+    {
+      "id": "xps-page-add-image",
+      "title": "XPS `AddImage` embeds the image",
+      "action": "change",
+      "old": [
+        "XpsPage.AddImage"
+      ],
+      "new": [
+        "XpsPage.AddImage"
+      ],
+      "replacement": "`AddImage` takes a file path, stream or byte array and `OfficeLength` position and size. It detects PNG, JPEG, TIFF or JPEG XR from the content, adds the image part itself and reuses an existing part with identical bytes, so don't call `AddResource` first. The string overload is now a file path, not a package URI; to place an existing resource, edit the page markup.",
+      "renames": [
+        {
+          "old": "XpsPage.AddImage(document.AddResource(name, bytes, type), x, y, width, height)",
+          "new": "XpsPage.AddImage(bytes, OfficeLength.Pixels(x), OfficeLength.Pixels(y), OfficeLength.Pixels(width), OfficeLength.Pixels(height))"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string image = document.AddResource(\"Resources/chart.png\", File.ReadAllBytes(\"chart.png\"), \"image/png\");\npage.AddImage(image, 72, 160, 400, 240);",
+        "after": "page.AddImage(\"chart.png\", OfficeLength.Pixels(72), OfficeLength.Pixels(160), OfficeLength.Pixels(400), OfficeLength.Pixels(240));"
+      }
+    },
+    {
+      "id": "xps-load-max-input-bytes",
+      "title": "XPS input limit on the load options",
+      "action": "move",
+      "old": [
+        "XpsReadLimits.MaxInputBytes"
+      ],
+      "new": [
+        "XpsLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit is a `long` directly on `XpsLoadOptions`, as on the other load options. The other package limits stay on `XpsLoadOptions.Limits`.",
+      "renames": [
+        {
+          "old": "new XpsLoadOptions { Limits = { MaxInputBytes = value } }",
+          "new": "new XpsLoadOptions { MaxInputBytes = value }"
+        }
+      ]
+    },
+    {
+      "id": "djvu-load-max-input-bytes",
+      "title": "DjVu input limit name",
+      "action": "rename",
+      "old": [
+        "DjVuLoadOptions.MaxSourceBytes"
+      ],
+      "new": [
+        "DjVuLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit uses the name every load options type uses. `OfficeLimitExceededException.LimitName` reports `MaxInputBytes`.",
+      "renames": [
+        {
+          "old": "DjVuLoadOptions.MaxSourceBytes",
+          "new": "DjVuLoadOptions.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "xps-djvu-image-consumer-overloads",
+      "title": "XPS and DjVu callback image export",
+      "action": "remove",
+      "old": [
+        "XpsDocumentImageConversionExtensions.ToImages(XpsDocument, OfficeImageExportConsumer, ...)",
+        "DjVuDocumentImageConversionExtensions.ToImages(DjVuDocument, OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "SaveAsImages",
+        "SaveAsImagesAsync"
+      ],
+      "replacement": "Use `SaveAsImages(folder, options)` or `SaveAsImagesAsync(...)` to write pages one at a time without keeping earlier images in memory, or `ToImages(options)` to get every image."
     }
   ]
 }

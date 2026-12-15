@@ -30,7 +30,6 @@
     "other-formats/epub-save-options-base",
     "other-formats/docbook-opml-save-options-base",
     "other-formats/parquet-write-options-base",
-    "other-formats/bibliography-write-options-base",
-    "other-formats/fa3-invoice-write-options-base"
+    "other-formats/bibliography-write-options-base"
   ]
 }

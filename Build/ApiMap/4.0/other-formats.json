@@ -933,29 +933,6 @@
       ]
     },
     {
-      "id": "fa3-invoice-write-options-base",
-      "title": "`Fa3InvoiceWriteOptions`",
-      "action": "change",
-      "old": [
-        "Fa3InvoiceWriteOptions(Fa3InvoiceKind, DateTimeOffset, Fa3InvoiceAnnotations)"
-      ],
-      "new": [
-        "Fa3InvoiceWriteOptions()",
-        "Fa3InvoiceWriteOptions.Kind",
-        "Fa3InvoiceWriteOptions.CreatedAt",
-        "Fa3InvoiceWriteOptions.Annotations",
-        "Fa3InvoiceWriter.Write",
-        "OfficeOutputOptions.FileConflict",
-        "OfficeOutputOptions.MaxOutputBytes"
-      ],
-      "replacement": "`Fa3InvoiceWriteOptions` derives from `OfficeOutputOptions` and has a parameterless constructor: `Kind`, `CreatedAt` and `Annotations` are settable properties, and a write without `CreatedAt` fails validation. `Fa3InvoiceWriter.Write` gains path and stream overloads; path writes honour `FileConflict`, every write checks `MaxOutputBytes`, and `Culture` and `Progress` are rejected.",
-      "example": {
-        "language": "csharp",
-        "before": "var options = new Fa3InvoiceWriteOptions(Fa3InvoiceKind.TaxInvoice, createdAt, new Fa3InvoiceAnnotations());",
-        "after": "var options = new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt };"
-      }
-    },
-    {
       "id": "djvu-render-options-clone",
       "title": "Copying DjVu render options",
       "action": "behavior",

@@ -7,7 +7,9 @@
     "OfficeIMO.Invoicing",
     "OfficeIMO.DjVu",
     "OfficeIMO.Html.Pdf",
-    "PSWriteOffice"
+    "PSWriteOffice",
+    "OfficeIMO.Invoicing.Pdf",
+    "OfficeIMO.Invoicing.KSeF"
   ],
   "description": "Edits to a loaded or created `PdfDocument` now change that document, as Word, Excel and PowerPoint edits do, so `pdf.Pages.Remove(...); pdf.Save();` writes the edited file instead of the original. Page edits take an `OfficePageSelector`, metadata updates go through one `UpdateProperties`, bookmarks use one name, and the PDF read options are settable.",
   "breaking": [
@@ -30,6 +32,20 @@
     "pdf/pdf-canvas-rotation",
     "pdf/xps-document-model-options",
     "pdf/xps-svg-loss-policy",
-    "pdf/fixed-layout-memory-load"
+    "pdf/fixed-layout-memory-load",
+    "pdf/pdf-cii-invoice-document-removed",
+    "pdf/invoice-source-editor-merged",
+    "pdf/invoice-source-document-lifecycle",
+    "pdf/invoice-parser-read",
+    "pdf/invoice-serializer-write",
+    "pdf/invoice-xml-options-settable",
+    "pdf/invoice-read-result-write-removed",
+    "pdf/invoice-memory-input",
+    "pdf/invoice-payload-names",
+    "pdf/xps-page-typed-paths-and-text",
+    "pdf/xps-page-add-image",
+    "pdf/xps-load-max-input-bytes",
+    "pdf/djvu-load-max-input-bytes",
+    "pdf/xps-djvu-image-consumer-overloads"
   ]
 }
