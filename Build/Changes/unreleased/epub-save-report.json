@@ -1,0 +1,7 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": ["OfficeIMO.Epub", "OfficeIMO.Workflows", "OfficeIMO"],
+  "description": "`EpubPublication.Save` and `SaveAsync` return `EpubSaveReport`, named like the save reports of the other formats.",
+  "breaking": ["other-formats/epub-save-report"]
+}

@@ -105,8 +105,8 @@ public sealed class EpubSaveOptions : OfficeOutputOptions {
 }
 
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>
-public sealed class EpubWriteReport : OfficeConversionReport {
-    internal EpubWriteReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
+public sealed class EpubSaveReport : OfficeConversionReport {
+    internal EpubSaveReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
         IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null,
         EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null)
         : base("EPUB", "EPUB", preserved.Count + regenerated.Count, TimeSpan.Zero) {
@@ -148,9 +148,9 @@ public sealed class EpubWriteReport : OfficeConversionReport {
 /// <summary>Serialized EPUB bytes and their operation-level preservation report.</summary>
 public sealed class EpubWriteResult : OfficeConversionResult<byte[]> {
     /// <summary>Gets the typed conversion report.</summary>
-    public new EpubWriteReport Report => (EpubWriteReport)base.Report;
+    public new EpubSaveReport Report => (EpubSaveReport)base.Report;
 
-    internal EpubWriteResult(byte[] bytes, EpubWriteReport report) : base(bytes, report) { }
+    internal EpubWriteResult(byte[] bytes, EpubSaveReport report) : base(bytes, report) { }
     /// <summary>Complete serialized artifact.</summary>
     public byte[] Bytes => Value;
 }

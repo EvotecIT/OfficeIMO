@@ -71,7 +71,7 @@ internal static partial class PdfEpubConversion {
 
         if (conversion.LossPolicy == OfficeLossPolicy.Fail)
             new OfficeConversionReport(sourceName, targetName, diagnostics: diagnostics).ThrowIfLoss();
-        EpubWriteReport write = publication.WriteStaged(output,
+        EpubSaveReport write = publication.WriteStaged(output,
             new EpubSaveOptions { MaxOutputBytes = conversion.MaxOutputBytes }, token);
         return new OfficeConversionReport(sourceName, targetName, itemsWritten: 1, diagnostics: diagnostics.Concat(write.Diagnostics));
     }

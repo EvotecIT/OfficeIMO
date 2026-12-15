@@ -1378,6 +1378,24 @@
         "OfficeAlignment"
       ],
       "replacement": "`OdtParagraph.Alignment` and `OdpParagraph.Alignment` take the shared `OfficeAlignment`, with the same `Start`, `Center`, `End`, `Justify`, `Left` and `Right` members. Replace the type name; code that stored the values as numbers must map them by name, because the numbers differ."
+    },
+    {
+      "id": "epub-save-report",
+      "title": "`EpubWriteReport` is `EpubSaveReport`",
+      "action": "rename",
+      "old": [
+        "EpubWriteReport"
+      ],
+      "new": [
+        "EpubSaveReport"
+      ],
+      "replacement": "`EpubPublication.Save` and `SaveAsync` return `EpubSaveReport`, named like `OdfSaveReport` and `PublisherSaveReport`. Its members are unchanged.",
+      "renames": [
+        {
+          "old": "EpubWriteReport",
+          "new": "EpubSaveReport"
+        }
+      ]
     }
   ]
 }
