@@ -1030,12 +1030,7 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
-                // An empty paragraph whose only border is the bottom one is a horizontal rule.
-                if (groupPart == BorderGroupPart.None &&
-                    IsVisibleBorder(para.Borders.BottomStyle) && !IsVisibleBorder(para.Borders.TopStyle) &&
-                    !IsVisibleBorder(para.Borders.LeftStyle) && !IsVisibleBorder(para.Borders.RightStyle) &&
-                    string.IsNullOrWhiteSpace(para.Text) &&
-                    !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation)) {
+                if (groupPart == BorderGroupPart.None && IsHorizontalRuleParagraph(para)) {
                     var hr = CreateOutputElement(htmlDoc, "hr");
                     ApplyBookmarkId(hr, para);
                     var rule = GetParagraphBottomRuleCss(para);
@@ -1170,9 +1165,17 @@ namespace OfficeIMO.Word.Html {
             // paragraphs inside the box.
             // The run of paragraphs from this one that Word draws in one border box: ordinary
             // paragraphs, one after another, with the same direct borders and side indents.
+            // An empty paragraph whose only border is the bottom one is a horizontal rule.
+            bool IsHorizontalRuleParagraph(WordParagraph para) =>
+                IsVisibleBorder(para.Borders.BottomStyle) && !IsVisibleBorder(para.Borders.TopStyle) &&
+                !IsVisibleBorder(para.Borders.LeftStyle) && !IsVisibleBorder(para.Borders.RightStyle) &&
+                string.IsNullOrWhiteSpace(para.Text) &&
+                !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
+
             List<WordParagraph> CollectBorderGroup(IReadOnlyList<WordElement> elements, int index, WordParagraph start) {
                 var members = new List<WordParagraph> { start };
-                string? key = GetParagraphBorderGroupKey(start);
+                // A horizontal rule is its own hr, not part of a box.
+                string? key = IsHorizontalRuleParagraph(start) ? null : GetParagraphBorderGroupKey(start);
                 if (key == null) {
                     return members;
                 }
@@ -1183,6 +1186,7 @@ namespace OfficeIMO.Word.Html {
                         IsCaptionParagraph(candidate) ||
                         IsDefinitionListParagraph(candidate) ||
                         candidate.IsImage ||
+                        IsHorizontalRuleParagraph(candidate) ||
                         GetParagraphBorderGroupKey(candidate) != key ||
                         HasTrailingFigureCaption(elements, next)) {
                         break;

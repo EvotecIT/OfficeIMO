@@ -270,6 +270,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Zero, paragraph.IndentationAfter);
         }
 
+        // Matching rules would share a border box; each stays its own hr with its own line.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_ConsecutiveHorizontalRulesStaySeparate() {
+            using var document = WordDocument.Create();
+            document.AddParagraph().AddHorizontalLine(WordBorderStyle.Single, OfficeColor.Parse("000000"), 12);
+            document.AddParagraph().AddHorizontalLine(WordBorderStyle.Single, OfficeColor.Parse("000000"), 12);
+
+            var html = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(document.ToHtml());
+
+            Assert.Equal(2, html.QuerySelectorAll("hr").Length);
+            Assert.Null(html.QuerySelector(".word-border-group"));
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();
