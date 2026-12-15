@@ -48,7 +48,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.InRange(flowDiameters[0] / flowDiameters[1], ratio - 0.002D, ratio + 0.002D);
 
         var png = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
-        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartKindApproximated);
+        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
         AssertRasterBubbleRatio(png.Bytes, color, ratio);
         // Exercise the worksheet PNG path as well as standalone chart export.
         AssertRasterBubbleRatio(document.Sheets[0].Range("A1:M28").ToImage().Bytes, color, ratio);
@@ -113,7 +113,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             Assert.Equal(2, RasterBubbleDiameters(png, color).Length);
         }
         var palette = new[] { OfficeColor.Parse("008080"), OfficeColor.Parse("A000A0") };
-        byte[] overridden = document.ToPdf(WideBubblePage(new ExcelPdfExportOptions { ChartStyle = new OfficeChartStyle(palette: palette) })).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+        byte[] overridden = document.ToPdf(WideBubblePage(new ExcelPdfExportOptions { ChartRendering = { Style = new OfficeChartStyle() { SeriesPalette = palette } } })).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         foreach (OfficeColor color in palette) Assert.Equal(2, PdfBubbleDiameters(overridden, color).Length);
     }
 

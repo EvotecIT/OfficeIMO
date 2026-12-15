@@ -48,10 +48,16 @@ internal static partial class JupyterPlotlyChart {
         categories ??= new[] { "0" };
         var data = new OfficeChartData(categories, series);
         OfficeChartType chartType = bar
-            ? (horizontal ? OfficeChartType.Bar : OfficeChartType.Column)
+            ? (horizontal ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered)
             : OfficeChartType.Scatter;
-        return new OfficeChartSnapshot(webGl ? "Plotly WebGL chart" : "Plotly chart", layout.Title, chartType, data, layout.Width, layout.Height,
-            layout.Style, layout.Layout);
+        return new OfficeChartSnapshot(chartType, data) {
+            Name = webGl ? "Plotly WebGL chart" : "Plotly chart",
+            Title = layout.Title,
+            Width = layout.Width,
+            Height = layout.Height,
+            Style = layout.Style,
+            Layout = layout.Layout
+        };
     }
 
     private static bool TryReadTrace(JsonElement trace, string traceType, string? orientation, bool explicitCategoryAxis,
@@ -100,11 +106,19 @@ internal static partial class JupyterPlotlyChart {
                 out markers, out connect)) return false;
         if (!TryReadTraceStyle(trace, bar, markers, connect, out PlotlyTraceStyle style)) return false;
         name ??= "trace " + seriesIndex.ToString(CultureInfo.InvariantCulture);
-        series = new OfficeSeries(name, values, numericX, style.MarkerColor ?? style.LineColor, pointColors: null,
-            showMarkers: markers, showInLegend: showLegend, connectLine: connect, markerSize: style.MarkerSize,
-            markerShape: style.MarkerShape, strokeWidth: style.LineWidth, strokeDashStyle: style.LineDash);
+        series = new OfficeSeries(name, values) {
+            XValues = numericX,
+            Color = style.MarkerColor ?? style.LineColor,
+            ShowMarkers = markers,
+            ShowInLegend = showLegend,
+            ConnectLine = connect,
+            MarkerSize = style.MarkerSize,
+            MarkerShape = style.MarkerShape,
+            StrokeWidth = style.LineWidth,
+            StrokeDashStyle = style.LineDash
+        };
         if (style.LineColor.HasValue && style.MarkerColor.HasValue && style.LineColor != style.MarkerColor) {
-            series = series.WithSeriesStyle(new OfficeChartPointStyle(outlineColor: style.LineColor));
+            series = series with { SeriesStyle = new OfficeChartPointStyle(outlineColor: style.LineColor) };
         }
 
         return true;
@@ -148,10 +162,14 @@ internal static partial class JupyterPlotlyChart {
         if (bar && !ValueOrDefault(barMode, "group") &&
             !(seriesCount == 1 && ValueOrDefault(barMode, "relative", allowMissing: false))) return false;
 
-        var layout = new OfficeChartLayout(showLegend: showLegend, legendPosition: legendPosition,
-            categoryAxisTitle: horizontal ? yTitle : xTitle, valueAxisTitle: horizontal ? xTitle : yTitle,
-            horizontalAxisCrossingPosition: OfficeChartAxisCrossingPosition.Minimum,
-            verticalAxisCrossingPosition: OfficeChartAxisCrossingPosition.Minimum);
+        var layout = new OfficeChartLayout() {
+            ShowLegend = showLegend,
+            LegendPosition = legendPosition,
+            CategoryAxisTitle = horizontal ? yTitle : xTitle,
+            ValueAxisTitle = horizontal ? xTitle : yTitle,
+            HorizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.Minimum,
+            VerticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.Minimum
+        };
         bool explicitCategoryAxis = bar && HasProperty(horizontal ? yAxis : xAxis, "type");
         result = new PlotlyLayout(title, width ?? OfficeLength.Pixels(700), height ?? OfficeLength.Pixels(450),
             style!, layout, explicitCategoryAxis);

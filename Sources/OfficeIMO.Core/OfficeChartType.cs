@@ -7,9 +7,6 @@ public enum OfficeChartType {
     /// <summary>Clustered vertical column chart.</summary>
     ColumnClustered,
 
-    /// <summary>Ordinary clustered column chart.</summary>
-    Column = ColumnClustered,
-
     /// <summary>Stacked vertical column chart.</summary>
     ColumnStacked,
 
@@ -18,9 +15,6 @@ public enum OfficeChartType {
 
     /// <summary>Clustered horizontal bar chart.</summary>
     BarClustered,
-
-    /// <summary>Ordinary clustered bar chart.</summary>
-    Bar = BarClustered,
 
     /// <summary>Stacked horizontal bar chart.</summary>
     BarStacked,

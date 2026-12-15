@@ -49,7 +49,7 @@ public static partial class OfficeChartDrawingRenderer {
             if (ShouldShowDataLabel(layout, 0, i)) {
                 string text = FormatDataLabel(layout, categories[i], series, value, total, total > 0D ? normalized / total : 0D, i);
                 double labelWidth = MeasureDataLabelText(text, layout) + 6D;
-                double labelHeight = layout.DataLabelFontSize + 4D;
+                double labelHeight = layout.DataLabelFontSize.ToPoints() + 4D;
                 double availableLabelWidth = value == 0D ? plotWidth : 2D * bottomHalfWidth;
                 if (text.Length != 0 && bottom - top >= labelHeight && labelWidth <= availableLabelWidth) {
                     var textColor = value > 0D ? GetPointDataLabelColor(style, series, i)

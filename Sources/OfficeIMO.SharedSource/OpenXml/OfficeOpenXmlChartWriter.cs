@@ -137,7 +137,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 int index = (int)nativeIndex;
                 if (index < 0 || index >= data.Series.Count) continue;
                 OfficeSeries series = data.Series[index];
-                OfficeChartType kind = FlatKind(series.RenderKind ?? defaultKind);
+                OfficeChartType kind = FlatKind(series.ChartType ?? defaultKind);
                 // Surface charts color bands, not series.
                 if (IsSurfaceKind(kind)) continue;
                 if (kind == OfficeChartType.Stock) {
@@ -458,8 +458,8 @@ namespace OfficeIMO.OpenXml.Internal {
                     OfficeChartStyle style = OfficeChartStyle.Default;
                     OfficeXmlNode outline = gridlines.AppendNew(NsC, "spPr").AppendNew(NsA, "ln");
                     outline.SetAttribute("w", Text(checked((int)FromPoints(
-                        style.GridLineWidth ?? 0.5D))));
-                    outline.Append(CreateSharedSolidFill(outline, style.GridLineColor));
+                        style.GridlineWidth.ToPoints()))));
+                    outline.Append(CreateSharedSolidFill(outline, style.GridlineColor));
                 }
             }
             AppendGeneralNumberFormat(axis);
@@ -636,7 +636,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static List<SharedSeriesDescriptor> DescribeSharedSeries(OfficeChartData data,
             OfficeChartType defaultKind) => data.Series.Select((series, index) =>
-                new SharedSeriesDescriptor(index, series, FlatKind(series.RenderKind ?? defaultKind))).ToList();
+                new SharedSeriesDescriptor(index, series, FlatKind(series.ChartType ?? defaultKind))).ToList();
 
         private static IReadOnlyList<double> ParseScatterCategories(IReadOnlyList<string> categories) {
             var values = new List<double>(categories.Count);

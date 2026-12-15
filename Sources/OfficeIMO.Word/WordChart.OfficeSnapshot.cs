@@ -48,9 +48,13 @@ public partial class WordChart {
             if (groups?.Count > 10000) return Fail("The chart has too many chart groups.", out failureReason);
             if (groups?.Count == 1 && groups[0].NamespaceId == NsC && groups[0].LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart") {
                 if (!TryGetSnapshot(chart, out var legacy) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
-                snapshot = new OfficeChartSnapshot(legacy.Name, legacy.Title ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart), legacyKind,
-                    new OfficeChartData(legacy.Data.Categories, legacy.Data.Series.Select(series => series.ToOfficeSeries()).ToArray()),
-                    global::OfficeIMO.OfficeLength.Points(width ?? legacy.WidthPoints), global::OfficeIMO.OfficeLength.Points(height ?? legacy.HeightPoints), style: null, layout: null, radialLayout: legacy.RadialLayout);
+                snapshot = new OfficeChartSnapshot(legacyKind, new OfficeChartData(legacy.Data.Categories, legacy.Data.Series.Select(series => series.ToOfficeSeries()).ToArray())) {
+                    Name = legacy.Name,
+                    Title = legacy.Title ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart),
+                    Width = global::OfficeIMO.OfficeLength.Points(width ?? legacy.WidthPoints),
+                    Height = global::OfficeIMO.OfficeLength.Points(height ?? legacy.HeightPoints),
+                    RadialLayout = legacy.RadialLayout
+                };
                 projectionNotice = "The three-dimensional " + groups[0].LocalName.Replace("3DChart", string.Empty) + " chart is drawn as a flat two-dimensional chart.";
                 return true;
             }
@@ -71,10 +75,17 @@ public partial class WordChart {
                 return Fail("The chart text formatting cannot be projected.", out failureReason);
             }
             OfficeChartData officeData = data.ToData();
-            snapshot = new OfficeChartSnapshot(ReadDrawingName(), ReadTitle(chart) ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart), kind, officeData, global::OfficeIMO.OfficeLength.Points(renderWidth), global::OfficeIMO.OfficeLength.Points(renderHeight),
-                OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(part, chart, kind, scheme, textStyle, data.Categories.Count),
-                OfficeOpenXmlChartSeriesReader.ReadLayout(chart, kind, officeData, axisTitleFont, scheme, data),
-                bubbleScale, bubbleMode, OfficeOpenXmlChartRadialLayout.Read(chart));
+            snapshot = new OfficeChartSnapshot(kind, officeData) {
+                Name = ReadDrawingName(),
+                Title = ReadTitle(chart) ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart),
+                Width = global::OfficeIMO.OfficeLength.Points(renderWidth),
+                Height = global::OfficeIMO.OfficeLength.Points(renderHeight),
+                Style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(part, chart, kind, scheme, textStyle, data.Categories.Count),
+                Layout = OfficeOpenXmlChartSeriesReader.ReadLayout(chart, kind, officeData, axisTitleFont, scheme, data),
+                BubbleScalePercent = bubbleScale,
+                BubbleSizeMode = bubbleMode,
+                RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
+            };
             if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(snapshot)) {
                 snapshot = null!;
                 return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failureReason);

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO;
@@ -5,105 +7,133 @@ namespace OfficeIMO;
 /// <summary>
 /// Dependency-free chart snapshot that can be rendered by shared OfficeIMO visual engines.
 /// </summary>
-public sealed class OfficeChartSnapshot {
+/// <remarks>
+/// Set the optional presentation with an object initializer and derive variations, such as another render size,
+/// with a <see langword="with"/> expression.
+/// </remarks>
+public sealed record OfficeChartSnapshot {
+    private string _name = string.Empty;
+    private OfficeLength _width = OfficeLength.Points(450D);
+    private OfficeLength _height = OfficeLength.Points(270D);
+    private OfficeChartStyle _style = OfficeChartStyle.Default;
+    private OfficeChartLayout _layout = OfficeChartLayout.Default;
+    private double _bubbleScalePercent = 100D;
+    private OfficeChartBubbleSizeMode _bubbleSizeMode = OfficeChartBubbleSizeMode.Area;
+    private OfficeChartRadialLayout _radialLayout = OfficeChartRadialLayout.Default;
+
     /// <summary>
     /// Initializes a chart snapshot for rendering.
     /// </summary>
-    /// <param name="name">Source shape or drawing name.</param>
-    /// <param name="title">Optional display title.</param>
-    /// <param name="chartKind">Supported chart family.</param>
+    /// <param name="type">Chart type.</param>
     /// <param name="data">Chart category and series data.</param>
-    /// <param name="width">Requested physical render width.</param>
-    /// <param name="height">Requested physical render height.</param>
-    /// <param name="style">Optional shared chart style metadata.</param>
-    /// <param name="layout">Optional shared chart layout metadata.</param>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
-#pragma warning restore RS0026
-        OfficeChartData data, OfficeLength width, OfficeLength height,
-        OfficeChartStyle? style = null, OfficeChartLayout? layout = null)
-        : this(name, title, chartKind, data, width, height,
-            style, layout, 100D, OfficeChartBubbleSizeMode.Area) {
-    }
-
-    /// <summary>
-    /// Initializes a bubble-aware chart snapshot for rendering with default style and layout.
-    /// </summary>
-    /// <param name="name">Source shape or drawing name.</param>
-    /// <param name="title">Optional display title.</param>
-    /// <param name="chartKind">Supported chart family.</param>
-    /// <param name="data">Chart category and series data.</param>
-    /// <param name="width">Requested physical render width.</param>
-    /// <param name="height">Requested physical render height.</param>
-    /// <param name="bubbleScalePercent">Bubble diameter scale as a percentage from zero through 300.</param>
-    /// <param name="bubbleSizeMode">Whether bubble values represent area or width.</param>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
-#pragma warning restore RS0026
-        OfficeChartData data, OfficeLength width, OfficeLength height,
-        double bubbleScalePercent,
-        OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area)
-        : this(name, title, chartKind, data, width, height,
-            null, null, bubbleScalePercent, bubbleSizeMode) {
-    }
-
-    /// <summary>
-    /// Initializes a bubble-aware chart snapshot for rendering.
-    /// </summary>
-    /// <param name="name">Source shape or drawing name.</param>
-    /// <param name="title">Optional display title.</param>
-    /// <param name="chartKind">Supported chart family.</param>
-    /// <param name="data">Chart category and series data.</param>
-    /// <param name="width">Requested physical render width.</param>
-    /// <param name="height">Requested physical render height.</param>
-    /// <param name="style">Optional shared chart style metadata.</param>
-    /// <param name="layout">Optional shared chart layout metadata.</param>
-    /// <param name="bubbleScalePercent">Bubble diameter scale as a percentage from zero through 300.</param>
-    /// <param name="bubbleSizeMode">Whether bubble values represent area or width.</param>
-    public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
-        OfficeChartData data, OfficeLength width, OfficeLength height,
-        OfficeChartStyle? style, OfficeChartLayout? layout,
-        double bubbleScalePercent, OfficeChartBubbleSizeMode bubbleSizeMode)
-        : this(name, title, chartKind, data, width, height, style, layout,
-            bubbleScalePercent, bubbleSizeMode, OfficeChartRadialLayout.Default) {
-    }
-
-    /// <summary>Creates a chart snapshot with explicit radial geometry and default bubble sizing.</summary>
-    public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
-        OfficeChartData data, OfficeLength width, OfficeLength height,
-        OfficeChartStyle? style, OfficeChartLayout? layout, OfficeChartRadialLayout radialLayout)
-        : this(name, title, chartKind, data, width, height, style, layout,
-            100D, OfficeChartBubbleSizeMode.Area, radialLayout) {
-    }
-
-    /// <summary>Creates a chart snapshot with explicit bubble sizing and radial geometry.</summary>
-    public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
-        OfficeChartData data, OfficeLength width, OfficeLength height,
-        OfficeChartStyle? style, OfficeChartLayout? layout,
-        double bubbleScalePercent, OfficeChartBubbleSizeMode bubbleSizeMode, OfficeChartRadialLayout radialLayout) {
+    public OfficeChartSnapshot(OfficeChartType type, OfficeChartData data) {
         ArgumentNullException.ThrowIfNull(data);
+        Validate(type, data);
+        ChartType = type;
+        Data = data;
+    }
 
-        ValidatePositiveLength(width, nameof(width));
-        ValidatePositiveLength(height, nameof(height));
-        if (double.IsNaN(bubbleScalePercent) || double.IsInfinity(bubbleScalePercent) ||
-            bubbleScalePercent < 0D || bubbleScalePercent > 300D) {
-            throw new ArgumentOutOfRangeException(nameof(bubbleScalePercent),
-                "Bubble scale must be a finite percentage from zero through 300.");
+    /// <summary>Source shape or drawing name. Null is stored as an empty string.</summary>
+    [AllowNull]
+    public string Name {
+        get => _name;
+        init => _name = value ?? string.Empty;
+    }
+
+    /// <summary>Optional display title.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>Chart type.</summary>
+    public OfficeChartType ChartType { get; }
+
+    /// <summary>Chart category and series data.</summary>
+    public OfficeChartData Data { get; }
+
+    /// <summary>Requested physical render width, greater than zero. The default is 450 points.</summary>
+    public OfficeLength Width {
+        get => _width;
+        init => _width = ValidatePositiveLength(value, nameof(Width));
+    }
+
+    /// <summary>Requested physical render height, greater than zero. The default is 270 points.</summary>
+    public OfficeLength Height {
+        get => _height;
+        init => _height = ValidatePositiveLength(value, nameof(Height));
+    }
+
+    /// <summary>Shared chart style metadata. Null uses <see cref="OfficeChartStyle.Default"/>.</summary>
+    [AllowNull]
+    public OfficeChartStyle Style {
+        get => _style;
+        init => _style = value ?? OfficeChartStyle.Default;
+    }
+
+    /// <summary>Shared chart layout metadata. Null uses <see cref="OfficeChartLayout.Default"/>.</summary>
+    [AllowNull]
+    public OfficeChartLayout Layout {
+        get => _layout;
+        init => _layout = value ?? OfficeChartLayout.Default;
+    }
+
+    /// <summary>Bubble diameter scale as a percentage from zero through 300. The default is 100.</summary>
+    public double BubbleScalePercent {
+        get => _bubbleScalePercent;
+        init {
+            if (double.IsNaN(value) || double.IsInfinity(value) || value < 0D || value > 300D) {
+                throw new ArgumentOutOfRangeException(nameof(BubbleScalePercent),
+                    "Bubble scale must be a finite percentage from zero through 300.");
+            }
+            _bubbleScalePercent = value;
         }
-        if (!Enum.IsDefined(typeof(OfficeChartBubbleSizeMode), bubbleSizeMode)) {
-            throw new ArgumentOutOfRangeException(nameof(bubbleSizeMode));
+    }
+
+    /// <summary>Whether bubble values represent area or width.</summary>
+    public OfficeChartBubbleSizeMode BubbleSizeMode {
+        get => _bubbleSizeMode;
+        init {
+            if (!Enum.IsDefined(typeof(OfficeChartBubbleSizeMode), value)) {
+                throw new ArgumentOutOfRangeException(nameof(BubbleSizeMode));
+            }
+            _bubbleSizeMode = value;
         }
+    }
+
+    /// <summary>Pie rotation and doughnut hole geometry. Null uses <see cref="OfficeChartRadialLayout.Default"/>.</summary>
+    [AllowNull]
+    public OfficeChartRadialLayout RadialLayout {
+        get => _radialLayout;
+        init => _radialLayout = value ?? OfficeChartRadialLayout.Default;
+    }
+
+    /// <summary>Returns a copy with replacement data and the same presentation.</summary>
+    internal OfficeChartSnapshot WithData(OfficeChartData data) => WithData(ChartType, data);
+
+    /// <summary>Returns a copy with a replacement chart type and data and the same presentation.</summary>
+    internal OfficeChartSnapshot WithData(OfficeChartType type, OfficeChartData data) =>
+        new OfficeChartSnapshot(type, data) {
+            _name = _name,
+            Title = Title,
+            _width = _width,
+            _height = _height,
+            _style = _style,
+            _layout = _layout,
+            _bubbleScalePercent = _bubbleScalePercent,
+            _bubbleSizeMode = _bubbleSizeMode,
+            _radialLayout = _radialLayout
+        };
+
+    private static void Validate(OfficeChartType type, OfficeChartData data) {
         for (int seriesIndex = 0; seriesIndex < data.Series.Count; seriesIndex++) {
             OfficeSeries series = data.Series[seriesIndex];
-            OfficeChartType effectiveKind = series.RenderKind ?? chartKind;
-            if (effectiveKind == OfficeChartType.Bubble &&
-                chartKind != OfficeChartType.Bubble &&
-                chartKind != OfficeChartType.Scatter) {
+            OfficeChartType effectiveType = series.ChartType ?? type;
+            if (effectiveType == OfficeChartType.Bubble &&
+                type != OfficeChartType.Bubble &&
+                type != OfficeChartType.Scatter) {
                 throw new ArgumentException(
                     "Bubble series require a bubble or scatter snapshot with numeric axes.",
                     nameof(data));
             }
-            if (effectiveKind == OfficeChartType.Bubble &&
+            if (effectiveType == OfficeChartType.Bubble &&
                 (series.XValues == null || series.BubbleSizes == null ||
                  series.XValues.Count != series.Values.Count ||
                  series.BubbleSizes.Count != series.Values.Count)) {
@@ -112,63 +142,12 @@ public sealed class OfficeChartSnapshot {
                     nameof(data));
             }
         }
-
-        Name = name ?? string.Empty;
-        Title = title;
-        ChartKind = chartKind;
-        Data = data;
-        Width = width;
-        Height = height;
-        Style = style ?? OfficeChartStyle.Default;
-        Layout = layout ?? OfficeChartLayout.Default;
-        BubbleScalePercent = bubbleScalePercent;
-        BubbleSizeMode = bubbleSizeMode;
-        RadialLayout = radialLayout ?? throw new ArgumentNullException(nameof(radialLayout));
     }
 
-    /// <summary>Source shape or drawing name.</summary>
-    public string Name { get; }
-
-    /// <summary>Optional display title.</summary>
-    public string? Title { get; }
-
-    /// <summary>Supported chart family.</summary>
-    public OfficeChartType ChartKind { get; }
-
-    /// <summary>Chart category and series data.</summary>
-    public OfficeChartData Data { get; }
-
-    /// <summary>Requested physical render width.</summary>
-    public OfficeLength Width { get; }
-
-    /// <summary>Requested physical render height.</summary>
-    public OfficeLength Height { get; }
-
-    /// <summary>Shared chart style metadata.</summary>
-    public OfficeChartStyle Style { get; }
-
-    /// <summary>Shared chart layout metadata.</summary>
-    public OfficeChartLayout Layout { get; }
-
-    /// <summary>Bubble diameter scale as a percentage from zero through 300.</summary>
-    public double BubbleScalePercent { get; }
-
-    /// <summary>Whether bubble values represent area or width.</summary>
-    public OfficeChartBubbleSizeMode BubbleSizeMode { get; }
-
-    /// <summary>Pie rotation and doughnut hole geometry.</summary>
-    public OfficeChartRadialLayout RadialLayout { get; }
-
-    /// <summary>Creates a snapshot at a different render size while retaining all chart data and presentation metadata.</summary>
-    /// <param name="width">Positive physical render width.</param>
-    /// <param name="height">Positive physical render height.</param>
-    public OfficeChartSnapshot WithSize(OfficeLength width, OfficeLength height) =>
-        new OfficeChartSnapshot(Name, Title, ChartKind, Data, width, height,
-            Style, Layout, BubbleScalePercent, BubbleSizeMode, RadialLayout);
-
-    private static void ValidatePositiveLength(OfficeLength value, string paramName) {
+    private static OfficeLength ValidatePositiveLength(OfficeLength value, string paramName) {
         if (value <= OfficeLength.Zero) {
             throw new ArgumentOutOfRangeException(paramName, "Chart snapshot dimensions must be positive lengths.");
         }
+        return value;
     }
 }

@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
                 case ExcelImageExportDiagnosticCodes.DrawingShapeTextVerticalOrientationUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated:
                 case OfficeDiagnosticCodes.ChartFlattened:
-                case ExcelImageExportDiagnosticCodes.ChartKindApproximated:
+                case OfficeDiagnosticCodes.ChartApproximation:
                 case ExcelImageExportDiagnosticCodes.ChartDataLabelPointOverridesApproximated:
                 case ExcelImageExportDiagnosticCodes.ChartAreaStyleApproximation:
                 case ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation:
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
                 case ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable:
                 case ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported:
-                case ExcelImageExportDiagnosticCodes.ChartKindUnsupported:
+                case OfficeDiagnosticCodes.UnsupportedChart:
                 case ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartTrendlineUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported:

@@ -41,66 +41,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Creates a deterministic plain-text summary suitable for accessibility review or sidecar output.</summary>
-        public static string CreateDataSummary(OfficeChartType chartKind, OfficeChartData data) {
-            ArgumentNullException.ThrowIfNull(data);
-            var builder = new StringBuilder();
-            builder.Append("Chart kind: ").Append(chartKind).AppendLine();
-            if ((chartKind == OfficeChartType.Scatter || chartKind == OfficeChartType.Bubble) &&
-                data.Series.Any(series => series.XValues != null)) {
-                AppendNumericPointDataSummary(builder, data, includeBubbleSize: chartKind == OfficeChartType.Bubble);
-                return builder.ToString();
-            }
-            builder.Append("Category");
-            foreach (OfficeSeries series in data.Series) {
-                builder.Append('\t').Append(CleanSummaryValue(series.Name));
-            }
-            builder.AppendLine();
-            for (int categoryIndex = 0; categoryIndex < data.Categories.Count; categoryIndex++) {
-                builder.Append(CleanSummaryValue(data.Categories[categoryIndex]));
-                foreach (OfficeSeries series in data.Series) {
-                    builder.Append('\t');
-                    if (categoryIndex < series.Values.Count) {
-                        builder.Append(series.Values[categoryIndex].ToString("G", CultureInfo.InvariantCulture));
-                    }
-                }
-                if (categoryIndex + 1 < data.Categories.Count) builder.AppendLine();
-            }
-            return builder.ToString();
-        }
-
-        private static void AppendNumericPointDataSummary(StringBuilder builder, OfficeChartData data,
-            bool includeBubbleSize) {
-            builder.AppendLine(includeBubbleSize ? "Series\tX\tY\tSize" : "Series\tX\tY");
-            bool firstPoint = true;
-            foreach (OfficeSeries series in data.Series) {
-                for (int pointIndex = 0; pointIndex < series.Values.Count; pointIndex++) {
-                    if (!firstPoint) builder.AppendLine();
-                    firstPoint = false;
-                    builder.Append(CleanSummaryValue(series.Name)).Append('\t');
-                    if (series.XValues != null && pointIndex < series.XValues.Count) {
-                        builder.Append(series.XValues[pointIndex].ToString("G", CultureInfo.InvariantCulture));
-                    } else if (pointIndex < data.Categories.Count) {
-                        builder.Append(CleanSummaryValue(data.Categories[pointIndex]));
-                    }
-                    builder.Append('\t')
-                        .Append(series.Values[pointIndex].ToString("G", CultureInfo.InvariantCulture));
-                    if (includeBubbleSize) {
-                        builder.Append('\t');
-                        if (series.BubbleSizes != null && pointIndex < series.BubbleSizes.Count) {
-                            builder.Append(series.BubbleSizes[pointIndex]
-                                .ToString("G", CultureInfo.InvariantCulture));
-                        }
-                    }
-                }
-            }
-        }
+        public static string CreateDataSummary(OfficeChartType chartKind, OfficeChartData data) =>
+            OfficeChartAccessibility.CreateDataSummary(chartKind, data);
 
         /// <summary>Creates a deterministic plain-text data summary from the current native chart.</summary>
         public string CreateDataSummary() {
             if (!TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot)) {
                 throw new NotSupportedException("The current chart cannot be represented by the shared chart snapshot contract.");
             }
-            return CreateDataSummary(snapshot.ChartKind, snapshot.Data);
+            return CreateDataSummary(snapshot.ChartType, snapshot.Data);
         }
 
         /// <summary>Saves the current chart's plain-text data summary as a UTF-8 sidecar.</summary>
@@ -204,9 +153,6 @@ namespace OfficeIMO.PowerPoint {
             }
             return result;
         }
-
-        private static string CleanSummaryValue(string? value) =>
-            (value ?? string.Empty).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
         private static OfficeChartType MapKind(PowerPointChartSnapshotKind kind) =>
             PowerPointChartSnapshotMapper.MapKind(kind);

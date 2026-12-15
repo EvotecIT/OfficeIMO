@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Reporting.Model;
 
 internal abstract class ReportSeriesChartItem(ReportRectangle rectangle, string title, string categoryTitle,
-    string valueTitle, string fontFamily, OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null)
+    string valueTitle, string fontFamily, OfficeChartType chartType = OfficeChartType.ColumnClustered, string? seriesName = null)
     : ReportChartItem(rectangle, title, fontFamily) {
     internal string CategoryTitle => categoryTitle;
     internal string ValueTitle => valueTitle;
@@ -12,9 +12,15 @@ internal abstract class ReportSeriesChartItem(ReportRectangle rectangle, string 
 
     protected override OfficeDrawing Draw(ReportScope scope, CancellationToken cancellationToken) {
         var (data, hasData) = ReadData(scope, cancellationToken);
-        var snapshot = new OfficeChartSnapshot(Title, Title, ChartType, data,
-            OfficeLength.Points(Rectangle.Width), OfficeLength.Points(Rectangle.Height), ChartStyle, ChartLayout(hasData));
-        return OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false);
+        var snapshot = new OfficeChartSnapshot(ChartType, data) {
+            Name = Title,
+            Title = Title,
+            Width = OfficeLength.Points(Rectangle.Width),
+            Height = OfficeLength.Points(Rectangle.Height),
+            Style = ChartStyle,
+            Layout = ChartLayout(hasData)
+        };
+        return OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
     }
 
     protected (OfficeChartData Data, bool HasData) CategoryData(List<string> labels, List<double> values) {

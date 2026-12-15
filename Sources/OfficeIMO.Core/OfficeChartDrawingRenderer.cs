@@ -13,21 +13,32 @@ public static partial class OfficeChartDrawingRenderer {
     /// Renders a chart snapshot into an <see cref="OfficeDrawing"/> scene.
     /// </summary>
     /// <param name="snapshot">Chart snapshot to render.</param>
-    /// <param name="useMinimumCanvas">Whether to expand small snapshots to the shared default minimum chart canvas.</param>
-    /// <returns>Vector drawing containing the chart plot area and series marks.</returns>
-#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
-    public static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas = true) =>
-#pragma warning restore RS0027
-        Render(snapshot, useMinimumCanvas, diagnostics: null);
+    /// <param name="options">Optional style and layout overrides and canvas sizing. Null uses the snapshot's own
+    /// style and layout on a canvas of at least 240 by 150 points.</param>
+    /// <param name="cancellationToken">Token that cancels rendering.</param>
+    /// <returns>Vector drawing containing the chart plot area and series marks. Run
+    /// <see cref="OfficeDrawingQualityAnalyzer.Analyze(OfficeDrawing, OfficeDrawingQualityOptions?)"/> on it to check
+    /// the rendered scene; image exports report what the renderer approximates as diagnostics.</returns>
+    public static OfficeDrawing Render(OfficeChartSnapshot snapshot, OfficeChartRenderOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Render(snapshot, options, diagnostics: null, pointRendered: null, cancellationToken);
 
-    /// <summary>Renders a chart and reports unsupported point appearance to the caller's diagnostic sink.</summary>
-    public static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeDiagnostic>? diagnostics) =>
-        Render(snapshot, useMinimumCanvas, diagnostics, pointRendered: null);
-
-    /// <summary>Reports the painted locations of scatter and bar values for data inspection.</summary>
-    internal static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
+    /// <summary>Renders a chart and reports approximated appearance to the caller's diagnostic sink.</summary>
+    internal static OfficeDrawing Render(OfficeChartSnapshot snapshot, OfficeChartRenderOptions? options,
+        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options != null) {
+            options.Validate();
+            if (options.Style != null || options.Layout != null) {
+                snapshot = snapshot with {
+                    Style = options.Style ?? snapshot.Style,
+                    Layout = options.Layout ?? snapshot.Layout
+                };
+            }
+        }
+        bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
         List<ChartLabelBounds>? previousLabels = _renderPassLabels;
         HashSet<(int Series, int Point)>? previousHiddenLabels = _renderPassHiddenLabels;
         ICollection<OfficeDiagnostic>? previousDiagnostics = _renderPassDiagnostics;
@@ -55,11 +66,11 @@ public static partial class OfficeChartDrawingRenderer {
         }
         snapshot = ApplyVaryColorsByPoint(snapshot);
         snapshot = ApplyValueAxisScales(snapshot);
-        if (!IsPieChart(snapshot.ChartKind) && !IsDoughnutChart(snapshot.ChartKind) &&
+        if (!IsPieChart(snapshot.ChartType) && !IsDoughnutChart(snapshot.ChartType) &&
             snapshot.Data.Series.Any(series => series.PointExplosions != null))
             throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
         if (HasUnsupportedAreaPointStyles(snapshot)) diagnostics?.Add(OfficeImageExportDiagnostics.Create(
-            OfficeDiagnosticSeverity.Warning, "ChartPointStylesUnsupported", AreaPointStyleWarning,
+            OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, AreaPointStyleWarning,
             snapshot.Name, OfficeConversionLossKind.Approximation));
 
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
@@ -75,16 +86,16 @@ public static partial class OfficeChartDrawingRenderer {
             0D,
             style.ShowBackground ? style.BackgroundColor : null,
             style.ShowBorder ? style.BorderColor : null,
-            style.ShowBorder ? style.ChartBorderWidth ?? 0.75D : 0D,
+            style.ShowBorder ? style.ChartBorderWidth?.ToPoints() ?? 0.75D : 0D,
             style.ChartBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
         double contentTop = 0D;
         Action? drawOverlayTitle = null;
         if (!string.IsNullOrWhiteSpace(snapshot.Title)) {
             double defaultTitleHeight = Math.Min(22D, Math.Max(16D, height * 0.12D));
             string titleFontFamily = style.TitleFontFamily ?? style.FontFamily;
-            double titleFontSize = style.TitleFontSize ?? Math.Min(12D, Math.Max(8D, defaultTitleHeight - 7D));
+            double titleFontSize = style.TitleFontSize.ToPoints();
             double titleHeight = Math.Min(height, Math.Max(defaultTitleHeight, titleFontSize * 1.25D + 4D));
-            double titleTop = Math.Min(layout.TitleTopPadding, Math.Max(0D, height - titleHeight));
+            double titleTop = Math.Min(layout.TitleTopPadding.ToPoints(), Math.Max(0D, height - titleHeight));
             OfficeFontStyle titleFontStyle = style.TitleFontStyle ?? OfficeFontStyle.Bold;
             Action drawTitle = () => AddChartText(drawing, snapshot.Title!, 8D, titleTop, Math.Max(1D, width - 16D),
                 Math.Max(1D, titleHeight - 4D), titleFontSize, style.TitleColor,
@@ -106,13 +117,13 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
-        if (IsPieChart(snapshot.ChartKind) || IsDoughnutChart(snapshot.ChartKind)) {
-            AddPieSeries(drawing, snapshot, width, height, contentTop, 0D, IsDoughnutChart(snapshot.ChartKind), style, layout);
+        if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType)) {
+            AddPieSeries(drawing, snapshot, width, height, contentTop, 0D, IsDoughnutChart(snapshot.ChartType), style, layout);
             drawOverlayTitle?.Invoke();
             return drawing;
         }
 
-        if (snapshot.ChartKind == OfficeChartType.Funnel) {
+        if (snapshot.ChartType == OfficeChartType.Funnel) {
             AddFunnelSeries(drawing, snapshot, width, height, contentTop);
             drawOverlayTitle?.Invoke();
             return drawing;
@@ -128,16 +139,16 @@ public static partial class OfficeChartDrawingRenderer {
             ? GetSeriesLegendBandHeight(legendSeries, width - 16D, layout)
             : 0D;
         if (topLegendHeight > 0D && layout.LegendLayout == null) {
-            AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartKind);
+            AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
         }
 
-        if (IsRadarChart(snapshot.ChartKind)) {
+        if (IsRadarChart(snapshot.ChartType)) {
             AddRadarSeries(drawing, snapshot, width, height, contentTop + topLegendHeight, topLegendHeight, bottomLegendHeight, style, layout, legendSeries);
             drawOverlayTitle?.Invoke();
             return drawing;
         }
 
-        bool barChart = IsBarChart(snapshot.ChartKind);
+        bool barChart = IsBarChart(snapshot.ChartType);
         bool showHorizontalAxis = barChart ? layout.ShowValueAxisLine : layout.ShowCategoryAxisLine;
         bool showVerticalAxis = barChart ? layout.ShowCategoryAxisLine : layout.ShowValueAxisLine;
         bool showHorizontalAxisLabels = barChart ? layout.ShowValueAxisLabels : layout.ShowCategoryAxisLabels;
@@ -169,9 +180,9 @@ public static partial class OfficeChartDrawingRenderer {
             barChart ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None :
                 layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None);
         bool valueAxisUsesPercentDefaults =
-            IsPercentStackedBarOrColumnChart(snapshot.ChartKind) ||
-            IsPercentStackedLineChart(snapshot.ChartKind) ||
-            IsPercentStackedAreaChart(snapshot.ChartKind);
+            IsPercentStackedBarOrColumnChart(snapshot.ChartType) ||
+            IsPercentStackedLineChart(snapshot.ChartType) ||
+            IsPercentStackedAreaChart(snapshot.ChartType);
         double verticalAxisLabelBandWidth = showVerticalAxisLabels
             ? GetVerticalAxisLabelBandWidth(snapshot, axisRange, valueAxisMajorTicks, layout, valueAxisUsesPercentDefaults, horizontalValueAxis: barChart)
             : 28D;
@@ -184,7 +195,7 @@ public static partial class OfficeChartDrawingRenderer {
             !barChart && secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D);
         // Vertical axis titles read bottom to top in their own band beside the tick labels,
         // so they never collide with display-unit labels or data labels above the plot.
-        double verticalAxisTitleBand = HasVerticalAxisTitle(snapshot.ChartKind, layout) ? GetAxisTitleBandHeight(layout) : 0D;
+        double verticalAxisTitleBand = HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout) : 0D;
         double secondaryVerticalTitleBand = !barChart && hasSecondaryAxisTitle ? GetAxisTitleBandHeight(layout) : 0D;
         double secondaryHorizontalTitleHeight = barChart && hasSecondaryAxisTitle ? GetAxisTitleBandHeight(layout) : 0D;
         // A display-unit label ("Thousands") sits above the top tick label and needs a little more room.
@@ -198,7 +209,7 @@ public static partial class OfficeChartDrawingRenderer {
         double verticalAxisLabelBandReserve = showVerticalAxisLabels && verticalAxisLabelsAtAxis ? 0D : verticalAxisLabelBandWidth;
         double plotLeft = 8D + verticalAxisTitleBand + verticalAxisLabelBandReserve + (leftLegend ? legendWidth : 0D);
         double plotRight = 12D + secondaryVerticalTitleBand + verticalAxisRightLabelWidth + (leftLegend ? 0D : legendWidth);
-        double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartKind, layout) ? GetAxisTitleBandHeight(layout) : 0D;
+        double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout) : 0D;
         // Category labels need about 20 pt below the plot; a bottom legend follows them directly.
         double plotBottom = (bottomLegendHeight > 0D ? 28D : 40D) -
             (showHorizontalAxisLabels && horizontalAxisLabelsAtAxis ? 20D : 0D) + horizontalAxisTitleHeight + bottomLegendHeight;
@@ -232,7 +243,7 @@ public static partial class OfficeChartDrawingRenderer {
             plotWidth = Math.Max(minimumPlotWidth, placedWidth - insetLeft - insetRight);
             plotHeight = Math.Max(minimumPlotHeight, placedHeight - insetTop - insetBottom);
         }
-        double maximumBubbleDiameter = IsScatterChart(snapshot.ChartKind)
+        double maximumBubbleDiameter = IsScatterChart(snapshot.ChartType)
             ? GetBubbleMaximumDiameter(snapshot, plotWidth, plotHeight)
             : 0D;
         GetBubblePlotPadding(snapshot, maximumBubbleDiameter,
@@ -275,7 +286,7 @@ public static partial class OfficeChartDrawingRenderer {
                 plotTop,
                 style.PlotAreaBackgroundColor,
                 style.PlotAreaBorderColor,
-                style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth ?? 0.75D : 0D,
+                style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth?.ToPoints() ?? 0.75D : 0D,
                 style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
         }
 
@@ -299,7 +310,7 @@ public static partial class OfficeChartDrawingRenderer {
                     horizontalAxisColor,
                     horizontalAxisLineWidth,
                     positiveOutside: !horizontalAxisCrossesAtMaximum);
-            } else if (IsScatterChart(snapshot.ChartKind)) {
+            } else if (IsScatterChart(snapshot.ChartType)) {
                 // Scatter x axes are value axes: tick marks sit on the same round values as their labels.
                 ValueRange scatterTickRange = ApplyValueAxisScale(GetScatterPointRanges(
                     GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),
@@ -339,7 +350,7 @@ public static partial class OfficeChartDrawingRenderer {
                     horizontalAxisColor,
                     horizontalAxisLineWidth,
                     positiveOutside: !horizontalAxisCrossesAtMaximum);
-            } else if (IsScatterChart(snapshot.ChartKind) && layout.HorizontalAxisLogBase.HasValue) {
+            } else if (IsScatterChart(snapshot.ChartType) && layout.HorizontalAxisLogBase.HasValue) {
                 // A logarithmic X axis has its minor marks at 2 to 9 times each power, as Office draws them.
                 ValueRange scatterTickRange = ApplyValueAxisScale(GetScatterPointRanges(
                     GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),
@@ -532,15 +543,15 @@ public static partial class OfficeChartDrawingRenderer {
                 plotLeft, plotTop, plotWidth, plotHeight,
                 numericPlotLeft, numericPlotTop, numericPlotWidth, numericPlotHeight,
                 style, layout, maximumBubbleDiameter);
-        } else if (IsAreaChart(snapshot.ChartKind)) {
+        } else if (IsAreaChart(snapshot.ChartType)) {
             // Series draw against the same resolved scale as the axis labels and gridlines.
             AddAreaSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout, axisRange);
-        } else if (IsScatterChart(snapshot.ChartKind)) {
+        } else if (IsScatterChart(snapshot.ChartType)) {
             AddScatterSeries(drawing, snapshot, numericPlotLeft, numericPlotTop,
                 numericPlotWidth, numericPlotHeight,
                 new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight), style, layout,
                 axisRange, maximumBubbleDiameterOverride: maximumBubbleDiameter, pointRendered: pointRendered);
-        } else if (IsLineChart(snapshot.ChartKind)) {
+        } else if (IsLineChart(snapshot.ChartType)) {
             AddLineSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout, axisRange);
         } else {
             AddBarSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout, axisRange,
@@ -603,7 +614,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
 
             if (layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels) {
-                if (IsScatterChart(snapshot.ChartKind)) {
+                if (IsScatterChart(snapshot.ChartType)) {
                     IReadOnlyList<double> sharedXValues = GetScatterXValues(snapshot.Data.Categories);
                     List<OfficeSeries> scatterSeries = GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList();
                     ValueRange scatterXRange = ApplyValueAxisScale(GetScatterPointRanges(scatterSeries, sharedXValues).XRange, layout, horizontal: true);
@@ -641,9 +652,9 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
             AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
-                legendWidth, plotTop, plotHeight, style, layout, snapshot.ChartKind);
+                legendWidth, plotTop, plotHeight, style, layout, snapshot.ChartType);
         } else if (layout.OverlayLegend) {
-            AddOverlaySeriesLegend(drawing, legendSeries, plotLeft, plotTop, plotWidth, plotHeight, style, layout, snapshot.ChartKind);
+            AddOverlaySeriesLegend(drawing, legendSeries, plotLeft, plotTop, plotWidth, plotHeight, style, layout, snapshot.ChartType);
         } else {
             AddSeriesLegend(
                 drawing,
@@ -654,11 +665,11 @@ public static partial class OfficeChartDrawingRenderer {
                 plotHeight,
                 style,
                 layout,
-                snapshot.ChartKind);
+                snapshot.ChartType);
         }
 
         if (!layout.OverlayLegend && bottomLegendHeight > 0D && layout.LegendLayout == null) {
-            AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartKind);
+            AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
         }
 
         drawOverlayTitle?.Invoke();
@@ -666,39 +677,9 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     /// <summary>
-    /// Renders a chart snapshot and returns reusable drawing quality diagnostics for the rendered scene.
-    /// </summary>
-    /// <param name="snapshot">Chart snapshot to render.</param>
-    /// <param name="qualityOptions">Optional drawing quality analysis options.</param>
-    /// <returns>Rendered chart drawing plus quality report.</returns>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public static OfficeChartRenderingResult RenderWithQuality(OfficeChartSnapshot snapshot, OfficeDrawingQualityOptions? qualityOptions = null) {
-#pragma warning restore RS0026
-        return RenderWithQuality(snapshot, useMinimumCanvas: true, qualityOptions);
-    }
-
-    /// <summary>Renders a chart with configurable minimum canvas sizing and drawing quality diagnostics.</summary>
-    /// <param name="snapshot">Chart snapshot to render.</param>
-    /// <param name="useMinimumCanvas">Whether to enlarge small authored dimensions to the default minimum canvas.</param>
-    /// <param name="qualityOptions">Optional drawing quality analysis options.</param>
-    /// <returns>Rendered chart drawing plus quality report.</returns>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public static OfficeChartRenderingResult RenderWithQuality(OfficeChartSnapshot snapshot, bool useMinimumCanvas, OfficeDrawingQualityOptions? qualityOptions = null) {
-#pragma warning restore RS0026
-        OfficeDrawing drawing = Render(snapshot, useMinimumCanvas);
-        OfficeDrawingQualityReport qualityReport = OfficeDrawingQualityAnalyzer.Analyze(drawing, qualityOptions);
-        if (HasUnsupportedAreaPointStyles(snapshot)) {
-            var issues = qualityReport.Issues.ToList();
-            issues.Add(new OfficeDrawingQualityIssue(OfficeDrawingQualityIssueKind.UnsupportedAppearance, AreaPointStyleWarning, 0));
-            qualityReport = new OfficeDrawingQualityReport(issues);
-        }
-        return new OfficeChartRenderingResult(drawing, qualityReport);
-    }
-
-    /// <summary>
     /// Gets the default premium chart palette color for the zero-based series or slice index.
     /// </summary>
-    public static OfficeColor GetSeriesColor(int index) {
+    internal static OfficeColor GetSeriesColor(int index) {
         return OfficeChartStyle.Default.GetSeriesColor(index);
     }
 
@@ -1233,7 +1214,7 @@ public static partial class OfficeChartDrawingRenderer {
                     color = GetPointColor(style, currentSeries.PointColors, category);
                 }
 
-                bool horizontal = IsBarChart(snapshot.ChartKind);
+                bool horizontal = IsBarChart(snapshot.ChartType);
                 ValueRange range = horizontal ? horizontalRange : verticalRange;
                 double min = range.Min;
                 double max = range.Max;
@@ -1398,7 +1379,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         ValueRange range = sharedValueAxisRange ?? ApplyValueAxisScale(GetAreaSeriesRenderRange(snapshot, areaSeries, categories.Count, layout), layout, horizontal: false);
-        bool clipPlot = HasExplicitValueBounds(layout, axisGroup, IsBarChart(snapshot.ChartKind));
+        bool clipPlot = HasExplicitValueBounds(layout, axisGroup, IsBarChart(snapshot.ChartType));
         var plotBounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         // Labels go on top of every area, so a later series' fill never covers an earlier one's labels.
@@ -1547,7 +1528,7 @@ public static partial class OfficeChartDrawingRenderer {
             double bottom = ToPlotY(ClampValueToRange(low, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight);
             if (bottom - top <= 0D) continue;
             AddShape(drawing, OfficeShape.Line(0D, 0D, 0D, bottom - top), x, top, null,
-                layout.HighLowLineColor ?? style.TextColor, layout.HighLowLineWidth ?? 0.75D);
+                layout.HighLowLineColor ?? style.TextColor, layout.HighLowLineWidth?.ToPoints() ?? 0.75D);
         }
     }
 
@@ -1676,7 +1657,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static bool HasMixedScatterSeriesOnCategoryAxes(OfficeChartSnapshot snapshot) =>
         HasMixedCartesianSeriesKinds(snapshot) &&
-        !IsScatterChart(snapshot.ChartKind) &&
+        !IsScatterChart(snapshot.ChartType) &&
         snapshot.Data.Series.Any(series => IsScatterChart(GetEffectiveSeriesKind(snapshot, series)));
 
     private static IReadOnlyList<OfficeSeries> GetRenderableLegendSeries(OfficeChartSnapshot snapshot, OfficeChartStyle style) {
@@ -1697,9 +1678,11 @@ public static partial class OfficeChartDrawingRenderer {
         for (int index = 0; index < snapshot.Data.Series.Count; index++) {
             OfficeChartTrendline? trendline = snapshot.Data.Series[index].Trendline;
             if (trendline?.LegendName == null || !listedSeries.Contains(snapshot.Data.Series[index])) continue;
-            withTrendlines.Add(new OfficeSeries(trendline.LegendName, Array.Empty<double>(), null,
-                trendline.Color ?? GetSeriesColor(style, snapshot.Data.Series, index), null, showMarkers: false,
-                renderKind: OfficeChartType.Line));
+            withTrendlines.Add(new OfficeSeries(trendline.LegendName, Array.Empty<double>()) {
+                Color = trendline.Color ?? GetSeriesColor(style, snapshot.Data.Series, index),
+                ShowMarkers = false,
+                ChartType = OfficeChartType.Line
+            });
         }
         return withTrendlines;
     }
@@ -1873,7 +1856,7 @@ public static partial class OfficeChartDrawingRenderer {
         double valueLabelReach = !layout.ShowValueAxisLabels ? 0D
             : RadarValueLabelInset + (displayUnitLabel ? RadarDisplayUnitLabelWidth : RadarValueLabelWidth);
         PlaceRadialPlotArea(layout, width, height,
-            layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + layout.RadarCategoryLabelWidth : 0D,
+            layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + layout.RadarCategoryLabelWidth.ToPoints() : 0D,
             Math.Max(layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + labelBoxHeight : 0D, valueLabelReserve),
             ref centerX, ref centerY, ref radius, valueLabelReach);
         ValueRange range = GetRadarValueRange(series);
@@ -1891,7 +1874,7 @@ public static partial class OfficeChartDrawingRenderer {
                 double tick = range.Min + (range.Max - range.Min) * ring / 4D;
                 double y = centerY - radius * ring / 4D - labelHeight / 2D;
                 AddChartText(drawing, FormatAxisValue(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
-                    centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, layout.AxisLabelFontSize,
+                    centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(),
                     style.MutedTextColor, OfficeTextAlignment.Left, style,
                     layout.AxisTextFontFamily, layout.AxisTextFontStyle);
             }
@@ -2006,9 +1989,9 @@ public static partial class OfficeChartDrawingRenderer {
         if (layout.ShowCategoryAxisLabels) AddRadarCategoryLabels(drawing, categories, centerX, centerY, radius, style, layout);
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
             AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop - topLegendHeight, topLegendHeight,
-                bottomLegendHeight, legendWidth, contentTop + 12D, Math.Max(20D, contentHeight - 24D), style, layout, snapshot.ChartKind);
+                bottomLegendHeight, legendWidth, contentTop + 12D, Math.Max(20D, contentHeight - 24D), style, layout, snapshot.ChartType);
         } else if (layout.OverlayLegend) {
-            AddOverlaySeriesLegend(drawing, legendSeries, leftLegend ? legendWidth : 0D, contentTop + 4D, visualWidth, Math.Max(20D, contentHeight - 8D), style, layout, snapshot.ChartKind);
+            AddOverlaySeriesLegend(drawing, legendSeries, leftLegend ? legendWidth : 0D, contentTop + 4D, visualWidth, Math.Max(20D, contentHeight - 8D), style, layout, snapshot.ChartType);
         } else {
             AddSeriesLegend(
                 drawing,
@@ -2019,11 +2002,11 @@ public static partial class OfficeChartDrawingRenderer {
                 Math.Max(20D, contentHeight - 24D),
                 style,
                 layout,
-                snapshot.ChartKind);
+                snapshot.ChartType);
         }
 
         if (!layout.OverlayLegend && bottomLegendHeight > 0D && layout.LegendLayout == null) {
-            AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartKind);
+            AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
         }
     }
 
@@ -2112,10 +2095,10 @@ public static partial class OfficeChartDrawingRenderer {
         style.ValueAxisColor ?? style.AxisColor;
 
     private static double GetCategoryAxisLineWidth(OfficeChartStyle style) =>
-        style.CategoryAxisLineWidth ?? style.AxisLineWidth ?? 0.75D;
+        style.CategoryAxisLineWidth?.ToPoints() ?? style.AxisLineWidth?.ToPoints() ?? 0.75D;
 
     private static double GetValueAxisLineWidth(OfficeChartStyle style) =>
-        style.ValueAxisLineWidth ?? style.AxisLineWidth ?? 0.75D;
+        style.ValueAxisLineWidth?.ToPoints() ?? style.AxisLineWidth?.ToPoints() ?? 0.75D;
 
     private static OfficeStrokeDashStyle GetCategoryAxisLineDashStyle(OfficeChartStyle style) =>
         style.CategoryAxisLineDashStyle ?? style.AxisLineDashStyle ?? OfficeStrokeDashStyle.Solid;
@@ -2124,51 +2107,51 @@ public static partial class OfficeChartDrawingRenderer {
         style.ValueAxisLineDashStyle ?? style.AxisLineDashStyle ?? OfficeStrokeDashStyle.Solid;
 
     private static bool GetShowCategoryGridLines(OfficeChartStyle style) =>
-        style.ShowCategoryGridLines.GetValueOrDefault(false);
+        style.ShowCategoryGridlines.GetValueOrDefault(false);
 
     private static bool GetShowValueGridLines(OfficeChartStyle style) =>
-        style.ShowValueGridLines ?? style.ShowGridLines;
+        style.ShowValueGridlines ?? style.ShowGridlines;
 
     private static bool GetShowCategoryMinorGridLines(OfficeChartStyle style) =>
-        style.ShowCategoryMinorGridLines.GetValueOrDefault(false);
+        style.ShowCategoryMinorGridlines.GetValueOrDefault(false);
 
     private static bool GetShowValueMinorGridLines(OfficeChartStyle style) =>
-        style.ShowValueMinorGridLines.GetValueOrDefault(false);
+        style.ShowValueMinorGridlines.GetValueOrDefault(false);
 
     private static OfficeColor GetCategoryGridLineColor(OfficeChartStyle style) =>
-        style.CategoryGridLineColor ?? style.GridLineColor;
+        style.CategoryGridlineColor ?? style.GridlineColor;
 
     private static OfficeColor GetValueGridLineColor(OfficeChartStyle style) =>
-        style.ValueGridLineColor ?? style.GridLineColor;
+        style.ValueGridlineColor ?? style.GridlineColor;
 
     private static OfficeColor GetCategoryMinorGridLineColor(OfficeChartStyle style) =>
-        style.CategoryMinorGridLineColor ?? GetCategoryGridLineColor(style);
+        style.CategoryMinorGridlineColor ?? GetCategoryGridLineColor(style);
 
     private static OfficeColor GetValueMinorGridLineColor(OfficeChartStyle style) =>
-        style.ValueMinorGridLineColor ?? GetValueGridLineColor(style);
+        style.ValueMinorGridlineColor ?? GetValueGridLineColor(style);
 
     private static double GetCategoryGridLineWidth(OfficeChartStyle style) =>
-        style.CategoryGridLineWidth ?? style.GridLineWidth ?? 0.5D;
+        style.CategoryGridlineWidth?.ToPoints() ?? style.GridlineWidth.ToPoints();
 
     private static double GetValueGridLineWidth(OfficeChartStyle style) =>
-        style.ValueGridLineWidth ?? style.GridLineWidth ?? 0.5D;
+        style.ValueGridlineWidth?.ToPoints() ?? style.GridlineWidth.ToPoints();
 
     private static double GetCategoryMinorGridLineWidth(OfficeChartStyle style) =>
-        style.CategoryMinorGridLineWidth ?? GetCategoryGridLineWidth(style);
+        style.CategoryMinorGridlineWidth?.ToPoints() ?? GetCategoryGridLineWidth(style);
 
     private static double GetValueMinorGridLineWidth(OfficeChartStyle style) =>
-        style.ValueMinorGridLineWidth ?? GetValueGridLineWidth(style);
+        style.ValueMinorGridlineWidth?.ToPoints() ?? GetValueGridLineWidth(style);
 
     private static OfficeStrokeDashStyle GetCategoryGridLineDashStyle(OfficeChartStyle style) =>
-        style.CategoryGridLineDashStyle ?? style.GridLineDashStyle ?? OfficeStrokeDashStyle.Solid;
+        style.CategoryGridlineDashStyle ?? style.GridlineDashStyle ?? OfficeStrokeDashStyle.Solid;
 
     private static OfficeStrokeDashStyle GetValueGridLineDashStyle(OfficeChartStyle style) =>
-        style.ValueGridLineDashStyle ?? style.GridLineDashStyle ?? OfficeStrokeDashStyle.Solid;
+        style.ValueGridlineDashStyle ?? style.GridlineDashStyle ?? OfficeStrokeDashStyle.Solid;
 
     private static OfficeStrokeDashStyle GetCategoryMinorGridLineDashStyle(OfficeChartStyle style) =>
-        style.CategoryMinorGridLineDashStyle ?? GetCategoryGridLineDashStyle(style);
+        style.CategoryMinorGridlineDashStyle ?? GetCategoryGridLineDashStyle(style);
 
     private static OfficeStrokeDashStyle GetValueMinorGridLineDashStyle(OfficeChartStyle style) =>
-        style.ValueMinorGridLineDashStyle ?? GetValueGridLineDashStyle(style);
+        style.ValueMinorGridlineDashStyle ?? GetValueGridLineDashStyle(style);
 
 }

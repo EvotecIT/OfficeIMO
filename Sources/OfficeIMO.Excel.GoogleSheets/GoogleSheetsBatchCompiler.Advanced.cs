@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             foreach (ExcelChart chart in sourceSheet.Charts) {
                 if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)
                     || !TryMapChartType(snapshot.ChartType, out string chartType)) {
-                    HandleAdvancedUnsupported(report, "Charts", global::OfficeIMO.OfficeDiagnosticCodes.SheetsChartUnsupported, snapshot?.Name ?? "chart", policy);
+                    HandleAdvancedUnsupported(report, "Charts", global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedChart, snapshot?.Name ?? "chart", policy);
                     continue;
                 }
 

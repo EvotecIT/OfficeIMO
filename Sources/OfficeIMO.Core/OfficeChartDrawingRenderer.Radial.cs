@@ -322,7 +322,7 @@ public static partial class OfficeChartDrawingRenderer {
             string label = FormatDataLabel(layout, categories[i], values, seriesValue, total, ratio);
             if (string.IsNullOrWhiteSpace(label)) continue;
             double halfWidth = GetPieInsideLabelWidth(label, layout) / 2D;
-            double halfHeight = Math.Max(12D, layout.DataLabelFontSize + 6D) / 2D;
+            double halfHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D) / 2D;
             double middle = sliceStart + sweep / 2D;
             double centerX = Math.Cos(middle) * insideRadius, centerY = Math.Sin(middle) * insideRadius;
             bool fits = true;
@@ -344,7 +344,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static double GetPieInsideLabelWidth(string label, OfficeChartLayout layout) =>
-        Math.Min(78D, Math.Max(40D, label.Length * layout.DataLabelFontSize * 0.52D + 12D));
+        Math.Min(78D, Math.Max(40D, label.Length * layout.DataLabelFontSize.ToPoints() * 0.52D + 12D));
 
     private static void AddPieDataLabel(
         OfficeDrawing drawing,
@@ -366,7 +366,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double labelWidth = GetPieInsideLabelWidth(label, layout);
-        double labelHeight = Math.Max(12D, layout.DataLabelFontSize + 6D);
+        double labelHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D);
         double distance = radius;
         double x = centerX + Math.Cos(angle) * distance - labelWidth / 2D;
         double y = centerY + Math.Sin(angle) * distance - labelHeight / 2D;

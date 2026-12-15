@@ -129,7 +129,9 @@ public static partial class ExcelOdsConverterExtensions {
                     || double.IsNaN(number) || double.IsInfinity(number)) return false;
                 numbers[index] = number;
             }
-            series.Add(new OfficeSeries(name, numbers).WithPointStyles(sourceSeries.PointStyles));
+            series.Add(new OfficeSeries(name, numbers) {
+                PointStyles = sourceSeries.PointStyles
+            });
         }
         data = new OfficeChartData(labels, series);
         row = checked((int)chart.AnchorRow.Value + 1);

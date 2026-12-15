@@ -50,7 +50,7 @@ public static partial class OfficeChartDrawingRenderer {
         string text = FormatDataLabel(layout, category, series, value, total, percentageRatio);
         if (string.IsNullOrWhiteSpace(text)) return;
         var font = new OfficeFontInfo(string.IsNullOrWhiteSpace(layout.DataLabelFontFamily)
-            ? style.FontFamily : layout.DataLabelFontFamily!, layout.DataLabelFontSize,
+            ? style.FontFamily : layout.DataLabelFontFamily!, layout.DataLabelFontSize.ToPoints(),
             layout.DataLabelFontStyle ?? OfficeFontStyle.Regular);
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(font);
         double measuredWidth = measurer.MeasureWidth(text, measurer.CreateStyle(font)) *
@@ -58,7 +58,7 @@ public static partial class OfficeChartDrawingRenderer {
         double labelWidth = Math.Max(40D, measuredWidth + 12D);
         if (labelWidth > 78D)
             throw new NotSupportedException("Outside radial chart label text exceeds the available gutter width.");
-        double labelHeight = Math.Max(12D, layout.DataLabelFontSize + 6D);
+        double labelHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D);
         labels.Add(new RadialOutsideLabel(text, labelWidth, labelHeight,
             centerX + Math.Cos(angle) * outerRadius,
             centerY + Math.Sin(angle) * outerRadius,

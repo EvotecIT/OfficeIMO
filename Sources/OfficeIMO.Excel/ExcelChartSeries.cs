@@ -208,16 +208,26 @@ namespace OfficeIMO.Excel {
 
         internal OfficeSeries ToShared(OfficeChartType chartType) {
             OfficeChartType? renderKind = ChartType == chartType ? null : ChartType;
-            if (BubbleSizes != null && XValues != null) return ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true)
-                .WithRenderKind(OfficeChartType.Bubble, AxisGroup)
-                .WithTrendline(Trendline).WithErrorBars(ErrorBars);
-            return new OfficeSeries(Name, Values, XValues, ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
-                ExcelRangeImageRenderer.ResolvePointColors(PointColorArgb), ShowMarkers, connectLine: ConnectLine,
-                markerSize: Positive(MarkerSize), markerShape: MarkerShape,
-                markerOutlineColor: ExcelRangeImageRenderer.ResolveArgb(MarkerOutlineColorArgb), markerOutlineWidth: Positive(MarkerOutlineWidth),
-                strokeWidth: Positive(SeriesLineWidth), strokeDashStyle: SeriesLineDashStyle, renderKind: renderKind, axisGroup: AxisGroup)
-                .WithSeriesStyle(SeriesStyle).WithPointStyles(PointStyles).WithPointExplosions(PointExplosions)
-                .WithTrendline(Trendline).WithErrorBars(ErrorBars);
+            if (BubbleSizes != null && XValues != null) return ((ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true) with { ChartType = OfficeChartType.Bubble, AxisGroup = AxisGroup }) with { Trendline = Trendline }).WithErrorBars(ErrorBars);
+            return new OfficeSeries(Name, Values) {
+                XValues = XValues,
+                Color = ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
+                PointColors = ExcelRangeImageRenderer.ResolvePointColors(PointColorArgb),
+                ShowMarkers = ShowMarkers,
+                ConnectLine = ConnectLine,
+                MarkerSize = Positive(MarkerSize),
+                MarkerShape = MarkerShape,
+                MarkerOutlineColor = ExcelRangeImageRenderer.ResolveArgb(MarkerOutlineColorArgb),
+                MarkerOutlineWidth = Positive(MarkerOutlineWidth),
+                StrokeWidth = Positive(SeriesLineWidth),
+                StrokeDashStyle = SeriesLineDashStyle,
+                ChartType = renderKind,
+                AxisGroup = AxisGroup,
+                SeriesStyle = SeriesStyle,
+                PointStyles = PointStyles,
+                PointExplosions = PointExplosions,
+                Trendline = Trendline
+            }.WithErrorBars(ErrorBars);
         }
 
         // Excel stores zero for a hairline; the shared contract leaves the width to the renderer instead.

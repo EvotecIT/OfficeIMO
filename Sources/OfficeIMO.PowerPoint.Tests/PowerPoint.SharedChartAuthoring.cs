@@ -20,11 +20,11 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Create(new MemoryStream());
             double[]? xValues = kind == OfficeChartType.Scatter ? new[] { 1d } : null;
             var chart = presentation.AddSlide().AddChart(kind, new OfficeChartData(new[] { "A" }, new[] {
-                new OfficeSeries("Values", new[] { 2d }, xValues) }));
+                new OfficeSeries("Values", new[] { 2d }) { XValues = xValues } }));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, size: OfficeLength.Points(9));
 
             chart.UpdateData(new OfficeChartData(new[] { "A" }, new[] {
-                new OfficeSeries("Values", new[] { 3d }, xValues) }));
+                new OfficeSeries("Values", new[] { 3d }) { XValues = xValues } }));
 
             var series = PowerPointPackageFixture.ReadChartSpace(chart).Descendants()
                 .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(item => item.LocalName == "ser");
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                             } });
                         Assert.Contains("Data summary:", chart.AltText);
                         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot), kind.ToString());
-                        Assert.Equal(kind, snapshot.ChartKind);
+                        Assert.Equal(kind, snapshot.ChartType);
                         Assert.Equal(data.Categories, snapshot.Data.Categories);
                         if (kind == OfficeChartType.ColumnClustered) {
                             chart.SaveDataSummary(summaryPath);
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
                     for (int index = 0; index < kinds.Length; index++) {
                         PowerPointChart chart = Assert.Single(reopened.Slides[index].Charts);
                         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-                        Assert.Equal(kinds[index], snapshot.ChartKind);
+                        Assert.Equal(kinds[index], snapshot.ChartType);
                     }
                 }
                 using (PresentationDocument document = PresentationDocument.Open(output, false)) {
@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
                         } });
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
                     Assert.Equal(2, snapshot.Data.Series.Count);
-                    Assert.Equal(OfficeChartType.ColumnClustered, snapshot.Data.Series[0].RenderKind);
-                    Assert.Equal(OfficeChartType.Line, snapshot.Data.Series[1].RenderKind);
+                    Assert.Equal(OfficeChartType.ColumnClustered, snapshot.Data.Series[0].ChartType);
+                    Assert.Equal(OfficeChartType.Line, snapshot.Data.Series[1].ChartType);
                     Assert.Equal(OfficeChartAxisGroup.Primary, snapshot.Data.Series[0].AxisGroup);
                     Assert.Equal(OfficeChartAxisGroup.Secondary, snapshot.Data.Series[1].AxisGroup);
                     Assert.Contains("Revenue", chart.CreateDataSummary());
@@ -132,10 +132,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SharedChartContract_PreservesHiddenLegendSeriesInValidNativeChartAndSnapshot() {
             var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-                new OfficeSeries("Visible", new[] { 12D, 18D }, null, null, null,
-                    showMarkers: false, showInLegend: true),
-                new OfficeSeries("Threshold", new[] { 15D, 15D }, null, null, null,
-                    showMarkers: false, showInLegend: false)
+                new OfficeSeries("Visible", new[] { 12D, 18D }) {
+                    ShowMarkers = false,
+                    ShowInLegend = true
+                },
+                new OfficeSeries("Threshold", new[] { 15D, 15D }) {
+                    ShowMarkers = false,
+                    ShowInLegend = false
+                }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
@@ -161,10 +165,14 @@ namespace OfficeIMO.Tests {
                 new OfficeSeries("Target", new[] { 11D, 13D, 15D })
             });
             var updated = new OfficeChartData(new[] { "Q1", "Q2", "Q3" }, new[] {
-                new OfficeSeries("Actual", new[] { 20D, 22D, 24D }, null, null, null,
-                    showMarkers: true, showInLegend: true),
-                new OfficeSeries("Target", new[] { 21D, 23D, 25D }, null, null, null,
-                    showMarkers: true, showInLegend: false)
+                new OfficeSeries("Actual", new[] { 20D, 22D, 24D }) {
+                    ShowMarkers = true,
+                    ShowInLegend = true
+                },
+                new OfficeSeries("Target", new[] { 21D, 23D, 25D }) {
+                    ShowMarkers = true,
+                    ShowInLegend = false
+                }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
@@ -175,7 +183,7 @@ namespace OfficeIMO.Tests {
             chart.UpdateData(updated);
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal(OfficeChartType.Radar, snapshot.ChartKind);
+            Assert.Equal(OfficeChartType.Radar, snapshot.ChartType);
             Assert.Equal("Radar update", snapshot.Title);
             Assert.Equal(new[] { 20D, 22D, 24D }, snapshot.Data.Series[0].Values);
             Assert.False(snapshot.Data.Series[1].ShowInLegend);
@@ -189,12 +197,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SharedChartUpdate_RebuildsEveryComboLayerAndSecondaryAxisSeries() {
             var updated = new OfficeChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] {
-                new OfficeSeries("Revenue", new[] { 210D, 230D, 250D, 280D }, null,
-                    OfficeColor.Parse("#0B7FAB"), null, showMarkers: false,
-                    renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Margin", new[] { 31D, 34D, 37D, 40D }, null,
-                    OfficeColor.Parse("#E85D04"), null, showMarkers: true, showInLegend: false,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Revenue", new[] { 210D, 230D, 250D, 280D }) {
+                    Color = OfficeColor.Parse("#0B7FAB"),
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Margin", new[] { 31D, 34D, 37D, 40D }) {
+                    Color = OfficeColor.Parse("#E85D04"),
+                    ShowMarkers = true,
+                    ShowInLegend = false,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
@@ -207,7 +221,7 @@ namespace OfficeIMO.Tests {
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             Assert.Equal(new[] { 210D, 230D, 250D, 280D }, snapshot.Data.Series[0].Values);
             Assert.Equal(new[] { 31D, 34D, 37D, 40D }, snapshot.Data.Series[1].Values);
-            Assert.Equal(OfficeChartType.Line, snapshot.Data.Series[1].RenderKind);
+            Assert.Equal(OfficeChartType.Line, snapshot.Data.Series[1].ChartType);
             Assert.Equal(OfficeChartAxisGroup.Secondary, snapshot.Data.Series[1].AxisGroup);
             Assert.False(snapshot.Data.Series[1].ShowInLegend);
             C.PlotArea plotArea = PowerPointPackageFixture.ReadChartSpace(Assert.Single(slide.Charts))
@@ -302,10 +316,14 @@ namespace OfficeIMO.Tests {
         public void SharedChartUpdate_RegeneratesAxesWhenOrientationChanges() {
             OfficeChartData initial = CreateData(OfficeChartType.ColumnClustered);
             var updated = new OfficeChartData(initial.Categories, new[] {
-                new OfficeSeries("Actual", new[] { 31D, 47D, 64D, 76D }, null, null, null,
-                    showMarkers: false, renderKind: OfficeChartType.BarClustered),
-                new OfficeSeries("Target", new[] { 36D, 52D, 68D, 83D }, null, null, null,
-                    showMarkers: false, renderKind: OfficeChartType.BarClustered)
+                new OfficeSeries("Actual", new[] { 31D, 47D, 64D, 76D }) {
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.BarClustered
+                },
+                new OfficeSeries("Target", new[] { 36D, 52D, 68D, 83D }) {
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.BarClustered
+                }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
@@ -372,12 +390,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SharedChartUpdate_RefreshesEveryImportedScatterLayer() {
             var initial = new OfficeChartData(new[] { "1", "2", "3" }, new[] {
-                new OfficeSeries("Actual", new[] { 10D, 12D, 14D }, new[] { 1D, 2D, 3D }),
-                new OfficeSeries("Forecast", new[] { 11D, 13D, 15D }, new[] { 1D, 2D, 3D })
+                new OfficeSeries("Actual", new[] { 10D, 12D, 14D }) { XValues = new[] { 1D, 2D, 3D } },
+                new OfficeSeries("Forecast", new[] { 11D, 13D, 15D }) { XValues = new[] { 1D, 2D, 3D } }
             });
             var updated = new OfficeChartData(initial.Categories, new[] {
-                new OfficeSeries("Actual", new[] { 20D, 24D, 28D }, new[] { 1D, 2D, 3D }),
-                new OfficeSeries("Forecast", new[] { 21D, 25D, 29D }, new[] { 1D, 2D, 3D })
+                new OfficeSeries("Actual", new[] { 20D, 24D, 28D }) { XValues = new[] { 1D, 2D, 3D } },
+                new OfficeSeries("Forecast", new[] { 21D, 25D, 29D }) { XValues = new[] { 1D, 2D, 3D } }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
@@ -432,11 +450,15 @@ namespace OfficeIMO.Tests {
         public void SharedChartSnapshot_ClassifiesTopValueAxisAsSecondaryForHorizontalBars() {
             string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");
             var data = new OfficeChartData(new[] { "North", "South" }, new[] {
-                new OfficeSeries("Primary", new[] { 42D, 55D }, null, null, null,
-                    showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Secondary", new[] { 4.2D, 5.5D }, null, null, null,
-                    showMarkers: false, renderKind: OfficeChartType.ColumnClustered,
-                    axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Primary", new[] { 42D, 55D }) {
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Secondary", new[] { 4.2D, 5.5D }) {
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
@@ -474,7 +496,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SharedScatterChartUsesExplicitXValuesWithNonNumericLabels() {
             var data = new OfficeChartData(new[] { "Discovery", "Delivery" }, new[] {
-                new OfficeSeries("Actual", new[] { 10D, 14D }, new[] { 1.25D, 2.75D })
+                new OfficeSeries("Actual", new[] { 10D, 14D }) { XValues = new[] { 1.25D, 2.75D } }
             });
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
@@ -501,7 +523,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ScatterDataSummaryIncludesEveryExplicitPoint() {
             var data = new OfficeChartData(new[] { "First" }, new[] {
-                new OfficeSeries("Actual", new[] { 10D, 20D, 30D }, new[] { 1D, 2D, 3D })
+                new OfficeSeries("Actual", new[] { 10D, 20D, 30D }) { XValues = new[] { 1D, 2D, 3D } }
             });
 
             string summary = PowerPointChart.CreateDataSummary(OfficeChartType.Scatter, data);
@@ -515,10 +537,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SharedChartContract_RejectsUnsupportedMixedAxesBeforeMutatingSlide() {
             var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Bars", new[] { 1D, 2D }, null, null, null, showMarkers: false,
-                    renderKind: OfficeChartType.BarClustered),
-                new OfficeSeries("Line", new[] { 2D, 3D }, null, null, null, showMarkers: true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Bars", new[] { 1D, 2D }) {
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.BarClustered
+                },
+                new OfficeSeries("Line", new[] { 2D, 3D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
             using PowerPointDocument presentation = PowerPointDocument.Create(Stream.Null);
             PowerPointSlide slide = presentation.AddSlide();
@@ -528,8 +555,11 @@ namespace OfficeIMO.Tests {
             Assert.Empty(slide.Charts);
 
             var mismatchedScatter = new OfficeChartData(new[] { "1", "2" }, new[] {
-                new OfficeSeries("Observed", new[] { 2D, 4D }, new[] { 1D, 2D }, null, null,
-                    showMarkers: true, renderKind: OfficeChartType.Scatter)
+                new OfficeSeries("Observed", new[] { 2D, 4D }) {
+                    XValues = new[] { 1D, 2D },
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Scatter
+                }
             });
             Assert.Throws<NotSupportedException>(() =>
                 slide.AddChart(OfficeChartType.ColumnClustered, mismatchedScatter));
@@ -587,28 +617,38 @@ namespace OfficeIMO.Tests {
             }
             if (kind == OfficeChartType.Scatter) {
                 return new OfficeChartData(new[] { "1", "2", "3", "4" }, new[] {
-                    new OfficeSeries("Observed", new[] { 2D, 4D, 3D, 5D },
-                        new[] { 1D, 2D, 3D, 4D }, OfficeColor.Parse("#0B7FAB"))
+                    new OfficeSeries("Observed", new[] { 2D, 4D, 3D, 5D }) {
+                        XValues = new[] { 1D, 2D, 3D, 4D },
+                        Color = OfficeColor.Parse("#0B7FAB")
+                    }
                 });
             }
             if (kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut) {
                 return new OfficeChartData(new[] { "Services", "Licenses", "Support" }, new[] {
-                    new OfficeSeries("Share", new[] { 55D, 30D, 15D }, null,
-                        OfficeColor.Parse("#0B7FAB"), new OfficeColor?[] {
+                    new OfficeSeries("Share", new[] { 55D, 30D, 15D }) {
+                        Color = OfficeColor.Parse("#0B7FAB"),
+                        PointColors = new OfficeColor?[] {
                             OfficeColor.Parse("#0B7FAB"), OfficeColor.Parse("#4CAF50"), OfficeColor.Parse("#E85D04")
-                        })
+                        }
+                    }
                 });
             }
             return new OfficeChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] {
-                new OfficeSeries("Actual", new[] { 28D, 43D, 61D, 72D }, null,
-                    OfficeColor.Parse("#0B7FAB"), null, showMarkers: true,
-                    markerSize: global::OfficeIMO.OfficeLength.Points(7), strokeWidth: global::OfficeIMO.OfficeLength.Points(1.8)),
-                new OfficeSeries("Target", new[] { 35D, 50D, 65D, 80D }, null,
-                    OfficeColor.Parse("#4CAF50"), null, showMarkers: true,
-                    markerSize: global::OfficeIMO.OfficeLength.Points(7), strokeWidth: global::OfficeIMO.OfficeLength.Points(1.8), strokeDashStyle:
-                        kind == OfficeChartType.Line || kind == OfficeChartType.LineStacked || kind == OfficeChartType.LineStacked100 ||
+                new OfficeSeries("Actual", new[] { 28D, 43D, 61D, 72D }) {
+                    Color = OfficeColor.Parse("#0B7FAB"),
+                    ShowMarkers = true,
+                    MarkerSize = global::OfficeIMO.OfficeLength.Points(7),
+                    StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.8)
+                },
+                new OfficeSeries("Target", new[] { 35D, 50D, 65D, 80D }) {
+                    Color = OfficeColor.Parse("#4CAF50"),
+                    ShowMarkers = true,
+                    MarkerSize = global::OfficeIMO.OfficeLength.Points(7),
+                    StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.8),
+                    StrokeDashStyle = kind == OfficeChartType.Line || kind == OfficeChartType.LineStacked || kind == OfficeChartType.LineStacked100 ||
                         kind == OfficeChartType.Area || kind == OfficeChartType.AreaStacked || kind == OfficeChartType.AreaStacked100 ||
-                        kind == OfficeChartType.Radar ? OfficeStrokeDashStyle.Dash : null)
+                        kind == OfficeChartType.Radar ? OfficeStrokeDashStyle.Dash : null
+                }
             });
         }
 
@@ -658,13 +698,20 @@ namespace OfficeIMO.Tests {
 
         private static OfficeChartData CreateComboData() => new(
             new[] { "Q1", "Q2", "Q3", "Q4" }, new[] {
-                new OfficeSeries("Revenue", new[] { 120D, 145D, 172D, 190D }, null,
-                    OfficeColor.Parse("#0B7FAB"), null, showMarkers: false,
-                    renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Margin", new[] { 22D, 26D, 31D, 35D }, null,
-                    OfficeColor.Parse("#E85D04"), null, showMarkers: true,
-                    markerSize: global::OfficeIMO.OfficeLength.Points(8), markerShape: OfficeChartMarkerShape.Circle, strokeWidth: global::OfficeIMO.OfficeLength.Points(2),
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Revenue", new[] { 120D, 145D, 172D, 190D }) {
+                    Color = OfficeColor.Parse("#0B7FAB"),
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Margin", new[] { 22D, 26D, 31D, 35D }) {
+                    Color = OfficeColor.Parse("#E85D04"),
+                    ShowMarkers = true,
+                    MarkerSize = global::OfficeIMO.OfficeLength.Points(8),
+                    MarkerShape = OfficeChartMarkerShape.Circle,
+                    StrokeWidth = global::OfficeIMO.OfficeLength.Points(2),
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
     }
 }

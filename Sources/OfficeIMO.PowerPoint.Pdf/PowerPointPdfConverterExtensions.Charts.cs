@@ -26,8 +26,13 @@ public static partial class PowerPointPdfConverterExtensions {
 
         try {
             OfficeChartSnapshot chartSnapshot = CreateOfficeChartSnapshot(snapshot, width, height, options);
-            OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(chartSnapshot);
-            AddChartQualityWarning(options, slideNumber, snapshot, rendering.QualityReport, x, y, width, height);
+            var renderDiagnostics = new List<OfficeImageExportDiagnostic>();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chartSnapshot, null, renderDiagnostics);
+            foreach (OfficeImageExportDiagnostic diagnostic in renderDiagnostics) {
+                AddLayoutWarning(options, slideNumber, diagnostic.Code, diagnostic.Message,
+                    PdfCore.PdfLayoutDiagnosticKind.SimplifiedContent, "PowerPointChart", diagnostic.Message, x, y, width, height);
+            }
+            AddChartQualityWarning(options, slideNumber, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing), x, y, width, height);
             if (snapshot.ProjectionNotice != null) {
                 AddLayoutWarning(
                     options,
@@ -57,7 +62,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     height);
             }
             canvas.Drawing(
-                rendering.Drawing,
+                drawing,
                 global::OfficeIMO.OfficeLength.Points(x),
                 global::OfficeIMO.OfficeLength.Points(y),
                 global::OfficeIMO.OfficeLength.Points(width),
@@ -110,5 +115,5 @@ public static partial class PowerPointPdfConverterExtensions {
     /// </summary>
     internal static OfficeChartSnapshot CreateOfficeChartSnapshot(PptCore.PowerPointChartSnapshot snapshot, double width, double height, PowerPointPdfExportOptions options) =>
         PptCore.PowerPointChartSnapshotMapper.ToOfficeSnapshot(snapshot, width, height,
-            options.ChartStyle, options.ChartLayout);
+            options.ChartRendering.Style, options.ChartRendering.Layout);
 }

@@ -55,19 +55,28 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
-        var axisLayout = new OfficeChartLayout(axisNumberFormat: axis?.NumberFormat ?? "General",
-            horizontalAxisMinimum: axis?.Minimum, horizontalAxisMaximum: axis?.Maximum,
-            verticalAxisMinimum: axis?.Minimum, verticalAxisMaximum: axis?.Maximum,
-            horizontalAxisMajorUnit: axis?.MajorUnit, verticalAxisMajorUnit: axis?.MajorUnit,
-            horizontalAxisMinorUnit: axis?.MinorUnit, verticalAxisMinorUnit: axis?.MinorUnit,
-            axisLabelFontSize: layout.AxisLabelFontSize, axisTextFontFamily: layout.AxisTextFontFamily,
-            axisTextFontStyle: layout.AxisTextFontStyle,
-            horizontalAxisMajorTickMark: axis?.MajorTickMark ?? layout.HorizontalAxisMajorTickMark,
-            verticalAxisMajorTickMark: axis?.MajorTickMark ?? layout.VerticalAxisMajorTickMark,
-            horizontalAxisMinorTickMark: axis?.MinorTickMark ?? layout.HorizontalAxisMinorTickMark,
-            verticalAxisMinorTickMark: axis?.MinorTickMark ?? layout.VerticalAxisMinorTickMark)
-            .WithLogarithmicValueAxes(barChart ? axis?.LogBase : null, barChart ? null : axis?.LogBase)
-            .WithReversedValueAxes(barChart && axis?.IsReversed == true, !barChart && axis?.IsReversed == true);
+        var axisLayout = new OfficeChartLayout() {
+            AxisLabelFontSize = layout.AxisLabelFontSize,
+            AxisTextFontFamily = layout.AxisTextFontFamily,
+            AxisNumberFormat = axis?.NumberFormat ?? "General",
+            AxisTextFontStyle = layout.AxisTextFontStyle,
+            HorizontalAxisMinimum = axis?.Minimum,
+            HorizontalAxisMaximum = axis?.Maximum,
+            HorizontalAxisMajorUnit = axis?.MajorUnit,
+            HorizontalAxisMinorUnit = axis?.MinorUnit,
+            VerticalAxisMinimum = axis?.Minimum,
+            VerticalAxisMaximum = axis?.Maximum,
+            VerticalAxisMajorUnit = axis?.MajorUnit,
+            VerticalAxisMinorUnit = axis?.MinorUnit,
+            HorizontalAxisMajorTickMark = axis?.MajorTickMark ?? layout.HorizontalAxisMajorTickMark,
+            VerticalAxisMajorTickMark = axis?.MajorTickMark ?? layout.VerticalAxisMajorTickMark,
+            HorizontalAxisMinorTickMark = axis?.MinorTickMark ?? layout.HorizontalAxisMinorTickMark,
+            VerticalAxisMinorTickMark = axis?.MinorTickMark ?? layout.VerticalAxisMinorTickMark,
+            HorizontalAxisLogBase = barChart ? axis?.LogBase : null,
+            VerticalAxisLogBase = barChart ? null : axis?.LogBase,
+            ReverseHorizontalValueAxis = barChart && axis?.IsReversed == true,
+            ReverseVerticalValueAxis = !barChart && axis?.IsReversed == true
+        };
         ValueRange range = ApplyValueAxisScale(
             GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary), axisLayout,
             horizontal: barChart);
@@ -166,13 +175,13 @@ public static partial class OfficeChartDrawingRenderer {
         ValueRange range, OfficeChartAxisGroup axisGroup, double plotLeft, double plotTop,
         double plotWidth, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout) {
         if (!HasMixedCartesianSeriesKinds(snapshot)) {
-            if (IsAreaChart(snapshot.ChartKind)) {
+            if (IsAreaChart(snapshot.ChartType)) {
                 AddAreaSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
                     range, axisGroup);
-            } else if (IsBarOrColumnChart(snapshot.ChartKind)) {
+            } else if (IsBarOrColumnChart(snapshot.ChartType)) {
                 AddBarSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
                     range, axisGroup);
-            } else if (IsLineChart(snapshot.ChartKind)) {
+            } else if (IsLineChart(snapshot.ChartType)) {
                 AddLineSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
                     range, axisGroup);
             }

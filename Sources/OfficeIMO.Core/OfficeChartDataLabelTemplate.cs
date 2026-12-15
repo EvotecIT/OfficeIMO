@@ -1,9 +1,9 @@
-namespace OfficeIMO.Excel {
+namespace OfficeIMO {
     /// <summary>
-    /// Defines reusable data label settings for chart series.
+    /// Defines reusable data label settings for a chart, a series or a single point. Null values keep the existing setting.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelChartDataLabelTemplate {
+    public sealed class OfficeChartDataLabelTemplate {
         /// <summary>Toggle value labels.</summary>
         public bool? ShowValue { get; set; }
         /// <summary>Toggle category name labels.</summary>

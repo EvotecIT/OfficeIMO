@@ -54,7 +54,5 @@ public class OfficeDiagnosticCatalogTests {
             if (native == OfficeIMO.Excel.ExcelModernChartType.Unsupported) continue;
             Assert.True(Enum.TryParse(native.ToString(), out OfficeChartType _));
         }
-        Assert.Equal(OfficeChartType.ColumnClustered, OfficeChartType.Column);
-        Assert.Equal(OfficeChartType.BarClustered, OfficeChartType.Bar);
     }
 }

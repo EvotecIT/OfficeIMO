@@ -39,11 +39,16 @@ namespace OfficeIMO.Examples.PowerPoint {
             var chartData = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3", "Q4" },
                 new[] {
-                    new OfficeSeries("Adoption", new[] { 28D, 43D, 61D, 72D }, null, null, null,
-                        showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Conversion", new[] { 6.2D, 7.8D, 9.6D, 11.4D }, null, null, null,
-                        showMarkers: true, markerSize: global::OfficeIMO.OfficeLength.Points(8), renderKind: OfficeChartType.Line,
-                        axisGroup: OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Adoption", new[] { 28D, 43D, 61D, 72D }) {
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Conversion", new[] { 6.2D, 7.8D, 9.6D, 11.4D }) {
+                        ShowMarkers = true,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(8),
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
                 });
             var chartStory = new PowerPointChartStoryContent(OfficeChartType.ColumnClustered, chartData,
                 new[] { "Adoption improved every quarter.", "Conversion increased with adoption." }) {

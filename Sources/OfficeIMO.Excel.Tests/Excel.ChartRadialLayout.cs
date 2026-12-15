@@ -30,7 +30,7 @@ public sealed class ExcelChartRadialLayoutTests {
     public void RadialGeometry_WorkbookPdfPreservesHoleSize() {
         int ColoredPixels(int hole) {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }, null, color: OfficeColor.Parse("#FF0000")) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 })
+            document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }) { Color = OfficeColor.Parse("#FF0000") } }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 })
                 .RadialLayout(new OfficeChartRadialLayout(doughnutHolePercent: hole));
             byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:

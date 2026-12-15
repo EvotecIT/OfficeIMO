@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 
 using OfficeIMO.Drawing;
 
@@ -7,613 +8,324 @@ namespace OfficeIMO;
 /// <summary>
 /// Reusable chart style metadata shared by OfficeIMO chart renderers and format exporters.
 /// </summary>
-public sealed class OfficeChartStyle {
-    private IReadOnlyList<OfficeColor> _palette = Array.Empty<OfficeColor>();
-    private static readonly OfficeChartStyle DefaultStyle = new OfficeChartStyle();
+/// <remarks>
+/// Set the values with an object initializer and derive variations with a <see langword="with"/> expression.
+/// Unset colours, fonts and widths follow <see cref="OfficeTheme.Default"/>. Widths and font sizes are
+/// <see cref="OfficeLength"/> values.
+/// </remarks>
+public sealed record OfficeChartStyle {
+    private static readonly OfficeTheme Theme = OfficeTheme.Default;
+    private IReadOnlyList<OfficeColor> _seriesPalette = CreateDefaultPalette();
+    private string _fontFamily = Theme.ChartStyle.AxisFont.Family;
+    private bool _fontFamilySpecified;
+    private OfficeColor? _titleColor;
+    private string? _titleFontFamily;
 
-    /// <summary>
-    /// Creates chart style metadata.
-    /// </summary>
-    /// <param name="palette">Optional series or slice palette. Empty palettes fall back to the default premium palette.</param>
-    /// <param name="fontFamily">Optional chart text font family. Blank values fall back to Aptos.</param>
-    /// <param name="backgroundColor">Chart background fill.</param>
-    /// <param name="borderColor">Chart border color.</param>
-    /// <param name="axisColor">Axis line color.</param>
-    /// <param name="gridLineColor">Grid line color.</param>
-    /// <param name="textColor">Primary chart text color.</param>
-    /// <param name="mutedTextColor">Secondary chart text color for axis and category labels.</param>
-    /// <param name="axisTitleColor">Optional axis title text color.</param>
-    /// <param name="titleColor">Chart title color.</param>
-    /// <param name="titleFontFamily">Optional chart title font family.</param>
-    /// <param name="titleFontSize">Optional chart title font size.</param>
-    /// <param name="titleFontStyle">Optional chart title font style.</param>
-    /// <param name="plotAreaBackgroundColor">Optional plot area fill.</param>
-    /// <param name="plotAreaBorderColor">Optional plot area border color.</param>
-    /// <param name="chartBorderWidth">Optional chart border width.</param>
-    /// <param name="plotAreaBorderWidth">Optional plot area border width.</param>
-    /// <param name="chartBorderDashStyle">Optional chart border dash style.</param>
-    /// <param name="plotAreaBorderDashStyle">Optional plot area border dash style.</param>
-    /// <param name="showGridLines">Whether cartesian grid lines should be rendered.</param>
-    /// <param name="axisLineWidth">Optional axis line width.</param>
-    /// <param name="gridLineWidth">Optional grid line width.</param>
-    /// <param name="axisLineDashStyle">Optional axis line dash style.</param>
-    /// <param name="gridLineDashStyle">Optional grid line dash style.</param>
-    /// <param name="legendTextColor">Optional legend text color.</param>
-    /// <param name="dataLabelTextColor">Optional data label text color.</param>
-    /// <param name="categoryAxisColor">Optional category axis line color.</param>
-    /// <param name="valueAxisColor">Optional value axis line color.</param>
-    /// <param name="categoryAxisLineWidth">Optional category axis line width.</param>
-    /// <param name="valueAxisLineWidth">Optional value axis line width.</param>
-    /// <param name="categoryAxisLineDashStyle">Optional category axis line dash style.</param>
-    /// <param name="valueAxisLineDashStyle">Optional value axis line dash style.</param>
-    /// <param name="categoryGridLineColor">Optional category axis major-gridline color.</param>
-    /// <param name="valueGridLineColor">Optional value axis major-gridline color.</param>
-    /// <param name="categoryGridLineWidth">Optional category axis major-gridline width.</param>
-    /// <param name="valueGridLineWidth">Optional value axis major-gridline width.</param>
-    /// <param name="categoryGridLineDashStyle">Optional category axis major-gridline dash style.</param>
-    /// <param name="valueGridLineDashStyle">Optional value axis major-gridline dash style.</param>
-    /// <param name="showCategoryGridLines">Optional category axis major-gridline visibility.</param>
-    /// <param name="showValueGridLines">Optional value axis major-gridline visibility.</param>
-    /// <param name="categoryMinorGridLineColor">Optional category axis minor-gridline color.</param>
-    /// <param name="valueMinorGridLineColor">Optional value axis minor-gridline color.</param>
-    /// <param name="categoryMinorGridLineWidth">Optional category axis minor-gridline width.</param>
-    /// <param name="valueMinorGridLineWidth">Optional value axis minor-gridline width.</param>
-    /// <param name="categoryMinorGridLineDashStyle">Optional category axis minor-gridline dash style.</param>
-    /// <param name="valueMinorGridLineDashStyle">Optional value axis minor-gridline dash style.</param>
-    /// <param name="showCategoryMinorGridLines">Optional category axis minor-gridline visibility.</param>
-    /// <param name="showValueMinorGridLines">Optional value axis minor-gridline visibility.</param>
-    /// <param name="dataLabelFillColor">Optional data label box fill color.</param>
-    /// <param name="dataLabelBorderColor">Optional data label box border color.</param>
-    /// <param name="dataLabelBorderWidth">Optional data label box border width.</param>
-    /// <param name="dataLabelBorderDashStyle">Optional data label box border dash style.</param>
-    /// <param name="showBorder">Whether the chart border should be rendered.</param>
-    /// <param name="legendBackgroundColor">Optional legend frame fill.</param>
-    /// <param name="legendBorderColor">Optional legend frame border colour.</param>
-    /// <param name="legendBorderWidth">Optional positive legend frame border width.</param>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public OfficeChartStyle(
-#pragma warning restore RS0026
-        IEnumerable<OfficeColor>? palette = null,
-        string? fontFamily = null,
-        OfficeColor? backgroundColor = null,
-        OfficeColor? borderColor = null,
-        OfficeColor? axisColor = null,
-        OfficeColor? gridLineColor = null,
-        OfficeColor? textColor = null,
-        OfficeColor? mutedTextColor = null,
-        OfficeColor? axisTitleColor = null,
-        OfficeColor? titleColor = null,
-        string? titleFontFamily = null,
-        double? titleFontSize = null,
-        OfficeFontStyle? titleFontStyle = null,
-        OfficeColor? plotAreaBackgroundColor = null,
-        OfficeColor? plotAreaBorderColor = null,
-        double? chartBorderWidth = null,
-        double? plotAreaBorderWidth = null,
-        OfficeStrokeDashStyle? chartBorderDashStyle = null,
-        OfficeStrokeDashStyle? plotAreaBorderDashStyle = null,
-        bool showGridLines = true,
-        double? axisLineWidth = null,
-        double? gridLineWidth = null,
-        OfficeStrokeDashStyle? axisLineDashStyle = null,
-        OfficeStrokeDashStyle? gridLineDashStyle = null,
-        OfficeColor? legendTextColor = null,
-        OfficeColor? dataLabelTextColor = null,
-        OfficeColor? categoryAxisColor = null,
-        OfficeColor? valueAxisColor = null,
-        double? categoryAxisLineWidth = null,
-        double? valueAxisLineWidth = null,
-        OfficeStrokeDashStyle? categoryAxisLineDashStyle = null,
-        OfficeStrokeDashStyle? valueAxisLineDashStyle = null,
-        OfficeColor? categoryGridLineColor = null,
-        OfficeColor? valueGridLineColor = null,
-        double? categoryGridLineWidth = null,
-        double? valueGridLineWidth = null,
-        OfficeStrokeDashStyle? categoryGridLineDashStyle = null,
-        OfficeStrokeDashStyle? valueGridLineDashStyle = null,
-        bool? showCategoryGridLines = null,
-        bool? showValueGridLines = null,
-        OfficeColor? categoryMinorGridLineColor = null,
-        OfficeColor? valueMinorGridLineColor = null,
-        double? categoryMinorGridLineWidth = null,
-        double? valueMinorGridLineWidth = null,
-        OfficeStrokeDashStyle? categoryMinorGridLineDashStyle = null,
-        OfficeStrokeDashStyle? valueMinorGridLineDashStyle = null,
-        bool? showCategoryMinorGridLines = null,
-        bool? showValueMinorGridLines = null,
-        OfficeColor? dataLabelFillColor = null,
-        OfficeColor? dataLabelBorderColor = null,
-        double? dataLabelBorderWidth = null,
-        OfficeStrokeDashStyle? dataLabelBorderDashStyle = null,
-        bool showBorder = true,
-        OfficeColor? legendBackgroundColor = null,
-        OfficeColor? legendBorderColor = null,
-        double? legendBorderWidth = null)
-        : this(
-            showBackground: true,
-            palette: palette,
-            fontFamily: fontFamily,
-            backgroundColor: backgroundColor,
-            borderColor: borderColor,
-            axisColor: axisColor,
-            gridLineColor: gridLineColor,
-            textColor: textColor,
-            mutedTextColor: mutedTextColor,
-            axisTitleColor: axisTitleColor,
-            titleColor: titleColor,
-            titleFontFamily: titleFontFamily,
-            titleFontSize: titleFontSize,
-            titleFontStyle: titleFontStyle,
-            plotAreaBackgroundColor: plotAreaBackgroundColor,
-            plotAreaBorderColor: plotAreaBorderColor,
-            chartBorderWidth: chartBorderWidth,
-            plotAreaBorderWidth: plotAreaBorderWidth,
-            chartBorderDashStyle: chartBorderDashStyle,
-            plotAreaBorderDashStyle: plotAreaBorderDashStyle,
-            showGridLines: showGridLines,
-            axisLineWidth: axisLineWidth,
-            gridLineWidth: gridLineWidth,
-            axisLineDashStyle: axisLineDashStyle,
-            gridLineDashStyle: gridLineDashStyle,
-            legendTextColor: legendTextColor,
-            dataLabelTextColor: dataLabelTextColor,
-            categoryAxisColor: categoryAxisColor,
-            valueAxisColor: valueAxisColor,
-            categoryAxisLineWidth: categoryAxisLineWidth,
-            valueAxisLineWidth: valueAxisLineWidth,
-            categoryAxisLineDashStyle: categoryAxisLineDashStyle,
-            valueAxisLineDashStyle: valueAxisLineDashStyle,
-            categoryGridLineColor: categoryGridLineColor,
-            valueGridLineColor: valueGridLineColor,
-            categoryGridLineWidth: categoryGridLineWidth,
-            valueGridLineWidth: valueGridLineWidth,
-            categoryGridLineDashStyle: categoryGridLineDashStyle,
-            valueGridLineDashStyle: valueGridLineDashStyle,
-            showCategoryGridLines: showCategoryGridLines,
-            showValueGridLines: showValueGridLines,
-            categoryMinorGridLineColor: categoryMinorGridLineColor,
-            valueMinorGridLineColor: valueMinorGridLineColor,
-            categoryMinorGridLineWidth: categoryMinorGridLineWidth,
-            valueMinorGridLineWidth: valueMinorGridLineWidth,
-            categoryMinorGridLineDashStyle: categoryMinorGridLineDashStyle,
-            valueMinorGridLineDashStyle: valueMinorGridLineDashStyle,
-            showCategoryMinorGridLines: showCategoryMinorGridLines,
-            showValueMinorGridLines: showValueMinorGridLines,
-            dataLabelFillColor: dataLabelFillColor,
-            dataLabelBorderColor: dataLabelBorderColor,
-            dataLabelBorderWidth: dataLabelBorderWidth,
-            dataLabelBorderDashStyle: dataLabelBorderDashStyle,
-            showBorder: showBorder,
-            legendBackgroundColor: legendBackgroundColor,
-            legendBorderColor: legendBorderColor,
-            legendBorderWidth: legendBorderWidth) {
-    }
+    private OfficeLength? _legendBorderWidth;
+    private OfficeLength? _dataLabelBorderWidth;
+    private OfficeLength _titleFontSize = Theme.ChartStyle.TitleFontSize;
+    private OfficeLength? _chartBorderWidth;
+    private OfficeLength? _plotAreaBorderWidth;
+    private OfficeLength? _axisLineWidth;
+    private OfficeLength? _categoryAxisLineWidth;
+    private OfficeLength? _valueAxisLineWidth;
+    private OfficeLength _gridlineWidth = Theme.ChartStyle.GridlineWidth;
+    private OfficeLength? _categoryGridlineWidth;
+    private OfficeLength? _valueGridlineWidth;
+    private OfficeLength? _categoryMinorGridlineWidth;
+    private OfficeLength? _valueMinorGridlineWidth;
 
-    /// <summary>
-    /// Creates chart style metadata with explicit background visibility.
-    /// </summary>
-    /// <param name="showBackground">Whether the chart background fill should be rendered.</param>
-    /// <param name="palette">Optional series or slice palette. Empty palettes fall back to the default premium palette.</param>
-    /// <param name="fontFamily">Optional chart text font family. Blank values fall back to Aptos.</param>
-    /// <param name="backgroundColor">Chart background fill.</param>
-    /// <param name="borderColor">Chart border color.</param>
-    /// <param name="axisColor">Axis line color.</param>
-    /// <param name="gridLineColor">Grid line color.</param>
-    /// <param name="textColor">Primary chart text color.</param>
-    /// <param name="mutedTextColor">Secondary chart text color for axis and category labels.</param>
-    /// <param name="axisTitleColor">Optional axis title text color.</param>
-    /// <param name="titleColor">Chart title color.</param>
-    /// <param name="titleFontFamily">Optional chart title font family.</param>
-    /// <param name="titleFontSize">Optional chart title font size.</param>
-    /// <param name="titleFontStyle">Optional chart title font style.</param>
-    /// <param name="plotAreaBackgroundColor">Optional plot area fill.</param>
-    /// <param name="plotAreaBorderColor">Optional plot area border color.</param>
-    /// <param name="chartBorderWidth">Optional chart border width.</param>
-    /// <param name="plotAreaBorderWidth">Optional plot area border width.</param>
-    /// <param name="chartBorderDashStyle">Optional chart border dash style.</param>
-    /// <param name="plotAreaBorderDashStyle">Optional plot area border dash style.</param>
-    /// <param name="showGridLines">Whether cartesian grid lines should be rendered.</param>
-    /// <param name="axisLineWidth">Optional axis line width.</param>
-    /// <param name="gridLineWidth">Optional grid line width.</param>
-    /// <param name="axisLineDashStyle">Optional axis line dash style.</param>
-    /// <param name="gridLineDashStyle">Optional grid line dash style.</param>
-    /// <param name="legendTextColor">Optional legend text color.</param>
-    /// <param name="dataLabelTextColor">Optional data label text color.</param>
-    /// <param name="categoryAxisColor">Optional category axis line color.</param>
-    /// <param name="valueAxisColor">Optional value axis line color.</param>
-    /// <param name="categoryAxisLineWidth">Optional category axis line width.</param>
-    /// <param name="valueAxisLineWidth">Optional value axis line width.</param>
-    /// <param name="categoryAxisLineDashStyle">Optional category axis line dash style.</param>
-    /// <param name="valueAxisLineDashStyle">Optional value axis line dash style.</param>
-    /// <param name="categoryGridLineColor">Optional category axis major-gridline color.</param>
-    /// <param name="valueGridLineColor">Optional value axis major-gridline color.</param>
-    /// <param name="categoryGridLineWidth">Optional category axis major-gridline width.</param>
-    /// <param name="valueGridLineWidth">Optional value axis major-gridline width.</param>
-    /// <param name="categoryGridLineDashStyle">Optional category axis major-gridline dash style.</param>
-    /// <param name="valueGridLineDashStyle">Optional value axis major-gridline dash style.</param>
-    /// <param name="showCategoryGridLines">Optional category axis major-gridline visibility.</param>
-    /// <param name="showValueGridLines">Optional value axis major-gridline visibility.</param>
-    /// <param name="categoryMinorGridLineColor">Optional category axis minor-gridline color.</param>
-    /// <param name="valueMinorGridLineColor">Optional value axis minor-gridline color.</param>
-    /// <param name="categoryMinorGridLineWidth">Optional category axis minor-gridline width.</param>
-    /// <param name="valueMinorGridLineWidth">Optional value axis minor-gridline width.</param>
-    /// <param name="categoryMinorGridLineDashStyle">Optional category axis minor-gridline dash style.</param>
-    /// <param name="valueMinorGridLineDashStyle">Optional value axis minor-gridline dash style.</param>
-    /// <param name="showCategoryMinorGridLines">Optional category axis minor-gridline visibility.</param>
-    /// <param name="showValueMinorGridLines">Optional value axis minor-gridline visibility.</param>
-    /// <param name="dataLabelFillColor">Optional data label box fill color.</param>
-    /// <param name="dataLabelBorderColor">Optional data label box border color.</param>
-    /// <param name="dataLabelBorderWidth">Optional data label box border width.</param>
-    /// <param name="dataLabelBorderDashStyle">Optional data label box border dash style.</param>
-    /// <param name="showBorder">Whether the chart border should be rendered.</param>
-    /// <param name="legendBackgroundColor">Optional legend frame fill.</param>
-    /// <param name="legendBorderColor">Optional legend frame border colour.</param>
-    /// <param name="legendBorderWidth">Optional positive legend frame border width.</param>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public OfficeChartStyle(
-#pragma warning restore RS0026
-        bool showBackground,
-        IEnumerable<OfficeColor>? palette = null,
-        string? fontFamily = null,
-        OfficeColor? backgroundColor = null,
-        OfficeColor? borderColor = null,
-        OfficeColor? axisColor = null,
-        OfficeColor? gridLineColor = null,
-        OfficeColor? textColor = null,
-        OfficeColor? mutedTextColor = null,
-        OfficeColor? axisTitleColor = null,
-        OfficeColor? titleColor = null,
-        string? titleFontFamily = null,
-        double? titleFontSize = null,
-        OfficeFontStyle? titleFontStyle = null,
-        OfficeColor? plotAreaBackgroundColor = null,
-        OfficeColor? plotAreaBorderColor = null,
-        double? chartBorderWidth = null,
-        double? plotAreaBorderWidth = null,
-        OfficeStrokeDashStyle? chartBorderDashStyle = null,
-        OfficeStrokeDashStyle? plotAreaBorderDashStyle = null,
-        bool showGridLines = true,
-        double? axisLineWidth = null,
-        double? gridLineWidth = null,
-        OfficeStrokeDashStyle? axisLineDashStyle = null,
-        OfficeStrokeDashStyle? gridLineDashStyle = null,
-        OfficeColor? legendTextColor = null,
-        OfficeColor? dataLabelTextColor = null,
-        OfficeColor? categoryAxisColor = null,
-        OfficeColor? valueAxisColor = null,
-        double? categoryAxisLineWidth = null,
-        double? valueAxisLineWidth = null,
-        OfficeStrokeDashStyle? categoryAxisLineDashStyle = null,
-        OfficeStrokeDashStyle? valueAxisLineDashStyle = null,
-        OfficeColor? categoryGridLineColor = null,
-        OfficeColor? valueGridLineColor = null,
-        double? categoryGridLineWidth = null,
-        double? valueGridLineWidth = null,
-        OfficeStrokeDashStyle? categoryGridLineDashStyle = null,
-        OfficeStrokeDashStyle? valueGridLineDashStyle = null,
-        bool? showCategoryGridLines = null,
-        bool? showValueGridLines = null,
-        OfficeColor? categoryMinorGridLineColor = null,
-        OfficeColor? valueMinorGridLineColor = null,
-        double? categoryMinorGridLineWidth = null,
-        double? valueMinorGridLineWidth = null,
-        OfficeStrokeDashStyle? categoryMinorGridLineDashStyle = null,
-        OfficeStrokeDashStyle? valueMinorGridLineDashStyle = null,
-        bool? showCategoryMinorGridLines = null,
-        bool? showValueMinorGridLines = null,
-        OfficeColor? dataLabelFillColor = null,
-        OfficeColor? dataLabelBorderColor = null,
-        double? dataLabelBorderWidth = null,
-        OfficeStrokeDashStyle? dataLabelBorderDashStyle = null,
-        bool showBorder = true,
-        OfficeColor? legendBackgroundColor = null,
-        OfficeColor? legendBorderColor = null,
-        double? legendBorderWidth = null) {
-        if (chartBorderWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(chartBorderWidth), "Chart border width must be greater than zero.");
-        }
-        if (plotAreaBorderWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(plotAreaBorderWidth), "Plot area border width must be greater than zero.");
-        }
-        if (axisLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(axisLineWidth), "Axis line width must be greater than zero.");
-        }
-        if (categoryAxisLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(categoryAxisLineWidth), "Category axis line width must be greater than zero.");
-        }
-        if (valueAxisLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(valueAxisLineWidth), "Value axis line width must be greater than zero.");
-        }
-        if (gridLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(gridLineWidth), "Grid line width must be greater than zero.");
-        }
-        if (categoryGridLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(categoryGridLineWidth), "Category gridline width must be greater than zero.");
-        }
-        if (valueGridLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(valueGridLineWidth), "Value gridline width must be greater than zero.");
-        }
-        if (categoryMinorGridLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(categoryMinorGridLineWidth), "Category minor gridline width must be greater than zero.");
-        }
-        if (valueMinorGridLineWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(valueMinorGridLineWidth), "Value minor gridline width must be greater than zero.");
-        }
-        if (titleFontSize is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(titleFontSize), "Chart title font size must be greater than zero.");
-        }
-        if (dataLabelBorderWidth is <= 0D) {
-            throw new ArgumentOutOfRangeException(nameof(dataLabelBorderWidth), "Data label border width must be greater than zero.");
-        }
-        if (legendBorderWidth is <= 0D || legendBorderWidth is double width && (double.IsNaN(width) || double.IsInfinity(width))) {
-            throw new ArgumentOutOfRangeException(nameof(legendBorderWidth), "Legend border width must be finite and greater than zero.");
-        }
-
-        OfficeTheme theme = OfficeTheme.Default;
-        OfficeThemeChartStyle chart = theme.ChartStyle;
-        var colors = palette == null ? new List<OfficeColor>() : new List<OfficeColor>(palette);
-        if (colors.Count == 0) {
-            foreach (OfficeColor color in chart.SeriesPalette) colors.Add(color.Resolve(theme));
-        }
-
-        _palette = new ReadOnlyCollection<OfficeColor>(colors);
-        FontFamily = string.IsNullOrWhiteSpace(fontFamily) ? chart.AxisFont.Family : fontFamily!;
-        // Unstated chart surfaces follow Office: a white chart area with a light grey frame.
-        BackgroundColor = backgroundColor ?? OfficeColor.White;
-        BorderColor = borderColor ?? theme.Surfaces.Rule.Resolve(theme);
-        AxisColor = axisColor ?? chart.AxisLineColor.Resolve(theme);
-        GridLineColor = gridLineColor ?? chart.GridlineColor.Resolve(theme);
-        TextColor = textColor ?? theme.Palette.Text;
-        MutedTextColor = mutedTextColor ?? chart.AxisTextColor.Resolve(theme);
-        AxisTitleColor = axisTitleColor;
-        // Chart titles use the text colour; colour belongs to the series.
-        TitleColor = titleColor ?? TextColor;
-        TitleFontFamily = string.IsNullOrWhiteSpace(titleFontFamily)
-            ? (string.IsNullOrWhiteSpace(fontFamily) ? chart.TitleFont.Family : null)
-            : titleFontFamily!;
-        TitleFontSize = titleFontSize ?? chart.TitleFontSize.ToPoints();
-        TitleFontStyle = titleFontStyle;
-        PlotAreaBackgroundColor = plotAreaBackgroundColor;
-        PlotAreaBorderColor = plotAreaBorderColor;
-        ChartBorderWidth = chartBorderWidth;
-        PlotAreaBorderWidth = plotAreaBorderWidth;
-        ChartBorderDashStyle = chartBorderDashStyle;
-        PlotAreaBorderDashStyle = plotAreaBorderDashStyle;
-        ShowGridLines = showGridLines;
-        AxisLineWidth = axisLineWidth;
-        CategoryAxisColor = categoryAxisColor;
-        ValueAxisColor = valueAxisColor;
-        CategoryAxisLineWidth = categoryAxisLineWidth;
-        ValueAxisLineWidth = valueAxisLineWidth;
-        CategoryAxisLineDashStyle = categoryAxisLineDashStyle;
-        ValueAxisLineDashStyle = valueAxisLineDashStyle;
-        GridLineWidth = gridLineWidth ?? chart.GridlineWidth.ToPoints();
-        AxisLineDashStyle = axisLineDashStyle;
-        GridLineDashStyle = gridLineDashStyle;
-        CategoryGridLineColor = categoryGridLineColor;
-        ValueGridLineColor = valueGridLineColor;
-        CategoryGridLineWidth = categoryGridLineWidth;
-        ValueGridLineWidth = valueGridLineWidth;
-        CategoryGridLineDashStyle = categoryGridLineDashStyle;
-        ValueGridLineDashStyle = valueGridLineDashStyle;
-        ShowCategoryGridLines = showCategoryGridLines;
-        ShowValueGridLines = showValueGridLines;
-        CategoryMinorGridLineColor = categoryMinorGridLineColor;
-        ValueMinorGridLineColor = valueMinorGridLineColor;
-        CategoryMinorGridLineWidth = categoryMinorGridLineWidth;
-        ValueMinorGridLineWidth = valueMinorGridLineWidth;
-        CategoryMinorGridLineDashStyle = categoryMinorGridLineDashStyle;
-        ValueMinorGridLineDashStyle = valueMinorGridLineDashStyle;
-        ShowCategoryMinorGridLines = showCategoryMinorGridLines;
-        ShowValueMinorGridLines = showValueMinorGridLines;
-        ShowBackground = showBackground;
-        ShowBorder = showBorder;
-        LegendTextColor = legendTextColor;
-        LegendBackgroundColor = legendBackgroundColor;
-        LegendBorderColor = legendBorderColor;
-        LegendBorderWidth = legendBorderWidth;
-        DataLabelTextColor = dataLabelTextColor;
-        DataLabelFillColor = dataLabelFillColor;
-        DataLabelBorderColor = dataLabelBorderColor;
-        DataLabelBorderWidth = dataLabelBorderWidth;
-        DataLabelBorderDashStyle = dataLabelBorderDashStyle;
+    /// <summary>Creates chart style metadata with the default OfficeIMO chart style.</summary>
+    public OfficeChartStyle() {
     }
 
     /// <summary>Default premium OfficeIMO chart style.</summary>
-    public static OfficeChartStyle Default => DefaultStyle;
+    public static OfficeChartStyle Default { get; } = new();
 
-    /// <summary>Series and slice palette.</summary>
-    public IReadOnlyList<OfficeColor> Palette => _palette;
-
-    /// <summary>Returns a style with a replacement series and slice palette.</summary>
-    public OfficeChartStyle WithPalette(IEnumerable<OfficeColor> palette) {
-        ArgumentNullException.ThrowIfNull(palette);
-        var colors = new List<OfficeColor>(palette);
-        if (colors.Count == 0) throw new ArgumentException("Palette cannot be empty.", nameof(palette));
-        var copy = (OfficeChartStyle)MemberwiseClone();
-        copy._palette = new ReadOnlyCollection<OfficeColor>(colors);
-        return copy;
+    /// <summary>Series and slice palette, used in order and repeated. Null uses the theme palette; it cannot be empty.</summary>
+    [AllowNull]
+    public IReadOnlyList<OfficeColor> SeriesPalette {
+        get => _seriesPalette;
+        init {
+            if (value == null) {
+                _seriesPalette = CreateDefaultPalette();
+                return;
+            }
+            var colors = new List<OfficeColor>(value);
+            if (colors.Count == 0) throw new ArgumentException("The series palette cannot be empty.", nameof(SeriesPalette));
+            _seriesPalette = new ReadOnlyCollection<OfficeColor>(colors);
+        }
     }
 
-    /// <summary>Returns a style with the projected data-label text color.</summary>
-    public OfficeChartStyle WithDataLabelTextColor(OfficeColor color) {
-        var copy = (OfficeChartStyle)MemberwiseClone();
-        copy.DataLabelTextColor = color;
-        return copy;
+    /// <summary>Chart text font family. Null or blank values use the theme axis font.</summary>
+    [AllowNull]
+    public string FontFamily {
+        get => _fontFamily;
+        init {
+            _fontFamilySpecified = !string.IsNullOrWhiteSpace(value);
+            _fontFamily = _fontFamilySpecified ? value! : Theme.ChartStyle.AxisFont.Family;
+        }
     }
-
-    /// <summary>Chart text font family.</summary>
-    public string FontFamily { get; }
 
     /// <summary>Chart background fill.</summary>
-    public OfficeColor BackgroundColor { get; }
+    public OfficeColor BackgroundColor { get; init; } = OfficeColor.White;
 
     /// <summary>Chart border color.</summary>
-    public OfficeColor BorderColor { get; }
+    public OfficeColor BorderColor { get; init; } = Theme.Surfaces.Rule.Resolve(Theme);
 
     /// <summary>Axis line color.</summary>
-    public OfficeColor AxisColor { get; }
+    public OfficeColor AxisColor { get; init; } = Theme.ChartStyle.AxisLineColor.Resolve(Theme);
 
     /// <summary>Optional category axis line color override.</summary>
-    public OfficeColor? CategoryAxisColor { get; }
+    public OfficeColor? CategoryAxisColor { get; init; }
 
     /// <summary>Optional value axis line color override.</summary>
-    public OfficeColor? ValueAxisColor { get; }
+    public OfficeColor? ValueAxisColor { get; init; }
 
-    /// <summary>Grid line color.</summary>
-    public OfficeColor GridLineColor { get; }
+    /// <summary>Gridline color.</summary>
+    public OfficeColor GridlineColor { get; init; } = Theme.ChartStyle.GridlineColor.Resolve(Theme);
 
     /// <summary>Optional category axis major-gridline color override.</summary>
-    public OfficeColor? CategoryGridLineColor { get; }
+    public OfficeColor? CategoryGridlineColor { get; init; }
 
     /// <summary>Optional value axis major-gridline color override.</summary>
-    public OfficeColor? ValueGridLineColor { get; }
+    public OfficeColor? ValueGridlineColor { get; init; }
 
     /// <summary>Optional category axis minor-gridline color override.</summary>
-    public OfficeColor? CategoryMinorGridLineColor { get; }
+    public OfficeColor? CategoryMinorGridlineColor { get; init; }
 
     /// <summary>Optional value axis minor-gridline color override.</summary>
-    public OfficeColor? ValueMinorGridLineColor { get; }
+    public OfficeColor? ValueMinorGridlineColor { get; init; }
 
     /// <summary>Primary chart text color.</summary>
-    public OfficeColor TextColor { get; }
+    public OfficeColor TextColor { get; init; } = Theme.Palette.Text;
 
     /// <summary>Optional legend text color.</summary>
-    public OfficeColor? LegendTextColor { get; }
+    public OfficeColor? LegendTextColor { get; init; }
 
     /// <summary>Optional legend frame fill.</summary>
-    public OfficeColor? LegendBackgroundColor { get; }
+    public OfficeColor? LegendBackgroundColor { get; init; }
 
     /// <summary>Optional legend frame border colour.</summary>
-    public OfficeColor? LegendBorderColor { get; }
+    public OfficeColor? LegendBorderColor { get; init; }
 
-    /// <summary>Optional legend frame border width.</summary>
-    public double? LegendBorderWidth { get; }
+    /// <summary>Optional legend frame border width, greater than zero when set.</summary>
+    public OfficeLength? LegendBorderWidth {
+        get => _legendBorderWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(LegendBorderWidth));
+            _legendBorderWidth = value;
+        }
+    }
 
     /// <summary>Optional data label text color.</summary>
-    public OfficeColor? DataLabelTextColor { get; private set; }
+    public OfficeColor? DataLabelTextColor { get; init; }
 
     /// <summary>Optional data label box fill color.</summary>
-    public OfficeColor? DataLabelFillColor { get; }
+    public OfficeColor? DataLabelFillColor { get; init; }
 
     /// <summary>Optional data label box border color.</summary>
-    public OfficeColor? DataLabelBorderColor { get; }
+    public OfficeColor? DataLabelBorderColor { get; init; }
 
-    /// <summary>Optional data label box border width.</summary>
-    public double? DataLabelBorderWidth { get; }
+    /// <summary>Optional data label box border width, greater than zero when set.</summary>
+    public OfficeLength? DataLabelBorderWidth {
+        get => _dataLabelBorderWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(DataLabelBorderWidth));
+            _dataLabelBorderWidth = value;
+        }
+    }
 
     /// <summary>Optional data label box border dash style.</summary>
-    public OfficeStrokeDashStyle? DataLabelBorderDashStyle { get; }
+    public OfficeStrokeDashStyle? DataLabelBorderDashStyle { get; init; }
 
     /// <summary>Secondary chart text color for axis and category labels.</summary>
-    public OfficeColor MutedTextColor { get; }
+    public OfficeColor MutedTextColor { get; init; } = Theme.ChartStyle.AxisTextColor.Resolve(Theme);
 
     /// <summary>Optional axis title text color.</summary>
-    public OfficeColor? AxisTitleColor { get; }
+    public OfficeColor? AxisTitleColor { get; init; }
 
-    /// <summary>Chart title color.</summary>
-    public OfficeColor TitleColor { get; }
+    /// <summary>Chart title color. Defaults to <see cref="TextColor"/>.</summary>
+    public OfficeColor TitleColor {
+        get => _titleColor ?? TextColor;
+        init => _titleColor = value;
+    }
 
-    /// <summary>Optional chart title font family.</summary>
-    public string? TitleFontFamily { get; }
+    /// <summary>Optional chart title font family. When neither this nor <see cref="FontFamily"/> is set, the theme title font is used.</summary>
+    public string? TitleFontFamily {
+        get => _titleFontFamily ?? (_fontFamilySpecified ? null : Theme.ChartStyle.TitleFont.Family);
+        init => _titleFontFamily = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
 
-    /// <summary>Optional chart title font size.</summary>
-    public double? TitleFontSize { get; }
+    /// <summary>Chart title font size. Must be greater than zero.</summary>
+    public OfficeLength TitleFontSize {
+        get => _titleFontSize;
+        init {
+            if (value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(TitleFontSize), "Chart style sizes must be greater than zero.");
+            _titleFontSize = value;
+        }
+    }
 
     /// <summary>Optional chart title font style.</summary>
-    public OfficeFontStyle? TitleFontStyle { get; }
+    public OfficeFontStyle? TitleFontStyle { get; init; }
 
     /// <summary>Optional plot area fill.</summary>
-    public OfficeColor? PlotAreaBackgroundColor { get; }
+    public OfficeColor? PlotAreaBackgroundColor { get; init; }
 
     /// <summary>Optional plot area border color.</summary>
-    public OfficeColor? PlotAreaBorderColor { get; }
+    public OfficeColor? PlotAreaBorderColor { get; init; }
 
-    /// <summary>Optional chart border width.</summary>
-    public double? ChartBorderWidth { get; }
+    /// <summary>Optional chart border width, greater than zero when set.</summary>
+    public OfficeLength? ChartBorderWidth {
+        get => _chartBorderWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(ChartBorderWidth));
+            _chartBorderWidth = value;
+        }
+    }
 
-    /// <summary>Optional plot area border width.</summary>
-    public double? PlotAreaBorderWidth { get; }
+    /// <summary>Optional plot area border width, greater than zero when set.</summary>
+    public OfficeLength? PlotAreaBorderWidth {
+        get => _plotAreaBorderWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(PlotAreaBorderWidth));
+            _plotAreaBorderWidth = value;
+        }
+    }
 
     /// <summary>Optional chart border dash style.</summary>
-    public OfficeStrokeDashStyle? ChartBorderDashStyle { get; }
+    public OfficeStrokeDashStyle? ChartBorderDashStyle { get; init; }
 
     /// <summary>Optional plot area border dash style.</summary>
-    public OfficeStrokeDashStyle? PlotAreaBorderDashStyle { get; }
+    public OfficeStrokeDashStyle? PlotAreaBorderDashStyle { get; init; }
 
-    /// <summary>Whether cartesian grid lines should be rendered.</summary>
-    public bool ShowGridLines { get; }
+    /// <summary>Whether cartesian gridlines should be rendered.</summary>
+    public bool ShowGridlines { get; init; } = true;
 
     /// <summary>Optional category axis major-gridline visibility override.</summary>
-    public bool? ShowCategoryGridLines { get; }
+    public bool? ShowCategoryGridlines { get; init; }
 
     /// <summary>Optional value axis major-gridline visibility override.</summary>
-    public bool? ShowValueGridLines { get; }
+    public bool? ShowValueGridlines { get; init; }
 
     /// <summary>Optional category axis minor-gridline visibility override.</summary>
-    public bool? ShowCategoryMinorGridLines { get; }
+    public bool? ShowCategoryMinorGridlines { get; init; }
 
     /// <summary>Optional value axis minor-gridline visibility override.</summary>
-    public bool? ShowValueMinorGridLines { get; }
+    public bool? ShowValueMinorGridlines { get; init; }
 
-    /// <summary>Optional axis line width.</summary>
-    public double? AxisLineWidth { get; }
+    /// <summary>Optional axis line width, greater than zero when set.</summary>
+    public OfficeLength? AxisLineWidth {
+        get => _axisLineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(AxisLineWidth));
+            _axisLineWidth = value;
+        }
+    }
 
-    /// <summary>Optional category axis line width override.</summary>
-    public double? CategoryAxisLineWidth { get; }
+    /// <summary>Optional category axis line width override, greater than zero when set.</summary>
+    public OfficeLength? CategoryAxisLineWidth {
+        get => _categoryAxisLineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(CategoryAxisLineWidth));
+            _categoryAxisLineWidth = value;
+        }
+    }
 
-    /// <summary>Optional value axis line width override.</summary>
-    public double? ValueAxisLineWidth { get; }
+    /// <summary>Optional value axis line width override, greater than zero when set.</summary>
+    public OfficeLength? ValueAxisLineWidth {
+        get => _valueAxisLineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(ValueAxisLineWidth));
+            _valueAxisLineWidth = value;
+        }
+    }
 
-    /// <summary>Optional grid line width.</summary>
-    public double? GridLineWidth { get; }
+    /// <summary>Gridline width. Must be greater than zero.</summary>
+    public OfficeLength GridlineWidth {
+        get => _gridlineWidth;
+        init {
+            if (value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(GridlineWidth), "Chart style sizes must be greater than zero.");
+            _gridlineWidth = value;
+        }
+    }
 
-    /// <summary>Optional category axis major-gridline width override.</summary>
-    public double? CategoryGridLineWidth { get; }
+    /// <summary>Optional category axis major-gridline width override, greater than zero when set.</summary>
+    public OfficeLength? CategoryGridlineWidth {
+        get => _categoryGridlineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(CategoryGridlineWidth));
+            _categoryGridlineWidth = value;
+        }
+    }
 
-    /// <summary>Optional value axis major-gridline width override.</summary>
-    public double? ValueGridLineWidth { get; }
+    /// <summary>Optional value axis major-gridline width override, greater than zero when set.</summary>
+    public OfficeLength? ValueGridlineWidth {
+        get => _valueGridlineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(ValueGridlineWidth));
+            _valueGridlineWidth = value;
+        }
+    }
 
-    /// <summary>Optional category axis minor-gridline width override.</summary>
-    public double? CategoryMinorGridLineWidth { get; }
+    /// <summary>Optional category axis minor-gridline width override, greater than zero when set.</summary>
+    public OfficeLength? CategoryMinorGridlineWidth {
+        get => _categoryMinorGridlineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(CategoryMinorGridlineWidth));
+            _categoryMinorGridlineWidth = value;
+        }
+    }
 
-    /// <summary>Optional value axis minor-gridline width override.</summary>
-    public double? ValueMinorGridLineWidth { get; }
+    /// <summary>Optional value axis minor-gridline width override, greater than zero when set.</summary>
+    public OfficeLength? ValueMinorGridlineWidth {
+        get => _valueMinorGridlineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(ValueMinorGridlineWidth));
+            _valueMinorGridlineWidth = value;
+        }
+    }
 
     /// <summary>Optional axis line dash style.</summary>
-    public OfficeStrokeDashStyle? AxisLineDashStyle { get; }
+    public OfficeStrokeDashStyle? AxisLineDashStyle { get; init; }
 
     /// <summary>Optional category axis line dash style override.</summary>
-    public OfficeStrokeDashStyle? CategoryAxisLineDashStyle { get; }
+    public OfficeStrokeDashStyle? CategoryAxisLineDashStyle { get; init; }
 
     /// <summary>Optional value axis line dash style override.</summary>
-    public OfficeStrokeDashStyle? ValueAxisLineDashStyle { get; }
+    public OfficeStrokeDashStyle? ValueAxisLineDashStyle { get; init; }
 
-    /// <summary>Optional grid line dash style.</summary>
-    public OfficeStrokeDashStyle? GridLineDashStyle { get; }
+    /// <summary>Optional gridline dash style.</summary>
+    public OfficeStrokeDashStyle? GridlineDashStyle { get; init; }
 
     /// <summary>Optional category axis major-gridline dash style override.</summary>
-    public OfficeStrokeDashStyle? CategoryGridLineDashStyle { get; }
+    public OfficeStrokeDashStyle? CategoryGridlineDashStyle { get; init; }
 
     /// <summary>Optional value axis major-gridline dash style override.</summary>
-    public OfficeStrokeDashStyle? ValueGridLineDashStyle { get; }
+    public OfficeStrokeDashStyle? ValueGridlineDashStyle { get; init; }
 
     /// <summary>Optional category axis minor-gridline dash style override.</summary>
-    public OfficeStrokeDashStyle? CategoryMinorGridLineDashStyle { get; }
+    public OfficeStrokeDashStyle? CategoryMinorGridlineDashStyle { get; init; }
 
     /// <summary>Optional value axis minor-gridline dash style override.</summary>
-    public OfficeStrokeDashStyle? ValueMinorGridLineDashStyle { get; }
+    public OfficeStrokeDashStyle? ValueMinorGridlineDashStyle { get; init; }
 
     /// <summary>Whether the chart background fill should be rendered.</summary>
-    public bool ShowBackground { get; }
+    public bool ShowBackground { get; init; } = true;
 
     /// <summary>Whether the chart border should be rendered.</summary>
-    public bool ShowBorder { get; }
+    public bool ShowBorder { get; init; } = true;
 
-    /// <summary>Gets a palette color for the zero-based series or slice index.</summary>
+    /// <summary>Gets a palette color for the zero-based series or slice index, repeating the palette as needed.</summary>
     public OfficeColor GetSeriesColor(int index) {
-        int count = Palette.Count;
-        int normalized = count == 0 ? 0 : (int)(Math.Abs((long)index) % count);
-        return count == 0 ? OfficeTheme.Default.Palette.Accent1 : Palette[normalized];
+        int count = SeriesPalette.Count;
+        int normalized = (int)(Math.Abs((long)index) % count);
+        return SeriesPalette[normalized];
+    }
+
+    private static IReadOnlyList<OfficeColor> CreateDefaultPalette() {
+        var colors = new List<OfficeColor>();
+        foreach (OfficeColor color in Theme.ChartStyle.SeriesPalette) colors.Add(color.Resolve(Theme));
+        return new ReadOnlyCollection<OfficeColor>(colors);
     }
 }

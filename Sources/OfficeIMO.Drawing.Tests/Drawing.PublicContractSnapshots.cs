@@ -30,15 +30,16 @@ public sealed class DrawingPublicContractSnapshotTests {
     }
 
     [Fact]
-    public void ChartLayoutSnapshotsLabelSelectionsAndIsImmutable() {
+    public void ChartLayoutCopiesLabelSelections() {
         int[] seriesIndexes = { 1 };
         int[] pointIndexes = { 2 };
         var pointsBySeries = new Dictionary<int, IReadOnlyCollection<int>> {
             [1] = pointIndexes
         };
-        var layout = new OfficeChartLayout(
-            dataLabelSeriesIndexes: seriesIndexes,
-            dataLabelPointIndexes: pointsBySeries);
+        var layout = new OfficeChartLayout() {
+            DataLabelSeriesIndexes = seriesIndexes,
+            DataLabelPointIndexes = pointsBySeries
+        };
 
         seriesIndexes[0] = 9;
         pointIndexes[0] = 9;
@@ -46,26 +47,22 @@ public sealed class DrawingPublicContractSnapshotTests {
 
         Assert.Equal(new[] { 1 }, layout.DataLabelSeriesIndexes);
         Assert.Equal(new[] { 2 }, layout.DataLabelPointIndexes![1]);
-        Assert.False(typeof(OfficeChartLayout).GetProperty(nameof(OfficeChartLayout.DataLabelSeriesIndexes))!.CanWrite);
-        Assert.False(typeof(OfficeChartLayout).GetProperty(nameof(OfficeChartLayout.DataLabelPointIndexes))!.CanWrite);
     }
 
     [Fact]
-    public void ChartStyleBorderVisibilityIsConstructorOwned() {
+    public void ChartStyleShowsBorderByDefault() {
         Assert.True(OfficeChartStyle.Default.ShowBorder);
-        Assert.False(new OfficeChartStyle(showBorder: false).ShowBorder);
-        Assert.False(typeof(OfficeChartStyle).GetProperty(nameof(OfficeChartStyle.ShowBorder))!.CanWrite);
+        Assert.False(new OfficeChartStyle() { ShowBorder = false }.ShowBorder);
     }
 
     [Fact]
     public void ChartStylePaletteCopyPreservesOtherAppearanceAndDoesNotMutateSource() {
-        var original = new OfficeChartStyle(fontFamily: "Arial", showBorder: false);
+        var original = new OfficeChartStyle() { FontFamily = "Arial", ShowBorder = false };
         var colors = new[] { OfficeColor.Red, OfficeColor.Blue };
-        OfficeChartStyle copy = original.WithPalette(colors);
+        OfficeChartStyle copy = original with { SeriesPalette = colors };
         colors[0] = OfficeColor.Black;
-        Assert.Equal(OfficeColor.Red, copy.Palette[0]);
-        Assert.Equal(OfficeChartStyle.Default.Palette, original.Palette);
-        Assert.False(typeof(OfficeChartStyle).GetProperty(nameof(OfficeChartStyle.Palette))!.CanWrite);
+        Assert.Equal(OfficeColor.Red, copy.SeriesPalette[0]);
+        Assert.Equal(OfficeChartStyle.Default.SeriesPalette, original.SeriesPalette);
         Assert.Equal("Arial", copy.FontFamily);
         Assert.False(copy.ShowBorder);
     }

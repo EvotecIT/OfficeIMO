@@ -546,8 +546,14 @@ namespace OfficeIMO.Tests
                 var data = new OfficeChartData(
                     new[] { "Q1", "Q2", "Q3" },
                     new[] {
-                        new OfficeSeries("Sales", new[] { 10d, 20d, 30d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                        new OfficeSeries("Trend", new[] { 12d, 18d, 28d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                        new OfficeSeries("Sales", new[] { 10d, 20d, 30d }) {
+                            ChartType = OfficeChartType.ColumnClustered,
+                            AxisGroup = OfficeChartAxisGroup.Primary
+                        },
+                        new OfficeSeries("Trend", new[] { 12d, 18d, 28d }) {
+                            ChartType = OfficeChartType.Line,
+                            AxisGroup = OfficeChartAxisGroup.Secondary
+                        }
                     });
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Combo Chart" });
                 document.Save();
@@ -573,8 +579,14 @@ namespace OfficeIMO.Tests
                 var data = new OfficeChartData(
                     new[] { "Q1", "Q2", "Q3" },
                     new[] {
-                        new OfficeSeries("Sales", new[] { 10d, 20d, 30d }).WithRenderKind(OfficeChartType.ColumnClustered),
-                        new OfficeSeries("Target", new[] { 12d, 18d, 28d }).WithRenderKind(OfficeChartType.ColumnStacked)
+                        new OfficeSeries("Sales", new[] { 10d, 20d, 30d }) {
+                            ChartType = OfficeChartType.ColumnClustered,
+                            AxisGroup = OfficeChartAxisGroup.Primary
+                        },
+                        new OfficeSeries("Target", new[] { 12d, 18d, 28d }) {
+                            ChartType = OfficeChartType.ColumnStacked,
+                            AxisGroup = OfficeChartAxisGroup.Primary
+                        }
                     });
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Column Combo Chart" });
                 document.Save();

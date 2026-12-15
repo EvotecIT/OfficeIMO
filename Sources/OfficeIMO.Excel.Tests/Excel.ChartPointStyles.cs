@@ -41,15 +41,21 @@ public sealed class ExcelChartPointStylesTests {
     [Fact]
     public void SharedComboPointStylesFollowNativeChartIndexesAcrossLayers() {
         var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-            new OfficeSeries("Columns A", new[] { 12D, 18D }, null, null, null, true,
-                renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Trend", new[] { 14D, 20D }, null, null, null, true,
-                renderKind: OfficeChartType.Line)
-                .WithPointStyles(new OfficeChartPointStyle?[] {
+            new OfficeSeries("Columns A", new[] { 12D, 18D }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.ColumnClustered
+            },
+            new OfficeSeries("Trend", new[] { 14D, 20D }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                PointStyles = new OfficeChartPointStyle?[] {
                     new(fillColor: OfficeColor.Parse("#AABBCC")), null
-                }),
-            new OfficeSeries("Columns B", new[] { 10D, 16D }, null, null, null, true,
-                renderKind: OfficeChartType.ColumnClustered)
+                }
+            },
+            new OfficeSeries("Columns B", new[] { 10D, 16D }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.ColumnClustered
+            }
         });
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Shared").AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
@@ -75,8 +81,9 @@ public sealed class ExcelChartPointStylesTests {
     public void PointStyles_PreserveNativeStylesAndRenderHatchesAfterReopen(OfficeChartType kind) {
         var hatch = new OfficeChartPointStyle(OfficeColor.White, hatch: OfficeChartHatchPattern.WideForwardDiagonal,
             hatchColor: OfficeColor.Parse("#7300A3"), outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Pixels(8D / 3D));
-        var series = new OfficeSeries("Status", new[] { 3d, 2d, 1d })
-            .WithPointStyles(new OfficeChartPointStyle?[] { new(showOutline: true, outlineWidth: global::OfficeIMO.OfficeLength.Emus(12701)), new(noFill: true, outlineColor: OfficeColor.Black), hatch });
+        var series = new OfficeSeries("Status", new[] { 3d, 2d, 1d }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(showOutline: true, outlineWidth: global::OfficeIMO.OfficeLength.Emus(12701)), new(noFill: true, outlineColor: OfficeColor.Black), hatch }
+        };
         using ExcelDocument authored = ExcelDocument.Create();
         authored.AddSheet("Results").AddChart(kind, new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         using var bytes = new MemoryStream(authored.ToBytes());
@@ -116,14 +123,14 @@ public sealed class ExcelChartPointStylesTests {
 
     [Fact]
     public void PointStylesAndLegacyPointColorsShareOneNativeRecordPerPoint() {
-        var series = new OfficeSeries("Status", new[] { 1d, 2d, 3d, 4d },
-                xValues: null, color: null,
-                pointColors: new OfficeColor?[] { OfficeColor.Parse("#AA2200"),
-                    OfficeColor.Parse("#22AA00"), null, null })
-            .WithPointStyles(new OfficeChartPointStyle?[] {
+        var series = new OfficeSeries("Status", new[] { 1d, 2d, 3d, 4d }) {
+            PointColors = new OfficeColor?[] { OfficeColor.Parse("#AA2200"),
+                    OfficeColor.Parse("#22AA00"), null, null },
+            PointStyles = new OfficeChartPointStyle?[] {
                 null, new(noFill: true, outlineColor: OfficeColor.Black), null,
                 new(fillColor: OfficeColor.Parse("#2244AA"))
-            });
+            }
+        };
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B", "C", "D" }, new[] { series }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         Assert.Empty(document.ValidateDocument());

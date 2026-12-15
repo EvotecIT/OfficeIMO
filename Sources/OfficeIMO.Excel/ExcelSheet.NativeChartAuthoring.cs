@@ -45,9 +45,20 @@ public partial class ExcelSheet {
         string? pivotTable = native?.PivotTableName == null ? null : ResolveChartPivotTable(native.PivotTableName);
         ExcelChart chart = create();
         if (pivotTable != null) chart.PivotSource(pivotTable, native!.PivotFormatId);
-        return native?.ChartSheetName is { } chartSheetName
+        chart = native?.ChartSheetName is { } chartSheetName
             ? _excelDocument.MoveChartToNewChartSheet(chart, chartSheetName)
             : chart;
+        return ApplyChartAccessibility(chart, options);
+    }
+
+    private static ExcelChart ApplyChartAccessibility(ExcelChart chart, OfficeChartOptions? options) {
+        if (options == null) return chart;
+        if (options.Decorative) return chart.Decorative();
+        OfficeChartData? data = options.IncludeDataSummary && chart.TryGetData(out OfficeChartData read) ? read : null;
+        string? alternativeText = OfficeChartAccessibility.ResolveAltText(options, chart.ChartType, data);
+        if (alternativeText != null || !string.IsNullOrWhiteSpace(options.AltTextTitle))
+            chart.SetAltText(alternativeText ?? string.Empty, string.IsNullOrWhiteSpace(options.AltTextTitle) ? null : options.AltTextTitle);
+        return chart;
     }
 
     private string ResolveChartPivotTable(string pivotTableName) {

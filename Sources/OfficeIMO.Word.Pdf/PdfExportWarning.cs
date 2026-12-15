@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Pdf {
         // appearance fallbacks retain content with reduced fidelity. Both PDF and
         // image acceptance policies must see the same distinction.
         private OfficeIMO.OfficeConversionLossKind ResolveLossKind() => Code switch {
-            "native-body-chart-unsupported" or
+            "unsupported-chart" or
             "native-body-content-control-unsupported" or
             "native-body-element-unsupported" or
             "native-body-embedded-document-unsupported" or

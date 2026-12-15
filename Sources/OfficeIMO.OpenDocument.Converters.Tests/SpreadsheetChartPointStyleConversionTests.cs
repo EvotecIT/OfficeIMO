@@ -29,10 +29,11 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet sheet = created.AddSheet("Summary");
         sheet.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "Pass", "Fail" }, new[] {
-                new OfficeSeries("Status", new[] { 3d, 4d })
-                    .WithPointStyles(new OfficeChartPointStyle?[] {
+                new OfficeSeries("Status", new[] { 3d, 4d }) {
+                    PointStyles = new OfficeChartPointStyle?[] {
                         new(fillColor: OfficeColor.Parse("#228844")), null
-                    }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
+                    }
+                } }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
         using ExcelDocument source = EditAndLoad(created, package => {
             C.ChartShapeProperties properties = SingleChart(package).ChartSpace!.Descendants<C.DataPoint>().Single().ChartShapeProperties!;
             properties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
@@ -115,8 +116,9 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
         var data = new OfficeChartData(new[] { "Pass", "Fail", "Unknown" },
-            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d })
-                .WithPointStyles(CreatePointStyles()) });
+            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d }) {
+                PointStyles = CreatePointStyles()
+            } });
         sheet.AddChart(sourceType, data, new ExcelChartOptions { Row = 2, Column = 4, Title = "Status" });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
@@ -367,10 +369,11 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
         var data = new OfficeChartData(new[] { "Pass", "Fail", "Unknown" },
-            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d })
-                .WithPointStyles(new OfficeChartPointStyle?[] {
+            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d }) {
+                PointStyles = new OfficeChartPointStyle?[] {
                     new(fillColor: OfficeColor.Parse("#228844")), null, null
-                }) });
+                }
+            } });
         sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
@@ -443,8 +446,10 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
         var data = new OfficeChartData(new[] { "Pass", "Fail", "Unknown" },
-            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d })
-                .WithPointStyles(CreatePointStyles()).WithPointExplosions(new[] { 0, 25, 0 }) });
+            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d }) {
+                PointStyles = CreatePointStyles(),
+                PointExplosions = new[] { 0, 25, 0 }
+            } });
         sheet.AddChart(OfficeChartType.Pie, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
@@ -460,10 +465,11 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         ExcelSheet sheet = source.AddSheet("Summary");
         sheet.Cell(1, 1).Value("Retained cell");
         var data = new OfficeChartData(new[] { "Pass", "Fail", "Unknown" },
-            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d })
-                .WithPointStyles(new OfficeChartPointStyle?[] {
+            new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d }) {
+                PointStyles = new OfficeChartPointStyle?[] {
                     new(fillColor: OfficeColor.FromRgba(34, 136, 68, 128)), null, null
-                }) });
+                }
+            } });
         sheet.AddChart(OfficeChartType.Pie, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();

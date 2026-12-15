@@ -50,7 +50,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         using var document = PowerPointDocument.Load(bytes);
         var slide = document.AddSlide(0, layoutIndex);
         var title = slide.AddTitle(empty ? string.Empty : "Inserted title");
-        var chart = slide.AddChart(OfficeChartType.Column, new OfficeIMO.OfficeChartData(new[] { "Q1" },
+        var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeIMO.OfficeChartData(new[] { "Q1" },
             new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
         var shape = PowerPointPackageFixture.ReadShapeMarkup(title);
         var placeholder = shape.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!.PlaceholderShape!;
@@ -78,7 +78,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         var slide = document.AddSlide();
         var title = slide.AddTitle("After reload");
         PowerPointShape body = table ? slide.AddTable(new[] { new { Quarter = "Q1", Revenue = 12 } })
-            : slide.AddChart(OfficeChartType.Column, new OfficeIMO.OfficeChartData(new[] { "Q1" },
+            : slide.AddChart(OfficeChartType.ColumnClustered, new OfficeIMO.OfficeChartData(new[] { "Q1" },
                 new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
         Assert.True(body.Left >= OfficeLength.Zero);
         Assert.True(body.Top >= OfficeLength.Zero);
@@ -94,7 +94,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
     public void FailedExplicitTitleDoesNotAttachOrMoveContent(bool partial) {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        var chart = slide.AddChart(OfficeChartType.Column, new OfficeIMO.OfficeChartData(new[] { "Q1" },
+        var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeIMO.OfficeChartData(new[] { "Q1" },
             new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
         var original = chart.Bounds;
         int shapes = slide.Shapes.Count;

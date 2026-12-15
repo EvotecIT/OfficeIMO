@@ -47,9 +47,9 @@ internal static class RichWordPdfCorpusGenerator {
                 }
 
                 if (page == 1) {
-                    WordChart chart = document.AddChart(OfficeChartType.Bar, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3", "Q4" }, new[] {
-                        new OfficeSeries("Completed", new double[] { 12, 19, 26, 31 }, null, OfficeColor.Blue),
-                        new OfficeSeries("Pending", new double[] { 6, 5, 4, 3 }, null, OfficeColor.Orange)
+                    WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3", "Q4" }, new[] {
+                        new OfficeSeries("Completed", new double[] { 12, 19, 26, 31 }) { Color = OfficeColor.Blue },
+                        new OfficeSeries("Pending", new double[] { 6, 5, 4, 3 }) { Color = OfficeColor.Orange }
                     }), new OfficeChartOptions { Title = "Quarterly delivery", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 } else if (page == 2) {
                     WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);

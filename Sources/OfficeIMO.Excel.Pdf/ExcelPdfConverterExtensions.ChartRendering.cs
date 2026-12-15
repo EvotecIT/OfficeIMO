@@ -4,9 +4,10 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static readonly OfficeChartLayout DefaultExcelPdfChartLayout = new OfficeChartLayout(
-            seriesLegendWidthRatio: 0.0001D,
-            categoryLegendWidthRatio: 0.0001D);
+        private static readonly OfficeChartLayout DefaultExcelPdfChartLayout = new OfficeChartLayout() {
+            SeriesLegendWidthRatio = 0.0001D,
+            CategoryLegendWidthRatio = 0.0001D
+        };
 
         private static void AddWorksheetChart(PdfCore.PdfContentBuilder item, WorksheetChartExportData chart, string sheetName, ExcelPdfExportOptions options) {
             ExcelChartInfo snapshot = chart.Snapshot;
@@ -15,14 +16,24 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             bool useStyledRadialLegend = HasStyledRadialPoints(snapshot);
-            OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(
+            OfficeDrawing drawing = RenderChart(options, sheetName, snapshot,
                 CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: useStyledRadialLegend));
-            AddChartQualityWarning(options, sheetName, snapshot, rendering.QualityReport);
-            item.Drawing(rendering.Drawing, global::OfficeIMO.OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2D), spacingAfter: global::OfficeIMO.OfficeLength.Points(6D));
+            item.Drawing(drawing, global::OfficeIMO.OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2D), spacingAfter: global::OfficeIMO.OfficeLength.Points(6D));
             // The shared chart legend renders point fill, no-fill, hatch, and outline. A table cell
             // can only reproduce a solid fill, so keep the data table uncolored for styled radial charts.
             item.Table(CreateChartLegendRows(snapshot), global::OfficeIMO.OfficeAlignment.Left,
-                CreateChartLegendStyle(useStyledRadialLegend ? 0 : GetChartLegendColorCount(snapshot), options.ChartStyle));
+                CreateChartLegendStyle(useStyledRadialLegend ? 0 : GetChartLegendColorCount(snapshot), options.ChartRendering.Style));
+        }
+
+        // Draws a worksheet chart and reports what the renderer approximates and any drawing quality issues.
+        private static OfficeDrawing RenderChart(ExcelPdfExportOptions options, string sheetName, ExcelChartInfo snapshot,
+            OfficeChartSnapshot chart) {
+            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart, null, diagnostics);
+            foreach (OfficeImageExportDiagnostic diagnostic in diagnostics)
+                AddWarning(options, sheetName, diagnostic.Code, diagnostic.Message, diagnostic.LossKind);
+            AddChartQualityWarning(options, sheetName, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing));
+            return drawing;
         }
 
         private static void AddChartQualityWarning(ExcelPdfExportOptions options, string sheetName, ExcelChartInfo snapshot, OfficeDrawingQualityReport qualityReport) {
@@ -51,30 +62,35 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             var series = snapshot.SourceData.Series
-                .Select(item => CreateOfficeChartSeries(item, snapshot.ChartType, chartKind, options.ChartStyle != null))
+                .Select(item => CreateOfficeChartSeries(item, snapshot.ChartType, chartKind, options.ChartRendering.Style != null))
                 .ToList();
             var data = new OfficeChartData(snapshot.SourceData.Categories, series);
-            return new OfficeChartSnapshot(
-                snapshot.Name,
-                snapshot.Title,
-                chartKind,
-                data,
-                snapshot.Width,
-                snapshot.Height,
-                options.ChartStyle ?? snapshot.Style,
-                options.ChartLayout ?? (preserveWorksheetLegend || chartKind is OfficeChartType.Pie or OfficeChartType.Doughnut
+            return new OfficeChartSnapshot(chartKind, data) {
+                Name = snapshot.Name,
+                Title = snapshot.Title,
+                Width = snapshot.Width,
+                Height = snapshot.Height,
+                Style = options.ChartRendering.Style ?? snapshot.Style,
+                Layout = options.ChartRendering.Layout ?? (preserveWorksheetLegend || chartKind is OfficeChartType.Pie or OfficeChartType.Doughnut
                     ? snapshot.Layout ?? new OfficeChartLayout()
                     : WithNativeCategoryGeometry(DefaultExcelPdfChartLayout, snapshot.Layout)),
-                snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
+                BubbleScalePercent = snapshot.BubbleScalePercent,
+                BubbleSizeMode = snapshot.BubbleSizeMode,
+                RadialLayout = snapshot.RadialLayout
+            };
         }
 
         // The PDF chart keeps its worksheet legend table, but bar spacing, point placement and
         // high-low lines still come from the native chart.
         private static OfficeChartLayout WithNativeCategoryGeometry(OfficeChartLayout layout, OfficeChartLayout? native) =>
-            native == null ? layout : layout
-                .WithBarGeometry(native.BarGapWidthPercent, native.BarOverlapPercent)
-                .WithCategoryPointsOnTickMarks(native.CategoryPointsOnTickMarks)
-                .WithHighLowLines(native.ShowHighLowLines, native.HighLowLineColor, native.HighLowLineWidth);
+            native == null ? layout : layout with {
+                BarGapWidthPercent = native.BarGapWidthPercent,
+                BarOverlapPercent = native.BarOverlapPercent,
+                CategoryPointsOnTickMarks = native.CategoryPointsOnTickMarks,
+                ShowHighLowLines = native.ShowHighLowLines,
+                HighLowLineColor = native.HighLowLineColor,
+                HighLowLineWidth = native.HighLowLineWidth
+            };
 
         private static OfficeSeries CreateOfficeChartSeries(ExcelChartSeries series, OfficeChartType defaultType, OfficeChartType defaultKind,
             bool callerPalette = false) {
@@ -95,26 +111,25 @@ namespace OfficeIMO.Excel.Pdf {
                 renderKind = mappedKind == defaultKind ? null : mappedKind;
             }
 
-            return new OfficeSeries(
-                series.Name,
-                series.Values,
-                series.XValues,
-                // A caller palette replaces automatic colours, as it did before they were resolved.
-                callerPalette && series.HasAutomaticColor ? null : ExcelRangeImageRenderer.ResolveArgb(series.SeriesColorArgb),
-                ExcelRangeImageRenderer.ResolvePointColors(series.PointColorArgb),
-                series.ShowMarkers,
-                connectLine: series.ConnectLine,
-                markerSize: series.MarkerSize,
-                markerShape: series.MarkerShape,
-                markerOutlineColor: ExcelRangeImageRenderer.ResolveArgb(series.MarkerOutlineColorArgb),
-                markerOutlineWidth: series.MarkerOutlineWidth,
-                strokeWidth: series.SeriesLineWidth,
-                strokeDashStyle: series.SeriesLineDashStyle,
-                renderKind: renderKind,
-                axisGroup: series.AxisGroup)
-                .WithSeriesStyle(series.SeriesStyle).WithPointStyles(series.PointStyles)
-                .WithPointExplosions(series.PointExplosions)
-                .WithTrendline(series.Trendline).WithErrorBars(series.ErrorBars);
+            return new OfficeSeries(series.Name, series.Values) {
+                XValues = series.XValues,
+                Color = callerPalette && series.HasAutomaticColor ? null : ExcelRangeImageRenderer.ResolveArgb(series.SeriesColorArgb),
+                PointColors = ExcelRangeImageRenderer.ResolvePointColors(series.PointColorArgb),
+                ShowMarkers = series.ShowMarkers,
+                ConnectLine = series.ConnectLine,
+                MarkerSize = series.MarkerSize,
+                MarkerShape = series.MarkerShape,
+                MarkerOutlineColor = ExcelRangeImageRenderer.ResolveArgb(series.MarkerOutlineColorArgb),
+                MarkerOutlineWidth = series.MarkerOutlineWidth,
+                StrokeWidth = series.SeriesLineWidth,
+                StrokeDashStyle = series.SeriesLineDashStyle,
+                ChartType = renderKind,
+                AxisGroup = series.AxisGroup,
+                SeriesStyle = series.SeriesStyle,
+                PointStyles = series.PointStyles,
+                PointExplosions = series.PointExplosions,
+                Trendline = series.Trendline
+            }.WithErrorBars(series.ErrorBars);
         }
 
         private static bool TryMapChartKind(OfficeChartType type, out OfficeChartType kind) {

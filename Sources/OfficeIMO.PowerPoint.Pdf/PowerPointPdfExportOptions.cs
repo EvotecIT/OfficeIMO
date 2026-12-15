@@ -156,12 +156,6 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     /// <summary>When true, warns when stretched uncropped pictures visibly change their original aspect ratio. Defaults to false.</summary>
     public bool WarnOnPictureAspectRatioDistortion { get; set; }
 
-    /// <summary>Optional shared chart style applied to supported slide chart snapshots.</summary>
-    public global::OfficeIMO.OfficeChartStyle? ChartStyle { get; set; }
-
-    /// <summary>Optional shared chart layout applied to supported slide chart snapshots.</summary>
-    public global::OfficeIMO.OfficeChartLayout? ChartLayout { get; set; }
-
     /// <summary>
     /// Applies shared deterministic typography resources to the first-party PDF engine.
     /// Slide composition and feature switches remain owned by this converter.
@@ -265,8 +259,6 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
             MaxGroupShapeDepth = MaxGroupShapeDepth,
             PictureFit = PictureFit,
             WarnOnPictureAspectRatioDistortion = WarnOnPictureAspectRatioDistortion,
-            ChartStyle = ChartStyle,
-            ChartLayout = ChartLayout
         };
         CopyOutputOptionsTo(clone);
         // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.

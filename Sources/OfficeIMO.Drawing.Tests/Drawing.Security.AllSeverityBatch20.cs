@@ -37,19 +37,6 @@ public sealed class DrawingAllSeverityBatch20SecurityTests {
             typeof(OfficeTextAlignment),
             typeof(double?)
         }));
-
-        Assert.Contains(typeof(OfficeChartLayout).GetConstructors(), constructor => {
-            System.Reflection.ParameterInfo[] parameters = constructor.GetParameters();
-            return parameters.Length > 0
-                && parameters[0].ParameterType == typeof(double?)
-                && parameters[parameters.Length - 1].Name == "verticalAxisMinorTickMark";
-        });
-        Assert.Contains(typeof(OfficeChartLayout).GetConstructors(), constructor => {
-            System.Reflection.ParameterInfo[] parameters = constructor.GetParameters();
-            return parameters.Length > 1
-                && parameters[0].ParameterType == typeof(bool)
-                && parameters[parameters.Length - 1].Name == "verticalAxisMinorTickMark";
-        });
     }
 
     [Fact]
@@ -126,27 +113,23 @@ public sealed class DrawingAllSeverityBatch20SecurityTests {
     [Fact]
     public void CollinearRadarSeriesStillRendersItsStrokeOutline() {
         OfficeColor seriesColor = OfficeColor.Red;
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Degenerate radar",
-            null,
-            OfficeChartType.Radar,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(
                 new[] { "North", "East", "South", "West" },
                 new[] {
-                    new OfficeSeries(
-                        "Series",
-                        new[] { 1D, 0D, 1D, 0D },
-                        xValues: null,
-                        color: seriesColor,
-                        pointColors: null,
-                        showMarkers: false)
-                }),
-            width: global::OfficeIMO.OfficeLength.Points(240D),
-            height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                fillRadarSeries: false,
-                showLegend: false,
-                showMarkers: false)));
+                    new OfficeSeries("Series", new[] { 1D, 0D, 1D, 0D }) {
+                        Color = seriesColor,
+                        ShowMarkers = false
+                    }
+                })) {
+            Name = "Degenerate radar",
+            Width = global::OfficeIMO.OfficeLength.Points(240D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowMarkers = false,
+                FillRadarSeries = false
+            }
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line

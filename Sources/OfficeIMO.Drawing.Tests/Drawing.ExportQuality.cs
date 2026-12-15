@@ -9,13 +9,19 @@ public sealed class DrawingExportQualityTests {
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Radar)]
     public void OverlayTitleRendersAboveThePlot(OfficeChartType kind) {
-        var snapshot = new OfficeChartSnapshot("Native chart", "Overlay title", kind,
-            new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        var snapshot = new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Values", new[] { 1d, 2d, 3d })
-            }), global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240),
-            style: new OfficeChartStyle(titleFontSize: 24,
-                plotAreaBackgroundColor: OfficeColor.Parse("#224466")),
-            layout: new OfficeChartLayout(overlayTitle: true, showLegend: false));
+            })) {
+            Name = "Native chart",
+            Title = "Overlay title",
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Style = new OfficeChartStyle() {
+                TitleFontSize = OfficeLength.Points(24),
+                PlotAreaBackgroundColor = OfficeColor.Parse("#224466")
+            },
+            Layout = new OfficeChartLayout() { ShowLegend = false, OverlayTitle = true }
+        };
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
         OfficeDrawingText title = Assert.IsType<OfficeDrawingText>(drawing.Elements.Last());
@@ -24,10 +30,14 @@ public sealed class DrawingExportQualityTests {
 
     [Fact]
     public void ImportedLargeChartTitleReservesItsFullTextHeight() {
-        var snapshot = new OfficeChartSnapshot("Native chart", "Shared combination", OfficeChartType.ColumnClustered,
-            new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Volume", new[] { 100d }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), style: new OfficeChartStyle(titleFontSize: 24),
-            layout: new OfficeChartLayout(showLegend: false));
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Volume", new[] { 100d }) })) {
+            Name = "Native chart",
+            Title = "Shared combination",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Style = new OfficeChartStyle() { TitleFontSize = OfficeLength.Points(24) },
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        };
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
         OfficeDrawingText title = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "Shared combination");
@@ -37,11 +47,20 @@ public sealed class DrawingExportQualityTests {
 
     [Fact]
     public void SmallAuthoredChartPreservesAbsoluteTitleFontSize() {
-        var snapshot = new OfficeChartSnapshot("Small chart", "Title", OfficeChartType.Line,
-            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }, null, null, null,
-                true, markerSize: OfficeLength.Inches(0.125) + OfficeLength.Points(0.5), markerShape: OfficeChartMarkerShape.Circle, strokeWidth: global::OfficeIMO.OfficeLength.Points(2)) }), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(30),
-            style: new OfficeChartStyle(titleFontSize: 12), layout: new OfficeChartLayout(showLegend: false));
-        var drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false);
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) {
+                ShowMarkers = true,
+                MarkerSize = OfficeLength.Inches(0.125) + OfficeLength.Points(0.5),
+                MarkerShape = OfficeChartMarkerShape.Circle,
+                StrokeWidth = global::OfficeIMO.OfficeLength.Points(2)
+            } })) {
+            Name = "Small chart",
+            Title = "Title",
+            Width = global::OfficeIMO.OfficeLength.Points(90),
+            Height = global::OfficeIMO.OfficeLength.Points(30),
+            Style = new OfficeChartStyle() { TitleFontSize = OfficeLength.Points(12) },
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         var title = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "Title");
         Assert.Equal(12, title.Font.Size);
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Ellipse && shape.Shape.Width == 9.5);
@@ -62,23 +81,29 @@ public sealed class DrawingExportQualityTests {
 
     [Fact]
     public void SmallChartQualityRenderingStillReportsOverlappingPointLabels() {
-        var snapshot = new OfficeChartSnapshot("Small scatter", null, OfficeChartType.Scatter,
-            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 2d, 2d }, new[] { 1d, 1d }) }),
-            global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(30), layout: new OfficeChartLayout(showDataLabels: true, showDataLabelValues: true));
-        var result = OfficeChartDrawingRenderer.RenderWithQuality(snapshot, useMinimumCanvas: false);
-        Assert.Contains(result.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.TextOverlap);
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 2d, 2d }) { XValues = new[] { 1d, 1d } } })) {
+            Name = "Small scatter",
+            Width = global::OfficeIMO.OfficeLength.Points(90),
+            Height = global::OfficeIMO.OfficeLength.Points(30),
+            Layout = new OfficeChartLayout() { ShowDataLabels = true, ShowDataLabelValues = true }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+        Assert.Contains(OfficeDrawingQualityAnalyzer.Analyze(drawing).Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.TextOverlap);
     }
 
     [Fact]
     public void ChartQualityRenderingCanPreserveSmallAuthoredDimensions() {
-        var snapshot = new OfficeChartSnapshot("Small chart", null, OfficeChartType.ColumnClustered,
-            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(30));
-        var authored = OfficeChartDrawingRenderer.RenderWithQuality(snapshot, useMinimumCanvas: false);
-        Assert.Equal(90d, authored.Drawing.Width);
-        Assert.Equal(30d, authored.Drawing.Height);
-        var defaultCanvas = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
-        Assert.Equal(240d, defaultCanvas.Drawing.Width);
-        Assert.Equal(150d, defaultCanvas.Drawing.Height);
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) })) {
+            Name = "Small chart",
+            Width = global::OfficeIMO.OfficeLength.Points(90),
+            Height = global::OfficeIMO.OfficeLength.Points(30)
+        };
+        OfficeDrawing authored = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+        Assert.Equal(90d, authored.Width);
+        Assert.Equal(30d, authored.Height);
+        OfficeDrawing defaultCanvas = OfficeChartDrawingRenderer.Render(snapshot);
+        Assert.Equal(240d, defaultCanvas.Width);
+        Assert.Equal(150d, defaultCanvas.Height);
     }
 
     [Theory]

@@ -141,7 +141,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
         Assert.True(chart.TryGetSnapshot(out var nativeSnapshot, out var reason), reason);
         Assert.All(nativeSnapshot.Data.Series, series => Assert.True(series.HasAutomaticSeriesColor));
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(nativeSnapshot, 640, 360,
-            new OfficeChartStyle(palette: new[] { OfficeColor.Green }));
+            new OfficeChartStyle() { SeriesPalette = new[] { OfficeColor.Green } });
         Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot).Shapes,
             shape => shape.Shape.StrokeWidth == 3 && shape.Shape.StrokeColor == OfficeColor.Green &&
                 shape.Shape.Kind is OfficeShapeKind.Line or OfficeShapeKind.Path);
@@ -210,11 +210,11 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
             string hex = color.ToRgbHex();
             if (!fills.Contains(hex)) fills.Add(hex);
         }
-        if (snapshot.ChartKind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
+        if (snapshot.ChartType is OfficeChartType.Pie or OfficeChartType.Doughnut) {
             for (int index = 0; index < snapshot.Data.Categories.Count; index++) Add(snapshot.Style.GetSeriesColor(index));
             return fills;
         }
-        bool lines = snapshot.ChartKind is OfficeChartType.Line or OfficeChartType.Scatter;
+        bool lines = snapshot.ChartType is OfficeChartType.Line or OfficeChartType.Scatter;
         foreach (OfficeSeries series in snapshot.Data.Series) {
             if (lines && (!series.ShowMarkers || series.MarkerShape == OfficeChartMarkerShape.None)) continue;
             Add(series.Color!.Value);

@@ -252,7 +252,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointChart chart = slide.AddChart(OfficeChartType.Scatter, new OfficeChartData(new[] { "0.25", "0.5" }, new[] {
-            new OfficeSeries("Values", new[] { 3d, 4d }, xValues: new[] { .25d, .5d })
+            new OfficeSeries("Values", new[] { 3d, 4d }) { XValues = new[] { .25d, .5d } }
         }));
         C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
         // The chart's external data relationship is missing, so it uses the cached number format.

@@ -22,8 +22,8 @@ public sealed class ExcelChartExplodedSlicesTests {
         ExcelChart chart = OnlyChart(document);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-        Assert.Equal(OfficeColor.Parse("#4F81BD"), snapshot.Style!.Palette[0]);
-        Assert.Equal(OfficeColor.Parse("#C0504D"), snapshot.Style.Palette[1]);
+        Assert.Equal(OfficeColor.Parse("#4F81BD"), snapshot.Style!.SeriesPalette[0]);
+        Assert.Equal(OfficeColor.Parse("#C0504D"), snapshot.Style.SeriesPalette[1]);
     }
 
     [Fact]
@@ -31,8 +31,8 @@ public sealed class ExcelChartExplodedSlicesTests {
         OfficeColor?[] colors = { OfficeColor.Parse("#234567"), OfficeColor.Parse("#89ABCD") };
         using var document = ExcelDocument.Create();
         ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Inner", new[] { 7d, 3d }, null, null, colors),
-                new OfficeSeries("Outer", new[] { 2d, 8d }, null, null, colors)
+                new OfficeSeries("Inner", new[] { 7d, 3d }) { PointColors = colors },
+                new OfficeSeries("Outer", new[] { 2d, 8d }) { PointColors = colors }
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         chart.ApplyStylePreset();
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
@@ -51,7 +51,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         foreach (ExcelChart chart in charts) {
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             Assert.Equal(new[] { 25, 0 }, snapshot.Data.Series.Single().PointExplosions);
-            Assert.Equal(new[] { "156082", "E97132" }, snapshot.Style!.Palette.Take(2)
+            Assert.Equal(new[] { "156082", "E97132" }, snapshot.Style!.SeriesPalette.Take(2)
                 .Select(color => color.ToRgbHex()));
             Assert.Null(snapshot.Data.Series.Single().PointColors);
             Assert.NotEmpty(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
@@ -68,7 +68,9 @@ public sealed class ExcelChartExplodedSlicesTests {
     [InlineData(OfficeChartType.Doughnut)]
     public void ExplodedPoint_RoundTripsIntoStaticExportAndSurvivesValueUpdate(OfficeChartType kind) {
         var authored = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 25, 0 })
+            new OfficeSeries("Status", new[] { 7d, 3d }) {
+                PointExplosions = new[] { 25, 0 }
+            }
         });
         using var document = ExcelDocument.Create();
         document.AddSheet("Results").AddChart(kind, authored, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
@@ -95,8 +97,9 @@ public sealed class ExcelChartExplodedSlicesTests {
     public void DataPointExplosion_CanBeChangedAndResetWithoutRecreatingTheChart(OfficeChartType kind) {
         using var document = ExcelDocument.Create();
         ExcelChart chart = document.AddSheet("Results").AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Status", new[] { 7d, 3d })
-                    .WithPointExplosions(new[] { 25, 0 })
+                new OfficeSeries("Status", new[] { 7d, 3d }) {
+                    PointExplosions = new[] { 25, 0 }
+                }
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         chart.SetDataPointExplosion(0, 1, 30);
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo changed));
@@ -258,7 +261,9 @@ public sealed class ExcelChartExplodedSlicesTests {
     public void ShrinkingValues_IgnoresPreservedExplosionForRemovedPoint(OfficeChartType kind) {
         using var document = ExcelDocument.Create();
         ExcelChart chart = document.AddSheet("Results").AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 0, 25 })
+                new OfficeSeries("Status", new[] { 7d, 3d }) {
+                    PointExplosions = new[] { 0, 25 }
+                }
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         chart.UpdateData(new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Status", new[] { 8d })

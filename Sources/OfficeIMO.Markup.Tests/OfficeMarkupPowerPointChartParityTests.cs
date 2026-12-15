@@ -52,9 +52,9 @@ public class OfficeMarkupPowerPointChartParityTests {
                 outputPath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             PowerPointChart chart = Assert.Single(presentation.Slides.SelectMany(slide => slide.Charts));
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal(expectedKind, snapshot.ChartKind);
+            Assert.Equal(expectedKind, snapshot.ChartType);
             if (expectedKind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
-                Assert.Equal(9D, snapshot.Layout.DataLabelFontSize);
+                Assert.Equal(9D, snapshot.Layout.DataLabelFontSize.ToPoints());
                 Assert.Equal(OfficeColor.Parse("#172033"), snapshot.Style.DataLabelTextColor);
             }
         } finally {

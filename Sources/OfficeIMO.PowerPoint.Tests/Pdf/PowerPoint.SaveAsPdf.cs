@@ -1744,7 +1744,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 40, 32, 240, 172);
         chart.Title("Revenue Mix");
         var options = new PowerPointPdfExportOptions {
-            ChartLayout = new OfficeChartLayout(preventLabelOverlap: false)
+            ChartRendering = { Layout = new OfficeChartLayout() { PreventLabelOverlap = false } }
         };
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -2079,14 +2079,17 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 38, 30, 270, 176);
         chart.Title("Styled Slide Chart");
         var options = new PowerPointPdfExportOptions {
-            ChartStyle = new OfficeChartStyle(
-                palette: new[] {
-                    OfficeColor.FromRgb(18, 52, 86),
-                    OfficeColor.FromRgb(120, 40, 160)
+            ChartRendering = {
+                Style = new OfficeChartStyle() {
+                    SeriesPalette = new[] {
+                        OfficeColor.FromRgb(18, 52, 86),
+                        OfficeColor.FromRgb(120, 40, 160)
+                    },
+                    BackgroundColor = OfficeColor.FromRgb(242, 248, 255),
+                    TitleColor = OfficeColor.FromRgb(200, 10, 10)
                 },
-                backgroundColor: OfficeColor.FromRgb(242, 248, 255),
-                titleColor: OfficeColor.FromRgb(200, 10, 10)),
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 2)
+                Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 2 }
+            }
         };
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -2120,7 +2123,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 32, 28, 240, 150);
         chart.Title("Dense Slide Chart");
         var options = new PowerPointPdfExportOptions {
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 12, preventLabelOverlap: false)
+            ChartRendering = { Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 12, PreventLabelOverlap = false } }
         };
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);

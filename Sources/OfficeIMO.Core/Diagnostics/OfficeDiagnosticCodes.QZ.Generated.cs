@@ -136,8 +136,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string SheetsChartScatterXValuesUnsupported = "sheets-chart-scatter-x-values-unsupported";
     /// <summary>Stable code: <c>sheets-chart-series-length-unsupported</c>.</summary>
     public const string SheetsChartSeriesLengthUnsupported = "sheets-chart-series-length-unsupported";
-    /// <summary>Stable code: <c>sheets-chart-unsupported</c>.</summary>
-    public const string SheetsChartUnsupported = "sheets-chart-unsupported";
     /// <summary>Stable code: <c>sheets-pivot-table-unsupported</c>.</summary>
     public const string SheetsPivotTableUnsupported = "sheets-pivot-table-unsupported";
     /// <summary>Stable code: <c>sign-tool-unavailable</c>.</summary>
@@ -424,12 +422,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string WordBaselineProjection = "word-baseline-projection";
     /// <summary>Stable code: <c>word-character-advance-projection</c>.</summary>
     public const string WordCharacterAdvanceProjection = "word-character-advance-projection";
-    /// <summary>Stable code: <c>word-chart-omitted</c>.</summary>
-    public const string WordChartOmitted = "word-chart-omitted";
-    /// <summary>Stable code: <c>word-chart-rendered-as-image</c>.</summary>
-    public const string WordChartRenderedAsImage = "word-chart-rendered-as-image";
-    /// <summary>Stable code: <c>word-chart-rendering-approximation</c>.</summary>
-    public const string WordChartRenderingApproximation = "word-chart-rendering-approximation";
     /// <summary>Stable code: <c>word-destination-feature-unsupported</c>.</summary>
     public const string WordDestinationFeatureUnsupported = "word-destination-feature-unsupported";
     /// <summary>Stable code: <c>word-digital-signature-invalidated</c>.</summary>

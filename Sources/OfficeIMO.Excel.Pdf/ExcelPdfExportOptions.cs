@@ -129,16 +129,6 @@ namespace OfficeIMO.Excel.Pdf {
         public Func<DateTime>? HeaderFooterDateTimeProvider { get; set; }
 
         /// <summary>
-        /// Optional shared chart style applied to exported worksheet chart snapshots and generated chart legend tables.
-        /// </summary>
-        public global::OfficeIMO.OfficeChartStyle? ChartStyle { get; set; }
-
-        /// <summary>
-        /// Optional shared chart layout applied to exported worksheet chart snapshots.
-        /// </summary>
-        public global::OfficeIMO.OfficeChartLayout? ChartLayout { get; set; }
-
-        /// <summary>
         /// Determines whether exported sheets start with a generated worksheet-name heading. Defaults to false.
         /// </summary>
         public bool IncludeSheetHeadings { get; set; }
@@ -281,8 +271,6 @@ namespace OfficeIMO.Excel.Pdf {
                 Sheets = Sheets?.ToArray(),
                 WorksheetFeatures = WorksheetFeatures,
                 HeaderFooterDateTimeProvider = HeaderFooterDateTimeProvider,
-                ChartStyle = ChartStyle,
-                ChartLayout = ChartLayout,
                 IncludeSheetHeadings = IncludeSheetHeadings,
                 HeaderRowCount = HeaderRowCount,
                 MaxRowsPerSheet = MaxRowsPerSheet,

@@ -95,10 +95,10 @@ namespace OfficeIMO.Examples.Word.Converters {
             table.Rows[3].Cells[3].Paragraphs[0].Text = "24";
 
             document.AddParagraph("Chart visual fallback").Style = WordParagraphStyles.Heading2;
-            WordChart chart = document.AddChart(OfficeChartType.Bar, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3" }, new[] {
-                new OfficeSeries("EMEA", new double[] { 11, 16, 21 }, null, OfficeColor.CornflowerBlue),
-                new OfficeSeries("APAC", new double[] { 9, 14, 19 }, null, OfficeColor.SeaGreen),
-                new OfficeSeries("AMER", new double[] { 13, 17, 24 }, null, OfficeColor.Orange)
+            WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3" }, new[] {
+                new OfficeSeries("EMEA", new double[] { 11, 16, 21 }) { Color = OfficeColor.CornflowerBlue },
+                new OfficeSeries("APAC", new double[] { 9, 14, 19 }) { Color = OfficeColor.SeaGreen },
+                new OfficeSeries("AMER", new double[] { 13, 17, 24 }) { Color = OfficeColor.Orange }
             }), new OfficeChartOptions { Title = "Regional pipeline", Width = OfficeIMO.OfficeLength.Pixels(640), Height = OfficeIMO.OfficeLength.Pixels(320) });
             chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
                 .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));

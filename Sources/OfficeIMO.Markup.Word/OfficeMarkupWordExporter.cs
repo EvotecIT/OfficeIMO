@@ -280,7 +280,7 @@ internal sealed class OfficeMarkupWordExporter {
         // Pie and doughnut slices take their colors from the theme, and only the first column is drawn.
         bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
         var series = data.Series.Take(slices ? 1 : data.Series.Count).Select((item, index) =>
-            new OfficeSeries(item.Name, item.Values, null, slices ? null : ChartColors[index % ChartColors.Length]));
+            new OfficeSeries(item.Name, item.Values) { Color = slices ? null : ChartColors[index % ChartColors.Length] });
         context.Document.AddChart(type, new OfficeChartData(data.Categories, series), new WordChartOptions {
             Title = chart.Title,
             Width = OfficeIMO.OfficeLength.Pixels(GetInt(chart.Attributes, "width") ?? GetInt(chart.Attributes, "w") ?? context.Options.DefaultChartWidthPixels),

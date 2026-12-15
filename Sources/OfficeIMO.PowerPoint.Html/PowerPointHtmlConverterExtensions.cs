@@ -454,14 +454,15 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendChartVisual(StringBuilder body, PptCore.PowerPointChart chart, double width, double height) {
         if (TryCreateOfficeChartSnapshot(chart, width, height, out OfficeChartSnapshot? officeSnapshot, out string? warning) && officeSnapshot != null) {
             try {
-                OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(officeSnapshot);
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot);
+                OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
                 body.Append("<div class=\"officeimo-chart-rendered\" data-officeimo-visual-owner=\"OfficeIMO.Core\" data-officeimo-chart-kind=\"")
-                    .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(officeSnapshot.ChartKind)))
+                    .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(officeSnapshot.ChartType)))
                     .Append("\">")
-                    .Append(OfficeDrawingSvgExporter.ToSvg(rendering.Drawing));
-                if (rendering.QualityReport.HasIssues) {
+                    .Append(OfficeDrawingSvgExporter.ToSvg(drawing));
+                if (quality.HasIssues) {
                     body.Append("<div class=\"officeimo-diagnostic\">Shared chart renderer reported quality warnings: ")
-                        .Append(OfficeHtmlText.Escape(FormatQualityIssues(rendering.QualityReport)))
+                        .Append(OfficeHtmlText.Escape(FormatQualityIssues(quality)))
                         .Append("</div>");
                 }
 

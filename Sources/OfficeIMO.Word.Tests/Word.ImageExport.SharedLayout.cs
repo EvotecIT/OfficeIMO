@@ -148,7 +148,7 @@ public sealed class WordSharedPageLayoutTests {
             new[] { new OfficeSeries("Values", new[] { 1D }) }));
         WordChartXml.Edit(document, chart, space => space.RemoveAllChildren());
         var conversion = document.ConvertToPdfWithEvidence();
-        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported"
+        Assert.Contains(conversion.Warnings, warning => warning.Code == "unsupported-chart"
             && warning.LossKind == OfficeConversionLossKind.Omission);
         var options = new WordImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         Assert.Throws<OfficeConversionException>(() => document.ToImage(options));

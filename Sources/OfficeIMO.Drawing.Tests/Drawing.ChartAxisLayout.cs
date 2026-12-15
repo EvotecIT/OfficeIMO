@@ -11,12 +11,18 @@ public class DrawingChartAxisLayoutTests {
         OfficeColor first = OfficeColor.FromRgb(200, 20, 20);
         OfficeColor second = OfficeColor.FromRgb(20, 20, 200);
         OfficeDrawing Render(params OfficeSeries[] series) => OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot("", null, kind,
-                new OfficeChartData(new[] { "A" }, series), global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260),
-                layout: new OfficeChartLayout(showLegend: false).WithBarGeometry(gapWidthPercent: 150, overlapPercent: 0)));
-        var single = Render(new OfficeSeries("First", new[] { 10d }, null, first));
-        var paired = Render(new OfficeSeries("First", new[] { 10d }, null, first),
-            new OfficeSeries("Second", new[] { 10d }, null, second));
+            new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A" }, series)) {
+                Width = global::OfficeIMO.OfficeLength.Points(480),
+                Height = global::OfficeIMO.OfficeLength.Points(260),
+                Layout = new OfficeChartLayout() {
+                    ShowLegend = false,
+                    BarGapWidthPercent = 150,
+                    BarOverlapPercent = 0
+                }
+            });
+        var single = Render(new OfficeSeries("First", new[] { 10d }) { Color = first });
+        var paired = Render(new OfficeSeries("First", new[] { 10d }) { Color = first },
+            new OfficeSeries("Second", new[] { 10d }) { Color = second });
         double singleSize = kind == OfficeChartType.BarClustered
             ? single.Shapes.Single(shape => shape.Shape.FillColor == first).Shape.Height
             : single.Shapes.Single(shape => shape.Shape.FillColor == first).Shape.Width;
@@ -33,18 +39,33 @@ public class DrawingChartAxisLayoutTests {
     [InlineData(-12.5, "0", "-13")]
     [InlineData(12.345, "0.00", "12.35")]
     public void NumericChartLabels_RoundMidpointsConsistently(double value, string format, string expected) {
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Rounding", null, OfficeChartType.Line,
-            new OfficeChartData(new[] { "Point" }, new[] { new OfficeSeries("Value", new[] { value }) }), global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260),
-            layout: new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true, dataLabelNumberFormat: format)));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "Point" }, new[] { new OfficeSeries("Value", new[] { value }) })) {
+            Name = "Rounding",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelNumberFormat = format
+            }
+        });
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == expected);
     }
     [Theory]
     [InlineData(0.005)]
     [InlineData(0.002)]
     public void NumericAxes_KeepAdjacentFractionalTicksDistinct(double majorUnit) {
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Fractional ticks", null, OfficeChartType.Line,
-            new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.005, 0.02 }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260), layout: new OfficeChartLayout(verticalAxisMinimum: 0, verticalAxisMaximum: 0.02, verticalAxisMajorUnit: majorUnit)));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.005, 0.02 }) })) {
+            Name = "Fractional ticks",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = new OfficeChartLayout() {
+                VerticalAxisMinimum = 0,
+                VerticalAxisMaximum = 0.02,
+                VerticalAxisMajorUnit = majorUnit
+            }
+        });
         string[] labels = drawing.Elements.OfType<OfficeDrawingText>().Select(label => label.Text).ToArray();
         Assert.Contains(majorUnit == 0.005 ? "0.015" : "0.012", labels);
         Assert.Equal(1, labels.Count(label => label == "0.01"));
@@ -53,9 +74,12 @@ public class DrawingChartAxisLayoutTests {
 
     [Fact]
     public void NumericAxes_KeepSmallNonzeroTicksDistinctFromZero() {
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Small ticks", null, OfficeChartType.Line,
-            new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.00025, 0.001 }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260), layout: new OfficeChartLayout(verticalAxisMinimum: 0, verticalAxisMaximum: 0.001, verticalAxisMajorUnit: 0.00025)));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.00025, 0.001 }) })) {
+            Name = "Small ticks",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = new OfficeChartLayout() { VerticalAxisMinimum = 0, VerticalAxisMaximum = 0.001, VerticalAxisMajorUnit = 0.00025 }
+        });
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
         Assert.Contains("0.00025", labels);
         Assert.Contains("0.001", labels);
@@ -67,11 +91,20 @@ public class DrawingChartAxisLayoutTests {
     [InlineData(OfficeChartType.BarClustered)]
     [InlineData(OfficeChartType.Scatter)]
     public void NumericAxes_DoNotInferPercentagesFromFractionalTicks(OfficeChartType kind) {
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Numeric ticks", null, kind,
-            new OfficeChartData(new[] { "One", "Two", "Three" }, new[] {
-                new OfficeSeries("Measurements", new[] { 1d, 3d, 2d }, new[] { 1d, 2d, 3d }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260), layout: new OfficeChartLayout(verticalAxisMinimum: 0, verticalAxisMaximum: 3, verticalAxisMajorUnit: 0.75,
-                horizontalAxisMinimum: 0, horizontalAxisMaximum: 3, horizontalAxisMajorUnit: 0.75)));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "One", "Two", "Three" }, new[] {
+                new OfficeSeries("Measurements", new[] { 1d, 3d, 2d }) { XValues = new[] { 1d, 2d, 3d } } })) {
+            Name = "Numeric ticks",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = new OfficeChartLayout() {
+                HorizontalAxisMinimum = 0,
+                HorizontalAxisMaximum = 3,
+                HorizontalAxisMajorUnit = 0.75,
+                VerticalAxisMinimum = 0,
+                VerticalAxisMaximum = 3,
+                VerticalAxisMajorUnit = 0.75
+            }
+        });
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
         Assert.Contains("0.75", labels);
         Assert.DoesNotContain(labels, text => text.Contains("%"));
@@ -81,10 +114,17 @@ public class DrawingChartAxisLayoutTests {
     [InlineData(OfficeChartType.Line, "0%")]
     [InlineData(OfficeChartType.LineStacked100, null)]
     public void PercentageAxes_RetainExplicitOrPercentStackedFormatting(OfficeChartType kind, string? format) {
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Percentage ticks", null, kind,
-            new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.25, 0.5 }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(260), layout: new OfficeChartLayout(verticalAxisMinimum: 0, verticalAxisMaximum: 1,
-                verticalAxisMajorUnit: 0.25, verticalAxisNumberFormat: format)));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Rate", new[] { 0.25, 0.5 }) })) {
+            Name = "Percentage ticks",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = new OfficeChartLayout() {
+                VerticalAxisNumberFormat = format,
+                VerticalAxisMinimum = 0,
+                VerticalAxisMaximum = 1,
+                VerticalAxisMajorUnit = 0.25
+            }
+        });
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
         Assert.Contains("25%", labels);
         Assert.Contains("100%", labels);
@@ -97,14 +137,12 @@ public class DrawingChartAxisLayoutTests {
         string[] categories = Enumerable.Repeat(oversizedLabel, categoryCount).ToArray();
         double[] values = Enumerable.Repeat(1D, categoryCount).ToArray();
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Bounded categories",
-            null,
-            OfficeChartType.BarClustered,
-            new OfficeChartData(categories, new[] { new OfficeSeries("Series", values) }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(maximumHorizontalCategoryAxisLabels: 8)));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, new OfficeChartData(categories, new[] { new OfficeSeries("Series", values) })) {
+            Name = "Bounded categories",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { MaxHorizontalCategoryAxisLabels = 8 }
+        });
 
         Assert.NotEmpty(drawing.Elements);
         Assert.True(drawing.Elements.OfType<OfficeDrawingText>().Count() < 100,
@@ -113,18 +151,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_ReservesMeasuredVerticalValueAxisLabelBand() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Measured vertical axis",
-            "Measured Vertical Axis",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1200000D, 1800000D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(verticalAxisNumberFormat: "$#,##0.00")));
+                })) {
+            Name = "Measured vertical axis",
+            Title = "Measured Vertical Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { VerticalAxisNumberFormat = "$#,##0.00" }
+        });
 
         OfficeDrawingText valueAxisLabel = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -136,18 +173,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_ReservesMeasuredHorizontalValueAxisLabelWidth() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Measured horizontal axis",
-            "Measured Horizontal Axis",
-            OfficeChartType.BarClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1200000D, 1800000D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(horizontalAxisNumberFormat: "$#,##0.00")));
+                })) {
+            Name = "Measured horizontal axis",
+            Title = "Measured Horizontal Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { HorizontalAxisNumberFormat = "$#,##0.00" }
+        });
 
         OfficeDrawingText valueAxisLabel = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -160,18 +196,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_AppliesCategoryAxisNumberFormatToNumericLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Formatted categories",
-            "Formatted Categories",
-            OfficeChartType.BarClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, new OfficeChartData(
                 new[] { "1", "2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D, 18D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(categoryAxisNumberFormat: "0.0")));
+                })) {
+            Name = "Formatted categories",
+            Title = "Formatted Categories",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { CategoryAxisNumberFormat = "0.0" }
+        });
 
         string[] labels = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -188,16 +223,18 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
     [InlineData("32", "d", "1")]
     public void OfficeChartDrawingRenderer_UsesCustomSingleLetterCategoryDateFormats(
         string serial, string format, string expected) {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Single letter date format",
-            "Single letter date format",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(new[] { serial },
-                new[] { new OfficeSeries("Actual", new[] { 1200D }) }),
-            width: OfficeLength.Points(320D),
-            height: OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(categoryAxisNumberFormat: format,
-                showLegend: false, showValueAxisLabels: false)));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { serial },
+                new[] { new OfficeSeries("Actual", new[] { 1200D }) })) {
+            Name = "Single letter date format",
+            Title = "Single letter date format",
+            Width = OfficeLength.Points(320D),
+            Height = OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowValueAxisLabels = false,
+                CategoryAxisNumberFormat = format
+            }
+        });
 
         Assert.Contains(expected, drawing.Elements.OfType<OfficeDrawingText>()
             .Select(label => label.Text));
@@ -205,18 +242,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_ScatterAxesIgnoreSkippedPointPairs() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter skipped pairs",
-            "Scatter Skipped Pairs",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "999" },
                 new[] {
-                    new OfficeSeries("Points", new[] { 10D, double.NaN }, new[] { 1D, 999D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(showLegend: false)));
+                    new OfficeSeries("Points", new[] { 10D, double.NaN }) { XValues = new[] { 1D, 999D } }
+                })) {
+            Name = "Scatter skipped pairs",
+            Title = "Scatter Skipped Pairs",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         string[] labels = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -229,18 +265,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_ClampsColumnBaselineToExplicitVisibleAxisRange() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Visible axis minimum",
-            "Visible Axis Minimum",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 12D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(verticalAxisMinimum: 5D, verticalAxisMaximum: 15D, showLegend: false)));
+                })) {
+            Name = "Visible axis minimum",
+            Title = "Visible Axis Minimum",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { ShowLegend = false, VerticalAxisMinimum = 5D, VerticalAxisMaximum = 15D }
+        });
 
         OfficeDrawingShape[] filledRectangles = drawing.Elements
             .OfType<OfficeDrawingShape>()
@@ -257,19 +292,26 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
     public void OfficeChartDrawingRenderer_RendersMixedBarAndColumnSeriesWithAxisAlignedColumns() {
         OfficeColor columnColor = OfficeColor.Parse("#2563EB");
         OfficeColor barColor = OfficeColor.Parse("#DC2626");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Mixed bar column",
-            "Mixed Bar Column",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries("Columns", new[] { 10D, 12D }, null, columnColor, null, true, renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Bars", new[] { 8D, 14D }, null, barColor, null, true, renderKind: OfficeChartType.BarClustered)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(340D),
-height: global::OfficeIMO.OfficeLength.Points(220D),
-            layout: new OfficeChartLayout(showLegend: false)));
+                    new OfficeSeries("Columns", new[] { 10D, 12D }) {
+                        Color = columnColor,
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Bars", new[] { 8D, 14D }) {
+                        Color = barColor,
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.BarClustered
+                    }
+                })) {
+            Name = "Mixed bar column",
+            Title = "Mixed Bar Column",
+            Width = global::OfficeIMO.OfficeLength.Points(340D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         OfficeDrawingShape[] columnBars = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.FillColor == columnColor)
@@ -290,21 +332,26 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
     public void OfficeChartDrawingRenderer_AlignsMixedLinePointsWithColumnCategoryCenters(bool reverseCategoryAxis) {
         OfficeColor columnColor = OfficeColor.Parse("#2563EB");
         OfficeColor lineColor = OfficeColor.Parse("#DC2626");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Mixed column line",
-            "Mixed Column Line",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Columns", new[] { 10D, 12D, 14D }, null, columnColor, null,
-                        showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Line", new[] { 6D, 6D, 6D }, null, lineColor, null,
-                        showMarkers: false, renderKind: OfficeChartType.Line)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(360D),
-height: global::OfficeIMO.OfficeLength.Points(220D),
-            layout: new OfficeChartLayout(showLegend: false, reverseCategoryAxis: reverseCategoryAxis)));
+                    new OfficeSeries("Columns", new[] { 10D, 12D, 14D }) {
+                        Color = columnColor,
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Line", new[] { 6D, 6D, 6D }) {
+                        Color = lineColor,
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.Line
+                    }
+                })) {
+            Name = "Mixed column line",
+            Title = "Mixed Column Line",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D),
+            Layout = new OfficeChartLayout() { ShowLegend = false, ReverseCategoryAxis = reverseCategoryAxis }
+        });
 
         OfficeDrawingShape[] columns = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.FillColor == columnColor)
@@ -324,18 +371,24 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
 
     [Fact]
     public void OfficeChartDrawingRenderer_FiltersUnsupportedMixedScatterSeriesFromLegend() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "mixed-scatter-category-guard",
-            "Mixed Scatter Category Guard",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries("Columns", new[] { 10D, 12D }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Scatter", new[] { 8D, 14D }, new[] { 1D, 2D }, null, null, true, renderKind: OfficeChartType.Scatter)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(340D),
-height: global::OfficeIMO.OfficeLength.Points(220D)));
+                    new OfficeSeries("Columns", new[] { 10D, 12D }) {
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Scatter", new[] { 8D, 14D }) {
+                        XValues = new[] { 1D, 2D },
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.Scatter
+                    }
+                })) {
+            Name = "mixed-scatter-category-guard",
+            Title = "Mixed Scatter Category Guard",
+            Width = global::OfficeIMO.OfficeLength.Points(340D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D)
+        });
 
         string[] text = drawing.Elements.OfType<OfficeDrawingText>().Select(label => label.Text).ToArray();
 
@@ -347,22 +400,27 @@ height: global::OfficeIMO.OfficeLength.Points(220D)));
     public void OfficeChartDrawingRenderer_UsesIndependentSecondaryValueAxisRange() {
         OfficeColor columnColor = OfficeColor.Parse("#2563EB");
         OfficeColor lineColor = OfficeColor.Parse("#DC2626");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Secondary axis",
-            "Secondary Axis",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Revenue", new[] { 100D, 150D, 200D }, null, columnColor, null,
-                        showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Margin", new[] { 1D, 1.5D, 2D }, null, lineColor, null,
-                        showMarkers: true, renderKind: OfficeChartType.Line,
-                        axisGroup: OfficeChartAxisGroup.Secondary)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(360D),
-height: global::OfficeIMO.OfficeLength.Points(220D),
-            layout: new OfficeChartLayout(showLegend: false)));
+                    new OfficeSeries("Revenue", new[] { 100D, 150D, 200D }) {
+                        Color = columnColor,
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Margin", new[] { 1D, 1.5D, 2D }) {
+                        Color = lineColor,
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
+                })) {
+            Name = "Secondary axis",
+            Title = "Secondary Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         OfficeDrawingShape[] marginLines = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line && shape.Shape.StrokeColor == lineColor)
@@ -380,22 +438,27 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
     public void OfficeChartDrawingRenderer_UsesIndependentSecondaryRangeForHorizontalBars() {
         OfficeColor primaryColor = OfficeColor.Parse("#2563EB");
         OfficeColor secondaryColor = OfficeColor.Parse("#DC2626");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Horizontal secondary axis",
-            "Horizontal Secondary Axis",
-            OfficeChartType.BarClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, new OfficeChartData(
                 new[] { "North", "South" },
                 new[] {
-                    new OfficeSeries("Primary", new[] { 100D, 200D }, null, primaryColor, null,
-                        showMarkers: false, renderKind: OfficeChartType.BarClustered),
-                    new OfficeSeries("Secondary", new[] { 1D, 2D }, null, secondaryColor, null,
-                        showMarkers: false, renderKind: OfficeChartType.BarClustered,
-                        axisGroup: OfficeChartAxisGroup.Secondary)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(360D),
-height: global::OfficeIMO.OfficeLength.Points(220D),
-            layout: new OfficeChartLayout(showLegend: false)));
+                    new OfficeSeries("Primary", new[] { 100D, 200D }) {
+                        Color = primaryColor,
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.BarClustered
+                    },
+                    new OfficeSeries("Secondary", new[] { 1D, 2D }) {
+                        Color = secondaryColor,
+                        ShowMarkers = false,
+                        ChartType = OfficeChartType.BarClustered,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
+                })) {
+            Name = "Horizontal secondary axis",
+            Title = "Horizontal Secondary Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         OfficeDrawingShape[] secondaryBars = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -412,22 +475,29 @@ height: global::OfficeIMO.OfficeLength.Points(220D),
     public void OfficeChartDrawingRenderer_UsesAssignedAxisRangeForScatterSeries() {
         OfficeColor primaryColor = OfficeColor.Parse("#2563EB");
         OfficeColor secondaryColor = OfficeColor.Parse("#DC2626");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter axes",
-            "Scatter Axes",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "2" },
                 new[] {
-                    new OfficeSeries("Primary", new[] { 0D, 100D }, new[] { 1D, 2D },
-                        primaryColor, null, showMarkers: true, renderKind: OfficeChartType.Scatter),
-                    new OfficeSeries("Secondary", new[] { 0D, 1D }, new[] { 1D, 2D },
-                        secondaryColor, null, showMarkers: true, renderKind: OfficeChartType.Scatter,
-                        axisGroup: OfficeChartAxisGroup.Secondary)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(360D),
-height: global::OfficeIMO.OfficeLength.Points(220D),
-            layout: new OfficeChartLayout(showLegend: false)));
+                    new OfficeSeries("Primary", new[] { 0D, 100D }) {
+                        XValues = new[] { 1D, 2D },
+                        Color = primaryColor,
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.Scatter
+                    },
+                    new OfficeSeries("Secondary", new[] { 0D, 1D }) {
+                        XValues = new[] { 1D, 2D },
+                        Color = secondaryColor,
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.Scatter,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
+                })) {
+            Name = "Scatter axes",
+            Title = "Scatter Axes",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         OfficeDrawingShape[] secondaryMarkers = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse &&

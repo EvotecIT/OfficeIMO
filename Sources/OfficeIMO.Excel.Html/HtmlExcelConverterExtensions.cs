@@ -473,7 +473,7 @@ public static partial class HtmlExcelConverterExtensions {
         OfficeChartType type = ReadExcelChartType(item);
         bool isRadial = type == OfficeChartType.Pie || type == OfficeChartType.Doughnut;
         if (hasSemanticData && chartData!.Series.Any(series => {
-                OfficeChartType effectiveType = series.RenderKind ?? type;
+                OfficeChartType effectiveType = series.ChartType ?? type;
                 bool seriesIsRadial = effectiveType == OfficeChartType.Pie || effectiveType == OfficeChartType.Doughnut;
                 return seriesIsRadial != isRadial;
             })) {
@@ -605,8 +605,15 @@ public static partial class HtmlExcelConverterExtensions {
             }
 
             series.Add(hasXValues
-                ? new OfficeSeries(name, values, xValues).WithRenderKind(chartType)
-                : new OfficeSeries(name, values).WithRenderKind(chartType));
+                ? new OfficeSeries(name, values) {
+                    XValues = xValues,
+                    ChartType = chartType,
+                    AxisGroup = OfficeChartAxisGroup.Primary
+                }
+                : new OfficeSeries(name, values) {
+                    ChartType = chartType,
+                    AxisGroup = OfficeChartAxisGroup.Primary
+                });
         }
 
         if (series.Count == 0) {

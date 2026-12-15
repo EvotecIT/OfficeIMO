@@ -257,8 +257,14 @@ namespace OfficeIMO.Tests {
             var data = new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 10D, 20D, 30D }).WithRenderKind(OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Trend", new[] { 12D, 18D, 28D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D, 30D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 12D, 18D, 28D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo" });
             chart.SetSeriesLineColor(1, OfficeColor.Parse("DC2626"), width: OfficeLength.Points(2.5D));
@@ -269,7 +275,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.DoesNotContain(png.Diagnostics, diagnostic =>
-                diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartKindApproximated &&
+                diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
                 diagnostic.Message.Contains("combo chart", StringComparison.OrdinalIgnoreCase));
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -293,8 +299,14 @@ namespace OfficeIMO.Tests {
             var data = new OfficeChartData(
                 new[] { "Jan", "Feb" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 10D, 20D }).WithRenderKind(OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Trend", new[] { 12D, 22D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 12D, 22D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo Idx" });
             SetChartSeriesIndexes(document, 1U, 2U);
@@ -303,8 +315,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Collection(
                 visualChart.Snapshot.Data.Series,
-                series => Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? visualChart.Snapshot.ChartType),
-                series => Assert.Equal(OfficeChartType.Line, series.RenderKind ?? visualChart.Snapshot.ChartType));
+                series => Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType ?? visualChart.Snapshot.ChartType),
+                series => Assert.Equal(OfficeChartType.Line, series.ChartType ?? visualChart.Snapshot.ChartType));
         }
 
         [Fact]
@@ -729,7 +741,7 @@ namespace OfficeIMO.Tests {
                 new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Contains(result.Diagnostics, diagnostic =>
-                diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartKindUnsupported
+                diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart
                 && diagnostic.Message.Contains("incompatible category and scatter axis models", StringComparison.Ordinal));
         }
 
@@ -1082,7 +1094,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(253, 230, 138), visualChart.Snapshot.Style!.DataLabelFillColor);
             Assert.Equal(OfficeColor.FromRgb(180, 83, 9), visualChart.Snapshot.Style.DataLabelBorderColor);
-            Assert.Equal(1.5D, visualChart.Snapshot.Style.DataLabelBorderWidth!.Value, 3);
+            Assert.Equal(1.5D, visualChart.Snapshot.Style.DataLabelBorderWidth!.Value.ToPoints(), 3);
             Assert.Equal(OfficeColor.FromRgb(124, 45, 18), visualChart.Snapshot.Style.DataLabelTextColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
@@ -1254,10 +1266,10 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
-            Assert.Equal(9D, visualChart.Snapshot.Layout!.LegendFontSize, 3);
-            Assert.Equal(11D, visualChart.Snapshot.Layout.DataLabelFontSize, 3);
-            Assert.Equal(8D, visualChart.Snapshot.Layout.AxisLabelFontSize, 3);
-            Assert.Equal(10D, visualChart.Snapshot.Layout.AxisTitleFontSize!.Value, 3);
+            Assert.Equal(9D, visualChart.Snapshot.Layout!.LegendFontSize.ToPoints(), 3);
+            Assert.Equal(11D, visualChart.Snapshot.Layout.DataLabelFontSize.ToPoints(), 3);
+            Assert.Equal(8D, visualChart.Snapshot.Layout.AxisLabelFontSize.ToPoints(), 3);
+            Assert.Equal(10D, visualChart.Snapshot.Layout.AxisTitleFontSize!.Value.ToPoints(), 3);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("font-size=\"9\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -1423,8 +1435,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData data = new(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 120D, 180D, 160D }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new OfficeSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 120D, 180D, 160D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Combo" });
 
@@ -1679,15 +1697,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -1725,15 +1742,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -1777,15 +1793,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
@@ -1830,15 +1845,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -1876,15 +1890,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -1924,15 +1937,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -1943,8 +1955,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(40D, visualChart.Snapshot.Layout.VerticalAxisMajorUnit);
             Assert.Equal(20D, visualChart.Snapshot.Layout.VerticalAxisMinorUnit);
             Assert.Equal(OfficeChartAxisTickMark.Outside, visualChart.Snapshot.Layout.VerticalAxisMinorTickMark);
-            Assert.Equal(true, visualChart.Snapshot.Style.ShowValueMinorGridLines);
-            Assert.Equal(OfficeColor.FromRgb(20, 184, 166), visualChart.Snapshot.Style.ValueMinorGridLineColor);
+            Assert.Equal(true, visualChart.Snapshot.Style.ShowValueMinorGridlines);
+            Assert.Equal(OfficeColor.FromRgb(20, 184, 166), visualChart.Snapshot.Style.ValueMinorGridlineColor);
             Assert.True(
                 chartDrawing.Shapes.Count(shape =>
                     shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -2037,15 +2049,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
@@ -2082,15 +2093,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.BarClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.BarClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
 
             Assert.NotNull(visualChart.Snapshot.Layout);

@@ -26,7 +26,7 @@ public sealed class WordChartRadialLayoutTests {
         var options = new WordPdfExportOptions();
         var result = document.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.Value.ToBytes();
-        Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-body-chart-unsupported" && warning.Message.Contains("invalid pie rotation"));
+        Assert.Contains(result.Report.Warnings, warning => warning.Code == "unsupported-chart" && warning.Message.Contains("invalid pie rotation"));
         using var rendered = UglyToad.PdfPig.PdfDocument.Open(pdf);
         Assert.Contains("Surrounding document content", rendered.GetPage(1).Text);
     }

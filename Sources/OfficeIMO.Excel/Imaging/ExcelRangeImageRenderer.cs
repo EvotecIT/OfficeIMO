@@ -456,12 +456,12 @@ namespace OfficeIMO.Excel {
         private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,
             out OfficeDrawing drawing) {
             try {
-                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, useMinimumCanvas: true, diagnostics);
+                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, null, diagnostics);
                 return true;
             } catch (NotSupportedException error) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Worksheet chart cannot be drawn by the shared image renderer: " + error.Message,
                     source));
                 drawing = null!;
@@ -474,7 +474,7 @@ namespace OfficeIMO.Excel {
             if (!TryMapChartKind(snapshot.ChartType, out OfficeChartType kind, out string? approximation)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Worksheet chart type is not supported by the shared image renderer yet.",
                     sheetName + "!" + snapshot.Name));
                 return false;
@@ -483,7 +483,7 @@ namespace OfficeIMO.Excel {
             if (approximation != null) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
-                    IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
+                    IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
                     approximation,
                     sheetName + "!" + snapshot.Name));
             }
@@ -501,7 +501,7 @@ namespace OfficeIMO.Excel {
 
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Excel combo-chart series '" + series.Name + "' cannot be rendered: " + unsupportedReason,
                     sheetName + "!" + snapshot.Name));
                 return false;
@@ -511,7 +511,7 @@ namespace OfficeIMO.Excel {
                 if (!TryMapSeriesRenderKind(series.ChartType!.Value, out _, out string? seriesApproximation) || seriesApproximation == null) continue;
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
-                    IsFlatChartProjection(series.ChartType.Value) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
+                    IsFlatChartProjection(series.ChartType.Value) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
                     "Excel combo series '" + series.Name + "': " + seriesApproximation,
                     sheetName + "!" + snapshot.Name));
             }
@@ -520,26 +520,38 @@ namespace OfficeIMO.Excel {
                 snapshot.SourceData.Categories,
                 snapshot.SourceData.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
                     ? CreateBubbleChartSeries(series)
-                    : new OfficeSeries(
-                    series.Name,
-                    series.Values,
-                    series.XValues,
-                    ResolveArgb(series.SeriesColorArgb),
-                    ResolvePointColors(series.PointColorArgb),
-                    series.ShowMarkers,
-                    connectLine: series.ConnectLine,
-                    markerSize: series.MarkerSize,
-                    markerShape: series.MarkerShape,
-                    markerOutlineColor: ResolveArgb(series.MarkerOutlineColorArgb),
-                    markerOutlineWidth: series.MarkerOutlineWidth,
-                    strokeWidth: series.SeriesLineWidth,
-                    strokeDashStyle: series.SeriesLineDashStyle,
-                    renderKind: TryMapSeriesRenderKind(series.ChartType ?? snapshot.ChartType, out OfficeChartType seriesKind, out _) ? seriesKind : null,
-                    axisGroup: series.AxisGroup == OfficeChartAxisGroup.Secondary
+                    : new OfficeSeries(series.Name, series.Values) {
+                        XValues = series.XValues,
+                        Color = ResolveArgb(series.SeriesColorArgb),
+                        PointColors = ResolvePointColors(series.PointColorArgb),
+                        ShowMarkers = series.ShowMarkers,
+                        ConnectLine = series.ConnectLine,
+                        MarkerSize = series.MarkerSize,
+                        MarkerShape = series.MarkerShape,
+                        MarkerOutlineColor = ResolveArgb(series.MarkerOutlineColorArgb),
+                        MarkerOutlineWidth = series.MarkerOutlineWidth,
+                        StrokeWidth = series.SeriesLineWidth,
+                        StrokeDashStyle = series.SeriesLineDashStyle,
+                        ChartType = TryMapSeriesRenderKind(series.ChartType ?? snapshot.ChartType, out OfficeChartType seriesKind, out _) ? seriesKind : null,
+                        AxisGroup = series.AxisGroup == OfficeChartAxisGroup.Secondary
                         ? OfficeChartAxisGroup.Secondary
-                        : OfficeChartAxisGroup.Primary).WithSeriesStyle(series.SeriesStyle).WithPointStyles(series.PointStyles)
-                            .WithPointExplosions(series.PointExplosions).WithTrendline(series.Trendline).WithErrorBars(series.ErrorBars)));
-            officeSnapshot = new OfficeChartSnapshot(snapshot.Name, snapshot.Title, kind, data, global::OfficeIMO.OfficeLength.Points(Math.Max(1D, width)), global::OfficeIMO.OfficeLength.Points(Math.Max(1D, height)), snapshot.Style, snapshot.Layout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
+                        : OfficeChartAxisGroup.Primary,
+                        SeriesStyle = series.SeriesStyle,
+                        PointStyles = series.PointStyles,
+                        PointExplosions = series.PointExplosions,
+                        Trendline = series.Trendline
+                    }.WithErrorBars(series.ErrorBars)));
+            officeSnapshot = new OfficeChartSnapshot(kind, data) {
+                Name = snapshot.Name,
+                Title = snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(Math.Max(1D, width)),
+                Height = global::OfficeIMO.OfficeLength.Points(Math.Max(1D, height)),
+                Style = snapshot.Style,
+                Layout = snapshot.Layout,
+                BubbleScalePercent = snapshot.BubbleScalePercent,
+                BubbleSizeMode = snapshot.BubbleSizeMode,
+                RadialLayout = snapshot.RadialLayout
+            };
             if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(officeSnapshot)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,

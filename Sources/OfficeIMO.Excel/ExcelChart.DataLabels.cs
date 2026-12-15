@@ -239,7 +239,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a reusable data label template to a series by index.
         /// </summary>
-        public ExcelChart SetSeriesDataLabelTemplate(int seriesIndex, ExcelChartDataLabelTemplate template) {
+        public ExcelChart SetSeriesDataLabelTemplate(int seriesIndex, OfficeChartDataLabelTemplate template) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentNullException.ThrowIfNull(template);
 
@@ -258,7 +258,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a reusable data label template to a series by name.
         /// </summary>
-        public ExcelChart SetSeriesDataLabelTemplate(string seriesName, ExcelChartDataLabelTemplate template,
+        public ExcelChart SetSeriesDataLabelTemplate(string seriesName, OfficeChartDataLabelTemplate template,
             bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentNullException.ThrowIfNull(template);

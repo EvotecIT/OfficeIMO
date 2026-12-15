@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(data);
             if (IsCalculatedChartType(type)) {
-                OfficeSeries source = SingleCalculatedSeries(type, data.Series, series => series.RenderKind);
+                OfficeSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
                 if (source.PointExplosions != null)
                     throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
                 return AddCalculatedChart(type, data.Categories, source.Values,
@@ -46,14 +46,14 @@ namespace OfficeIMO.Excel {
                 ? _excelDocument.ResolveColor(color.Value)?.ToArgbHex() : null;
             var series = new List<ExcelChartSeries>(data.Series.Count);
             foreach (OfficeSeries item in data.Series) {
-                OfficeChartType? chartType = item.RenderKind ?? defaultKind;
+                OfficeChartType? chartType = item.ChartType ?? defaultKind;
                 if (item.PointExplosions != null &&
                     chartType is not OfficeChartType.Pie and not OfficeChartType.Doughnut)
                     throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
                 OfficeChartAxisGroup axisGroup = item.AxisGroup == OfficeChartAxisGroup.Secondary
                     ? OfficeChartAxisGroup.Secondary
                     : OfficeChartAxisGroup.Primary;
-                OfficeChartType? authoredType = keepChartType ? item.RenderKind : chartType;
+                OfficeChartType? authoredType = keepChartType ? item.ChartType : chartType;
                 ExcelChartSeries mapped = item.XValues == null
                     ? new ExcelChartSeries(item.Name, item.Values, authoredType, axisGroup,
                         ResolveColor(item.Color))
@@ -61,8 +61,8 @@ namespace OfficeIMO.Excel {
                         ResolveColor(item.Color));
                 mapped = mapped.WithImageExportStyle(
                     ResolveColor(item.Color), item.StrokeWidth?.ToPoints(), item.StrokeDashStyle,
-                    item.PointColors?.Select(ResolveColor).ToList(), item.ResolveMarkerVisibility(item.RenderKind ?? defaultKind, OfficeTheme.Default),
-                    item.ConnectLine, item.MarkerSize, item.ResolveMarkerShape(item.RenderKind ?? defaultKind, OfficeTheme.Default), ResolveColor(item.MarkerOutlineColor),
+                    item.PointColors?.Select(ResolveColor).ToList(), item.ResolveMarkerVisibility(item.ChartType ?? defaultKind, OfficeTheme.Default),
+                    item.ConnectLine, item.MarkerSize, item.ResolveMarkerShape(item.ChartType ?? defaultKind, OfficeTheme.Default), ResolveColor(item.MarkerOutlineColor),
                     item.MarkerOutlineWidth?.ToPoints()).WithSeriesStyle(item.SeriesStyle)
                     .WithPointStyles(item.PointStyles).WithPointExplosions(item.PointExplosions);
                 series.Add(mapped);

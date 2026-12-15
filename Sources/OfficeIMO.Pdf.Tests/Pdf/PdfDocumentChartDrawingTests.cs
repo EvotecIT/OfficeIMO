@@ -14,39 +14,36 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfDocumentChartDrawingTests {
     [Fact]
-    public void FlowDrawing_RenderWithQuality_ReturnsSharedQualityReport() {
-        OfficeChartRenderingResult result = OfficeChartDrawingRenderer.RenderWithQuality(new OfficeChartSnapshot(
-            "Quality chart",
-            "Quality Report",
-            OfficeChartType.Line,
-            new OfficeChartData(
+    public void FlowDrawing_RenderedChartHasSharedQualityReport() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D, 18D, 24D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                })) {
+            Name = "Quality chart",
+            Title = "Quality Report",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
-        Assert.NotNull(result.Drawing);
-        Assert.NotNull(result.QualityReport);
-        Assert.Equal(320D, result.Drawing.Width);
-        Assert.Equal(190D, result.Drawing.Height);
-        Assert.False(result.QualityReport.HasIssues, string.Join("; ", result.QualityReport.Issues.Select(issue => issue.ToString())));
+        OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
+        Assert.Equal(320D, drawing.Width);
+        Assert.Equal(190D, drawing.Height);
+        Assert.False(quality.HasIssues, string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
     }
 
     [Fact]
     public void FlowDrawing_ClampsSmallSnapshotExtentsBeforeLayout() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Native extent chart",
-            "Native Extents",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1D, 2D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(180D),
-height: global::OfficeIMO.OfficeLength.Points(118D)));
+                })) {
+            Name = "Native extent chart",
+            Title = "Native Extents",
+            Width = global::OfficeIMO.OfficeLength.Points(180D),
+            Height = global::OfficeIMO.OfficeLength.Points(118D)
+        });
 
         Assert.Equal(240D, drawing.Width);
         Assert.Equal(150D, drawing.Height);
@@ -54,21 +51,21 @@ height: global::OfficeIMO.OfficeLength.Points(118D)));
 
     [Fact]
     public void FlowDrawing_Honors_Chart_Title_Top_Padding() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Title padding chart",
-            "Padded Title",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
                     new OfficeSeries("Outcomes", new[] { 4D, 2D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(200D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                titleTopPadding: 31D)));
+                })) {
+            Name = "Title padding chart",
+            Title = "Padded Title",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(200D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                TitleTopPadding = OfficeLength.Points(31D)
+            }
+        });
 
         OfficeDrawingText title = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Padded Title");
 
@@ -78,7 +75,7 @@ height: global::OfficeIMO.OfficeLength.Points(200D),
     [Fact]
     public void ScatterRange_IncludesSharedXValuesWhenSeriesMixExplicitAndSharedCoordinates() {
         var series = new[] {
-            new OfficeSeries("Explicit", new[] { 4D, 5D }, new[] { 10D, 20D }),
+            new OfficeSeries("Explicit", new[] { 4D, 5D }) { XValues = new[] { 10D, 20D } },
             new OfficeSeries("Shared", new[] { 1D, 2D })
         };
         MethodInfo method = typeof(OfficeChartDrawingRenderer).GetMethod("GetScatterXRange", BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -382,17 +379,16 @@ height: global::OfficeIMO.OfficeLength.Points(200D),
 
     [Fact]
     public void FlowDrawing_RendersScatterXAxisLabelsFromNumericValues() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter",
-            "Scatter Axis",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "Alpha", "Beta", "Gamma" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 3D, 4D, 5D }, new[] { 1D, 10D, 100D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Actual", new[] { 3D, 4D, 5D }) { XValues = new[] { 1D, 10D, 100D } }
+                })) {
+            Name = "Scatter",
+            Title = "Scatter Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -406,18 +402,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
     [Fact]
     public void FlowDrawing_HonorsMarkerOnlyScatterLayout() {
         OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Marker scatter",
-            "Marker Scatter",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "2", "3" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 10D, 12D, 11D }, new[] { 1D, 2D, 3D }, seriesColor)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(connectScatterPoints: false)));
+                    new OfficeSeries("Actual", new[] { 10D, 12D, 11D }) { XValues = new[] { 1D, 2D, 3D }, Color = seriesColor }
+                })) {
+            Name = "Marker scatter",
+            Title = "Marker Scatter",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { ConnectScatterPoints = false }
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -431,17 +426,20 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
     [Fact]
     public void FlowDrawing_HonorsAuthoredSeriesStrokeWidth() {
         OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line width",
-            "Line Width",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 10D, 14D, 12D }, null, seriesColor, null, showMarkers: false, strokeWidth: global::OfficeIMO.OfficeLength.Points(4D))
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Actual", new[] { 10D, 14D, 12D }) {
+                        Color = seriesColor,
+                        ShowMarkers = false,
+                        StrokeWidth = global::OfficeIMO.OfficeLength.Points(4D)
+                    }
+                })) {
+            Name = "Line width",
+            Title = "Line Width",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -452,17 +450,21 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
     [Fact]
     public void FlowDrawing_HonorsAuthoredSeriesStrokeDashStyle() {
         OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line dash",
-            "Line Dash",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 10D, 14D, 12D }, null, seriesColor, null, showMarkers: false, strokeWidth: global::OfficeIMO.OfficeLength.Points(4D), strokeDashStyle: OfficeStrokeDashStyle.DashDot)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Actual", new[] { 10D, 14D, 12D }) {
+                        Color = seriesColor,
+                        ShowMarkers = false,
+                        StrokeWidth = global::OfficeIMO.OfficeLength.Points(4D),
+                        StrokeDashStyle = OfficeStrokeDashStyle.DashDot
+                    }
+                })) {
+            Name = "Line dash",
+            Title = "Line Dash",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -475,18 +477,33 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
     public void FlowDrawing_RendersPlusAndXMarkersAsSharedLineShapes() {
         OfficeColor plusColor = OfficeColor.Parse("#F97316");
         OfficeColor xColor = OfficeColor.Parse("#7C3AED");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Marker symbols",
-            "Marker Symbols",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Plus", new[] { 10D, 14D, 12D }, null, OfficeColor.Parse("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Plus, markerOutlineColor: plusColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
-                    new OfficeSeries("X", new[] { 12D, 16D, 13D }, null, OfficeColor.Parse("#16A34A"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.X, markerOutlineColor: xColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D))
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Plus", new[] { 10D, 14D, 12D }) {
+                        Color = OfficeColor.Parse("#2563EB"),
+                        ShowMarkers = true,
+                        ConnectLine = false,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(12),
+                        MarkerShape = OfficeChartMarkerShape.Plus,
+                        MarkerOutlineColor = plusColor,
+                        MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(2D)
+                    },
+                    new OfficeSeries("X", new[] { 12D, 16D, 13D }) {
+                        Color = OfficeColor.Parse("#16A34A"),
+                        ShowMarkers = true,
+                        ConnectLine = false,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(12),
+                        MarkerShape = OfficeChartMarkerShape.X,
+                        MarkerOutlineColor = xColor,
+                        MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(2D)
+                    }
+                })) {
+            Name = "Marker symbols",
+            Title = "Marker Symbols",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.True(drawing.Shapes.Count(shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -503,19 +520,38 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
         OfficeColor dashColor = OfficeColor.Parse("#DC2626");
         OfficeColor dotColor = OfficeColor.Parse("#059669");
         OfficeColor starColor = OfficeColor.Parse("#F59E0B");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "More marker symbols",
-            "More Marker Symbols",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Dash", new[] { 10D, 14D, 12D }, null, OfficeColor.Parse("#2563EB"), null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Dash, markerOutlineColor: dashColor, markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2D)),
-                    new OfficeSeries("Dot", new[] { 12D, 16D, 13D }, null, dotColor, null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Dot),
-                    new OfficeSeries("Star", new[] { 13D, 15D, 14D }, null, starColor, null, showMarkers: true, connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(12), markerShape: OfficeChartMarkerShape.Star)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Dash", new[] { 10D, 14D, 12D }) {
+                        Color = OfficeColor.Parse("#2563EB"),
+                        ShowMarkers = true,
+                        ConnectLine = false,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(12),
+                        MarkerShape = OfficeChartMarkerShape.Dash,
+                        MarkerOutlineColor = dashColor,
+                        MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(2D)
+                    },
+                    new OfficeSeries("Dot", new[] { 12D, 16D, 13D }) {
+                        Color = dotColor,
+                        ShowMarkers = true,
+                        ConnectLine = false,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(12),
+                        MarkerShape = OfficeChartMarkerShape.Dot
+                    },
+                    new OfficeSeries("Star", new[] { 13D, 15D, 14D }) {
+                        Color = starColor,
+                        ShowMarkers = true,
+                        ConnectLine = false,
+                        MarkerSize = global::OfficeIMO.OfficeLength.Points(12),
+                        MarkerShape = OfficeChartMarkerShape.Star
+                    }
+                })) {
+            Name = "More marker symbols",
+            Title = "More Marker Symbols",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.True(drawing.Shapes.Count(shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -532,18 +568,21 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
     [Fact]
     public void FlowDrawing_HonorsLineRadarLayoutWithoutSeriesFill() {
         OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line radar",
-            "Line Radar",
-            OfficeChartType.Radar,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(
                 new[] { "A", "B", "C" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 10D, 12D, 11D }, null, seriesColor, null, showMarkers: true, strokeDashStyle: OfficeStrokeDashStyle.DashDot)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(fillRadarSeries: false)));
+                    new OfficeSeries("Actual", new[] { 10D, 12D, 11D }) {
+                        Color = seriesColor,
+                        ShowMarkers = true,
+                        StrokeDashStyle = OfficeStrokeDashStyle.DashDot
+                    }
+                })) {
+            Name = "Line radar",
+            Title = "Line Radar",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { FillRadarSeries = false }
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Polygon &&
@@ -560,18 +599,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_HonorsSuppressedGridLines() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "No grid",
-            "No Grid",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 12D, 11D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            style: new OfficeChartStyle(showGridLines: false)));
+                })) {
+            Name = "No grid",
+            Title = "No Grid",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Style = new OfficeChartStyle() { ShowGridlines = false }
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -621,12 +659,13 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
     public void FlowDrawing_DropsOversizedChartNumberFormatsFromLayout() {
         string oversized = "\"" + new string('x', 2048) + "\"0";
 
-        var layout = new OfficeChartLayout(
-            dataLabelNumberFormat: oversized,
-            axisNumberFormat: oversized,
-            horizontalAxisNumberFormat: oversized,
-            verticalAxisNumberFormat: oversized,
-            categoryAxisNumberFormat: oversized);
+        var layout = new OfficeChartLayout() {
+            DataLabelNumberFormat = oversized,
+            AxisNumberFormat = oversized,
+            HorizontalAxisNumberFormat = oversized,
+            VerticalAxisNumberFormat = oversized,
+            CategoryAxisNumberFormat = oversized
+        };
 
         Assert.Null(layout.DataLabelNumberFormat);
         Assert.Null(layout.AxisNumberFormat);
@@ -648,21 +687,21 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_AppliesNumberFormatsToPercentDataLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Percent labels",
-            "Percent Labels",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
                     new OfficeSeries("Results", new[] { 1D, 0D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelPercentages: true,
-                dataLabelNumberFormat: "0.00%")));
+                })) {
+            Name = "Percent labels",
+            Title = "Percent Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelPercentages = true,
+                DataLabelNumberFormat = "0.00%"
+            }
+        });
 
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), label => label.Text == "100.00%");
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), label => label.Text == "0.00%");
@@ -670,21 +709,21 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersOptInPieDataLabelsIncludingZeroValues() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie labels",
-            "Rule Results",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed", "Skipped" },
                 new[] {
                     new OfficeSeries("Results", new[] { 1D, 0D, 0D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelPercentages: true)));
+                })) {
+            Name = "Pie labels",
+            Title = "Rule Results",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelPercentages = true
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().ToList();
 
@@ -698,21 +737,21 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersOptInCartesianDataLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Column labels",
-            "Revenue Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelCategoryNames: true)));
+                })) {
+            Name = "Column labels",
+            Title = "Revenue Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelCategoryNames = true
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().ToList();
         OfficeDrawingText q1DataLabel = Assert.Single(labels, label => label.Text == "Q1; 10");
@@ -725,22 +764,22 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_FormatsDataLabelValuesWhenRequested() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Formatted labels",
-            "Formatted Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1234.5D, 9876.5D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelCategoryNames: true,
-                dataLabelNumberFormat: "#,##0.0")));
+                })) {
+            Name = "Formatted labels",
+            Title = "Formatted Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelCategoryNames = true,
+                DataLabelNumberFormat = "#,##0.0"
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(label => label.Text).ToList();
 
@@ -750,18 +789,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_FormatsValueAxisLabelsWhenRequested() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Formatted axis",
-            "Formatted Axis",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1000D, 2000D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(axisNumberFormat: "#,##0.0")));
+                })) {
+            Name = "Formatted axis",
+            Title = "Formatted Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { AxisNumberFormat = "#,##0.0" }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(label => label.Text).ToList();
 
@@ -774,20 +812,20 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersAxisTitlesWhenRequested() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Axis titles",
-            "Axis Titles",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                categoryAxisTitle: "Quarter",
-                valueAxisTitle: "Revenue")));
+                })) {
+            Name = "Axis titles",
+            Title = "Axis Titles",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                CategoryAxisTitle = "Quarter",
+                ValueAxisTitle = "Revenue"
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().ToList();
         OfficeDrawingText categoryTitle = Assert.Single(labels, label => label.Text == "Quarter");
@@ -806,30 +844,30 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
             new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             });
-        var outsideDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Outside labels",
-            "Outside Labels",
-            OfficeChartType.ColumnClustered,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelCategoryNames: true,
-                dataLabelPosition: OfficeChartDataLabelPosition.OutsideEnd)));
-        var centerDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Center labels",
-            "Center Labels",
-            OfficeChartType.ColumnClustered,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelCategoryNames: true,
-                dataLabelPosition: OfficeChartDataLabelPosition.Center)));
+        var outsideDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Name = "Outside labels",
+            Title = "Outside Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelCategoryNames = true,
+                DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd
+            }
+        });
+        var centerDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Name = "Center labels",
+            Title = "Center Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelCategoryNames = true,
+                DataLabelPosition = OfficeChartDataLabelPosition.Center
+            }
+        });
 
         OfficeDrawingText outsideLabel = outsideDrawing.Elements.OfType<OfficeDrawingText>().Single(label => label.Text == "Q2; 20");
         OfficeDrawingText centerLabel = centerDrawing.Elements.OfType<OfficeDrawingText>().Single(label => label.Text == "Q2; 20");
@@ -839,17 +877,16 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_RendersSinglePointLineChartMarker() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Single point",
-            "Line Marker",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Only" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 42D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(220D),
-height: global::OfficeIMO.OfficeLength.Points(140D)));
+                })) {
+            Name = "Single point",
+            Title = "Line Marker",
+            Width = global::OfficeIMO.OfficeLength.Points(220D),
+            Height = global::OfficeIMO.OfficeLength.Points(140D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
@@ -862,23 +899,21 @@ height: global::OfficeIMO.OfficeLength.Points(140D)));
         OfficeChartData data = new OfficeChartData(
             new[] { "Q1", "Q2", "Q3" },
             new[] {
-                new OfficeSeries("Actual", new[] { 12D, 18D, 24D }, null, null, null, showMarkers: true)
+                new OfficeSeries("Actual", new[] { 12D, 18D, 24D }) { ShowMarkers = true }
             });
-        OfficeDrawing visibleDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line markers",
-            "Line Markers",
-            OfficeChartType.Line,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D)));
-        OfficeDrawing suppressedDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line no markers",
-            "Line No Markers",
-            OfficeChartType.Line,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(showMarkers: false)));
+        OfficeDrawing visibleDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, data) {
+            Name = "Line markers",
+            Title = "Line Markers",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D)
+        });
+        OfficeDrawing suppressedDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, data) {
+            Name = "Line no markers",
+            Title = "Line No Markers",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() { ShowMarkers = false }
+        });
 
         int visibleMarkers = visibleDrawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse && shape.Shape.Width == 4D && shape.Shape.Height == 4D);
         int suppressedMarkers = suppressedDrawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse && shape.Shape.Width == 4D && shape.Shape.Height == 4D);
@@ -889,17 +924,16 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_RendersSingleCategoryBarChart() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Single bar",
-            "One Category",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Only" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 42D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(220D),
-height: global::OfficeIMO.OfficeLength.Points(140D)));
+                })) {
+            Name = "Single bar",
+            Title = "One Category",
+            Width = global::OfficeIMO.OfficeLength.Points(220D),
+            Height = global::OfficeIMO.OfficeLength.Points(140D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -914,20 +948,20 @@ height: global::OfficeIMO.OfficeLength.Points(140D)));
         OfficeColor plotFill = OfficeColor.Parse("#fff2cc");
         OfficeColor plotBorder = OfficeColor.Parse("#7f6000");
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Plot style",
-            "Plot Style",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            style: new OfficeChartStyle(
-                plotAreaBackgroundColor: plotFill,
-                plotAreaBorderColor: plotBorder)));
+                })) {
+            Name = "Plot style",
+            Title = "Plot Style",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Style = new OfficeChartStyle() {
+                PlotAreaBackgroundColor = plotFill,
+                PlotAreaBorderColor = plotBorder
+            }
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -943,24 +977,24 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
         OfficeColor chartBorder = OfficeColor.Parse("#404040");
         OfficeColor plotBorder = OfficeColor.Parse("#00b0f0");
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Area borders",
-            "Area Borders",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            style: new OfficeChartStyle(
-                borderColor: chartBorder,
-                plotAreaBorderColor: plotBorder,
-                chartBorderWidth: 3D,
-                plotAreaBorderWidth: 2D,
-                chartBorderDashStyle: OfficeStrokeDashStyle.DashDot,
-                plotAreaBorderDashStyle: OfficeStrokeDashStyle.Dot)));
+                })) {
+            Name = "Area borders",
+            Title = "Area Borders",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Style = new OfficeChartStyle() {
+                BorderColor = OfficeChartValues.Or(chartBorder, OfficeChartStyle.Default.BorderColor),
+                PlotAreaBorderColor = plotBorder,
+                ChartBorderWidth = OfficeLength.Points(3D),
+                PlotAreaBorderWidth = OfficeLength.Points(2D),
+                ChartBorderDashStyle = OfficeStrokeDashStyle.DashDot,
+                PlotAreaBorderDashStyle = OfficeStrokeDashStyle.Dot
+            }
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -981,32 +1015,32 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
         OfficeColor categoryGridLineColor = OfficeColor.Parse("#00b0f0");
         OfficeColor valueGridLineColor = OfficeColor.Parse("#00ff00");
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Axis style",
-            "Axis Style",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            style: new OfficeChartStyle(
-                categoryAxisColor: categoryAxisColor,
-                valueAxisColor: valueAxisColor,
-                categoryAxisLineWidth: 2D,
-                valueAxisLineWidth: 3D,
-                categoryAxisLineDashStyle: OfficeStrokeDashStyle.Dot,
-                valueAxisLineDashStyle: OfficeStrokeDashStyle.DashDot,
-                categoryGridLineColor: categoryGridLineColor,
-                valueGridLineColor: valueGridLineColor,
-                categoryGridLineWidth: 1.5D,
-                valueGridLineWidth: 2.5D,
-                categoryGridLineDashStyle: OfficeStrokeDashStyle.Dash,
-                valueGridLineDashStyle: OfficeStrokeDashStyle.DashDotDot,
-                showCategoryGridLines: true,
-                showValueGridLines: true)));
+                })) {
+            Name = "Axis style",
+            Title = "Axis Style",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Style = new OfficeChartStyle() {
+                CategoryAxisColor = categoryAxisColor,
+                ValueAxisColor = valueAxisColor,
+                CategoryAxisLineWidth = OfficeLength.Points(2D),
+                ValueAxisLineWidth = OfficeLength.Points(3D),
+                CategoryAxisLineDashStyle = OfficeStrokeDashStyle.Dot,
+                ValueAxisLineDashStyle = OfficeStrokeDashStyle.DashDot,
+                CategoryGridlineColor = categoryGridLineColor,
+                ValueGridlineColor = valueGridLineColor,
+                CategoryGridlineWidth = OfficeLength.Points(1.5D),
+                ValueGridlineWidth = OfficeLength.Points(2.5D),
+                CategoryGridlineDashStyle = OfficeStrokeDashStyle.Dash,
+                ValueGridlineDashStyle = OfficeStrokeDashStyle.DashDotDot,
+                ShowCategoryGridlines = true,
+                ShowValueGridlines = true
+            }
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -1032,22 +1066,19 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersBarChartPointColors() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Point colors",
-            "Per Point",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries(
-                        "Actual",
-                        new[] { 10D, 20D },
-                        null,
-                        OfficeColor.Black,
-                        new OfficeColor?[] { OfficeColor.Parse("#2FB344"), OfficeColor.Parse("#F76707") })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(220D),
-height: global::OfficeIMO.OfficeLength.Points(140D)));
+                    new OfficeSeries("Actual", new[] { 10D, 20D }) {
+                        Color = OfficeColor.Black,
+                        PointColors = new OfficeColor?[] { OfficeColor.Parse("#2FB344"), OfficeColor.Parse("#F76707") }
+                    }
+                })) {
+            Name = "Point colors",
+            Title = "Per Point",
+            Width = global::OfficeIMO.OfficeLength.Points(220D),
+            Height = global::OfficeIMO.OfficeLength.Points(140D)
+        });
 
         var barColors = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.StrokeWidth == 0D)
@@ -1061,21 +1092,18 @@ height: global::OfficeIMO.OfficeLength.Points(140D)));
     [Fact]
     public void FlowDrawing_RendersPieChartSeriesColorWhenPointColorsAreMissing() {
         OfficeColor seriesColor = OfficeColor.Parse("#CC3366");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie series color",
-            "Pie Series",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
-                    new OfficeSeries(
-                        "Outcome",
-                        new[] { 42D, 30D },
-                        null,
-                        seriesColor)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D)));
+                    new OfficeSeries("Outcome", new[] { 42D, 30D }) {
+                        Color = seriesColor
+                    }
+                })) {
+            Name = "Pie series color",
+            Title = "Pie Series",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Path &&
@@ -1090,25 +1118,23 @@ height: global::OfficeIMO.OfficeLength.Points(180D)));
     public void FlowDrawing_RendersTopPieLegendSwatchesWithPointColors() {
         OfficeColor passed = OfficeColor.Parse("#2FB344");
         OfficeColor failed = OfficeColor.Parse("#F76707");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie point legend",
-            "Pie Legend",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
-                    new OfficeSeries(
-                        "Outcome",
-                        new[] { 42D, 30D },
-                        null,
-                        OfficeColor.Parse("#2563EB"),
-                        new OfficeColor?[] { passed, failed })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showLegend: true,
-                legendPosition: OfficeChartLegendPosition.Top)));
+                    new OfficeSeries("Outcome", new[] { 42D, 30D }) {
+                        Color = OfficeColor.Parse("#2563EB"),
+                        PointColors = new OfficeColor?[] { passed, failed }
+                    }
+                })) {
+            Name = "Pie point legend",
+            Title = "Pie Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = true,
+                LegendPosition = OfficeChartLegendPosition.Top
+            }
+        });
 
         var topLegendSwatches = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.StrokeWidth == 0D && shape.Y < 30D)
@@ -1121,18 +1147,17 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_SuppressesHiddenPieCategoryLegendEntries() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie hidden legend",
-            "Pie Legend",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Passed", "Failed", "Skipped" },
                 new[] {
                     new OfficeSeries("Outcome", new[] { 42D, 30D, 3D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(hiddenCategoryLegendIndexes: new[] { 1 })));
+                })) {
+            Name = "Pie hidden legend",
+            Title = "Pie Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() { HiddenCategoryLegendIndexes = new[] { 1 } }
+        });
 
         IReadOnlyList<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
 
@@ -1149,21 +1174,21 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
         double[] values = Enumerable.Repeat(1D, categories.Length).ToArray();
         var hiddenIndexes = new CountingReadOnlyCollection<int>(Enumerable.Range(0, 220).ToArray());
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie hidden legend lookup",
-            "Pie Legend",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 categories,
                 new[] {
                     new OfficeSeries("Outcome", values)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(200D),
-            layout: new OfficeChartLayout(
-                showLegend: true,
-                legendPosition: OfficeChartLegendPosition.Top,
-                hiddenCategoryLegendIndexes: hiddenIndexes)));
+                })) {
+            Name = "Pie hidden legend lookup",
+            Title = "Pie Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(200D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = true,
+                LegendPosition = OfficeChartLegendPosition.Top,
+                HiddenCategoryLegendIndexes = hiddenIndexes
+            }
+        });
 
         IReadOnlyList<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
 
@@ -1175,22 +1200,22 @@ height: global::OfficeIMO.OfficeLength.Points(200D),
     [Fact]
     public void FlowDrawing_RendersTopPieLegendSwatchesWithSourceCategoryIndexes() {
         OfficeChartStyle style = OfficeChartStyle.Default;
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Pie hidden legend colors",
-            "Pie Legend",
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "Hidden", "Passed", "Failed" },
                 new[] {
                     new OfficeSeries("Outcome", new[] { 1D, 42D, 30D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            style: style,
-            layout: new OfficeChartLayout(
-                showLegend: true,
-                legendPosition: OfficeChartLegendPosition.Top,
-                hiddenCategoryLegendIndexes: new[] { 0 })));
+                })) {
+            Name = "Pie hidden legend colors",
+            Title = "Pie Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Style = style,
+            Layout = new OfficeChartLayout() {
+                ShowLegend = true,
+                LegendPosition = OfficeChartLegendPosition.Top,
+                HiddenCategoryLegendIndexes = new[] { 0 }
+            }
+        });
 
         var topLegendSwatches = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.StrokeWidth == 0D && shape.Y < 30D)
@@ -1205,21 +1230,18 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
     [Fact]
     public void FlowDrawing_RendersDoughnutChartSeriesColorWhenPointColorsAreMissing() {
         OfficeColor seriesColor = OfficeColor.Parse("#CC3366");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Doughnut series color",
-            "Doughnut Series",
-            OfficeChartType.Doughnut,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Doughnut, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
-                    new OfficeSeries(
-                        "Outcome",
-                        new[] { 42D, 30D },
-                        null,
-                        seriesColor)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D)));
+                    new OfficeSeries("Outcome", new[] { 42D, 30D }) {
+                        Color = seriesColor
+                    }
+                })) {
+            Name = "Doughnut series color",
+            Title = "Doughnut Series",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Path &&
@@ -1232,23 +1254,23 @@ height: global::OfficeIMO.OfficeLength.Points(180D)));
 
     [Fact]
     public void FlowDrawing_KeepsDoughnutDataLabelsOnSourceSeriesIndexes() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Doughnut source labels",
-            "Doughnut Labels",
-            OfficeChartType.Doughnut,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Doughnut, new OfficeChartData(
                 new[] { "Passed", "Failed" },
                 new[] {
                     new OfficeSeries("Empty", new[] { 0D, 0D }),
                     new OfficeSeries("Outcome", new[] { 42D, 30D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showLegend: false,
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelSeriesIndexes: new[] { 1 })));
+                })) {
+            Name = "Doughnut source labels",
+            Title = "Doughnut Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelSeriesIndexes = new[] { 1 }
+            }
+        });
 
         IReadOnlyList<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
 
@@ -1258,17 +1280,16 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_ClampsTinyChartCanvasesBeforeLayout() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Tiny chart",
-            "Tiny",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(50D),
-height: global::OfficeIMO.OfficeLength.Points(40D)));
+                })) {
+            Name = "Tiny chart",
+            Title = "Tiny",
+            Width = global::OfficeIMO.OfficeLength.Points(50D),
+            Height = global::OfficeIMO.OfficeLength.Points(40D)
+        });
 
         Assert.True(drawing.Width >= 240D);
         Assert.True(drawing.Height >= 150D);
@@ -1277,22 +1298,19 @@ height: global::OfficeIMO.OfficeLength.Points(40D)));
     [Fact]
     public void FlowDrawing_RendersLineChartPointColorsOnMarkers() {
         OfficeColor highlight = OfficeColor.Parse("#F76707");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line point colors",
-            "Line Points",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries(
-                        "Actual",
-                        new[] { 10D, 20D, 14D },
-                        null,
-                        OfficeColor.Parse("#2563EB"),
-                        new OfficeColor?[] { null, highlight, null })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D)));
+                    new OfficeSeries("Actual", new[] { 10D, 20D, 14D }) {
+                        Color = OfficeColor.Parse("#2563EB"),
+                        PointColors = new OfficeColor?[] { null, highlight, null }
+                    }
+                })) {
+            Name = "Line point colors",
+            Title = "Line Points",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
@@ -1304,18 +1322,18 @@ height: global::OfficeIMO.OfficeLength.Points(160D)));
 
     [Fact]
     public void FlowDrawing_RendersZeroValueBarDataLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Zero label chart",
-            "Zero Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
-                new[] { new OfficeSeries("Actual", new[] { 0D }) }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true)));
+                new[] { new OfficeSeries("Actual", new[] { 0D }) })) {
+            Name = "Zero label chart",
+            Title = "Zero Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true
+            }
+        });
 
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "0");
         Assert.DoesNotContain(drawing.Shapes, shape =>
@@ -1329,21 +1347,21 @@ height: global::OfficeIMO.OfficeLength.Points(160D),
     [Fact]
     public void FlowDrawing_PreservesBlankChartValuesAsGaps() {
         OfficeColor seriesColor = OfficeColor.Parse("#2563EB");
-        var layout = new OfficeChartLayout(
-            showLegend: false,
-            showDataLabels: true,
-            showDataLabelValues: true,
-            showDataLabelCategoryNames: true);
-        OfficeDrawing columnDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Blank column values",
-            "Blank Values",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            ShowDataLabelCategoryNames = true
+        };
+        OfficeDrawing columnDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Blank", "Q3", "Zero" },
-                new[] { new OfficeSeries("Actual", new[] { 10D, double.NaN, 20D, 0D }, null, seriesColor) }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: layout));
+                new[] { new OfficeSeries("Actual", new[] { 10D, double.NaN, 20D, 0D }) { Color = seriesColor } })) {
+            Name = "Blank column values",
+            Title = "Blank Values",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = layout
+        });
 
         var columnBars = columnDrawing.Shapes
             .Where(shape =>
@@ -1358,16 +1376,15 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
         Assert.Contains("Zero; 0", columnLabels);
         Assert.DoesNotContain(columnLabels, label => label.Contains("NaN", StringComparison.Ordinal));
 
-        OfficeDrawing lineDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Blank line values",
-            "Blank Values",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing lineDrawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Q1", "Blank", "Q3" },
-                new[] { new OfficeSeries("Actual", new[] { 10D, double.NaN, 20D }, null, seriesColor) }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: layout));
+                new[] { new OfficeSeries("Actual", new[] { 10D, double.NaN, 20D }) { Color = seriesColor } })) {
+            Name = "Blank line values",
+            Title = "Blank Values",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = layout
+        });
 
         Assert.DoesNotContain(lineDrawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -1383,19 +1400,19 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_StripsBracketedColorDirectivesFromNumberFormats() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Signed label chart",
-            "Signed Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
-                new[] { new OfficeSeries("Actual", new[] { -1234D }) }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelNumberFormat: "#,##0;[Red]-#,##0")));
+                new[] { new OfficeSeries("Actual", new[] { -1234D }) })) {
+            Name = "Signed label chart",
+            Title = "Signed Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelNumberFormat = "#,##0;[Red]-#,##0"
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1405,18 +1422,17 @@ height: global::OfficeIMO.OfficeLength.Points(160D),
 
     [Fact]
     public void FlowDrawing_FormatsPercentStackedAxesAsPercentagesByDefault() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Percent stacked chart",
-            "Percent Axis",
-            OfficeChartType.ColumnStacked100,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnStacked100, new OfficeChartData(
                 new[] { "Q1" },
                 new[] {
                     new OfficeSeries("Passed", new[] { 8D }),
                     new OfficeSeries("Failed", new[] { 2D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D)));
+                })) {
+            Name = "Percent stacked chart",
+            Title = "Percent Axis",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D)
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1427,22 +1443,22 @@ height: global::OfficeIMO.OfficeLength.Points(160D)));
 
     [Fact]
     public void FlowDrawing_UsesPerSeriesScatterXValuesForCategoryLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter labels",
-            "Scatter Labels",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "2" },
                 new[] {
-                    new OfficeSeries("First", new[] { 4D, 5D }, new[] { 1D, 2D }),
-                    new OfficeSeries("Second", new[] { 6D, 7D }, new[] { 10D, 20D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                showDataLabelCategoryNames: true)));
+                    new OfficeSeries("First", new[] { 4D, 5D }) { XValues = new[] { 1D, 2D } },
+                    new OfficeSeries("Second", new[] { 6D, 7D }) { XValues = new[] { 10D, 20D } }
+                })) {
+            Name = "Scatter labels",
+            Title = "Scatter Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                ShowDataLabelCategoryNames = true
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1453,18 +1469,18 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersRadarDataLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Radar labels",
-            "Radar Labels",
-            OfficeChartType.Radar,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(
                 new[] { "Security", "Reliability", "UX" },
-                new[] { new OfficeSeries("Current", new[] { 7D, 6D, 5D }) }),
-width: global::OfficeIMO.OfficeLength.Points(280D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true)));
+                new[] { new OfficeSeries("Current", new[] { 7D, 6D, 5D }) })) {
+            Name = "Radar labels",
+            Title = "Radar Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(280D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true
+            }
+        });
 
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1475,38 +1491,38 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_UsesNegativeNumberFormatSectionForDataLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Negative labels",
-            "Negative Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
-                new[] { new OfficeSeries("Actual", new[] { -10D }) }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelNumberFormat: "#,##0;(#,##0)")));
+                new[] { new OfficeSeries("Actual", new[] { -10D }) })) {
+            Name = "Negative labels",
+            Title = "Negative Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelNumberFormat = "#,##0;(#,##0)"
+            }
+        });
 
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "(10)");
     }
 
     [Fact]
     public void FlowDrawing_PreservesLiteralAffixesInNumberFormatSections() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Affix labels",
-            "Affix Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
-                new[] { new OfficeSeries("Actual", new[] { 1234D, -25D, 0D }) }),
-width: global::OfficeIMO.OfficeLength.Points(280D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelNumberFormat: "$#,##0.00;($#,##0.00);0 \"kg\"")));
+                new[] { new OfficeSeries("Actual", new[] { 1234D, -25D, 0D }) })) {
+            Name = "Affix labels",
+            Title = "Affix Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(280D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelNumberFormat = "$#,##0.00;($#,##0.00);0 \"kg\""
+            }
+        });
 
         List<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1517,19 +1533,19 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
 
     [Fact]
     public void FlowDrawing_PreservesOptionalDecimalPlaceholdersInNumberFormats() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Optional decimal labels",
-            "Optional Decimal Labels",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
-                new[] { new OfficeSeries("Actual", new[] { 1.2D, 1.25D, 1D }) }),
-width: global::OfficeIMO.OfficeLength.Points(280D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelNumberFormat: "#,##0.##")));
+                new[] { new OfficeSeries("Actual", new[] { 1.2D, 1.25D, 1D }) })) {
+            Name = "Optional decimal labels",
+            Title = "Optional Decimal Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(280D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelNumberFormat = "#,##0.##"
+            }
+        });
 
         List<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
@@ -1544,19 +1560,18 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
     public void FlowDrawing_SuppressesMarkersForIndividualSeries() {
         OfficeColor hiddenColor = OfficeColor.Parse("#C1121F");
         OfficeColor visibleColor = OfficeColor.Parse("#0077B6");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Line marker visibility",
-            "Line Markers",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Hidden", new[] { 10D, 20D, 14D }, null, hiddenColor, null, showMarkers: false),
-                    new OfficeSeries("Visible", new[] { 12D, 18D, 16D }, null, visibleColor, null, showMarkers: true)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(260D),
-height: global::OfficeIMO.OfficeLength.Points(160D),
-            layout: new OfficeChartLayout(showMarkers: true)));
+                    new OfficeSeries("Hidden", new[] { 10D, 20D, 14D }) { Color = hiddenColor, ShowMarkers = false },
+                    new OfficeSeries("Visible", new[] { 12D, 18D, 16D }) { Color = visibleColor, ShowMarkers = true }
+                })) {
+            Name = "Line marker visibility",
+            Title = "Line Markers",
+            Width = global::OfficeIMO.OfficeLength.Points(260D),
+            Height = global::OfficeIMO.OfficeLength.Points(160D),
+            Layout = new OfficeChartLayout() { ShowMarkers = true }
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
@@ -1568,20 +1583,18 @@ height: global::OfficeIMO.OfficeLength.Points(160D),
 
     [Fact]
     public void FlowDrawing_CanSuppressChartBackgroundFill() {
-        var style = new OfficeChartStyle(showBackground: false);
+        var style = new OfficeChartStyle() { ShowBackground = false };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Transparent chart",
-            null,
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(180D),
-height: global::OfficeIMO.OfficeLength.Points(120D),
-            style: style));
+                })) {
+            Name = "Transparent chart",
+            Width = global::OfficeIMO.OfficeLength.Points(180D),
+            Height = global::OfficeIMO.OfficeLength.Points(120D),
+            Style = style
+        });
 
         OfficeDrawingShape background = drawing.Shapes[0];
         Assert.Equal(OfficeShapeKind.Rectangle, background.Shape.Kind);
@@ -1590,20 +1603,18 @@ height: global::OfficeIMO.OfficeLength.Points(120D),
 
     [Fact]
     public void FlowDrawing_CanSuppressChartBorder() {
-        var style = new OfficeChartStyle(showBorder: false);
+        var style = new OfficeChartStyle() { ShowBorder = false };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Borderless chart",
-            null,
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(180D),
-height: global::OfficeIMO.OfficeLength.Points(120D),
-            style: style));
+                })) {
+            Name = "Borderless chart",
+            Width = global::OfficeIMO.OfficeLength.Points(180D),
+            Height = global::OfficeIMO.OfficeLength.Points(120D),
+            Style = style
+        });
 
         OfficeDrawingShape background = drawing.Shapes[0];
         Assert.Equal(OfficeShapeKind.Rectangle, background.Shape.Kind);
@@ -1613,26 +1624,25 @@ height: global::OfficeIMO.OfficeLength.Points(120D),
 
     [Fact]
     public void FlowDrawing_PointScopedDataLabelsDoNotPromoteToEveryPoint() {
-        var layout = new OfficeChartLayout(
-            showLegend: false,
-            showDataLabels: true,
-            showDataLabelCategoryNames: true,
-            dataLabelPointIndexes: new Dictionary<int, IReadOnlyCollection<int>> {
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelCategoryNames = true,
+            DataLabelPointIndexes = new Dictionary<int, IReadOnlyCollection<int>> {
                 [0] = new[] { 1 }
-            });
+            }
+        };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scoped labels",
-            null,
-            OfficeChartType.Pie,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(
                 new[] { "HiddenLabel", "VisibleLabel" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 1D, 2D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(220D),
-height: global::OfficeIMO.OfficeLength.Points(150D),
-            layout: layout));
+                })) {
+            Name = "Scoped labels",
+            Width = global::OfficeIMO.OfficeLength.Points(220D),
+            Height = global::OfficeIMO.OfficeLength.Points(150D),
+            Layout = layout
+        });
 
         string text = string.Join(" ", drawing.Elements.OfType<OfficeDrawingText>().Select(item => item.Text));
         Assert.DoesNotContain("HiddenLabel", text);
@@ -1695,8 +1705,8 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
 
         OfficeChartStyle style = CreateNativeWordChartStyle(chart, chartElement, plotArea, OfficeChartType.Pie, 3, 1);
 
-        Assert.Equal(style.Palette[0], style.Palette[1]);
-        Assert.Equal(style.Palette[0], style.Palette[2]);
+        Assert.Equal(style.SeriesPalette[0], style.SeriesPalette[1]);
+        Assert.Equal(style.SeriesPalette[0], style.SeriesPalette[2]);
     }
 
     [Fact]
@@ -1720,8 +1730,8 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
 
         OfficeChartStyle style = CreateNativeWordChartStyle(chart, chartElement, plotArea, OfficeChartType.ColumnClustered, 1, 1);
 
-        Assert.NotEqual(skippedColor, style.Palette[0]);
-        Assert.Equal(visibleColor, style.Palette[0]);
+        Assert.NotEqual(skippedColor, style.SeriesPalette[0]);
+        Assert.Equal(visibleColor, style.SeriesPalette[0]);
     }
 
     [Fact]
@@ -1844,17 +1854,16 @@ height: global::OfficeIMO.OfficeLength.Points(150D),
 
     [Fact]
     public void FlowDrawing_SkipsNonFiniteScatterXCoordinates() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter",
-            "Finite Points",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "2", "3" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 3D, 4D, 5D }, new[] { 1D, double.NaN, 3D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Actual", new[] { 3D, 4D, 5D }) { XValues = new[] { 1D, double.NaN, 3D } }
+                })) {
+            Name = "Scatter",
+            Title = "Finite Points",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         int markerCount = drawing.Shapes.Count(shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
@@ -1866,22 +1875,20 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
     [Fact]
     public void FlowDrawing_RendersScatterPointColorsUsingSourcePointIndex() {
         OfficeColor highlight = OfficeColor.Parse("#2FB344");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Scatter point colors",
-            "Scatter Points",
-            OfficeChartType.Scatter,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(
                 new[] { "1", "2", "3" },
                 new[] {
-                    new OfficeSeries(
-                        "Actual",
-                        new[] { 3D, 4D, 5D },
-                        new[] { 1D, double.NaN, 3D },
-                        OfficeColor.Parse("#2563EB"),
-                        new OfficeColor?[] { null, highlight, OfficeColor.Parse("#F76707") })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Actual", new[] { 3D, 4D, 5D }) {
+                        XValues = new[] { 1D, double.NaN, 3D },
+                        Color = OfficeColor.Parse("#2563EB"),
+                        PointColors = new OfficeColor?[] { null, highlight, OfficeColor.Parse("#F76707") }
+                    }
+                })) {
+            Name = "Scatter point colors",
+            Title = "Scatter Points",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&
@@ -1903,24 +1910,24 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
                 "Series " + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 categories.Select((_, category) => 8D + index * 2D + category).ToArray()))
             .ToArray();
-        var layout = new OfficeChartLayout(
-            seriesLegendWidthRatio: 0.42D,
-            legendRowHeight: 14D,
-            legendSwatchSize: 8D,
-            legendTextGap: 5D,
-            legendFontSize: 8.5D,
-            axisLabelFontSize: 7.5D,
-            categoryAxisLabelWidth: 44D,
-            maximumCategoryAxisLabels: 3);
+        var layout = new OfficeChartLayout() {
+            SeriesLegendWidthRatio = 0.42D,
+            LegendRowHeight = OfficeLength.Points(14D),
+            LegendSwatchSize = OfficeLength.Points(8D),
+            LegendTextGap = OfficeLength.Points(5D),
+            LegendFontSize = OfficeLength.Points(8.5D),
+            AxisLabelFontSize = OfficeLength.Points(7.5D),
+            CategoryAxisLabelWidth = OfficeLength.Points(44D),
+            MaxCategoryAxisLabels = 3
+        };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Dense chart",
-            "Dense Layout",
-            OfficeChartType.Line,
-            new OfficeChartData(categories, series),
-width: global::OfficeIMO.OfficeLength.Points(360D),
-height: global::OfficeIMO.OfficeLength.Points(210D),
-            layout: layout));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(categories, series)) {
+            Name = "Dense chart",
+            Title = "Dense Layout",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(210D),
+            Layout = layout
+        });
 
         var textBoxes = drawing.Elements.OfType<OfficeDrawingText>().ToList();
         var categoryLabels = textBoxes.Where(item => categories.Contains(item.Text)).OrderBy(item => item.X).ToList();
@@ -1956,18 +1963,17 @@ height: global::OfficeIMO.OfficeLength.Points(210D),
     [Fact]
     public void FlowDrawing_PreventsDenseCategoryLabelOverlapByDefault() {
         string[] categories = Enumerable.Range(1, 12).Select(index => "M" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Dense chart",
-            "Dense Labels",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 categories,
                 new[] {
                     new OfficeSeries("Actual", categories.Select((_, index) => 10D + index).ToArray())
-                }),
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(maximumCategoryAxisLabels: 12)));
+                })) {
+            Name = "Dense chart",
+            Title = "Dense Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 12 }
+        });
 
         var categoryLabels = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -1982,69 +1988,69 @@ height: global::OfficeIMO.OfficeLength.Points(180D),
     [Fact]
     public void FlowDrawing_StrictDenseCategoryLabelsCanSurfaceQualityIssues() {
         string[] categories = Enumerable.Range(1, 12).Select(index => "M" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-        OfficeChartRenderingResult result = OfficeChartDrawingRenderer.RenderWithQuality(new OfficeChartSnapshot(
-            "Strict dense chart",
-            "Strict Labels",
-            OfficeChartType.Line,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 categories,
                 new[] {
                     new OfficeSeries("Actual", categories.Select((_, index) => 10D + index).ToArray())
-                }),
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(180D),
-            layout: new OfficeChartLayout(maximumCategoryAxisLabels: 12, preventLabelOverlap: false)));
+                })) {
+            Name = "Strict dense chart",
+            Title = "Strict Labels",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(180D),
+            Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 12, PreventLabelOverlap = false }
+        });
 
-        Assert.Contains(result.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.TextOverlap);
+        Assert.Contains(OfficeDrawingQualityAnalyzer.Analyze(drawing).Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.TextOverlap);
     }
 
     [Fact]
     public void FlowDrawing_RendersSharedStyledChartPaletteAndTextColors() {
-        var style = new OfficeChartStyle(
-            palette: new[] {
+        var style = new OfficeChartStyle() {
+            SeriesPalette = new[] {
                 OfficeColor.FromRgb(18, 52, 86),
                 OfficeColor.FromRgb(120, 40, 160)
             },
-            fontFamily: "Aptos",
-            backgroundColor: OfficeColor.FromRgb(242, 248, 255),
-            borderColor: OfficeColor.FromRgb(12, 34, 56),
-            axisColor: OfficeColor.FromRgb(64, 70, 80),
-            gridLineColor: OfficeColor.FromRgb(210, 220, 235),
-            textColor: OfficeColor.FromRgb(20, 30, 45),
-            legendTextColor: OfficeColor.FromRgb(15, 118, 110),
-            dataLabelTextColor: OfficeColor.FromRgb(234, 88, 12),
-            mutedTextColor: OfficeColor.FromRgb(90, 105, 125),
-            axisTitleColor: OfficeColor.FromRgb(220, 38, 38),
-            titleColor: OfficeColor.FromRgb(200, 10, 10),
-            titleFontFamily: "Aptos Display",
-            titleFontSize: 15D,
-            titleFontStyle: OfficeFontStyle.Bold | OfficeFontStyle.Italic);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Styled chart",
-            "Styled Revenue",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+            FontFamily = "Aptos",
+            BackgroundColor = OfficeColor.FromRgb(242, 248, 255),
+            BorderColor = OfficeColor.FromRgb(12, 34, 56),
+            AxisColor = OfficeColor.FromRgb(64, 70, 80),
+            GridlineColor = OfficeColor.FromRgb(210, 220, 235),
+            TextColor = OfficeColor.FromRgb(20, 30, 45),
+            MutedTextColor = OfficeColor.FromRgb(90, 105, 125),
+            AxisTitleColor = OfficeColor.FromRgb(220, 38, 38),
+            TitleColor = OfficeColor.FromRgb(200, 10, 10),
+            TitleFontFamily = "Aptos Display",
+            TitleFontSize = OfficeLength.Points(15D),
+            TitleFontStyle = OfficeFontStyle.Bold | OfficeFontStyle.Italic,
+            LegendTextColor = OfficeColor.FromRgb(15, 118, 110),
+            DataLabelTextColor = OfficeColor.FromRgb(234, 88, 12)
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D, 18D, 24D }),
                     new OfficeSeries("Target", new[] { 10D, 20D, 26D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            style: style,
-            layout: new OfficeChartLayout(
-                showDataLabels: true,
-                showDataLabelValues: true,
-                legendFontFamily: "Aptos Legend",
-                dataLabelFontFamily: "Aptos Data",
-                axisTextFontFamily: "Aptos Axis Label",
-                legendFontStyle: OfficeFontStyle.Bold,
-                dataLabelFontStyle: OfficeFontStyle.Italic,
-                axisTextFontStyle: OfficeFontStyle.Italic,
-                axisTitleFontSize: 10.5D,
-                axisTitleFontFamily: "Aptos Axis Title",
-                axisTitleFontStyle: OfficeFontStyle.Bold,
-                categoryAxisTitle: "Quarter")));
+                })) {
+            Name = "Styled chart",
+            Title = "Styled Revenue",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Style = style,
+            Layout = new OfficeChartLayout() {
+                LegendFontFamily = "Aptos Legend",
+                AxisTextFontFamily = "Aptos Axis Label",
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelFontFamily = "Aptos Data",
+                CategoryAxisTitle = "Quarter",
+                LegendFontStyle = OfficeFontStyle.Bold,
+                AxisTextFontStyle = OfficeFontStyle.Italic,
+                DataLabelFontStyle = OfficeFontStyle.Italic,
+                AxisTitleFontSize = OfficeLength.Points(10.5D),
+                AxisTitleFontFamily = "Aptos Axis Title",
+                AxisTitleFontStyle = OfficeFontStyle.Bold
+            }
+        });
 
         OfficeDrawingText title = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), item => item.Text == "Styled Revenue");
         Assert.Equal("Aptos Display", title.Font.FamilyName);
@@ -2097,19 +2103,18 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_PlacesSeriesLegendAtBottomWhenRequested() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Bottom legend chart",
-            "Bottom Legend",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D, 18D, 24D }),
                     new OfficeSeries("Target", new[] { 10D, 20D, 26D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Bottom)));
+                })) {
+            Name = "Bottom legend chart",
+            Title = "Bottom Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Bottom }
+        });
 
         OfficeDrawingText actual = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Actual");
         OfficeDrawingText target = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Target");
@@ -2124,19 +2129,18 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
     public void FlowDrawing_UsesSeriesColorsForTopBottomLegendBands() {
         OfficeColor actualColor = OfficeColor.Parse("#C1121F");
         OfficeColor targetColor = OfficeColor.Parse("#0077B6");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Bottom legend color chart",
-            "Bottom Legend Colors",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Actual", new[] { 12D, 18D, 24D }, null, actualColor),
-                    new OfficeSeries("Target", new[] { 10D, 20D, 26D }, null, targetColor)
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Bottom)));
+                    new OfficeSeries("Actual", new[] { 12D, 18D, 24D }) { Color = actualColor },
+                    new OfficeSeries("Target", new[] { 10D, 20D, 26D }) { Color = targetColor }
+                })) {
+            Name = "Bottom legend color chart",
+            Title = "Bottom Legend Colors",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Bottom }
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -2154,19 +2158,18 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_PlacesSeriesLegendAtLeftWhenRequested() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Left legend chart",
-            "Left Legend",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
                     new OfficeSeries("Actual", new[] { 12D, 18D, 24D }),
                     new OfficeSeries("Target", new[] { 10D, 20D, 26D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Left)));
+                })) {
+            Name = "Left legend chart",
+            Title = "Left Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Left }
+        });
 
         OfficeDrawingText actual = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Actual");
         OfficeDrawingText q1 = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Q1");
@@ -2183,22 +2186,20 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
                 new OfficeSeries("Actual", new[] { 12D, 18D, 24D }),
                 new OfficeSeries("Target", new[] { 10D, 20D, 26D })
             });
-        OfficeDrawing reserved = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Reserved legend chart",
-            "Reserved Legend",
-            OfficeChartType.Line,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Right)));
-        OfficeDrawing overlay = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Overlay legend chart",
-            "Overlay Legend",
-            OfficeChartType.Line,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(overlayLegend: true, legendPosition: OfficeChartLegendPosition.Right)));
+        OfficeDrawing reserved = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, data) {
+            Name = "Reserved legend chart",
+            Title = "Reserved Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Right }
+        });
+        OfficeDrawing overlay = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, data) {
+            Name = "Overlay legend chart",
+            Title = "Overlay Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Right, OverlayLegend = true }
+        });
 
         double reservedAxisWidth = GetLongestAxisLineWidth(reserved);
         double overlayAxisWidth = GetLongestAxisLineWidth(overlay);
@@ -2209,21 +2210,25 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_SuppressesHiddenAxesAndLegendEntries() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Hidden axes chart",
-            "Hidden Axes",
-            OfficeChartType.ColumnClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries("HiddenLegend", new[] { 12D, 18D }, null, OfficeColor.Parse("#4472c4"), null, showMarkers: true, showInLegend: false),
-                    new OfficeSeries("VisibleLegend", new[] { 10D, 16D }, null, OfficeColor.Parse("#70ad47"))
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D),
-            layout: new OfficeChartLayout(
-                showCategoryAxis: false,
-                showValueAxis: false)));
+                    new OfficeSeries("HiddenLegend", new[] { 12D, 18D }) {
+                        Color = OfficeColor.Parse("#4472c4"),
+                        ShowMarkers = true,
+                        ShowInLegend = false
+                    },
+                    new OfficeSeries("VisibleLegend", new[] { 10D, 16D }) { Color = OfficeColor.Parse("#70ad47") }
+                })) {
+            Name = "Hidden axes chart",
+            Title = "Hidden Axes",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D),
+            Layout = new OfficeChartLayout() {
+                ShowCategoryAxis = false,
+                ShowValueAxis = false
+            }
+        });
 
         IReadOnlyList<string> labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
 
@@ -2239,18 +2244,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D),
 
     [Fact]
     public void FlowDrawing_RendersSharedHorizontalBarChartLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Risk bars",
-            "Risk Exposure",
-            OfficeChartType.BarClustered,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, new OfficeChartData(
                 new[] { "Low", "Medium", "High" },
                 new[] {
                     new OfficeSeries("Current", new[] { 4D, 9D, 14D }),
                     new OfficeSeries("Target", new[] { 3D, 8D, 12D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(320D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                })) {
+            Name = "Risk bars",
+            Title = "Risk Exposure",
+            Width = global::OfficeIMO.OfficeLength.Points(320D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         var categoryLabels = drawing.Elements
             .OfType<OfficeDrawingText>()
@@ -2294,18 +2298,17 @@ height: global::OfficeIMO.OfficeLength.Points(190D)));
 
     [Fact]
     public void FlowDrawing_RendersSharedRadarChartCategoryLabels() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Capability radar",
-            "Capability Radar",
-            OfficeChartType.Radar,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(
                 new[] { "Security", "Reliability", "UX", "Speed", "Cost" },
                 new[] {
                     new OfficeSeries("Current", new[] { 7D, 6D, 5D, 8D, 4D }),
                     new OfficeSeries("Target", new[] { 9D, 8D, 7D, 9D, 6D })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(340D),
-height: global::OfficeIMO.OfficeLength.Points(210D)));
+                })) {
+            Name = "Capability radar",
+            Title = "Capability Radar",
+            Width = global::OfficeIMO.OfficeLength.Points(340D),
+            Height = global::OfficeIMO.OfficeLength.Points(210D)
+        });
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
@@ -2331,22 +2334,19 @@ height: global::OfficeIMO.OfficeLength.Points(210D)));
     [Fact]
     public void FlowDrawing_RendersRadarPointColorsOnMarkers() {
         OfficeColor highlight = OfficeColor.Parse("#F76707");
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Radar point colors",
-            "Radar Points",
-            OfficeChartType.Radar,
-            new OfficeChartData(
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(
                 new[] { "Security", "Reliability", "UX", "Speed" },
                 new[] {
-                    new OfficeSeries(
-                        "Current",
-                        new[] { 7D, 6D, 5D, 8D },
-                        null,
-                        OfficeColor.Parse("#2563EB"),
-                        new OfficeColor?[] { null, null, highlight, null })
-                }),
-width: global::OfficeIMO.OfficeLength.Points(300D),
-height: global::OfficeIMO.OfficeLength.Points(190D)));
+                    new OfficeSeries("Current", new[] { 7D, 6D, 5D, 8D }) {
+                        Color = OfficeColor.Parse("#2563EB"),
+                        PointColors = new OfficeColor?[] { null, null, highlight, null }
+                    }
+                })) {
+            Name = "Radar point colors",
+            Title = "Radar Points",
+            Width = global::OfficeIMO.OfficeLength.Points(300D),
+            Height = global::OfficeIMO.OfficeLength.Points(190D)
+        });
 
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Ellipse &&

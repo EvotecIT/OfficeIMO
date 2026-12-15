@@ -44,10 +44,14 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void ScatterForecastsWidenTheAxisOnlyFromPlottedPoints() {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D, double.NaN }, new[] { 1D, 2D, 1000D }, Ink, null, showMarkers: true)
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1D, 0D, null));
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D, double.NaN }) {
+            XValues = new[] { 1D, 2D, 1000D },
+            Color = Ink,
+            ShowMarkers = true,
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1D, 0D, null)
+        };
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false), new[] { "1", "2", "3" }, series);
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() { ShowLegend = false }, new[] { "1", "2", "3" }, series);
 
         // The x = 1000 point has no y value, so the axis covers 1 to 3 (the forecast), not 1001.
         double largest = Texts(drawing).Select(text => double.TryParse(text.Text, System.Globalization.NumberStyles.Float,
@@ -61,12 +65,20 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     public void ForecastsOfATrendlineThatCannotBeDrawnDoNotWidenTheAxis(bool polynomial) {
         // One valid pair cannot carry a linear fit, and three cannot carry a cubic one, so nothing is drawn.
         OfficeSeries series = polynomial
-            ? new OfficeSeries("Sales", new[] { 1D, 4D, 2D }, new[] { 1D, 2D, 3D }, Ink, null, showMarkers: true)
-                .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 3, color: Trend).WithNativeDetails(1000D, 0D, null))
-            : new OfficeSeries("Sales", new[] { 1D, double.NaN }, new[] { 1D, 2D }, Ink, null, showMarkers: true)
-                .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1000D, 0D, null));
+            ? new OfficeSeries("Sales", new[] { 1D, 4D, 2D }) {
+                XValues = new[] { 1D, 2D, 3D },
+                Color = Ink,
+                ShowMarkers = true,
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 3, color: Trend).WithNativeDetails(1000D, 0D, null)
+            }
+            : new OfficeSeries("Sales", new[] { 1D, double.NaN }) {
+                XValues = new[] { 1D, 2D },
+                Color = Ink,
+                ShowMarkers = true,
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1000D, 0D, null)
+            };
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false), new[] { "1", "2", "3" }, series);
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() { ShowLegend = false }, new[] { "1", "2", "3" }, series);
 
         Assert.Empty(TrendPoints(drawing));
         double largest = Texts(drawing).Select(text => double.TryParse(text.Text, System.Globalization.NumberStyles.Float,
@@ -77,10 +89,18 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void ForecastsOfATrendlineALogarithmicValueAxisCannotDrawDoNotWidenTheAxis() {
         // The linear fit of these values is about -49.5 everywhere, which a logarithmic y axis cannot draw.
-        OfficeSeries series = new OfficeSeries("Sales", new[] { -100D, 1D, 1D, -100D }, new[] { 1D, 2D, 3D, 4D }, Ink, null, showMarkers: true)
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1000D, 0D, null));
+        OfficeSeries series = new OfficeSeries("Sales", new[] { -100D, 1D, 1D, -100D }) {
+            XValues = new[] { 1D, 2D, 3D, 4D },
+            Color = Ink,
+            ShowMarkers = true,
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(1000D, 0D, null)
+        };
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(10D, 10D),
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = 10D,
+            VerticalAxisLogBase = 10D
+        },
             new[] { "1", "2", "3", "4" }, series);
 
         Assert.Empty(TrendPoints(drawing));
@@ -92,10 +112,20 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void BackwardForecastOnALogarithmicXAxisKeepsItsDrawablePart() {
         OfficeDrawing Draw(double backward) => Render(OfficeChartType.Scatter,
-            new OfficeChartLayout(showLegend: false, horizontalAxisMinimum: 0.1D, horizontalAxisMaximum: 100D).WithLogarithmicValueAxes(10D, null),
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                HorizontalAxisMinimum = 0.1D,
+                HorizontalAxisMaximum = 100D,
+                HorizontalAxisLogBase = 10D,
+                VerticalAxisLogBase = null
+            },
             new[] { "1", "2" },
-            new OfficeSeries("Sales", new[] { 1D, 2D }, new[] { 1D, 10D }, Ink, null, showMarkers: true)
-                .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(0D, backward, null)));
+            new OfficeSeries("Sales", new[] { 1D, 2D }) {
+                XValues = new[] { 1D, 10D },
+                Color = Ink,
+                ShowMarkers = true,
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(0D, backward, null)
+            });
 
         double withoutForecast = TrendPoints(Draw(0D)).Min(point => point.X);
         double withForecast = TrendPoints(Draw(2D)).Min(point => point.X);
@@ -111,12 +141,21 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [InlineData(true, true)]
     public void ScatterForecastsAreDrawnOnReversedXAxes(bool logarithmic, bool backward) {
         OfficeDrawing Draw(double forecast) {
-            OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithReversedValueAxes(true, false);
-            if (logarithmic) layout = layout.WithLogarithmicValueAxes(10D, null);
+            OfficeChartLayout layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ReverseHorizontalValueAxis = true,
+                ReverseVerticalValueAxis = false
+            };
+            if (logarithmic) layout = layout with { HorizontalAxisLogBase = 10D, VerticalAxisLogBase = null };
             OfficeChartTrendline trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend)
                 .WithNativeDetails(backward ? 0D : forecast, backward ? forecast : 0D, null);
             return Render(OfficeChartType.Scatter, layout, new[] { "1", "2", "3" },
-                new OfficeSeries("Sales", new[] { 1D, 2D, 3D }, new[] { 2D, 4D, 8D }, Ink, null, showMarkers: true).WithTrendline(trendline));
+                new OfficeSeries("Sales", new[] { 1D, 2D, 3D }) {
+                    XValues = new[] { 2D, 4D, 8D },
+                    Color = Ink,
+                    ShowMarkers = true,
+                    Trendline = trendline
+                });
         }
 
         static double Span(OfficeDrawing drawing) {
@@ -133,10 +172,18 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void ScatterForecastsWidenALogarithmicXAxisInSourceUnits() {
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(10D, null),
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = 10D,
+            VerticalAxisLogBase = null
+        },
             new[] { "1", "2" },
-            new OfficeSeries("Sales", new[] { 1D, 2D }, new[] { 1D, 10D }, Ink, null, showMarkers: true)
-                .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(90D, 0D, null)));
+            new OfficeSeries("Sales", new[] { 1D, 2D }) {
+                XValues = new[] { 1D, 10D },
+                Color = Ink,
+                ShowMarkers = true,
+                Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(90D, 0D, null)
+            });
 
         // Forecasting 90 past x = 10 reaches 100; the axis must not read the forecast in log units (10^91).
         double largest = Texts(drawing).Select(text => double.TryParse(text.Text, System.Globalization.NumberStyles.Float,
@@ -148,9 +195,16 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [InlineData(false)]
     [InlineData(true)]
     public void HorizontalBarTrendlineMeetsTheBarCentresWhenCategoriesSitOnTickMarks(bool reversed) {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, reverseCategoryAxis: reversed).WithCategoryPointsOnTickMarks(true);
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D, 3D }, null, Ink, null, showMarkers: false)
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend));
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ReverseCategoryAxis = reversed,
+            CategoryPointsOnTickMarks = true
+        };
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D, 3D }) {
+            Color = Ink,
+            ShowMarkers = false,
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend)
+        };
 
         OfficeDrawing drawing = Render(OfficeChartType.BarClustered, layout, new[] { "A", "B", "C" }, series);
 
@@ -165,11 +219,16 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void BestFitLabelThatFitsInsideItsSliceStaysInside() {
         // The second slice spans 40 degrees centred on 3 o'clock; its 40 by 18 label box fits inside at radius 100.
-        var snapshot = new OfficeChartSnapshot("", null, OfficeChartType.Pie,
-            new OfficeChartData(new[] { "Big", "Small" }, new[] { new OfficeSeries("Sales", new[] { 8D, 1D }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), null,
-            new OfficeChartLayout(showDataLabels: true, showDataLabelValues: true, dataLabelFontSize: 12D),
-            new OfficeChartRadialLayout(firstSliceAngleDegrees: 110));
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(new[] { "Big", "Small" }, new[] { new OfficeSeries("Sales", new[] { 8D, 1D }) })) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = new OfficeChartLayout() {
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelFontSize = OfficeLength.Points(12D)
+            },
+            RadialLayout = new OfficeChartRadialLayout(firstSliceAngleDegrees: 110)
+        };
 
         HashSet<int> roomy = OfficeChartDrawingRenderer.FindBestFitLabelsOutsideSlices(snapshot, snapshot.Layout,
             snapshot.Data.Series[0], 9D, 1D, 100D);
@@ -183,10 +242,14 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void ErrorBarsOnALogarithmicValueAxisAreMeasuredInSourceUnits() {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }, new[] { 1D, 2D }, Ink, null, showMarkers: true)
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }) { XValues = new[] { 1D, 2D }, Color = Ink, ShowMarkers = true }
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarType.Both, endCaps: false) });
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D),
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        },
             new[] { "1", "2" }, series);
 
         // 10 +/- 5 spans log(15) - log(5) = 0.48 decades; 100 +/- 5 spans log(105) - log(95) = 0.043 decades.
@@ -198,10 +261,14 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void ErrorBarReachWidensALogarithmicValueAxis() {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }, new[] { 1D, 2D }, Ink, null, showMarkers: true)
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 100D }) { XValues = new[] { 1D, 2D }, Color = Ink, ShowMarkers = true }
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 900D, OfficeChartErrorBarType.Plus, endCaps: true) });
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D),
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        },
             new[] { "1", "2" }, series);
 
         // The plus bar of 100 reaches 1000, so the axis gains the 1000 power, labelled "1k".
@@ -210,10 +277,14 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void ScatterOnALogarithmicXAxisKeepsItsYErrorBars() {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D }, new[] { 1D, 10D }, Ink, null, showMarkers: true)
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 2D }) { XValues = new[] { 1D, 10D }, Color = Ink, ShowMarkers = true }
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 0.5D, OfficeChartErrorBarType.Both, endCaps: false) });
 
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(10D, null),
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = 10D,
+            VerticalAxisLogBase = null
+        },
             new[] { "1", "2" }, series);
 
         Assert.Equal(2, ErrorLines(drawing).Count());
@@ -223,10 +294,10 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PlusErrorBarsPointTowardLargerValuesOnAReversedAxis(bool reversed) {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 20D, 30D }, null, Ink, null, showMarkers: true)
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 10D, 20D, 30D }) { Color = Ink, ShowMarkers = true }
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 5D, OfficeChartErrorBarType.Plus, endCaps: true) });
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false);
-        if (reversed) layout = layout.WithReversedValueAxes(false, true);
+        OfficeChartLayout layout = new OfficeChartLayout() { ShowLegend = false };
+        if (reversed) layout = layout with { ReverseHorizontalValueAxis = false, ReverseVerticalValueAxis = true };
 
         OfficeDrawing drawing = Render(OfficeChartType.Line, layout, new[] { "A", "B", "C" }, series);
 
@@ -246,11 +317,11 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
     [Fact]
     public void StackedBarErrorBarsAreDrawnOverTheBarsStackedAboveThem() {
         OfficeColor upper = OfficeColor.Parse("#FF7F0E");
-        OfficeSeries lower = new OfficeSeries("Lower", new[] { 10D }, null, Ink, null, showMarkers: false)
+        OfficeSeries lower = new OfficeSeries("Lower", new[] { 10D }) { Color = Ink, ShowMarkers = false }
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 2D, OfficeChartErrorBarType.Both, endCaps: true) });
-        OfficeSeries top = new OfficeSeries("Upper", new[] { 10D }, null, upper, null, showMarkers: false);
+        OfficeSeries top = new OfficeSeries("Upper", new[] { 10D }) { Color = upper, ShowMarkers = false };
 
-        OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, new OfficeChartLayout(showLegend: false), new[] { "A" }, lower, top);
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, new OfficeChartLayout() { ShowLegend = false }, new[] { "A" }, lower, top);
 
         List<OfficeDrawingShape> shapes = Shapes(drawing).ToList();
         int upperBar = shapes.FindIndex(shape => shape.Shape.FillColor == upper);
@@ -262,11 +333,16 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void PointColoredLegendListsTheNamedTrendline() {
-        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 3D, 2D }, null, Ink,
-                new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#00FF00"), OfficeColor.Parse("#0000FF") })
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(0D, 0D, "Linear (Sales)"));
+        OfficeSeries series = new OfficeSeries("Sales", new[] { 1D, 3D, 2D }) {
+            Color = Ink,
+            PointColors = new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#00FF00"), OfficeColor.Parse("#0000FF") },
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: Trend).WithNativeDetails(0D, 0D, "Linear (Sales)")
+        };
 
-        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartLayout(showLegend: true).WithVaryColorsByPoint(true),
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartLayout() {
+            ShowLegend = true,
+            VaryColorsByPoint = true
+        },
             new[] { "North", "South", "East" }, series);
 
         Assert.Contains(Texts(drawing), text => text.Text == "North");
@@ -275,13 +351,15 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
 
     [Fact]
     public void BestFitLabelsOnAPieTooSmallForOutsideLabelsStayInsideAndAreReported() {
-        var snapshot = new OfficeChartSnapshot("Small", null, OfficeChartType.Pie,
-            new OfficeChartData(new[] { "North", "South", "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 80D, 1D, 1D, 18D }) }),
-            global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(150), null,
-            new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelCategoryNames: true));
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(new[] { "North", "South", "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 80D, 1D, 1D, 18D }) })) {
+            Name = "Small",
+            Width = global::OfficeIMO.OfficeLength.Points(150),
+            Height = global::OfficeIMO.OfficeLength.Points(150),
+            Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true }
+        };
         var diagnostics = new List<OfficeDiagnostic>();
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false, diagnostics);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
 
         Assert.Contains(Texts(drawing), text => text.Text == "South");
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == global::OfficeIMO.OfficeDiagnosticCodes.ChartApproximation);
@@ -292,7 +370,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
         OfficeSeries series = OfficeSeries.CreateBubble("Values", new[] { 1D, 2D }, new[] { 3D, 4D }, new[] { 5D, 6D })
             .WithErrorBars(new[] { Bars(OfficeChartErrorBarValueType.Fixed, 1D, OfficeChartErrorBarType.Both, endCaps: false) });
 
-        OfficeDrawing drawing = Render(OfficeChartType.Bubble, new OfficeChartLayout(showLegend: false), new[] { "1", "2" }, series);
+        OfficeDrawing drawing = Render(OfficeChartType.Bubble, new OfficeChartLayout() { ShowLegend = false }, new[] { "1", "2" }, series);
 
         Assert.Equal(2, ErrorLines(drawing).Count());
     }
@@ -311,8 +389,11 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
         Math.Sqrt(Math.Pow(line.To.X - line.From.X, 2D) + Math.Pow(line.To.Y - line.From.Y, 2D));
 
     private static OfficeDrawing Render(OfficeChartType kind, OfficeChartLayout layout, string[] categories, params OfficeSeries[] series) =>
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind, new OfficeChartData(categories, series),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, series)) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
 
     private static IEnumerable<OfficePoint> TrendPoints(OfficeDrawing drawing) =>
         Shapes(drawing).Where(shape => shape.Shape.StrokeColor == Trend).SelectMany(shape => shape.Shape.PathCommands

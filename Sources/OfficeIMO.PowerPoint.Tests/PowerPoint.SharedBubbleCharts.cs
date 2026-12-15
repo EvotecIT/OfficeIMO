@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                         } });
 
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot authored));
-                    Assert.Equal(OfficeChartType.Bubble, authored.ChartKind);
+                    Assert.Equal(OfficeChartType.Bubble, authored.ChartType);
                     Assert.Equal(new[] { 9D, 25D, 49D },
                         Assert.Single(authored.Data.Series).BubbleSizes);
                     Assert.Equal(OfficeColor.Parse("#2A9D8F"),
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
                            })) {
                     PowerPointChart chart = Assert.Single(reopened.Slides[0].Charts);
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-                    Assert.Equal(OfficeChartType.Bubble, snapshot.ChartKind);
+                    Assert.Equal(OfficeChartType.Bubble, snapshot.ChartType);
                     OfficeSeries series = Assert.Single(snapshot.Data.Series);
                     Assert.Equal(new[] { 3D, 6D, 9D }, series.XValues);
                     Assert.Equal(new[] { 12D, 24D, 36D }, series.Values);
@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.Outline>()!;
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.5D).ToEmus(),
                 gridlineOutline.Width!.Value);
-            Assert.Equal(OfficeChartStyle.Default.GridLineColor,
+            Assert.Equal(OfficeChartStyle.Default.GridlineColor,
                 OfficeOpenXmlThemeColorResolver.ResolveColor(
                     PowerPointPackageFixture.ReadNode(gridlineOutline.GetFirstChild<A.SolidFill>()),
                     colorScheme: default));
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
             gridlineOutline.Width = checked((int)global::OfficeIMO.OfficeLength.Points(1D).ToEmus());
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot widerGrid));
-            Assert.Equal(1D, widerGrid.Style.ValueGridLineWidth);
+            Assert.Equal(1D, widerGrid.Style.ValueGridlineWidth?.ToPoints());
             gridlineOutline.Width =
                 checked((int)global::OfficeIMO.OfficeLength.Points(0.5D).ToEmus());
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
@@ -663,7 +663,7 @@ namespace OfficeIMO.Tests {
                     fontSize: OfficeLength.Points(14D), bold: true,
                     color: OfficeColor.Parse("445566"), fontFamily: "Arial");
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot styledTitle));
-            Assert.Equal(14D, styledTitle.Style.TitleFontSize);
+            Assert.Equal(14D, styledTitle.Style.TitleFontSize.ToPoints());
             Assert.Equal("Arial", styledTitle.Style.TitleFontFamily);
             Assert.Equal(OfficeColor.Parse("#445566"), styledTitle.Style.TitleColor);
             Assert.Equal(OfficeFontStyle.Bold, styledTitle.Style.TitleFontStyle);
@@ -867,7 +867,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create(new MemoryStream());
             PowerPointSlide slide = presentation.AddSlide();
             var missingSizes = new OfficeChartData(new[] { "1", "2" }, new[] {
-                new OfficeSeries("Incomplete", new[] { 3D, 4D }, new[] { 1D, 2D })
+                new OfficeSeries("Incomplete", new[] { 3D, 4D }) { XValues = new[] { 1D, 2D } }
             });
             Assert.Throws<ArgumentException>(() =>
                 slide.AddChart(OfficeChartType.Bubble, missingSizes));

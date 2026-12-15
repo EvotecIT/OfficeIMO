@@ -72,8 +72,11 @@ public sealed class ExcelChartImageExportTests {
         var sheet = book.AddSheet("Results");
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100D }),
-            new OfficeSeries("Ratio", new[] { 1D }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1D }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
         OfficeXmlNode chartSpace = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)

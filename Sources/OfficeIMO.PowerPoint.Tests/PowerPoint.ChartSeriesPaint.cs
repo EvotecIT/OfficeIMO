@@ -22,11 +22,15 @@ public sealed class PowerPointChartSeriesPaintTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeRoundTripKeepsMarkerFillIndependentOfConnectingLine(bool pointOverride) {
-        var series = new OfficeSeries("Paint", new[] { 2d, 4d }, null, OfficeColor.Blue,
-            null, true, markerSize: global::OfficeIMO.OfficeLength.Points(10), markerShape: OfficeChartMarkerShape.Circle,
-            strokeDashStyle: OfficeStrokeDashStyle.Dash)
-            .WithSeriesStyle(new OfficeChartPointStyle(outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3)));
-        if (pointOverride) series = series.WithPointStyles(new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null });
+        var series = new OfficeSeries("Paint", new[] { 2d, 4d }) {
+            Color = OfficeColor.Blue,
+            ShowMarkers = true,
+            MarkerSize = global::OfficeIMO.OfficeLength.Points(10),
+            MarkerShape = OfficeChartMarkerShape.Circle,
+            StrokeDashStyle = OfficeStrokeDashStyle.Dash,
+            SeriesStyle = new OfficeChartPointStyle(outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3))
+        };
+        if (pointOverride) series = series with { PointStyles = new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null } };
         using var document = PowerPointDocument.Create();
         document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         using var stream = new MemoryStream(document.ToBytes());
@@ -64,7 +68,7 @@ public sealed class PowerPointChartSeriesPaintTests {
     public void NativeColourSetterKeepsExplicitOutlineAfterRemovingAutomaticFill(OfficeChartType kind, bool byName) {
         var series = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Paint", new[] { 1d, 2d }, new[] { 2d, 4d }, new[] { 3d, 5d })
-            : new OfficeSeries("Paint", new[] { 2d, 4d }, null, null, null, showMarkers: false);
+            : new OfficeSeries("Paint", new[] { 2d, 4d }) { ShowMarkers = false };
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         if (byName) chart.SetSeriesLineColor("Paint", OfficeColor.Parse("FF0000"), OfficeLength.Points(3));
@@ -77,7 +81,7 @@ public sealed class PowerPointChartSeriesPaintTests {
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetSnapshot(out var native, out var reason), reason);
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(native, 640, 360,
-            new OfficeChartStyle(palette: new[] { OfficeColor.Green }));
+            new OfficeChartStyle() { SeriesPalette = new[] { OfficeColor.Green } });
         Assert.True(snapshot.Data.Series[0].SeriesStyle!.NoFill);
         Assert.Equal(OfficeColor.Red, snapshot.Data.Series[0].SeriesStyle!.OutlineColor);
         Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot).Shapes,
