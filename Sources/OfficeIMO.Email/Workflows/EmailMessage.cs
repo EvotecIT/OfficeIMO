@@ -88,7 +88,7 @@ public sealed class EmailMessage {
 
     /// <summary>Extracts selected top-level attachments through the bounded shared extractor.</summary>
     public EmailAttachmentExtractionResult SaveAttachments(string directory, IEnumerable<int> indexes,
-        CancellationToken cancellationToken = default, string? fileNamePrefix = null) => UseDocument(d => EmailAttachmentExtractor.Extract(d, directory,
+        string? fileNamePrefix = null, CancellationToken cancellationToken = default) => UseDocument(d => EmailAttachmentExtractor.Extract(d, directory,
             new EmailAttachmentExtractionOptions(includeHidden: true, selectedAttachmentIndexes: indexes,
                 fileNamePrefix: fileNamePrefix), cancellationToken), cancellationToken);
 }

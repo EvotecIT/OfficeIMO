@@ -27,7 +27,7 @@ document.SaveAsHtml(outputStream);
 
 Embedded body resources, such as `cid:` images, become `data:` URIs, so the page is self-contained. They are read within the projection's resource budgets, and a read that exceeds them throws. Regular attachments are not included, so `IncludeAttachments` must stay off for a stream. The page keeps the same sanitization, Content-Security-Policy, and blocking of remote resources as the file copy. A stream save writes UTF-8 without a byte order mark and leaves the caller-owned stream open. The complete page also observes the shared untrusted HTML serialized-character boundary (`HtmlConversionLimits.MaxInputCharacters`, 72 MiB characters by default); this is separate from decoded resource read budgets. Output that would exceed it fails with `OfficeLimitExceededException` before the oversized serialized value is appended.
 
-A message read from a store or a message file is converted through its document: `message.UseDocument(d => d.SaveAsHtml("message.html"))`.
+A message read from a store or a message file (`EmailMessage`) has the same `SaveAsHtml(path)` and `ToHtml()`; each reads the message once for the call and keeps no handle to the source.
 
 `OfficeIMO.Email.Html` is the optional HTML bridge for `OfficeIMO.Email`. It selects an HTML, RTF, or plain-text body once, applies the shared untrusted HTML policy, indexes CID and content-location resources, and exposes a prepared `HtmlConversionDocument` to renderers and readers.
 

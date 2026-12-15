@@ -70,6 +70,22 @@ public static class EmailHtmlExportExtensions {
         return Task.Run(() => SaveToPath(document, path, effective, cancellationToken), cancellationToken);
     }
 
+    /// <summary>Writes a message read from a store or message file as HTML, with an operation-scoped full read.</summary>
+    /// <inheritdoc cref="SaveAsHtml(EmailDocument, string, EmailHtmlExportOptions?, CancellationToken)" path="/remarks"/>
+    public static EmailHtmlExportReport SaveAsHtml(this EmailMessage message, string path, EmailHtmlExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(message);
+        return message.UseDocument(document => document.SaveAsHtml(path, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Converts a message read from a store or message file to self-contained HTML, with an operation-scoped full read.</summary>
+    /// <remarks>The page does not keep the source open, so the source file can be changed or deleted afterwards.</remarks>
+    public static string ToHtml(this EmailMessage message, EmailHtmlExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(message);
+        return message.UseDocument(document => document.ToHtml(options, cancellationToken), cancellationToken);
+    }
+
     private static EmailHtmlExportOptions CreateStreamOptions(EmailHtmlExportOptions? options) {
         EmailHtmlExportOptions effective = EmailHtmlExportOptions.CreateEffective(options);
         if (effective.IncludeAttachments) {

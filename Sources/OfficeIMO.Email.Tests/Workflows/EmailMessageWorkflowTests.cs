@@ -242,7 +242,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.False(CreateMessage("Scoped content").Save(path).HasErrors);
         EmailMessage message = Assert.Single(EmailMessageReader.Read(path).Messages);
 
-        string html = message.UseDocument(document => document.ToHtml());
+        string html = message.ToHtml();
 
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         File.Delete(path);
