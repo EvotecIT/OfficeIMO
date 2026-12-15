@@ -362,6 +362,98 @@
         "OfficeConversionReport.HasLoss"
       ],
       "replacement": "Read `HasLoss`, which every report inherits from `OfficeConversionReport`. The removed properties returned the same value."
+    },
+    {
+      "id": "email-html-save-as-html",
+      "title": "Email to HTML is `SaveAsHtml` and `ToHtml`",
+      "action": "change",
+      "old": [
+        "EmailHtmlExporter.Export",
+        "EmailHtmlExporter.ExportContent",
+        "EmailHtmlExportResult",
+        "EmailHtmlContent"
+      ],
+      "new": [
+        "EmailDocument.SaveAsHtml",
+        "EmailDocument.ToHtml",
+        "EmailHtmlExportOptions",
+        "EmailHtmlExportReport"
+      ],
+      "replacement": "The static `EmailHtmlExporter` is gone. Email converts to HTML like every other format: `document.SaveAsHtml(path | stream, options)` returns the report, `ToHtml(options)` returns the self-contained page as a string, and both have async forms. `includeAttachments` is `EmailHtmlExportOptions.IncludeAttachments`, `overwrite` is `FileConflict` (`Replace` by default, so pass `Fail` to keep the old default), and the body and resource findings are the report's `Diagnostics` (for `ToHtml`, through `OnReport`). A path save returns `EmailHtmlExportReport` with `AssetsDirectory` and `Extraction`; `OutputPath` replaces `Path`. A stream save writes the self-contained page that `ExportContent(...).WriteTo` wrote. `EmailMessage` has the same `SaveAsHtml(path)` and `ToHtml()`.",
+      "example": {
+        "language": "csharp",
+        "before": "EmailHtmlExportResult copy = EmailHtmlExporter.Export(document, \"message.html\", includeAttachments: true, overwrite: true);\nstring html = EmailHtmlExporter.ExportContent(document).Html;",
+        "after": "EmailHtmlExportReport copy = document.SaveAsHtml(\"message.html\", new EmailHtmlExportOptions { IncludeAttachments = true });\nstring html = document.ToHtml();"
+      }
+    },
+    {
+      "id": "email-to-stream",
+      "title": "`ToStream` is removed from messages and mailboxes",
+      "action": "remove",
+      "old": [
+        "EmailDocument.ToStream",
+        "EmailMailbox.ToStream"
+      ],
+      "new": [
+        "EmailDocument.ToBytes",
+        "EmailDocument.Save(Stream)"
+      ],
+      "replacement": "`ToStream` returned `new MemoryStream(ToBytes())`. Call `ToBytes(options)` for the bytes or `Save(stream, options)` to write into a stream you own."
+    },
+    {
+      "id": "email-save-report",
+      "title": "`EmailWriteResult` is `EmailSaveReport`",
+      "action": "rename",
+      "old": [
+        "EmailWriteResult"
+      ],
+      "new": [
+        "EmailSaveReport"
+      ],
+      "replacement": "The report that `Save` returns on `EmailDocument`, `EmailMailbox` and `EmailMessage` is named like the other save reports. Its members are unchanged.",
+      "renames": [
+        {
+          "old": "EmailWriteResult",
+          "new": "EmailSaveReport"
+        }
+      ]
+    },
+    {
+      "id": "email-store-file-conflict",
+      "title": "PST compaction, split, merge and salvage take `FileConflict`",
+      "action": "change",
+      "old": [
+        "EmailStorePstCompactionOptions.OverwriteExisting",
+        "EmailStorePstSplitOptions.OverwriteExisting",
+        "EmailStorePstMergeOptions.OverwriteExisting",
+        "EmailStoreSalvageOptions.OverwriteExisting"
+      ],
+      "new": [
+        "OfficeFileConflictPolicy"
+      ],
+      "replacement": "The `overwriteExisting` constructor argument and `OverwriteExisting` property are `fileConflict` and `FileConflict`, with the `OfficeFileConflictPolicy` every save uses. The default stays `Fail`; pass `OfficeFileConflictPolicy.Replace` for the old `overwriteExisting: true`. `Rename` is rejected because these outputs keep the names they were given.",
+      "renames": [
+        {
+          "old": "overwriteExisting: true",
+          "new": "fileConflict: OfficeFileConflictPolicy.Replace"
+        },
+        {
+          "old": "OverwriteExisting",
+          "new": "FileConflict"
+        }
+      ]
+    },
+    {
+      "id": "email-save-attachments-token-last",
+      "title": "`EmailMessage.SaveAttachments` takes the token last",
+      "action": "change",
+      "old": [
+        "EmailMessage.SaveAttachments"
+      ],
+      "new": [
+        "EmailMessage.SaveAttachments"
+      ],
+      "replacement": "`fileNamePrefix` comes before `cancellationToken`, as the token is the last parameter everywhere. Calls that name `fileNamePrefix:` compile unchanged; calls that passed the token positionally name it or move it to the end."
     }
   ]
 }

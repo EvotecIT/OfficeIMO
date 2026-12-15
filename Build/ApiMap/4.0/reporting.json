@@ -12,7 +12,8 @@
     "OfficeIMO.Reporting.Word",
     "OfficeIMO.Reporting.Html",
     "OfficeIMO.Reporting.Rtf",
-    "OfficeIMO.Reporting.Csv"
+    "OfficeIMO.Reporting.Csv",
+    "OfficeIMO.Email.Image"
   ],
   "intro": "The reporting packages are new in 4.0, so code written for 3.6 isn't affected. This section is for code built against a preview of the source.",
   "entries": [
@@ -89,6 +90,24 @@
         "before": "ReportPlan plan = RdlReport.Load(\"Sales.rdlc\").Compile(ReportOutputs.Pdf);\nvar options = new ReportRunOptions();\noptions.SetData(\"Sales\", sales);\nplan.Prepare(options).Run().SaveAsPdf(\"Sales.pdf\");",
         "after": "RdlReport.Load(\"Sales.rdlc\").SaveAsPdf(\"Sales.pdf\", new ReportData(sales));"
       }
+    },
+    {
+      "id": "reporting-stream-parameter",
+      "title": "Stream saves name the stream `stream`",
+      "action": "rename",
+      "old": [
+        "ReportDocument.SaveAsPdf(Stream destination)"
+      ],
+      "new": [
+        "ReportDocument.SaveAsPdf(Stream stream)"
+      ],
+      "replacement": "The stream parameter of `SaveAsCsv`, `SaveAsExcel`, `SaveAsHtml`, `SaveAsPdf`, `SaveAsRdl`, `SaveAsRtf`, `SaveAsWord`, `SaveAsJson` and `SaveAsXml` (and their async forms) on `ReportDocument`, and of `EmailDocument.SaveAsPdf`, is named `stream`, as on every other save. Only calls that name the argument change.",
+      "renames": [
+        {
+          "old": "destination:",
+          "new": "stream:"
+        }
+      ]
     }
   ]
 }

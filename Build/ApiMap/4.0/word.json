@@ -945,6 +945,20 @@
         "WordParagraph.ListStyle"
       ],
       "replacement": "Read `WordParagraph.ListStyle`; it returns the same value."
+    },
+    {
+      "id": "word-image-embedded-to-stream",
+      "title": "`ToStream` is removed from images and embedded documents",
+      "action": "remove",
+      "old": [
+        "WordImage.ToStream",
+        "WordEmbeddedDocument.ToStream"
+      ],
+      "new": [
+        "WordImage.ToBytes",
+        "WordImage.Save(Stream)"
+      ],
+      "replacement": "`ToStream` returned `new MemoryStream(ToBytes())`. Call `ToBytes()` for the bytes or `Save(stream)` to write into a stream you own."
     }
   ]
 }

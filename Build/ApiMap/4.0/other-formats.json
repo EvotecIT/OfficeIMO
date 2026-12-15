@@ -14,7 +14,8 @@
     "OfficeIMO.GoogleWorkspace",
     "OfficeIMO.Tool",
     "OfficeIMO.DjVu",
-    "OfficeIMO.Bibliography"
+    "OfficeIMO.Bibliography",
+    "OfficeIMO.OneNote.Markdown"
   ],
   "entries": [
     {
@@ -1378,6 +1379,19 @@
         "OfficeAlignment"
       ],
       "replacement": "`OdtParagraph.Alignment` and `OdpParagraph.Alignment` take the shared `OfficeAlignment`, with the same `Start`, `Center`, `End`, `Justify`, `Left` and `Right` members. Replace the type name; code that stored the values as numbers must map them by name, because the numbers differ."
+    },
+    {
+      "id": "onenote-markdown-projection-internal",
+      "title": "`OneNoteMarkdownProjection` is internal",
+      "action": "internalize",
+      "old": [
+        "OneNoteMarkdownProjection"
+      ],
+      "new": [
+        "OneNoteSection.ToMarkdown",
+        "OneNoteSection.SaveAsMarkdown"
+      ],
+      "replacement": "The static helper repeated the conversion extensions with loose parameters. Use `section.ToMarkdown(options)` or `notebook.ToMarkdown(options)` for the Markdown model and `SaveAsMarkdown(path | stream, options)` for the text; `HeadingLevel` and `AssetUriResolver` are on `OneNoteMarkdownExportOptions`."
     }
   ]
 }
