@@ -5,9 +5,9 @@ using OfficeIMO.AsciiDoc;
 
 namespace PSWriteOffice.Cmdlets.AsciiDoc;
 
-/// <summary>Parses an AsciiDoc file or source string into OfficeIMO's native document model.</summary>
+/// <summary>Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on <c>Diagnostics</c>.</summary>
 [Cmdlet(VerbsCommon.Open, "OfficeAsciiDoc", DefaultParameterSetName = ParameterSetPath)]
-[OutputType(typeof(AsciiDocDocument), typeof(AsciiDocParseResult))]
+[OutputType(typeof(AsciiDocDocument))]
 public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
 {
     private const string ParameterSetPath = "Path";
@@ -31,17 +31,13 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
     [Parameter]
     public AsciiDocLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
-    [Parameter]
-    public SwitchParameter AsResult { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (ParameterSetName == "Text") { ReadPath(null); return; }
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath")) ReadPath(path);
     }
     private void ReadPath(string? inputPath) {
-        AsciiDocParseResult result;
+        AsciiDocDocument result;
         if (ParameterSetName != ParameterSetText)
         {
             var path = inputPath!;
@@ -53,6 +49,6 @@ public sealed class OpenOfficeAsciiDocCommand : PSCmdlet
             result = AsciiDocDocument.Parse(Text ?? string.Empty, LoadOptions);
         }
 
-        WriteObject(AsResult.IsPresent ? result : result.Document);
+        WriteObject(result);
     }
 }

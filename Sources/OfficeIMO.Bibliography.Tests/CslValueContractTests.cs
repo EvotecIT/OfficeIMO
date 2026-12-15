@@ -79,7 +79,7 @@ public sealed class CslValueContractTests {
     public void InvalidPresentationAndForeignRenderingVocabularyIsRejected(string layout) =>
         Assert.Throws<InvalidDataException>(() => CslStyle.Parse(Header + "<citation><layout>" + layout + "</layout></citation></style>"));
     private static string Render(string fields, string layout, string styleOptions = "", string locale = "", CslRenderOptions? options = null) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"," + fields + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"," + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header.Replace("class=\"in-text\"", "class=\"in-text\" " + styleOptions) + locale + "<citation><layout>" + layout + "</layout></citation></style>");
         var cite = new CslCitation("cluster"); cite.Items.Add(new CslCitationItem("a"));
         return new CslProcessor(data, style, options).Render(new[] { cite }).Citations.Single().Content;
@@ -137,7 +137,7 @@ public sealed class CslValueContractTests {
 
     [Fact]
     public void ProcessorsExposeAndCanRejectApproximateCitationData() {
-        BibliographyDocument data = BibliographyDocument.Parse("@book{x,title={A {DNA} study}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("@book{x,title={A {DNA} study}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation></style>");
         Assert.Contains(new CslProcessor(data, style).DataConversionReport.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV252");
         Assert.Throws<BibliographyConversionLossException>(() => new CslProcessor(data, style, new CslRenderOptions { LossPolicy = OfficeLossPolicy.Fail }));

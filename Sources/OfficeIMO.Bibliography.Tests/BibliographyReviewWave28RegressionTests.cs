@@ -46,14 +46,14 @@ public sealed class BibliographyReviewWave28RegressionTests {
     [InlineData("keywords", "<keywords><wrapper><keyword>alpha</keyword></wrapper></keywords>", "alpha")]
     public void Unsupported_EndNote_container_shapes_remain_native(string container, string unsupportedXml, string marker) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles>" + unsupportedXml + "</record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
         AssertUnsupportedOwnerIsEmpty(item, container);
         Assert.Contains(item.NativeFields, field => field.Format == BibliographyFormat.EndNoteXml && field.Name == container && field.RawValue!.Contains(marker, StringComparison.Ordinal));
         item.Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         AssertUnsupportedOwnerIsEmpty(reopened, container);
         Assert.Contains(reopened.NativeFields, field => field.Name == container && field.RawValue!.Contains(marker, StringComparison.Ordinal));

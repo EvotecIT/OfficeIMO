@@ -56,7 +56,7 @@ public class RtfHtmlObjectsAndShapesTests {
         Assert.Equal(OfficeLength.Points(5), rtfObject.Width);
         Assert.Equal(OfficeLength.Points(10), rtfObject.Height);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         Assert.Contains(@"{\object\objlink\objw100\objh200{\*\objclass Package}{\*\objname Attachment}{\*\objdata 010203}}", rtf, StringComparison.Ordinal);
     }
 

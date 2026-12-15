@@ -11,7 +11,7 @@ public sealed class BibliographyParserFidelityTests {
     public void NBIB_full_compact_matching_preserves_interleaved_collective_author_order(bool collectiveInterleaving) {
         string source = "PMID- 1\nFAU - Smith, John\nAU  - Smith J\n" + (collectiveInterleaving ? "CN  - Research Group\n" : string.Empty) + "AU  - Brown B\nFAU - Jones, Jane\nAU  - Jones J\nTI  - Authors\n";
 
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         string[] expected = collectiveInterleaving ? new[] { "Smith", "Research Group", "Brown", "Jones" } : new[] { "Smith", "Brown", "Jones" };
         Assert.Equal(expected, item.Contributors.Select(static contributor => contributor.Name.Literal ?? contributor.Name.Family));
@@ -43,20 +43,20 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData("<?generated value?>")]
     [InlineData("<!-- generated --><?generated value?>")]
     public void EndNote_auto_detection_skips_leading_XML_trivia(string trivia) {
-        BibliographyReadResult read = BibliographyDocument.Parse(trivia + "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>");
+        BibliographyDocument read = BibliographyDocument.Parse(trivia + "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>");
 
-        Assert.Equal(BibliographyFormat.EndNoteXml, read.Document.SourceFormat);
-        Assert.Equal("1", Assert.Single(read.Document.Items).Key);
+        Assert.Equal(BibliographyFormat.EndNoteXml, read.SourceFormat);
+        Assert.Equal("1", Assert.Single(read.Items).Key);
     }
 
 
     [Fact]
     public void Recognized_RIS_scalar_continuation_updates_the_typed_field() {
         const string source = "TY  - BOOK\nID  - x\nPB  - Example\n      Press\nTI  - Work\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal("Example Press", reopened.Publisher);
         Assert.DoesNotContain(reopened.NativeFields, static field => field.Name == "PB");
@@ -65,7 +65,7 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void Recognized_RIS_page_date_and_identifier_continuations_update_typed_values() {
         const string source = "TY  - BOOK\nID  - x\nPY  - Spring\n      2025\nSP  - S\n      10\nEP  - S\n      20\nDO  - 10.1/\n      example\nER  -\n";
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal("Spring 2025", Assert.Single(item.Dates).Literal);
         Assert.Equal("S 10-S 20", item.Pages);
@@ -80,9 +80,9 @@ public sealed class BibliographyParserFidelityTests {
         var encoding = new UTF32Encoding(bigEndian, true, true);
         byte[] bytes = encoding.GetPreamble().Concat(encoding.GetBytes(source)).ToArray();
 
-        BibliographyReadResult read = BibliographyDocument.Load(new MemoryStream(bytes), BibliographyFormat.BibLatex);
+        BibliographyDocument read = BibliographyDocument.Load(new MemoryStream(bytes), new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
-        Assert.Equal("UTF32", Assert.Single(read.Document.Items).Title);
+        Assert.Equal("UTF32", Assert.Single(read.Items).Title);
     }
 
     [Theory]
@@ -92,7 +92,7 @@ public sealed class BibliographyParserFidelityTests {
     public void Empty_Bib_identifiers_are_retained_instead_of_throwing(string field) {
         string source = "@book{x,title={Empty}," + field + "={}}";
 
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains(document.Items[0].NativeFields, native => native.Name == field && native.Value == string.Empty);
@@ -106,7 +106,7 @@ public sealed class BibliographyParserFidelityTests {
     public void Invalid_NBIB_identifier_qualifiers_are_retained_as_native_tags(string value) {
         string source = "PMID- 1\nAID - " + value + "\nTI  - Identifier\n";
 
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains(document.Items[0].NativeFields, field => field.Name == "AID" && field.Value == value.TrimStart());
@@ -118,11 +118,11 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData("Book Chapter", BibliographyItemType.Chapter)]
     public void NBIB_publication_type_sets_the_typed_item_kind(string publicationType, BibliographyItemType expected) {
         string source = "PMID- 1\nPT  - " + publicationType + "\nTI  - Typed\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
 
         Assert.Equal(expected, Assert.Single(document.Items).Type);
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        Assert.Equal(expected, Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items).Type);
+        Assert.Equal(expected, Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items).Type);
     }
 
     [Theory]
@@ -131,7 +131,7 @@ public sealed class BibliographyParserFidelityTests {
     public void No_comma_Bib_names_apply_first_von_last_rules(string sourceName, string expectedGiven, string expectedParticle, string expectedFamily) {
         string source = "@book{x,title={Names},author={" + sourceName + "}}";
 
-        BibliographyName name = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.BibTex).Document.Items[0].Contributors).Name;
+        BibliographyName name = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items[0].Contributors).Name;
 
         Assert.Equal(expectedGiven, name.Given);
         Assert.Equal(expectedParticle, name.NonDroppingParticle);
@@ -141,13 +141,13 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void NBIB_location_identifier_tag_survives_strict_edit_and_reopen() {
         const string source = "PMID- 1\nLID - 10.1000/example [doi]\nTI  - Original\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains("LID - 10.1000/example [doi]", written.Content, StringComparison.Ordinal);
-        Assert.Equal("10.1000/example", Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items[0].Identifiers, identifier => identifier.Scheme == "doi").Value);
+        Assert.Equal("10.1000/example", Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items[0].Identifiers, identifier => identifier.Scheme == "doi").Value);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData("url")]
     public void Edited_EndNote_extension_retains_its_foreign_namespace(string fieldName) {
         string source = "<xml xmlns:ext=\"urn:extension\"><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><ext:" + fieldName + " mode=\"safe\">old</ext:" + fieldName + "></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyNativeField field = Assert.Single(document.Items[0].NativeFields, native => native.Name == fieldName);
         field.Value = "new";
 
@@ -195,7 +195,7 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void CSL_typed_property_matching_is_case_sensitive_at_every_level() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"title\":\"typed\",\"Title\":\"extension\",\"URL\":\"https://typed.example\",\"Url\":\"extension-url\",\"author\":[{\"family\":\"Smith\",\"Family\":\"extension-family\"}],\"issued\":{\"literal\":\"2026\",\"Literal\":\"extension-date\"}}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         using JsonDocument json = JsonDocument.Parse(written.Content);
@@ -211,17 +211,17 @@ public sealed class BibliographyParserFidelityTests {
 
     [Fact]
     public void Classic_BibTeX_named_month_is_emitted_as_a_month_name() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Month},year=2024,month=jan}", BibliographyFormat.BibTex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Month},year=2024,month=jan}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains("month = {January}", written.Content, StringComparison.Ordinal);
-        Assert.Equal(1, Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibTex).Document.Items[0].Dates).Month);
+        Assert.Equal(1, Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items[0].Dates).Month);
     }
 
     [Fact]
     public void Unknown_classic_BibTeX_month_is_retained_as_a_native_field() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Month},year=2024,month=notamonth}", BibliographyFormat.BibTex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Month},year=2024,month=notamonth}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -230,11 +230,11 @@ public sealed class BibliographyParserFidelityTests {
 
     [Fact]
     public void NBIB_type_edit_reports_stale_publication_type_before_replacement() {
-        BibliographyDocument document = BibliographyDocument.Parse("PMID- 1\nPT  - Book\nTI  - Type\n", BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("PMID- 1\nPT  - Book\nTI  - Type\n", new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         document.Items[0].Type = BibliographyItemType.ArticleJournal;
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Contains(written.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV122" && diagnostic.Field == "PT");
         Assert.DoesNotContain("PT  - Book", written.Content, StringComparison.Ordinal);
@@ -248,7 +248,7 @@ public sealed class BibliographyParserFidelityTests {
     public void Quoted_BibTeX_values_track_braces_around_inner_quotes() {
         const string source = "@book{x,title=\"An {\"inner\"} title\",publisher={Example Press}}";
 
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.BibTex).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items);
 
         Assert.Equal("An {\"inner\"} title", item.Title);
         Assert.Equal("Example Press", item.Publisher);
@@ -303,13 +303,13 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void Parsed_EndNote_preserve_mode_honors_the_declared_byte_encoding() {
         const string source = "<?xml version=\"1.0\" encoding=\"utf-16\"?><xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyWriteResult written = document.Write();
 
         Assert.Equal(new byte[] { 0xFF, 0xFE }, written.Bytes.Take(2));
         Assert.Equal(source, Encoding.Unicode.GetString(written.Bytes, 2, written.Bytes.Length - 2));
-        Assert.Equal("1", Assert.Single(BibliographyDocument.Load(new MemoryStream(written.Bytes), BibliographyFormat.EndNoteXml).Document.Items).Key);
+        Assert.Equal("1", Assert.Single(BibliographyDocument.Load(new MemoryStream(written.Bytes), new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items).Key);
     }
 
 
@@ -321,17 +321,17 @@ public sealed class BibliographyParserFidelityTests {
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
-        Assert.Equal(new[] { "item", "ITEM" }, BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items.Select(static item => item.Key));
+        Assert.Equal(new[] { "item", "ITEM" }, BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items.Select(static item => item.Key));
     }
 
     [Fact]
     public void EndNote_year_and_publication_text_merge_without_duplicating_the_year() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><dates><year>2024</year><pub-dates><date>May 2024</date></pub-dates></dates></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyDate parsed = Assert.Single(document.Items[0].Dates);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Dates);
 
         Assert.Equal(2024, parsed.Year);
         Assert.Equal(5, parsed.Month);
@@ -358,11 +358,11 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Parsed_Bib_item_type_edits_use_the_new_exact_type(BibliographyFormat format) {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Type}}", format).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Type}}", new BibliographyLoadOptions { Format = format });
         document.Items[0].Type = BibliographyItemType.ArticleJournal;
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         Assert.StartsWith("@article{", written.Content, StringComparison.Ordinal);
         Assert.Equal(BibliographyItemType.ArticleJournal, reopened.Type);
@@ -371,10 +371,10 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void CSL_date_role_order_survives_strict_canonical_output() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"accessed\":{\"date-parts\":[[2026,2,3]]},\"issued\":{\"date-parts\":[[2025,1,2]]}}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Equal(new[] { BibliographyDateRole.Accessed, BibliographyDateRole.Issued }, reopened.Dates.Select(static date => date.Role));
     }
@@ -385,7 +385,7 @@ public sealed class BibliographyParserFidelityTests {
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Thesis, Title = "Thesis" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
 
         Assert.StartsWith("@thesis{", written.Content, StringComparison.Ordinal);
         Assert.Equal(BibliographyItemType.Thesis, reopened.Type);
@@ -461,7 +461,7 @@ public sealed class BibliographyParserFidelityTests {
         document.Items.Add(new BibliographyItem { Key = format == BibliographyFormat.EndNoteXml ? "1" : "x", Type = BibliographyItemType.Document, Title = format == BibliographyFormat.EndNoteXml ? "Generic" : "Document" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         if (format == BibliographyFormat.Ris) Assert.Contains("TY  - GEN", written.Content, StringComparison.Ordinal);
         if (format == BibliographyFormat.CslJson) {
@@ -483,11 +483,11 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData("PMID- 1\nTI  - x", BibliographyFormat.Nbib, 1)]
     [InlineData("<xml><records /></xml>", BibliographyFormat.EndNoteXml, 0)]
     public void Auto_detection_skips_a_leading_BOM(string source, BibliographyFormat expected, int expectedCount) {
-        BibliographyReadResult read = BibliographyDocument.Parse(source);
+        BibliographyDocument read = BibliographyDocument.Parse(source);
 
-        Assert.Equal(expected, read.Document.SourceFormat);
+        Assert.Equal(expected, read.SourceFormat);
         Assert.False(read.HasErrors);
-        Assert.Equal(expectedCount, read.Document.Items.Count);
+        Assert.Equal(expectedCount, read.Items.Count);
     }
 
     [Fact]
@@ -500,7 +500,7 @@ public sealed class BibliographyParserFidelityTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Equal(new[] { "DOI", "PMID", "ISSN" }, reopened.Identifiers.Select(static identifier => identifier.Scheme.ToUpperInvariant()));
     }
@@ -508,12 +508,12 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void EndNote_identifier_order_survives_strict_canonical_output() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><electronic-resource-num>10.1/example</electronic-resource-num><isbn>978-1-4028-9462-6</isbn><accession-num>2608.00001</accession-num></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Equal(new[] { "DOI", "ISBN", "accession" }, document.Items[0].Identifiers.Select(static identifier => identifier.Scheme));
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal(new[] { "DOI", "ISBN", "accession" }, reopened.Identifiers.Select(static identifier => identifier.Scheme));
     }
@@ -551,7 +551,7 @@ public sealed class BibliographyParserFidelityTests {
     public void Escaped_BibTeX_braces_do_not_group_name_separators() {
         const string source = "@book{x,author={Doe, John \\{ and Smith, Jane}}";
 
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.BibTex).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items);
 
         Assert.Equal(2, item.Contributors.Count);
         Assert.Equal(new[] { "Doe", "Smith" }, item.Contributors.Select(static contributor => contributor.Name.Family));
@@ -565,7 +565,7 @@ public sealed class BibliographyParserFidelityTests {
         document.Items.Add(new BibliographyItem { Key = "x", Type = type, Title = "Conference" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.StartsWith("TY  - " + token, written.Content, StringComparison.Ordinal);
         Assert.Equal(type, reopened.Type);

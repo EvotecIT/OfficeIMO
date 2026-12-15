@@ -2,17 +2,17 @@ namespace OfficeIMO.Reader.AsciiDoc;
 
 internal static class AsciiDocReaderChunkBuilder {
     internal static IEnumerable<ReaderChunk> BuildBlockChunks(
-        AsciiDocParseResult result,
+        AsciiDocDocument result,
         string sourceName,
         ReaderOptions readerOptions,
         ReaderAsciiDocOptions options,
         CancellationToken cancellationToken) {
         // Options belong to this read operation. Reuse one document catalog so
         // cross-block references resolve without rebuilding it for every chunk.
-        options.MarkdownOptions.References ??= AsciiDocReferenceCatalog.Create(result.Document, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken);
+        options.MarkdownOptions.References ??= AsciiDocReferenceCatalog.Create(result, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken);
         var headingStack = new List<HeadingState>();
         var attachedBlocks = new HashSet<AsciiDocBlock>(
-            result.Document.BlocksOfType<AsciiDocListBlock>()
+            result.BlocksOfType<AsciiDocListBlock>()
                 .SelectMany(static list => list.Items)
                 .SelectMany(static item => item.AttachedBlocks));
         int emittedIndex = 0;
@@ -20,7 +20,7 @@ internal static class AsciiDocReaderChunkBuilder {
         OfficeConversionReport markdownReport = null!;
         AsciiDocMarkdownExportOptions markdownOptions = options.MarkdownOptions.Clone();
         markdownOptions.OnReport = report => markdownReport = report;
-        foreach (AsciiDocBlockContext context in result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
+        foreach (AsciiDocBlockContext context in result.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
             sourceIndex++;
             cancellationToken.ThrowIfCancellationRequested();
             AsciiDocBlock block = context.Block;
@@ -63,7 +63,7 @@ internal static class AsciiDocReaderChunkBuilder {
     }
 
     internal static IEnumerable<ReaderChunk> BuildDocumentChunks(
-        AsciiDocParseResult result,
+        AsciiDocDocument result,
         string sourceName,
         ReaderOptions readerOptions,
         ReaderAsciiDocOptions options,
@@ -72,12 +72,12 @@ internal static class AsciiDocReaderChunkBuilder {
         OfficeConversionReport markdownReport = null!;
         AsciiDocMarkdownExportOptions markdownOptions = options.MarkdownOptions.Clone();
         markdownOptions.OnReport = report => markdownReport = report;
-        var markdownDocument = result.Document.ToMarkdown(markdownOptions, cancellationToken);
+        var markdownDocument = result.ToMarkdown(markdownOptions, cancellationToken);
         var attachedBlocks = new HashSet<AsciiDocBlock>(
-            result.Document.BlocksOfType<AsciiDocListBlock>()
+            result.BlocksOfType<AsciiDocListBlock>()
                 .SelectMany(static list => list.Items)
                 .SelectMany(static item => item.AttachedBlocks));
-        string text = string.Join("\n\n", result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)
+        string text = string.Join("\n\n", result.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)
             .Where(context => !attachedBlocks.Contains(context.Block) && ShouldEmit(context.Block, options))
             .Select(context => GetPlainText(context.Block, context.Attributes, options, cancellationToken))
             .Where(value => value.Length > 0));
@@ -95,7 +95,7 @@ internal static class AsciiDocReaderChunkBuilder {
                     BlockIndex = partIndex,
                     SourceBlockIndex = 0,
                     StartLine = 1,
-                    EndLine = GetDocumentEndLine(result.Document.Source),
+                    EndLine = GetDocumentEndLine(result.Source),
                     SourceBlockKind = "document",
                     BlockAnchor = "asciidoc-document"
                 },

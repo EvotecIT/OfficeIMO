@@ -21,18 +21,18 @@ public sealed class AsciiDocLosslessParsingTests {
             "----\r\n" +
             "diagram::architecture[format=svg]\n";
 
-        AsciiDocParseResult result = AsciiDocDocument.Parse(source);
+        AsciiDocDocument result = AsciiDocDocument.Parse(source);
 
-        Assert.True(result.IsLossless);
-        Assert.Equal(source, result.Document.ToAsciiDoc());
+        Assert.True(result.SyntaxTree.IsLossless);
+        Assert.Equal(source, result.ToAsciiDoc());
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "ADOC900");
-        Assert.Contains(result.Document.Blocks, block => block is AsciiDocHeading heading && heading.IsDocumentTitle);
-        Assert.Contains(result.Document.Blocks, block => block is AsciiDocAttributeEntry attribute && attribute.Name == "toc");
-        Assert.Contains(result.Document.Blocks, block => block is AsciiDocLineComment);
-        Assert.Contains(result.Document.Blocks, block => block is AsciiDocParagraph paragraph && paragraph.Text == "First line\nsecond line");
-        Assert.Equal(2, result.Document.Blocks.OfType<AsciiDocListBlock>().Count());
-        Assert.Contains(result.Document.Blocks, block => block is AsciiDocDelimitedBlock delimited && delimited.Kind == AsciiDocDelimitedBlockKind.Listing);
-        AsciiDocBlockMacro macro = Assert.Single(result.Document.Blocks.OfType<AsciiDocBlockMacro>());
+        Assert.Contains(result.Blocks, block => block is AsciiDocHeading heading && heading.IsDocumentTitle);
+        Assert.Contains(result.Blocks, block => block is AsciiDocAttributeEntry attribute && attribute.Name == "toc");
+        Assert.Contains(result.Blocks, block => block is AsciiDocLineComment);
+        Assert.Contains(result.Blocks, block => block is AsciiDocParagraph paragraph && paragraph.Text == "First line\nsecond line");
+        Assert.Equal(2, result.Blocks.OfType<AsciiDocListBlock>().Count());
+        Assert.Contains(result.Blocks, block => block is AsciiDocDelimitedBlock delimited && delimited.Kind == AsciiDocDelimitedBlockKind.Listing);
+        AsciiDocBlockMacro macro = Assert.Single(result.Blocks.OfType<AsciiDocBlockMacro>());
         Assert.Equal("diagram", macro.Name);
         Assert.False(macro.IsKnown);
     }
@@ -40,7 +40,7 @@ public sealed class AsciiDocLosslessParsingTests {
     [Fact]
     public void RootChildren_AreContiguousAndSliceBackToOriginalSource() {
         const string source = "= Title\n\nParagraph\r\n* item\ncustom::target[x=1]";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
 
         Assert.True(document.SyntaxTree.IsLossless);
         Assert.Equal(source, string.Concat(document.SyntaxTree.Root.Children.Select(node => node.OriginalText)));
@@ -59,7 +59,7 @@ public sealed class AsciiDocLosslessParsingTests {
     [Fact]
     public void TokenNodes_RetainMarkersAndLineEndings() {
         const string source = "== Section\r\n:name: value\nmacro::target[a=b]\r";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
 
         AsciiDocSyntaxNode heading = document.SyntaxTree.Root.Children[0];
         Assert.Equal("==", Assert.Single(heading.Children, node => node.Kind == AsciiDocSyntaxKind.HeadingMarker).OriginalText);
@@ -78,31 +78,31 @@ public sealed class AsciiDocLosslessParsingTests {
     public void UnterminatedDelimitedBlock_IsDiagnosedAndPreserved() {
         const string source = "----\ncode\r\nstill code";
 
-        AsciiDocParseResult result = AsciiDocDocument.Parse(source);
+        AsciiDocDocument result = AsciiDocDocument.Parse(source);
 
-        AsciiDocDelimitedBlock block = Assert.Single(result.Document.Blocks.OfType<AsciiDocDelimitedBlock>());
+        AsciiDocDelimitedBlock block = Assert.Single(result.Blocks.OfType<AsciiDocDelimitedBlock>());
         Assert.False(block.IsTerminated);
         Assert.Equal("ADOC001", Assert.Single(result.Diagnostics).Code);
         Assert.True(result.HasErrors);
-        Assert.True(result.IsLossless);
-        Assert.Equal(source, result.Document.ToAsciiDoc());
+        Assert.True(result.SyntaxTree.IsLossless);
+        Assert.Equal(source, result.ToAsciiDoc());
     }
 
     [Fact]
     public void EmptySource_IsLossless() {
-        AsciiDocParseResult result = AsciiDocDocument.Parse(string.Empty);
+        AsciiDocDocument result = AsciiDocDocument.Parse(string.Empty);
 
-        Assert.True(result.IsLossless);
-        Assert.Empty(result.Document.Blocks);
-        Assert.Equal(string.Empty, result.Document.ToAsciiDoc());
-        Assert.Equal(1, result.Document.Source.LineCount);
+        Assert.True(result.SyntaxTree.IsLossless);
+        Assert.Empty(result.Blocks);
+        Assert.Equal(string.Empty, result.ToAsciiDoc());
+        Assert.Equal(1, result.Source.LineCount);
     }
 
     [Fact]
     public void SourceWithoutFinalLineEnding_RemainsWithoutOne() {
         const string source = "= Title\n\nLast paragraph";
 
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
 
         Assert.Equal(source, document.ToAsciiDoc());
         Assert.DoesNotContain("Last paragraph\n", document.ToAsciiDoc());
@@ -121,12 +121,12 @@ public sealed class AsciiDocLosslessParsingTests {
     public void CommonDelimitedBlocks_AreTypedAndLossless(string delimiter, AsciiDocDelimitedBlockKind expectedKind) {
         string source = delimiter + "\ncontent\n" + delimiter + "\n";
 
-        AsciiDocParseResult result = AsciiDocDocument.Parse(source);
+        AsciiDocDocument result = AsciiDocDocument.Parse(source);
 
-        AsciiDocDelimitedBlock block = Assert.Single(result.Document.Blocks.OfType<AsciiDocDelimitedBlock>());
+        AsciiDocDelimitedBlock block = Assert.Single(result.Blocks.OfType<AsciiDocDelimitedBlock>());
         Assert.Equal(expectedKind, block.Kind);
         Assert.True(block.IsTerminated);
-        Assert.Equal(source, result.Document.ToAsciiDoc());
+        Assert.Equal(source, result.ToAsciiDoc());
     }
 
     [Theory]
@@ -140,20 +140,20 @@ public sealed class AsciiDocLosslessParsingTests {
     public void VariableLengthDelimitedBlocks_AreTypedAndLossless(string delimiter, AsciiDocDelimitedBlockKind expectedKind) {
         string source = delimiter + "\ncontent\n" + delimiter + "\n";
 
-        AsciiDocParseResult result = AsciiDocDocument.Parse(source);
+        AsciiDocDocument result = AsciiDocDocument.Parse(source);
 
-        AsciiDocDelimitedBlock block = Assert.Single(result.Document.Blocks.OfType<AsciiDocDelimitedBlock>());
+        AsciiDocDelimitedBlock block = Assert.Single(result.Blocks.OfType<AsciiDocDelimitedBlock>());
         Assert.Equal(expectedKind, block.Kind);
         Assert.Equal(delimiter, block.Delimiter);
         Assert.True(block.IsTerminated);
-        Assert.Equal(source, result.Document.ToAsciiDoc());
+        Assert.Equal(source, result.ToAsciiDoc());
     }
 
     [Fact]
     public void HeadingLevels_DistinguishDocumentTitleFromSections() {
         const string source = "= Document\n== First\n=== Second\n";
 
-        AsciiDocHeading[] headings = AsciiDocDocument.Parse(source).Document.BlocksOfType<AsciiDocHeading>().ToArray();
+        AsciiDocHeading[] headings = AsciiDocDocument.Parse(source).BlocksOfType<AsciiDocHeading>().ToArray();
 
         Assert.True(headings[0].IsDocumentTitle);
         Assert.Equal(0, headings[0].SectionLevel);
@@ -166,7 +166,7 @@ public sealed class AsciiDocLosslessParsingTests {
     public void AttributeUnsetForms_AreRecognizedWithoutChangingSource() {
         const string source = ":toc!:\n:!sectnums:\n";
 
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocAttributeEntry[] entries = document.BlocksOfType<AsciiDocAttributeEntry>().ToArray();
 
         Assert.Equal(2, entries.Length);

@@ -57,7 +57,7 @@ public sealed class CslBibliographyLinkTests {
     }
 
     private static CslProcessor Processor(string variable, string value, string? layout, CslRenderOptions options) {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"" + variable + "\":" + JsonSerializer.Serialize(value) + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"" + variable + "\":" + JsonSerializer.Serialize(value) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         layout ??= "<text variable=\"" + variable + "\"/>";
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"" + variable + "\"/></layout></citation><bibliography><layout>" + layout + "</layout></bibliography></style>");
         return new CslProcessor(document, style, options);

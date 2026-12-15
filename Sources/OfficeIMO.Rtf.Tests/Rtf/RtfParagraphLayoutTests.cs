@@ -11,11 +11,11 @@ public class RtfParagraphLayoutTests {
     public void Read_Binds_Paragraph_Layout_Controls_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi\pard\pagebb\keepn\keep\noline\hyphpar0\contextualspace\adjustright\nosnaplinegrid\nowidctlpar\outlinelevel2\sb120\sa240\sbauto1\saauto0\sl360\slmult0 Layout\par\pard Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(2, result.Document.Paragraphs.Count);
-        RtfParagraph layout = result.Document.Paragraphs[0];
+        Assert.Equal(2, result.Paragraphs.Count);
+        RtfParagraph layout = result.Paragraphs[0];
         Assert.Equal("Layout", layout.ToPlainText());
         Assert.True(layout.PageBreakBefore);
         Assert.True(layout.KeepWithNext);
@@ -34,7 +34,7 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(360, layout.LineSpacingTwips);
         Assert.False(layout.LineSpacingMultiple);
 
-        RtfParagraph plain = result.Document.Paragraphs[1];
+        RtfParagraph plain = result.Paragraphs[1];
         Assert.Equal("Plain", plain.ToPlainText());
         Assert.False(plain.PageBreakBefore);
         Assert.False(plain.KeepWithNext);
@@ -75,8 +75,8 @@ public class RtfParagraphLayoutTests {
             .SnapToLineGrid();
         document.AddParagraph("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\pagebb", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\keepn", rtf, StringComparison.Ordinal);
@@ -97,7 +97,7 @@ public class RtfParagraphLayoutTests {
         Assert.Contains(@"\sl360", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\slmult0", rtf, StringComparison.Ordinal);
 
-        RtfParagraph layout = read.Document.Paragraphs[0];
+        RtfParagraph layout = read.Paragraphs[0];
         Assert.True(layout.PageBreakBefore);
         Assert.True(layout.KeepWithNext);
         Assert.True(layout.KeepLinesTogether);
@@ -115,22 +115,22 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(360, layout.LineSpacingTwips);
         Assert.False(layout.LineSpacingMultiple);
 
-        RtfParagraph hyphenate = read.Document.Paragraphs[1];
+        RtfParagraph hyphenate = read.Paragraphs[1];
         Assert.True(hyphenate.AutoHyphenation);
         Assert.Null(hyphenate.ContextualSpacing);
         Assert.Null(hyphenate.AdjustRightIndent);
         Assert.Null(hyphenate.SnapToLineGrid);
 
-        RtfParagraph noContextual = read.Document.Paragraphs[2];
+        RtfParagraph noContextual = read.Paragraphs[2];
         Assert.False(noContextual.ContextualSpacing);
 
-        RtfParagraph noAdjust = read.Document.Paragraphs[3];
+        RtfParagraph noAdjust = read.Paragraphs[3];
         Assert.False(noAdjust.AdjustRightIndent);
 
-        RtfParagraph snap = read.Document.Paragraphs[4];
+        RtfParagraph snap = read.Paragraphs[4];
         Assert.True(snap.SnapToLineGrid);
 
-        RtfParagraph plain = read.Document.Paragraphs[5];
+        RtfParagraph plain = read.Paragraphs[5];
         Assert.False(plain.PageBreakBefore);
         Assert.False(plain.KeepWithNext);
         Assert.False(plain.KeepLinesTogether);
@@ -172,8 +172,8 @@ public class RtfParagraphLayoutTests {
         paragraph.Edit(xml => xml.ParagraphProperties.OutlineLevel = new OutlineLevel { Val = 2 });
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.True(rtfParagraph.PageBreakBefore);
@@ -265,8 +265,8 @@ public class RtfParagraphLayoutTests {
     public void Rtf_To_Word_Bridge_Applies_Paragraph_Alignment_And_Indents() {
         const string rtf = @"{\rtf1\ansi\pard\qc Centred.\par\pard\qr Right.\par\pard\qj Justified.\par\pard\li720\ri360\fi-360 Indented.\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
-        using WordDocument word = result.Document.ToWord();
+        RtfDocument result = RtfDocument.Parse(rtf);
+        using WordDocument word = result.ToWord();
 
         Assert.Equal(4, word.Paragraphs.Count);
         Assert.Equal(WordParagraphAlignment.Center, word.Paragraphs[0].Alignment);
@@ -292,8 +292,8 @@ public class RtfParagraphLayoutTests {
         indented.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D);
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         Assert.Equal(RtfTextAlignment.Center, rtfDocument.Paragraphs[0].DirectAlignment);
         Assert.Equal(RtfTextAlignment.Justify, rtfDocument.Paragraphs[1].DirectAlignment);
@@ -322,12 +322,12 @@ public class RtfParagraphLayoutTests {
     public void Read_Binds_Paragraph_Direction_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi\pard\rtlpar RTL\par\pard Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(2, result.Document.Paragraphs.Count);
-        Assert.Equal(RtfTextDirection.RightToLeft, result.Document.Paragraphs[0].Direction);
-        Assert.Null(result.Document.Paragraphs[1].Direction);
+        Assert.Equal(2, result.Paragraphs.Count);
+        Assert.Equal(RtfTextDirection.RightToLeft, result.Paragraphs[0].Direction);
+        Assert.Null(result.Paragraphs[1].Direction);
     }
 
     [Fact]
@@ -336,13 +336,13 @@ public class RtfParagraphLayoutTests {
         document.AddParagraph("RTL").Direction(RtfTextDirection.RightToLeft);
         document.AddParagraph("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\pard\rtlpar\ql RTL", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pard\ql Plain", rtf, StringComparison.Ordinal);
-        Assert.Equal(RtfTextDirection.RightToLeft, result.Document.Paragraphs[0].Direction);
-        Assert.Null(result.Document.Paragraphs[1].Direction);
+        Assert.Equal(RtfTextDirection.RightToLeft, result.Paragraphs[0].Direction);
+        Assert.Null(result.Paragraphs[1].Direction);
     }
 
     [Fact]
@@ -352,8 +352,8 @@ public class RtfParagraphLayoutTests {
         paragraph.BiDi = true;
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, rtfParagraph.Direction);
@@ -375,11 +375,11 @@ public class RtfParagraphLayoutTests {
     public void Read_Binds_Paragraph_Frame_Positioning_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi\pard\absw5040\absh-720\phpg\posxc\pvpg\posyt\abslock\absnoovrlp0\nowrap\dxfrtext173\dfrmtxtx240\dfrmtxty360\overlay\dropcapli3\dropcapt2 Framed\par\pard Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(2, result.Document.Paragraphs.Count);
-        RtfParagraph framed = result.Document.Paragraphs[0];
+        Assert.Equal(2, result.Paragraphs.Count);
+        RtfParagraph framed = result.Paragraphs[0];
         Assert.Equal("Framed", framed.ToPlainText());
         Assert.True(framed.Frame.HasAnyValue);
         Assert.Equal(5040, framed.Frame.WidthTwips);
@@ -400,7 +400,7 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(3, framed.Frame.DropCapLines);
         Assert.Equal(RtfDropCapKind.Margin, framed.Frame.DropCapKind);
 
-        RtfParagraph plain = result.Document.Paragraphs[1];
+        RtfParagraph plain = result.Paragraphs[1];
         Assert.Equal("Plain", plain.ToPlainText());
         Assert.False(plain.Frame.HasAnyValue);
     }
@@ -422,12 +422,12 @@ public class RtfParagraphLayoutTests {
         });
         document.AddParagraph("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\absw3600\absh0\phmrg\posnegx-180\pvpara\posy720\abslock\absnoovrlp1\nowrap\dxfrtext120\dfrmtxtx240\dfrmtxty360\overlay\dropcapli2\dropcapt1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\phcol\posxi\pvmrg\posyout\ql Inside", rtf, StringComparison.Ordinal);
-        RtfParagraph framed = read.Document.Paragraphs[0];
+        RtfParagraph framed = read.Paragraphs[0];
         Assert.Equal(3600, framed.Frame.WidthTwips);
         Assert.Equal(0, framed.Frame.HeightTwips);
         Assert.Equal(RtfParagraphFrameHorizontalAnchor.Margin, framed.Frame.HorizontalAnchor);
@@ -446,12 +446,12 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(2, framed.Frame.DropCapLines);
         Assert.Equal(RtfDropCapKind.InText, framed.Frame.DropCapKind);
 
-        RtfParagraph inside = read.Document.Paragraphs[1];
+        RtfParagraph inside = read.Paragraphs[1];
         Assert.Equal(RtfParagraphFrameHorizontalAnchor.Column, inside.Frame.HorizontalAnchor);
         Assert.Equal(RtfParagraphFrameHorizontalPosition.Inside, inside.Frame.HorizontalPosition);
         Assert.Equal(RtfParagraphFrameVerticalAnchor.Margin, inside.Frame.VerticalAnchor);
         Assert.Equal(RtfParagraphFrameVerticalPosition.Outside, inside.Frame.VerticalPosition);
 
-        Assert.False(read.Document.Paragraphs[2].Frame.HasAnyValue);
+        Assert.False(read.Paragraphs[2].Frame.HasAnyValue);
     }
 }

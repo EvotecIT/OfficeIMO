@@ -17,7 +17,7 @@ internal static partial class RtfReaderAdapter {
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
         var source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
 
-        RtfReadResult readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+        RtfDocument readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
         IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
         return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
     }
@@ -43,7 +43,7 @@ internal static partial class RtfReaderAdapter {
                 parseStream.Position = parseStartPosition;
             }
 
-            RtfReadResult readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+            RtfDocument readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
             IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
             return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
         } finally {
@@ -66,15 +66,15 @@ internal static partial class RtfReaderAdapter {
             SourceId = BuildSourceId(logicalSourceName)
         };
 
-        IReadOnlyList<ReaderChunk> chunks = Read(document, source, effectiveReaderOptions, effectiveRtfOptions, Array.Empty<RtfDiagnostic>(), cancellationToken).ToArray();
+        IReadOnlyList<ReaderChunk> chunks = ReadRtfResultCore(document, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken).ToArray();
         return CompleteChunkResult(chunks, effectiveRtfOptions.Report);
     }
 
-    private static IEnumerable<ReaderChunk> ReadRtfResultCore(RtfReadResult readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> ReadRtfResultCore(RtfDocument readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(readResult);
         rtfOptions.Report.AddReadDiagnostics(readResult.Diagnostics, source.Path);
         IReadOnlyList<RtfDiagnostic> diagnostics = rtfOptions.IncludeDiagnostics ? readResult.Diagnostics : Array.Empty<RtfDiagnostic>();
-        foreach (var chunk in Read(readResult.Document, source, readerOptions, rtfOptions, diagnostics, cancellationToken)) {
+        foreach (var chunk in Read(readResult, source, readerOptions, rtfOptions, diagnostics, cancellationToken)) {
             yield return chunk;
         }
     }

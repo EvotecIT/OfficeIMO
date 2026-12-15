@@ -10,7 +10,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
         document.Items.Add(new BibliographyItem { Key = "a_b", Type = BibliographyItemType.Book, Title = "Second" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, format).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -54,10 +54,10 @@ public sealed class BibliographyReviewWave36RegressionTests {
             ? "<?xml version=\"1.0\"?><library xmlns=\"urn:example\"><metadata/><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></library>"
             : "<!--before--><library><metadata/><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></library>";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source);
+        BibliographyDocument read = BibliographyDocument.Parse(source);
 
-        Assert.Equal(BibliographyFormat.EndNoteXml, read.Document.SourceFormat);
-        Assert.Equal("1", Assert.Single(read.Document.Items).Key);
+        Assert.Equal(BibliographyFormat.EndNoteXml, read.SourceFormat);
+        Assert.Equal("1", Assert.Single(read.Items).Key);
     }
 
     [Fact]
@@ -76,11 +76,11 @@ public sealed class BibliographyReviewWave36RegressionTests {
     [InlineData("keywords")]
     public void Whitespace_only_EndNote_containers_survive_unrelated_strict_edits(string container) {
         string source = $"<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><{container}>\n  </{container}></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Publisher = "Publisher";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Contains(reopened.NativeFields, field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, container, StringComparison.OrdinalIgnoreCase));
     }
@@ -91,7 +91,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
         document.Items.Add(new BibliographyItem { Key = "custom", Type = BibliographyItemType.Unknown, NativeType = "custom-article", Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Equal(BibliographyItemType.Unknown, reopened.Type);
         Assert.Equal("custom-article", reopened.NativeType);

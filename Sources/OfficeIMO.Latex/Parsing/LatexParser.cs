@@ -3,12 +3,13 @@ namespace OfficeIMO.Latex;
 /// <summary>Lossless, non-executing LaTeX parser.</summary>
 internal static class LatexParser {
     /// <summary>Parses tokens, nested syntax, and the bounded OfficeIMO profile.</summary>
-    public static LatexParseResult Parse(
+    public static LatexDocument Parse(
         string source,
         LatexLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         options = (options ?? new LatexLoadOptions()).Clone();
+        options.OnReport = null;
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(source, options);
         var sourceText = new LatexSourceText(source, cancellationToken);
@@ -24,7 +25,6 @@ internal static class LatexParser {
                 syntaxTree.Root.Span));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        var document = new LatexDocument(sourceText, syntaxTree, tokens, diagnostics, options, cancellationToken);
-        return new LatexParseResult(document, diagnostics);
+        return new LatexDocument(sourceText, syntaxTree, tokens, diagnostics, options, cancellationToken);
     }
 }

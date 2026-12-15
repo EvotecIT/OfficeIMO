@@ -9,7 +9,7 @@ public sealed class BibliographyReviewWave33RegressionTests {
         string source = (leadingBom ? "\uFEFF" : "") + "[{\"id\":\"" + prefix + "\",\"x\":\"long\"}]";
         var options = new BibliographyLoadOptions { MaxValueLength = 3 };
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
 
         BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, candidate => candidate.Code == "BIBLIM001");
         Assert.Equal(source.IndexOf("\"long\"", StringComparison.Ordinal), diagnostic.Offset);
@@ -21,7 +21,7 @@ public sealed class BibliographyReviewWave33RegressionTests {
         string source = "[{\"id\":\"x\",\"title\":\"" + new string('x', 16 * 1024 * 1024) + "\"}]";
         var options = new BibliographyLoadOptions { MaxValueLength = 20 * 1024 * 1024 };
         BibliographyCancellationTest.AssertObserved(token =>
-            BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options, token));
+            BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson), token));
     }
 
     [Fact]
@@ -31,10 +31,10 @@ public sealed class BibliographyReviewWave33RegressionTests {
         string source = opening + new string('a', fillerLength) + "\\u00e9\"}]";
         var options = new BibliographyLoadOptions { MaxValueLength = fillerLength + 1 };
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
 
         Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.Equal(new string('a', fillerLength) + "é", read.Document.Items[0].Title);
+        Assert.Equal(new string('a', fillerLength) + "é", read.Items[0].Title);
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class BibliographyReviewWave33RegressionTests {
         BibliographyDocument document = CreateDocument(BibliographyFormat.EndNoteXml, "IsBn", "978-1-4028-9462-6");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
 
         Assert.Equal("IsBn", reopened.Scheme);
     }

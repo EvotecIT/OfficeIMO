@@ -74,7 +74,7 @@ public sealed class CslReviewRegressionTests {
         Assert.Equal(expected, new CslProcessor(Data("[{\"id\":\"a\",\"type\":\"book\"}]"), style, new CslRenderOptions { Locale = requestedLocale }).Render(new[] { citation }).Citations.Single().Content);
     }
 
-    private static BibliographyDocument Data(string json) => BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+    private static BibliographyDocument Data(string json) => BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
     [Fact]
     public void LanguageOnlySelectionsPrioritizeCallerPrimaryDialectData() {

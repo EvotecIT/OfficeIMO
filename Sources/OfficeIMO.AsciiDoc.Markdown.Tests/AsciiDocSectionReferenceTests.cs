@@ -3,7 +3,7 @@ namespace OfficeIMO.AsciiDoc.Markdown.Tests;
 public sealed class AsciiDocSectionReferenceTests {
     [Fact]
     public void GeneratedCrossReferencesReachHeadingsInHtmlAndPreserveClasses() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("[.wide]\n== A *Bold* Title\n\n== A *Bold* Title\n\nSee <<_a_bold_title>> and xref:_a_bold_title_2[].\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("[.wide]\n== A *Bold* Title\n\n== A *Bold* Title\n\nSee <<_a_bold_title>> and xref:_a_bold_title_2[].\n");
         OfficeIMO.OfficeConversionReport conversionReport1 = null!;
         var result = document.ToMarkdown(new() { OnReport = r => conversionReport1 = r });
         var resultReport = (AsciiDocToMarkdownReport)conversionReport1;
@@ -21,7 +21,7 @@ public sealed class AsciiDocSectionReferenceTests {
 
     [Fact]
     public void ExplicitInlineHeadingAnchorHasOneHtmlTargetAndDisabledIdsStayDisabled() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("== Inline [[inline-id]]\n\n:!sectids:\n\n== Disabled\n\nSee <<inline-id>>.\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("== Inline [[inline-id]]\n\n:!sectids:\n\n== Disabled\n\nSee <<inline-id>>.\n");
         var result = document.ToMarkdown(null);
         HeadingBlock[] headings = result.Blocks.OfType<HeadingBlock>().ToArray();
         Assert.Equal("inline-id", headings[0].Attributes.ElementId);

@@ -29,7 +29,7 @@ public sealed class ReportRtfTests {
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_LAYOUT"
             && diagnostic.LossKind == OfficeConversionLossKind.None);
         artifact.Position = 0;
-        var document = RtfDocument.Load(artifact).Document;
+        var document = RtfDocument.Load(artifact);
         Assert.Equal(OfficeLength.Points(612), document.PageSetup.PaperWidth);
         Assert.Equal(OfficeLength.Points(792), document.PageSetup.PaperHeight);
         Assert.Equal("Arial", Assert.Single(document.Fonts, font => font.Id == document.Settings.DefaultFontId).Name);
@@ -70,7 +70,7 @@ public sealed class ReportRtfTests {
             && diagnostic.Location == "Section 1" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_DECORATION");
         artifact.Position = 0;
-        var document = RtfDocument.Load(artifact).Document;
+        var document = RtfDocument.Load(artifact);
         var runs = document.Blocks.OfType<RtfParagraph>().SelectMany(paragraph => paragraph.Runs).ToArray();
         Assert.Equal("Amount: Zażółć {42}", string.Concat(runs.Select(run => run.Text)));
         var value = runs.Where(run => run.Italic).ToArray();
@@ -107,7 +107,7 @@ public sealed class ReportRtfTests {
         var conversion = result.SaveAsRtf(artifact);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_DETAIL_TABLE");
         artifact.Position = 0;
-        var table = Assert.Single(RtfDocument.Load(artifact).Document.Blocks.OfType<RtfTable>());
+        var table = Assert.Single(RtfDocument.Load(artifact).Blocks.OfType<RtfTable>());
         Assert.Equal(3, table.Rows.Count);
         Assert.True(table.Rows[0].RepeatHeader);
         Assert.All(table.Rows, row => Assert.Equal(new OfficeLength?[] { OfficeLength.Points(44), OfficeLength.Points(123) }, row.Cells.Select(cell => cell.RightBoundary)));
@@ -127,7 +127,7 @@ public sealed class ReportRtfTests {
         using var artifact = new MemoryStream();
         result.SaveAsRtf(artifact, OfficeLossPolicy.Report);
         artifact.Position = 0;
-        var tables = RtfDocument.Load(artifact).Document.Blocks.OfType<RtfTable>().ToArray();
+        var tables = RtfDocument.Load(artifact).Blocks.OfType<RtfTable>().ToArray();
         Assert.Equal(2, tables.Length);
         var middle = Assert.Single(TableCell(tables[0]).Blocks.OfType<RtfTable>());
         var inner = Assert.Single(TableCell(middle).Blocks.OfType<RtfTable>());

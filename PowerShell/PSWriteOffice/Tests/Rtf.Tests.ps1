@@ -78,7 +78,7 @@ Describe 'RTF cmdlets' {
 
         Convert-OfficeDocument -To Rtf -Path $pdfPath -OutputPath $roundtripRtf |
             Should -BeOfType OfficeIMO.OfficeConversionReport
-        (Open-OfficeRtf -Path $roundtripRtf -AsResult).ToRtfLossless() | Should -Match 'RTF PDF bridge'
+        (Open-OfficeRtf -Path $roundtripRtf).ToRtfLossless() | Should -Match 'RTF PDF bridge'
     }
 
     It 'creates and reads RTF files through OfficeIMO.Rtf' {
@@ -89,10 +89,10 @@ Describe 'RTF cmdlets' {
         $file | Should -BeOfType System.IO.FileInfo
         Test-Path -LiteralPath $path | Should -BeTrue
 
-        $rtf = Open-OfficeRtf -Path $path -AsResult
-        $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.RtfReadResult'
-        $rtf.Document.Paragraphs.Count | Should -Be 2
-        $rtf.Document.Paragraphs[0].ToPlainText() | Should -Be 'Summary'
+        $rtf = Open-OfficeRtf -Path $path
+        $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.RtfDocument'
+        $rtf.Paragraphs.Count | Should -Be 2
+        $rtf.Paragraphs[0].ToPlainText() | Should -Be 'Summary'
         $rtf.ToRtfLossless() | Should -Match 'Ready for review'
     }
 
@@ -104,9 +104,9 @@ Describe 'RTF cmdlets' {
         $file = Update-OfficeRtfText -Path $sourcePath -OutputPath $outputPath -OldText Draft -NewText Final -AppendParagraph 'Reviewed' -DocumentProperty @{ Title = 'Final report' } -UserProperty @{ Client = 'Contoso' } -DocumentVariable @{ Stage = 'Final' } -PassThru
 
         $file | Should -BeOfType System.IO.FileInfo
-        $rtf = Open-OfficeRtf -Path $outputPath -AsResult
-        ($rtf.Document.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Final summary'
-        ($rtf.Document.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Reviewed'
+        $rtf = Open-OfficeRtf -Path $outputPath
+        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Final summary'
+        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Reviewed'
         $rtf.ToRtfLossless() | Should -Match 'Final report'
         $rtf.ToRtfLossless() | Should -Match 'Contoso'
         $rtf.ToRtfLossless() | Should -Match 'Stage'

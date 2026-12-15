@@ -85,7 +85,7 @@ internal sealed record PdfFormatConversionScenario(
     }
 
     private static byte[] ConvertRtf(Stream stream) {
-        RtfDocument document = RtfDocument.Load(stream).Document;
+        RtfDocument document = RtfDocument.Load(stream);
         using PdfCore.PdfDocument pdf = document.ToPdf();
         return pdf.ToBytes();
     }

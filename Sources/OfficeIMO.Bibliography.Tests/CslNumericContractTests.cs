@@ -91,7 +91,7 @@ public sealed class CslNumericContractTests {
     private static string Render(string variable, string value, string layout, string locale = "", CslOutputFormat output = CslOutputFormat.PlainText,
         string locatorType = "page", string? defaultLocale = null) {
         string fields = variable == "locator" ? string.Empty : "," + JsonSerializer.Serialize(variable) + ":" + JsonSerializer.Serialize(value);
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + fields + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"" +
             (defaultLocale == null ? string.Empty : " default-locale=\"" + defaultLocale + "\"") + ">" + locale +
             "<citation><layout>" + layout + "</layout></citation></style>");

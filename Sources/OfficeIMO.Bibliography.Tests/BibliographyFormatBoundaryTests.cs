@@ -4,13 +4,13 @@ public sealed class BibliographyFormatBoundaryTests {
     [Fact]
     public void Generic_CSL_article_remains_distinct_after_an_edit() {
         const string source = "[{\"id\":\"x\",\"type\":\"article\",\"title\":\"Original\"}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         Assert.Equal(BibliographyItemType.Article, Assert.Single(document.Items).Type);
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Contains("\"type\": \"article\"", written.Content, StringComparison.Ordinal);
         Assert.Equal(BibliographyItemType.Article, reopened.Type);
@@ -48,13 +48,13 @@ public sealed class BibliographyFormatBoundaryTests {
     [Fact]
     public void RIS_end_page_before_start_page_reopens_as_one_range() {
         const string source = "TY  - BOOK\nID  - x\nEP  - 20\nSP  - 10\nTI  - Original\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
 
         Assert.Equal("10-20", Assert.Single(document.Items).Pages);
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal("10-20", reopened.Pages);
     }
@@ -97,7 +97,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData("url")]
     public void Foreign_EndNote_elements_that_match_known_local_names_remain_native(string fieldName) {
         string source = "<xml xmlns=\"urn:endnote\" xmlns:ext=\"urn:extension\"><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><ext:" + fieldName + ">extension-value</ext:" + fieldName + "></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
 
         Assert.True(string.IsNullOrEmpty(fieldName == "pages" ? item.Pages : item.Url));
@@ -106,7 +106,7 @@ public sealed class BibliographyFormatBoundaryTests {
         item.Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Contains("urn:extension", written.Content, StringComparison.Ordinal);
         Assert.True(string.IsNullOrEmpty(fieldName == "pages" ? reopened.Pages : reopened.Url));
@@ -116,14 +116,14 @@ public sealed class BibliographyFormatBoundaryTests {
     [Fact]
     public void EndNote_retains_distinct_secondary_and_periodical_titles() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Work</title><secondary-title>Secondary</secondary-title></titles><periodical><full-title>Periodical</full-title></periodical></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
 
         Assert.Equal("Secondary", item.ContainerTitle);
         Assert.Single(item.NativeFields, field => field.Name == "periodical" && field.Value.Trim() == "Periodical");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal("Secondary", reopened.ContainerTitle);
         Assert.Single(reopened.NativeFields, field => field.Name == "periodical" && field.Value.Trim() == "Periodical");
@@ -132,10 +132,10 @@ public sealed class BibliographyFormatBoundaryTests {
     [Fact]
     public void EndNote_preserves_a_periodical_only_container_title() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><periodical><full-title>Periodical</full-title></periodical></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal("Periodical", reopened.ContainerTitle);
         Assert.Contains("<periodical>", written.Content, StringComparison.Ordinal);
@@ -149,14 +149,14 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData("[{\"literal\":{\"value\":\"Example Group\"}}]")]
     public void Wrong_shaped_CSL_contributor_properties_remain_native(string author) {
         string source = "{\"id\":\"x\",\"type\":\"book\",\"author\":" + author + "}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         BibliographyItem item = Assert.Single(document.Items);
 
         Assert.Empty(item.Contributors);
         Assert.Single(item.NativeFields, field => field.Name == "author");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Empty(reopened.Contributors);
         BibliographyNativeField native = Assert.Single(reopened.NativeFields, field => field.Name == "author");
@@ -228,7 +228,7 @@ public sealed class BibliographyFormatBoundaryTests {
         var options = new BibliographyLoadOptions { MaxValueLength = 10 };
 
         foreach (string source in sources) {
-            BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, options);
+            BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex));
             Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
         }
     }
@@ -237,7 +237,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [Fact]
     public void Bib_booktitle_and_series_map_to_container_and_collection_titles() {
         const string source = "@incollection{x,title={Part},booktitle={Containing Work},series={Collection}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyItem item = Assert.Single(document.Items);
 
         Assert.Equal("Containing Work", item.ContainerTitle);

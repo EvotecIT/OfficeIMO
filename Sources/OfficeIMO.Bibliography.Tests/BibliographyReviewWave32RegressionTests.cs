@@ -28,7 +28,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].Contributors).Name;
+        BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Contributors).Name;
 
         Assert.Equal(string.Empty, reopened.Given);
         Assert.Equal("Doe", reopened.Family);
@@ -60,7 +60,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Dates);
 
         Assert.Equal("n.d. ", reopened.Literal);
         Assert.DoesNotContain(written.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV246");
@@ -90,7 +90,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Dates);
 
         Assert.Equal(" n.d. ", reopened.Literal);
     }
@@ -101,7 +101,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
     [InlineData("record")]
     public void EndNote_structural_mixed_text_is_diagnosed_as_recovered_source_loss(string elementName) {
         string source = CreateMixedTextSource(elementName, "orphan");
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyDiagnostic diagnostic = Assert.Single(document.Diagnostics, candidate => candidate.Code == "BIBEND005" && candidate.Field == elementName);
         Assert.True(diagnostic.Offset >= 0);
@@ -120,8 +120,8 @@ public sealed class BibliographyReviewWave32RegressionTests {
         const string clean = "<records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records>";
         var options = new BibliographyLoadOptions { MaxValueCount = 4 };
 
-        BibliographyReadResult baseline = BibliographyDocument.Parse(clean, BibliographyFormat.EndNoteXml, options);
-        BibliographyReadResult mixed = BibliographyDocument.Parse(CreateMixedTextSource(elementName, "orphan"), BibliographyFormat.EndNoteXml, options);
+        BibliographyDocument baseline = BibliographyDocument.Parse(clean, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
+        BibliographyDocument mixed = BibliographyDocument.Parse(CreateMixedTextSource(elementName, "orphan"), BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
 
         Assert.DoesNotContain(baseline.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
         Assert.Contains(mixed.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001" && diagnostic.Message.Contains("value count", StringComparison.Ordinal));

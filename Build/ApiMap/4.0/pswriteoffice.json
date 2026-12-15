@@ -292,6 +292,17 @@
       "replacement": "`Import-OfficeCsv` and `ConvertFrom-OfficeCsv` no longer have it. With `-ParseErrorAction SkipRow`, skipped records are written as non-terminating errors; capture them with `-ErrorVariable`."
     },
     {
+      "id": "text-format-open-asresult",
+      "title": "`-AsResult` on `Open-OfficeRtf`, `Open-OfficeAsciiDoc` and `Open-OfficeLatex`",
+      "action": "remove",
+      "replacement": "The switch is gone because the commands now return the document, which carries the read diagnostics in `Diagnostics`. Read `$document.Diagnostics` instead of `$result.Diagnostics`, and use the document directly instead of `$result.Document`. RTF source members such as `SyntaxTree` and `SaveLossless()` are on the document.",
+      "example": {
+        "language": "powershell",
+        "before": "$result = Open-OfficeRtf -Path .\\letter.rtf -AsResult\n$result.Diagnostics\n$result.Document.Paragraphs",
+        "after": "$rtf = Open-OfficeRtf -Path .\\letter.rtf\n$rtf.Diagnostics\n$rtf.Paragraphs"
+      }
+    },
+    {
       "id": "word-members-in-powershell",
       "title": "Word members in PowerShell",
       "action": "change",

@@ -14,7 +14,7 @@ internal static partial class RtfReaderAdapter {
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         ReaderInputLimits.EnforceFileSize(rtfPath, effectiveReaderOptions.MaxInputBytes);
         SourceMetadata source = BuildSourceMetadataFromPath(rtfPath, effectiveReaderOptions.ComputeHashes, cancellationToken);
-        RtfReadResult readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+        RtfDocument readResult = RtfDocument.Load(rtfPath, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
         return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
 
@@ -31,7 +31,7 @@ internal static partial class RtfReaderAdapter {
             long start = parseStream.CanSeek ? parseStream.Position : 0L;
             UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes, start, cancellationToken);
             if (parseStream.CanSeek) parseStream.Position = start;
-            RtfReadResult readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions), encoding, cancellationToken);
+            RtfDocument readResult = RtfDocument.Load(parseStream, GetEffectiveReadOptions(effectiveReaderOptions, effectiveRtfOptions, encoding), cancellationToken);
             return BuildRtfDocumentResult(readResult, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -46,7 +46,7 @@ internal static partial class RtfReaderAdapter {
         ReaderRtfOptions effectiveRtfOptions = ReaderRtfOptionsCloner.CloneOrDefault(rtfOptions);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "document.rtf");
         var source = new SourceMetadata { Path = logicalSourceName, SourceId = BuildSourceId(logicalSourceName) };
-        return BuildRtfDocumentResult(document, Array.Empty<RtfDiagnostic>(), source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
+        return BuildRtfDocumentResult(document, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
 
     /// <summary>Reads an RTF file into the shared rich document JSON envelope.</summary>
@@ -64,15 +64,15 @@ internal static partial class RtfReaderAdapter {
         return OfficeDocumentReadResultJson.Serialize(ReadDocument(document, sourceName, readerOptions, rtfOptions, cancellationToken), indented);
     }
 
-    internal static OfficeDocumentReadResult ProjectDocument(RtfReadResult readResult, string sourceName,
+    internal static OfficeDocumentReadResult ProjectDocument(RtfDocument readResult, string sourceName,
         ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         string name = NormalizeLogicalSourceName(sourceName, "document.rtf");
         var source = new SourceMetadata { Path = name, SourceId = BuildSourceId(name) };
         return BuildRtfDocumentResult(readResult, source, readerOptions, rtfOptions, cancellationToken);
     }
 
-    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfReadResult readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
-        return BuildRtfDocumentResult(readResult.Document, readResult.Diagnostics, source, readerOptions, rtfOptions, cancellationToken);
+    private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument readResult, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
+        return BuildRtfDocumentResult(readResult, readResult.Diagnostics, source, readerOptions, rtfOptions, cancellationToken);
     }
 
     private static OfficeDocumentReadResult BuildRtfDocumentResult(RtfDocument document, IReadOnlyList<RtfDiagnostic> sourceDiagnostics, SourceMetadata source, ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {

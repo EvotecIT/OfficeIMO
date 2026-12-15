@@ -66,7 +66,7 @@ using OfficeIMO.Latex;
 using OfficeIMO.Latex.Markdown;
 using OfficeIMO.Latex.Pdf;
 
-LatexDocument article = LatexDocument.Load("article.tex").Document;
+LatexDocument article = LatexDocument.Load("article.tex");
 article.Headings[0].Title = "Updated section";
 File.WriteAllText("article-edited.tex", article.ToLatex());
 
@@ -276,12 +276,12 @@ dotnet add package OfficeIMO.Bibliography
 ```csharp
 using OfficeIMO.Bibliography;
 
-BibliographyReadResult read = BibliographyDocument.Load("library.bib", BibliographyFormat.BibLatex);
-BibliographyItem item = read.Document.Items[0];
+BibliographyDocument read = BibliographyDocument.Load("library.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
+BibliographyItem item = read.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyConversionReport csl = read.Document.Save("library.json", new BibliographySaveOptions {
+BibliographyConversionReport csl = read.Save("library.json", new BibliographySaveOptions {
     Format = BibliographyFormat.CslJson,
     Mode = BibliographyWriterMode.Canonical
 });

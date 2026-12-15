@@ -7,7 +7,7 @@ public sealed class LatexProfileRegressionTests {
     public void NamedProfilesAreExplicitBoundedAndLossless(LatexDocumentProfile profile, bool recognized) {
         const string source = "\\documentclass{article}\n\\begin{document}\n\\section{Profile} $x^2$ \\cite{source}\n\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source, LatexLoadOptions.CreateProfile(profile)).Document;
+        LatexDocument document = LatexDocument.Parse(source, LatexLoadOptions.CreateProfile(profile));
 
         Assert.Equal(profile, document.Profile);
         Assert.Equal(recognized, document.IsRecognizedProfile);
@@ -47,7 +47,7 @@ public sealed class LatexProfileRegressionTests {
 
         LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             Profile = LatexDocumentProfile.PreserveOnly
-        }).Document;
+        });
 
         Assert.NotEmpty(document.Commands);
         Assert.NotEmpty(document.Environments);
@@ -74,7 +74,7 @@ public sealed class LatexProfileRegressionTests {
             "\\begin{tabular}[t]{ll}A & B\\\\\\end{tabular}\n" +
             "\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source).Document;
+        LatexDocument document = LatexDocument.Parse(source);
 
         LatexListItem item = Assert.Single(Assert.Single(document.Lists).Items);
         Assert.Equal("{Visible item}", item.Content);
@@ -89,7 +89,7 @@ public sealed class LatexProfileRegressionTests {
     public void StarredHeading_BindsItsTitleWithoutLosingTheModifier() {
         const string source = "\\documentclass{article}\n\\begin{document}\n\\section*{Unnumbered}\n\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source).Document;
+        LatexDocument document = LatexDocument.Parse(source);
 
         LatexHeading heading = Assert.Single(document.Headings);
         Assert.Equal("Unnumbered", heading.Title);
@@ -101,7 +101,7 @@ public sealed class LatexProfileRegressionTests {
     public void ZeroArgumentCommand_DoesNotClaimFollowingStandaloneGroup() {
         const string source = "\\documentclass{article}\n\\begin{document}\n\\maketitle\n{Visible group}\n\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source).Document;
+        LatexDocument document = LatexDocument.Parse(source);
 
         LatexCommand makeTitle = Assert.Single(document.Commands, static command => command.Name == "maketitle");
         Assert.Empty(makeTitle.Arguments);
@@ -113,14 +113,14 @@ public sealed class LatexProfileRegressionTests {
     public void LiteralSquareBrackets_AreTextUnlessACommandSignatureClaimsThem() {
         const string source = "\\documentclass{article}\n\\begin{document}\nText [literal] and [unterminated.\n\\end{document}\n";
 
-        LatexParseResult result = LatexDocument.Parse(source);
+        LatexDocument result = LatexDocument.Parse(source);
 
-        Assert.DoesNotContain(result.Document.SyntaxTree.Root.DescendantsAndSelf(),
+        Assert.DoesNotContain(result.SyntaxTree.Root.DescendantsAndSelf(),
             static node => node.Kind == LatexSyntaxKind.OptionalGroup);
         Assert.DoesNotContain(result.Diagnostics, static diagnostic => diagnostic.Code is "LATEX001" or "LATEX002");
-        Assert.Contains(result.Document.Paragraphs,
+        Assert.Contains(result.Paragraphs,
             static paragraph => paragraph.Content.IndexOf("[literal] and [unterminated", StringComparison.Ordinal) >= 0);
-        Assert.Equal(source, result.Document.ToLatex());
+        Assert.Equal(source, result.ToLatex());
     }
 
     [Fact]
@@ -132,26 +132,26 @@ public sealed class LatexProfileRegressionTests {
             "\\section{Real}\n" +
             "\\end{document}\n";
 
-        LatexParseResult result = LatexDocument.Parse(source);
+        LatexDocument result = LatexDocument.Parse(source);
 
-        LatexHeading heading = Assert.Single(result.Document.Headings);
+        LatexHeading heading = Assert.Single(result.Headings);
         Assert.Equal("Real", heading.Title);
-        Assert.Single(result.Document.Commands, static command => command.Name == "section");
-        Assert.Equal(2, result.Document.SyntaxTree.Root.DescendantsAndSelf()
+        Assert.Single(result.Commands, static command => command.Name == "section");
+        Assert.Equal(2, result.SyntaxTree.Root.DescendantsAndSelf()
             .Count(static node => node.Kind == LatexSyntaxKind.Verbatim));
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(source, result.Document.ToLatex());
+        Assert.Equal(source, result.ToLatex());
     }
 
     [Fact]
     public void UnterminatedVerbatimIsOpaqueLosslessAndDiagnosed() {
         const string source = "\\begin{verbatim}\\section{Fake}";
 
-        LatexParseResult result = LatexDocument.Parse(source);
+        LatexDocument result = LatexDocument.Parse(source);
 
-        Assert.Empty(result.Document.Headings);
+        Assert.Empty(result.Headings);
         Assert.Contains(result.Diagnostics, static diagnostic => diagnostic.Code == "LATEX006");
-        Assert.Equal(source, result.Document.ToLatex());
+        Assert.Equal(source, result.ToLatex());
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class LatexProfileRegressionTests {
             "\\end{tabular}\n" +
             "\\end{document}\n";
 
-        LatexTable table = Assert.Single(LatexDocument.Parse(source).Document.Tables);
+        LatexTable table = Assert.Single(LatexDocument.Parse(source).Tables);
 
         Assert.Equal(2, table.Rows.Count);
         Assert.All(table.Rows, static row => Assert.Single(row.Cells));

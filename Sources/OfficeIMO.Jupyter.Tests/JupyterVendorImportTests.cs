@@ -8,8 +8,8 @@ namespace OfficeIMO.Jupyter.Tests;
 public sealed class JupyterVendorImportTests {
     [Fact]
     public void DeepnoteSourceAndSnapshotImportIndependentlyWithStoredOutputs() {
-        using JupyterDocument source = JupyterImporter.Load(Vendor("deepnote-hello.deepnote"), JupyterImportFormat.Deepnote).Value;
-        OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(Vendor("deepnote-hello.snapshot.deepnote"), JupyterImportFormat.Deepnote);
+        using JupyterDocument source = JupyterImporter.Load(Vendor("deepnote-hello.deepnote"), JupyterImportFormat.Deepnote);
+        OfficeConversionResult<JupyterDocument> imported = JupyterTestImport.Load(Vendor("deepnote-hello.snapshot.deepnote"), JupyterImportFormat.Deepnote);
         using JupyterDocument snapshot = imported.Value;
         JupyterCell sourceCell = Assert.Single(source.Cells);
         JupyterCell snapshotCell = Assert.Single(snapshot.Cells);
@@ -27,7 +27,7 @@ public sealed class JupyterVendorImportTests {
 
     [Fact]
     public void DeepnoteRichSnapshotRoundTripsSavedAlternativesAndKeepsVendorPromptsInert() {
-        OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(Vendor("deepnote-rich.snapshot.deepnote"), JupyterImportFormat.Deepnote);
+        OfficeConversionResult<JupyterDocument> imported = JupyterTestImport.Load(Vendor("deepnote-rich.snapshot.deepnote"), JupyterImportFormat.Deepnote);
         using JupyterDocument snapshot = imported.Value;
         Assert.Throws<OfficeConversionException>(() => snapshot.ToBytes());
         using JupyterDocument saved = JupyterDocument.Load(snapshot.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
@@ -66,7 +66,7 @@ public sealed class JupyterVendorImportTests {
         Assert.Equal(OfficeLimitOwners.Jupyter, Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote,
             new JupyterImportOptions { DeepnoteNotebookId = "Target" })).Owner);
         using JupyterDocument notebook = JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote,
-            new JupyterImportOptions { DeepnoteNotebookId = "target" }).Value;
+            new JupyterImportOptions { DeepnoteNotebookId = "target" });
         Assert.Equal(new[] { "upper", "tie", "lower" }, notebook.Cells.Select(cell => cell.Id));
         Assert.Equal("sql", notebook.Cells[2].Language);
         Assert.Equal("select 1", notebook.Cells[2].Source);
@@ -103,7 +103,7 @@ public sealed class JupyterVendorImportTests {
                       metadata:
                         deepnote_img_src: neighboring-file.png
             """);
-        OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(bytes, JupyterImportFormat.Deepnote);
+        OfficeConversionResult<JupyterDocument> imported = JupyterTestImport.Load(bytes, JupyterImportFormat.Deepnote);
         using JupyterDocument notebook = imported.Value;
         Assert.Single(notebook.Cells[0].Attachments);
         Assert.Empty(notebook.Cells[1].Attachments);
@@ -114,7 +114,7 @@ public sealed class JupyterVendorImportTests {
 
     [Fact]
     public void ZeppelinNativeSavedSqlResultsProjectAsTablesAndKeepExactTsv() {
-        using JupyterDocument notebook = JupyterImporter.Load(Vendor("zeppelin-spark.zpln"), JupyterImportFormat.Zeppelin).Value;
+        using JupyterDocument notebook = JupyterImporter.Load(Vendor("zeppelin-spark.zpln"), JupyterImportFormat.Zeppelin);
         Assert.Equal("2. Spark Basic Features", notebook.Metadata["title"].GetString());
         Assert.Equal(JupyterCellKind.Markdown, notebook.Cells[0].Kind);
         Assert.Equal("scala", notebook.Cells[1].Language);
@@ -132,7 +132,7 @@ public sealed class JupyterVendorImportTests {
 
     [Fact]
     public void ZeppelinNativeRasterActivatesTheNotebookImageProjectionWithoutExecution() {
-        using JupyterDocument notebook = JupyterImporter.Load(Vendor("zeppelin-image.zpln"), JupyterImportFormat.Zeppelin).Value;
+        using JupyterDocument notebook = JupyterImporter.Load(Vendor("zeppelin-image.zpln"), JupyterImportFormat.Zeppelin);
         JupyterCell cell = Assert.Single(notebook.Cells, entry => entry.Id == "paragraph_1623916874799_812799753");
         Assert.Equal("python", cell.Language);
         Assert.Contains("%matplotlib inline", cell.Source, StringComparison.Ordinal);
@@ -155,7 +155,7 @@ public sealed class JupyterVendorImportTests {
             : Encoding.GetEncoding(encoding).GetBytes($"""<?xml version="1.0" encoding="{encoding}"?>""" + svg);
         string uri = "data:image/svg+xml;base64," + Convert.ToBase64String(image);
 
-        var imported = JupyterImporter.Load(VendorImageInput(format, uri), format);
+        var imported = JupyterTestImport.Load(VendorImageInput(format, uri), format);
         using JupyterDocument notebook = imported.Value;
         Assert.False(imported.HasLoss);
         using JupyterDocument reopened = JupyterDocument.Load(notebook.ToBytes());
@@ -180,7 +180,7 @@ public sealed class JupyterVendorImportTests {
         byte[] input = VendorImageInput(format, uri);
         Assert.True(input.Length < limit);
 
-        var imported = JupyterImporter.Load(input, format, new JupyterImportOptions {
+        var imported = JupyterTestImport.Load(input, format, new JupyterImportOptions {
             Limits = new JupyterLoadOptions { MaxInputBytes = limit }
         });
         using JupyterDocument notebook = imported.Value;
@@ -202,7 +202,7 @@ public sealed class JupyterVendorImportTests {
               ]}
             }]}
             """);
-        OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(bytes, JupyterImportFormat.Zeppelin);
+        OfficeConversionResult<JupyterDocument> imported = JupyterTestImport.Load(bytes, JupyterImportFormat.Zeppelin);
         using JupyterDocument notebook = imported.Value;
         JupyterCell cell = Assert.Single(notebook.Cells);
         Assert.Equal("this is saved source", cell.Source);
@@ -222,7 +222,7 @@ public sealed class JupyterVendorImportTests {
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
         byte[] input = VendorImageInput(JupyterImportFormat.Zeppelin, png.Replace("ggg==", "ggh=="));
 
-        using JupyterDocument notebook = JupyterImporter.Load(input, JupyterImportFormat.Zeppelin).Value;
+        using JupyterDocument notebook = JupyterImporter.Load(input, JupyterImportFormat.Zeppelin);
 
         Assert.Equal(png, Assert.Single(Assert.Single(notebook.Cells).Outputs).Data["image/png"].GetString());
     }

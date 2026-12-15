@@ -61,7 +61,7 @@ public sealed class CslSubstitutionContractTests {
         const string json = "[{\"id\":\"a\",\"type\":\"book\",\"editor\":[{\"literal\":\".\"}],\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"editor\":[{\"literal\":\".\"}],\"title\":\"Beta\"}]";
         string names = "<names variable=\"author\"><substitute><names variable=\"editor\" strip-periods=\"true\"><name/></names><text variable=\"title\"/></substitute></names>";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"id\"/></layout></citation><bibliography subsequent-author-substitute=\"—\"><layout>" + names + "</layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style);
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style);
         Assert.Equal(new[] { "Alpha", "Beta" }, processor.RenderBibliography().Select(entry => entry.Content));
     }
 
@@ -70,7 +70,7 @@ public sealed class CslSubstitutionContractTests {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"abstract\":\"" + new string('.', 100) + "\",\"title\":\"Alpha\"}]";
         string names = "<names variable=\"author\"><substitute><text macro=\"discarded\" strip-periods=\"true\"/><text variable=\"title\"/></substitute></names>";
         CslStyle style = CslStyle.Parse(Header + "<macro name=\"discarded\"><text variable=\"abstract\" display=\"left-margin\"/></macro><citation><layout><text variable=\"id\"/></layout></citation><bibliography><layout>" + names + "</layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style);
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style);
         CslRenderResult result = processor.Render(Array.Empty<CslCitation>(), true);
         Assert.Equal("Alpha", result.Bibliography.Single().Content);
         Assert.Equal(0, result.BibliographyLayout!.MaxLeftMarginCharacters);
@@ -85,7 +85,7 @@ public sealed class CslSubstitutionContractTests {
         const string json = "[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Alpha\"},{\"id\":\"c\",\"type\":\"book\",\"title\":\"Beta\"}]";
         string names = "<names variable=\"author\" prefix=\"[\" suffix=\"]\"><substitute><text variable=\"title\"/></substitute></names>";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"id\"/></layout></citation><bibliography subsequent-author-substitute=\"—\" subsequent-author-substitute-rule=\"" + rule + "\"><layout>" + names + "</layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style);
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style);
         Assert.Equal(new[] { "[Alpha]", "[—]", "[Beta]" }, processor.RenderBibliography().Select(entry => entry.Content));
     }
 
@@ -121,7 +121,7 @@ public sealed class CslSubstitutionContractTests {
         for (int index = 0; index <= depth; index++)
             names = "<names variable=\"author\"><substitute>" + names + "<text value=\"Unexpected fallback\"/></substitute></names>";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"id\"/></layout></citation><bibliography subsequent-author-substitute=\"\" subsequent-author-substitute-rule=\"" + rule + "\"><layout>" + names + "<text variable=\"title\" prefix=\" repeated=\"/></layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style);
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style);
         Assert.Equal(new[] { "Alpha", "", "" }, processor.RenderBibliography().Select(entry => entry.Content));
     }
 
@@ -134,12 +134,12 @@ public sealed class CslSubstitutionContractTests {
         const string json = "[{\"id\":\"a\",\"type\":\"book\",\"editor\":[{\"literal\":\"Editor\"}]},{\"id\":\"b\",\"type\":\"book\",\"editor\":[{\"literal\":\"Editor\"}]},{\"id\":\"c\",\"type\":\"book\",\"editor\":[{\"literal\":\"Editor\"}]}]";
         string names = "<names variable=\"author\"><substitute><names variable=\"editor\"><name/></names><text value=\"Unexpected fallback\"/></substitute></names><names variable=\"editor\"><name/></names>";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"id\"/></layout></citation><bibliography subsequent-author-substitute=\"\" subsequent-author-substitute-rule=\"" + rule + "\"><layout>" + names + "</layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style);
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style);
         Assert.Equal(new[] { "Editor", "", "" }, processor.RenderBibliography().Select(entry => entry.Content));
     }
 
     private static string Render(string fields, string layout, string macros = "") {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + (fields.Length == 0 ? "" : "," + fields) + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + (fields.Length == 0 ? "" : "," + fields) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + macros + "<citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("citation");
         citation.Items.Add(new CslCitationItem("one"));

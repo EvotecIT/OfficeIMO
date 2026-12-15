@@ -2,8 +2,9 @@ using OfficeIMO.Rtf.Syntax;
 
 namespace OfficeIMO.Rtf;
 
-public sealed partial class RtfReadResult {
-    /// <summary>Inventories inert pict and objdata destinations from the original immutable syntax, including semantically omitted objects.
+/// <content>Inventories the original source payloads of a document read from RTF.</content>
+public sealed partial class RtfDocument {
+    /// <summary>Inventories inert pict and objdata destinations from the original immutable syntax, including semantically omitted objects. The document must have been read from RTF.
     /// Locations are native RTF group character positions, not physical byte offsets or OPC relationships. Hexadecimal lengths remain
     /// unknown without a requested bounded read or hash. Semantic and lossless edits do not replace these original-source session bytes.</summary>
     public OfficeEmbeddedPayloadInspection InspectEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null,
@@ -32,7 +33,7 @@ public sealed partial class RtfReadResult {
     }
 
     private IEnumerable<OfficeEmbeddedPayloadSource> GetSourcePayloads(CancellationToken token) {
-        var pending = new Stack<RtfGroup>(); pending.Push(SyntaxTree.Root);
+        var pending = new Stack<RtfGroup>(); pending.Push(RequireSyntaxTree().Root);
         while (pending.Count > 0) {
             token.ThrowIfCancellationRequested();
             RtfGroup group = pending.Pop();

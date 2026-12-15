@@ -83,6 +83,6 @@ public sealed class CslContributorLabelContractTests {
 
     private static CslRenderResult Render(string json, string names, string replacement, bool html = false) {
         CslStyle style = CslStyle.Parse(Header + "<bibliography subsequent-author-substitute=\"" + replacement + "\"><layout>" + names + "</layout></bibliography></style>");
-        return new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(Array.Empty<CslCitation>(), includeUncitedItems: true);
+        return new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(Array.Empty<CslCitation>(), includeUncitedItems: true);
     }
 }

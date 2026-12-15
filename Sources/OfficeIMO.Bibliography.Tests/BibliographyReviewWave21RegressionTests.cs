@@ -21,7 +21,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
             MaxInputCharacters = route.StartsWith("parse", StringComparison.Ordinal) || route == "path-small" ? 8 : 32
         };
         if (route == "parse-explicit") {
-            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, BibliographyFormat.BibTex, options));
+            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
             return;
         }
         if (route == "parse-detected") {
@@ -33,15 +33,15 @@ public sealed class BibliographyReviewWave21RegressionTests {
         if (path != null) File.WriteAllBytes(path, source);
         try {
             if (asynchronous) {
-                if (path != null) await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(path, options: options, encoding: pathEncoding));
+                if (path != null) await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
                 else {
                     using var stream = new MemoryStream(source);
-                    await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(stream, BibliographyFormat.BibLatex, options, Encoding.UTF8));
+                    await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
                 }
-            } else if (path != null) Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(path, options: options, encoding: pathEncoding));
+            } else if (path != null) Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
             else {
                 using var stream = new MemoryStream(source);
-                Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyFormat.BibLatex, options, Encoding.UTF8));
+                Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
             }
         } finally {
             if (path != null) File.Delete(path);
@@ -53,8 +53,8 @@ public sealed class BibliographyReviewWave21RegressionTests {
         const string source = "[{\"id\":\"i\",\"type\":\"book\",\"x\":\"\\u0061\\u0061\"}]";
         var options = new BibliographyLoadOptions { MaxValueLength = 4 };
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options);
-        BibliographyNativeField field = Assert.Single(Assert.Single(read.Document.Items).NativeFields);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
+        BibliographyNativeField field = Assert.Single(Assert.Single(read.Items).NativeFields);
 
         Assert.Equal("aa", field.Value);
         Assert.Equal("\"\\u0061\\u0061\"", field.RawValue);
@@ -71,7 +71,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal(note, Assert.Single(reopened.Notes));
     }
@@ -102,10 +102,10 @@ public sealed class BibliographyReviewWave21RegressionTests {
         string source = "TY  - JOUR\nTI  - " + value + "\n      " + value + "\nER  -";
         var options = new BibliographyLoadOptions { MaxValueLength = value.Length + 1 };
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.Ris, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
 #else
         long before = GC.GetAllocatedBytesForCurrentThread();
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.Ris, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
 
@@ -119,11 +119,11 @@ public sealed class BibliographyReviewWave21RegressionTests {
     public void Continued_NBIB_publication_types_rebind_the_typed_item() {
         const string source = "PMID- 1\nPT  - Book\n      Chapter\nTI  - Continued type";
 
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         Assert.Equal(BibliographyItemType.Chapter, Assert.Single(document.Items).Type);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
         Assert.Equal(BibliographyItemType.Chapter, reopened.Type);
         Assert.Contains(reopened.NativeFields, field => field.Name == "PT" && field.Value == "Book Chapter");
     }
@@ -137,7 +137,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
 
         Assert.Equal(new[] { BibliographyDateRole.Accessed, BibliographyDateRole.Issued }, reopened.Dates.Select(date => date.Role));
     }

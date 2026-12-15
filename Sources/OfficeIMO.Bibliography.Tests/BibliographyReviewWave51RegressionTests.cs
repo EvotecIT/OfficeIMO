@@ -4,12 +4,12 @@ public sealed class BibliographyReviewWave51RegressionTests {
     [Fact]
     public void Bib_surplus_name_segments_retain_the_complete_native_field_and_block_strict_output() {
         const string source = "@book{x, title={Before}, author={Last, Jr, First, Extra}}";
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex);
-        BibliographyItem item = Assert.Single(read.Document.Items);
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
+        BibliographyItem item = Assert.Single(read.Items);
         item.Title = "After";
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            read.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            read.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB011" && diagnostic.Field == "author");
         Assert.Equal("Last, Jr, First, Extra", Assert.Single(item.NativeFields, field => field.Name == "author").Value);
@@ -23,9 +23,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
     public void CSL_non_item_root_array_elements_count_toward_the_value_limit(string value) {
         string source = "[" + value + "," + value + "]";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, new BibliographyLoadOptions {
-            MaxValueCount = 1
-        });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 1, Format = BibliographyFormat.CslJson });
 
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
     }

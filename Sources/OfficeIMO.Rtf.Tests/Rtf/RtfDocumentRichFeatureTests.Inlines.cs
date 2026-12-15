@@ -14,12 +14,12 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText("2").Subscript();
         paragraph.AddText("O");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\super nd\nosupersub", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\sub 2\nosupersub", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("2nd H2O", readParagraph.ToPlainText());
         Assert.Contains(readParagraph.Runs, run => run.Text == "nd" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(readParagraph.Runs, run => run.Text == "2" && run.VerticalPosition == RtfVerticalPosition.Subscript);
@@ -33,11 +33,11 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText("Hidden").Hidden();
         paragraph.AddText(" shown");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\v Hidden\v0", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Visible Hidden shown", readParagraph.ToPlainText());
         Assert.Contains(readParagraph.Runs, run => run.Text == "Hidden" && run.Hidden);
         Assert.Contains(readParagraph.Runs, run => run.Text.IndexOf("shown", StringComparison.Ordinal) >= 0 && !run.Hidden);
@@ -51,12 +51,12 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText("highlight").HighlightColor(yellow);
         paragraph.AddText(" done");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\colortbl;\red255\green255\blue0;}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\highlight1 highlight", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Normal highlight done", readParagraph.ToPlainText());
         Assert.Contains(readParagraph.Runs, run => run.Text == "highlight" && run.HighlightColorIndex == yellow);
     }
@@ -72,16 +72,16 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText(" ");
         paragraph.AddText("Removed").DeletedRevision(bob);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\revtbl{Alice;}{Bob;}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\revised \revauth0 \revdttm123 Inserted", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\deleted \revauth1 Removed", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.RevisionAuthors,
+        Assert.Collection(read.RevisionAuthors,
             author => Assert.Equal("Alice", author.Name),
             author => Assert.Equal("Bob", author.Name));
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Contains(readParagraph.Runs, run => run.Text == "Inserted" && run.RevisionKind == RtfRevisionKind.Inserted && run.RevisionAuthorIndex == alice && run.RevisionTimestampValue == 123);
         Assert.Contains(readParagraph.Runs, run => run.Text == "Removed" && run.RevisionKind == RtfRevisionKind.Deleted && run.RevisionAuthorIndex == bob);
     }
@@ -98,14 +98,14 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText("Base ");
         paragraph.AddText("Revised").RevisionSaveIds(character: 30, insertion: 40, deletion: 50);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\rsidtbl\rsidroot7\rsid15\rsid1024\rsid65535}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pard\pararsid20\ql Base \charrsid30 \insrsid40 \delrsid50 Revised\par", rtf, StringComparison.Ordinal);
-        Assert.Equal(7, read.Document.RevisionRootSaveId);
-        Assert.Equal(new[] { 15, 1024, 65535 }, read.Document.RevisionSaveIds);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        Assert.Equal(7, read.RevisionRootSaveId);
+        Assert.Equal(new[] { 15, 1024, 65535 }, read.RevisionSaveIds);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal(20, readParagraph.RevisionSaveId);
         Assert.Equal("Base Revised", readParagraph.ToPlainText());
         RtfRun revised = readParagraph.Runs.Single(run => run.Text == "Revised");
@@ -126,11 +126,11 @@ public partial class RtfDocumentRichFeatureTests {
         note.AddParagraph("Review note");
         run.Note(note);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\annotation{\*\atnid c1}{\*\atnauthor Alice}{\*\atntime\yr2026\mo1\dy2\hr3\min4\sec5}\chatn", rtf, StringComparison.Ordinal);
-        RtfNote? noteFromRead = Assert.Single(read.Document.Paragraphs).Runs[0].Note;
+        RtfNote? noteFromRead = Assert.Single(read.Paragraphs).Runs[0].Note;
         Assert.NotNull(noteFromRead);
         RtfNote readNote = noteFromRead!;
         Assert.Equal(RtfNoteKind.Annotation, readNote.Kind);
@@ -155,11 +155,11 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddColumnBreak();
         paragraph.AddText("Column");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"Before\line Line\softline SoftLine\page Page\softpage SoftPage\column Column", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Before" + Environment.NewLine + "Line" + Environment.NewLine + "SoftLine\fPage\fSoftPage\vColumn", readParagraph.ToPlainText());
         Assert.Collection(readParagraph.Inlines,
             inline => Assert.Equal("Before", Assert.IsType<RtfRun>(inline).Text),
@@ -191,8 +191,8 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddText(" Time ");
         paragraph.AddCurrentTime();
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\chpgn", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\sectnum", rtf, StringComparison.Ordinal);
@@ -200,7 +200,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Contains(@"\chdpl", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\chdpa", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\chtime", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Collection(readParagraph.Inlines,
             inline => Assert.Equal("Page ", Assert.IsType<RtfRun>(inline).Text),
             inline => Assert.Equal(RtfGeneratedTextKind.PageNumber, Assert.IsType<RtfGeneratedText>(inline).Kind),
@@ -225,14 +225,14 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);
         paragraph.AddText("Name\tAmount\t12.34");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\tx1440", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\tldot\tqr\tx2880", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\tlmdot\tqdec\tx4320", rtf, StringComparison.Ordinal);
         Assert.Contains(@"Name\tab Amount\tab 12.34", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Name\tAmount\t12.34", readParagraph.ToPlainText());
         Assert.Collection(readParagraph.TabStops,
             tabStop => {

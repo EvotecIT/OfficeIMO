@@ -5,9 +5,9 @@ using OfficeIMO.Latex;
 
 namespace PSWriteOffice.Cmdlets.Latex;
 
-/// <summary>Parses a LaTeX file or source string into OfficeIMO's native document model.</summary>
+/// <summary>Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on <c>Diagnostics</c>.</summary>
 [Cmdlet(VerbsCommon.Open, "OfficeLatex", DefaultParameterSetName = ParameterSetPath)]
-[OutputType(typeof(LatexDocument), typeof(LatexParseResult))]
+[OutputType(typeof(LatexDocument))]
 public sealed class OpenOfficeLatexCommand : PSCmdlet
 {
     private const string ParameterSetPath = "Path";
@@ -31,17 +31,13 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
     [Parameter]
     public LatexLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
-    [Parameter]
-    public SwitchParameter AsResult { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (ParameterSetName == "Text") { ReadPath(null); return; }
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath")) ReadPath(path);
     }
     private void ReadPath(string? inputPath) {
-        LatexParseResult result;
+        LatexDocument result;
         if (ParameterSetName != ParameterSetText)
         {
             var path = inputPath!;
@@ -52,6 +48,6 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
         {
             result = LatexDocument.Parse(Text ?? string.Empty, LoadOptions);
         }
-        WriteObject(AsResult.IsPresent ? result : result.Document);
+        WriteObject(result);
     }
 }

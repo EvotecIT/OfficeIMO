@@ -4,7 +4,7 @@ using OfficeIMO.Rtf.Syntax;
 namespace OfficeIMO.Rtf;
 
 internal static partial class RtfSemanticReader {
-    public static RtfReadResult Read(RtfSyntaxTree tree, RtfLoadOptions options, CancellationToken cancellationToken = default) {
+    public static RtfDocument Read(RtfSyntaxTree tree, RtfLoadOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(tree);
         options ??= new RtfLoadOptions();
         if (options.DeferBinaryPayloads && tree.Root.Children.OfType<RtfControlWord>().Any(control => control.Name == "fromhtml")
@@ -15,7 +15,7 @@ internal static partial class RtfSemanticReader {
         var binder = new Binder(options, diagnostics, cancellationToken);
         RtfDocument document = binder.Bind(tree.Root);
         document.RecordReadNormalizationDiagnostics(diagnostics);
-        return new RtfReadResult(document, tree, diagnostics.AsReadOnly());
+        return document.AttachSource(tree, diagnostics.AsReadOnly());
     }
 
     private static bool HasBinaryDestinations(RtfGroup root, CancellationToken token) {

@@ -13,7 +13,7 @@ public sealed class BibliographyReviewWave53RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Contributors).Name;
+        BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors).Name;
 
         Assert.Equal("  ", reopened.Literal);
     }
@@ -67,13 +67,13 @@ public sealed class BibliographyReviewWave53RegressionTests {
     [InlineData("[1,2,]", JsonValueKind.Array)]
     public void CSL_permissive_native_aggregates_normalize_without_changing_shape(string rawValue, JsonValueKind expectedKind) {
         string source = "[{\"id\":\"1\",\"type\":\"book\",\"custom\":" + rawValue + ",\"title\":\"Before\"}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         using JsonDocument output = JsonDocument.Parse(written.Content);
         JsonElement custom = output.RootElement[0].GetProperty("custom");
-        BibliographyNativeField reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].NativeFields, field => field.Name == "custom");
+        BibliographyNativeField reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].NativeFields, field => field.Name == "custom");
         using JsonDocument reopenedRaw = JsonDocument.Parse(reopened.RawValue!);
 
         Assert.Equal(expectedKind, custom.ValueKind);

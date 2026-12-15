@@ -20,7 +20,7 @@ public class RtfEditingWorkflowTests {
         Assert.Equal(new[] { middle, first }, document.Blocks.Cast<RtfParagraph>());
         Assert.Equal(new[] { middle, first }, section.Blocks.Cast<RtfParagraph>());
         Assert.Equal(new[] { "Middle", "First" }, document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
-        Assert.Equal(new[] { "Middle", "First" }, RtfDocument.Parse(document.ToRtf().Value).Document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
+        Assert.Equal(new[] { "Middle", "First" }, RtfDocument.Parse(document.ToRtf()).Paragraphs.Select(paragraph => paragraph.ToPlainText()));
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class RtfEditingWorkflowTests {
         Assert.True(replaced);
         Assert.Equal("Before New value", first.ToPlainText());
         Assert.Equal(" after", second.ToPlainText());
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         Assert.Contains(@"{\*\bkmkstart Patient}New value\par", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\bkmkend Patient} after", rtf, StringComparison.Ordinal);
     }
@@ -280,7 +280,7 @@ public class RtfEditingWorkflowTests {
         editor.RemoveRootNodes(firstParagraphNode + 3, 3);
 
         Assert.EndsWith("}\r\n", editor.ToRtf(), StringComparison.Ordinal);
-        Assert.Equal(new[] { "C", "B" }, editor.ToReadResult().Document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
+        Assert.Equal(new[] { "C", "B" }, editor.ToDocument().Paragraphs.Select(paragraph => paragraph.ToPlainText()));
     }
 
     [Fact]
@@ -299,8 +299,8 @@ public class RtfEditingWorkflowTests {
         Assert.Contains(@"{\pict\jpegblip\picw1\pich1", edited, StringComparison.Ordinal);
         Assert.Contains(@"{\*\unknown Keep}", edited, StringComparison.Ordinal);
         Assert.EndsWith("}\r\n", edited, StringComparison.Ordinal);
-        RtfReadResult result = editor.ToReadResult();
-        Assert.Equal("New header", Assert.Single(result.Document.HeaderFooters).ToPlainText());
-        Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, Assert.Single(result.Document.Blocks.OfType<RtfImage>()).Data);
+        RtfDocument result = editor.ToDocument();
+        Assert.Equal("New header", Assert.Single(result.HeaderFooters).ToPlainText());
+        Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, Assert.Single(result.Blocks.OfType<RtfImage>()).Data);
     }
 }

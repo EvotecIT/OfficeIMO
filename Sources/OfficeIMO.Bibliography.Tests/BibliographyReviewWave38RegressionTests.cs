@@ -13,7 +13,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items).NativeFields, field => field.Value == "value");
+        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items).NativeFields, field => field.Value == "value");
 
         Assert.Equal("zZ", reopened.Name);
     }
@@ -67,7 +67,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items).Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items).Identifiers);
 
         Assert.Equal("arXiv", reopened.Scheme);
         Assert.Equal(" 123", reopened.Value);

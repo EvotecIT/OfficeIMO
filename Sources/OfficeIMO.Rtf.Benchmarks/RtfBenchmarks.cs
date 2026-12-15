@@ -25,7 +25,7 @@ public class RtfCoreBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("Parse")]
-    public RtfReadResult Parse() => RtfDocument.Parse(_rtf);
+    public RtfDocument Parse() => RtfDocument.Parse(_rtf);
 
     [Benchmark]
     [BenchmarkCategory("Lossless")]
@@ -33,7 +33,7 @@ public class RtfCoreBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("SemanticWrite")]
-    public string SemanticRewrite() => RtfDocument.Parse(_rtf).Document.ToRtf().Value;
+    public string SemanticRewrite() => RtfDocument.Parse(_rtf).ToRtf();
 }
 
 [MemoryDiagnoser]
@@ -51,7 +51,7 @@ public class RtfAdapterBenchmarks {
 
     [GlobalSetup]
     public void Setup() {
-        _document = RtfDocument.Parse(RtfBenchmarkCorpus.Get(Scale).Rtf).Document;
+        _document = RtfDocument.Parse(RtfBenchmarkCorpus.Get(Scale).Rtf);
         _pdfOptions = RtfBenchmarkSupport.CreatePdfOptions();
         _reader = new OfficeDocumentReaderBuilder().AddRtfHandler().Build();
         _readerInput = _document.ToBytes();

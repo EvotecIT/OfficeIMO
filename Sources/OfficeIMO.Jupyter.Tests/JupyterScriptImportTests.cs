@@ -5,7 +5,7 @@ namespace OfficeIMO.Jupyter.Tests;
 public sealed class JupyterScriptImportTests {
     [Fact]
     public void PolyglotProducerFixturePreservesOrderLanguagesAndKernelMetadataThroughJupyter() {
-        var imported = JupyterImporter.Load(Fixture("Polyglot.dib"), JupyterImportFormat.PolyglotDib);
+        var imported = JupyterTestImport.Load(Fixture("Polyglot.dib"), JupyterImportFormat.PolyglotDib);
         using JupyterDocument notebook = imported.Value;
         Assert.False(imported.HasLoss);
         Assert.Equal("csharp", notebook.Language);
@@ -48,7 +48,7 @@ public sealed class JupyterScriptImportTests {
             """;
         string source = metadataFollowsSubmission ? "#!csharp\n\nFirstSubmission();\n\n" + metadataAndSource : metadataAndSource;
         using JupyterDocument notebook = JupyterImporter.Load(Encoding.UTF8.GetBytes(source.Replace("\r\n", "\n").Replace("\n", "\r\n")),
-            JupyterImportFormat.PolyglotDib).Value;
+            JupyterImportFormat.PolyglotDib);
 
         Assert.Equal("custom", notebook.Language);
         var cells = notebook.Cells.AsEnumerable();
@@ -66,7 +66,7 @@ public sealed class JupyterScriptImportTests {
     public void JupytextPreservesExplicitPairResultsAndStructuredMetadataThroughJupyter() {
         JupyterDocument imported;
         using (JupyterDocument companion = JupyterDocument.Load(Fixture("Paired.ipynb"))) {
-            var result = JupyterImporter.Load(Fixture("Paired.py"), JupyterImportFormat.JupytextPercent,
+            var result = JupyterTestImport.Load(Fixture("Paired.py"), JupyterImportFormat.JupytextPercent,
                 new JupyterImportOptions { PairedNotebook = companion });
             Assert.False(result.HasLoss);
             imported = result.Value;
@@ -92,11 +92,11 @@ public sealed class JupyterScriptImportTests {
     [Fact]
     public void JupytextDiscoversNoCompanionAndRejectsStalePairAsAUnit() {
         string original = File.ReadAllText(Fixture("Paired.py"));
-        using JupyterDocument sourceOnly = JupyterImporter.Load(Fixture("Paired.py"), JupyterImportFormat.JupytextPercent).Value;
+        using JupyterDocument sourceOnly = JupyterImporter.Load(Fixture("Paired.py"), JupyterImportFormat.JupytextPercent);
         Assert.All(sourceOnly.Cells, cell => Assert.Empty(cell.Outputs));
         using JupyterDocument companion = JupyterDocument.Load(Fixture("Paired.ipynb"));
         string edited = original.Replace("second cell", "changed cell");
-        var result = JupyterImporter.Load(Encoding.UTF8.GetBytes(edited), JupyterImportFormat.JupytextPercent,
+        var result = JupyterTestImport.Load(Encoding.UTF8.GetBytes(edited), JupyterImportFormat.JupytextPercent,
             new JupyterImportOptions { PairedNotebook = companion });
         using JupyterDocument notebook = result.Value;
 
@@ -119,13 +119,13 @@ public sealed class JupyterScriptImportTests {
             ]}
             """));
         var options = new JupyterImportOptions { PairedNotebook = companion };
-        var ambiguous = JupyterImporter.Load(Encoding.UTF8.GetBytes("# %%\nprint(1)\n\n# %%\nprint(1)"),
+        var ambiguous = JupyterTestImport.Load(Encoding.UTF8.GetBytes("# %%\nprint(1)\n\n# %%\nprint(1)"),
             JupyterImportFormat.JupytextPercent, options);
         using JupyterDocument missingIds = ambiguous.Value;
         Assert.True(ambiguous.HasLoss);
         Assert.All(missingIds.Cells, cell => Assert.Null(cell.ExecutionCount));
 
-        var identified = JupyterImporter.Load(Encoding.UTF8.GetBytes("# %% id=\"first\"\nprint(1)\n\n# %% id=\"second\"\nprint(1)"),
+        var identified = JupyterTestImport.Load(Encoding.UTF8.GetBytes("# %% id=\"first\"\nprint(1)\n\n# %% id=\"second\"\nprint(1)"),
             JupyterImportFormat.JupytextPercent, options);
         using JupyterDocument withIds = identified.Value;
         Assert.False(identified.HasLoss);
@@ -143,7 +143,7 @@ public sealed class JupyterScriptImportTests {
                "outputs":[{"output_type":"stream","name":"stdout","text":"paired result"}]}
             ]}
             """));
-        var result = JupyterImporter.Load(Encoding.UTF8.GetBytes("# %%\nprint(1)\n\n# %% id=\"cell-1\"\nprint(2)"),
+        var result = JupyterTestImport.Load(Encoding.UTF8.GetBytes("# %%\nprint(1)\n\n# %% id=\"cell-1\"\nprint(2)"),
             JupyterImportFormat.JupytextPercent, new JupyterImportOptions { PairedNotebook = companion });
         using JupyterDocument notebook = result.Value;
         Assert.False(result.HasLoss);
@@ -171,7 +171,7 @@ public sealed class JupyterScriptImportTests {
         saved.AddOutput(JupyterOutput.CreateStream("stdout", "saved value"));
         using JupyterDocument companion = JupyterDocument.Load(original.ToBytes());
 
-        var result = JupyterImporter.Load(Encoding.UTF8.GetBytes(script), JupyterImportFormat.JupytextPercent,
+        var result = JupyterTestImport.Load(Encoding.UTF8.GetBytes(script), JupyterImportFormat.JupytextPercent,
             new JupyterImportOptions { PairedNotebook = companion });
         using JupyterDocument notebook = result.Value;
         JupyterCell cell = Assert.Single(notebook.Cells);
@@ -190,7 +190,7 @@ public sealed class JupyterScriptImportTests {
     [Fact]
     public void JupytextSameLanguageAliasPreservesCodeComments() {
         const string code = "# This is a comment\nprint(1)";
-        var result = JupyterImporter.Load(Encoding.UTF8.GetBytes("# %% language=\"py\"\n" + code),
+        var result = JupyterTestImport.Load(Encoding.UTF8.GetBytes("# %% language=\"py\"\n" + code),
             JupyterImportFormat.JupytextPercent);
         using JupyterDocument notebook = result.Value;
         Assert.False(result.HasLoss);
@@ -199,19 +199,19 @@ public sealed class JupyterScriptImportTests {
 
     [Fact]
     public void JupytextRecognizesPinnedRJuliaAndTripleQuotedMarkdownExamples() {
-        using JupyterDocument latex = JupyterImporter.Load(Fixture("Latex.py"), JupyterImportFormat.JupytextPercent).Value;
+        using JupyterDocument latex = JupyterImporter.Load(Fixture("Latex.py"), JupyterImportFormat.JupytextPercent);
         Assert.Equal(3, latex.Cells.Count);
         Assert.All(latex.Cells, cell => Assert.Equal(JupyterCellKind.Markdown, cell.Kind));
         Assert.Contains(@"\begin{align}", latex.Cells[2].Source);
         Assert.Equal("r'''", latex.Cells[2].Metadata["cell_marker"].GetString());
 
-        using JupyterDocument r = JupyterImporter.Load(Fixture("RNotebook.R"), JupyterImportFormat.JupytextPercent).Value;
+        using JupyterDocument r = JupyterImporter.Load(Fixture("RNotebook.R"), JupyterImportFormat.JupytextPercent);
         Assert.Equal("R", r.Language);
         Assert.Equal(4, r.Cells.Count);
         AssertCell(r.Cells[1], JupyterCellKind.Code, "r", "sum(1:10)");
         AssertCell(r.Cells[3], JupyterCellKind.Code, "r", string.Empty);
 
-        using JupyterDocument julia = JupyterImporter.Load(Fixture("JuliaNotebook.jl"), JupyterImportFormat.JupytextPercent).Value;
+        using JupyterDocument julia = JupyterImporter.Load(Fixture("JuliaNotebook.jl"), JupyterImportFormat.JupytextPercent);
         Assert.Equal(3, julia.Cells.Count);
         Assert.Contains("# %% not a boundary", julia.Cells[1].Source);
         AssertCell(julia.Cells[2], JupyterCellKind.Code, "julia", "sum(1:5)");
@@ -249,7 +249,7 @@ public sealed class JupyterScriptImportTests {
         saved.AddOutput(JupyterOutput.CreateStream("stdout", "22\n"));
         byte[] script = Encoding.UTF8.GetBytes("# %%\n" + source + "\n\n# %%\n" + next);
 
-        var result = JupyterImporter.Load(script, JupyterImportFormat.JupytextPercent,
+        var result = JupyterTestImport.Load(script, JupyterImportFormat.JupytextPercent,
             new JupyterImportOptions { ScriptLanguage = "julia", PairedNotebook = companion });
         using JupyterDocument notebook = result.Value;
         Assert.False(result.HasLoss);
@@ -276,7 +276,7 @@ public sealed class JupyterScriptImportTests {
             """";
         string source = "# %% [markdown]\n" + fence + "\n\n# %%\n" + code + "\n";
 
-        using JupyterDocument notebook = JupyterImporter.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.JupytextPercent).Value;
+        using JupyterDocument notebook = JupyterImporter.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.JupytextPercent);
         Assert.Collection(notebook.Cells,
             cell => AssertCell(cell, JupyterCellKind.Markdown, null,
                 closeFence ? "```mermaid\n    ```\n%% inside chart\n   ```" : "```mermaid"),

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Rtf;
 public sealed class RtfNoteTerminalParagraphTests {
     [Fact]
     public void ParsedFootnoteRetainsExplicitTerminalParagraphAndItsExactLineState() {
-        RtfDocument document = RtfDocument.Parse(NativeSource).Document;
+        RtfDocument document = RtfDocument.Parse(NativeSource);
         RtfNote note = Assert.Single(document.Notes);
         Assert.Equal(3, note.Paragraphs.Count);
         Assert.Contains("NOTE-MIN-A", note.Paragraphs[0].ToPlainText());
@@ -38,19 +38,19 @@ public sealed class RtfNoteTerminalParagraphTests {
     [Fact]
     public void NoteWithoutTerminalParagraphBreakDoesNotGainABlankParagraph() {
         string source = NativeSource.Replace(@"NOTE-EXACT-B\par}", @"NOTE-EXACT-B}");
-        RtfNote note = Assert.Single(RtfDocument.Parse(source).Document.Notes);
+        RtfNote note = Assert.Single(RtfDocument.Parse(source).Notes);
         Assert.Equal(2, note.Paragraphs.Count);
         Assert.Contains("NOTE-EXACT-B", note.Paragraphs[1].ToPlainText());
     }
 
     [Fact]
     public void NormalizationRetainsTerminalNoteParagraphWithoutGrowingTheStory() {
-        RtfDocument document = RtfDocument.Parse(NativeSource).Document;
+        RtfDocument document = RtfDocument.Parse(NativeSource);
         for (int pass = 0; pass < 3; pass++) {
             RtfNote note = Assert.Single(document.Notes);
             Assert.Equal(3, note.Paragraphs.Count);
             AssertTerminalState(note.Paragraphs[2]);
-            document = RtfDocument.Parse(document.ToRtf().Value).Document;
+            document = RtfDocument.Parse(document.ToRtf());
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class RtfNoteTerminalParagraphTests {
         last.SpaceAfterTwips = 0;
         document.AddParagraph("Body").AddNoteReference(note);
         for (int pass = 0; pass < 3; pass++) {
-            document = RtfDocument.Parse(document.ToRtf().Value).Document;
+            document = RtfDocument.Parse(document.ToRtf());
             RtfNote reopened = Assert.Single(document.Notes);
             Assert.Equal(2, reopened.Paragraphs.Count);
             AssertTerminalState(reopened.Paragraphs[1]);

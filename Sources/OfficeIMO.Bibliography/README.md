@@ -13,24 +13,20 @@ dotnet add package OfficeIMO.Bibliography
 ```csharp
 using OfficeIMO.Bibliography;
 
-BibliographyReadResult read = BibliographyDocument.Load(
-    "library.bib",
-    BibliographyFormat.BibLatex);
+BibliographyDocument read = BibliographyDocument.Load("library.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
-BibliographyItem item = read.Document.Items[0];
+BibliographyItem item = read.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyConversionReport saved = read.Document.Save(
+BibliographyConversionReport saved = read.Save(
     "library-edited.bib",
     new BibliographySaveOptions {
         Format = BibliographyFormat.BibLatex,
         Mode = BibliographyWriterMode.Canonical
     });
 
-BibliographyReadResult reopened = BibliographyDocument.Load(
-    "library-edited.bib",
-    BibliographyFormat.BibLatex);
+BibliographyDocument reopened = BibliographyDocument.Load("library-edited.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 ```
 
 The model includes citation keys, typed item kinds, personal and corporate contributors, partial, literal, and ranged dates, identifiers, titles, publication fields, pagination, URLs, keywords, notes, and ordered native fields. Unknown source fields remain available in item, name, and date `NativeFields`; BibTeX directives and safe document-level EndNote XML elements remain available in `NativeEntries`.
@@ -44,10 +40,10 @@ Preserve mode is the default. An unchanged document loaded from bytes returns th
 After an edit, the writer produces deterministic canonical syntax for the selected format. It retains unknown native fields when the destination is the same format and the field can be written safely. This is source-backed round-trip editing, but it does not promise to retain whitespace and comments inside a modified record at their original positions.
 
 ```csharp
-BibliographyWriteResult exact = read.Document.Write();
+BibliographyWriteResult exact = read.Write();
 bool reusedOriginalBytes = exact.UsedOriginalSource;
 
-BibliographyWriteResult normalized = read.Document.Write(
+BibliographyWriteResult normalized = read.Write(
     new BibliographySaveOptions {
         Mode = BibliographyWriterMode.Canonical,
         NewLine = "\n"
@@ -61,7 +57,7 @@ Every write returns a `BibliographyConversionReport`. Native fields that cannot 
 ```csharp
 using OfficeIMO;
 
-BibliographyWriteResult csl = read.Document.Write(
+BibliographyWriteResult csl = read.Write(
     new BibliographySaveOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
@@ -87,7 +83,7 @@ Path saves stage output beside the destination and atomically publish it only af
 ## Resolve local bibliography references
 
 ```csharp
-BibliographyReferenceResult resolved = read.Document.ResolveReferences(
+BibliographyReferenceResult resolved = read.ResolveReferences(
     new BibliographyReferenceOptions { MaxDepth = 64 }, cancellationToken);
 BibliographyItem child = resolved.Document.Items[0];
 IReadOnlyList<BibliographyFieldProvenance> origins = resolved.Provenance;

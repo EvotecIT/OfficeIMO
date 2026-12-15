@@ -6,7 +6,7 @@ public sealed class LatexMacroSafetyRegressionTests {
         const string source = "\\newcommand{\\term}{old}\\renewcommand{\\term}{new}";
         LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
-        }).Document;
+        });
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("\\term");
 
@@ -23,7 +23,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void UnsafeOrSideEffectingControlSequences_AreNotClassifiedAsSafe(string body) {
         string source = "\\newcommand{\\candidate}{" + body + "}";
 
-        LatexMacroDefinition definition = Assert.Single(LatexDocument.Parse(source).Document.MacroDefinitions);
+        LatexMacroDefinition definition = Assert.Single(LatexDocument.Parse(source).MacroDefinitions);
 
         Assert.False(definition.IsSafe);
     }
@@ -38,7 +38,7 @@ public sealed class LatexMacroSafetyRegressionTests {
 
         LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
-        }).Document;
+        });
 
         Assert.All(document.MacroDefinitions, static definition => Assert.False(definition.IsSafe));
         LatexMacroExpansionResult expansion = document.ExpandSimpleMacros("\\wrapper");
@@ -49,7 +49,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     [InlineData("\\newcommand{\\candidate}[many]{value}")]
     [InlineData("\\newcommand{\\candidate}[0][default]{value}")]
     public void MalformedSimpleDefinitionOptions_AreNotClassifiedAsSafe(string source) {
-        LatexMacroDefinition definition = Assert.Single(LatexDocument.Parse(source).Document.MacroDefinitions);
+        LatexMacroDefinition definition = Assert.Single(LatexDocument.Parse(source).MacroDefinitions);
 
         Assert.False(definition.IsSafe);
     }
@@ -58,7 +58,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void MacroArgumentsUseTokenStructureSoCommentBracesCannotCloseTheGroup() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\foo}[1]{#1}",
-            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("\\foo{a% }\nb}");
 
@@ -70,7 +70,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void MacroNamesInsideCommentsAndVerbatimRemainOpaque() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\foo}[1]{<#1>}",
-            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("% \\foo{comment}\n\\verb|\\foo{verbatim}| \\foo{live}");
 
@@ -85,7 +85,7 @@ public sealed class LatexMacroSafetyRegressionTests {
         };
         options.VerbatimEnvironmentNames.Add("codeblock");
         LatexDocument document = LatexDocument.Parse(
-            "\\newcommand{\\foo}[1]{<#1>}", options).Document;
+            "\\newcommand{\\foo}[1]{<#1>}", options);
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros(
             "\\begin{codeblock}\\foo{opaque}\\end{codeblock} \\foo{live}");
@@ -98,7 +98,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void ContractingMacroUsesIndependentInputAndOutputBudgets() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\shorten}[1]{x}",
-            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
         string invocation = "\\shorten{" + new string('a', 80) + "}";
 
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
@@ -122,7 +122,7 @@ public sealed class LatexMacroSafetyRegressionTests {
     public void InputBudgetAppliesOnlyToTheAuthoredInvocation() {
         LatexDocument document = LatexDocument.Parse(
             "\\newcommand{\\x}{hello}",
-            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions }).Document;
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
 
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
             "\\x",
@@ -157,7 +157,7 @@ public sealed class LatexMacroSafetyRegressionTests {
                 MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions,
                 MaxExpansionInputLength = 4096,
                 MaxExpansionTokenCount = 32
-            }).Document;
+            });
         string tokenDenseInvocation = "\\shorten{" + string.Concat(Enumerable.Repeat("{}", 64)) + "}";
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -173,7 +173,7 @@ public sealed class LatexMacroSafetyRegressionTests {
             new LatexLoadOptions {
                 MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions,
                 MaxExpansionTokenCount = 4
-            }).Document;
+            });
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("\\empty");
 

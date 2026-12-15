@@ -30,9 +30,9 @@ internal static class LatexReaderAdapter {
         adapter.ParseOptions.MaxInputBytes = reader.MaxInputBytes.HasValue
             ? nativeLimit.HasValue ? Math.Min(nativeLimit.Value, reader.MaxInputBytes.Value) : reader.MaxInputBytes
             : nativeLimit;
-        LatexParseResult result;
+        LatexDocument result;
         try {
-            result = LatexDocument.Load(stream, adapter.ParseOptions, null, cancellationToken);
+            result = LatexDocument.Load(stream, adapter.ParseOptions, cancellationToken);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw new IOException($"Input exceeds MaxInputBytes ({adapter.ParseOptions.MaxInputBytes} bytes).", exception);
         }
@@ -48,12 +48,12 @@ internal static class LatexReaderAdapter {
         ReaderLatexOptions? latexOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        return ReadResult(new LatexParseResult(document, document.Diagnostics), sourceName,
+        return ReadResult(document, sourceName,
             readerOptions ?? new ReaderOptions(), ReaderLatexOptionsCloner.Clone(latexOptions), cancellationToken);
     }
 
     private static IEnumerable<ReaderChunk> ReadResult(
-        LatexParseResult result,
+        LatexDocument result,
         string sourceName,
         ReaderOptions reader,
         ReaderLatexOptions options,

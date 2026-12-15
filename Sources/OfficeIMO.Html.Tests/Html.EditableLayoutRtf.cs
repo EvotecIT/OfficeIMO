@@ -12,7 +12,7 @@ public sealed class HtmlEditableLayoutRtfTests {
             "<strong>Bold</strong> <a href='https://example.test'>Linked</a></div>";
 
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        string rtf = result.Value.ToRtf().Value;
+        string rtf = result.Value.ToRtf();
 
         Assert.DoesNotContain(@"\phpg", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\b ", rtf, StringComparison.Ordinal);
@@ -37,7 +37,7 @@ public sealed class HtmlEditableLayoutRtfTests {
         Assert.Equal(RtfImageFormat.Png, picture.Format);
         Assert.Equal(OfficeLength.Points(18), picture.DesiredWidth);
         Assert.Equal(OfficeLength.Points(13.5), picture.DesiredHeight);
-        Assert.Contains(@"\pict", result.Value.ToRtf().Value, StringComparison.Ordinal);
+        Assert.Contains(@"\pict", result.Value.ToRtf(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class HtmlEditableLayoutRtfTests {
         });
 
         HtmlToRtfResult result = document.ConvertToRtfWithEvidence();
-        string rtf = result.Value.ToRtf().Value;
+        string rtf = result.Value.ToRtf();
 
         Assert.Contains("Print anchor", string.Join("\n", result.Value.Paragraphs.Select(
             paragraph => paragraph.ToPlainText())), StringComparison.Ordinal);
@@ -92,7 +92,7 @@ public sealed class HtmlEditableLayoutRtfTests {
             "<div style='position:absolute;top:24px;width:160px;height:40px'>Ambiguous frame</div>";
 
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        string rtf = result.Value.ToRtf().Value;
+        string rtf = result.Value.ToRtf();
 
         Assert.DoesNotContain(@"\phpg", rtf, StringComparison.Ordinal);
         Assert.Contains("Ambiguous frame", rtf, StringComparison.Ordinal);
@@ -136,7 +136,7 @@ public sealed class HtmlEditableLayoutRtfTests {
             "<img alt='Middle' src='" + image + "'>After</div>";
 
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        string rtf = result.Value.ToRtf().Value;
+        string rtf = result.Value.ToRtf();
 
         Assert.DoesNotContain(@"\phpg", rtf, StringComparison.Ordinal);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
@@ -152,12 +152,12 @@ public sealed class HtmlEditableLayoutRtfTests {
             "<p>Ordinary flow</p><div class='positioned'>Editable positioned</div>" +
             "<div class='floating'>Editable float</div><div class='flex'><span>Flex remains</span></div>";
         HtmlToRtfResult result = HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence();
-        string rtf = result.Value.ToRtf().Value;
+        string rtf = result.Value.ToRtf();
 
-        RtfReadResult reopened = RtfDocument.Parse(rtf);
-        RtfParagraph positioned = Assert.Single(reopened.Document.Paragraphs, paragraph =>
+        RtfDocument reopened = RtfDocument.Parse(rtf);
+        RtfParagraph positioned = Assert.Single(reopened.Paragraphs, paragraph =>
             paragraph.ToPlainText().Contains("Editable positioned", StringComparison.Ordinal));
-        RtfParagraph floating = Assert.Single(reopened.Document.Paragraphs, paragraph =>
+        RtfParagraph floating = Assert.Single(reopened.Paragraphs, paragraph =>
             paragraph.ToPlainText().Contains("Editable float", StringComparison.Ordinal));
 
         Assert.Equal(OfficeLength.Points(60), positioned.Frame.HorizontalOffset);
@@ -168,7 +168,7 @@ public sealed class HtmlEditableLayoutRtfTests {
         Assert.True(positioned.Frame.OverlayText);
         Assert.False(floating.Frame.NoWrap);
         Assert.True(floating.Frame.NoOverlap);
-        Assert.Contains("Flex remains", string.Join("\n", reopened.Document.Paragraphs.Select(paragraph => paragraph.ToPlainText())), StringComparison.Ordinal);
+        Assert.Contains("Flex remains", string.Join("\n", reopened.Paragraphs.Select(paragraph => paragraph.ToPlainText())), StringComparison.Ordinal);
         Assert.Contains(@"\phpg", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pvpg", rtf, StringComparison.Ordinal);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>

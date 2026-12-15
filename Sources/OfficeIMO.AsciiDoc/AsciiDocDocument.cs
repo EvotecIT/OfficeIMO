@@ -40,27 +40,47 @@ public sealed partial class AsciiDocDocument {
     /// <summary>Parser and recovery diagnostics.</summary>
     public IReadOnlyList<AsciiDocDiagnostic> Diagnostics => _diagnostics;
 
+    /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
+    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == AsciiDocDiagnosticSeverity.Error);
+
     /// <summary>True when any editable block or list item has changed.</summary>
     public bool IsModified => _structureWasModified || Blocks.Any(static block => block.IsModified);
 
     internal bool IsStructureModified => _structureWasModified;
 
-    /// <summary>Parses an AsciiDoc string into the typed document model with syntax and recovery diagnostics.</summary>
-    public static AsciiDocParseResult Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
-        AsciiDocParser.Parse(source, options, cancellationToken);
+    /// <summary>Parses an AsciiDoc string into the typed document model. Recovery diagnostics are on <see cref="Diagnostics"/>.</summary>
+    /// <param name="source">AsciiDoc source text.</param>
+    /// <param name="options">Parser settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public static AsciiDocDocument Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => AsciiDocParser.Parse(source, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "AsciiDoc", elapsed), static _ => { });
 
     /// <summary>
-    /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics, using the selected encoding or Unicode BOM detection with a UTF-8 default.
-    /// Retains decoded characters and line endings, not original encoding or BOM bytes.
+    /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics, using <see cref="AsciiDocLoadOptions.Encoding"/> or
+    /// Unicode BOM detection with a UTF-8 default. Retains decoded characters and line endings, not original encoding or BOM bytes.
     /// </summary>
-    public static AsciiDocParseResult Load(string path, AsciiDocLoadOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        cancellationToken.ThrowIfCancellationRequested();
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        AsciiDocParseResult result = Load(stream, options, encoding, cancellationToken);
-        result.Document.FilePath = Path.GetFullPath(path);
-        return result;
-    }
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static AsciiDocDocument Load(string path, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            cancellationToken.ThrowIfCancellationRequested();
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            AsciiDocDocument document = LoadCore(stream, options, cancellationToken);
+            document.FilePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
+
+    private static OfficeConversionReport CreateReadReport(AsciiDocDocument document, string source, TimeSpan elapsed) =>
+        new OfficeConversionReport(source, "AsciiDoc", itemsWritten: document.Blocks.Count, elapsed: elapsed,
+            diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
+                diagnostic.Severity switch {
+                    AsciiDocDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    AsciiDocDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
+                }, diagnostic.Message, format: "AsciiDoc")));
 
     /// <summary>Enumerates blocks of a requested semantic type.</summary>
     public IEnumerable<TBlock> BlocksOfType<TBlock>() where TBlock : AsciiDocBlock => Blocks.OfType<TBlock>();
@@ -115,15 +135,11 @@ public sealed partial class AsciiDocDocument {
         }
     }
 
-    /// <summary>Writes this document using preserve mode.</summary>
-    public string ToAsciiDoc() => AsciiDocWriter.Write(this, null);
-
-    /// <summary>Writes this document using the requested mode.</summary>
-    public string ToAsciiDoc(AsciiDocWriterMode mode) =>
-        AsciiDocWriter.Write(this, new AsciiDocSaveOptions { Mode = mode });
-
-    /// <summary>Writes this document with explicit options.</summary>
-    public string ToAsciiDoc(AsciiDocSaveOptions? options) {
+    /// <summary>Writes this document as AsciiDoc text, in preserve mode unless <see cref="AsciiDocSaveOptions.Mode"/> says otherwise.</summary>
+    /// <param name="options">Writer settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write before it starts.</param>
+    public string ToAsciiDoc(AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         AsciiDocSaveOptions effective = AsciiDocSaveOptions.Snapshot(options);
         return OfficeReportDelivery.Complete(options, "AsciiDoc", () => WriteText(effective));
     }

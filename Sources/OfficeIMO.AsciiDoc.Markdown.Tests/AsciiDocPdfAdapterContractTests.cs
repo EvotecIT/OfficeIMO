@@ -3,7 +3,7 @@ namespace OfficeIMO.AsciiDoc.Markdown.Tests;
 public sealed class AsciiDocPdfAdapterContractTests {
     [Fact]
     public void ParserDiagnostics_FlowIntoFinalPdfResult() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Parser proof\n\n----\nunterminated block\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Parser proof\n\n----\nunterminated block\n");
 
         OfficeConversionReport report = null!;
         using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(new AsciiDocPdfExportOptions { OnReport = r => report = r });
@@ -16,7 +16,7 @@ public sealed class AsciiDocPdfAdapterContractTests {
 
     [Fact]
     public void SaveAsPdf_LeavesCallerOwnedStreamOpen() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Stream proof\n\nCaller ownership marker.\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Stream proof\n\nCaller ownership marker.\n");
         using var stream = new MemoryStream();
 
         document.SaveAsPdf(stream);
@@ -30,7 +30,7 @@ public sealed class AsciiDocPdfAdapterContractTests {
 
     [Fact]
     public async Task SaveAsPdfAsync_PreCanceled_DoesNotConvertOrWrite() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Cancellation proof\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Cancellation proof\n");
         using var stream = new MemoryStream();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

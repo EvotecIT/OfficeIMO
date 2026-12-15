@@ -7,30 +7,33 @@ namespace OfficeIMO.Tests.Rtf;
 
 public partial class RtfDocumentReadWriteTests {
     [Fact]
-    public void NativeLifecycle_ExposesDirectAndStructuredParseResults() {
-        const string source = @"{\rtf1\ansi Body\par}";
+    public void NativeLifecycle_ReturnsTheDocumentAndReportsReadDiagnostics() {
+        const string source = @"{\rtf1\ansi{\*\vendorpayload Hidden}Body\par}";
+        var reports = new List<OfficeConversionReport>();
+        var options = new RtfLoadOptions { OnReport = reports.Add };
 
-        RtfDocument direct = RtfDocument.Parse(source).Document;
-        RtfReadResult parsed = RtfDocument.Parse(source);
+        RtfDocument parsed = RtfDocument.Parse(source, options);
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        RtfDocument loaded = RtfDocument.Load(stream).Document;
+        RtfDocument loaded = RtfDocument.Load(stream, options);
 
-        Assert.Equal(Assert.Single(direct.Paragraphs).ToPlainText(), Assert.Single(loaded.Paragraphs).ToPlainText());
-        Assert.IsAssignableFrom<IOfficeResult<RtfDocument>>(parsed);
-        Assert.Same(parsed.Document, parsed.Value);
-        Assert.Same(parsed.Document, parsed.RequireValue());
+        Assert.Equal("Body", Assert.Single(parsed.Paragraphs).ToPlainText());
+        Assert.Equal("Body", Assert.Single(loaded.Paragraphs).ToPlainText());
+        Assert.NotNull(loaded.SyntaxTree);
+        Assert.True(loaded.HasOriginalBytes);
+        Assert.Equal(2, reports.Count);
+        Assert.All(reports, report => Assert.Equal(parsed.Diagnostics.Select(item => item.Code), report.Diagnostics.Select(item => item.Code)));
     }
 
     [Fact]
     public void Read_Binds_Paragraphs_Runs_Formatting_And_Unicode() {
         const string rtf = @"{\rtf1\ansi{\fonttbl{\f0 Calibri;}{\f1 Consolas;}}{\colortbl;\red255\green0\blue0;}\pard Hello {\b bold} {\i italic} \u380? \cf1 red\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
-        Assert.Equal(2, result.Document.Fonts.Count);
-        Assert.Single(result.Document.Colors);
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        Assert.Equal(2, result.Fonts.Count);
+        Assert.Single(result.Colors);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Contains("Hello bold italic ż red", paragraph.ToPlainText());
         Assert.Contains(paragraph.Runs, run => run.Text == "bold" && run.Bold);
         Assert.Contains(paragraph.Runs, run => run.Text == "italic" && run.Italic);
@@ -41,7 +44,7 @@ public partial class RtfDocumentReadWriteTests {
     public void Read_Uses_Font_Charset_CodePage_For_Ansi_Bytes() {
         const string rtf = @"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset0 Arial;}{\f1\fcharset238 Arial CE;}}\f1 Za\'bf\'f3\'b3\'e6 g\'ea\'9cl\'b9 ja\'9f\'f1\f0  \'bf\par}";
 
-        RtfDocument document = RtfDocument.Parse(rtf).Document;
+        RtfDocument document = RtfDocument.Parse(rtf);
         string text = Assert.Single(document.Paragraphs).ToPlainText();
 
         Assert.StartsWith("Zażółć gęślą jaźń", text, StringComparison.Ordinal);
@@ -59,7 +62,7 @@ public partial class RtfDocumentReadWriteTests {
         for (int index = 0; index < 1_000; index++) rtf.Append(@"\f999 \'bf");
         rtf.Append('}');
 
-        RtfDocument document = RtfDocument.Parse(rtf.ToString()).Document;
+        RtfDocument document = RtfDocument.Parse(rtf.ToString());
 
         Assert.Equal(1_000, document.Fonts.Count);
         Assert.Equal(1_000, Assert.Single(document.Paragraphs).ToPlainText().Count(character => character == 'ż'));
@@ -74,15 +77,15 @@ public partial class RtfDocumentReadWriteTests {
         paragraph.AddText("RTF").Bold().Underline().FontSize(OfficeLength.Points(14));
         paragraph.AddText(" ż").ForegroundColorIndex = red;
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.StartsWith(@"{\rtf1\ansi\deff0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\fonttbl{\f0 Calibri;}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\colortbl;\red255\green0\blue0;}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\b \ul \fs28 RTF", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\u380?", rtf, StringComparison.Ordinal);
-        RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Hello RTF ż", readParagraph.ToPlainText());
         Assert.Contains(readParagraph.Runs, run => run.Text == "RTF" && run.Bold && run.Underline && run.FontSize == OfficeLength.Points(14));
     }
@@ -93,7 +96,7 @@ public partial class RtfDocumentReadWriteTests {
         document.AddParagraph("Generated ż");
         var options = new RtfSaveOptions { IncludeGenerator = false };
 
-        string expected = document.ToRtf(options).Value;
+        string expected = document.ToRtf(options);
         byte[] bytes = document.ToBytes(options);
 
         Assert.Equal(expected, Encoding.UTF8.GetString(bytes));
@@ -105,8 +108,8 @@ public partial class RtfDocumentReadWriteTests {
         using MemoryStream memoryStream = new System.IO.MemoryStream(document.ToBytes(options));
         Assert.Equal(bytes, memoryStream.ToArray());
 
-        RtfReadResult read = RtfDocument.Load(bytes);
-        Assert.Equal("Generated ż", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        RtfDocument read = RtfDocument.Load(bytes);
+        Assert.Equal("Generated ż", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -126,8 +129,8 @@ public partial class RtfDocumentReadWriteTests {
             Assert.Equal((byte)'{', asyncBytes[0]);
             Assert.False(syncBytes.Take(3).SequenceEqual(Encoding.UTF8.GetPreamble()));
             Assert.False(asyncBytes.Take(3).SequenceEqual(Encoding.UTF8.GetPreamble()));
-            Assert.Equal("Word-compatible ż", Assert.Single(RtfDocument.Load(syncBytes).Document.Paragraphs).ToPlainText());
-            Assert.Equal("Word-compatible ż", Assert.Single(RtfDocument.Load(asyncBytes).Document.Paragraphs).ToPlainText());
+            Assert.Equal("Word-compatible ż", Assert.Single(RtfDocument.Load(syncBytes).Paragraphs).ToPlainText());
+            Assert.Equal("Word-compatible ż", Assert.Single(RtfDocument.Load(asyncBytes).Paragraphs).ToPlainText());
         } finally {
             File.Delete(syncPath);
             File.Delete(asyncPath);
@@ -187,17 +190,17 @@ public partial class RtfDocumentReadWriteTests {
         mixedStyled.StyleId = 2;
         mixed.AddText(" plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
-        RtfRun nextRun = Assert.Single(read.Document.Paragraphs[1].Runs);
+        RtfRun nextRun = Assert.Single(read.Paragraphs[1].Runs);
         Assert.Equal("Next", nextRun.Text);
         Assert.Null(nextRun.FontId);
         Assert.Null(nextRun.FontSize);
         Assert.Null(nextRun.ForegroundColorIndex);
         Assert.Null(nextRun.StyleId);
 
-        RtfRun plainRun = read.Document.Paragraphs[2].Runs.Single(run => run.Text == " plain");
+        RtfRun plainRun = read.Paragraphs[2].Runs.Single(run => run.Text == " plain");
         Assert.Null(plainRun.FontId);
         Assert.Null(plainRun.FontSize);
         Assert.Null(plainRun.ForegroundColorIndex);
@@ -208,14 +211,14 @@ public partial class RtfDocumentReadWriteTests {
     public void Read_Preserves_Syntax_And_Binds_Picture_Destinations() {
         const string rtf = @"{\rtf1\ansi{\pict\pngblip\bin3 abc}\pard Visible\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(result.SyntaxTree.Root.Children, node => node is OfficeIMO.Rtf.Syntax.RtfGroup group && group.Destination == "pict");
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Severity == RtfDiagnosticSeverity.Warning);
-        RtfImage image = Assert.IsType<RtfImage>(result.Document.Blocks[0]);
+        RtfImage image = Assert.IsType<RtfImage>(result.Blocks[0]);
         Assert.Equal(RtfImageFormat.Png, image.Format);
         Assert.Equal(new byte[] { 97, 98, 99 }, image.Data);
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible", paragraph.ToPlainText());
     }
 
@@ -223,13 +226,13 @@ public partial class RtfDocumentReadWriteTests {
     public void Read_Uses_Ansi_CodePage_For_Hex_Escaped_Body_Text_And_Metadata() {
         const string rtf = @"{\rtf1\ansi\ansicpg1250{\info{\title \'a3\'b9\'8c}}\pard \'a3\'b9\'8c\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(RtfDocumentCharacterSet.Ansi, result.Document.Settings.CharacterSet);
-        Assert.Equal(1250, result.Document.Settings.AnsiCodePage);
-        Assert.Equal("ŁąŚ", result.Document.Properties.Title);
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        Assert.Equal(RtfDocumentCharacterSet.Ansi, result.Settings.CharacterSet);
+        Assert.Equal(1250, result.Settings.AnsiCodePage);
+        Assert.Equal("ŁąŚ", result.Properties.Title);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("ŁąŚ", paragraph.ToPlainText());
     }
 
@@ -240,13 +243,13 @@ public partial class RtfDocumentReadWriteTests {
     public void Read_Uses_Document_Character_Set_Default_For_Hex_Escaped_Text_And_Metadata(string characterSetControl, RtfDocumentCharacterSet expectedCharacterSet, string encodedText, string expectedText) {
         string rtf = $@"{{\rtf1{characterSetControl}{{\info{{\title {encodedText}}}}}\pard {encodedText}\par}}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(expectedCharacterSet, result.Document.Settings.CharacterSet);
-        Assert.Null(result.Document.Settings.AnsiCodePage);
-        Assert.Equal(expectedText, result.Document.Properties.Title);
-        Assert.Equal(expectedText, Assert.Single(result.Document.Paragraphs).ToPlainText());
+        Assert.Equal(expectedCharacterSet, result.Settings.CharacterSet);
+        Assert.Null(result.Settings.AnsiCodePage);
+        Assert.Equal(expectedText, result.Properties.Title);
+        Assert.Equal(expectedText, Assert.Single(result.Paragraphs).ToPlainText());
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF103");
     }
 
@@ -254,12 +257,12 @@ public partial class RtfDocumentReadWriteTests {
     public void Read_Ansi_CodePage_Overrides_Document_Character_Set_Default() {
         const string rtf = @"{\rtf1\mac\ansicpg1252{\info{\title \'80}}\pard \'80\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(RtfDocumentCharacterSet.Mac, result.Document.Settings.CharacterSet);
-        Assert.Equal(1252, result.Document.Settings.AnsiCodePage);
-        Assert.Equal("€", result.Document.Properties.Title);
-        Assert.Equal("€", Assert.Single(result.Document.Paragraphs).ToPlainText());
+        Assert.Equal(RtfDocumentCharacterSet.Mac, result.Settings.CharacterSet);
+        Assert.Equal(1252, result.Settings.AnsiCodePage);
+        Assert.Equal("€", result.Properties.Title);
+        Assert.Equal("€", Assert.Single(result.Paragraphs).ToPlainText());
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF103");
     }
 

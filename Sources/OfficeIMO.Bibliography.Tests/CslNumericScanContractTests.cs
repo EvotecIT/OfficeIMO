@@ -92,7 +92,7 @@ public sealed class CslNumericScanContractTests {
 
     private static string Render(string variable, string value, string layout, string styleOptions = "", string locale = "", int maximum = 65536) {
         string fields = variable == "locator" ? string.Empty : "," + JsonSerializer.Serialize(variable) + ":" + JsonSerializer.Serialize(value);
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + fields + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" " +
             styleOptions + ">" + locale + "<citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("cite");

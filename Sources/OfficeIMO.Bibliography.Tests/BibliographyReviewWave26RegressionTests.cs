@@ -11,11 +11,11 @@ public sealed class BibliographyReviewWave26RegressionTests {
     [InlineData("collection-editor")]
     public void Empty_CSL_contributor_arrays_survive_unrelated_strict_edits(string property) {
         string source = "[{\"id\":\"x\",\"type\":\"book\",\"title\":\"Before\",\"" + property + "\":[]}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         BibliographyNativeField field = Assert.Single(reopened.NativeFields, candidate => candidate.Name == property);
         Assert.Equal("[]", field.RawValue);
@@ -68,11 +68,11 @@ public sealed class BibliographyReviewWave26RegressionTests {
     [Fact]
     public void EndNote_preserves_distinct_nonnumeric_year_and_publication_date_components() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><dates><year>n.d.</year><pub-dates><date>Spring</date></pub-dates></dates></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         BibliographyDate date = Assert.Single(reopened.Dates);
         Assert.Equal("Spring", date.Literal);

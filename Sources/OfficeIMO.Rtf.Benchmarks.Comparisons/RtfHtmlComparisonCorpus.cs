@@ -44,7 +44,7 @@ internal static class RtfHtmlComparisonCorpus {
             }
         }
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         return new RtfHtmlComparisonFixture(scale, rtf, paragraphCount);
     }
 }

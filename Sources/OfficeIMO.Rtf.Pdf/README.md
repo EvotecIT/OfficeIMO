@@ -90,7 +90,7 @@ using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Pdf;
 using OfficeIMO.Pdf;
 
-RtfDocument rtf = RtfDocument.Load("input.rtf").Document;
+RtfDocument rtf = RtfDocument.Load("input.rtf");
 var options = new RtfPdfExportOptions();
 OfficeIMO.OfficeConversionReport report = rtf.SaveAsPdf("output.pdf", options);
 report.ThrowIfLoss();
@@ -122,7 +122,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Pdf;
 
-RtfDocument source = RtfDocument.Load("input.rtf").Document;
+RtfDocument source = RtfDocument.Load("input.rtf");
 var options = new RtfImageExportOptions {
     Format = OfficeImageExportFormat.Png,
     PageSelector = OfficePageSelector.Parse("last,1"),

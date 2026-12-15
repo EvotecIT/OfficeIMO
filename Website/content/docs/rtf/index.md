@@ -43,7 +43,7 @@ document.AddParagraph().AddText("Maintenance window, 14 November").Bold().Foregr
 document.AddParagraph("The file service is unavailable between 22:00 and 23:30.");
 document.AddParagraph("Save open files before 21:45. Mail and chat keep working.");
 
-File.WriteAllText("report.rtf", document.ToRtf().Value);
+File.WriteAllText("report.rtf", document.ToRtf());
 ```
 
 ### PowerShell
@@ -68,13 +68,13 @@ using OfficeIMO.Rtf;
 
 RtfDocument template = RtfDocument.Create();
 template.AddParagraph("Contract between Contoso Ltd. and the customer.");
-File.WriteAllText("contract.rtf", template.ToRtf().Value);
+File.WriteAllText("contract.rtf", template.ToRtf());
 
-RtfDocument document = RtfDocument.Load("contract.rtf").Document;
+RtfDocument document = RtfDocument.Load("contract.rtf");
 document.InsertParagraph(0, "Confidential");
 document.ReplaceText("Contoso Ltd.", "Contoso Europe");
 
-File.WriteAllText("contract-updated.rtf", document.ToRtf().Value);
+File.WriteAllText("contract-updated.rtf", document.ToRtf());
 ```
 
 `ReplaceBookmarkText("CustomerName", "…")` replaces the text inside a named bookmark in the same way.
@@ -90,7 +90,7 @@ using OfficeIMO.Rtf;
 
 RtfDocument source = RtfDocument.Create();
 source.AddParagraph("Status: Draft");
-File.WriteAllText("input.rtf", source.ToRtf().Value);
+File.WriteAllText("input.rtf", source.ToRtf());
 
 RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
 editor.ReplaceText("Draft", "Final");
@@ -127,7 +127,7 @@ foreach (var diagnostic in merge.Report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-File.WriteAllText("annual-report.rtf", merge.Document.ToRtf().Value);
+File.WriteAllText("annual-report.rtf", merge.Document.ToRtf());
 ```
 
 ## Apply a theme
@@ -144,5 +144,5 @@ RtfDocument document = RtfDocument.Create();
 document.AddParagraph("Meeting notes");
 document.ApplyTheme(OfficeTheme.Boardroom);
 
-File.WriteAllText("notes-styled.rtf", document.ToRtf().Value);
+File.WriteAllText("notes-styled.rtf", document.ToRtf());
 ```

@@ -6,19 +6,19 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocDocumentIOTests {
     [Fact]
-    public void ParseAndLoadExposeDirectAndStructuredLifecycleResults() {
+    public void ParseAndLoadReturnTheDocumentAndReportReadDiagnostics() {
         const string source = "= Title\n\nBody\n";
+        var reports = new List<OfficeConversionReport>();
+        var options = new AsciiDocLoadOptions { OnReport = reports.Add };
 
-        AsciiDocDocument direct = AsciiDocDocument.Parse(source).Document;
-        AsciiDocParseResult parsed = AsciiDocDocument.Parse(source);
+        AsciiDocDocument parsed = AsciiDocDocument.Parse(source, options);
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        AsciiDocDocument loaded = AsciiDocDocument.Load(stream).Document;
+        AsciiDocDocument loaded = AsciiDocDocument.Load(stream, options);
 
-        Assert.Equal(source, direct.ToAsciiDoc());
+        Assert.Equal(source, parsed.ToAsciiDoc());
         Assert.Equal(source, loaded.ToAsciiDoc());
-        Assert.IsAssignableFrom<IOfficeResult<AsciiDocDocument>>(parsed);
-        Assert.Same(parsed.Document, parsed.Value);
-        Assert.Same(parsed.Document, parsed.RequireValue());
+        Assert.Equal(2, reports.Count);
+        Assert.All(reports, report => Assert.Equal(parsed.Diagnostics.Count, report.Diagnostics.Count));
     }
 
     [Fact]
@@ -27,24 +27,24 @@ public sealed class AsciiDocDocumentIOTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
         input.Position = 4;
 
-        AsciiDocParseResult loaded = await AsciiDocDocument.LoadAsync(input);
+        AsciiDocDocument loaded = await AsciiDocDocument.LoadAsync(input);
 
         Assert.Equal(4, input.Position);
         input.ReadByte();
-        Assert.Equal(source, loaded.Document.ToAsciiDoc());
+        Assert.Equal(source, loaded.ToAsciiDoc());
 
         using var output = new MemoryStream(new byte[128], writable: true);
         output.Position = 19;
-        await loaded.Document.SaveAsync(output);
+        await loaded.SaveAsync(output);
 
         Assert.Equal(0, output.Position);
-        Assert.Equal(loaded.Document.ToBytes(), output.ToArray());
+        Assert.Equal(loaded.ToBytes(), output.ToArray());
         output.WriteByte(0);
     }
 
     [Fact]
     public async Task AsyncLifecycle_HonorsPreCanceledTokensWithoutMutatingStreams() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("Body\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("Body\n");
         using var output = new MemoryStream(new byte[] { 1, 2, 3 });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

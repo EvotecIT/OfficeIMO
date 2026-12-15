@@ -2,7 +2,7 @@ namespace OfficeIMO.AsciiDoc;
 
 public sealed partial class AsciiDocDocument {
     /// <summary>Creates an empty editable AsciiDoc document.</summary>
-    public static AsciiDocDocument Create() => Parse(string.Empty).Document;
+    public static AsciiDocDocument Create() => Parse(string.Empty);
 
     /// <summary>Appends parsed AsciiDoc blocks, including their metadata and source trivia.</summary>
     public AsciiDocDocument Add(string source, AsciiDocLoadOptions? options = null) {
@@ -15,9 +15,9 @@ public sealed partial class AsciiDocDocument {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Blocks.Count);
         EnsureInsertionBoundary(index);
-        AsciiDocParseResult parsed = Parse(source, options);
-        if (parsed.HasErrors) throw new ArgumentException("Inserted AsciiDoc must parse without recovery errors. Inspect the Parse result before insertion.", nameof(source));
-        return InsertParsed(index, parsed.Document);
+        AsciiDocDocument parsed = Parse(source, options);
+        if (parsed.HasErrors) throw new ArgumentException("Inserted AsciiDoc must parse without recovery errors. Inspect the parsed document's diagnostics before insertion.", nameof(source));
+        return InsertParsed(index, parsed);
     }
 
     private IReadOnlyList<AsciiDocBlock> InsertParsed(int index, AsciiDocDocument fragment) {
@@ -32,11 +32,11 @@ public sealed partial class AsciiDocDocument {
     /// <exception cref="ArgumentException">The source is empty or contains more than one paragraph.</exception>
     public AsciiDocDocument AddParagraph(string inlineSource) {
         ArgumentNullException.ThrowIfNull(inlineSource);
-        AsciiDocParseResult parsed = Parse(AsciiDocLiteralText.EscapeBlockStarts(inlineSource));
-        AsciiDocBlock[] semantic = parsed.Document.Blocks.Where(block => !(block is AsciiDocBlankLine)).ToArray();
+        AsciiDocDocument parsed = Parse(AsciiDocLiteralText.EscapeBlockStarts(inlineSource));
+        AsciiDocBlock[] semantic = parsed.Blocks.Where(block => !(block is AsciiDocBlankLine)).ToArray();
         if (parsed.HasErrors || semantic.Length != 1 || !(semantic[0] is AsciiDocParagraph))
             throw new ArgumentException("The source must contain one nonempty paragraph. Use Add for multiple blocks.", nameof(inlineSource));
-        InsertParsed(Blocks.Count, parsed.Document);
+        InsertParsed(Blocks.Count, parsed);
         return this;
     }
 

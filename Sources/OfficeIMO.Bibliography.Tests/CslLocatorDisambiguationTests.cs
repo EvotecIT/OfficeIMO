@@ -45,7 +45,7 @@ public sealed class CslLocatorDisambiguationTests {
     }
 
     private static CslRenderResult Render(string xml, bool html, string type, string firstLocator, string secondLocator) {
-        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"title\":\"Beta\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"title\":\"Beta\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cites = new[] { new CslCitation("first-a"), new CslCitation("first-b"), new CslCitation("later-a"), new CslCitation("later-b") };
         cites[0].Items.Add(new CslCitationItem("a")); cites[1].Items.Add(new CslCitationItem("b"));
         cites[2].Items.Add(new CslCitationItem("a") { LocatorType = type, Locator = firstLocator });

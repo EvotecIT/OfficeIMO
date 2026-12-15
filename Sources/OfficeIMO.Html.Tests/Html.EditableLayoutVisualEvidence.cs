@@ -39,8 +39,8 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         byte[] wordPng = word.ToImage(new WordImageExportOptions { BackgroundColor = OfficeColor.White }).Bytes;
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        byte[] rtf = Encoding.ASCII.GetBytes(rtfResult.Value.ToRtf().Value);
-        RtfReadResult reopenedRtf = RtfDocument.Parse(Encoding.ASCII.GetString(rtf));
+        byte[] rtf = Encoding.ASCII.GetBytes(rtfResult.Value.ToRtf());
+        RtfDocument reopenedRtf = RtfDocument.Parse(Encoding.ASCII.GetString(rtf));
 
         HtmlToExcelResult excelResult = source.ConvertToExcelWithEvidence(
             new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic });
@@ -80,7 +80,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         AssertNativeVisual(wordPng, minimumNonWhitePixels: 150, "DOCX");
         AssertNativeVisual(excelPng, minimumNonWhitePixels: 100, "XLSX");
         AssertNativeVisual(powerPointPng, minimumNonWhitePixels: 100, "PPTX");
-        Assert.Contains(reopenedRtf.Document.Paragraphs, paragraph =>
+        Assert.Contains(reopenedRtf.Paragraphs, paragraph =>
             paragraph.Frame.Width == OfficeLength.Points(180) &&
             paragraph.ToPlainText().Contains("Editable positioned", StringComparison.Ordinal));
     }

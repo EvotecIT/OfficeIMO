@@ -11,7 +11,7 @@ public sealed class JupyterPowerShellScriptTests {
         Encoding encoding = utf16 ? Encoding.Unicode : new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
         byte[] input = encoding.GetPreamble().Concat(encoding.GetBytes(source)).ToArray();
 
-        var imported = JupyterImporter.Load(input, JupyterImportFormat.PowerShellScript);
+        var imported = JupyterTestImport.Load(input, JupyterImportFormat.PowerShellScript);
         using JupyterDocument notebook = imported.Value;
         JupyterCell cell = Assert.Single(notebook.Cells);
 
@@ -30,7 +30,7 @@ public sealed class JupyterPowerShellScriptTests {
             "# %% [7] code code-id\r\nGet-Item .\r\n";
 
         using JupyterDocument notebook = JupyterImporter.Load(Encoding.UTF8.GetBytes(script),
-            JupyterImportFormat.PowerShellScript).Value;
+            JupyterImportFormat.PowerShellScript);
         Assert.Collection(notebook.Cells,
             cell => {
                 Assert.Equal(("intro", JupyterCellKind.Markdown, "## Observations\r\n\r\nSamples from the lab."),
@@ -55,7 +55,7 @@ public sealed class JupyterPowerShellScriptTests {
         Assert.Equal(0L, output.Position);
         Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, output.ToArray().Take(3));
 
-        using JupyterDocument reopened = (await JupyterImporter.LoadAsync(output, JupyterImportFormat.PowerShellScript)).Value;
+        using JupyterDocument reopened = await JupyterImporter.LoadAsync(output, JupyterImportFormat.PowerShellScript);
         Assert.Collection(reopened.Cells,
             cell => Assert.Equal((entry.Id, JupyterCellKind.Code, code), (cell.Id, cell.Kind, cell.Source)),
             cell => Assert.Equal((note.Id, JupyterCellKind.Markdown, markdown), (cell.Id, cell.Kind, cell.Source)),
@@ -92,7 +92,7 @@ public sealed class JupyterPowerShellScriptTests {
 
             OfficeConversionReport published = JupyterPowerShellScript.Save(notebook, path);
             Assert.Equal(path, published.OutputPath);
-            using JupyterDocument reopened = JupyterImporter.Load(path, JupyterImportFormat.PowerShellScript).Value;
+            using JupyterDocument reopened = JupyterImporter.Load(path, JupyterImportFormat.PowerShellScript);
             Assert.Collection(reopened.Cells,
                 cell => {
                     Assert.Equal("Get-Item .", cell.Source);

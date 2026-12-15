@@ -2,7 +2,7 @@ namespace OfficeIMO.Bibliography.Tests;
 
 public sealed class CslBibliographyLayoutTests {
     private const string Header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"title\"/></layout></citation>";
-    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"},{\"id\":\"two\",\"type\":\"book\",\"title\":\"Beta\"}]", BibliographyFormat.CslJson).Document;
+    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"},{\"id\":\"two\",\"type\":\"book\",\"title\":\"Beta\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
     [Theory]
     [InlineData("flush", CslSecondFieldAlignment.Flush)]
@@ -33,7 +33,7 @@ public sealed class CslBibliographyLayoutTests {
 
     [Fact]
     public void LayoutDefaultsExistForAnEmptyBibliographyAndAbsentSectionIsDistinct() {
-        var empty = BibliographyDocument.Parse("[]", BibliographyFormat.CslJson).Document;
+        var empty = BibliographyDocument.Parse("[]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslRenderResult result = new CslProcessor(empty, CslStyle.Parse(Header + "<bibliography><layout><text variable=\"title\"/></layout></bibliography></style>")).Render(Array.Empty<CslCitation>(), true);
 
         Assert.Empty(result.Bibliography);

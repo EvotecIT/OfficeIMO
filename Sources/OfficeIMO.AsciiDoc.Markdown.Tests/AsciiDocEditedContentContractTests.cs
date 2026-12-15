@@ -4,7 +4,7 @@ public sealed class AsciiDocEditedContentContractTests {
     [Fact]
     public void ScalarAndInlineEditsAgreeAcrossNativeMarkdownAndWordProjection() {
         const string source = "= Original title\n\nOriginal paragraph\n\n* Original item\n\nNOTE: Original note\n\nOriginal term:: Original definition\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         document.BlocksOfType<AsciiDocHeading>().Single().Title = "Changed title";
         AsciiDocParagraph paragraph = document.BlocksOfType<AsciiDocParagraph>().Single();
         paragraph.Text = "Changed *paragraph*";
@@ -35,7 +35,7 @@ public sealed class AsciiDocEditedContentContractTests {
     public void CompoundContainerPreservesAllParagraphsAndLists(string delimiter) {
         string source = delimiter + "\nFirst paragraph.\n\nSecond paragraph.\n\n* List item\n" + delimiter + "\n";
         OfficeIMO.OfficeConversionReport conversionReport2 = null!;
-        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(new() { OnReport = r => conversionReport2 = r });
+        var result = AsciiDocDocument.Parse(source).ToMarkdown(new() { OnReport = r => conversionReport2 = r });
         var resultReport = (AsciiDocToMarkdownReport)conversionReport2;
         Assert.Equal(2, result.Blocks.OfType<ParagraphBlock>().Count());
         Assert.Single(result.Blocks.OfType<UnorderedListBlock>());
@@ -49,7 +49,7 @@ public sealed class AsciiDocEditedContentContractTests {
     [Fact]
     public void AttributeAssignmentsCaptureDocumentOrderAndUnsetFinalMetadata() {
         const string source = ":version: one\n:captured: {version}\n:draft:\n\n{version}\n\n:version: two\n:draft!:\n\n{version}\n\n{captured}\n";
-        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(null);
+        var result = AsciiDocDocument.Parse(source).ToMarkdown(null);
         string[] paragraphs = result.Blocks.OfType<ParagraphBlock>().Select(item => { using var blockDocument = MarkdownDocument.Create(); blockDocument.Add(item); return blockDocument.ToMarkdown(); }).ToArray();
         Assert.Equal(new[] { "one", "two", "one" }, paragraphs.Select(value => value.Trim()));
         Assert.DoesNotContain("draft:", ((result.ToMarkdown())), StringComparison.Ordinal);
@@ -57,7 +57,7 @@ public sealed class AsciiDocEditedContentContractTests {
 
     [Fact]
     public void CompoundAttributesAndEditsRemainEffectiveAfterTheContainer() {
-        AsciiDocDocument document = AsciiDocDocument.Parse(":value: before\n\n====\n{value}\n\n:value: inside\n\n{value}\n====\n\n{value}\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(":value: before\n\n====\n{value}\n\n:value: inside\n\n{value}\n====\n\n{value}\n");
         AsciiDocDelimitedBlock container = document.BlocksOfType<AsciiDocDelimitedBlock>().Single();
         container.Body!.BlocksOfType<AsciiDocParagraph>().Last().Text = "Edited {value}";
         OfficeIMO.OfficeConversionReport conversionReport4 = null!;
@@ -68,7 +68,7 @@ public sealed class AsciiDocEditedContentContractTests {
 
     [Fact]
     public void CompoundFallbackDiagnosticsUseOriginalSourceLines() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Title\n\n====\ncustom:value[]\n====\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Title\n\n====\ncustom:value[]\n====\n");
         OfficeConversionReport report = null!;
         document.ToMarkdown(new() { OnReport = r => report = r });
         AsciiDocMarkdownConversionDiagnostic inline = Assert.Single(((AsciiDocToMarkdownReport)report).NativeDiagnostics,

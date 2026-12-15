@@ -104,19 +104,19 @@ OfficeDocumentReadResult document = reader.ReadDocument("policy.rtf", new Reader
 
 This projection retains located text, source metadata, bounded table text and parser diagnostics while omitting secondary Markdown, image/object assets, visual and form projections. It enables native source-backed binary deferral and reports those payloads as `not-requested`. Native input and parser limits remain in effect; Reader output limits are separate. The capability manifest advertises `SupportsTextAndMetadata` for this qualified profile.
 
-RTF declaring `fromhtml` with `pict` or `objdata` is refused before semantic binding because its HTML baseline requires eager binary serialization. The adapter does not fall back to `Full`. The default `Full` projection retains rich extraction. To inventory original `pict`/`objdata` source groups and explicitly read bounded inert bytes, use `RtfReadResult.InspectEmbeddedPayloads`; source locators are character positions and remain distinct from edited semantic content.
+RTF declaring `fromhtml` with `pict` or `objdata` is refused before semantic binding because its HTML baseline requires eager binary serialization. The adapter does not fall back to `Full`. The default `Full` projection retains rich extraction. To inventory original `pict`/`objdata` source groups and explicitly read bounded inert bytes, use `RtfDocument.InspectEmbeddedPayloads` on a loaded document; source locators are character positions and remain distinct from edited semantic content.
 
-The loaded-result extension shares one native parse between Reader projection and payload inspection:
+The loaded-document extension shares one native parse between Reader projection and payload inspection:
 
 ```csharp
-RtfReadResult native = RtfDocument.Load("policy.rtf", new RtfLoadOptions { DeferBinaryPayloads = true });
+RtfDocument native = RtfDocument.Load("policy.rtf", new RtfLoadOptions { DeferBinaryPayloads = true });
 OfficeDocumentReadResult projected = native.ReadDocument("policy.rtf", new ReaderOptions {
     Projection = ReaderProjection.TextAndMetadata
 });
 using var payloads = native.InspectEmbeddedPayloads();
 ```
 
-The caller retains the native result and its original parser diagnostics. The extension applies Reader projection and output budgets without reopening the source or synthesizing a source-file hash. Input and parser limits apply during the preceding native load; already decoded bytes cannot be deferred retroactively.
+The caller retains the loaded document and its original parser diagnostics. The extension applies Reader projection and output budgets without reopening the source or synthesizing a source-file hash. Input and parser limits apply during the preceding native load; already decoded bytes cannot be deferred retroactively.
 
 ### Reconstruct explicit page locations
 

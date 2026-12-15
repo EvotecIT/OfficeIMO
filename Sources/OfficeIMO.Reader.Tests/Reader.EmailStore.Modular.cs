@@ -326,7 +326,7 @@ public sealed class ReaderEmailStoreModularTests {
             RtfDocument rtf = RtfDocument.Create();
             rtf.AddParagraph("Visible semantic RTF");
             var rtfMessage = new EmailDocument { Subject = "RTF item" };
-            rtfMessage.Body.Rtf = rtf.ToRtf().Value;
+            rtfMessage.Body.Rtf = rtf.ToRtf();
             File.WriteAllBytes(Path.Combine(folder, "02-rtf.eml"),
                 new EmailDocumentWriter().ToBytes(rtfMessage, EmailFileFormat.Eml));
 

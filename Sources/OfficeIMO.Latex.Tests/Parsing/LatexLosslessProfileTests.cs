@@ -17,10 +17,10 @@ public sealed class LatexLosslessProfileTests {
 
     [Fact]
     public void ScientificArticle_IsStructuredRecognizedAndCharacterLossless() {
-        LatexParseResult result = LatexDocument.Parse(Article);
-        LatexDocument document = result.Document;
+        LatexDocument result = LatexDocument.Parse(Article);
+        LatexDocument document = result;
 
-        Assert.True(result.IsLossless);
+        Assert.True(result.SyntaxTree.IsLossless);
         Assert.False(result.HasErrors);
         Assert.Equal(Article, document.ToLatex());
         Assert.Equal("article", document.DocumentClassName);
@@ -45,7 +45,7 @@ public sealed class LatexLosslessProfileTests {
     public void ArticleReportAndBook_ProfileShapesAreRecognized(string documentClass, string headingCommand) {
         string source = "\\documentclass{" + documentClass + "}\n\\begin{document}\n\\" + headingCommand + "{Title}\nBody.\n\\end{document}\n";
 
-        LatexDocument document = LatexDocument.Parse(source).Document;
+        LatexDocument document = LatexDocument.Parse(source);
 
         Assert.True(document.IsRecognizedProfile);
         Assert.Equal("Title", Assert.Single(document.Headings).Title);
@@ -57,7 +57,7 @@ public sealed class LatexLosslessProfileTests {
     public void InlineDisplayAndCommandDelimitedMath_AreTypedAndPreserved() {
         const string source = "\\documentclass{article}\n\\begin{document}\n$a$ \\(b\\) $$c$$ \\[d\\]\n\\end{document}";
 
-        LatexDocument document = LatexDocument.Parse(source).Document;
+        LatexDocument document = LatexDocument.Parse(source);
 
         Assert.Equal(new[] {
             LatexMathKind.InlineDollar,

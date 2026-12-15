@@ -3,7 +3,7 @@ using System.Xml;
 namespace OfficeIMO.Bibliography;
 
 internal static class BibliographyReader {
-    internal static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options, byte[]? originalBytes, CancellationToken cancellationToken) {
+    internal static BibliographyDocument Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options, byte[]? originalBytes, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new BibliographyLoadOptions();
         options.Validate();
@@ -46,8 +46,7 @@ internal static class BibliographyReader {
             items = exception.PartialItems;
         }
 
-        var document = new BibliographyDocument(format, items, nativeEntries, source, originalBytes, diagnostics.AsReadOnly(), cslJsonSingleObjectRoot, endNoteRecordsRoot, endNoteRootElementName, endNoteRecordsElementName, cancellationToken);
-        return new BibliographyReadResult(document, document.Diagnostics);
+        return new BibliographyDocument(format, items, nativeEntries, source, originalBytes, diagnostics.AsReadOnly(), cslJsonSingleObjectRoot, endNoteRecordsRoot, endNoteRootElementName, endNoteRecordsElementName, cancellationToken);
     }
 }
 

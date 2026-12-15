@@ -73,7 +73,7 @@ public sealed class CslQuoteBoundaryTests {
 
     [Fact]
     public void BibliographyLinksStayOnTheIdentifierWhenPunctuationMoves() {
-        var document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"URL\":\"https://example.org/\",\"abstract\":\", Next\"}]", BibliographyFormat.CslJson).Document;
+        var document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"URL\":\"https://example.org/\",\"abstract\":\", Next\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"id\"/></layout></citation><bibliography><layout><text variable=\"URL\" quotes=\"true\"/><text variable=\"abstract\" font-weight=\"bold\"/></layout></bibliography></style>");
         Assert.Equal("<div class=\"csl-entry\">“<a href=\"https://example.org/\">https://example.org/</a><b>,</b>”<b> Next</b></div>",
             new CslProcessor(document, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).RenderBibliography().Single().Content);
@@ -81,7 +81,7 @@ public sealed class CslQuoteBoundaryTests {
 
     [Fact]
     public void PunctuationDoesNotMoveBetweenDisplayContainers() {
-        var document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Title\",\"abstract\":\", Next\"}]", BibliographyFormat.CslJson).Document;
+        var document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Title\",\"abstract\":\", Next\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"id\"/></layout></citation><bibliography><layout><text variable=\"title\" quotes=\"true\" display=\"block\"/><text variable=\"abstract\" display=\"block\"/></layout></bibliography></style>");
         Assert.Equal("<div class=\"csl-entry\"><div class=\"csl-block\">“Title”</div><div class=\"csl-block\">, Next</div></div>",
             new CslProcessor(document, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).RenderBibliography().Single().Content);
@@ -89,7 +89,7 @@ public sealed class CslQuoteBoundaryTests {
 
     private static string Render(string title, string body, string fields, bool inside = true, CslOutputFormat format = CslOutputFormat.PlainText, string locale = "") {
         string json = JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title, @abstract = body } });
-        var document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        var document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><locale><style-options punctuation-in-quote=\"" + (inside ? "true" : "false") + "\"/>" + locale + "</locale><citation><layout>" + fields + "</layout></citation></style>");
         var citation = new CslCitation("one"); citation.Items.Add(new CslCitationItem("one"));
         return new CslProcessor(document, style, new CslRenderOptions { OutputFormat = format }).Render(new[] { citation }).Citations.Single().Content;

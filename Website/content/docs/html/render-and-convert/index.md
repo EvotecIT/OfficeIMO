@@ -200,7 +200,7 @@ HtmlConversionDocument html = HtmlConversionDocument.Parse(
     "<p>Hello <strong>RTF</strong></p><ol><li>First</li><li>Second</li></ol>");
 
 RtfDocument rtf = html.ToRtf();
-File.WriteAllText("hello.rtf", rtf.ToRtf().Value);
+File.WriteAllText("hello.rtf", rtf.ToRtf());
 ```
 
 ## Convert HTML to Markdown

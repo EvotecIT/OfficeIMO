@@ -17,8 +17,8 @@ using OfficeIMO.Jupyter.Excel;
 using var notebook = JupyterDocument.Load("analysis.ipynb");
 var table = notebook.Cells.SelectMany(cell => cell.Outputs)
     .First(output => output.Data.ContainsKey("application/vnd.dataresource+json"));
-using var destination = File.Create("measurements.xlsx");
-var report = table.SaveAsExcel(destination);
+var report = table.SaveAsExcel("measurements.xlsx");
+table.SaveAsCsv("measurements.csv");
 ```
 
 Columns follow the saved schema order. Nulls and missing values become blank

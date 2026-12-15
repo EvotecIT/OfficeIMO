@@ -15,8 +15,8 @@ public static partial class OfficeWorkflow {
         private async Task<OfficeConversionReport> ConvertRtfAsync(Stream input, Stream output, OfficeConversionOptions options,
             OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id.StartsWith("rtf-", StringComparison.Ordinal)) {
-                RtfReadResult read = await RtfDocument.LoadAsync(input, settings.RtfLoad, cancellationToken: token).ConfigureAwait(false);
-                using RtfDocument document = read.Document;
+                RtfDocument read = await RtfDocument.LoadAsync(input, settings.RtfLoad, cancellationToken: token).ConfigureAwait(false);
+                using RtfDocument document = read;
                 if (options.Theme != null && Id != "rtf-markdown") document.ApplyTheme(options.Theme);
                 var source = new RtfConversionReport();
                 source.AddReadDiagnostics(read.Diagnostics, options.SourceName);

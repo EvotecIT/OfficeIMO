@@ -2,13 +2,13 @@ namespace OfficeIMO.Reader.Latex;
 
 internal static class LatexReaderChunkBuilder {
     internal static IEnumerable<ReaderChunk> BuildBlocks(
-        LatexParseResult result,
+        LatexDocument result,
         string sourceName,
         ReaderOptions readerOptions,
         ReaderLatexOptions options,
         CancellationToken cancellationToken) {
-        LatexMarkdownProjection projection = LatexToMarkdownConverter.Project(result.Document, options.MarkdownOptions, cancellationToken);
-        var parse = new LatexParseResult(projection.Document, projection.Document.Diagnostics);
+        LatexMarkdownProjection projection = LatexToMarkdownConverter.Project(result, options.MarkdownOptions, cancellationToken);
+        var parse = projection.Document;
         var parseByBlock = new List<LatexDiagnostic>[projection.Blocks.Count];
         for (int index = 0; index < parseByBlock.Length; index++) parseByBlock[index] = new List<LatexDiagnostic>();
         IReadOnlyList<LatexDiagnostic> globalParseDiagnostics = PartitionDiagnostics(parse, projection.Blocks, parseByBlock, cancellationToken);
@@ -33,9 +33,9 @@ internal static class LatexReaderChunkBuilder {
             bool firstChunk = emitted == 0;
             IReadOnlyList<LatexMarkdownConversionDiagnostic> diagnostics = firstChunk
                 ? projection.GlobalDiagnostics.Concat(block.Diagnostics).ToArray() : block.Diagnostics;
-            IReadOnlyList<string>? warnings = options.IncludeDiagnostics ? BuildWarnings(parse.Document.IsRecognizedProfile, parseByBlock[sourceIndex], block.Diagnostics, parts.Count > 1, cancellationToken) : null;
+            IReadOnlyList<string>? warnings = options.IncludeDiagnostics ? BuildWarnings(parse.IsRecognizedProfile, parseByBlock[sourceIndex], block.Diagnostics, parts.Count > 1, cancellationToken) : null;
             IReadOnlyList<string>? firstWarnings = options.IncludeDiagnostics && firstChunk
-                ? BuildWarnings(parse.Document.IsRecognizedProfile, parseByBlock[sourceIndex], diagnostics, parts.Count > 1, cancellationToken, globalParseDiagnostics) : warnings;
+                ? BuildWarnings(parse.IsRecognizedProfile, parseByBlock[sourceIndex], diagnostics, parts.Count > 1, cancellationToken, globalParseDiagnostics) : warnings;
             for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return new ReaderChunk {
@@ -56,7 +56,7 @@ internal static class LatexReaderChunkBuilder {
         string metadataMarkdown = emitted == 0 ? projection.Result.Value.ToMarkdown().TrimEnd() : string.Empty;
         if (emitted == 0 && (!string.IsNullOrWhiteSpace(metadataMarkdown) || options.IncludeDiagnostics && (projection.GlobalDiagnostics.Count > 0 || parse.Diagnostics.Count > 0))) {
             IReadOnlyList<LatexReaderPart> parts = LatexReaderTextSplitter.Split(new[] { new LatexTextSegment(metadataMarkdown) }, readerOptions.MaxChars, cancellationToken);
-            IReadOnlyList<string>? firstWarnings = options.IncludeDiagnostics ? BuildWarnings(parse.Document.IsRecognizedProfile, parse.Diagnostics, projection.GlobalDiagnostics, parts.Count > 1, cancellationToken) : null;
+            IReadOnlyList<string>? firstWarnings = options.IncludeDiagnostics ? BuildWarnings(parse.IsRecognizedProfile, parse.Diagnostics, projection.GlobalDiagnostics, parts.Count > 1, cancellationToken) : null;
             IReadOnlyList<string>? splitWarnings = options.IncludeDiagnostics ? BuildWarnings(true, Array.Empty<LatexDiagnostic>(), Array.Empty<LatexMarkdownConversionDiagnostic>(), parts.Count > 1, cancellationToken) : null;
             if (parts.Count == 0) parts = new[] { new LatexReaderPart(string.Empty, string.Empty) };
             for (int index = 0; index < parts.Count; index++) {
@@ -74,10 +74,10 @@ internal static class LatexReaderChunkBuilder {
     }
 
     internal static IEnumerable<ReaderChunk> BuildDocument(
-        LatexParseResult result, string sourceName, ReaderOptions readerOptions, ReaderLatexOptions options,
+        LatexDocument result, string sourceName, ReaderOptions readerOptions, ReaderLatexOptions options,
         CancellationToken cancellationToken) {
-        LatexMarkdownProjection projection = LatexToMarkdownConverter.Project(result.Document, options.MarkdownOptions, cancellationToken);
-        var parse = new LatexParseResult(projection.Document, projection.Document.Diagnostics);
+        LatexMarkdownProjection projection = LatexToMarkdownConverter.Project(result, options.MarkdownOptions, cancellationToken);
+        var parse = projection.Document;
         string markdown = projection.Result.Value.ToMarkdown().TrimEnd();
         var segments = new List<LatexTextSegment>();
         foreach (LatexProjectedBlock block in projection.Blocks) {
@@ -89,7 +89,7 @@ internal static class LatexReaderChunkBuilder {
         }
         if (segments.Count == 0) segments.Add(new LatexTextSegment(markdown));
         IReadOnlyList<LatexReaderPart> parts = LatexReaderTextSplitter.Split(segments, readerOptions.MaxChars, cancellationToken);
-        IReadOnlyList<string>? firstWarnings = options.IncludeDiagnostics ? BuildWarnings(parse.Document.IsRecognizedProfile, parse.Diagnostics, projection.Result.Report.NativeDiagnostics, parts.Count > 1, cancellationToken) : null;
+        IReadOnlyList<string>? firstWarnings = options.IncludeDiagnostics ? BuildWarnings(parse.IsRecognizedProfile, parse.Diagnostics, projection.Result.Report.NativeDiagnostics, parts.Count > 1, cancellationToken) : null;
         IReadOnlyList<string>? splitWarnings = options.IncludeDiagnostics ? BuildWarnings(true, Array.Empty<LatexDiagnostic>(), Array.Empty<LatexMarkdownConversionDiagnostic>(), parts.Count > 1, cancellationToken) : null;
         if (parts.Count == 0 && options.IncludeDiagnostics && (projection.Result.Report.Diagnostics.Count > 0 || parse.Diagnostics.Count > 0)) parts = new[] { new LatexReaderPart(string.Empty, string.Empty) };
         for (int index = 0; index < parts.Count; index++) {
@@ -135,7 +135,7 @@ internal static class LatexReaderChunkBuilder {
     }
 
     // Assign each parser diagnostic once. Repeated chunks reuse their block warnings.
-    private static IReadOnlyList<LatexDiagnostic> PartitionDiagnostics(LatexParseResult parse, IReadOnlyList<LatexProjectedBlock> blocks,
+    private static IReadOnlyList<LatexDiagnostic> PartitionDiagnostics(LatexDocument parse, IReadOnlyList<LatexProjectedBlock> blocks,
         List<LatexDiagnostic>[] byBlock, CancellationToken cancellationToken) {
         var unattached = new List<LatexDiagnostic>();
         int[] footnotes = Enumerable.Range(0, blocks.Count).Where(index => blocks[index].Kind == "footnote").ToArray();

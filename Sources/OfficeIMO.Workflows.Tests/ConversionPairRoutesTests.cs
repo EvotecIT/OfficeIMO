@@ -38,7 +38,7 @@ public sealed class ConversionPairRoutesTests {
         var (bytes, _) = await ConvertFileAsync(route, extension, Encoding.UTF8.GetBytes(text), ".rtf",
             new OfficeWorkflowRouteOptions { RtfSave = new RtfSaveOptions { IncludeGenerator = false } });
         using var stream = new MemoryStream(bytes);
-        using RtfDocument document = RtfDocument.Load(stream).Document;
+        using RtfDocument document = RtfDocument.Load(stream);
         Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("Marker", StringComparison.Ordinal));
         Assert.DoesNotContain("\\generator", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
     }

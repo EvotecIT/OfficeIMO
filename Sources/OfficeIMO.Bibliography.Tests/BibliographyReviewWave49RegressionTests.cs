@@ -5,7 +5,7 @@ public sealed class BibliographyReviewWave49RegressionTests {
     [InlineData("TY  - BOOK\nDO  - earlier\nAN  - DOI:10.1/\n      suffix\nER  - \n", "DOI:10.1/ suffix", "DOI", "earlier")]
     [InlineData("TY  - BOOK\nAN  - local:first\nAN  - DOI:10.1/\n      suffix\nER  - \n", "local:first", "local", "first")]
     public void RIS_accession_continuations_update_the_exact_qualified_identifier(string source, string expectedKey, string earlierScheme, string earlierValue) {
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal(expectedKey, item.Key);
         Assert.Equal(new[] { earlierScheme + "=" + earlierValue, "DOI=10.1/ suffix" }, item.Identifiers.Select(identifier => identifier.Scheme + "=" + identifier.Value));
@@ -42,10 +42,10 @@ public sealed class BibliographyReviewWave49RegressionTests {
 
         if (asynchronous) {
             await Assert.ThrowsAsync<DecoderFallbackException>(() =>
-                BibliographyDocument.LoadAsync(stream, BibliographyFormat.Ris, encoding: encoding));
+                BibliographyDocument.LoadAsync(stream, new BibliographyLoadOptions { Format = BibliographyFormat.Ris, Encoding = encoding }));
         } else {
             Assert.Throws<DecoderFallbackException>(() =>
-                BibliographyDocument.Load(stream, BibliographyFormat.Ris, encoding: encoding));
+                BibliographyDocument.Load(stream, new BibliographyLoadOptions { Format = BibliographyFormat.Ris, Encoding = encoding }));
         }
 
         Assert.Same(originalFallback, encoding.DecoderFallback);

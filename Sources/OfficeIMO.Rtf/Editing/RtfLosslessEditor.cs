@@ -9,13 +9,6 @@ public sealed partial class RtfLosslessEditor {
     private RtfSyntaxTree _syntaxTree;
 
     /// <summary>
-    /// Creates a lossless editor from a read result.
-    /// </summary>
-    public RtfLosslessEditor(RtfReadResult readResult)
-        : this((readResult ?? throw new ArgumentNullException(nameof(readResult))).SyntaxTree) {
-    }
-
-    /// <summary>
     /// Creates a lossless editor from an RTF syntax tree.
     /// </summary>
     public RtfLosslessEditor(RtfSyntaxTree syntaxTree) {
@@ -135,9 +128,12 @@ public sealed partial class RtfLosslessEditor {
     }
 
     /// <summary>
-    /// Reads the edited syntax tree into a fresh semantic model.
+    /// Reads the edited syntax tree into a fresh semantic document.
     /// </summary>
-    public RtfReadResult ToReadResult(RtfLoadOptions? options = null) => RtfDocument.Parse(ToRtf(), options);
+    /// <param name="options">Reader settings and limits, or null for the untrusted-input defaults.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public RtfDocument ToDocument(RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        RtfDocument.Parse(ToRtf(), options, cancellationToken);
 
     private static RtfGroup RewriteGroup(RtfGroup group, bool skipTextReplacement, Func<RtfNode, RtfNode> rewriteNode) {
         bool childSkip = skipTextReplacement || ShouldSkipTextReplacement(group);

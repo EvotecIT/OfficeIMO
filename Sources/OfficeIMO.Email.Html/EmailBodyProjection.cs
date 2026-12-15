@@ -251,7 +251,7 @@ public static class EmailBodyProjection {
         string rtf = CheckBodySource(source.Body.Rtf!, maximumCharacters);
         try {
             sourceKind = EmailBodySourceKind.Rtf;
-            string html = RtfDocument.Parse(rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
+            string html = RtfDocument.Parse(rtf).ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_RTF_PROJECTED",
                 "The RTF body was projected through OfficeIMO.Html.Rtf.",
                 EmailDiagnosticSeverity.Information, "message/body"));

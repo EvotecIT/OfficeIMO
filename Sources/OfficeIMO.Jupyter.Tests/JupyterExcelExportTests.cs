@@ -45,5 +45,19 @@ public sealed class JupyterExcelExportTests {
         Assert.Equal("12345678901234567", Assert.IsType<string>(sheet.Cell(2, 3).GetValue().Value));
         Assert.Equal("0.12345678901234567", Assert.IsType<string>(sheet.Cell(2, 4).GetValue().Value));
         Assert.Equal(-1.25e-85, sheet.Cell(2, 5).GetValue<double>());
+
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-notebook-table-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string csvPath = Path.Combine(directory, "table.csv");
+            Assert.Equal(csvPath, table.SaveAsCsv(csvPath).OutputPath);
+            Assert.Equal(csv.ToArray(), File.ReadAllBytes(csvPath));
+            string excelPath = Path.Combine(directory, "table.xlsx");
+            Assert.Equal(excelPath, table.SaveAsExcel(excelPath).OutputPath);
+            using ExcelDocument reopened = ExcelDocument.Load(excelPath);
+            Assert.Equal("=2+3", Assert.IsType<string>(reopened["Notebook data"].Cell(2, 1).GetValue().Value));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 }

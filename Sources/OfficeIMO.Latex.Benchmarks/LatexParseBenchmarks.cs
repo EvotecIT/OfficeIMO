@@ -19,7 +19,7 @@ public class LatexParseBenchmarks {
     public void Setup() {
         _fixture = LatexBenchmarkCorpus.Get(Scale);
         LatexBenchmarkValidation.Validate(_fixture);
-        LatexBenchmarkValidation.InspectTokens(LatexDocument.Parse(_fixture.Source).Document);
+        LatexBenchmarkValidation.InspectTokens(LatexDocument.Parse(_fixture.Source));
         Console.WriteLine("Loaded native SHA256: " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             File.ReadAllBytes(typeof(LatexDocument).Assembly.Location))));
         Console.WriteLine("Loaded harness SHA256: " + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
@@ -28,17 +28,17 @@ public class LatexParseBenchmarks {
 
     /// <summary>Parses the complete source into the lossless syntax and semantic models.</summary>
     [Benchmark(Baseline = true, Description = "Parse lossless")]
-    public LatexParseResult ParseLossless() => LatexDocument.Parse(_fixture.Source);
+    public LatexDocument ParseLossless() => LatexDocument.Parse(_fixture.Source);
 
     /// <summary>Parses and writes the complete source through preserve mode.</summary>
     [Benchmark(Description = "Parse + preserve write")]
-    public string ParseAndPreserveWrite() => LatexDocument.Parse(_fixture.Source).Document.ToLatex();
+    public string ParseAndPreserveWrite() => LatexDocument.Parse(_fixture.Source).ToLatex();
 
     /// <summary>Parses and inspects every public token's exact text, span, value, and termination state.</summary>
     [Benchmark(Description = "Parse + inspect every token")]
-    public LatexParseResult ParseAndInspectTokens() {
-        LatexParseResult result = LatexDocument.Parse(_fixture.Source);
-        LatexBenchmarkValidation.InspectTokens(result.Document);
+    public LatexDocument ParseAndInspectTokens() {
+        LatexDocument result = LatexDocument.Parse(_fixture.Source);
+        LatexBenchmarkValidation.InspectTokens(result);
         return result;
     }
 }

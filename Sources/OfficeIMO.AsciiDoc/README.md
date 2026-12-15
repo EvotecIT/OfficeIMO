@@ -7,13 +7,13 @@ The bounded profile covers headings and metadata, typed inline formatting and re
 ```csharp
 using OfficeIMO.AsciiDoc;
 
-AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
-AsciiDocParseResult result = AsciiDocDocument.Parse(source);
+AsciiDocDocument document = AsciiDocDocument.Parse(source);
+foreach (var diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);
 
 AsciiDocHeading title = document.Blocks.OfType<AsciiDocHeading>().First();
 title.Title = "Updated title";
 
-string updated = document.ToAsciiDoc(AsciiDocWriterMode.Preserve);
+string updated = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Preserve });
 ```
 
 ## Install
@@ -59,7 +59,7 @@ Select a named parsing profile explicitly when the caller must pin the semantic 
 ```csharp
 AsciiDocDocument preserved = AsciiDocDocument.Parse(
     source,
-    AsciiDocLoadOptions.CreateProfile(AsciiDocDocumentProfile.PreserveOnly)).Document;
+    AsciiDocLoadOptions.CreateProfile(AsciiDocDocumentProfile.PreserveOnly));
 
 AsciiDocProcessorOptions bounded = AsciiDocProcessorOptions.CreateProfile(
     AsciiDocDocumentProfile.OfficeIMO);

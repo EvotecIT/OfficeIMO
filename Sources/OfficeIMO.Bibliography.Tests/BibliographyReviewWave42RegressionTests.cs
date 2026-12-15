@@ -10,13 +10,13 @@ public sealed class BibliographyReviewWave42RegressionTests {
     [InlineData("Book", "  ")]
     public void Named_unknown_EndNote_types_diagnose_noncanonical_numeric_codes(string name, string code) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"" + name + "\">" + code + "</ref-type></record></records></xml>";
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml);
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
-        read.Document.Items[0].Title = "After";
+        read.Items[0].Title = "After";
 
         BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, diagnostic => diagnostic.Code == "BIBEND004" && diagnostic.Field == "ref-type");
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            read.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            read.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         if (!string.IsNullOrWhiteSpace(code)) Assert.Contains(code, diagnostic.Message, StringComparison.Ordinal);
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV222" && diagnostic.Field == "ref-type");
@@ -25,7 +25,7 @@ public sealed class BibliographyReviewWave42RegressionTests {
     [Fact]
     public void Recognized_RIS_type_tokens_that_require_normalization_block_strict_output() {
         const string source = "TY  - JOUR \nID  - x\nTI  - Before\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         document.Items[0].Title = "After";
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -56,7 +56,7 @@ public sealed class BibliographyReviewWave42RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibTex).Document.Items).Dates);
+        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items).Dates);
 
         Assert.Equal(string.Empty, reopened.Literal);
     }
@@ -64,7 +64,7 @@ public sealed class BibliographyReviewWave42RegressionTests {
     [Fact]
     public void Unknown_NBIB_items_cannot_use_unknown_publication_types_as_round_trip_evidence() {
         const string source = "PT  - Custom Type\nTI  - Before\nPMID- 1\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         document.Items[0].Type = BibliographyItemType.Unknown;
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>

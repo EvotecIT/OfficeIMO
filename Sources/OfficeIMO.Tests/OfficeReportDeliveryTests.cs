@@ -49,10 +49,10 @@ public sealed class OfficeReportDeliveryTests {
         OpmlDocument outline = OpmlDocument.Parse("<opml version=\"2.0\"><head/><body><outline text=\"A\"/></body></opml>");
         MarkdownDocument markdown = MarkdownDocument.Create().H1("Title");
         var calls = new Action[] {
-            () => AsciiDocDocument.Parse("= Title").Document.ToAsciiDoc(new AsciiDocSaveOptions { OnReport = reports.Add }),
-            () => AsciiDocDocument.Parse("= Title").Document.ToBytes(new AsciiDocSaveOptions { OnReport = reports.Add }),
-            () => LatexDocument.Parse("Text").Document.ToLatex(new LatexSaveOptions { OnReport = reports.Add }),
-            () => LatexDocument.Parse("Text").Document.ToBytes(new LatexSaveOptions { OnReport = reports.Add }),
+            () => AsciiDocDocument.Parse("= Title").ToAsciiDoc(new AsciiDocSaveOptions { OnReport = reports.Add }),
+            () => AsciiDocDocument.Parse("= Title").ToBytes(new AsciiDocSaveOptions { OnReport = reports.Add }),
+            () => LatexDocument.Parse("Text").ToLatex(new LatexSaveOptions { OnReport = reports.Add }),
+            () => LatexDocument.Parse("Text").ToBytes(new LatexSaveOptions { OnReport = reports.Add }),
             () => outline.ToOpml(new OpmlSaveOptions { OnReport = reports.Add }),
             () => CsvDocument.Parse("A\n1").ToString(new CsvSaveOptions { OnReport = reports.Add }),
             () => YamlDocument.Parse("a: 1").ToString(new YamlSaveOptions { OnReport = reports.Add }),

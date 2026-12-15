@@ -12,22 +12,24 @@ RtfDocument document = RtfDocument.Create();
 document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 
-string rtf = document.ToRtf().Value;
-RtfDocument parsed = RtfDocument.Parse(rtf).Document;
+string rtf = document.ToRtf();
+RtfDocument parsed = RtfDocument.Parse(rtf);
 ```
 
 `RtfDocument.ToRtf()` writes a normalized semantic document. Use the lossless path when untouched source syntax, unknown destinations, binary payloads, or trailing bytes must remain exact:
 
 ```csharp
-RtfReadResult read = RtfDocument.Load("input.rtf");
+RtfDocument read = RtfDocument.Load("input.rtf");
 read.SaveLossless("unchanged-copy.rtf");
 ```
 
-`ToRtf()` returns the RTF text in `Value` with a report for a semantic save that must account for source content that the model cannot retain. Its report includes unbound destinations, unsupported stylesheet syntax, style cycles and missing references, read-policy omissions, and stale encapsulated HTML, even when optional read warnings are disabled:
+`ToRtf()` returns the RTF text. `OnReport` on `RtfSaveOptions` receives the report for a semantic save that must account for source content that the model cannot retain. The report includes unbound destinations, unsupported stylesheet syntax, style cycles and missing references, read-policy omissions, and stale encapsulated HTML, even when optional read warnings are disabled:
 
 ```csharp
-RtfConversionResult<string> normalized = read.Document.ToRtf();
-string acceptedRtf = normalized.ThrowIfLoss();
+string acceptedRtf = read.ToRtf(new RtfSaveOptions {
+    LossPolicy = OfficeLossPolicy.Fail,
+    OnReport = report => Console.WriteLine(report.Diagnostics.Count)
+});
 ```
 
 The report belongs to that write operation. A lossless copy preserves the original source; it does not apply semantic edits.
@@ -35,13 +37,13 @@ The report belongs to that write operation. A lossless copy preserves the origin
 Semantic writing materializes supported effective formatting in the body by default, so native readers such as Word use the intended appearance:
 
 ```csharp
-RtfConversionResult<string> nativeOutput = document.ToRtf(new RtfSaveOptions {
+string nativeOutput = document.ToRtf(new RtfSaveOptions {
     MaterializeStyleFormatting = true
 });
-File.WriteAllText("native-output.rtf", nativeOutput.Value);
+File.WriteAllText("native-output.rtf", nativeOutput);
 ```
 
-This mode writes the effective formatting supported by the semantic model across body paragraphs, tables, headers, notes, and field results. It leaves the source model unchanged. When it materializes inherited or default values, the result reports `RtfNormalizationFormattingInheritanceMaterialized`: the styles and their use stay in the file, so this is information rather than loss, but reopening the output treats those values as direct formatting. Set `MaterializeStyleFormatting = false` to retain editable inheritance in semantic output; native readers may then display inherited formatting differently. Full character effects and effective table-style formatting remain outside this mode's coverage.
+This mode writes the effective formatting supported by the semantic model across body paragraphs, tables, headers, notes, and field results. It leaves the source model unchanged. When it materializes inherited or default values, the report contains `RtfNormalizationFormattingInheritanceMaterialized`: the styles and their use stay in the file, so this is information rather than loss, but reopening the output treats those values as direct formatting. Set `MaterializeStyleFormatting = false` to retain editable inheritance in semantic output; native readers may then display inherited formatting differently. Full character effects and effective table-style formatting remain outside this mode's coverage.
 
 `AddFootnote`, `AddEndnote`, and `AddNoteReference` attach notes to their reference runs. Freshly authored documents use mixed-note mode (`\fet2`) unless `Settings.NoteMode` is set explicitly; endnotes are written as `\footnote\ftnalt`. Semantic writing records the authored policy even before the document contains notes, so a footnote added after saving and rereading remains a footnote. An explicitly empty final footnote or endnote paragraph and its paragraph formatting survive semantic save/read cycles without adding another empty paragraph.
 
@@ -85,7 +87,7 @@ The default OfficeIMO profile is bounded, does not materialize embedded objects 
 RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
 using FileStream input = File.OpenRead("upload.rtf");
 
-RtfReadResult read = await RtfDocument.LoadAsync(
+RtfDocument read = await RtfDocument.LoadAsync(
     input,
     options,
     cancellationToken: cancellationToken);
@@ -104,7 +106,7 @@ Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immu
 using OfficeIMO;
 using OfficeIMO.Rtf;
 
-RtfReadResult read = RtfDocument.Load("report.rtf", new RtfLoadOptions {
+RtfDocument read = RtfDocument.Load("report.rtf", new RtfLoadOptions {
     DeferBinaryPayloads = true
 });
 using OfficeEmbeddedPayloadInspection payloads = read.InspectEmbeddedPayloads(
@@ -157,9 +159,9 @@ Apply an `OfficeTheme` explicitly when an existing document needs a new appearan
 using OfficeIMO;
 using OfficeIMO.Rtf;
 
-using RtfDocument document = RtfDocument.Load("notes.rtf").Document;
+using RtfDocument document = RtfDocument.Load("notes.rtf");
 document.ApplyTheme(OfficeTheme.Boardroom);
-File.WriteAllText("notes-styled.rtf", document.ToRtf().Value);
+File.WriteAllText("notes-styled.rtf", document.ToRtf());
 ```
 
 The theme changes the native model's typography, paragraph spacing and table decoration. Content, emphasis, code and symbol fonts, lists, fields, page geometry, table widths and merged cells remain attached to their existing objects. Declared repeating rows receive header styling. New typography and padding can change wrapping and pagination. Export this model with the existing adapters to carry the selected appearance into Word, HTML or PDF; ordinary reads and conversions do not apply a theme.
@@ -169,7 +171,7 @@ RTF stores RGB colors without alpha. Reapplying a theme during the same editing 
 Semantic editing produces normalized RTF and is the simplest option when the document meaning is more important than its original control-word layout:
 
 ```csharp
-RtfDocument document = RtfDocument.Load("input.rtf").Document;
+RtfDocument document = RtfDocument.Load("input.rtf");
 
 document.InsertParagraph(0, "Confidential");
 document.MoveBlock(0, document.Blocks.Count - 1);

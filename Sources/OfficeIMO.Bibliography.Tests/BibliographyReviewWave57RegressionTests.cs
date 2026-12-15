@@ -10,7 +10,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
     public void Bib_name_lists_accept_any_whitespace_around_and(string before, string after) {
         string source = "@book{one, author={Doe, John" + before + "and" + after + "Smith, Jane}}";
 
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibTex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         Assert.Collection(document.Items[0].Contributors,
             contributor => { Assert.Equal("Doe", contributor.Name.Family); Assert.Equal("John", contributor.Name.Given); },
@@ -44,7 +44,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
     [InlineData(BibliographyFormat.Nbib, "PMID- 1\nLID -\n      10.1/example [doi]\n", "doi", "10.1/example")]
     [InlineData(BibliographyFormat.Nbib, "PMID- 1\nAID -\n      S1234 [pii]\n", "pii", "S1234")]
     public void Tagged_identifier_continuations_promote_blank_native_tags(BibliographyFormat format, string source, string scheme, string value) {
-        BibliographyDocument document = BibliographyDocument.Parse(source, format).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format });
 
         BibliographyIdentifier identifier = Assert.Single(document.Items[0].Identifiers,
             candidate => string.Equals(candidate.Scheme, scheme, StringComparison.OrdinalIgnoreCase) && candidate.Value == value);
@@ -54,7 +54,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
             field => field.Format == format && (field.Name == "DO" || field.Name == "SN" || field.Name == "AN" || field.Name == "IS" || field.Name == "LID" || field.Name == "AID"));
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Identifiers,
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Identifiers,
             candidate => string.Equals(candidate.Scheme, scheme, StringComparison.OrdinalIgnoreCase) && candidate.Value == value);
         Assert.Equal(value, reopened.Value);
     }
@@ -66,7 +66,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
         var options = new BibliographyLoadOptions { MaxInputCharacters = source.Length + 1, MaxValueLength = source.Length + 1 };
 
         BibliographyCancellationTest.AssertObserved(token =>
-            BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml, options, token));
+            BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml), token));
     }
 
     [Theory]

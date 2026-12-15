@@ -34,7 +34,7 @@ public sealed class CslSubstitutionConditionTests {
     }
 
     private static string Render(string fields, string body, bool bibliography, bool html) {
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"," + fields + "}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"," + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         const string header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\">";
         string xml = header + "<citation><layout>" + (bibliography ? "<text variable=\"title\"/>" : body) + "</layout></citation>" +
             (bibliography ? "<bibliography><layout>" + body + "</layout></bibliography>" : "") + "</style>";

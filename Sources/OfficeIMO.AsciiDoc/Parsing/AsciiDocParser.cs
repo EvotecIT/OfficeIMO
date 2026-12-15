@@ -3,7 +3,7 @@ namespace OfficeIMO.AsciiDoc;
 /// <summary>Dependency-free, lossless AsciiDoc parser.</summary>
 internal static class AsciiDocParser {
     /// <summary>Parses source into a lossless syntax tree and typed semantic blocks.</summary>
-    public static AsciiDocParseResult Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocDocument Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new AsciiDocLoadOptions();
         ValidateOptions(source, options);
@@ -127,8 +127,7 @@ internal static class AsciiDocParser {
         BindBlockMetadata(blocks);
         BindListContinuations(blocks);
         foreach (AsciiDocDelimitedBlock block in blocks.OfType<AsciiDocDelimitedBlock>()) block.SetBodyOptions(options);
-        var document = new AsciiDocDocument(sourceText, syntaxTree, blocks, diagnostics, options.Profile);
-        return new AsciiDocParseResult(document, diagnostics);
+        return new AsciiDocDocument(sourceText, syntaxTree, blocks, diagnostics, options.Profile);
     }
 
     private static void AddBlank(

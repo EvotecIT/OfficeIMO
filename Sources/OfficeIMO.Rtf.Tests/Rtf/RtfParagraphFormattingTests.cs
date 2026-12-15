@@ -11,11 +11,11 @@ public class RtfParagraphFormattingTests {
     public void Read_Binds_Paragraph_Shading_And_Borders_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi{\colortbl;\red230\green242\blue255;\red68\green114\blue196;\red0\green170\blue85;}\pard\cbpat1\brdrt\brdrs\brdrw12\brdrcf2\brdrl\brdrdb\brdrw8\brdrcf3 Boxed\par\pard Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(2, result.Document.Paragraphs.Count);
-        RtfParagraph boxed = result.Document.Paragraphs[0];
+        Assert.Equal(2, result.Paragraphs.Count);
+        RtfParagraph boxed = result.Paragraphs[0];
         Assert.Equal("Boxed", boxed.ToPlainText());
         Assert.Equal(1, boxed.BackgroundColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Single, boxed.TopBorder.Style);
@@ -25,7 +25,7 @@ public class RtfParagraphFormattingTests {
         Assert.Equal(OfficeLength.Points(0.4), boxed.LeftBorder.Width);
         Assert.Equal(3, boxed.LeftBorder.ColorIndex);
 
-        RtfParagraph plain = result.Document.Paragraphs[1];
+        RtfParagraph plain = result.Paragraphs[1];
         Assert.Equal("Plain", plain.ToPlainText());
         Assert.Null(plain.BackgroundColorIndex);
         Assert.False(plain.TopBorder.HasAnyValue);
@@ -46,8 +46,8 @@ public class RtfParagraphFormattingTests {
             .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
         document.AddParagraph("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\cbpat1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\brdrt\brdrs\brdrw12\brdrcf2", rtf, StringComparison.Ordinal);
@@ -55,7 +55,7 @@ public class RtfParagraphFormattingTests {
         Assert.Contains(@"\brdrb\brdrdot", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\brdrr\brdrdash", rtf, StringComparison.Ordinal);
 
-        RtfParagraph readBoxed = read.Document.Paragraphs[0];
+        RtfParagraph readBoxed = read.Paragraphs[0];
         Assert.Equal(fill, readBoxed.BackgroundColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Single, readBoxed.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), readBoxed.TopBorder.Width);
@@ -66,7 +66,7 @@ public class RtfParagraphFormattingTests {
         Assert.Equal(RtfParagraphBorderStyle.Dotted, readBoxed.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, readBoxed.RightBorder.Style);
 
-        RtfParagraph readPlain = read.Document.Paragraphs[1];
+        RtfParagraph readPlain = read.Paragraphs[1];
         Assert.Null(readPlain.BackgroundColorIndex);
         Assert.False(readPlain.TopBorder.HasAnyValue);
         Assert.False(readPlain.LeftBorder.HasAnyValue);
@@ -83,17 +83,17 @@ public class RtfParagraphFormattingTests {
         shaded.Shading(fill, foregroundColorIndex: foreground, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
         document.AddParagraph("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\cbpat1\cfpat2\shading3750\bgdkfdiag", rtf, StringComparison.Ordinal);
-        RtfParagraph readShaded = read.Document.Paragraphs[0];
+        RtfParagraph readShaded = read.Paragraphs[0];
         Assert.Equal(fill, readShaded.BackgroundColorIndex);
         Assert.Equal(foreground, readShaded.ShadingForegroundColorIndex);
         Assert.Equal(3750, readShaded.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, readShaded.ShadingPattern);
 
-        RtfParagraph readPlain = read.Document.Paragraphs[1];
+        RtfParagraph readPlain = read.Paragraphs[1];
         Assert.Null(readPlain.BackgroundColorIndex);
         Assert.Null(readPlain.ShadingForegroundColorIndex);
         Assert.Null(readPlain.ShadingPatternPercent);
@@ -104,10 +104,10 @@ public class RtfParagraphFormattingTests {
     public void Read_Binds_Paragraph_Shading_Patterns_Losslessly() {
         const string rtf = @"{\rtf1\ansi{\colortbl;\red230\green242\blue255;\red68\green114\blue196;}\pard\cbpat1\cfpat2\shading6250\bgdcross Pattern\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Pattern", paragraph.ToPlainText());
         Assert.Equal(1, paragraph.BackgroundColorIndex);
         Assert.Equal(2, paragraph.ShadingForegroundColorIndex);
@@ -128,8 +128,8 @@ public class RtfParagraphFormattingTests {
         paragraph.Borders.LeftColor = OfficeColor.Parse("00AA55");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("#E6F2FF", rtfDocument.GetColor(rtfParagraph.BackgroundColorIndex!.Value)!.ToString());
@@ -185,8 +185,8 @@ public class RtfParagraphFormattingTests {
         paragraph.Edit(xml => xml.ParagraphProperties!.Shading!.Color = "4472C4");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("#E6F2FF", rtfDocument.GetColor(rtfParagraph.BackgroundColorIndex!.Value)!.ToString());

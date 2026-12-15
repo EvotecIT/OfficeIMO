@@ -3,11 +3,11 @@ namespace OfficeIMO.Bibliography.Tests;
 public sealed class BibliographyReviewWave24RegressionTests {
     [Fact]
     public void CSL_canonical_edits_preserve_recognized_native_type_spelling() {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"JOUR\",\"title\":\"Before\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"JOUR\",\"title\":\"Before\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Equal("JOUR", reopened.NativeType);
         Assert.Contains("\"type\": \"JOUR\"", written.Content, StringComparison.Ordinal);
@@ -15,11 +15,11 @@ public sealed class BibliographyReviewWave24RegressionTests {
 
     [Fact]
     public void RIS_canonical_edits_preserve_recognized_native_type_spelling() {
-        BibliographyDocument document = BibliographyDocument.Parse("TY  - jour\nID  - x\nTI  - Before\nER  -\n", BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("TY  - jour\nID  - x\nTI  - Before\nER  -\n", new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal("jour", reopened.NativeType);
         Assert.StartsWith("TY  - jour\n", written.Content, StringComparison.Ordinal);
@@ -27,11 +27,11 @@ public sealed class BibliographyReviewWave24RegressionTests {
 
     [Fact]
     public void Blank_CSL_identifiers_remain_native_after_other_edits() {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"DOI\":\"\",\"title\":\"Before\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"DOI\":\"\",\"title\":\"Before\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Empty(reopened.Identifiers);
         BibliographyNativeField native = Assert.Single(reopened.NativeFields, field => field.Name == "DOI");
@@ -43,9 +43,9 @@ public sealed class BibliographyReviewWave24RegressionTests {
     public void Invalid_UTF16_in_CSL_input_is_rejected_before_replacement() {
         string source = "[{\"id\":\"x\",\"title\":\"" + '\ud800' + "\"}]";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson);
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
-        Assert.Empty(read.Document.Items);
+        Assert.Empty(read.Items);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBCSL002" && diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
     }
 
@@ -55,11 +55,11 @@ public sealed class BibliographyReviewWave24RegressionTests {
     [InlineData("accession-num")]
     public void Empty_EndNote_identifier_elements_reopen_after_strict_edits(string elementName) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><" + elementName + "/></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Contains(reopened.NativeFields, field => string.Equals(field.Name, elementName, StringComparison.OrdinalIgnoreCase) && field.Value.Length == 0);
     }
@@ -69,7 +69,7 @@ public sealed class BibliographyReviewWave24RegressionTests {
         string large = new string('x', 100);
         string source = "@string{a={" + large + "}}\n" + string.Join("\n", Enumerable.Range(0, 8).Select(index => "@string{s" + index + "=a}"));
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, new BibliographyLoadOptions { MaxInputCharacters = 512 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxInputCharacters = 512, Format = BibliographyFormat.BibLatex });
 
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001" && diagnostic.Message.Contains("cumulative expanded", StringComparison.Ordinal));
     }

@@ -7,7 +7,7 @@ internal static class BibliographyFixture {
         var document = BibliographyDocument.Parse("""
             [{"id":"source-one","type":"book","title":"Research & Publishing","author":[{"family":"Example","given":"Ada"}],"issued":{"date-parts":[[2026]]}},
              {"id":"source-two","type":"book","title":"Accessible Books","author":[{"family":"Writer","given":"Alex"}],"issued":{"date-parts":[[2025]]}}]
-            """, BibliographyFormat.CslJson).Document;
+            """, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("""
             <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">
               <citation><layout prefix="[" suffix="]" delimiter=", "><text variable="citation-number"/></layout></citation>

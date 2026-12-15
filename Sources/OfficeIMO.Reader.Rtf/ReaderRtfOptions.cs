@@ -78,7 +78,8 @@ public sealed class ReaderRtfOptions {
             ReadFileReferences = options.ReadFileReferences,
             HyperlinkPolicy = options.HyperlinkPolicy,
             WarnOnUnsupportedDestinations = options.WarnOnUnsupportedDestinations,
-            WarnOnUnsupportedCodePages = options.WarnOnUnsupportedCodePages
+            WarnOnUnsupportedCodePages = options.WarnOnUnsupportedCodePages,
+            Encoding = options.Encoding
         };
     }
 }

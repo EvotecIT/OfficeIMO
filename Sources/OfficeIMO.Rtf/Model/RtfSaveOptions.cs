@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// <remarks>
 /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>, unlike other saves: files from
 /// other programs often hold RTF destinations this model doesn't represent, and refusing them would block ordinary edits.
-/// Set <see cref="OfficeLossPolicy.Fail"/> to refuse a save that leaves content out. <see cref="RtfDocument.ToRtf"/> returns the report.
+/// Set <see cref="OfficeLossPolicy.Fail"/> to refuse a save that leaves content out. <see cref="RtfDocument.ToRtf"/> delivers the report through <see cref="OfficeOutputOptions.OnReport"/>.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
 /// RTF saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>

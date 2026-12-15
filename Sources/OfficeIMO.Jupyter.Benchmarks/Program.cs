@@ -151,10 +151,10 @@ internal sealed class JupyterBenchmarkWorker : IDisposable {
     private byte[] RunImport() {
         var format = Enum.Parse<JupyterImportFormat>(_importFormat);
         using JupyterDocument? companion = _companionInput == null ? null : JupyterDocument.Load(_companionInput);
-        OfficeConversionResult<JupyterDocument> result = JupyterImporter.Load(_input, format,
-            companion == null ? null : new JupyterImportOptions { PairedNotebook = companion });
-        using JupyterDocument imported = result.Value;
-        _report = result.Report;
+        using JupyterDocument imported = JupyterImporter.Load(_input, format, new JupyterImportOptions {
+            PairedNotebook = companion,
+            OnReport = report => _report = report
+        });
         return imported.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 

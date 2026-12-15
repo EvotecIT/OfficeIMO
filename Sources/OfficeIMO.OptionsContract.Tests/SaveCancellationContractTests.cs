@@ -35,8 +35,8 @@ namespace OfficeIMO.OptionsContract.Tests;
 public sealed class SaveCancellationContractTests {
     internal static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
         ["Access"] = () => With(AccessDocument.Create(), database => database.Tables.Add("Reopened").Columns.Add("Name", AccessDataType.ShortText)),
-        ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened").Document,
-        ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", BibliographyFormat.BibTex).Document,
+        ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened"),
+        ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }),
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),
         ["DocBook"] = () => With(DocBookDocument.CreateArticle(), article => article.AddParagraph("Reopened")),
         ["Email"] = () => new EmailDocument { Subject = "Reopened" },
@@ -49,7 +49,7 @@ public sealed class SaveCancellationContractTests {
         ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "Reopened"))),
         ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Reopened")),
         ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Reopened"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
-        ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}").Document,
+        ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}"),
         ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),
         ["Mhtml"] = () => new MhtmlDocument("<p>Reopened</p>"),
         ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),

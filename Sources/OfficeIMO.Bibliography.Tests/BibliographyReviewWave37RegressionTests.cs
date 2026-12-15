@@ -7,19 +7,19 @@ public sealed class BibliographyReviewWave37RegressionTests {
     [InlineData("% first\r\n@book{x,title={Title}}", BibliographyFormat.BibLatex)]
     [InlineData("// first\r\n[{\"id\":\"x\",\"type\":\"book\"}]", BibliographyFormat.CslJson)]
     public void Detection_accepts_line_comments_with_CR_or_CRLF_endings(string source, BibliographyFormat expected) {
-        Assert.Equal(expected, BibliographyDocument.Parse(source).Document.SourceFormat);
+        Assert.Equal(expected, BibliographyDocument.Parse(source).SourceFormat);
     }
 
     [Fact]
     public void Canonical_CR_only_Bib_output_with_a_leading_comment_is_auto_detectable() {
-        BibliographyDocument document = BibliographyDocument.Parse("% retained\n@book{x,title={Before}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("% retained\n@book{x,title={Before}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, NewLine = "\r" });
-        BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content);
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content);
 
-        Assert.Equal(BibliographyFormat.BibLatex, reopened.Document.SourceFormat);
-        Assert.Equal("After", Assert.Single(reopened.Document.Items).Title);
+        Assert.Equal(BibliographyFormat.BibLatex, reopened.SourceFormat);
+        Assert.Equal("After", Assert.Single(reopened.Items).Title);
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
     public void CSL_syntax_diagnostics_map_all_supported_line_endings(string source, int expectedLine, int lineStart, string offendingToken) {
         int expectedOffset = source.IndexOf(offendingToken, StringComparison.Ordinal);
 
-        BibliographyDiagnostic diagnostic = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Diagnostics);
+        BibliographyDiagnostic diagnostic = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Diagnostics);
 
         Assert.Equal("BIBCSL002", diagnostic.Code);
         Assert.Equal(expectedOffset, diagnostic.Offset);
@@ -44,7 +44,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
     [InlineData(true, true)]
     public void Undefined_writer_enums_are_rejected_before_preserve_or_normalization(bool invalidFormat, bool sourceBacked) {
         BibliographyDocument document = sourceBacked
-            ? BibliographyDocument.Parse("@book{x,title={Exact}}", BibliographyFormat.BibLatex).Document
+            ? BibliographyDocument.Parse("@book{x,title={Exact}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex })
             : new BibliographyDocument(BibliographyFormat.BibLatex);
         var options = invalidFormat
             ? new BibliographySaveOptions { Format = (BibliographyFormat)99 }
@@ -66,13 +66,13 @@ public sealed class BibliographyReviewWave37RegressionTests {
     [InlineData("[2024,1,1],[2025,1,32]")]
     public void Out_of_range_CSL_date_parts_remain_native_and_reopen_exactly(string dateParts) {
         string source = "[{\"id\":\"x\",\"type\":\"book\",\"issued\":{\"date-parts\":[" + dateParts + "]}}]";
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson);
-        BibliographyDate date = Assert.Single(read.Document.Items[0].Dates);
-        read.Document.Items[0].Title = "Edited";
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
+        BibliographyDate date = Assert.Single(read.Items[0].Dates);
+        read.Items[0].Title = "Edited";
 
-        BibliographyWriteResult written = read.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyReadResult reread = BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson);
-        BibliographyDate reopened = Assert.Single(reread.Document.Items[0].Dates);
+        BibliographyWriteResult written = read.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyDocument reread = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
+        BibliographyDate reopened = Assert.Single(reread.Items[0].Dates);
 
         Assert.False(read.HasErrors);
         Assert.False(reread.HasErrors);

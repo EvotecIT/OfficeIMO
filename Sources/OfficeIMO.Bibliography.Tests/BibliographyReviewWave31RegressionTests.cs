@@ -19,9 +19,9 @@ public sealed class BibliographyReviewWave31RegressionTests {
         string source = prefix + "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>" + title + "</title></titles></record></records></xml>";
         using var stream = new MemoryStream(encoding.GetBytes(source));
 
-        BibliographyReadResult read = BibliographyDocument.Load(stream, BibliographyFormat.EndNoteXml);
+        BibliographyDocument read = BibliographyDocument.Load(stream, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
-        Assert.Equal(title, Assert.Single(read.Document.Items).Title);
+        Assert.Equal(title, Assert.Single(read.Items).Title);
         Assert.False(read.HasErrors);
         Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
     }
@@ -57,7 +57,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Dates);
 
         Assert.Equal(role, reopened.Role);
         Assert.Equal(2020, reopened.Year);
@@ -72,12 +72,12 @@ public sealed class BibliographyReviewWave31RegressionTests {
     [Fact]
     public void CSL_identifier_value_whitespace_survives_strict_canonical_edits() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"title\":\"Before\",\"DOI\":\" 10.1000/example \"}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         Assert.Equal(" 10.1000/example ", Assert.Single(document.Items[0].Identifiers).Value);
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Identifiers);
 
         Assert.Equal(" 10.1000/example ", reopened.Value);
     }

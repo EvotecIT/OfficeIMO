@@ -5,38 +5,50 @@ namespace OfficeIMO.AsciiDoc;
 public sealed partial class AsciiDocDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
-    /// <summary>Loads bounded text and returns recovery diagnostics with cooperative cancellation.</summary>
-    public static AsciiDocParseResult Load(Stream stream, AsciiDocLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        options ??= new AsciiDocLoadOptions();
+    /// <summary>Loads AsciiDoc from a caller-owned stream with bounded text and cooperative cancellation. Recovery diagnostics are on <see cref="Diagnostics"/>.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static AsciiDocDocument Load(Stream stream, AsciiDocLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "AsciiDoc", elapsed), static _ => { });
+
+    private static AsciiDocDocument LoadCore(Stream stream, AsciiDocLoadOptions? options, CancellationToken cancellationToken) {
+        options = (options ?? new AsciiDocLoadOptions()).Copy();
+        options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        return Parse(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, encoding, cancellationToken), options, cancellationToken);
+        return AsciiDocParser.Parse(OfficeTextReader.ReadAllText(stream, options.MaxInputLength, options.Encoding, cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Asynchronously loads an AsciiDoc file with syntax and recovery diagnostics.</summary>
-    public static async Task<AsciiDocParseResult> LoadAsync(
-        string path,
-        AsciiDocLoadOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        cancellationToken.ThrowIfCancellationRequested();
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        AsciiDocParseResult result = await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
-        result.Document.FilePath = Path.GetFullPath(path);
-        return result;
-    }
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<AsciiDocDocument> LoadAsync(string path, AsciiDocLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            cancellationToken.ThrowIfCancellationRequested();
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            AsciiDocDocument document = await LoadCoreAsync(stream, options, cancellationToken).ConfigureAwait(false);
+            document.FilePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
     /// <summary>Asynchronously loads an AsciiDoc stream with syntax and recovery diagnostics.</summary>
-    public static async Task<AsciiDocParseResult> LoadAsync(
-        Stream stream,
-        AsciiDocLoadOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new AsciiDocLoadOptions();
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<AsciiDocDocument> LoadAsync(Stream stream, AsciiDocLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "AsciiDoc", elapsed), static _ => { });
+
+    private static async Task<AsciiDocDocument> LoadCoreAsync(Stream stream, AsciiDocLoadOptions? options, CancellationToken cancellationToken) {
+        options = (options ?? new AsciiDocLoadOptions()).Copy();
+        options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        string text = await OfficeTextReader.ReadAllTextAsync(stream, options.MaxInputLength, encoding, cancellationToken).ConfigureAwait(false);
+        string text = await OfficeTextReader.ReadAllTextAsync(stream, options.MaxInputLength, options.Encoding, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return Parse(text, options, cancellationToken);
+        return AsciiDocParser.Parse(text, options, cancellationToken);
     }
 
     /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>
