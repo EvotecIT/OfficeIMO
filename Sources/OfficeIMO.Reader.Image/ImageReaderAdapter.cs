@@ -78,7 +78,7 @@ internal static partial class ImageReaderAdapter {
             input.Bytes.LongLength,
             assetId,
             imageOptions.IncludeAssetPayloads,
-            imageOptions.IncludeAssetPayloads && imageOptions.CreateOcrCandidate);
+            imageOptions.CreateOcrCandidate);
         string text = BuildPlainText(sourceName, info, input.Bytes.LongLength);
         IReadOnlyList<string> textParts = DocumentReaderEngine.SplitAdapterProjection(text, readerOptions.MaxChars);
         IReadOnlyList<string> markdownParts = DocumentReaderEngine.SplitAdapterProjection(markdown, readerOptions.MaxChars);
@@ -120,7 +120,7 @@ internal static partial class ImageReaderAdapter {
             DocumentReaderEngine.ApplyAdapterSource(chunk, input, readerOptions.ComputeHashes);
             chunks.Add(chunk);
         }
-        IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates = imageOptions.IncludeAssetPayloads && imageOptions.CreateOcrCandidate
+        IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates = imageOptions.CreateOcrCandidate
             ? new[] {
                 new OfficeDocumentOcrCandidate {
                     Id = "image-ocr-0000",

@@ -13,11 +13,28 @@ public sealed partial class AsciiDocDocument {
         OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
             (document, elapsed) => CreateReadReport(document, "AsciiDoc", elapsed), static _ => { });
 
+    // Text that fits MaxInputCharacters never needs more than four bytes per character plus a byte order mark, so the
+    // character limit also stops reading an oversized stream early.
+    private static long CharacterByteBound(AsciiDocLoadOptions options) =>
+        options.MaxInputCharacters is int characters ? 4L * characters + 4L : long.MaxValue;
+
+    private static bool CharacterLimitIsTighter(AsciiDocLoadOptions options) => CharacterByteBound(options) < options.MaxInputBytes;
+
+    private static long ReadLimit(AsciiDocLoadOptions options) => Math.Min(options.MaxInputBytes, CharacterByteBound(options));
+
+    private static InvalidDataException CharacterLimitExceeded(AsciiDocLoadOptions options) =>
+        new("Text input exceeds the configured " + options.MaxInputCharacters + " character limit.");
+
     private static AsciiDocDocument LoadCore(Stream stream, AsciiDocLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new AsciiDocLoadOptions()).Copy();
         options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
+        byte[] bytes;
+        try {
+            bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, ReadLimit(options));
+        } catch (OfficeLimitExceededException) when (CharacterLimitIsTighter(options)) {
+            throw CharacterLimitExceeded(options);
+        }
         using var source = new MemoryStream(bytes, writable: false);
         return AsciiDocParser.Parse(OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken), options, cancellationToken);
     }
@@ -48,7 +65,12 @@ public sealed partial class AsciiDocDocument {
         options = (options ?? new AsciiDocLoadOptions()).Copy();
         options.OnReport = null;
         AsciiDocParser.ValidateOptions(string.Empty, options);
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
+        byte[] bytes;
+        try {
+            bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, ReadLimit(options)).ConfigureAwait(false);
+        } catch (OfficeLimitExceededException) when (CharacterLimitIsTighter(options)) {
+            throw CharacterLimitExceeded(options);
+        }
         using var source = new MemoryStream(bytes, writable: false);
         string text = OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

@@ -881,7 +881,7 @@
         "AdfLoadOptions",
         "AdfSaveOptions"
       ],
-      "replacement": "`AdfDocument.Create(content)` replaces the constructors. `Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default)` and `ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default)` take their own options types, both deriving from `AdfProcessingOptions`; `AdfSaveOptions.Indented` replaces the `indented` argument. `MaxInputBytes` is a `long`.",
+      "replacement": "`AdfDocument.Create(content)` replaces the constructors. `Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default)` and `ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default)` take their own options types: `AdfLoadOptions` derives from `AdfProcessingOptions`, and `AdfSaveOptions` is an output options type that holds the limits in `Limits`; `AdfSaveOptions.Indented` replaces the `indented` argument. `MaxInputBytes` is a `long`.",
       "renames": [
         {
           "old": "new AdfDocument(blocks)",

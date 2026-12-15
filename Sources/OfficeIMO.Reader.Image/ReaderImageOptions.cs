@@ -9,9 +9,9 @@ public sealed class ReaderImageOptions {
     public bool IncludeAssetPayloads { get; set; }
 
     /// <summary>
-    /// Gets or sets whether an OCR candidate is emitted for the image. Default: true. Candidates are only emitted when
-    /// <see cref="IncludeAssetPayloads"/> keeps the bytes an OCR engine reads. This does not execute OCR or configure an
-    /// OCR engine.
+    /// Gets or sets whether an OCR candidate is emitted for the image. Default: true. Running OCR on the candidate also
+    /// needs <see cref="IncludeAssetPayloads"/>, which keeps the bytes an OCR engine reads; without them OCR execution
+    /// reports <c>ocr-asset-payload-missing</c>. This does not execute OCR or configure an OCR engine.
     /// </summary>
     public bool CreateOcrCandidate { get; set; } = true;
 

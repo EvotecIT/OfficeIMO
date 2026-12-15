@@ -24,7 +24,9 @@ public sealed class SaveContractTests {
         "OfficeIMO.Visio.Stencils.VisioStencilCatalog",
         // Pixel buffers encoded to a chosen raster format; the format, not save settings, decides the output.
         "OfficeIMO.Drawing.OfficeRasterImage",
-        "OfficeIMO.Drawing.OfficeRasterFrames"
+        "OfficeIMO.Drawing.OfficeRasterFrames",
+        // An editing view over a parsed syntax tree with no source file; it saves to a named path or stream.
+        "OfficeIMO.Rtf.RtfLosslessEditor"
     };
 
     [Fact]

@@ -56,8 +56,16 @@ public sealed partial class AdfDocument {
 
     /// <summary>Serializes this document to ADF JSON without performing structural validation.</summary>
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>
-    public string ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        AdfJsonSerializer.Serialize(this, options?.Indented == true, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    public string ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        string json = AdfJsonSerializer.Serialize(this, options?.Indented == true, AdfProcessingOptions.Snapshot(ValidatedLimits(options), cancellationToken));
+        options?.OnReport?.Invoke(new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
+        return json;
+    }
+
+    private static AdfProcessingOptions? ValidatedLimits(AdfSaveOptions? options) {
+        options?.Validate();
+        return options?.Limits;
+    }
 
     /// <summary>Validates the ADF contract. Null options check the structure without rejecting unknown node or mark types.</summary>
     /// <remarks>Pass <see cref="AdfValidationOptions"/> to select the bundled full-schema contract or a destination policy; plain

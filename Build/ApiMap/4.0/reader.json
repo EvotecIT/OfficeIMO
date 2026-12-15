@@ -317,7 +317,7 @@
         "ReaderOptions.IncludeAssetPayloads",
         "ReaderImageOptions.IncludeAssetPayloads"
       ],
-      "replacement": "`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`.",
+      "replacement": "`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`. Image OCR candidates are still emitted; running OCR on them needs `IncludeAssetPayloads = true`, otherwise OCR reports `ocr-asset-payload-missing`.",
       "renames": [
         {
           "old": "new ReaderOptions { IncludeImagePayloads = true }",

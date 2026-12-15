@@ -74,7 +74,7 @@ public sealed class AdfProcessingIntegrationTests {
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
         var options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxDepth = 80 };
         Assert.True(document.Validate(options).IsValid);
-        Assert.True(AdfDocument.Parse(document.ToJson(new AdfSaveOptions { MaxDepth = 80 }), new AdfLoadOptions { MaxDepth = 80 }).Validate(options).IsValid);
+        Assert.True(AdfDocument.Parse(document.ToJson(new AdfSaveOptions { Limits = { MaxDepth = 80 } }), new AdfLoadOptions { MaxDepth = 80 }).Validate(options).IsValid);
     }
 
     [Fact]

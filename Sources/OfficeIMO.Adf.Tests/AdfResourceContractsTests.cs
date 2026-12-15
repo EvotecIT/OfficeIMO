@@ -48,8 +48,8 @@ public sealed class AdfResourceContractsTests {
     public void RepeatedReferencesAreAllowedAndConsumeTheNodeBudget() {
         var paragraph = new AdfNode("paragraph");
         var document = AdfDocument.Create(new[] { paragraph, paragraph });
-        Assert.Contains("paragraph", document.ToJson(new AdfSaveOptions { MaxNodes = 2 }));
-        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { MaxNodes = 1 }));
+        Assert.Contains("paragraph", document.ToJson(new AdfSaveOptions { Limits = { MaxNodes = 2 } }));
+        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxNodes = 1 } }));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class AdfResourceContractsTests {
     [Fact]
     public void OutputLimitsRejectRatherThanTruncateResults() {
         var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("abc") } } });
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { MaxOutputBytes = 20 })).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxOutputBytes = 20 } })).LimitName);
         Assert.Equal("ADF_OUTPUT_LIMIT_EXCEEDED", Assert.Single(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxOutputBytes = 20 }).Issues).Code);
         Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }
@@ -74,7 +74,7 @@ public sealed class AdfResourceContractsTests {
         var node = new AdfNode("mention").SetAttribute("text", "long label");
         var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { node } } });
         Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
-        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { MaxTextCharacters = 3 }));
+        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxTextCharacters = 3 } }));
     }
 
     [Fact]

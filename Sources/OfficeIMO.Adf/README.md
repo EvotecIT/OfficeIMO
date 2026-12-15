@@ -64,7 +64,7 @@ Caller lists describe the destination capabilities the caller has qualified. The
 
 ## Bound processing
 
-`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfLoadOptions` (for `Parse`) and `AdfSaveOptions` (for `ToJson`, which also sets `Indented`) inherit these limits. The conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
+`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfLoadOptions` (for `Parse`) inherits these limits. `AdfSaveOptions` (for `ToJson`, which also sets `Indented`) and the conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
 
 ```csharp
 AdfDocument bounded = AdfDocument.Parse(adfJson, new AdfLoadOptions { MaxInputBytes = 2 * 1024 * 1024 });

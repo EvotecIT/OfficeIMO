@@ -47,6 +47,8 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Email.EmailSemanticComparisonOptions",
         // Null skips validating generated ADF against a destination.
         "OfficeIMO.Adf.AdfValidationOptions",
+        // Null formats rows on one thread; parallel row formatting is opt-in.
+        "OfficeIMO.Csv.CsvWriteParallelOptions",
         // A ChartForgeX type without a copy method. Null uses its defaults, and an assigned instance is passed through.
         "ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions"
     };

@@ -63,7 +63,7 @@ using OfficeIMO.Reader.Archives;
 var reader = new OfficeDocumentReaderBuilder()
     .AddEmailHandler()
     .AddArchiveHandler()
-    .AddImageHandler()
+    .AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true })
     .Build();
 var document = await reader.ReadDocumentAsync("message.eml");
 var result = await document.ApplyOcrTreeAsync(TesseractOcrEngine.CreateDefault(),

@@ -466,7 +466,7 @@ public sealed class ExtractionMappingTests {
         };
         result.OcrCandidates = new[] { new OfficeDocumentOcrCandidate { Id = "candidate-1", Kind = "image", AssetId = "asset-1" } };
 
-        ExtractionDocument document = result.ToExtractionDocument("doc");
+        ExtractionDocument document = result.ToExtractionDocument("doc", new OfficeIMODocumentExtractionOptions { IncludeAssetPayloads = true });
 
         ExtractionDocumentElement[] content = document.EnumerateContent().ToArray();
         Assert.Equal(2, content.Length);

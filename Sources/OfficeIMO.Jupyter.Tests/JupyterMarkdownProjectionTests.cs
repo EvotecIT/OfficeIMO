@@ -6,9 +6,12 @@ using Xunit;
 namespace OfficeIMO.Jupyter.Tests;
 
 public sealed class JupyterMarkdownProjectionTests {
-    private static string MarkdownText(JupyterDocument notebook, JupyterMarkdownExportOptions? options = null) {
+    private static string MarkdownText(JupyterDocument notebook, JupyterMarkdownExportOptions? options = null) =>
+        MarkdownText(notebook, options, out _);
+
+    private static string MarkdownText(JupyterDocument notebook, JupyterMarkdownExportOptions? options, out OfficeConversionReport report) {
         using var destination = new MemoryStream();
-        notebook.SaveAsMarkdown(destination, options);
+        report = notebook.SaveAsMarkdown(destination, options);
         return Encoding.UTF8.GetString(destination.ToArray());
     }
 
@@ -105,8 +108,7 @@ public sealed class JupyterMarkdownProjectionTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-image-reference" && diagnostic.Location == "cells[0]");
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-attachment-unavailable" && diagnostic.Location == "cells[1]");
 
-        OfficeConversionReport sourceReport = null!;
-        string sourceText = MarkdownText(notebook, new JupyterMarkdownExportOptions { PreserveMarkdownSource = true, OnReport = r => sourceReport = r });
+        string sourceText = MarkdownText(notebook, new JupyterMarkdownExportOptions { PreserveMarkdownSource = true }, out OfficeConversionReport sourceReport);
         Assert.Contains("[plot]: attachment:one.png", sourceText, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/png", sourceText, StringComparison.Ordinal);
         Assert.Contains(sourceReport.Diagnostics, diagnostic =>

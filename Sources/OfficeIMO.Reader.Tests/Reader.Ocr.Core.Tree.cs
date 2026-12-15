@@ -148,7 +148,7 @@ public sealed partial class ReaderOcrCoreTests {
                 + Convert.ToBase64String(sourceBytes, Base64FormattingOptions.InsertLineBreaks) + "\r\n--probe--\r\n";
             sourceBytes = System.Text.Encoding.UTF8.GetBytes(mime); name = "mail.eml";
         }
-        var reader = new OfficeDocumentReaderBuilder().AddImageHandler().AddArchiveHandler().AddEmailHandler().Build();
+        var reader = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true }).AddArchiveHandler().AddEmailHandler().Build();
         var source = reader.ReadDocument(new MemoryStream(sourceBytes), name);
         string expectedPath = emailContainer ? "mail.eml!/attachment.zip::scan.png" : "attachment.zip::scan.png";
         var engine = new DelegateOcrEngine("tree", (request, _) => {

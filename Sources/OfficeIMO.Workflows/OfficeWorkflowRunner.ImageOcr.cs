@@ -45,7 +45,7 @@ public sealed partial class OfficeWorkflowRunner {
             });
             string snapshot = await inputs.CaptureOneAsync(input, inputStream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
             var guard = inputs.Guard(hostGuard, limits.MaxInputBytes, [input], outputStream);
-            var reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
+            var reader = new OfficeDocumentReaderBuilder().AddImageHandler(new OfficeIMO.Reader.Image.ReaderImageOptions { IncludeAssetPayloads = true }).Build();
             OfficeDocumentReadResult document;
             using (var file = File.OpenRead(snapshot)) {
                 document = await reader.ReadDocumentAsync(file, sourceName,
