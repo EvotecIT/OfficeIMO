@@ -53,12 +53,21 @@ namespace OfficeIMO.Word.Html {
             return SingleLineRatios.TryGetValue(first, out double ratio) ? ratio : DefaultSingleLineRatio;
         }
 
-        /// <summary>The font of the paragraph's first run, or of the paragraph mark when it has no runs.</summary>
-        internal static string? GetParagraphFontFamily(WordParagraph paragraph) =>
-            (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontFamily;
+        /// <summary>
+        /// The single line height of the paragraph's tallest font, as Word sizes a line from its tallest characters,
+        /// or of the paragraph mark's font when the paragraph has no runs.
+        /// </summary>
+        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph) {
+            double? tallest = null;
+            foreach (WordParagraph run in paragraph.GetRuns()) {
+                double ratio = GetSingleLineRatio(run.EffectiveFormatting.FontFamily);
+                if (tallest is not { } current || ratio > current) tallest = ratio;
+            }
+            return tallest ?? GetSingleLineRatio(paragraph.EffectiveFormatting.FontFamily);
+        }
 
-        /// <summary>The CSS <c>line-height</c> number for Word's <paramref name="multiple"/> line spacing in <paramref name="fontFamily"/>.</summary>
-        internal static double ToCssLineHeight(double multiple, string? fontFamily) =>
-            Math.Round(multiple * GetSingleLineRatio(fontFamily), 4, MidpointRounding.AwayFromZero);
+        /// <summary>The CSS <c>line-height</c> number for Word's <paramref name="multiple"/> line spacing in a line of <paramref name="singleLineRatio"/>.</summary>
+        internal static double ToCssLineHeight(double multiple, double singleLineRatio) =>
+            Math.Round(multiple * singleLineRatio, 4, MidpointRounding.AwayFromZero);
     }
 }

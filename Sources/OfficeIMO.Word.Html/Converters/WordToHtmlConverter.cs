@@ -1207,7 +1207,7 @@ namespace OfficeIMO.Word.Html {
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
                         if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
                             // Word's single line is the font's own line height, not 1em.
-                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphFontFamily(para));
+                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
                             pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
                         } else if (lineSpacing.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
                             // CSS has no minimum line-height mode; retain the existing approximation.
@@ -1291,10 +1291,15 @@ namespace OfficeIMO.Word.Html {
                 if (rightTwips != 0) {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
-                if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
+                // The group's outer spacing is its first and last paragraph's, which contextual spacing drops next to the same style.
+                if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(first, before: true)) {
+                    groupStyles.Add("margin-top:0");
+                } else if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
                     groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
                 }
-                if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
+                if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(last, before: false)) {
+                    groupStyles.Add("margin-bottom:0");
+                } else if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
                     groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
                 } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.

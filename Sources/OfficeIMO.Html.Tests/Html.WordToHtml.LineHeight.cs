@@ -23,6 +23,23 @@ namespace OfficeIMO.Tests {
             Assert.Contains("line-height:" + expected, style, StringComparison.Ordinal);
         }
 
+        // Word sizes the line from its tallest font, whichever run comes first.
+        [Theory]
+        [InlineData("Arial", "Comic Sans MS")]
+        [InlineData("Comic Sans MS", "Arial")]
+        public void WordToHtml_LineSpacingMultiple_FollowsTheParagraphsTallestFont(string firstFont, string secondFont) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("First ");
+            paragraph.FontFamily = firstFont;
+            paragraph.AddText("second").FontFamily = secondFont;
+            paragraph.LineSpacing = WordLineSpacing.Multiple(1.5);
+
+            string html = document.ToHtml(new WordHtmlExportOptions());
+
+            string style = new HtmlParser().ParseDocument(html).QuerySelector("p")!.GetAttribute("style")!;
+            Assert.Contains("line-height:2.0904", style, StringComparison.Ordinal);
+        }
+
         [Theory]
         [InlineData("Arial", "1.1499", 240)]
         [InlineData("Calibri", "1.5", 295)]

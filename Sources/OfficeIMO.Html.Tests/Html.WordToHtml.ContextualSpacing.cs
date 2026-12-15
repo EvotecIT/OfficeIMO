@@ -28,6 +28,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToHtml_ContextualSpacing_DropsABorderGroupsOuterSpacingNextToTheSameStyle() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph[] paragraphs = new[] { "A", "B", "C", "D" }.Select(text => {
+                WordParagraph paragraph = document.AddParagraph(text);
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.ContextualSpacing = true;
+                return paragraph;
+            }).ToArray();
+            foreach (WordParagraph boxed in new[] { paragraphs[1], paragraphs[2] }) {
+                boxed.Borders.LeftStyle = boxed.Borders.RightStyle = boxed.Borders.TopStyle = boxed.Borders.BottomStyle = WordBorderStyle.Single;
+                boxed.Borders.LeftSize = boxed.Borders.RightSize = boxed.Borders.TopSize = boxed.Borders.BottomSize = OfficeLength.Points(1);
+            }
+            paragraphs[1].LineSpacingBefore = OfficeLength.Points(12);
+            paragraphs[2].LineSpacingAfter = OfficeLength.Points(24);
+
+            var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions()));
+
+            string[] group = html.QuerySelector("div.word-border-group")!.GetAttribute("style")!.Split(';');
+            Assert.Contains("margin-top:0", group);
+            Assert.Contains("margin-bottom:0", group);
+            Assert.DoesNotContain("margin-top:12pt", group);
+            Assert.DoesNotContain("margin-bottom:24pt", group);
+        }
+
+        [Fact]
         public void WordToHtml_ContextualSpacing_KeepsSpacingNextToAnotherStyle() {
             using WordDocument document = WordDocument.Create();
             WordParagraph contextual = document.AddParagraph("Contextual");

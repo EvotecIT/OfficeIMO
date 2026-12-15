@@ -75,7 +75,7 @@ internal partial class HtmlToWordConverter {
         var resolved = new List<(WordParagraph Paragraph, double Multiple)>(_fontRelativeLineHeights.Count);
         foreach (WordParagraph paragraph in _fontRelativeLineHeights) {
             if (paragraph.LineSpacing?.MultipleValue is not double cssMultiple) continue;
-            double ratio = WordLineHeight.GetSingleLineRatio(WordLineHeight.GetParagraphFontFamily(paragraph));
+            double ratio = WordLineHeight.GetParagraphSingleLineRatio(paragraph);
             resolved.Add((paragraph, Math.Round(cssMultiple * 240D / ratio, MidpointRounding.AwayFromZero) / 240D));
         }
         foreach ((WordParagraph paragraph, double multiple) in resolved) {
