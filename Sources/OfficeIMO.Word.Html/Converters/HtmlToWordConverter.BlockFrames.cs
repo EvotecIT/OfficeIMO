@@ -845,6 +845,15 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
+        /// <summary>Whether the element's own CSS draws a border on a side.</summary>
+        private static bool HasElementBorder(IElement element, BlockBorderSide side) {
+            if (string.IsNullOrWhiteSpace(element.GetAttribute("style"))) {
+                return false;
+            }
+            ParseElementBlockFrameStyles(element, out _, out var sideBorders);
+            return GetBlockBorder(sideBorders, side).HasValue;
+        }
+
         /// <summary>
         /// Whether the paragraph's border on a side is the element's border, or the paragraph has
         /// none there, rather than a different border of the paragraph's own.

@@ -146,6 +146,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_BorderedQuotationCountsPaddingOnceAsBorderSpace() {
+            string html = "<blockquote style=\"border:1px solid black;padding-top:4px;padding-bottom:4px;margin:0\"><p>Q</p></blockquote>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
+            Assert.Equal(OfficeLength.Points(3), paragraph.Borders.TopSpace);
+            Assert.Equal(OfficeLength.Points(3), paragraph.Borders.BottomSpace);
+            Assert.Null(paragraph.LineSpacingBefore);
+            Assert.Null(paragraph.LineSpacingAfter);
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_UnborderedQuotationKeepsPaddingAsSpacing() {
+            string html = "<blockquote style=\"border-left:1px solid black;padding-top:4px;margin:0\"><p>Q</p></blockquote>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
+            Assert.Equal(OfficeLength.Points(3), paragraph.LineSpacingBefore);
+        }
+
+        [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();
             AddSpacedBoxParagraph(document, string.Empty);

@@ -372,10 +372,13 @@ namespace OfficeIMO.Word.Html {
                                 element,
                                 generatedBlockquoteParagraphs,
                                 applyContainerSpacing: false);
+                            // Each paragraph already took the padding beside a quotation border as its w:space.
                             ApplyContainerVerticalSpacingFromCss(
                                 element,
                                 generatedBlockquoteParagraphs,
-                                Array.Empty<WordTable>());
+                                Array.Empty<WordTable>(),
+                                topPaddingIsSpace: HasElementBorder(element, BlockBorderSide.Top),
+                                bottomPaddingIsSpace: HasElementBorder(element, BlockBorderSide.Bottom));
                             if (!string.IsNullOrEmpty(cite)) {
                                 HtmlSemanticMetadata.SetBlockquoteCite(firstPara!, cite);
                                 var noteRef = AddNoteReference(firstPara!, cite ?? string.Empty, options);
