@@ -160,12 +160,6 @@ namespace OfficeIMO.Word.Html {
                 span.AppendChild(node);
                 node = span;
             }
-            if (run.FontSize != null) {
-                var span = CreateOutputElement(htmlDocument, "span");
-                SetOutputAttribute(span, "style", $"font-size:{run.FontSize.Value.ToString("pt")}", "EquationRunFormatting:font-size");
-                span.AppendChild(node);
-                node = span;
-            }
             var capitalizationStyles = new List<string>();
             if (run.CapsStyle == WordCapsStyle.SmallCaps) capitalizationStyles.Add("font-variant:small-caps");
             else if (run.CapsStyle == WordCapsStyle.Caps) capitalizationStyles.Add("text-transform:uppercase");
@@ -185,6 +179,13 @@ namespace OfficeIMO.Word.Html {
             if (effectStyles.Count > 0) {
                 var span = CreateOutputElement(htmlDocument, "span");
                 SetOutputAttribute(span, "style", string.Join(";", effectStyles), "EquationRunFormatting:effects");
+                span.AppendChild(node);
+                node = span;
+            }
+            // The effects' em lengths resolve against the run's own size, so its font size goes outside them.
+            if (run.FontSize != null) {
+                var span = CreateOutputElement(htmlDocument, "span");
+                SetOutputAttribute(span, "style", $"font-size:{run.FontSize.Value.ToString("pt")}", "EquationRunFormatting:font-size");
                 span.AppendChild(node);
                 node = span;
             }

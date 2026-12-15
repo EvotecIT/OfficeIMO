@@ -25,6 +25,12 @@ internal struct OfficeDrawingColorTransforms {
         "lumMod" or "lumOff" or "hueOff" or "hueMod" or "satOff" or "satMod" or "red" or "redMod" or "redOff" or "green" or "greenMod" or
         "greenOff" or "blue" or "blueMod" or "blueOff";
 
+    /// <summary>
+    /// Whether the transform sets hue, saturation or luminance outright. <see cref="Apply"/> knows these as well;
+    /// <see cref="IsKnown"/> leaves them out, so a reader that keeps such a color as written still does.
+    /// </summary>
+    internal static bool IsAbsoluteHsl(string name) => name is "hue" or "sat" or "lum";
+
     /// <summary>The color after the transforms applied so far.</summary>
     internal OfficeColor Result => _pendingHsl ? OfficeColorTransforms.FromHsl(_hue, _saturation, _luminance, _resolved.A) : _resolved;
 
@@ -34,7 +40,7 @@ internal struct OfficeDrawingColorTransforms {
     /// linear sRGB.
     /// </summary>
     internal void Apply(string name, string? rawValue) {
-        if (name is "comp" or "lumMod" or "lumOff" or "hueOff" or "hueMod" or "satOff" or "satMod") {
+        if (name is "comp" or "hue" or "sat" or "lum" or "lumMod" or "lumOff" or "hueOff" or "hueMod" or "satOff" or "satMod") {
             double amount = 0D;
             if (name != "comp" && !TryReadValue(rawValue, out amount)) return;
             if (!_pendingHsl) {
@@ -43,6 +49,10 @@ internal struct OfficeDrawingColorTransforms {
             }
             switch (name) {
                 case "comp": _hue = (_hue + 180D) % 360D; break;
+                // Hue, saturation and luminance set the channel outright; hue is stored in 60000ths of a degree.
+                case "hue": _hue = (amount * 100000D / 60000D % 360D + 360D) % 360D; break;
+                case "sat": _saturation = ClampUnit(amount); break;
+                case "lum": _luminance = ClampUnit(amount); break;
                 case "lumMod": _luminance = ClampUnit(_luminance * Math.Max(0D, amount)); break;
                 case "lumOff": _luminance = ClampUnit(_luminance + amount); break;
                 case "hueOff": _hue = ((_hue + amount * 100000D / 60000D) % 360D + 360D) % 360D; break;

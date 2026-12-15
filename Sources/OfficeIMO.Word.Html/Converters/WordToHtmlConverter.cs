@@ -40,6 +40,8 @@ namespace OfficeIMO.Word.Html {
             options ??= new WordHtmlExportOptions();
             cancellationToken.ThrowIfCancellationRequested();
             lock (document) {
+                // A caller can cancel while waiting for the lock; finding the table of contents below can edit the document.
+                cancellationToken.ThrowIfCancellationRequested();
                 ExportInspection exportInspection = InspectExport(document, options);
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
                 // before the list markers are resolved. With revisions, the projection finds it after the
@@ -260,6 +262,10 @@ namespace OfficeIMO.Word.Html {
             // The width of one column while a section's body flows through its columns, which then sizes
             // its tables and tab stops in place of the page's text column.
             int? currentColumnWidthTwips = null;
+            // The tables and text box stories being written, one inside another. A text box story starts its own table
+            // nesting, so the stories count toward the table nesting limit too, which bounds the recursion through them.
+            int containerDepth = 0;
+            int storyDepth = 0;
             // Runs with no font of their own still follow Normal when body now carries another font.
             string? undirectedRunFont = dominantRunFont != null &&
                 normalStyleFont != null &&
@@ -317,7 +323,8 @@ namespace OfficeIMO.Word.Html {
                 if (direct == null) {
                     // The export-wide font is forced on every run whose context names another font.
                     if (!string.IsNullOrEmpty(options.FontFamily)) return inheritsBody ? null : options.FontFamily;
-                    if (!inheritsBody) return null;
+                    // A character style's font wins over its context's; without its class the run names it.
+                    if (!inheritsBody) return wrappedInCode || characterClassSuppliesFont ? null : characterFont;
                     // A style font whose class is not written goes on the run, unless body already carries it.
                     string? styleFont = (characterClassSuppliesFont ? null : characterFont) ?? (paragraphClassEmitted ? null : paragraphFont);
                     if (styleFont == null) return undirectedRunFont;
@@ -1722,9 +1729,18 @@ namespace OfficeIMO.Word.Html {
 
             void AppendTable(IElement parent, WordTable table, WordParagraph? captionParagraph = null, int nestingDepth = 0) {
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableNestingDepth, nameof(options.MaxTableNestingDepth));
-                if (nestingDepth >= options.MaxTableNestingDepth) {
+                if (nestingDepth >= options.MaxTableNestingDepth || containerDepth >= options.MaxTableNestingDepth) {
                     throw new InvalidDataException($"The Word table nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
                 }
+                containerDepth++;
+                try {
+                    AppendTableContent(parent, table, captionParagraph, nestingDepth);
+                } finally {
+                    containerDepth--;
+                }
+            }
+
+            void AppendTableContent(IElement parent, WordTable table, WordParagraph? captionParagraph, int nestingDepth) {
                 var tableEl = CreateOutputElement(htmlDoc, "table");
                 if (!string.IsNullOrWhiteSpace(table.Title)) {
                     SetOutputAttribute(tableEl, "aria-label", table.Title!, "Table:accessible-name");
@@ -1738,7 +1754,8 @@ namespace OfficeIMO.Word.Html {
                     string? tableFill = WordConverterNodes.ResolveShadingFillColorHex(tableShading, table.Document);
                     tableStyles.Add("background-color:" + (tableFill != null ? "#" + tableFill : "transparent"));
                 }
-                var tableWidth = nestingDepth == 0
+                // A table in a text box is sized against the box, not the page's text column.
+                var tableWidth = nestingDepth == 0 && storyDepth == 0
                     ? GetTopLevelTableWidthCss(table, currentColumnWidthTwips ?? GetTextColumnWidthTwips(currentSection ?? table.Document.Sections.FirstOrDefault()))
                     : GetWidthCss(table.Width);
                 if (!string.IsNullOrEmpty(tableWidth)) {
@@ -2286,6 +2303,20 @@ namespace OfficeIMO.Word.Html {
             // A story's paragraphs, lists and tables convert as the body's do. Its lists are its own, so a story in a list
             // item does not close or continue the item's list.
             void AppendStoryElements(IElement container, IReadOnlyList<WordElement> storyElements) {
+                if (containerDepth >= options.MaxTableNestingDepth) {
+                    throw new InvalidDataException($"The Word text box nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
+                }
+                containerDepth++;
+                storyDepth++;
+                try {
+                    AppendStoryContent(container, storyElements);
+                } finally {
+                    containerDepth--;
+                    storyDepth--;
+                }
+            }
+
+            void AppendStoryContent(IElement container, IReadOnlyList<WordElement> storyElements) {
                 var lists = new Stack<IElement>();
                 var items = new Stack<IElement>();
                 var numberIds = new Stack<int>();

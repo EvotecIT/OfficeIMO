@@ -114,5 +114,37 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Two lines", svg.GetAttribute("aria-label"));
             Assert.Equal("Two lines", svg.QuerySelector("textPath")!.TextContent);
         }
+
+        // A run without a font of its own draws in the page's font, not in the font of the run before it.
+        [Fact]
+        public void Test_WordToHtml_WarpedWordArtRunWithoutAFontDoesNotTakeThePreviousRunsFont() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox wordArt = document.AddParagraph().AddWordArt("Fancy", new WordArtOptions { Warp = WordTextWarp.Wave });
+            wordArt.Paragraphs[0].FontFamily = "Impact";
+            wordArt.Paragraphs[0].AddText(" plain").FontFamily = null;
+
+            IElement text = ParseBody(document.ToHtml()).QuerySelector("svg text")!;
+
+            IElement[] spans = text.QuerySelectorAll("tspan").ToArray();
+            Assert.Equal(new[] { "Fancy", "plain" }, spans.Select(_ => _.TextContent.Trim()).ToArray());
+            Assert.Equal("Impact", spans[0].GetAttribute("font-family"));
+            Assert.NotEqual("Impact", spans[1].GetAttribute("font-family") ?? text.GetAttribute("font-family"));
+        }
+
+        // A malformed shadow color leaves the shadow black rather than failing the export.
+        [Fact]
+        public void Test_WordToHtml_WordArtShadowWithAMalformedColorIsBlack() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph().AddWordArt("Shadowed", new WordArtOptions { Warp = WordTextWarp.SlantUp, Shadow = true });
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                foreach (var color in WordPackageFixture.Body(package).Descendants().Where(_ => _.LocalName == "srgbClr" && _.Parent?.LocalName == "shadow")) {
+                    color.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w14", "val", "http://schemas.microsoft.com/office/word/2010/wordml", "GG0000"));
+                }
+            });
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("svg")?.GetAttribute("style");
+
+            Assert.Contains("rgba(0,0,0,", style, StringComparison.Ordinal);
+        }
     }
 }

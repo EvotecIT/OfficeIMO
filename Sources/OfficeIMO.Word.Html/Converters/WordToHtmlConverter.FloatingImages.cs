@@ -140,7 +140,28 @@ namespace OfficeIMO.Word.Html {
             if (relativeFrom == "page") return pageWidth.ToEmus();
             double left = section.PageSetup.Margins.Left?.ToEmus() ?? 0D;
             double right = section.PageSetup.Margins.Right?.ToEmus() ?? 0D;
-            return pageWidth.ToEmus() - left - right;
+            double textWidth = pageWidth.ToEmus() - left - right;
+            return relativeFrom == "column" ? GetColumnWidthEmus(section, textWidth) : textWidth;
+        }
+
+        /// <summary>
+        /// The width of a section's text column: its share of the text area for equal columns, or the first column's
+        /// width for explicit ones, since the column a drawing is anchored in is known only after layout.
+        /// </summary>
+        private static double GetColumnWidthEmus(WordSection section, double textWidth) {
+            IReadOnlyList<WordSectionColumn> definitions;
+            try {
+                definitions = section.ColumnDefinitions;
+            } catch (InvalidDataException) {
+                return textWidth;
+            }
+            if (definitions.Count > 0) return definitions[0].Width.ToEmus();
+            int count = section.ColumnCount ?? 1;
+            if (count <= 1) return textWidth;
+            // Word's default gap between equal columns is half an inch.
+            double gap = section.ColumnsSpace?.ToEmus() ?? 457200D;
+            double width = (textWidth - gap * (count - 1)) / count;
+            return width > 0D ? width : textWidth;
         }
 
         private static string FormatEmusAsPixels(long? emus) {

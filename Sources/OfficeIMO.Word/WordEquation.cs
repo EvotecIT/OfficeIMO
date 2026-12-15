@@ -251,7 +251,7 @@ namespace OfficeIMO.Word {
                 string? text = element.NamespaceId != W ? null : element.LocalName switch {
                     "t" => element.InnerText,
                     "delText" when includeDeletedRevisions => element.InnerText,
-                    "tab" => "\t",
+                    "tab" or "ptab" => "\t",
                     "noBreakHyphen" => "\u2011",
                     "softHyphen" => "\u00ad",
                     _ => null

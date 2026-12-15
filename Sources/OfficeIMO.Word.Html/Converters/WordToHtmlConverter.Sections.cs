@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Html {
             if (pageName != null) {
                 styles.Add("page:" + pageName);
             }
-            IElement? pageBorders = CreatePageBorders(htmlDoc, section, top ?? 0, right, bottom ?? 0, left);
+            IElement? pageBorders = CreatePageBorders(htmlDoc, section, top ?? 0, right, bottom ?? 0, left, options);
             if (pageBorders != null) {
                 styles.Add("position:relative");
             }

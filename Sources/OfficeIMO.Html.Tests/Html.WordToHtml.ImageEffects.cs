@@ -97,11 +97,12 @@ namespace OfficeIMO.Tests {
             Assert.Contains("word-image-effect-omitted", diagnostics);
         }
 
+        // The root's size limits would hold the picture smaller than its crop frame, so only its paint styles stay.
         [Fact]
-        public void Test_WordToHtml_CroppedInlineSvgKeepsItsRootPaintStyle() {
+        public void Test_WordToHtml_CroppedInlineSvgKeepsItsRootPaintStyleAndDropsItsSizeLimits() {
             using WordDocument document = WordDocument.Create();
             byte[] svg = System.Text.Encoding.UTF8.GetBytes(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" style=\"fill:red;width:4px\"><rect width=\"4\" height=\"4\"/></svg>");
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" style=\"fill:red;width:4px;max-height:4px;min-width:2px;min-height:2px\"><rect width=\"4\" height=\"4\"/></svg>");
             using (var stream = new MemoryStream(svg)) {
                 document.AddParagraph().AddImage(stream, "picture.svg", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36));
             }

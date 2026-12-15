@@ -160,7 +160,8 @@ internal static class WordShapeDrawing {
 
             OfficeShape? geometry = CreatePresetGeometry(child, shapeWidth, shapeHeight);
             if (geometry == null) {
-                if (content.IsNone) omittedContent = true;
+                // A text box keeps its text over the drawing, but its frame is still missing from it.
+                omittedContent = true;
                 continue;
             }
             ApplyDrawingPaint(geometry, child, colorScheme);
@@ -200,6 +201,8 @@ internal static class WordShapeDrawing {
         OfficeXmlNode transform = properties.Child(WordXml.A, "xfrm");
         bool flipHorizontal = IsOn(transform.Attribute("flipH")), flipVertical = IsOn(transform.Attribute("flipV"));
         if (preset is "line" or "straightConnector1") {
+            // A line whose ends meet has no length to draw.
+            if (width == 0D && height == 0D) return null;
             double startX = flipHorizontal ? width : 0D, endX = flipHorizontal ? 0D : width;
             double startY = flipVertical ? height : 0D, endY = flipVertical ? 0D : height;
             return OfficeShape.Line(startX, startY, endX, endY);

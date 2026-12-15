@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private const double MaxPageBorderSpacePoints = 31D;
 
-        private static void ApplyExportedPageBorders(IElement element, WordSection section) {
+        private void ApplyExportedPageBorders(IElement element, WordSection section) {
             string[] spaces = (element.GetAttribute(HtmlWordRoundTripMarkers.PageBorderSpaceAttribute) ?? string.Empty)
                 .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             // The block-frame cascade resolves each side as a browser does: an important declaration over a normal
@@ -30,6 +30,8 @@ namespace OfficeIMO.Word.Html {
                 out Dictionary<BlockBorderSide, BlockBorderState> sideBorders);
 
             WordBorders borders = section.Borders;
+            // A side without a colour of its own draws in the text colour, as a CSS border does.
+            string textColor = ResolveElementTextColor(element);
             bool any = false;
             BlockBorderSide[] sides = { BlockBorderSide.Top, BlockBorderSide.Right, BlockBorderSide.Bottom, BlockBorderSide.Left };
             for (int index = 0; index < sides.Length; index++) {
@@ -44,7 +46,7 @@ namespace OfficeIMO.Word.Html {
                     ? OfficeLength.Points(points)
                     : null;
                 OfficeLength? width = WordBorderLengths.FromSize(border.Size);
-                string hex = (border.Color ?? OfficeColor.Black).ToRgbHex();
+                string hex = border.Color?.ToRgbHex() ?? textColor;
                 switch (sides[index]) {
                     case BlockBorderSide.Top:
                         borders.TopStyle = style; borders.TopSize = width; borders.TopColorValue = hex; borders.TopSpace = space;
