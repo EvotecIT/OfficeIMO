@@ -21,6 +21,11 @@ namespace OfficeIMO.Word.Html {
         internal const string PageBorderClass = "word-page-border";
         internal const string PageBorderOffsetAttribute = "data-word-page-border-offset";
         internal const string PageBorderSpaceAttribute = "data-word-page-border-space";
+        // A run a Word comment covers; data-word-comment-id names the comments.
+        internal const string CommentRangeClass = "word-comment";
+
+        // The link from a footnote or endnote back to its reference.
+        internal const string NoteBackLinkClass = "word-note-backref";
 
         internal const string ListItemTableTag = "OfficeIMO:7D728D6B:Html:ListItemTable:v1";
 

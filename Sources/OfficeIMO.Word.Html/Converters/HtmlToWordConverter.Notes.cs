@@ -120,6 +120,8 @@ namespace OfficeIMO.Word.Html {
                     li.Closest(DpubNoteRoleSelector) != null || li.QuerySelector(DpubNoteRoleSelector) != null))
                     continue;
 
+                // The exported link back to the reference is navigation, not note text.
+                foreach (IElement backLink in li.QuerySelectorAll("a[role~='doc-backlink']").ToArray()) backLink.Remove();
                 noteMap[id] = ReadNoteParagraphs(li);
                 if (referencedTargets != null) li.Remove();
             }

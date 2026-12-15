@@ -564,6 +564,20 @@ namespace OfficeIMO.Word.Html {
                             }
                             break;
                         }
+                    case "mark" when element.ClassList.Contains(HtmlWordRoundTripMarkers.CommentRangeClass): {
+                            // Exported commented text: Word keeps it as the comment's range, not as highlighted text.
+                            currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                            var fmt = formatting;
+                            ApplySpanStyles(element, ref fmt);
+                            // Only a range's first mark sets its start; later marks of a long range skip the run scan.
+                            string[] pendingIds = PendingCommentRangeIds(element);
+                            var runStart = pendingIds.Length > 0 ? CaptureTextRunStart(currentParagraph) : default;
+                            foreach (var child in element.ChildNodes) {
+                                ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
+                            }
+                            if (pendingIds.Length > 0) RecordCommentRangeStart(pendingIds, currentParagraph, runStart);
+                            break;
+                        }
                     case "mark": {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                             var fmt = formatting;
@@ -828,7 +842,7 @@ namespace OfficeIMO.Word.Html {
                                     break;
                                 }
 
-                                if (TryProcessCommentAnchor(anchor, section, ref currentParagraph, cell, headerFooter)) {
+                                if (TryProcessCommentAnchor(anchor, element.GetAttribute("data-word-comment-id"), section, ref currentParagraph, cell, headerFooter)) {
                                     break;
                                 }
 
