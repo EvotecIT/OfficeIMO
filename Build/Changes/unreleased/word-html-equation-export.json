@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
+  "pr": 4537,
   "description": "Word to HTML exports equations about three times faster with half the allocation: it reuses one HTML parser for every equation and inline SVG instead of building a new one each time, and places equations through lookups built once per paragraph instead of scanning the paragraph for each run and equation."
 }
