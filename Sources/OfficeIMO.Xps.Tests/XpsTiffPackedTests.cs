@@ -13,7 +13,7 @@ public sealed class XpsTiffPackedTests {
         string corpus = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TiffPacked");
         foreach (string row in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string[] fields = row.Split(',');
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/packed.tif", File.ReadAllBytes(Path.Combine(corpus, fields[0])), "image/tiff");
             document.AddPage(57, 51).AddImage(resource, 0, 0, 57, 51);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];

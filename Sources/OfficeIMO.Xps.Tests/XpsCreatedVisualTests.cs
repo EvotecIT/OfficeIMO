@@ -8,7 +8,7 @@ public sealed class XpsCreatedVisualTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void CreatedVisualsEditTheNativePageAndKeepSiblingHandlesLive(XpsFormat format) {
-        var document = XpsDocument.Create(format);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         var page = document.AddPage(100, 100);
         XpsVisual first = page.AddPath("M0,0H20V20Z");
         XpsVisual second = page.AddPath("M30,30H50V50Z");

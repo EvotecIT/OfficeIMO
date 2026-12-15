@@ -56,7 +56,7 @@ public sealed class XpsTiffJpegTests {
             if (folder == "TiffJpegLegacy") { width = int.Parse(fields[1]); height = int.Parse(fields[2]); }
             if (folder == "TiffExtraSamples") { width = int.Parse(fields[5]); height = int.Parse(fields[6]); }
             if (folder == "TiffJpegCosited") { width = int.Parse(fields[7]); height = int.Parse(fields[8]); }
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(corpus, fields[0])), "image/tiff");
             document.AddPage(width * 3, height * 3).AddImage(resource, 0, 0, width * 3, height * 3);
             bool isCmyk = folder == "TiffJpegLegacy" ? fields[3] == "5" :

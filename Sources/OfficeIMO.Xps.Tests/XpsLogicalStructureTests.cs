@@ -115,7 +115,7 @@ public sealed class XpsLogicalStructureTests {
     }
 
     internal static XpsDocument Create(XpsFormat format, params string[][] pageNames) {
-        var doc = XpsDocument.Create(format);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")), false);
         foreach (var names in pageNames) {
             var page = doc.AddPage(240, 180);

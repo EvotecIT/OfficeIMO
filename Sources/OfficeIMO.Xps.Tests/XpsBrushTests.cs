@@ -9,7 +9,7 @@ public sealed class XpsBrushTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void ResourceKeysUseTheNativeDialectNamespace(XpsFormat format) {
-        var doc = XpsDocument.Create(format); var page = doc.AddPage(100, 100); var markup = page.GetMarkup(); var ns = markup.Name.Namespace;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(100, 100); var markup = page.GetMarkup(); var ns = markup.Name.Namespace;
         markup.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary",
             new XElement(ns + "SolidColorBrush", new XAttribute(XName.Get("Key", ns.NamespaceName + "/resourcedictionary-key"), "brush"), new XAttribute("Color", "#FF123456")))),
             new XElement(ns + "Path", new XAttribute("Data", "M0,0H50V50H0Z"), new XAttribute("Fill", "{StaticResource brush}")));

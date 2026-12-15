@@ -1891,6 +1891,24 @@
           "new": "EpubSaveReport"
         }
       ]
+    },
+    {
+      "id": "xps-create-options",
+      "title": "`XpsDocument.Create` takes `XpsCreateOptions`",
+      "action": "change",
+      "old": [
+        "XpsDocument.Create(XpsFormat)"
+      ],
+      "new": [
+        "XpsDocument.Create(XpsCreateOptions?)",
+        "XpsCreateOptions.Format"
+      ],
+      "replacement": "Pick XPS or OpenXPS with `XpsCreateOptions.Format`, like the create options of the other engines. `Create()` still makes OpenXPS.",
+      "example": {
+        "language": "csharp",
+        "before": "var document = XpsDocument.Create(XpsFormat.Xps);",
+        "after": "var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });"
+      }
     }
   ]
 }

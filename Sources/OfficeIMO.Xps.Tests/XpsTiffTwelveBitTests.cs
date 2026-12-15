@@ -16,7 +16,7 @@ public sealed class XpsTiffTwelveBitTests {
         foreach (string file in files) {
             byte[] bytes = File.ReadAllBytes(file);
             Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out var expected));
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", bytes, "image/tiff");
             document.AddPage(105, 57).AddImage(source, 0, 0, 105, 57);
             byte[]? nativeIcc = null;

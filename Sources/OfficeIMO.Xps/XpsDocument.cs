@@ -30,8 +30,10 @@ public sealed partial class XpsDocument {
     /// <summary>Names of retained package parts, without a leading slash.</summary>
     public IReadOnlyCollection<string> PartNames => _parts.Keys.ToArray();
     /// <summary>Creates an empty native document with no external resources.</summary>
-    public static XpsDocument Create(XpsFormat format = XpsFormat.OpenXps) {
-        if (!Enum.IsDefined(typeof(XpsFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));
+    /// <param name="options">The markup dialect to create; OpenXPS by default.</param>
+    public static XpsDocument Create(XpsCreateOptions? options = null) {
+        XpsFormat format = options?.Format ?? XpsFormat.OpenXps;
+        if (!Enum.IsDefined(typeof(XpsFormat), format)) throw new ArgumentOutOfRangeException(nameof(options), "Unknown XPS format.");
         var result = new XpsDocument(format, new XpsReadLimits(), "FixedDocumentSequence.fdseq");
         XNamespace ns = XpsPackage.Namespace(format);
         result.PutXml(result._sequence, new XElement(ns + "FixedDocumentSequence", new XElement(ns + "DocumentReference", new XAttribute("Source", "/Documents/1/FixedDocument.fdoc"))), "fixeddocumentsequence");

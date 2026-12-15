@@ -31,6 +31,12 @@ public sealed class XpsReadLimits {
     }
 }
 
+/// <summary>Options applied when creating an XPS document.</summary>
+public sealed class XpsCreateOptions {
+    /// <summary>The fixed-page markup dialect of the new document. Default: <see cref="XpsFormat.OpenXps"/>.</summary>
+    public XpsFormat Format { get; set; } = XpsFormat.OpenXps;
+}
+
 /// <summary>The native fixed-page markup dialect, independent of the filename extension.</summary>
 public enum XpsFormat {
     /// <summary>Microsoft XML Paper Specification 1.0.</summary>

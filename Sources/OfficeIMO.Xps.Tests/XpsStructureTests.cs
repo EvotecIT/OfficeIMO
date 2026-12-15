@@ -9,7 +9,7 @@ public sealed class XpsStructureTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void LoadedDocumentsCanInsertMoveRemoveAndReopenWithoutLosingNativeParts(XpsFormat format) {
-        var created = XpsDocument.Create(format); created.AddPage(100, 80).AddPath("M0,0H20V20Z");
+        var created = XpsDocument.Create(new XpsCreateOptions { Format = format }); created.AddPage(100, 80).AddPath("M0,0H20V20Z");
         created.AddResource("Metadata/opaque.bin", new byte[] { 7, 9 }, "application/octet-stream");
         var doc = XpsDocument.Load(created.ToBytes()); var original = doc.Pages[0];
         var first = doc.Documents[0]; var second = doc.AddDocument();

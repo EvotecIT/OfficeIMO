@@ -88,7 +88,7 @@ public sealed class ReaderAllPresetTests {
     public void PresetReadsBothXpsDialectsThroughTheirNativeAdapter() {
         var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
         foreach (var format in new[] { OfficeIMO.Xps.XpsFormat.Xps, OfficeIMO.Xps.XpsFormat.OpenXps }) {
-            var document = OfficeIMO.Xps.XpsDocument.Create(format);
+            var document = OfficeIMO.Xps.XpsDocument.Create(new OfficeIMO.Xps.XpsCreateOptions { Format = format });
             var page = document.AddPage(200, 100);
             var markup = page.GetMarkup();
             markup.Add(new System.Xml.Linq.XElement(markup.Name.Namespace + "Glyphs",

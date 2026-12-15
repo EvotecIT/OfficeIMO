@@ -14,7 +14,7 @@ public sealed class XpsTiffUnsigned16Tests {
     public void IndependentlyEncodedSixteenBitTiffsRetainPaintAcrossRasterSvgAndPdf(XpsFormat format) {
         foreach (string row in File.ReadLines(Path.Combine(Corpus, "manifest.csv")).Skip(1)) {
             string[] fields = row.Split(',');
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(Corpus, fields[0])), "image/tiff");
             document.AddPage(57, 39).AddImage(source, 0, 0, 57, 39);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];

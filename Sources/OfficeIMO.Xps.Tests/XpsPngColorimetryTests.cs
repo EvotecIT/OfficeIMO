@@ -81,7 +81,7 @@ public sealed class XpsPngColorimetryTests {
     }
 
     private static XpsDocument Create(XpsFormat format, byte[] bytes) {
-        var document = XpsDocument.Create(format);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source.png", bytes, "image/png");
         document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16); return document;
     }

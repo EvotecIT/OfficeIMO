@@ -40,7 +40,7 @@ public sealed class XpsJpegPrecisionTests {
             Assert.True(tiff ? OfficeTiffCodec.TryDecode(jpeg, out source) : OfficeJpegCodec.TryDecode(jpeg, out source,
                 new OfficeJpegDecodeOptions(highQualityChroma: true)));
             byte[]? profileReference = profiled ? File.ReadAllBytes(Path.Combine(corpus, name + ".icc-rgba")) : null;
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string uri = document.AddResource(tiff ? "Images/source.tif" : "Images/source.jpg", jpeg, tiff ? "image/tiff" : "image/jpeg");
             int width = source!.Width, height = source.Height;
             document.AddPage(width * 3, height * 3).AddImage(uri, 0, 0, width * 3, height * 3);

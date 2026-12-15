@@ -66,7 +66,7 @@ public sealed class XpsDocumentStructureTests {
         .Elements(doc.StructureNamespace + "StoryFragmentReference").Select(e => (string?)e.Attribute("Page")).ToArray();
 
     internal static XpsDocument Fixture(XpsFormat format, string? invalid = null) {
-        var doc = XpsDocument.Create(format); doc.AddPage(); doc.AddPage(); doc.AddPage();
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); doc.AddPage(); doc.AddPage(); doc.AddPage();
         XNamespace ns = doc.StructureNamespace, ext = "urn:extension";
         var structure = new XElement(ns + (invalid == "Root" ? "Wrong" : "DocumentStructure"), new XAttribute(ext + "custom", "keep"),
             new XElement(ns + "DocumentStructure.Outline", new XElement(ns + "DocumentOutline",

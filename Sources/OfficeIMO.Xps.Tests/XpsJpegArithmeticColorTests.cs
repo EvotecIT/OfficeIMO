@@ -15,7 +15,7 @@ public sealed class XpsJpegArithmeticColorTests {
         foreach (string row in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string name = row.Split(',')[0];
             byte[] native = File.ReadAllBytes(Path.Combine(corpus, name + ".srgb"));
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.jpg", File.ReadAllBytes(Path.Combine(corpus, name)), "image/jpeg");
             string profileUri = document.AddResource("Profiles/source.icc", profile, "application/vnd.ms-color.iccprofile");
             var page = document.AddPage(105, 57).AddImage(source, 0, 0, 105, 57).Page;
