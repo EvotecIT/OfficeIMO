@@ -509,16 +509,16 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasedashboard-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseDashboard.cs.txt",
-      "bytes": 13356,
-      "sha256": "f6c63296f890bf9e080be7afe3f034604e60276c1e0bbd8fb8902a88807c9b89",
+      "bytes": 13526,
+      "sha256": "48d37a076ea0327d0f4bd89a22a981842b86193646c53e755974d6f43903550b",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
     {
       "id": "source-officeimo-examples-converters-html-htmlmanagedrenderergallery-cs",
       "path": "/downloads/showcase/source/Converters/Html/HtmlManagedRendererGallery.cs.txt",
-      "bytes": 19607,
-      "sha256": "42e3fa8d81953eb4ed5828d43e05cad16ac8be1b561f67271fefcfd9dd284759",
+      "bytes": 19620,
+      "sha256": "c0f12936f49aa811b9f6acd0b9000013a42f71c315a6b36247e362d76b10bc78",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -573,8 +573,8 @@
     {
       "id": "source-officeimo-examples-converters-html-htmlfeatureshowcase-cs",
       "path": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
-      "bytes": 3813,
-      "sha256": "cf0c92bd8808a5a28471644cae4ff6f0206ae7f6b6e81646e8cb8545dfe6d610",
+      "bytes": 3824,
+      "sha256": "d65d32590afa06f9f083e428461d10968b543974b632ff4cb04b6c4cd4e72e7a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -709,8 +709,8 @@
     {
       "id": "source-officeimo-examples-word-mailmerge-mailmerge-workflows-cs",
       "path": "/downloads/showcase/source/Word/MailMerge/MailMerge.Workflows.cs.txt",
-      "bytes": 23929,
-      "sha256": "caabd60b46ee18bf204f9a63aedd1fe083465fef9f87d675e04958a3ab5cdf1f",
+      "bytes": 23933,
+      "sha256": "7bf50285413dd58be2b0618d0c25702fc8436ec074621dd65bbbcaebd158dbcd",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -869,8 +869,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-excel-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
-      "bytes": 8204,
-      "sha256": "00c13beda829bb6cfacb8724502f380e22cf2e6ff1b362db4458341145a9b151",
+      "bytes": 8170,
+      "sha256": "67827b23e3472bdf74808050122557c9fa728cf1b880c7eb1cf6c468bd8432fd",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -973,8 +973,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-powerpoint-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
-      "bytes": 8595,
-      "sha256": "8fb60bc950943807b8c4457653f113479334e441567327ee9c8273b6f7439e69",
+      "bytes": 8527,
+      "sha256": "4c6543cf572c948ffba574ba6fc3b3eefa92d06b08000b417e7d62bb64a6b641",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1437,8 +1437,8 @@
     {
       "id": "excel-budget-scenarios-source",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
-      "bytes": 2956,
-      "sha256": "07a4eb2916d98a25c892513d0243474c0b09347f1ae050614e5bbf8a394fd09e",
+      "bytes": 2922,
+      "sha256": "daf59eee03b19d80b405bd1984148f8e0c848f61eee562cd656a6e3bc65bd884",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1461,8 +1461,8 @@
     {
       "id": "excel-named-range-pricing-source",
       "path": "/downloads/showcase/workflows/excel-named-range-pricing/NamedRangePricing.cs.txt",
-      "bytes": 2739,
-      "sha256": "aaa92e02043cb42f50fc17982429d0cd392cc8d1adbca208a283578959f78d46",
+      "bytes": 2705,
+      "sha256": "57fe54f0281cdcbbff3b56de1bca133184e4ee313fca3fc18815d64608b1cac4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1485,8 +1485,8 @@
     {
       "id": "excel-project-workbook-source",
       "path": "/downloads/showcase/workflows/excel-project-workbook/ProjectWorkbook.cs.txt",
-      "bytes": 2831,
-      "sha256": "109956173e5d809a85cbddace05a86e119c772c844212809f1a115e9f402c2be",
+      "bytes": 2797,
+      "sha256": "6a47dd0e44127abb30b51f5ffd7762a3444b701daf284ad2f94699725763cfe3",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1509,8 +1509,8 @@
     {
       "id": "excel-expense-register-source",
       "path": "/downloads/showcase/workflows/excel-expense-register/ExpenseRegister.cs.txt",
-      "bytes": 3061,
-      "sha256": "50c2451b30dd36ec9cf36f6f5a4f54df2ffb201733a3cfe3a7e077cf5c02c466",
+      "bytes": 3027,
+      "sha256": "c9c72b528f0408426daf59365eccbc9f16046d40ea3a92c5166663a0a6960c27",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1533,8 +1533,8 @@
     {
       "id": "excel-object-export-source",
       "path": "/downloads/showcase/workflows/excel-object-export/ObjectExport.cs.txt",
-      "bytes": 2416,
-      "sha256": "1d3629ae0c459e555a0455d69c1ec262f73429b8aa156f364f25d257987b3e82",
+      "bytes": 2382,
+      "sha256": "c3b7dc18b4bdfbb1589eea788b8f7c978cfe50f6f2078918a9a4c52d0318d4a8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2053,8 +2053,8 @@
     {
       "id": "excel-inventory-reorder-source",
       "path": "/downloads/showcase/workflows/excel-inventory-reorder/InventoryReorder.cs.txt",
-      "bytes": 2954,
-      "sha256": "31beca9f8b29f187b60e377bbc46053c25cfa80a6d2a9e7f88391029dd4f91a1",
+      "bytes": 2920,
+      "sha256": "7bf0c0c67325e63e4b7962429a2accc8f390b71405d3c775fafc7c3c1f66c475",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2077,8 +2077,8 @@
     {
       "id": "excel-training-matrix-source",
       "path": "/downloads/showcase/workflows/excel-training-matrix/TrainingMatrix.cs.txt",
-      "bytes": 3120,
-      "sha256": "f63ea5a155f40d629c68f183371b1e8957190307db9929faae1ad61385fe28ec",
+      "bytes": 3086,
+      "sha256": "257aa4303b2864f806e2c0459c59f467d803882fb894a0dfea52edc095a0a6bf",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2101,8 +2101,8 @@
     {
       "id": "excel-operational-trends-source",
       "path": "/downloads/showcase/workflows/excel-operational-trends/OperationalTrends.cs.txt",
-      "bytes": 2458,
-      "sha256": "fbfadb57015a6ca63b30f3d99747739d5c899c4be7df2d42c838849e18a25ddf",
+      "bytes": 2424,
+      "sha256": "520332d7d1378efef1280c8575c6c9143d601178f31ee93f57c086330a74f33a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2621,8 +2621,8 @@
     {
       "id": "project-delivery-gantt-source",
       "path": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "bytes": 3650,
-      "sha256": "c10e0d46958232d39cccbf3102dfcc6dd0d20b6dfe09d5c7ec4441070789be83",
+      "bytes": 3686,
+      "sha256": "c7d6081b670e1ffb5fe25d2b478fd075d6fd1268ac55b8cc29d17ded0b3362ff",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2669,8 +2669,8 @@
     {
       "id": "project-dependency-network-source",
       "path": "/downloads/showcase/workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
-      "bytes": 3136,
-      "sha256": "c78b52509e70b20c2c0732f9cdf5253affbbc718855bc3e00f2047897bb29e19",
+      "bytes": 3172,
+      "sha256": "fab545bad40c0786cd41d05e31f36eeab1c5537ca282f4668d84da0d808957b3",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2733,8 +2733,8 @@
     {
       "id": "project-milestone-timeline-source",
       "path": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "bytes": 2835,
-      "sha256": "5eb905e73739cb6f103e19f410bf2dd5b2918b9e821d3431d0632b7170cbdb70",
+      "bytes": 2871,
+      "sha256": "a156bf70ab0e845d531e2adfde045012b9022bc1226fd995e4a7d5170dd36dcb",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2885,8 +2885,8 @@
     {
       "id": "excel-cash-flow-forecast-source",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
-      "bytes": 3426,
-      "sha256": "ba9cac2b054e28abfcc7b68b87725bd7893400edf1b8a0e2964af7a35985b3b8",
+      "bytes": 3392,
+      "sha256": "ba398c8ea05fa15b305f08d96d7783a1b96c73f3bae1608fcae00c655bba8fec",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2909,8 +2909,8 @@
     {
       "id": "excel-asset-depreciation-source",
       "path": "/downloads/showcase/workflows/excel-asset-depreciation/AssetDepreciation.cs.txt",
-      "bytes": 2896,
-      "sha256": "dc33ba3630cd78c0528f26c254dea6956d4df734da9afe10309efe6c0e37c269",
+      "bytes": 2862,
+      "sha256": "3dc20ff8e4360f210d49658082898319030d1443026c784b6383d2b469c5214e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2933,8 +2933,8 @@
     {
       "id": "excel-vendor-comparison-source",
       "path": "/downloads/showcase/workflows/excel-vendor-comparison/VendorComparison.cs.txt",
-      "bytes": 2572,
-      "sha256": "f6ab7ed411b38550933728d0e32c723369949e460f07af16446d95a1cf03691d",
+      "bytes": 2538,
+      "sha256": "1b01f8a1fd92d8b3d0b7b4cea782e456fa7c3b7e71ee1c09ebda8c3cf59c0dc0",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2957,8 +2957,8 @@
     {
       "id": "excel-workforce-rota-source",
       "path": "/downloads/showcase/workflows/excel-workforce-rota/WorkforceRota.cs.txt",
-      "bytes": 2849,
-      "sha256": "f0d583568064a4536fe7f30d79991f3f6a9fe7784dfffc116e17cd305d58d51c",
+      "bytes": 2815,
+      "sha256": "dbf5644e91aea964e91f8d5503ac75e98a1f7fb7e5c9313130137ac7e068ede0",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

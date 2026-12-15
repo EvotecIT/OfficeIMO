@@ -123,6 +123,8 @@ namespace OfficeIMO.Word {
             if (node.ChildText(Variant, "bool") is string boolean) return new OfficeCustomProperty(bool.Parse(boolean));
             if (node.ChildText(Variant, "r8") is string r8) return new OfficeCustomProperty(ReadDouble(r8));
             if (node.ChildText(Variant, "i8") is string i8) return new OfficeCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "ui4") is string ui4) return OfficeCustomProperty.FromValue(uint.Parse(ui4, CultureInfo.InvariantCulture));
+            if (node.ChildText(Variant, "ui8") is string ui8) return OfficeCustomProperty.FromValue(ulong.Parse(ui8, CultureInfo.InvariantCulture));
             if ((node.ChildText(Variant, "blob") ?? node.ChildText(Variant, "oblob")) is string blob) {
                 return new OfficeCustomProperty(OfficeBase64.FromBase64String(blob));
             }
@@ -158,6 +160,10 @@ namespace OfficeIMO.Word {
                     return ("i4", integer.ToString(CultureInfo.InvariantCulture));
                 case OfficeCustomPropertyType.NumberInteger when value is long integer:
                     return ("i8", integer.ToString(CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.NumberInteger when value is uint integer:
+                    return ("ui4", integer.ToString(CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.NumberInteger when value is ulong integer:
+                    return ("ui8", integer.ToString(CultureInfo.InvariantCulture));
                 case OfficeCustomPropertyType.NumberDouble when value is double number:
                     return ("r4", OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture));
                 case OfficeCustomPropertyType.YesNo:

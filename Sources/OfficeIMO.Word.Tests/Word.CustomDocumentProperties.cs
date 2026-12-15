@@ -32,12 +32,12 @@ namespace OfficeIMO.Tests {
         public void UnsignedWholeNumberPropertiesSaveAndReload() {
             using WordDocument document = WordDocument.Create();
             document.CustomProperties.Set("UInt", OfficeCustomProperty.FromValue(uint.MaxValue));
-            document.CustomProperties.Set("ULong", OfficeCustomProperty.FromValue((ulong)long.MaxValue));
+            document.CustomProperties.Set("ULong", OfficeCustomProperty.FromValue(ulong.MaxValue));
             using var package = new MemoryStream(document.ToBytes());
 
             using WordDocument reopened = WordDocument.Load(package);
             Assert.Equal(uint.MaxValue, reopened.CustomProperties["UInt"].NumberInteger);
-            Assert.Equal(long.MaxValue, reopened.CustomProperties["ULong"].NumberInteger);
+            Assert.Equal(ulong.MaxValue, reopened.CustomProperties["ULong"].Value);
         }
 
         [Fact]

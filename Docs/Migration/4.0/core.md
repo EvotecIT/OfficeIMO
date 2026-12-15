@@ -170,7 +170,7 @@ foreach (OfficeDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagn
 
 ## `OfficeImageExportPolicy` is replaced by `LossPolicy`
 
-Image export follows the same `LossPolicy` as saving and converting. Set `LossPolicy = OfficeLossPolicy.Fail` on the image options to stop on omissions or failures; the export then throws `OfficeConversionException` with the report. To accept only some codes, inspect `Diagnostics` yourself. The `policy` argument of `OfficeRenderingProfile`, `OfficeFontFallbackPack.CreateRenderingProfile` and `OfficeHarfBuzzRenderingProfile.Create` is gone too.
+Image export follows the same `LossPolicy` as saving and converting. Set `LossPolicy = OfficeLossPolicy.Fail` on the image options to stop on any reported loss, including approximations such as a substituted font; the export then throws `OfficeConversionException` with the report. To reject only omissions or particular codes, inspect `Diagnostics` yourself. The `policy` argument of `OfficeRenderingProfile`, `OfficeFontFallbackPack.CreateRenderingProfile` and `OfficeHarfBuzzRenderingProfile.Create` is gone too.
 
 ```csharp
 // Before

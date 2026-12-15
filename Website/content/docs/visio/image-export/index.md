@@ -30,6 +30,7 @@ verified: 2026-11-14
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
@@ -65,6 +66,7 @@ officeimo convert pipeline.vsdx pipeline.png
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 

@@ -76,6 +76,8 @@ namespace OfficeIMO.PowerPoint {
             bool flag => ("bool", flag ? "true" : "false"),
             int number => ("i4", number.ToString(CultureInfo.InvariantCulture)),
             long number => ("i8", number.ToString(CultureInfo.InvariantCulture)),
+            uint number => ("ui4", number.ToString(CultureInfo.InvariantCulture)),
+            ulong number => ("ui8", number.ToString(CultureInfo.InvariantCulture)),
             double number when !double.IsNaN(number) && !double.IsInfinity(number) => ("r8", number.ToString("R", CultureInfo.InvariantCulture)),
             float number when !float.IsNaN(number) && !float.IsInfinity(number) => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
             decimal number => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
@@ -95,7 +97,8 @@ namespace OfficeIMO.PowerPoint {
                 case "i1": case "i2": case "i4": case "int": case "ui1": case "ui2":
                     return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int small) ? small : text;
                 case "i8": case "ui4": case "uint": case "ui8":
-                    return long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long large) ? large : text;
+                    if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long large)) return large;
+                    return ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong unsignedLarge) ? unsignedLarge : text;
                 case "r4": case "r8": case "decimal":
                     return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : text;
                 case "bool":

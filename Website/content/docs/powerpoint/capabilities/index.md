@@ -49,6 +49,7 @@ OfficeIMO.PowerPoint is strongest when the output must stay editable and the wor
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
