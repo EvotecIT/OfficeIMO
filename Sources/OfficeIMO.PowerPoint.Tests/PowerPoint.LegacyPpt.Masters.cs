@@ -800,7 +800,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlideBackground background = slide.GetBackground();
                 Assert.Equal(PowerPointSlideBackgroundKind.Image,
                     background.Kind);
-                Assert.Equal(imageBytes, background.ImageBytes);
+                Assert.Equal(imageBytes, background.ToBytes());
             });
             Assert.Empty(reopened.ValidateWithSchema());
         }

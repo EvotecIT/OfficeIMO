@@ -183,7 +183,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             target.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text).Append('|');
         }
         private static string BackgroundFingerprint(PowerPointSlideBackground background) => background.Kind switch {
-            PowerPointSlideBackgroundKind.Image => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{Hash(background.ImageBytes ?? Array.Empty<byte>())}|{background.ImageContentType}|{background.ImageCrop.Left}|{background.ImageCrop.Top}|{background.ImageCrop.Right}|{background.ImageCrop.Bottom}"),
+            PowerPointSlideBackgroundKind.Image => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{Hash(background.ToBytes() ?? Array.Empty<byte>())}|{background.ImageContentType}|{background.ImageCrop.Left}|{background.ImageCrop.Top}|{background.ImageCrop.Right}|{background.ImageCrop.Bottom}"),
             PowerPointSlideBackgroundKind.LinearGradient => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{FingerprintColor(background.GradientStartColor)}|{FingerprintColor(background.GradientEndColor)}|{background.GradientAngleDegrees}"),
             PowerPointSlideBackgroundKind.Unsupported => $"{background.Kind}|{background.UnsupportedReason}",
             _ => $"{background.Kind}|{FingerprintColor(background.Color)}",

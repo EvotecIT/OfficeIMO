@@ -81,7 +81,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
             using var input = new MemoryStream(document.ToBytes());
             using var reopened = PowerPointDocument.Load(input);
             Assert.Equal(PowerPointSlideBackgroundKind.Image, reopened.Slides[0].GetBackground().Kind);
-            Assert.Equal(bytes, reopened.Slides[0].GetBackground().ImageBytes);
+            Assert.Equal(bytes, reopened.Slides[0].GetBackground().ToBytes());
             Assert.NotEqual(PowerPointSlideBackgroundKind.Image, reopened.Slides[1].GetBackground().Kind);
         } finally { Directory.Delete(root, true); }
     }

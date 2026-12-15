@@ -134,7 +134,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
                 shape.FillOpacity = 0.8D;
                 shape.StrokeColor = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);
                 shape.StrokeWidth = OfficeLength.Points(1.5);
-                shape.Shadow(OfficeColor.FromRgb(0, 0, 0), transparencyPercent: 60);
+                shape.Shadow(OfficeColor.FromRgb(0, 0, 0), opacity: 0.4);
                 shape.SoftEdges(OfficeLength.Points(1));
             }
         }
@@ -187,7 +187,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         first.AddShape(OfficeIMO.Drawing.OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(8), "Band");
         first.AddTextBox("Confidential", OfficeLength.Points(20), OfficeLength.Points(510), OfficeLength.Points(200), OfficeLength.Points(20));
         first.Layouts[first.Layouts.Count - 1].AddImage(new MemoryStream(_image, writable: false),
-            OfficeLength.Points(860), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(60));
+            new OfficeRect(OfficeLength.Points(860), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(60)));
     }
 
     // Reads the theme name, colours, fonts and table styles, then rebrands the colours, fonts and name of every master.

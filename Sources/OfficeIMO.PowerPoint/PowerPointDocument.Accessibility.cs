@@ -91,7 +91,7 @@ namespace OfficeIMO.PowerPoint {
                 findings.Add(ShapeFinding(options.Profile, "accessibility-missing-shape-title",
                     "The informative visual does not define a concise accessibility title.", slideIndex, shape));
             }
-            if (informativeVisual && options.RequireAlternativeText && string.IsNullOrWhiteSpace(shape.AltText)) {
+            if (informativeVisual && options.RequireAltText && string.IsNullOrWhiteSpace(shape.AltText)) {
                 findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-alternative-text",
                     "The informative visual is neither decorative nor described with alternative text.",

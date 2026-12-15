@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(savedPart.Slide!.CommonSlideData!
                     .Background));
             Assert.Equal(imageBytes,
-                reopenedTitleSlide.GetBackground().ImageBytes);
+                reopenedTitleSlide.GetBackground().ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -465,8 +465,7 @@ namespace OfficeIMO.Tests {
             const int p = OfficeXmlNamespaces.PresentationML;
             Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
-                titleSlide.BackgroundImage(image,
-                    OfficeIMO.OfficeImageFormat.Png);
+                titleSlide.BackgroundImage(image);
             }
 
             PptWritePreflightReport preflight = imported
@@ -503,7 +502,7 @@ namespace OfficeIMO.Tests {
                     .CommonSlideData!.Background!.BackgroundProperties!
                     .GetFirstChild<A.BlipFill>()));
             Assert.Equal(imageBytes,
-                reopenedTitleSlide.GetBackground().ImageBytes);
+                reopenedTitleSlide.GetBackground().ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 

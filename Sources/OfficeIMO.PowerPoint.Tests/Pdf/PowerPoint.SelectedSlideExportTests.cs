@@ -19,7 +19,7 @@ public sealed class PowerPointSelectedSlideExportTests {
         var background = deck.AddSlide();
         if (gradient) background.BackgroundGradient(OfficeColor.Parse("123456"), OfficeColor.Parse("123456"), 0);
         else background.BackgroundColor = OfficeColor.Parse("123456");
-        deck.AddSlide().BackgroundImage(new MemoryStream(picture), OfficeImageFormat.Png);
+        deck.AddSlide().BackgroundImage(new MemoryStream(picture));
 
         var images = deck.ToImages(new PowerPointImageExportOptions {
             MaxTotalEmbeddedImageBytes = picture.Length
@@ -35,7 +35,7 @@ public sealed class PowerPointSelectedSlideExportTests {
     public void OversizedSavedBackgroundImageReportsThePdfLimitAndStillExports() {
         using var source = PowerPointDocument.Create();
         byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-        source.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundImage(new MemoryStream(picture), OfficeImageFormat.Png);
+        source.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundImage(new MemoryStream(picture));
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes()));
         var result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { MaxEmbeddedImageBytes = picture.Length - 1 });

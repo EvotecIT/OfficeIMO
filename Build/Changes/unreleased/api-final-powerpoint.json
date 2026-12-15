@@ -8,7 +8,7 @@
     "OfficeIMO.PowerPoint.IWork",
     "PSWriteOffice"
   ],
-  "description": "PowerPoint now uses the shared 4.0 shapes: slide geometry is `OfficeRect`, fills and strokes are `OfficeShapeFill` and the `Stroke*` properties, colours are `OfficeColor`, connectors take `PowerPointConnectorOptions`, and text uses the shared alignment, line spacing, underline and direction types. `AddImage` and `AddTable` each have one form per input with an options class (`PowerPointImageOptions`, `PowerPointTableOptions`), image crops are `OfficeImageSourceCrop`, picture and media bytes come from `ToBytes` and `OpenRead`, accessible titles are `AltTextTitle` and `AltText`, comments and OLE objects live on the slide as `AddComment` and `AddEmbeddedObject`, and `PowerPointLoadOptions.LossPolicy` can refuse a source the model can't keep in full.",
+  "description": "PowerPoint now uses the shared 4.0 shapes: slide geometry is `OfficeRect`, fills and strokes are `OfficeShapeFill` and the `Stroke*` properties, colours are `OfficeColor`, connectors take `PowerPointConnectorOptions`, and text uses the shared alignment, line spacing, underline and direction types. `AddImage` (on slides, masters and layouts) and `AddTable` each have one form per input with an options class (`PowerPointImageOptions`, `PowerPointTableOptions`), image crops are `OfficeImageSourceCrop`, picture and media bytes come from `ToBytes` and `OpenRead`, accessible titles are `AltTextTitle` and `AltText` (checked by `RequireAltText`), shadow and glow take an opacity, comments and OLE objects live on the slide as `AddComment` and `AddEmbeddedObject`, and `PowerPointLoadOptions.LossPolicy` can refuse a source the model can't keep in full.",
   "breaking": [
     "powerpoint/powerpoint-layout-box-officerect",
     "powerpoint/powerpoint-shape-fill-stroke",
@@ -36,6 +36,10 @@
     "powerpoint/powerpoint-add-table-options",
     "powerpoint/powerpoint-table-cells",
     "powerpoint/powerpoint-shape-titles",
-    "powerpoint/vertical-text-direction-names"
+    "powerpoint/vertical-text-direction-names",
+    "powerpoint/powerpoint-master-add-image",
+    "powerpoint/powerpoint-background-image-input",
+    "powerpoint/powerpoint-accessibility-require-alt-text",
+    "powerpoint/powerpoint-shape-effect-opacity"
   ]
 }

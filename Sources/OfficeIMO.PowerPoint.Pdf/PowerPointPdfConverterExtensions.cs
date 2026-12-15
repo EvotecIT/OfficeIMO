@@ -198,7 +198,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             AddWarning(options, slideNumber, "invalid-slide-background-color", "Used a white fallback because the PowerPoint slide background color could not be parsed.", lossKind: OfficeConversionLossKind.Omission);
-        } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.Image && background.ImageBytes != null) {
+        } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.Image && background.ToBytes() is { } backgroundImage) {
             RenderFallbackBackground(canvas, pageWidth, pageHeight);
             try {
                 var imageStyle = new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch };
@@ -207,7 +207,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 }
 
                 canvas.Image(
-                    background.ImageBytes,
+                    backgroundImage,
                     global::OfficeIMO.OfficeLength.Points(0),
                     global::OfficeIMO.OfficeLength.Points(0),
                     global::OfficeIMO.OfficeLength.Points(pageWidth),

@@ -28,12 +28,12 @@ public class PowerPointBackgroundSnapshotTests {
         PowerPointSlideBackground image = slide.GetBackground();
         Assert.Equal(PowerPointSlideBackgroundKind.Image, image.Kind);
         Assert.Equal("image/png", image.ImageContentType);
-        Assert.NotNull(image.ImageBytes);
-        byte[] imageBytes = image.ImageBytes!;
+        Assert.NotNull(image.ToBytes());
+        byte[] imageBytes = image.ToBytes()!;
         Assert.True(imageBytes.Length > 0);
 
         imageBytes[0] = 0;
-        Assert.NotEqual(0, image.ImageBytes![0]);
+        Assert.NotEqual(0, image.ToBytes()![0]);
     }
 
     [Fact]

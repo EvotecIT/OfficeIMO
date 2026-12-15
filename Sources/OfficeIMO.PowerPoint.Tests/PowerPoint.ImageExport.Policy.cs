@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             using var emptyImage = new MemoryStream();
-            slide.BackgroundImage(
+            slide.SetBackgroundImageFromStream(
                 emptyImage,
                 OfficeImageFormat.Png);
 

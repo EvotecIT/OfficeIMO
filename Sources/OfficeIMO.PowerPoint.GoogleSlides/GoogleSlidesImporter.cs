@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 maxResponseBytes: options.MaxImageBytes,
                                 cancellationToken: cancellationToken).ConfigureAwait(false);
                             using var image = new MemoryStream(bytes, writable: false);
-                            slide.BackgroundImage(image, DetectImageType(bytes));
+                            slide.SetBackgroundImageFromStream(image, DetectImageType(bytes));
                         } catch (Exception ex) when (!(ex is OperationCanceledException)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Warning,

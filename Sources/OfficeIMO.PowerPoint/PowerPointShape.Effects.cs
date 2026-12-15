@@ -7,9 +7,15 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a drop shadow to the shape.
         /// </summary>
+        /// <param name="color">Shadow color.</param>
+        /// <param name="blur">Blur radius; 4 pt when omitted.</param>
+        /// <param name="distance">Offset distance; 3 pt when omitted.</param>
+        /// <param name="angleDegrees">Direction of the offset, in degrees clockwise from the right.</param>
+        /// <param name="opacity">Shadow opacity from 0 (invisible) to 1 (opaque), applied on top of the color's own alpha.</param>
+        /// <param name="rotateWithShape">Whether the shadow rotates with the shape.</param>
         [PowerForge.Fluent.FluentMutator]
         internal void SetShadow(OfficeColor color, OfficeLength? blur = null, OfficeLength? distance = null,
-            double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) {
+            double angleDegrees = 45, double opacity = 0.65, bool rotateWithShape = false) {
             OfficeLength resolvedBlur = blur ?? OfficeLength.Points(4);
             OfficeLength resolvedDistance = distance ?? OfficeLength.Points(3);
             if (resolvedBlur < OfficeLength.Zero) {
@@ -18,9 +24,7 @@ namespace OfficeIMO.PowerPoint {
             if (resolvedDistance < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(distance));
             }
-            if (transparencyPercent is < 0 or > 100) {
-                throw new ArgumentOutOfRangeException(nameof(transparencyPercent), "Transparency must be between 0 and 100.");
-            }
+            ValidateEffectOpacity(opacity);
 
             OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
             OfficeXmlNode shadow = GetEffect("outerShdw", create: true);
@@ -34,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
             shadow.SetBooleanAttribute("rotWithShape", rotateWithShape);
 
             RemoveEffectColors(shadow);
-            AppendEffectColor(shadow, color, theme, transparencyPercent);
+            AppendEffectColor(shadow, color, theme, opacity);
             OwnerPartRef.MarkEdited();
         }
 
@@ -48,15 +52,16 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a glow effect to the shape.
         /// </summary>
+        /// <param name="color">Glow color.</param>
+        /// <param name="radius">Glow radius; 4 pt when omitted.</param>
+        /// <param name="opacity">Glow opacity from 0 (invisible) to 1 (opaque), applied on top of the color's own alpha.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetGlow(OfficeColor color, OfficeLength? radius = null, int transparencyPercent = 30) {
+        internal void SetGlow(OfficeColor color, OfficeLength? radius = null, double opacity = 0.7) {
             OfficeLength resolvedRadius = radius ?? OfficeLength.Points(4);
             if (resolvedRadius < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(radius));
             }
-            if (transparencyPercent is < 0 or > 100) {
-                throw new ArgumentOutOfRangeException(nameof(transparencyPercent), "Transparency must be between 0 and 100.");
-            }
+            ValidateEffectOpacity(opacity);
 
             OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(color) ? PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide) : null;
             OfficeXmlNode glow = GetEffect("glow", create: true);
@@ -66,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
 
             glow.SetInt64Attribute("rad", resolvedRadius.ToEmus());
             RemoveEffectColors(glow);
-            AppendEffectColor(glow, color, theme, transparencyPercent);
+            AppendEffectColor(glow, color, theme, opacity);
             OwnerPartRef.MarkEdited();
         }
 
@@ -231,12 +236,17 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // Appends the effect's color with the transparency applied on top of the color's own opacity.
-        private static void AppendEffectColor(OfficeXmlNode effect, OfficeColor color, OfficeTheme? theme, int transparencyPercent) {
+        private static void ValidateEffectOpacity(double opacity) {
+            if (double.IsNaN(opacity) || opacity < 0D || opacity > 1D)
+                throw new ArgumentOutOfRangeException(nameof(opacity), "Opacity must be between 0 and 1.");
+        }
+
+        // Appends the effect's color with the effect opacity applied on top of the color's own opacity.
+        private static void AppendEffectColor(OfficeXmlNode effect, OfficeColor color, OfficeTheme? theme, double opacity) {
             OfficeXmlNode element = PowerPointDrawingColor.Append(effect, color, theme);
             int alpha = element.Child(D, "alpha").Int32Attribute("val") ?? 100000;
             element.RemoveChildren(D, "alpha");
-            element.Append(element.CreateElement(D, "alpha")).SetInt32Attribute("val", (int)Math.Round(alpha * (100 - transparencyPercent) / 100D));
+            element.Append(element.CreateElement(D, "alpha")).SetInt32Attribute("val", (int)Math.Round(alpha * opacity));
         }
 
         private static int ToShadowAngle(double degrees) {

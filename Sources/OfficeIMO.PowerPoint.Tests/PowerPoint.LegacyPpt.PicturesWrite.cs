@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
                 fifth.StrokeWidth = global::OfficeIMO.OfficeLength.Points(2D);
                 fifth.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(2D),
                     distance: OfficeIMO.OfficeLength.Points(2D), angleDegrees: 90D,
-                    transparencyPercent: 40);
+                    opacity: 0.6);
                 PowerPointImage sixth = AddImage(slide, image, 3500000);
                 sixth.RecolorColor = OfficeColor.Orange;
 

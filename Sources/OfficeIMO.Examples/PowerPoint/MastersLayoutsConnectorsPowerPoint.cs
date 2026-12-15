@@ -22,8 +22,8 @@ namespace OfficeIMO.Examples.PowerPoint {
             master.Name = "Contoso";
             master.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
                 slideWidth, OfficeLength.Points(10), "Brand band").Fill(brand);
-            master.AddImage(logoPath, slideWidth - OfficeLength.Points(110), slideHeight - OfficeLength.Points(40),
-                OfficeLength.Points(90), OfficeLength.Points(28));
+            master.AddImage(logoPath, new OfficeRect(slideWidth - OfficeLength.Points(110), slideHeight - OfficeLength.Points(40),
+                OfficeLength.Points(90), OfficeLength.Points(28)));
 
             // A custom layout with a title, a picture placeholder and a content placeholder.
             PowerPointSlideLayout layout = master.AddLayout("Picture and content");

@@ -48,7 +48,7 @@ Columns:
 | Solid fill and transparency | Yes | Yes | Yes | Yes | `FillColor`, `FillOpacity`. |
 | Gradient, picture and pattern fill | Yes | Partial | Yes | Yes | `Fill` on shapes, text boxes and table cells takes `PowerPointGradientFill` (linear, circular, rectangular and shape-following), `PowerPointPictureFill` (stretched or tiled) and `PowerPointPatternFill`, and reads them back. A fill the model can't describe exactly, such as a pattern or gradient in a transformed theme colour or a picture with colour effects or several transparencies, reads as `PowerPointFillKind.Unsupported`: its colours can't be inspected or edited, and assigning it back within its own slide, layout or master keeps it unchanged. |
 | Outline | Yes | Yes | Yes | Yes | Colour, width, dash, transparency and arrowheads. Compound lines, caps and joins have no typed API. |
-| Effects | Yes | Partial | Yes | Yes | Shadow, glow, soft edges, blur and reflection can be set and cleared; their parameters aren't readable. 3-D bevel and rotation aren't exposed. |
+| Effects | Yes | Partial | Yes | Yes | Shadow, glow, soft edges, blur and reflection can be set and cleared; shadow and glow strength is an `opacity` from 0 to 1. Their parameters aren't readable. 3-D bevel and rotation aren't exposed. |
 | Rotation and flip | Yes | Yes | Yes | Yes | `Rotation`, `HorizontalFlip`, `VerticalFlip`. |
 | Groups | Yes | Yes | Yes | Yes | `GroupShapes`, `UngroupShape`, typed access to children, alignment within the group. |
 | Connectors | Yes | Yes | Yes | Yes | `AddConnector` with glue to connection sites; glued connectors follow shape moves. |

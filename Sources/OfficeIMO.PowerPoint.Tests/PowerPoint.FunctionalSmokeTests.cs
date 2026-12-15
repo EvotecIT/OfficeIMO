@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                     hero.FillColor = OfficeColor.Parse("156082");
                     hero.FillOpacity = 0.92D;
                     hero.StrokeColor = OfficeColor.Parse("156082");
-                    hero.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(10), distance: OfficeIMO.OfficeLength.Points(4), angleDegrees: 90, transparencyPercent: 70);
+                    hero.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(10), distance: OfficeIMO.OfficeLength.Points(4), angleDegrees: 90, opacity: 0.3);
 
                     PowerPointTextBox insight = cover.AddTextBox("A clean, generated deck with theme colors, font scheme, background, effects, chart, and table.",                        new OfficeRect(global::OfficeIMO.OfficeLength.Centimeters(2.0),global::OfficeIMO.OfficeLength.Centimeters(3.6),                            global::OfficeIMO.OfficeLength.Centimeters(14.8),global::OfficeIMO.OfficeLength.Centimeters(1.3)));
                     insight.FontSize = global::OfficeIMO.OfficeLength.Points(18);
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                     accent.FillColor = OfficeColor.Parse("F26A3D");
                     accent.FillOpacity = 0.82D;
                     accent.StrokeColor = OfficeColor.Parse("F26A3D");
-                    accent.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(8), transparencyPercent: 30);
+                    accent.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(8), opacity: 0.7);
 
                     PowerPointSlide dashboard = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
                     dashboard.BackgroundImage(backgroundPath);

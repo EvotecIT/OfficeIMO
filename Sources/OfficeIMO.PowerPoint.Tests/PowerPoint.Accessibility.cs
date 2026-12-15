@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             OfficeAccessibilityReport report = presentation.InspectAccessibility(
                 new PowerPointAccessibilityOptions {
                     RequireSlideTitles = false,
-                    RequireAlternativeText = false,
+                    RequireAltText = false,
                     RequireLanguage = false,
                     CheckContrast = false,
                     CheckMeaningfulLinks = false,
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
                 new PowerPointAccessibilityOptions {
                     RequireSlideTitles = false,
                     RequireLanguage = false,
-                    RequireAlternativeText = false,
+                    RequireAltText = false,
                     RequireTableHeaders = false,
                     CheckMeaningfulLinks = false,
                     CheckColorOnlyMeaning = false

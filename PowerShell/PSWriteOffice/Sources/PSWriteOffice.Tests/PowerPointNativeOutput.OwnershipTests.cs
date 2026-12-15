@@ -104,7 +104,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             PowerPointSlide -Document $deck -Title 'Authored frame' {
                 $script:list = PowerPointList 'Ready' -PassThru
                 $list.FillColor = '127733'
-                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Shadow($list, '112233', $null, $null, 45, 35, $false)
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Shadow($list, '112233', $null, $null, 45, 0.65, $false)
                 $list.TextDirection = [OfficeIMO.Drawing.OfficeDrawingTextDirection]::Vertical
             }
             """);

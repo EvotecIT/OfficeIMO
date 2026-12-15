@@ -1161,6 +1161,87 @@
         "before": "(int rows, int columns) span = cell.Merge;\nOfficeLength width = table.GetColumnWidth(0);",
         "after": "int rows = cell.RowSpan;\nOfficeLength? width = table.Columns[0].Width;"
       }
+    },
+    {
+      "id": "powerpoint-master-add-image",
+      "title": "Master and layout `AddImage` takes an `OfficeRect`",
+      "action": "change",
+      "old": [
+        "PowerPointMasterSurface.AddImage(string, OfficeLength, OfficeLength, OfficeLength, OfficeLength)",
+        "PowerPointMasterSurface.AddImage(Stream, OfficeLength, OfficeLength, OfficeLength, OfficeLength)",
+        "PowerPointMasterSurface.AddImage(byte[], OfficeLength, OfficeLength, OfficeLength, OfficeLength)"
+      ],
+      "new": [
+        "AddImage(path|Stream|byte[], OfficeRect bounds, PowerPointImageOptions? options = null)"
+      ],
+      "replacement": "Masters and layouts have one `AddImage` per input, taking the box as an `OfficeRect` and the same `PowerPointImageOptions` as slides. The format is detected from the content.",
+      "example": {
+        "language": "csharp",
+        "before": "master.AddImage(\"logo.png\", left, top, width, height);",
+        "after": "master.AddImage(\"logo.png\", new OfficeRect(left, top, width, height));"
+      }
+    },
+    {
+      "id": "powerpoint-background-image-input",
+      "title": "Background images detect their format",
+      "action": "change",
+      "old": [
+        "BackgroundImage(Stream, OfficeImageFormat) on slides, masters and layouts",
+        "PowerPointSlideBackground.ImageBytes"
+      ],
+      "new": [
+        "BackgroundImage(Stream)",
+        "PowerPointSlideBackground.ToBytes()",
+        "PowerPointSlideBackground.OpenRead()"
+      ],
+      "replacement": "Setting a background image from a stream detects the format from the content, like `AddImage`. A background snapshot returns its image through `ToBytes()` and `OpenRead()`, which return null when the background is not an image.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.BackgroundImage(stream, OfficeImageFormat.Png);\nbyte[]? image = slide.GetBackground().ImageBytes;",
+        "after": "slide.BackgroundImage(stream);\nbyte[]? image = slide.GetBackground().ToBytes();"
+      }
+    },
+    {
+      "id": "powerpoint-accessibility-require-alt-text",
+      "title": "`RequireAlternativeText` is `RequireAltText`",
+      "action": "rename",
+      "old": [
+        "PowerPointAccessibilityOptions.RequireAlternativeText"
+      ],
+      "new": [
+        "PowerPointAccessibilityOptions.RequireAltText"
+      ],
+      "replacement": "The option matches the `AltText` property it checks. Behaviour is unchanged.",
+      "renames": [
+        {
+          "old": "RequireAlternativeText",
+          "new": "RequireAltText"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "new PowerPointAccessibilityOptions { RequireAlternativeText = false }",
+        "after": "new PowerPointAccessibilityOptions { RequireAltText = false }"
+      }
+    },
+    {
+      "id": "powerpoint-shape-effect-opacity",
+      "title": "Shadow and glow take `opacity`",
+      "action": "change",
+      "old": [
+        "PowerPointShapeFluent.Shadow(..., int transparencyPercent, ...)",
+        "PowerPointShapeFluent.Glow(..., int transparencyPercent)"
+      ],
+      "new": [
+        "Shadow(..., double opacity = 0.65, ...)",
+        "Glow(..., double opacity = 0.7)"
+      ],
+      "replacement": "Effect strength is an opacity from 0 to 1, like `FillOpacity` and `StrokeOpacity`. Use `opacity = (100 - transparencyPercent) / 100`; the written markup is unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "shape.Shadow(OfficeColor.Black, transparencyPercent: 40);\nshape.Glow(accent, radius, transparencyPercent: 25);",
+        "after": "shape.Shadow(OfficeColor.Black, opacity: 0.6);\nshape.Glow(accent, radius, opacity: 0.75);"
+      }
     }
   ]
 }

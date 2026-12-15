@@ -51,7 +51,7 @@ public sealed class PowerPointBackgroundColorTests {
             () => slide.BackgroundNoFill(),
             () => {
                 using var pixel = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
-                slide.BackgroundImage(pixel, OfficeImageFormat.Png);
+                slide.BackgroundImage(pixel);
             }
         ];
         foreach (var background in backgrounds) {

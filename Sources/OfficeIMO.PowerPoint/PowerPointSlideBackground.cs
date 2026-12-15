@@ -52,8 +52,11 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Solid background color when <see cref="Kind"/> is <see cref="PowerPointSlideBackgroundKind.SolidColor"/>.</summary>
         public OfficeColor? Color { get; }
 
-        /// <summary>Embedded background image bytes when <see cref="Kind"/> is <see cref="PowerPointSlideBackgroundKind.Image"/>.</summary>
-        public byte[]? ImageBytes => _imageBytes == null ? null : (byte[])_imageBytes.Clone();
+        /// <summary>Returns a copy of the embedded background image, or null when <see cref="Kind"/> is not <see cref="PowerPointSlideBackgroundKind.Image"/>.</summary>
+        public byte[]? ToBytes() => _imageBytes == null ? null : (byte[])_imageBytes.Clone();
+
+        /// <summary>Opens the embedded background image for reading, or returns null when <see cref="Kind"/> is not <see cref="PowerPointSlideBackgroundKind.Image"/>.</summary>
+        public Stream? OpenRead() => _imageBytes == null ? null : new MemoryStream(_imageBytes, writable: false);
 
         internal int ImageByteLength => _imageBytes?.Length ?? 0;
 

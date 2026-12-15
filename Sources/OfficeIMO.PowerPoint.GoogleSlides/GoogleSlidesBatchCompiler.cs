@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         0,
                         batch.WidthPoints,
                         batch.HeightPoints,
-                        background.ImageBytes!,
+                        background.ToBytes()!,
                         background.ImageContentType!,
                         $"background-{slideIndex + 1}{ImageExtension(background.ImageContentType)}");
                 }
@@ -409,7 +409,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
         private static bool IsSupportedSlidesBackgroundImage(PowerPointSlideBackground background) =>
             background.Kind == PowerPointSlideBackgroundKind.Image
-            && background.ImageBytes is { Length: > 0 }
+            && background.ToBytes() is { Length: > 0 }
             && !background.ImageCrop.HasCrop
             && IsSupportedSlidesImageContentType(background.ImageContentType);
 

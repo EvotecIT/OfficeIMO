@@ -93,8 +93,8 @@ using OfficeIMO.PowerPoint;
 
 using var deck = PowerPointDocument.Create("Flow.pptx");
 PowerPointSlideMaster master = deck.SlideMasters[0];
-master.AddImage("logo.png", OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
-    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2));
+master.AddImage("logo.png", new OfficeRect(OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
+    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2)));
 
 PowerPointSlideLayout layout = master.AddLayout("Process");
 layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
@@ -533,8 +533,8 @@ placeholder moves it on every slide.
 
 ```csharp
 PowerPointSlideMaster master = deck.SlideMasters[0];
-master.AddImage("logo.png", OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
-    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2));
+master.AddImage("logo.png", new OfficeRect(OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
+    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2)));
 
 PowerPointSlideLayout layout = master.AddLayout("Picture and content");
 layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(

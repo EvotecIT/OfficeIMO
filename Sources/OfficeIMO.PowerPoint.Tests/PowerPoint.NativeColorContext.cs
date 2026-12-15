@@ -33,8 +33,8 @@ public sealed class PowerPointNativeColorContextTests {
         box.Color(role);
         box.Paragraphs[0].Color(role);
         box.ApplyTextStyle(new PowerPointTextStyle(color: role, backgroundColor: role), applyToRuns: true);
-        box.Shadow(role, transparencyPercent: 0);
-        box.Glow(role, transparencyPercent: 0);
+        box.Shadow(role, opacity: 1);
+        box.Glow(role, opacity: 1);
         slide.BackgroundColor(role);
         var gradientSlide = document.AddSlide();
         gradientSlide.BackgroundGradient(role, OfficeColor.Accent3);

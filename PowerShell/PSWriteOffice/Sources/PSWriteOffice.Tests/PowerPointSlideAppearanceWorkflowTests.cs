@@ -49,7 +49,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Same(document.Slides[0], Assert.Single(result).BaseObject);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(saved.ValidateDocument());
-        Assert.Equal(bytes, saved.Slides[0].GetBackground().ImageBytes);
+        Assert.Equal(bytes, saved.Slides[0].GetBackground().ToBytes());
         Assert.Equal(PowerPointSlideTransition.Fade, saved.Slides[0].Transition);
     }
 

@@ -388,7 +388,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.BackgroundImage(new MemoryStream(png), OfficeImageFormat.Png);
+            slide.BackgroundImage(new MemoryStream(png));
 
             OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
                 MaxEmbeddedImageBytes = png.Length - 1,

@@ -13,10 +13,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape shadow = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(2000), "ShadowRect");
-                    shadow.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(6), distance: OfficeIMO.OfficeLength.Points(5), angleDegrees: 270, transparencyPercent: 40);
+                    shadow.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(6), distance: OfficeIMO.OfficeLength.Points(5), angleDegrees: 270, opacity: 0.6);
 
                     PowerPointAutoShape clear = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(2000), "ClearRect");
-                    clear.Shadow(OfficeColor.Parse("FF0000"), blur: OfficeIMO.OfficeLength.Points(4), distance: OfficeIMO.OfficeLength.Points(3), angleDegrees: 45, transparencyPercent: 20);
+                    clear.Shadow(OfficeColor.Parse("FF0000"), blur: OfficeIMO.OfficeLength.Points(4), distance: OfficeIMO.OfficeLength.Points(3), angleDegrees: 45, opacity: 0.8);
                     clear.ClearShadow();
 
                     presentation.Save();
@@ -60,11 +60,11 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape glowShape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(2000), "GlowRect");
-                    glowShape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(5), transparencyPercent: 25);
+                    glowShape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(5), opacity: 0.75);
                     glowShape.SoftEdges(OfficeIMO.OfficeLength.Points(3));
 
                     PowerPointAutoShape clearShape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(2000), "ClearEffectsRect");
-                    clearShape.Glow(OfficeColor.Parse("00FF00"), radius: OfficeIMO.OfficeLength.Points(4), transparencyPercent: 10);
+                    clearShape.Glow(OfficeColor.Parse("00FF00"), radius: OfficeIMO.OfficeLength.Points(4), opacity: 0.9);
                     clearShape.SoftEdges(OfficeIMO.OfficeLength.Points(2));
                     clearShape.ClearGlow();
                     clearShape.ClearSoftEdges();
@@ -168,8 +168,8 @@ namespace OfficeIMO.Tests {
 
                     shape.SoftEdges(OfficeIMO.OfficeLength.Points(2));
                     shape.Reflection(blur: OfficeIMO.OfficeLength.Points(2), distance: OfficeIMO.OfficeLength.Points(1), startOpacityPercent: 20);
-                    shape.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(6), distance: OfficeIMO.OfficeLength.Points(3), transparencyPercent: 55);
-                    shape.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(3), transparencyPercent: 30);
+                    shape.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(6), distance: OfficeIMO.OfficeLength.Points(3), opacity: 0.45);
+                    shape.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(3), opacity: 0.7);
                     shape.FillColor = OfficeColor.Parse("EFE8DA");
                     shape.FillOpacity = 0.92D;
                     shape.StrokeColor = OfficeColor.Parse("6B6EA8");

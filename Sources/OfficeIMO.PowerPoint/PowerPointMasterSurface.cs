@@ -181,31 +181,41 @@ namespace OfficeIMO.PowerPoint {
             return (PowerPointTextBox)WrapShape(shape);
         }
 
-        /// <summary>Adds a picture, such as a logo, shown on every slide. The picture keeps its aspect ratio inside the box.</summary>
-        public PowerPointImage AddImage(string imagePath, OfficeLength left, OfficeLength top, OfficeLength width,
-            OfficeLength height) {
+        /// <summary>Adds a picture from a file, such as a logo, shown on every slide that uses this surface.</summary>
+        /// <param name="imagePath">Path to the image file; the format is detected from the file.</param>
+        /// <param name="bounds">Box the picture fits into; it keeps its aspect ratio inside the box.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+#pragma warning disable RS0026 // Each overload takes a different image input.
+        public PowerPointImage AddImage(string imagePath, OfficeRect bounds, PowerPointImageOptions? options = null) {
             ArgumentNullException.ThrowIfNull(imagePath);
             if (!File.Exists(imagePath)) throw new FileNotFoundException("Image file not found.", imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read);
-            return AddImageCore(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath), left, top, width, height);
+            return PowerPointImageInput.Apply(AddImageCore(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath), bounds), options);
         }
 
-        /// <summary>Adds a picture from a stream, shown on every slide. The format is detected from the content and the picture keeps its aspect ratio inside the box.</summary>
-        public PowerPointImage AddImage(Stream image, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) =>
-            AddImage(PowerPointImageInput.ReadAll(image, nameof(image)), left, top, width, height);
+        /// <summary>Adds a picture from a stream, shown on every slide that uses this surface.</summary>
+        /// <param name="image">Stream containing the image; the format is detected from the content.</param>
+        /// <param name="bounds">Box the picture fits into; it keeps its aspect ratio inside the box.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+        public PowerPointImage AddImage(Stream image, OfficeRect bounds, PowerPointImageOptions? options = null) =>
+            AddImage(PowerPointImageInput.ReadAll(image, nameof(image)), bounds, options);
 
-        /// <summary>Adds a picture from image bytes, shown on every slide. The format is detected from the content and the picture keeps its aspect ratio inside the box.</summary>
-        public PowerPointImage AddImage(byte[] image, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {
+        /// <summary>Adds a picture from image bytes, shown on every slide that uses this surface.</summary>
+        /// <param name="image">The image bytes; the format is detected from the content.</param>
+        /// <param name="bounds">Box the picture fits into; it keeps its aspect ratio inside the box.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+        public PowerPointImage AddImage(byte[] image, OfficeRect bounds, PowerPointImageOptions? options = null) {
             OfficeImageFormat format = PowerPointImageInput.Detect(image, nameof(image));
             using var stream = new MemoryStream(image, writable: false);
-            return AddImageCore(stream, format, left, top, width, height);
+            return PowerPointImageInput.Apply(AddImageCore(stream, format, bounds), options);
         }
+#pragma warning restore RS0026
 
-        private PowerPointImage AddImageCore(Stream image, OfficeImageFormat imageType, OfficeLength left, OfficeLength top,
-            OfficeLength width, OfficeLength height) {
+        private PowerPointImage AddImageCore(Stream image, OfficeImageFormat imageType, OfficeRect bounds) {
             ThrowIfRemoved();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width.ToEmus(), nameof(width));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height.ToEmus(), nameof(height));
+            OfficeLength left = bounds.Left, top = bounds.Top, width = bounds.Width, height = bounds.Height;
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width.ToEmus(), nameof(bounds));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height.ToEmus(), nameof(bounds));
             string relationshipId = EmbedImage(image, imageType, out int pixelWidth, out int pixelHeight);
             OfficeXmlNode tree = ShapeTree;
             OfficeXmlNode picture = tree.CreateElement(P, "pic");
@@ -255,12 +265,18 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(imagePath);
             if (!File.Exists(imagePath)) throw new FileNotFoundException("Image file not found.", imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read);
-            SetBackgroundImage(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath));
+            SetBackgroundImageFromStream(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath));
         }
 
-        /// <summary>Sets a stretched background picture from a stream.</summary>
+        /// <summary>Sets a stretched background picture from a stream. The format is detected from the content.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetBackgroundImage(Stream image, OfficeImageFormat imageType) {
+        internal void SetBackgroundImage(Stream image) {
+            byte[] bytes = PowerPointImageInput.ReadAll(image, nameof(image));
+            using var stream = new MemoryStream(bytes, writable: false);
+            SetBackgroundImageFromStream(stream, PowerPointImageInput.Detect(bytes, nameof(image)));
+        }
+
+        private void SetBackgroundImageFromStream(Stream image, OfficeImageFormat imageType) {
             ThrowIfRemoved();
             string relationshipId = EmbedImage(image, imageType, out _, out _);
             OfficeXmlNode data = CommonSlideData;

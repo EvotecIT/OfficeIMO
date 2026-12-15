@@ -82,8 +82,7 @@ namespace OfficeIMO.Tests {
                         PowerPointSlideLayoutType.Blank);
                     using var image = new MemoryStream(imageBytes,
                         writable: false);
-                    slide.BackgroundImage(image,
-                        OfficeIMO.OfficeImageFormat.Png);
+                    slide.BackgroundImage(image);
                 }
 
                 PptWritePreflightReport preflight = created
@@ -114,7 +113,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointSlideBackgroundKind.Image,
                     background.Kind);
                 Assert.Equal("image/png", background.ImageContentType);
-                Assert.Equal(imageBytes, background.ImageBytes);
+                Assert.Equal(imageBytes, background.ToBytes());
             });
             Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(binary,
@@ -165,8 +164,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             using var image = new MemoryStream(imageBytes, writable: false);
-            slide.BackgroundImage(image,
-                OfficeIMO.OfficeImageFormat.Png);
+            slide.BackgroundImage(image);
             return slide;
         }
 
@@ -233,8 +231,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             using (var image = new MemoryStream(imageBytes,
                        writable: false)) {
-                imported.Slides[0].BackgroundImage(image,
-                    OfficeIMO.OfficeImageFormat.Png);
+                imported.Slides[0].BackgroundImage(image);
             }
 
             PptWritePreflightReport preflight = imported
@@ -262,7 +259,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
             Assert.Equal(imageBytes,
-                Assert.Single(reopened.Slides).GetBackground().ImageBytes);
+                Assert.Single(reopened.Slides).GetBackground().ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
             Assert.Equal(savedBytes,
                 reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -289,8 +286,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Load(replacementInput)) {
                 using var image = new MemoryStream(replacementImage,
                     writable: false);
-                replacement.Slides[0].BackgroundImage(image,
-                    OfficeIMO.OfficeImageFormat.Png);
+                replacement.Slides[0].BackgroundImage(image);
                 PptWritePreflightReport preflight = replacement
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,

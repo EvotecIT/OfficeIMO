@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
                 rectangle.HorizontalFlip = true;
                 rectangle.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(4D),
                     distance: OfficeIMO.OfficeLength.Points(3D), angleDegrees: 45D,
-                    transparencyPercent: 35);
+                    opacity: 0.65);
 
                 PowerPointAutoShape chevron = slide.AddShape(
                     OfficePresetShapeType.Chevron, OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(70));
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = source.AddSlide(PowerPointSlideLayoutType.Blank)
                 .AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(70));
             shape.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(1D), distance: OfficeIMO.OfficeLength.Points(1D),
-                angleDegrees: 0D, transparencyPercent: 0);
+                angleDegrees: 0D, opacity: 1);
             P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             A.OuterShadow shadow = element.ShapeProperties!
                 .GetFirstChild<A.EffectList>()!
@@ -406,7 +406,7 @@ namespace OfficeIMO.Tests {
                 shape.Fill(OfficeColor.Parse("4472C4")).Stroke(OfficeColor.Parse("203864"), global::OfficeIMO.OfficeLength.Points(2D));
                 shape.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(3D),
                     distance: OfficeIMO.OfficeLength.Points(2D), angleDegrees: 90D,
-                    transparencyPercent: 40);
+                    opacity: 0.6);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(

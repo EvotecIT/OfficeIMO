@@ -62,7 +62,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static void AddBackgroundImage(OfficeDrawing drawing, PowerPointSlideBackground background, List<OfficeDiagnostic> diagnostics) {
-        byte[]? bytes = background.ImageBytes;
+        byte[]? bytes = background.ToBytes();
         if (bytes == null || bytes.Length == 0) {
             AddDiagnostic(
                 diagnostics,

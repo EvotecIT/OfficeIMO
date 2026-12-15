@@ -38,8 +38,9 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideMaster master = presentation.SlideMasters[0];
-            master.AddImage(new MemoryStream(CreatePng()), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
-            master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
+            master.AddImage(new MemoryStream(CreatePng()), new OfficeRect(OfficeLength.Points(10), OfficeLength.Points(10),
+                OfficeLength.Points(40), OfficeLength.Points(40)));
+            master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()));
             saved = presentation.ToBytes();
         }
 
@@ -56,8 +57,8 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideLayout layout = presentation.SlideMasters[0].Layouts[1];
-            layout.BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
-            layout.BackgroundImage(new MemoryStream(PngWithDifferentPixels()), OfficeImageFormat.Png);
+            layout.BackgroundImage(new MemoryStream(CreatePng()));
+            layout.BackgroundImage(new MemoryStream(PngWithDifferentPixels()));
             saved = presentation.ToBytes();
         }
 
