@@ -53,7 +53,7 @@ internal sealed partial class OfficeImoAgentService {
         string input = ResolvePdfInput(path);
         string[] sources = [input, .. pdfA.InputFiles().Select(_pathPolicy.ResolveInput)];
         string destination = PreparePdfOutput(outputPath, sources, isDirectory: false, settings.Overwrite, "convert-to-pdfa", maxOutputCharacters);
-        PdfAConversionOptions options;
+        PdfAExportOptions options;
         try { options = pdfA.ToOptions(_pathPolicy.ResolveInput); }
         catch (Exception exception) when (exception is ArgumentException or InvalidDataException or NotSupportedException) {
             throw new AgentUsageException("A supplied font or ICC profile cannot be used: " + AgentJson.Limit(exception.Message, 240), exception);

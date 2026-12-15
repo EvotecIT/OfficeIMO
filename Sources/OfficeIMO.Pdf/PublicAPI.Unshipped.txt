@@ -540,7 +540,6 @@ OfficeIMO.Pdf.ImagePdfExportOptions.MaxEncodedImageBytes.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.MaxPageDimension.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.ImagePdfExportOptions.MaxPageDimension.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptionsFluent
-OfficeIMO.Pdf.PdfAConversionOptions.Clone() -> OfficeIMO.Pdf.PdfAConversionOptions!
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.get -> int
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.set -> void
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxThreadDepth.get -> int
@@ -710,13 +709,6 @@ static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxEncodedImageBytes(this Offic
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, long value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxPageDimension(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Configure(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<OfficeIMO.Pdf.PdfAConversionOptions!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, long value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Progress(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
@@ -1089,3 +1081,60 @@ OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title, long maxOut
 static OfficeIMO.Pdf.PdfImageDocumentSource.FromFile(string! path, long maxEncodedImageBytes) -> OfficeIMO.Pdf.PdfImageDocumentSource!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(OfficeIMO.Pdf.PdfDocumentReadResult! document, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Attachments.get -> OfficeIMO.Pdf.PdfAAttachmentPolicy
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Attachments.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.FontSubstitution.get -> OfficeIMO.Pdf.PdfAFontSubstitution!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.FontSubstitution.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.OutputIntent.get -> OfficeIMO.Pdf.PdfOutputIntent?
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.OutputIntent.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.PdfAConversionOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Profile.get -> OfficeIMO.Pdf.PdfComplianceProfile
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Profile.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptionsFluent
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Report.get -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.RequireValue() -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Save(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.ToBytes() -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Value.get -> OfficeIMO.Pdf.PdfDocument?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ConvertToPdfA(OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(string! path, OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Attachments(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfAAttachmentPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.FontSubstitution(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfAFontSubstitution! value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfOutputIntent? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<OfficeIMO.Pdf.PdfOutputIntent!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Profile(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfComplianceProfile value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+OfficeIMO.Pdf.PdfAExportOptions
+OfficeIMO.Pdf.PdfAExportOptions.Attachments.get -> OfficeIMO.Pdf.PdfAAttachmentPolicy
+OfficeIMO.Pdf.PdfAExportOptions.Attachments.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.Clone() -> OfficeIMO.Pdf.PdfAExportOptions!
+OfficeIMO.Pdf.PdfAExportOptions.FontSubstitution.get -> OfficeIMO.Pdf.PdfAFontSubstitution!
+OfficeIMO.Pdf.PdfAExportOptions.FontSubstitution.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.OutputIntent.get -> OfficeIMO.Pdf.PdfOutputIntent?
+OfficeIMO.Pdf.PdfAExportOptions.OutputIntent.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.PdfAExportOptions() -> void
+OfficeIMO.Pdf.PdfAExportOptions.Profile.get -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfAExportOptions.Profile.set -> void
+OfficeIMO.Pdf.PdfAExportOptionsFluent
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(string! path, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfAAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfAAsync(string! path, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfDocument.ToPdfA(OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.ToPdfAAsync(OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Attachments(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfAAttachmentPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Configure(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<OfficeIMO.Pdf.PdfAExportOptions!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.FontSubstitution(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfAFontSubstitution! value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, long value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfOutputIntent? value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<OfficeIMO.Pdf.PdfOutputIntent!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Profile(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfComplianceProfile value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Progress(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfAExportOptions!

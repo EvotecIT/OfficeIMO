@@ -883,5 +883,5 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficePageSelector? ComparisonExpectedPages = null,
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,
-        PdfAConversionOptions? PdfAConversion = null);
+        PdfAExportOptions? PdfAConversion = null);
 }

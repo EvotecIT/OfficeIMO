@@ -167,7 +167,7 @@ public sealed partial class OfficeWorkflowRunner {
         bool pdfA = request.Operation == OfficeWorkflowOperation.ConvertToPdfA;
         if (!pdfA && request.PdfAConversion is not null)
             throw new ArgumentException("PDF/A conversion settings are valid only for ConvertToPdfA.", nameof(request));
-        OfficeIMO.Pdf.PdfAConversionOptions? pdfAConversion = SnapshotPdfAConversion(request.PdfAConversion);
+        OfficeIMO.Pdf.PdfAExportOptions? pdfAConversion = SnapshotPdfAConversion(request.PdfAConversion);
         if (pdfA) {
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("PDF/A conversion supports only the Faithful output profile.", nameof(request));
