@@ -4,7 +4,8 @@
   "id": "word",
   "title": "OfficeIMO.Word",
   "packages": [
-    "OfficeIMO.Word"
+    "OfficeIMO.Word",
+    "OfficeIMO.Markup.Word"
   ],
   "entries": [
     {
@@ -945,6 +946,24 @@
         "WordParagraph.ListStyle"
       ],
       "replacement": "Read `WordParagraph.ListStyle`; it returns the same value."
+    },
+    {
+      "id": "markup-word-save-options",
+      "title": "Markup to Word saves read the save options from `MarkupWordExportOptions.Save`",
+      "action": "change",
+      "old": [
+        "OfficeMarkupWordConverterExtensions.SaveAsWord",
+        "OfficeMarkupWordConverterExtensions.SaveAsWordAsync"
+      ],
+      "new": [
+        "MarkupWordExportOptions.Save"
+      ],
+      "replacement": "`SaveAsWord` and `SaveAsWordAsync` on an `OfficeMarkupDocument` lose their `saveOptions` parameter. Put the `WordSaveOptions` in `MarkupWordExportOptions.Save`.",
+      "example": {
+        "language": "csharp",
+        "before": "markup.SaveAsWord(path, options, saveOptions: new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
+        "after": "options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsWord(path, options);"
+      }
     }
   ]
 }

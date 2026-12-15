@@ -11,7 +11,8 @@
     "OfficeIMO.Excel.Html",
     "OfficeIMO.PowerPoint.Html",
     "OfficeIMO.Html.Rtf",
-    "OfficeIMO.Html.Pdf.Browser"
+    "OfficeIMO.Html.Pdf.Browser",
+    "OfficeIMO.Mhtml.Pdf"
   ],
   "entries": [
     {
@@ -704,6 +705,27 @@
         "OfficeDiagnosticCodes.TextGlyphReplaced"
       ],
       "replacement": "Compare with `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`) instead of `HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced` (`HtmlPdfUnavailableTextGlyphReplaced`). Every conversion to PDF reports this code. Private-use icon glyphs keep `HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted`."
+    },
+    {
+      "id": "mhtml-image-options",
+      "title": "MHTML image export takes one `MhtmlImageExportOptions`",
+      "action": "change",
+      "old": [
+        "MhtmlImageConversionExtensions.ToImages",
+        "MhtmlImageConversionExtensions.ToImagesAsync",
+        "MhtmlImageConversionExtensions.SaveAsImages",
+        "MhtmlImageConversionExtensions.SaveAsImagesAsync"
+      ],
+      "new": [
+        "MhtmlImageExportOptions",
+        "MhtmlImageExportOptions.LayoutOptions"
+      ],
+      "replacement": "`ToImages`, `ToImagesAsync`, `SaveAsImages` and `SaveAsImagesAsync` on an `MhtmlDocument` take one `MhtmlImageExportOptions` instead of a `PdfImageExportOptions` and an `HtmlPdfExportOptions`. The HTML layout settings move to `LayoutOptions`; loss handling stays on the image options, so `LayoutOptions.LossPolicy` must stay at `Report`.",
+      "example": {
+        "language": "csharp",
+        "before": "archive.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }, layout);",
+        "after": "archive.ToImages(new MhtmlImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = layout });"
+      }
     }
   ]
 }
