@@ -205,6 +205,125 @@
         "before": "OfficeDocumentReadResult result = diagram.ToOfficeDocumentReadResult(readerOptions: options);",
         "after": "OfficeDocumentReadResult result = diagram.ReadDocument(options: options);"
       }
+    },
+    {
+      "id": "reader-read-documents-and-json",
+      "title": "Reader batch and JSON helpers are one entry point each",
+      "action": "remove",
+      "old": [
+        "OfficeDocumentReader.ReadDocumentsDetailedAsync",
+        "OfficeDocumentReader.ReadDocumentJson",
+        "OfficeDocumentReader.ToMarkdown",
+        "OfficeDocumentReader.ToMarkdownAsync",
+        "OfficeDocumentReadResult.Serialize",
+        "OfficeDocumentReadResult.Deserialize"
+      ],
+      "new": [
+        "OfficeDocumentReader.ReadDocumentsAsync",
+        "OfficeDocumentReader.ReadDocument",
+        "OfficeDocumentReadResult.ToJson",
+        "OfficeDocumentReadResult.Parse",
+        "OfficeDocumentReader.ConvertToMarkdown"
+      ],
+      "replacement": "Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; use `ConvertToMarkdown`.",
+      "renames": [
+        {
+          "old": "reader.ReadDocumentJson(path)",
+          "new": "reader.ReadDocument(path).ToJson()"
+        },
+        {
+          "old": "OfficeDocumentReadResult.Deserialize(json)",
+          "new": "OfficeDocumentReadResult.Parse(json)"
+        }
+      ]
+    },
+    {
+      "id": "reader-length-names",
+      "title": "Reader lengths are `Length` and `SourceLength`",
+      "action": "rename",
+      "old": [
+        "OfficeDocumentAsset.LengthBytes",
+        "OfficeDocumentReadResult.SourceLengthBytes"
+      ],
+      "new": [
+        "OfficeDocumentAsset.Length",
+        "OfficeDocumentReadResult.SourceLength"
+      ],
+      "replacement": "The values are unchanged and the JSON property names stay `lengthBytes` and `sourceLengthBytes`.",
+      "renames": [
+        {
+          "old": "asset.LengthBytes",
+          "new": "asset.Length"
+        }
+      ]
+    },
+    {
+      "id": "reader-asset-helpers-internal",
+      "title": "Reader asset hashing and naming helpers are internal",
+      "action": "internalize",
+      "old": [
+        "OfficeDocumentAssetHash",
+        "OfficeDocumentAssetNaming",
+        "OfficeDocumentImageDimensions"
+      ],
+      "new": [
+        "OfficeDocumentAssetMaterializer.GetFileName",
+        "OfficeDocumentAsset.PayloadHashMatches"
+      ],
+      "replacement": "Asset file names come from `OfficeDocumentAssetMaterializer.GetFileName(asset)`, and `asset.PayloadHashMatches(out actualHash)` is now a method on `OfficeDocumentAsset`; the hash, naming and dimension helpers were plumbing for the readers."
+    },
+    {
+      "id": "reader-format-options",
+      "title": "Reader format options are `Reader{Format}Options` and own their settings",
+      "action": "change",
+      "old": [
+        "TomlReadOptions",
+        "XmlReadOptions",
+        "YamlReadOptions",
+        "ReaderExcelOptions",
+        "ReaderWordOptions",
+        "ReaderArchiveOptions"
+      ],
+      "new": [
+        "ReaderTomlOptions",
+        "ReaderXmlOptions",
+        "ReaderYamlOptions",
+        "ReaderEpubOptions",
+        "ReaderExcelOptions.LegacyImport",
+        "ReaderWordOptions.LegacyImport",
+        "ReaderArchiveOptions.Traversal"
+      ],
+      "replacement": "The TOML, XML and YAML reader options follow the `Reader{Format}Options` naming. Legacy XLS and DOC import settings moved from separate handler parameters to `ReaderExcelOptions.LegacyImport` and `ReaderWordOptions.LegacyImport`, archive traversal to `ReaderArchiveOptions.Traversal`, and EPUB load settings to `ReaderEpubOptions.LoadOptions`. Handler registration methods name their options parameter `options`, and `replaceExisting` defaults to false.",
+      "renames": [
+        {
+          "old": "new TomlReadOptions()",
+          "new": "new ReaderTomlOptions()"
+        },
+        {
+          "old": "AddExcelHandler(excel, legacy)",
+          "new": "AddExcelHandler(new ReaderExcelOptions { LegacyImport = legacy })"
+        }
+      ]
+    },
+    {
+      "id": "reader-asset-payloads",
+      "title": "Reader asset payloads are opt-in",
+      "action": "behavior",
+      "old": [
+        "ReaderOptions.IncludeImagePayloads",
+        "ReaderImageOptions.IncludePayload"
+      ],
+      "new": [
+        "ReaderOptions.IncludeAssetPayloads",
+        "ReaderImageOptions.IncludeAssetPayloads"
+      ],
+      "replacement": "`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`.",
+      "renames": [
+        {
+          "old": "new ReaderOptions { IncludeImagePayloads = true }",
+          "new": "new ReaderOptions { IncludeAssetPayloads = true }"
+        }
+      ]
     }
   ]
 }

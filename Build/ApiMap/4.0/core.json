@@ -240,7 +240,7 @@
         },
         {
           "old": "MarkdownTranscriptPreparation",
-          "new": "MarkdownRendererPresets.CreateIntelligenceXTranscript(...)",
+          "new": "IntelligenceXMarkdownRenderer.CreateTranscript(...)",
           "note": "Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`."
         },
         {

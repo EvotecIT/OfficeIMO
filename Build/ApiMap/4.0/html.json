@@ -795,6 +795,34 @@
         "HtmlRenderArchiveResult.Save(Stream)"
       ],
       "replacement": "Each is one method with `CancellationToken cancellationToken = default` last. Calls compile unchanged."
+    },
+    {
+      "id": "html-render-alt-text",
+      "title": "HTML render items use `AltText`",
+      "action": "rename",
+      "old": [
+        "HtmlRenderImage.AlternativeText",
+        "HtmlRenderDrawing.AlternativeText",
+        "HtmlRenderSemanticGroup.AlternativeText"
+      ],
+      "new": [
+        "HtmlRenderImage.AltText",
+        "HtmlRenderDrawing.AltText",
+        "HtmlRenderSemanticGroup.AltText"
+      ],
+      "replacement": "The constructor parameters are `altText` as well."
+    },
+    {
+      "id": "html-document-constructor",
+      "title": "`HtmlDocument` is created by the parser",
+      "action": "internalize",
+      "old": [
+        "HtmlDocument..ctor"
+      ],
+      "new": [
+        "HtmlConversionDocument.Parse"
+      ],
+      "replacement": "Parse HTML to get a document; the constructor was used only by the parser."
     }
   ]
 }

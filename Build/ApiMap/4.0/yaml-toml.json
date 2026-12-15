@@ -257,6 +257,78 @@
         "TomlDocument.Load"
       ],
       "replacement": "`TomlDocument.Load(path or stream, options = null, cancellationToken = default)` checks the token while reading. Calls compile unchanged."
+    },
+    {
+      "id": "toml-parse-and-load-bytes",
+      "title": "TOML `Parse` takes a token and `ParseUtf8` is `Load`",
+      "action": "rename",
+      "old": [
+        "TomlDocument.ParseUtf8",
+        "TomlDocument.Parse"
+      ],
+      "new": [
+        "TomlDocument.Load",
+        "TomlDocument.Parse"
+      ],
+      "replacement": "`TomlDocument.Load(ReadOnlyMemory<byte> bytes, options, cancellationToken)` reads UTF-8 bytes, next to the path and stream loads. `Parse(string text, options, cancellationToken)` names its first parameter `text`.",
+      "renames": [
+        {
+          "old": "TomlDocument.ParseUtf8(bytes)",
+          "new": "TomlDocument.Load(bytes)"
+        }
+      ]
+    },
+    {
+      "id": "yaml-toml-input-limit",
+      "title": "YAML and TOML input limits are bounded",
+      "action": "change",
+      "old": [
+        "YamlLoadOptions.MaxInputBytes",
+        "TomlLoadOptions.MaxInputBytes"
+      ],
+      "new": [
+        "YamlLoadOptions.MaxInputBytes",
+        "TomlLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "`MaxInputBytes` is a `long` with a 256 MiB default instead of `long?` with no limit; `UntrustedDefaults` keeps 16 MiB. `long.MaxValue` turns the limit off."
+    },
+    {
+      "id": "yaml-formatter-merged-into-save",
+      "title": "YAML formatting is a save option",
+      "action": "merge",
+      "old": [
+        "YamlFormatter",
+        "YamlFormatOptions",
+        "YamlSequenceIndentation",
+        "YamlQuoteStyle",
+        "YamlLineEnding"
+      ],
+      "new": [
+        "YamlSaveOptions.Reformat",
+        "YamlSaveOptions.QuoteStyle",
+        "YamlSaveOptions.FinalNewline",
+        "YamlSaveOptions.NewLine",
+        "YamlSaveOptions.SequenceIndent"
+      ],
+      "replacement": "Format YAML by parsing it and saving with `YamlSaveOptions { Reformat = true }`. `QuoteStyle` (`YamlStyle.None`, `SingleQuoted` or `DoubleQuoted`) replaces `Quotes`, `NewLine` replaces `LineEnding`, `MappingIndent`/`SequenceIndent`/`SequenceDashOffset` replace `IndentWidth` and `SequenceIndentation`, and `FinalNewline` keeps its name.",
+      "renames": [
+        {
+          "old": "YamlFormatter.Format(text, new YamlFormatOptions { Quotes = YamlQuoteStyle.Double })",
+          "new": "YamlDocument.Parse(text).ToYaml(new YamlSaveOptions { Reformat = true, QuoteStyle = YamlStyle.DoubleQuoted })"
+        }
+      ]
+    },
+    {
+      "id": "yaml-parse-text",
+      "title": "`YamlDocument.Parse` names its first parameter `text`",
+      "action": "rename",
+      "old": [
+        "YamlDocument.Parse(yaml)"
+      ],
+      "new": [
+        "YamlDocument.Parse(text)"
+      ],
+      "replacement": "Named arguments `yaml:` become `text:`."
     }
   ]
 }

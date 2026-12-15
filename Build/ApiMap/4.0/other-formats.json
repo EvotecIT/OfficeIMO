@@ -1681,7 +1681,7 @@
       "example": {
         "language": "csharp",
         "before": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    Style = MarkdownHtmlStyle.GithubLight,\n    FailOnLoss = true\n});",
-        "after": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    HtmlOptions = { Style = MarkdownHtmlStyle.GithubLight },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+        "after": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    HtmlOptions = { Style = OfficeHtmlStyle.GitHubLight },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
       }
     },
     {

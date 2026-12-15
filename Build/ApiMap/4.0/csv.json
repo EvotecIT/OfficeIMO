@@ -5,7 +5,8 @@
   "title": "CSV and data conversion",
   "packages": [
     "OfficeIMO.Csv",
-    "OfficeIMO.Excel"
+    "OfficeIMO.Excel",
+    "OfficeIMO.Data.Conversions"
   ],
   "entries": [
     {
@@ -379,6 +380,81 @@
         "ExcelDataConversions"
       ],
       "replacement": "Every `SaveAs*` and `To*` extension in OfficeIMO.Data.Conversions and OfficeIMO.Data.Conversions.Excel accepts `CancellationToken cancellationToken = default` after the options. `ExcelSheet` and `ExcelDocument` gain stream overloads of `SaveAsXml` and `SaveAsYaml`. Calls compile unchanged; use `DataConversion.ConvertAsync` for asynchronous conversion."
+    },
+    {
+      "id": "csv-parallel-write-option",
+      "title": "Parallel CSV writing is a save option",
+      "action": "change",
+      "old": [
+        "CsvDocument.WriteDataReaderParallel",
+        "CsvDocument.WriteDataReader",
+        "CsvDocument.WriteDataTable",
+        "CsvDocument.WriteObjects",
+        "CsvDocument.SaveObjects"
+      ],
+      "new": [
+        "CsvSaveOptions.ParallelProcessing",
+        "CsvRowWriter.WriteDataReader",
+        "CsvRowWriter.WriteDataTable",
+        "CsvDocument.FromObjects"
+      ],
+      "replacement": "The static `CsvDocument` writers are internal. Write a data reader or table with a `CsvRowWriter` (`CsvRowWriter.CreateFile` or `CreateStream`), and set `CsvSaveOptions.ParallelProcessing` to format rows on several threads instead of calling `WriteDataReaderParallel`. `CsvDocument.FromObjects(items, CsvSaveOptions? options = null)` takes the delimiter, culture and encoding from the save options.",
+      "renames": [
+        {
+          "old": "CsvDocument.WriteDataReaderParallel(reader, path, options, parallel)",
+          "new": "using var writer = CsvRowWriter.CreateFile(path, new CsvSaveOptions { ParallelProcessing = parallel });\nwriter.WriteDataReader(reader);"
+        }
+      ]
+    },
+    {
+      "id": "csv-validate-returns-errors",
+      "title": "`CsvDocument.Validate` returns the errors",
+      "action": "change",
+      "old": [
+        "CsvDocument.Validate(out IReadOnlyList<CsvValidationError>)"
+      ],
+      "new": [
+        "CsvDocument.Validate"
+      ],
+      "replacement": "`Validate()` returns the validation errors as a list, empty when the document is valid.",
+      "renames": [
+        {
+          "old": "if (!csv.Validate(out var errors))",
+          "new": "var errors = csv.Validate();\nif (errors.Count > 0)"
+        }
+      ]
+    },
+    {
+      "id": "csv-cancellation-token-option",
+      "title": "`CsvParsingSettings.CancellationToken` is removed",
+      "action": "remove",
+      "old": [
+        "CsvParsingSettings.CancellationToken"
+      ],
+      "new": [
+        "CsvDocument.Load"
+      ],
+      "replacement": "Pass the token to the load, parse or read call instead of setting it on the options."
+    },
+    {
+      "id": "data-conversions-structured-reader",
+      "title": "Structured data readers open from a path or stream; `CsvSave` is `CsvWriter`",
+      "action": "change",
+      "old": [
+        "StructuredDataReader.Create",
+        "DataConversionOptions.CsvSave"
+      ],
+      "new": [
+        "StructuredDataReader.Open",
+        "DataConversionOptions.CsvWriter"
+      ],
+      "replacement": "`StructuredDataReader.Open(path, options, cancellationToken)` picks the format from the extension; `Open(stream, DataFormat format, options, cancellationToken)` reads JSON, JSON Lines, YAML, XML or TOML from a seekable stream. `DataConversionOptions.CsvSave` is `CsvWriter`.",
+      "renames": [
+        {
+          "old": "options.CsvSave = csv",
+          "new": "options.CsvWriter = csv"
+        }
+      ]
     }
   ]
 }
