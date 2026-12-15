@@ -25,7 +25,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
             return security.InfoObjectNumber;
         });
 
-        byte[] duplicated = PdfDocument.Load(source).Pages.Duplicate(1).ToBytes();
+        byte[] duplicated = PdfDocument.Load(source).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))).ToBytes();
         PdfReadDocument read = PdfReadDocument.Open(duplicated);
         string selectedPrefix = new string('_', 256) + preferred;
         Assert.Contains(read.Objects.Values.Select(value => value.Value).OfType<PdfDictionary>()
@@ -55,9 +55,9 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         });
         var input = PdfDocument.Load(source);
         foreach (var (output, expectedDestinations) in new[] {
-            (input.Pages.Duplicate(1), 2), (input.Pages.Insert(1, input), 2),
-            (input.Pages.Duplicate(1).Pages.Duplicate(1), 3),
-            (input.Pages.Append(input).Pages.Append(input), 3)
+            (input.Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))), 2), (input.Edited(copy => copy.Pages.Insert(1, input)), 2),
+            (input.Edited(copy => { copy.Pages.Duplicate(OfficePageSelector.From(1)); copy.Pages.Duplicate(OfficePageSelector.From(1)); }), 3),
+            (input.Edited(copy => { copy.Pages.Append(input, OfficePageSelector.Parse("all")); copy.Pages.Append(input, OfficePageSelector.Parse("all")); }), 3)
         }) {
             var read = PdfReadDocument.Open(output.ToBytes()); var objects = read.Objects;
             var root = (PdfDictionary)PdfObjectLookup.Resolve(objects, Catalog(read).Items["StructTreeRoot"])!;
@@ -80,7 +80,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
 
     [Fact]
     public void CopyingDirectDocumentMarkedContentCreatesASeparatePageOwner() {
-        byte[] source = PdfDocument.Load(CreateTaggedSource()).Pages.Extract(1).ToBytes();
+        byte[] source = PdfDocument.Load(CreateTaggedSource()).Pages.Extract(OfficePageSelector.From(1)).ToBytes();
         source = PdfDocumentObjectGraphRewriter.Rewrite(source, null, null, (objects, security) => {
             var catalog = (PdfDictionary)objects[security.RootObjectNumber!.Value].Value;
             var root = (PdfDictionary)PdfObjectLookup.Resolve(objects, catalog.Items["StructTreeRoot"])!;
@@ -94,7 +94,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
             root.Items.Remove("IDTree");
             return security.InfoObjectNumber;
         });
-        var output = PdfReadDocument.Open(PdfDocument.Load(source).Pages.Duplicate(1).ToBytes());
+        var output = PdfReadDocument.Open(PdfDocument.Load(source).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))).ToBytes());
         var rootAfter = (PdfDictionary)PdfObjectLookup.Resolve(output.Objects, Catalog(output).Items["StructTreeRoot"])!;
         var nums = (PdfArray)((PdfDictionary)rootAfter.Items["ParentTree"]).Items["Nums"];
         Assert.Equal(4, nums.Items.Count);
@@ -108,10 +108,10 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     [Fact]
     public void CopyingAFormPageClonesItsFieldOwnershipAndDeletionPrunesOnlyTheRemovedWidgets() {
         var source = PdfDocument.Create().TextField("First", global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(24), "First value").PageBreak().TextField("Second", global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(24), "Second value");
-        PdfDocument copied = source.Pages.Duplicate(1); var fields = copied.Inspect().FormFields;
+        PdfDocument copied = source.Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))); var fields = copied.Inspect().FormFields;
         Assert.Equal(3, fields.Count); Assert.Equal(3, fields.Select(field => field.Name).Distinct().Count());
         Assert.Equal(new[] { 1, 2, 3 }, fields.SelectMany(field => field.Widgets).Select(widget => widget.PageNumber!.Value).OrderBy(page => page));
-        PdfDocument deleted = copied.Pages.Delete(1);
+        PdfDocument deleted = copied.Edited(copy => copy.Pages.Remove(OfficePageSelector.From(1)));
         Assert.Equal(2, deleted.Inspect().FormFields.Count);
         Assert.DoesNotContain(deleted.Inspect().FormFields, field => field.Name == "First");
         Assert.Contains(deleted.Inspect().FormFields, field => field.Name != null && field.Name.StartsWith("First_copy", StringComparison.Ordinal));
@@ -161,7 +161,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         using var independent = UglyToad.PdfPig.PdfDocument.Open(output.ToBytes());
         Assert.Contains("First", independent.GetPage(1).Text); Assert.Contains("First", independent.GetPage(2).Text);
         Assert.Contains("Second", independent.GetPage(3).Text); Assert.Contains("Second", independent.GetPage(4).Text);
-        Assert.Equal(2, output.Inspect().Outlines.Count);
+        Assert.Equal(2, output.Inspect().Bookmarks.Count);
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     public void MixedTaggedAndPlainInsertionRetainsTheTaggedStructure(bool taggedTarget) {
         var tagged = PdfDocument.Load(CreateTaggedSource());
         var plain = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.Paragraph("Plain inserted page"))));
-        PdfDocument output = taggedTarget ? tagged.Pages.Insert(2, plain) : plain.Pages.Insert(1, tagged);
+        PdfDocument output = taggedTarget ? tagged.Edited(copy => copy.Pages.Insert(2, plain)) : plain.Edited(copy => copy.Pages.Insert(1, tagged));
         Assert.Equal(3, output.Inspect().PageCount); Assert.True(output.Inspect().HasTaggedContent);
         AssertStructure(PdfReadDocument.Open(output.ToBytes()), 2);
         Assert.Contains("Plain inserted page", PdfTextExtractor.ExtractAllText(output.ToBytes()));
@@ -193,9 +193,8 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     public void ReorderRetainsCatalogStructureOwnershipInheritanceAndObjectMapping() {
         byte[] source = CreateTaggedSource(); var before = PdfReadDocument.Open(source);
         PdfDocument document = PdfDocument.Load(source);
-        var result = document.Pages.Reorder(2, 1);
-        var after = PdfReadDocument.Open(result.Bytes);
-        Assert.Equal(source, document.ToBytes());
+        var result = document.Pages.Reorder(OfficePageSelector.From(2, 1));
+        var after = PdfReadDocument.Open(result.ToDocument().ToBytes());
         Assert.Equal(after.Pages[0].ObjectNumber, result.ObjectNumberMap[before.Pages[1].ObjectNumber]);
         var catalog = Catalog(after);
         Assert.Equal("en-US", ((PdfStringObj)catalog.Items["Lang"]).Value);
@@ -203,7 +202,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         Assert.Equal(90, after.Pages[0].RotationDegrees);
         Assert.Equal(90, after.Pages[1].RotationDegrees);
         AssertStructure(after, 2);
-        using var independent = UglyToad.PdfPig.PdfDocument.Open(result.Bytes);
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(result.ToDocument().ToBytes());
         Assert.Contains("Second", independent.GetPage(1).Text);
         Assert.Contains("First", independent.GetPage(2).Text);
     }
@@ -216,7 +215,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         Assert.Equal(PdfMutationOperation.OrganizePages, result.MutationPlan!.Operation);
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, result.MutationPlan.ExecutionMode);
         Assert.Single(read.Pages); AssertStructure(read, 1);
-        Assert.Equal("First bookmark", output.Inspect().Outlines.Single().Title);
+        Assert.Equal("First bookmark", output.Inspect().Bookmarks.Single().Title);
         var page = (PdfDictionary)read.Objects[read.Pages[0].ObjectNumber].Value;
         var actions = (PdfDictionary)page.Items["AA"];
         Assert.Empty(actions.Items);
@@ -240,7 +239,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
         PdfDocument source = PdfDocument.Load(path);
         Assert.True(source.Inspect().HasTaggedContent);
-        foreach (PdfDocument output in new[] { source.Pages.Reorder(1).ToDocument(), source.Pages.Extract(1), source.Pages.Duplicate(1) }) {
+        foreach (PdfDocument output in new[] { source.Pages.Reorder(OfficePageSelector.From(1)).ToDocument(), source.Pages.Extract(OfficePageSelector.From(1)), source.Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))) }) {
             Assert.True(output.Inspect().HasTaggedContent);
             using var independent = UglyToad.PdfPig.PdfDocument.Open(output.ToBytes());
             Assert.Equal(output.Inspect().PageCount, independent.NumberOfPages);

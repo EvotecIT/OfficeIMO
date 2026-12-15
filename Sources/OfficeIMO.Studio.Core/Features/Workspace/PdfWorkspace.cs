@@ -210,16 +210,16 @@ internal sealed partial class PdfWorkspace : IDisposable {
         ReorderWithIdentitiesAsync(pageNumbers, cancellationToken, progress);
 
     internal Task RotateAsync(IReadOnlyList<int> pageNumbers, int degrees, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
-        MutateAsync(PdfWorkspaceOperationKind.Rotate, $"Rotated {pageNumbers.Count} page(s) {degrees} degrees", pageNumbers, document => document.Pages.RotateBy(degrees, pageNumbers.ToArray()), cancellationToken, progress);
+        MutateAsync(PdfWorkspaceOperationKind.Rotate, $"Rotated {pageNumbers.Count} page(s) {degrees} degrees", pageNumbers, document => document.Pages.RotateBy(degrees, OfficePageSelector.From(pageNumbers.ToArray())), cancellationToken, progress);
 
     internal Task DeleteAsync(IReadOnlyList<int> pageNumbers, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
-        MutateAsync(PdfWorkspaceOperationKind.Delete, $"Deleted {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.Delete(pageNumbers.ToArray()), cancellationToken, progress);
+        MutateAsync(PdfWorkspaceOperationKind.Delete, $"Deleted {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.Remove(OfficePageSelector.From(pageNumbers.ToArray())), cancellationToken, progress);
 
     internal Task DuplicateAsync(IReadOnlyList<int> pageNumbers, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
-        MutateAsync(PdfWorkspaceOperationKind.Duplicate, $"Duplicated {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.Duplicate(pageNumbers.ToArray()), cancellationToken, progress);
+        MutateAsync(PdfWorkspaceOperationKind.Duplicate, $"Duplicated {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.Duplicate(OfficePageSelector.From(pageNumbers.ToArray())), cancellationToken, progress);
 
     internal Task CropAsync(IReadOnlyList<int> pageNumbers, double left, double bottom, double right, double top, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
-        MutateAsync(PdfWorkspaceOperationKind.Crop, $"Cropped {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.CropAndTranslate(left, bottom, right, top, pageNumbers.ToArray()), cancellationToken, progress);
+        MutateAsync(PdfWorkspaceOperationKind.Crop, $"Cropped {pageNumbers.Count} page(s)", pageNumbers, document => document.Pages.CropAndTranslate(left, bottom, right, top, OfficePageSelector.From(pageNumbers.ToArray())), cancellationToken, progress);
 
     internal Task CropByMarginAsync(IReadOnlyList<int> pageNumbers, double margin, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) {
         if (!double.IsFinite(margin) || margin < 0D) throw new ArgumentOutOfRangeException(nameof(margin));
@@ -242,14 +242,14 @@ internal sealed partial class PdfWorkspace : IDisposable {
             PdfWorkspaceOperationKind.CropBox,
             description,
             pageNumbers,
-            document => document.Pages.ApplyAttributes(PdfPageAttributeEdit.CropMargins(left, bottom, right, top, selection)),
+            document => document.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.CropMargins(left, bottom, right, top, selection) }),
             cancellationToken,
             progress);
     }
 
     internal Task ResetCropAsync(IReadOnlyList<int> pageNumbers, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateAsync(PdfWorkspaceOperationKind.CropBox, $"Reset crop on {pageNumbers.Count} page(s)", pageNumbers,
-            document => document.Pages.ApplyAttributes(PdfPageAttributeEdit.ResetCrop(OfficePageSelector.From(pageNumbers.ToArray()))),
+            document => document.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.ResetCrop(OfficePageSelector.From(pageNumbers.ToArray())) }),
             cancellationToken, progress);
 
     internal Task InsertBlankAsync(int insertBeforePageNumber, double width, double height, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) {
@@ -330,13 +330,13 @@ internal sealed partial class PdfWorkspace : IDisposable {
             PdfWorkspaceOperationKind.Watermark,
             "Added text watermark",
             Enumerable.Range(1, Pages.Count).ToArray(),
-            bytes => LoadDocument(bytes).Stamp.Watermark(new PdfWatermarkOptions {
+            bytes => Edit(bytes, document => document.Stamp.Watermark(new PdfWatermarkOptions {
                 Text = text.Trim(),
                 FontSize = global::OfficeIMO.OfficeLength.Points(42D),
                 RotationDegrees = -35D,
                 Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
                 BehindContent = true
-            }).ToBytes(),
+            })),
             cancellationToken,
             progress);
     }
@@ -348,7 +348,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             PdfWorkspaceOperationKind.PageNumbers,
             "Added page numbers",
             Enumerable.Range(1, Pages.Count).ToArray(),
-            bytes => LoadDocument(bytes).Stamp.Content(
+            bytes => Edit(bytes, document => document.Stamp.Content(
                 (canvas, context) => canvas.Text(
                     context.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + " / " + context.PageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     global::OfficeIMO.OfficeLength.Points(20D),
@@ -358,7 +358,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
                     fontSize: global::OfficeIMO.OfficeLength.Points(10D),
                     color: global::OfficeIMO.OfficeColor.FromRgb(71, 84, 103),
                     alignment: OfficeAlignment.Center),
-                new PdfCanvasStampOptions()).ToBytes(),
+                new PdfCanvasStampOptions())),
             cancellationToken,
             progress);
 
@@ -501,7 +501,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
         PdfWorkspaceOperationKind kind,
         string description,
         IReadOnlyList<int> pageNumbers,
-        Func<PdfDocument, PdfDocument> mutation,
+        Action<PdfDocument> mutation,
         CancellationToken cancellationToken,
         IProgress<PdfWorkspaceProgress>? progress) {
         ThrowIfDisposed();
@@ -510,7 +510,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             kind,
             description,
             pageNumbers,
-            bytes => mutation(LoadDocument(bytes)).ToBytes(),
+            bytes => Edit(bytes, mutation),
             cancellationToken,
             progress).ConfigureAwait(false);
     }
@@ -660,6 +660,13 @@ internal sealed partial class PdfWorkspace : IDisposable {
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     private PdfDocument LoadDocument(byte[] bytes) => PdfDocument.Load(bytes, _readOptions);
+
+    /// <summary>Applies an edit to a document loaded from <paramref name="bytes"/> and returns the edited bytes.</summary>
+    private byte[] Edit(byte[] bytes, Action<PdfDocument> edit) {
+        using PdfDocument document = LoadDocument(bytes);
+        edit(document);
+        return document.ToBytes();
+    }
 
     /// <summary>Renders one page for an on-screen preview at <paramref name="pixelsPerPoint"/>, within 8 MiB of PNG.</summary>
     private static PdfPageRenderResult RenderPreviewPage(PdfDocument document, int pageNumber, double pixelsPerPoint,

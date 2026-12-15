@@ -18,7 +18,7 @@ public sealed class PdfCanvasNavigationEffectsTests {
             .ToBytes();
         PdfNamedDestination destination = Assert.Single(PdfDocumentReadResult.Load(bytes).NamedDestinations);
         var link = Assert.Single(PdfReadDocument.Open(bytes).Pages[0].GetLinkAnnotations());
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(bytes).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
 
         Assert.Equal(1, destination.PageNumber);
         Assert.Equal(25D, destination.DestinationLeft!.Value, 6);

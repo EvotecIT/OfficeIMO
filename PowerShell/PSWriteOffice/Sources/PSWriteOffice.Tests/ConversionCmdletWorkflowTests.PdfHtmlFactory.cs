@@ -12,7 +12,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void PdfHtmlFactoryFeedsNativeShellAndMetadataOptions(bool fragment, bool hideMetadata) {
         using var document = PdfDocument.Create();
         document.Compose(builder => builder.Content(content => content.Paragraph("Quarterly report content")));
-        document.Meta(author: "Report author");
+        document.UpdateProperties(new PdfDocumentProperties { Author = "Report author" });
         using var runspace = OpenRunspace();
         runspace.SessionStateProxy.SetVariable("document", document);
         runspace.SessionStateProxy.SetVariable("shell", fragment ? "Fragment" : "Document");

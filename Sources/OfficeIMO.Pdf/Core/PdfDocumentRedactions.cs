@@ -10,7 +10,7 @@ public sealed partial class PdfDocumentRedactions {
     internal PdfDocumentRedactions(PdfDocument document) => _document = document;
 
     /// <summary>Adds standard PDF /Redact review annotations for every canonical area in a region.</summary>
-    public PdfDocument AddAnnotation(PdfRedactionAnnotationOptions options, System.Threading.CancellationToken cancellationToken = default) {
+    public void AddAnnotation(PdfRedactionAnnotationOptions options, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, cancellationToken)!;
         Guard.NotNull(options, nameof(options));
         Guard.NotNull(options.Region, nameof(options.Region));
@@ -20,7 +20,8 @@ public sealed partial class PdfDocumentRedactions {
         // An annotation records only a rectangle, which would remove whatever else the search mark touches.
         if (options.Region.Areas.Any(static area => area.RequiresGlyphRewrite))
             throw new InvalidOperationException("A search mark can't be saved as a redaction annotation because it removes exact characters, not a rectangle. Apply it directly, or draw the area by hand.");
-        PdfDocument current = _document;
+        // Each area is one annotation edit; they go into a working copy so a failure leaves this document unchanged.
+        using PdfDocument current = PdfDocument.LoadOwned(_document.GetBytesForOperation(cancellationToken), _document.ReadOptions, cancellationToken);
         for (int index = 0; index < options.Region.Areas.Count; index++) {
             options.CancellationToken.ThrowIfCancellationRequested();
             PdfRedactionArea area = options.Region.Areas[index];
@@ -38,10 +39,10 @@ public sealed partial class PdfDocumentRedactions {
                 GenerateAppearance = false,
                 ExecutionPreference = PdfMutationExecutionPreference.RequireFullRewrite
             };
-            current = current.Annotations.Add(create, cancellationToken: cancellationToken).ToDocument();
+            current.Annotations.Add(create, cancellationToken: cancellationToken);
         }
         options.CancellationToken.ThrowIfCancellationRequested();
-        return current;
+        _document.Adopt(current);
     }
 
     /// <summary>Builds a source-bound plan from standard PDF /Redact annotations already present in the document.</summary>
@@ -71,25 +72,37 @@ public sealed partial class PdfDocumentRedactions {
         return _document.SearchRedactions(search, layoutOptions, options);
     }
 
-    /// <summary>Creates a new PDF with intersecting content and annotations removed from the supplied areas.</summary>
+    /// <summary>Permanently removes intersecting content and annotations from the supplied areas.</summary>
     /// <remarks>Text-show operations are rewritten at glyph granularity when the encoded mapping is safe; otherwise the complete PDF text object is removed.</remarks>
-    public PdfDocument Apply(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public void Apply(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
-        return _document.ApplyRedactions(areas, applyOptions, layoutOptions, options);
+        _document.Adopt(_document.ApplyRedactions(areas, applyOptions, layoutOptions, options));
     }
 
     /// <summary>
-    /// Applies a source-bound reviewed plan, including exact field removal, and returns the rewritten PDF,
-    /// selected mutation path, and actual-versus-planned evidence from the rewritten artifact.
+    /// Applies a source-bound reviewed plan, including exact field removal, to this document and returns the selected
+    /// mutation path and actual-versus-planned evidence from the rewritten artifact.
     /// </summary>
-    /// <remarks>When verification options are omitted, complete stream inspection and managed rendering checks are required.
-    /// Call <see cref="PdfRedactionApplyResult.ToDocument"/> for the rewritten document.</remarks>
+    /// <remarks>When verification options are omitted, complete stream inspection and managed rendering checks are required.</remarks>
     public PdfRedactionApplyResult Apply(
         PdfRedactionPlan plan,
         PdfRedactionApplyOptions? applyOptions = null,
         PdfRedactionVerificationOptions? verificationOptions = null,
         PdfTextLayoutOptions? layoutOptions = null,
         PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
+        verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
+        verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);
+        return _document.ApplyEdit(ApplyWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, options, cancellationToken), nameof(Apply), cancellationToken);
+    }
+
+    /// <summary>Applies a reviewed plan to a copy of this document's bytes, leaving the document unchanged.</summary>
+    private PdfRedactionApplyResult ApplyWithEvidence(
+        PdfRedactionPlan plan,
+        PdfRedactionApplyOptions? applyOptions,
+        PdfRedactionVerificationOptions? verificationOptions,
+        PdfTextLayoutOptions? layoutOptions,
+        PdfLoadOptions? options, System.Threading.CancellationToken cancellationToken) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
         verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
         verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);

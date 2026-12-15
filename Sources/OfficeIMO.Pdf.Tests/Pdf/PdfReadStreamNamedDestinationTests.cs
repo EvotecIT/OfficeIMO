@@ -151,7 +151,7 @@ public partial class PdfReadStreamTests {
         Assert.Equal(300, source.Pages.Count);
         Assert.Equal(300, source.NamedDestinations.Count);
 
-        PdfReadDocument output = PdfReadDocument.Open(PdfDocument.Load(input).Pages.Extract(300, 1, 150).ToBytes());
+        PdfReadDocument output = PdfReadDocument.Open(PdfDocument.Load(input).Pages.Extract(OfficePageSelector.From(300, 1, 150)).ToBytes());
         Assert.Equal(3, output.Pages.Count);
         int[] expected = { 300, 1, 150 };
         for (int index = 0; index < expected.Length; index++) {

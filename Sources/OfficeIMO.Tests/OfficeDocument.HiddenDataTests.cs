@@ -83,8 +83,8 @@ public sealed class OfficeDocumentHiddenDataTests {
             case ".pdf":
                 using (PdfDocument pdf = PdfDocument.Create()) {
                     pdf.Compose(builder => builder.Content(content => content.Paragraph("Shared text")));
-                    using PdfDocument authored = pdf.ReplaceProperties(new PdfDocumentProperties { Author = "Private Author" });
-                    return authored.ToBytes();
+                    pdf.ReplaceProperties(new PdfDocumentProperties { Author = "Private Author" });
+                    return pdf.ToBytes();
                 }
             default:
                 byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));

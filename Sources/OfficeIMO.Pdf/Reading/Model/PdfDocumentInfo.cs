@@ -30,10 +30,10 @@ public sealed partial class PdfDocumentInfo {
     private IReadOnlyDictionary<string, IReadOnlyList<PdfFormWidget>>? _formWidgetsByFieldName;
     private IReadOnlyDictionary<int, IReadOnlyList<PdfFormWidget>>? _formWidgetsByPageNumber;
 
-    internal PdfDocumentInfo(IReadOnlyList<PdfPageInfo> pages, PdfDocumentProperties metadata, IReadOnlyList<PdfOutlineItem> outlines, IReadOnlyList<PdfPageLabel> pageLabels, IReadOnlyList<PdfNamedDestination> namedDestinations, IReadOnlyList<PdfCatalogAction> catalogActions, IReadOnlyList<PdfAttachmentInfo> attachments, IReadOnlyList<PdfOutputIntentInfo> outputIntents, bool outputIntentsAreComplete, PdfXmpMetadataInfo? xmpMetadata, PdfTaggedContentInfo? taggedContent, PdfOptionalContentProperties? optionalContent, PdfDocumentOpenAction? openAction, PdfViewerPreferences? viewerPreferences, IReadOnlyList<PdfFormField> formFields, string? acroFormDefaultAppearance, int? acroFormQuadding, PdfAcroFormXfaInfo? acroFormXfa, bool? acroFormNeedAppearances, int? acroFormSignatureFlags, PdfDocumentSecurityInfo security, string? headerVersion, string? catalogPageMode, string? catalogPageLayout, string? catalogVersion, string? catalogLanguage, bool hasSignatures, bool hasForms, bool hasAnnotations, bool hasOutlines, bool hasCatalogViewSettings, bool hasPageLabels, bool hasCatalogNameTrees, bool hasNamedDestinations, bool hasOpenActions, bool hasViewerPreferences, bool hasTaggedContent, bool hasXmpMetadata, bool hasCatalogUri, bool hasOutputIntents, bool hasEmbeddedFiles, bool hasOptionalContent, bool hasActiveContent, bool hasOnlyFormOwnedActiveContent) {
+    internal PdfDocumentInfo(IReadOnlyList<PdfPageInfo> pages, PdfDocumentProperties metadata, IReadOnlyList<PdfBookmarkItem> outlines, IReadOnlyList<PdfPageLabel> pageLabels, IReadOnlyList<PdfNamedDestination> namedDestinations, IReadOnlyList<PdfCatalogAction> catalogActions, IReadOnlyList<PdfAttachmentInfo> attachments, IReadOnlyList<PdfOutputIntentInfo> outputIntents, bool outputIntentsAreComplete, PdfXmpMetadataInfo? xmpMetadata, PdfTaggedContentInfo? taggedContent, PdfOptionalContentProperties? optionalContent, PdfDocumentOpenAction? openAction, PdfViewerPreferences? viewerPreferences, IReadOnlyList<PdfFormField> formFields, string? acroFormDefaultAppearance, int? acroFormQuadding, PdfAcroFormXfaInfo? acroFormXfa, bool? acroFormNeedAppearances, int? acroFormSignatureFlags, PdfDocumentSecurityInfo security, string? headerVersion, string? catalogPageMode, string? catalogPageLayout, string? catalogVersion, string? catalogLanguage, bool hasSignatures, bool hasForms, bool hasAnnotations, bool hasOutlines, bool hasCatalogViewSettings, bool hasPageLabels, bool hasCatalogNameTrees, bool hasNamedDestinations, bool hasOpenActions, bool hasViewerPreferences, bool hasTaggedContent, bool hasXmpMetadata, bool hasCatalogUri, bool hasOutputIntents, bool hasEmbeddedFiles, bool hasOptionalContent, bool hasActiveContent, bool hasOnlyFormOwnedActiveContent) {
         Pages = pages;
         Metadata = metadata;
-        Outlines = outlines;
+        Bookmarks = outlines;
         PageLabels = pageLabels;
         NamedDestinations = namedDestinations;
         CatalogActions = catalogActions;
@@ -60,7 +60,7 @@ public sealed partial class PdfDocumentInfo {
         HasSignatures = hasSignatures;
         HasForms = hasForms;
         HasAnnotations = hasAnnotations;
-        HasOutlines = hasOutlines;
+        HasBookmarks = hasOutlines;
         HasCatalogViewSettings = hasCatalogViewSettings;
         HasPageLabels = hasPageLabels;
         HasCatalogNameTrees = hasCatalogNameTrees;
@@ -749,7 +749,7 @@ public sealed partial class PdfDocumentInfo {
     public PdfDocumentProperties Metadata { get; }
 
     /// <summary>Top-level document outline/bookmark entries.</summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines { get; }
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks { get; }
 
     /// <summary>Page-label rules read from the document catalog.</summary>
     public IReadOnlyList<PdfPageLabel> PageLabels { get; }
@@ -897,7 +897,7 @@ public sealed partial class PdfDocumentInfo {
     public bool HasAnnotations { get; }
 
     /// <summary>True when the document contains outline/bookmark markers.</summary>
-    public bool HasOutlines { get; }
+    public bool HasBookmarks { get; }
 
     /// <summary>True when the document contains catalog page mode or layout markers.</summary>
     public bool HasCatalogViewSettings { get; }

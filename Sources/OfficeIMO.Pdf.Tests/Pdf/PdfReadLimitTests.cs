@@ -294,12 +294,11 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxPages = 1, MaxTextSearchMatches = 1 }
         };
 
-        PdfDocument mergedDocument = PdfDocument.Load(first, readOptions)
-            .Append(PdfDocument.Load(second, readOptions));
-        PdfDocument mergedBytes = PdfDocument.Load(first, readOptions).Append(second);
+        PdfDocument mergedDocument = PdfDocument.Load(first, readOptions).Edited(copy => copy.Append(PdfDocument.Load(second, readOptions)));
+        PdfDocument mergedBytes = PdfDocument.Load(first, readOptions).Edited(copy => copy.Append(second));
 
         Assert.Equal(2, mergedDocument.Inspect().PageCount);
-        Assert.Equal(2, mergedDocument.Text.Find("owned match", new PdfTextSearchOptions { MatchCase = true }).Count);
+        Assert.Equal(2, mergedDocument.TextEditor.Find("owned match", new PdfTextSearchOptions { MatchCase = true }).Count);
         Assert.Equal(2, mergedBytes.Inspect().PageCount);
     }
 
@@ -500,17 +499,17 @@ public class PdfReadLimitTests {
         try {
             File.WriteAllBytes(path, source);
             OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() => placement switch {
-                "append" => target.Pages.Append(path, importOptions),
-                "prepend" => target.Pages.Prepend(path, importOptions),
-                _ => target.Pages.Insert(1, path, importOptions)
+                "append" => target.Edited(copy => copy.Pages.Append(path, OfficePageSelector.Parse("all"), importOptions)),
+                "prepend" => target.Edited(copy => copy.Pages.Prepend(path, importOptions: importOptions)),
+                _ => target.Edited(copy => copy.Pages.Insert(1, path, importOptions: importOptions))
             });
             Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
 
             using var stream = new ChunkedNonSeekableStream(source, maximumChunkSize: 3);
             OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() => placement switch {
-                "append" => target.Pages.Append(stream, importOptions),
-                "prepend" => target.Pages.Prepend(stream, importOptions),
-                _ => target.Pages.Insert(1, stream, importOptions)
+                "append" => target.Edited(copy => copy.Pages.Append(stream, OfficePageSelector.Parse("all"), importOptions)),
+                "prepend" => target.Edited(copy => copy.Pages.Prepend(stream, importOptions: importOptions)),
+                _ => target.Edited(copy => copy.Pages.Insert(1, stream, importOptions: importOptions))
             });
             Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
@@ -545,12 +544,12 @@ public class PdfReadLimitTests {
         try {
             File.WriteAllBytes(path, source);
             OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
-                overlay ? target.Stamp.OverlayPage(path, options) : target.Stamp.UnderlayPage(path, options));
+                overlay ? target.Edited(copy => copy.Stamp.OverlayPage(path, options)) : target.Edited(copy => copy.Stamp.UnderlayPage(path, options)));
             Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
 
             using var stream = new ChunkedNonSeekableStream(source, maximumChunkSize: 3);
             OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
-                overlay ? target.Stamp.OverlayPage(stream, options) : target.Stamp.UnderlayPage(stream, options));
+                overlay ? target.Edited(copy => copy.Stamp.OverlayPage(stream, options)) : target.Edited(copy => copy.Stamp.UnderlayPage(stream, options)));
             Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
         } finally {
@@ -1197,7 +1196,7 @@ public class PdfReadLimitTests {
         byte[] source = BuildMalformedFlatePageContentPdf();
         PdfDocument opened = PdfDocument.Load(source);
 
-        byte[] extracted = opened.Pages.Extract(1).ToBytes();
+        byte[] extracted = opened.Pages.Extract(OfficePageSelector.From(1)).ToBytes();
         PdfOperationResult<PdfDocument> result = opened.Pages.ExtractResult(OfficePageSelector.From(1));
 
         Assert.Single(PdfReadDocument.Open(extracted).Pages);

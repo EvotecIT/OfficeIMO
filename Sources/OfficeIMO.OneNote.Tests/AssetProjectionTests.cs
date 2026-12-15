@@ -42,7 +42,7 @@ public sealed class AssetProjectionTests {
         PdfDocumentConversionResult result = LoadFixture().ConvertToPdfWithEvidence(new OneNotePdfExportOptions(), default);
         PdfDocument loaded = PdfDocument.Load(new MemoryStream(result.ToBytes()));
 
-        Assert.Single(loaded.ExtractImages());
+        Assert.Single(loaded.Images.Extract());
         Assert.DoesNotContain("[Ink", loaded.ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-image");
     }

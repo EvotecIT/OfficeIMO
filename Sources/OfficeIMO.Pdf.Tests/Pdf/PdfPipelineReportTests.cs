@@ -7,7 +7,7 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void TryToBytes_ReportsExactGeneratedArtifact() {
         PdfDocument document = PdfDocument.Create()
-            .Meta(title: "Pipeline")
+            .WithInfo(title: "Pipeline")
             .Paragraph(paragraph => paragraph.AddText("Generated artifact"));
 
         PdfBytesResult result = document.SerializeWithEvidence();
@@ -79,11 +79,11 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void OpenMutationAndSave_PreserveArtifactChainAndDecision() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Before")
+            .WithInfo(title: "Before")
             .Paragraph(paragraph => paragraph.AddText("Pipeline mutation"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).UpdateProperties(title: "After");
+        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }));
         using var stream = new MemoryStream();
 
         PdfSaveResult result = updated.SaveWithEvidence(stream);
@@ -108,12 +108,11 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void AppendRevision_ReportsAppendOnlyMutation() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Before")
+            .WithInfo(title: "Before")
             .Paragraph(paragraph => paragraph.AddText("Append-only pipeline"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source))
-            .AppendMetadataRevision(title: "After");
+        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfPipelineStep mutation = Assert.Single(
             updated.Pipeline.Steps,
@@ -159,8 +158,7 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void GeneratedAppendMutation_ReportsTheExactConsumedInputArtifact() {
         PdfDocument updated = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddText("Generated mutation input"))
-            .AppendMetadataRevision(title: "After");
+            .Paragraph(paragraph => paragraph.AddText("Generated mutation input")).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfPipelineStep mutation = Assert.Single(
             updated.Pipeline.Steps,
@@ -182,9 +180,8 @@ public sealed class PdfPipelineReportTests {
             .Paragraph(paragraph => paragraph.AddText("Imported"))
             .ToBytes();
         PdfDocument appended = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddText("Target"))
-            .Pages.Append(importedPage);
-        PdfDocument cropped = appended.Pages.CropAndTranslate(0, 0, 300, 300, 1);
+            .Paragraph(paragraph => paragraph.AddText("Target")).Edited(copy => copy.Pages.Append(importedPage, OfficePageSelector.Parse("all")));
+        PdfDocument cropped = appended.Edited(copy => copy.Pages.CropAndTranslate(0, 0, 300, 300, OfficePageSelector.From(1)));
 
         PdfPipelineStep append = Assert.Single(
             appended.Pipeline.Steps,

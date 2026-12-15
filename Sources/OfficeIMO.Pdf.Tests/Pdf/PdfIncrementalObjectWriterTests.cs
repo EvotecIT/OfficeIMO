@@ -24,7 +24,7 @@ public class PdfIncrementalObjectWriterTests {
     [Fact]
     public void Append_XrefStreamRevisionPreservesPrefixAndReadsUpdatedObject() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Original xref-stream title")
+            .WithInfo(title: "Original xref-stream title")
             .Paragraph(paragraph => paragraph.AddText("Xref stream revision body"))
             .ToBytes();
         PdfDocumentSecurityInfo before = PdfSyntax.ReadDocumentSecurityInfo(source);

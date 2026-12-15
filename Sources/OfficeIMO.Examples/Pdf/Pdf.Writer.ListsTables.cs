@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.Pdf {
             style.ColumnWidthWeights = new List<double> { 110, 38, 58, 68, 170 };
             style.AutoFitColumns = false;
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Lists and Tables", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
                 .List(new[] {
@@ -54,9 +54,9 @@ namespace OfficeIMO.Examples.Pdf {
                         Header = { Format = "OfficeIMO.Pdf lists and tables", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                })
-                .Meta(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
-                .Save(path);
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Lists and Tables", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }
     }

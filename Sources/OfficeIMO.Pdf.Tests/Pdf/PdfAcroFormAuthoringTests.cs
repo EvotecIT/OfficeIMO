@@ -127,10 +127,10 @@ public class PdfAcroFormAuthoringTests {
                 JavaScript = "app.alert('radio');"
             })).ToBytes();
 
-        PdfDocument filled = PdfDocument.Load(authored).Forms.Fill(new Dictionary<string, string> {
+        PdfDocument filled = PdfDocument.Load(authored).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["country"] = "Two",
             ["option"] = "B"
-        });
+        }));
 
         PdfDocumentInfo info = filled.Inspect();
         Assert.Equal("Two", info.FormFieldsByName["country"].Value);
@@ -416,7 +416,7 @@ public class PdfAcroFormAuthoringTests {
     public void Flatten_PrunesIndirectWidgetActionGraphButKeepsPublicRedactionAnalysisClean() {
         byte[] source = BuildWidgetActionGraphPdf(includeOpenAction: false);
 
-        PdfDocument flattened = PdfDocument.Load(source).Forms.Flatten();
+        PdfDocument flattened = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten());
         IReadOnlyList<PdfSanitizationFinding> findings = PdfSanitizer.Analyze(flattened.ToBytes());
 
         Assert.Empty(flattened.Inspect().FormFields);

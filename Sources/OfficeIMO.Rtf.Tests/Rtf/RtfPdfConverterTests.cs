@@ -285,7 +285,7 @@ public class RtfPdfConverterTests {
         };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocument processed = result.Value.AppendMetadataRevision(title: "Processed RTF PDF");
+        PdfCore.PdfDocument processed = result.Value.Edited(copy => copy.UpdateProperties(new global::OfficeIMO.Pdf.PdfDocumentProperties { Title = "Processed RTF PDF" }, new global::OfficeIMO.Pdf.PdfMetadataUpdateOptions { AppendRevision = true }));
 
         Assert.True(result.HasWarnings);
         Assert.Contains(result.Warnings, warning => warning.Converter == "OfficeIMO.Rtf.Pdf" && warning.Code == "HeaderFooterSkipped");

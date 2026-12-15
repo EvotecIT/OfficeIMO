@@ -19,15 +19,15 @@ public sealed class PdfFormAppearancePlacementTests {
         PdfDocument source = PdfDocument.Load(PdfFormPlacementFixture.CreateAuthored(kind));
         var values = new Dictionary<string, string> { ["Value"] = "QgjH" };
         PdfDocument result = operation switch {
-            "filled" => source.Forms.Fill(values),
-            "appended" => source.Forms.AppendRevision(values, keepNeedAppearances: false),
+            "filled" => source.Edited(copy => copy.Forms.Fill(values)),
+            "appended" => source.Edited(copy => copy.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions { KeepNeedAppearances = false })),
             _ => source
         };
         PdfFormField field = Assert.Single(result.Forms.GetForInteraction().Fields);
         PdfFormWidget widget = Assert.Single(field.Widgets);
         Assert.Equal(operation == "authored" ? "HgjQ" : "QgjH", field.Value);
 
-        using PdfPigDocument flattened = PdfPigDocument.Open(result.Forms.Flatten().ToBytes());
+        using PdfPigDocument flattened = PdfPigDocument.Open(result.Edited(copy => copy.Forms.Flatten()).ToBytes());
         var letters = flattened.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal(4, letters.Length);
         Assert.All(letters, letter => {
@@ -45,7 +45,7 @@ public sealed class PdfFormAppearancePlacementTests {
     public void FlattenMissingAppearanceRetainsEffectiveRightAlignment(int? catalogAlignment, int? parentAlignment, int? widgetAlignment, bool selective) {
         PdfDocument source = PdfDocument.Load(PdfFormPlacementFixture.CreateWithoutAppearance(catalogAlignment, parentAlignment, widgetAlignment));
         PdfFormWidget widget = Assert.Single(Assert.Single(source.Forms.GetForInteraction().Fields).Widgets);
-        PdfDocument result = selective ? source.Forms.Flatten("Value") : source.Forms.Flatten();
+        PdfDocument result = selective ? source.Edited(copy => copy.Forms.Flatten(new[] { "Value" })) : source.Edited(copy => copy.Forms.Flatten());
 
         using PdfPigDocument flattened = PdfPigDocument.Open(result.ToBytes());
         var letters = flattened.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
@@ -62,7 +62,7 @@ public sealed class PdfFormAppearancePlacementTests {
         Assert.Equal("Group.Value", field.Name);
         PdfFormWidget widget = Assert.Single(field.Widgets);
 
-        using PdfPigDocument flattened = PdfPigDocument.Open(source.Forms.Flatten("Group.Value").ToBytes());
+        using PdfPigDocument flattened = PdfPigDocument.Open(source.Edited(copy => copy.Forms.Flatten(new[] { "Group.Value" })).ToBytes());
         var letters = flattened.GetPage(1).Letters.ToArray();
         Assert.Equal("HgjQ", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(letters.Min(letter => letter.StartBaseLine.X), widget.X2 - 40D, widget.X2 - 20D);

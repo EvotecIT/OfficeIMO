@@ -126,11 +126,11 @@ public sealed class PdfRedactionRegionAndAnnotationTests {
     [Fact]
     public void StandardRedactAnnotationRoundTripsIntoSourceBoundPlan() {
         PdfDocument source = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Paragraph(paragraph => paragraph.AddText("Annotation review target"));
-        PdfDocument annotated = source.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(
+        PdfDocument annotated = source.Edited(copy => copy.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(
             PdfRedactionRegion.Rectangle(1, 30, 700, 160, 30, "review-1")) {
             Contents = "Approved review area",
             Name = "redaction-review-1"
-        });
+        }));
 
         PdfAnnotation annotation = Assert.Single(annotated.Reader.AnnotationsBySubtype("Redact"));
         Assert.Equal("redaction-review-1", annotation.Name);
@@ -149,7 +149,7 @@ public sealed class PdfRedactionRegionAndAnnotationTests {
             new PdfRedactionPoint(20, 640)
         });
 
-        PdfDocument annotated = source.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(region));
+        PdfDocument annotated = source.Edited(copy => copy.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(region)));
         PdfAnnotation annotation = Assert.Single(annotated.Reader.AnnotationsBySubtype("Redact"));
         PdfRedactionArea roundTripped = Assert.Single(annotated.Redactions.PlanAnnotations().Areas);
 
@@ -244,8 +244,7 @@ public sealed class PdfRedactionRegionAndAnnotationTests {
             new PdfRedactionPoint(40, 30),
             new PdfRedactionPoint(50, 10)
         }, 4);
-        PdfDocument annotated = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Paragraph(paragraph => paragraph.AddText("annotation names"))
-            .Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(region) { Name = "review-path" });
+        PdfDocument annotated = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Paragraph(paragraph => paragraph.AddText("annotation names")).Edited(copy => copy.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(region) { Name = "review-path" }));
 
         string?[] names = annotated.Reader.AnnotationsBySubtype("Redact").Select(static annotation => annotation.Name).ToArray();
 

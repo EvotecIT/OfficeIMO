@@ -10,11 +10,12 @@ internal static partial class RtfPdfConverter {
 
         // Values set on PdfOptions.Metadata already seeded the document and replace the RTF's own.
         PdfCore.PdfDocumentMetadata configured = options.PdfOptions.Metadata;
-        pdf.Meta(
-            title: configured.Title == null ? document.Properties.Title : null,
-            author: configured.Author == null ? document.Properties.Author : null,
-            subject: configured.Subject == null ? document.Properties.Subject : null,
-            keywords: configured.Keywords == null ? document.Properties.Keywords : null);
+        pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
+            Title = configured.Title == null ? document.Properties.Title : null,
+            Author = configured.Author == null ? document.Properties.Author : null,
+            Subject = configured.Subject == null ? document.Properties.Subject : null,
+            Keywords = configured.Keywords == null ? document.Properties.Keywords : null
+        });
     }
 
     private static void ApplyPageSetup(RtfDocument document, RtfPageSetup setup, PdfCore.PdfCreateOptions options) {

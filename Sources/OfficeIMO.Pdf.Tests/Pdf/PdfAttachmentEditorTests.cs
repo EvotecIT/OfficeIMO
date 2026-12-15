@@ -39,7 +39,6 @@ public class PdfAttachmentEditorTests {
         Assert.Equal("approved", Encoding.UTF8.GetString(Assert.Single(replaced.ToDocument().Attachments.Extract()).Bytes));
         Assert.Empty(removed.ToDocument().Attachments.Extract());
         Assert.Equal(snapshot, source);
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Fact]

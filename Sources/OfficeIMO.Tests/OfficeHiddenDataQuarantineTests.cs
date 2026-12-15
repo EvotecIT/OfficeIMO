@@ -24,7 +24,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
 
         byte[] cleaned = result.ToArray();
         using PdfDocument saved = PdfDocument.Load(cleaned);
-        Assert.Empty(saved.ExtractAttachments());
+        Assert.Empty(saved.Attachments.Extract());
         Assert.False(saved.Inspect().HasEmbeddedFiles);
         Assert.DoesNotContain(Payload, Encoding.ASCII.GetString(cleaned), StringComparison.Ordinal);
     }
@@ -57,7 +57,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
 
         Assert.Empty(result.Quarantined);
         using PdfDocument saved = PdfDocument.Load(result.ToArray());
-        Assert.Empty(saved.ExtractAttachments());
+        Assert.Empty(saved.Attachments.Extract());
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         Assert.Equal("application/c2pa", credential.ContentType);
         Assert.Equal(keep, result.Quarantined.Single(item => item.Name == "keep.txt").ToArray());
         using PdfDocument saved = PdfDocument.Load(result.ToArray());
-        Assert.Empty(saved.ExtractAttachments());
+        Assert.Empty(saved.Attachments.Extract());
     }
 
     [Fact]

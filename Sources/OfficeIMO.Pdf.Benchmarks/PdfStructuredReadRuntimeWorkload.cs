@@ -21,15 +21,16 @@ public sealed class PdfStructuredReadRuntimeWorkload {
     public PdfStructuredReadRuntimeWorkload(int pages) {
         if (pages < 2 || pages > 500) throw new ArgumentOutOfRangeException(nameof(pages));
         Pages = pages;
-        _source = PdfDocument.Create(compose => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(compose => {
             for (int page = 1; page <= pages; page++) {
                 int number = page;
                 compose.Page(layout => layout.Size(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)).Canvas(canvas => canvas
                     .Text(Header, global::OfficeIMO.OfficeLength.Points(36D + .02D * number), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(10D + .001D * number))
                     .Text(Body(number), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(240D), global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(12D))));
             }
-        }, new PdfCreateOptions { CompressContentStreams = true, FileVersion = PdfFileVersion.Pdf17 })
-            .Meta(title: "OfficeIMO drifting header read corpus").ToBytes();
+        }, new PdfCreateOptions { CompressContentStreams = true, FileVersion = PdfFileVersion.Pdf17 });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO drifting header read corpus" });
+        _source = pdfWithInfo.ToBytes();
         SourceSha256 = Convert.ToHexString(SHA256.HashData(_source));
     }
 

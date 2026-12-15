@@ -173,16 +173,17 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         PdfLogicalTextBlock revenue = Assert.Single(layout.TextBlocks, block => block.Text.StartsWith("Quarterly", StringComparison.Ordinal));
         PdfLogicalTextBlock costs = Assert.Single(layout.TextBlocks, block => block.Text.StartsWith("Operating", StringComparison.Ordinal));
 
-        PdfDocument annotated = PdfDocument.Load(new MemoryStream(plain, writable: false)).Annotations.Add(new PdfAnnotationCreateOptions {
+        PdfDocument annotated = PdfDocument.Load(new MemoryStream(plain, writable: false));
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Highlight", Title = "Alice", Contents = "Confirm the figure",
             Rectangle = LineRectangle(revenue), QuadPoints = LineQuad(revenue)
-        }).ToDocument();
-        annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions {
+        });
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "StrikeOut", Rectangle = LineRectangle(costs), QuadPoints = LineQuad(costs)
-        }).ToDocument();
-        annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions {
+        });
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Text", Contents = "General remark", Rectangle = new[] { 20D, 20D, 40D, 40D }
-        }).ToDocument();
+        });
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(annotated.ToBytes(), "review.pdf");
 

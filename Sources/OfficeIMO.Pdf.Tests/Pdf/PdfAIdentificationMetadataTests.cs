@@ -34,7 +34,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfAIdentification(3, "B")
-            .Meta(title: "PDF/A identification primitive", author: "OfficeIMO")
+            .WithInfo(title: "PDF/A identification primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/A identification metadata is groundwork, not certification."))
             .ToBytes();
 
@@ -92,7 +92,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3A, "en-GB")
-            .Meta(title: "PDF/A groundwork bundle", author: "OfficeIMO")
+            .WithInfo(title: "PDF/A groundwork bundle", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/A groundwork bundle keeps formal profile generation disabled."))
             .ToBytes();
 
@@ -154,7 +154,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA4, "en-US")
-            .Meta(title: "PDF/A-4 groundwork bundle", author: "OfficeIMO")
+            .WithInfo(title: "PDF/A-4 groundwork bundle", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/A-4 groundwork bundle keeps formal profile generation disabled."))
             .ToBytes();
 
@@ -182,7 +182,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .ElectronicInvoiceMetadata("BASIC")
-            .Meta(title: "E-invoice XMP primitive", author: "OfficeIMO")
+            .WithInfo(title: "E-invoice XMP primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("E-invoice metadata is groundwork, not certification."))
             .ToBytes();
 
@@ -211,7 +211,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .AttachFacturXInvoiceXml(invoiceXml, "EN 16931", relationship: PdfAssociatedFileRelationship.Data)
-            .Meta(title: "E-invoice attachment primitive", author: "OfficeIMO")
+            .WithInfo(title: "E-invoice attachment primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("Factur-X/ZUGFeRD attachment metadata is groundwork, not certification."))
             .ToBytes();
 
@@ -250,7 +250,7 @@ public class PdfAIdentificationMetadataTests {
 
             byte[] bytes = PdfDocument.Create()
                 .AttachFacturXInvoiceXmlFile(invoicePath, "EN 16931")
-                .Meta(title: "E-invoice file attachment primitive", author: "OfficeIMO")
+                .WithInfo(title: "E-invoice file attachment primitive", author: "OfficeIMO")
                 .Paragraph(p => p.AddText("Factur-X/ZUGFeRD attachment metadata can be configured from a source XML file."))
                 .ToBytes();
 
@@ -308,7 +308,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .ConfigureFacturXGroundwork(invoiceXml, "EN 16931")
-            .Meta(title: "E-invoice groundwork bundle", author: "OfficeIMO")
+            .WithInfo(title: "E-invoice groundwork bundle", author: "OfficeIMO")
             .Paragraph(p => p.AddText("Factur-X/ZUGFeRD groundwork bundle keeps formal profile generation disabled."))
             .ToBytes();
 
@@ -396,7 +396,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfUaIdentification()
-            .Meta(title: "PDF/UA identification primitive", author: "OfficeIMO")
+            .WithInfo(title: "PDF/UA identification primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/UA identification metadata is groundwork, not certification."))
             .ToBytes();
 
@@ -419,7 +419,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfUaIdentification(2)
-            .Meta(title: "PDF/UA-2 identification primitive", author: "OfficeIMO")
+            .WithInfo(title: "PDF/UA-2 identification primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/UA-2 identification metadata is groundwork, not certification."))
             .ToBytes();
 
@@ -442,7 +442,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .ConfigurePdfUaGroundwork("en-GB")
-            .Meta(title: "PDF/UA groundwork bundle", author: "OfficeIMO")
+            .WithInfo(title: "PDF/UA groundwork bundle", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/UA groundwork bundle keeps formal profile generation disabled."))
             .ToBytes();
 
@@ -494,7 +494,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create()
             .ConfigurePdfUaGroundwork(PdfComplianceProfile.PdfUa2, "en-US")
-            .Meta(title: "PDF/UA-2 groundwork bundle", author: "OfficeIMO")
+            .WithInfo(title: "PDF/UA-2 groundwork bundle", author: "OfficeIMO")
             .H1("PDF/UA-2 groundwork")
             .Paragraph(p => p.AddText("PDF/UA-2 groundwork bundle keeps formal profile generation disabled."))
             .ToBytes();
@@ -532,7 +532,7 @@ public class PdfAIdentificationMetadataTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .TaggedStructure(PdfTaggedStructureMode.CatalogMarkers)
-            .Meta(title: "Tagged PDF marker primitive", author: "OfficeIMO")
+            .WithInfo(title: "Tagged PDF marker primitive", author: "OfficeIMO")
             .Paragraph(p => p.AddText("Tagged catalog markers are groundwork, not certification."))
             .ToBytes();
 

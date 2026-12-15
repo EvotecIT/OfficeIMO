@@ -25,7 +25,7 @@ public sealed class PdfPageOrientationReviewTests {
 
     [Fact]
     public async Task ReviewIsExplicitSnapshotBoundAndAppliesOneRelativeBatch() {
-        var document = Source().Pages.Rotate(90, 1);
+        var document = Source().Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1)));
         byte[] original = document.ToBytes();
         var options = new PdfOcrMergeOptions { Dpi = 72 };
         var review = await document.PrepareOrientationReviewAsync(Engine(90, .9), options);

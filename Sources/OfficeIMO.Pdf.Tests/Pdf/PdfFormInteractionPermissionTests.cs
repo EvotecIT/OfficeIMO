@@ -12,7 +12,7 @@ public class PdfFormInteractionPermissionTests {
     public void Form_metadata_and_widget_geometry_follow_form_permissions_without_enabling_content_extraction(
         PdfStandardPermissions permissions, bool canRead) {
         var original = PdfDocument.Create(document => document.Content(content => content.Canvas(canvas =>
-            canvas.TextField("Name", "Ada", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24))))).Pages.Rotate(90, 1);
+            canvas.TextField("Name", "Ada", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24))))).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1)));
         byte[] encrypted = original.Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner", AllowedPermissions = permissions
         }).Pdf;

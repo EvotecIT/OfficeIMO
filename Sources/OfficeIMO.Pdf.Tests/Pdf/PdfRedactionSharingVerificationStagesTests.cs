@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         private static PdfDocument CreateSource() => PdfDocument.Create(document => document.Content(content => content
-            .Paragraph("PRIVATE-MARKER").PageBreak().Paragraph("PUBLIC-MARKER"))).Meta(author: "PRIVATE-MARKER");
+            .Paragraph("PRIVATE-MARKER").PageBreak().Paragraph("PUBLIC-MARKER"))).WithInfo(author: "PRIVATE-MARKER");
 
         private static PdfRedactionVerificationOptions CreateVerification(IPdfRedactionExternalValidator? validator = null) {
             PdfRedactionVerificationOptions result = new PdfRedactionVerificationOptions {

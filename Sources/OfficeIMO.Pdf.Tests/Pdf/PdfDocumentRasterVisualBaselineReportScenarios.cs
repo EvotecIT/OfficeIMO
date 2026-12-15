@@ -30,7 +30,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf examples - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Links and Rules", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Links and Rules", author: "OfficeIMO")
             .H1("Links & Rules Demo", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85), linkUri: "https://github.com/EvotecIT/OfficeIMO")
             .Paragraph(p => {
                 p.AddText("Visit ");
@@ -71,7 +71,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 },
                 CreateOutlineFromHeadings = true
             })
-            .Meta(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
             .H1("Executive Security Summary", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("A polished first-party PDF report built with ");
@@ -127,7 +127,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(11),
                 DefaultTextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25)
             })
-            .Meta(title: "OfficeIMO.Pdf Line-Item Visual Gate", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Line-Item Visual Gate", author: "OfficeIMO")
             .Compose(document => {
                 document.Page(page => {
                     page.Content(content => {

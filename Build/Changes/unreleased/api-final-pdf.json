@@ -1,0 +1,25 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Html.Pdf",
+    "PSWriteOffice"
+  ],
+  "description": "Edits to a loaded or created `PdfDocument` now change that document, as Word, Excel and PowerPoint edits do, so `pdf.Pages.Remove(...); pdf.Save();` writes the edited file instead of the original. Page edits take an `OfficePageSelector`, metadata updates go through one `UpdateProperties`, bookmarks use one name, and the PDF read options are settable.",
+  "breaking": [
+    "pdf/pdf-edits-change-the-document",
+    "pdf/pdf-metadata-updates",
+    "pdf/pdf-page-edits-take-selectors",
+    "pdf/pdf-form-fill-and-flatten",
+    "pdf/pdf-clear-encryption",
+    "pdf/pdf-load-options-settable",
+    "pdf/pdf-bookmark-names",
+    "pdf/pdf-text-editor",
+    "pdf/pdf-extract-shortcuts",
+    "pdf/pdfa-save-async-report",
+    "pdf/pdf-conversion-proof-loss-policy",
+    "pdf/html-pdf-render-request-bytes",
+    "pdf/html-render-capability-gallery"
+  ]
+}

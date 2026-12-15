@@ -119,7 +119,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(expected, text);
         string pdfText = PdfCore.PdfReadDocument.Open(HtmlConversionDocument.Parse(html)
             .RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-                HtmlRenderEncoder.Pdf, options: renderOptions)).ToBytes()).ExtractText();
+                HtmlRenderEncoder.Pdf, options: renderOptions)).Value.ToBytes()).ExtractText();
         // Physical inline edges and hard breaks can add extraction whitespace;
         // the contract here is casing and contextual letters across serializers.
         Assert.Equal(string.Concat(expected.Where(character => !char.IsWhiteSpace(character))),

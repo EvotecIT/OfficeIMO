@@ -90,7 +90,7 @@ public class PdfThemeCompositionDefaultsTests {
 
         Letter[] letters = Letters(bytes);
         Assert.True(Word(letters, "Handbook")[0].PointSize > Word(letters, "Before")[0].PointSize + 4);
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(bytes).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
         Assert.Equal("Before", outline.Title);
     }
 

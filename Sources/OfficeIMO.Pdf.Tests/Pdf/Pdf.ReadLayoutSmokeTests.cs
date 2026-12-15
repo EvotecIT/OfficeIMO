@@ -16,7 +16,7 @@ public sealed partial class PdfReadLayoutSmokeTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
         try {
             var pdf = PdfDocument.Create()
-                .Meta(title: "Smoke")
+                .WithInfo(title: "Smoke")
                 .H1("Header")
                 .Paragraph(p => p.AddText("Line one for extraction."))
                 .Paragraph(p => p.AddText("Line two for extraction."));

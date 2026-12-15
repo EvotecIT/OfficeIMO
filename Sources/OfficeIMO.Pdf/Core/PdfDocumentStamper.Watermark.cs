@@ -10,13 +10,13 @@ public sealed partial class PdfDocumentStamper {
     /// requested pages and removes its previous occurrences on other pages. An unchanged foreground
     /// or background setting preserves its position relative to other page content.
     /// </summary>
-    public PdfDocument Watermark(PdfWatermarkOptions options, PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+    public void Watermark(PdfWatermarkOptions options, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: false, cancellationToken)!;
         Guard.NotNull(options, nameof(options));
         options.CancellationToken.ThrowIfCancellationRequested();
         PdfWatermarkOptions snapshot = options.Clone();
         snapshot.Validate();
-        return Content((canvas, page) => {
+        _document.Adopt(ContentCore((canvas, page) => {
             // A centered watermark shrinks to fit a smaller page; images keep their aspect ratio and text scales with the box.
             double fitX = snapshot.X is null ? Math.Min(1D, page.Width.ToPoints() / snapshot.Width.ToPoints()) : 1D;
             double fitY = snapshot.Y is null ? Math.Min(1D, page.Height.ToPoints() / snapshot.Height.ToPoints()) : 1D;
@@ -41,6 +41,6 @@ public sealed partial class PdfDocumentStamper {
             ContentIdentifier = snapshot.Id,
             WatermarkSettings = snapshot,
             TargetPages = snapshot.TargetPages, Opacity = snapshot.Opacity, BehindContent = snapshot.BehindContent
-        }, readOptions, cancellationToken: cancellationToken);
+        }, null, cancellationToken: cancellationToken));
     }
 }

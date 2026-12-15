@@ -118,11 +118,15 @@ public sealed class PdfEpubTextCleanupTests {
         return document.ToBytes();
     }
 
-    private static PdfDocument NewDocument() => PdfDocument.Create(new PdfCreateOptions {
-        PageSetup = { Size = new PdfPageSize(Pt(540), Pt(720)) },
-        CreateOutlineFromHeadings = false,
-        DefaultFont = PdfStandardFont.Helvetica
-    }).Meta(title: "Survey notes");
+    private static PdfDocument NewDocument() {
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = { Size = new PdfPageSize(Pt(540), Pt(720)) },
+            CreateOutlineFromHeadings = false,
+            DefaultFont = PdfStandardFont.Helvetica
+        });
+        document.UpdateProperties(new PdfDocumentProperties { Title = "Survey notes" });
+        return document;
+    }
 
     private static void Text(PdfPageCanvas canvas, string text, int top, int size = 12) =>
         canvas.Text(text, Pt(46), Pt(top), Pt(470), Pt(28), Pt(size), font: PdfStandardFont.Helvetica);

@@ -113,9 +113,8 @@ public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
             var document = Document ?? OfficeDocumentContext.Find<PdfDocument>()
                 ?? throw new PSArgumentException("Provide Document or use an Open-OfficePdf content block.");
             if (!ShouldProcess("PDF document", "Fill PDF form fields")) return;
-            var changed = Fill(document, values);
-            bool adopted = OfficeDocumentContext.Replace(document, changed);
-            if (PassThru || !adopted) WriteObject(changed);
+            Fill(document, values);
+            if (PassThru) WriteObject(document);
             return;
         }
         _inputs.AddRange(OfficePath.ResolveInputs(this, LiteralPath ?? Path ?? Array.Empty<string>(), LiteralPath != null));
@@ -128,18 +127,24 @@ public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
         foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
             if (!ShouldProcess(pair.Output, "Fill PDF form fields")) continue;
             using var document = PdfDocument.Load(pair.Input, PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions));
-            using var changed = Fill(document, values);
+            Fill(document, values);
             PdfCommandUtilities.EnsureDirectory(pair.Output);
-            changed.Save(pair.Output);
+            document.Save(pair.Output);
             if (PassThru) WriteObject(new FileInfo(pair.Output));
         }
     }
-    private PdfDocument Fill(PdfDocument document, IReadOnlyDictionary<string, string> values) {
-        if (Incremental) return document.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
-            KeepNeedAppearances = KeepNeedAppearances, GenerateAppearanceStreams = !KeepNeedAppearances
-        });
+    private void Fill(PdfDocument document, IReadOnlyDictionary<string, string> values) {
+        if (Incremental) {
+            document.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
+                KeepNeedAppearances = KeepNeedAppearances, GenerateAppearanceStreams = !KeepNeedAppearances
+            });
+            return;
+        }
         var options = PdfCommandUtilities.CreateFormFillerOptions(this, AppearanceFontPath, AppearanceFont, KeepNeedAppearances);
-        if (Flatten) return options == null ? document.Forms.FillAndFlatten(values) : document.Forms.FillAndFlatten(values, options);
-        return options == null ? document.Forms.Fill(values) : document.Forms.Fill(values, options);
+        if (Flatten) {
+            options ??= new PdfFormFillerOptions();
+            options.Flatten = true;
+        }
+        document.Forms.Fill(values, options);
     }
 }

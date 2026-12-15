@@ -1,88 +1,19 @@
-#pragma warning disable RS0026 // Existing optional-parameter overload families keep their shape.
+#pragma warning disable RS0026 // Each source type has one overload; the selector and options stay optional.
 
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocumentPages {
-    /// <summary>
-    /// Appends all pages from another loaded or generated PDF to this document.
-    /// </summary>
-    public PdfDocument Append(PdfDocument sourceDocument, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Append(
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Appends the selected pages from another loaded or generated PDF to this document.
-    /// </summary>
-    public PdfDocument Append(PdfDocument sourceDocument, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Append(
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            sourceSelector,
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Appends all pages from source PDF bytes to this document.
-    /// </summary>
-    public PdfDocument Append(byte[] sourcePdf, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Append(sourcePdf, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Append(byte[] sourcePdf, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) =>
         Import(sourcePdf, ImportPlacement.Append, insertBeforePageNumber: null, sourcePageNumbers: Array.Empty<int>(), importOptions, targetReadOptions);
-
-    /// <summary>
-    /// Appends the selected pages from source PDF bytes to this document.
-    /// </summary>
-    public PdfDocument Append(byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Append(sourcePdf, sourceSelector, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Append(byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) {
         Guard.NotNull(sourceSelector, nameof(sourceSelector));
         return Import(sourcePdf, ImportPlacement.Append, insertBeforePageNumber: null, GetSelectedSourcePages(sourcePdf, sourceSelector, importOptions?.SourceReadOptions, importOptions?.CancellationToken ?? default), importOptions, targetReadOptions);
     }
 
-    /// <summary>
-    /// Appends all pages from a readable source PDF stream to this document.
-    /// </summary>
-    public PdfDocument Append(Stream sourceStream, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Append(ReadSourceStream(sourceStream, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Appends the selected pages from a readable source PDF stream to this document.
-    /// </summary>
-    public PdfDocument Append(Stream sourceStream, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Append(ReadSourceStream(sourceStream, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Appends all pages from a source PDF file to this document.
-    /// </summary>
-    public PdfDocument Append(string sourcePath, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Append(ReadSourcePath(sourcePath, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Appends the selected pages from a source PDF file to this document.
-    /// </summary>
-    public PdfDocument Append(string sourcePath, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Append(ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
 
     /// <summary>
     /// Attempts to append pages from another loaded or generated PDF, returning diagnostics when blocked or failed.
@@ -154,86 +85,17 @@ public sealed partial class PdfDocumentPages {
         return _document.TryMutationOperation("Append pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ImportPages, () => Append(ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, options ?? _document.ReadOptions), options, cancellationToken: importOptions?.CancellationToken ?? default);
     }
 
-    /// <summary>
-    /// Prepends all pages from another loaded or generated PDF before this document.
-    /// </summary>
-    public PdfDocument Prepend(PdfDocument sourceDocument, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Prepend(
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Prepends the selected pages from another loaded or generated PDF before this document.
-    /// </summary>
-    public PdfDocument Prepend(PdfDocument sourceDocument, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Prepend(
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            sourceSelector,
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Prepends all pages from source PDF bytes before this document.
-    /// </summary>
-    public PdfDocument Prepend(byte[] sourcePdf, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Prepend(sourcePdf, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Prepend(byte[] sourcePdf, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) =>
         Import(sourcePdf, ImportPlacement.Prepend, insertBeforePageNumber: null, sourcePageNumbers: Array.Empty<int>(), importOptions, targetReadOptions);
-
-    /// <summary>
-    /// Prepends the selected pages from source PDF bytes before this document.
-    /// </summary>
-    public PdfDocument Prepend(byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Prepend(sourcePdf, sourceSelector, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Prepend(byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) {
         Guard.NotNull(sourceSelector, nameof(sourceSelector));
         return Import(sourcePdf, ImportPlacement.Prepend, insertBeforePageNumber: null, GetSelectedSourcePages(sourcePdf, sourceSelector, importOptions?.SourceReadOptions, importOptions?.CancellationToken ?? default), importOptions, targetReadOptions);
     }
 
-    /// <summary>
-    /// Prepends all pages from a readable source PDF stream before this document.
-    /// </summary>
-    public PdfDocument Prepend(Stream sourceStream, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Prepend(ReadSourceStream(sourceStream, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Prepends the selected pages from a readable source PDF stream before this document.
-    /// </summary>
-    public PdfDocument Prepend(Stream sourceStream, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Prepend(ReadSourceStream(sourceStream, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Prepends all pages from a source PDF file before this document.
-    /// </summary>
-    public PdfDocument Prepend(string sourcePath, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Prepend(ReadSourcePath(sourcePath, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Prepends the selected pages from a source PDF file before this document.
-    /// </summary>
-    public PdfDocument Prepend(string sourcePath, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Prepend(ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
 
     /// <summary>
     /// Attempts to prepend pages from another loaded or generated PDF, returning diagnostics when blocked or failed.
@@ -305,96 +167,17 @@ public sealed partial class PdfDocumentPages {
         return _document.TryMutationOperation("Prepend pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ImportPages, () => Prepend(ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, options ?? _document.ReadOptions), options, cancellationToken: importOptions?.CancellationToken ?? default);
     }
 
-    /// <summary>
-    /// Inserts all pages from another loaded or generated PDF before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, PdfDocument sourceDocument, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Insert(
-            insertBeforePageNumber,
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Inserts the selected pages from another loaded or generated PDF before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, PdfDocument sourceDocument, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNull(sourceDocument, nameof(sourceDocument));
-        return Insert(
-            insertBeforePageNumber,
-            sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default),
-            sourceSelector,
-            ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions), cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Inserts all pages from source PDF bytes before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, byte[] sourcePdf, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Insert(insertBeforePageNumber, sourcePdf, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Insert(int insertBeforePageNumber, byte[] sourcePdf, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) =>
         Import(sourcePdf, ImportPlacement.Insert, insertBeforePageNumber, Array.Empty<int>(), importOptions, targetReadOptions);
-
-    /// <summary>
-    /// Inserts the selected pages from source PDF bytes before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Insert(insertBeforePageNumber, sourcePdf, sourceSelector, importOptions, _document.ReadOptions);
-    }
 
     private PdfDocument Insert(int insertBeforePageNumber, byte[] sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) {
         Guard.NotNull(sourceSelector, nameof(sourceSelector));
         return Import(sourcePdf, ImportPlacement.Insert, insertBeforePageNumber, GetSelectedSourcePages(sourcePdf, sourceSelector, importOptions?.SourceReadOptions, importOptions?.CancellationToken ?? default), importOptions, targetReadOptions);
     }
 
-    /// <summary>
-    /// Inserts all pages from a readable source PDF stream before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, Stream sourceStream, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Insert(insertBeforePageNumber, ReadSourceStream(sourceStream, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
 
-    /// <summary>
-    /// Inserts the selected pages from a readable source PDF stream before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, Stream sourceStream, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        return Insert(insertBeforePageNumber, ReadSourceStream(sourceStream, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Inserts all pages from a source PDF file before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, string sourcePath, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Insert(insertBeforePageNumber, ReadSourcePath(sourcePath, importOptions), importOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Inserts the selected pages from a source PDF file before the supplied one-based page number.
-    /// Use target page count + 1 to insert at the end.
-    /// </summary>
-    public PdfDocument Insert(int insertBeforePageNumber, string sourcePath, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
-        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
-        return Insert(insertBeforePageNumber, ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, cancellationToken: cancellationToken);
-    }
 
     /// <summary>
     /// Attempts to insert pages from another loaded or generated PDF, returning diagnostics when blocked or failed.
@@ -464,6 +247,107 @@ public sealed partial class PdfDocumentPages {
         Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
         Guard.NotNull(sourceSelector, nameof(sourceSelector));
         return _document.TryMutationOperation("Insert pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.ImportPages, () => Insert(insertBeforePageNumber, ReadSourcePath(sourcePath, importOptions), sourceSelector, importOptions, options ?? _document.ReadOptions), options, cancellationToken: importOptions?.CancellationToken ?? default);
+    }
+
+    /// <summary>Appends the selected pages of another loaded or generated PDF to the end of this document.</summary>
+    /// <param name="sourceDocument">The PDF to copy pages from; it is not changed.</param>
+    /// <param name="sourceSelector">One-based source pages, in the order they are appended.</param>
+    /// <param name="importOptions">Source read settings and what to carry over with the pages.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    /// <remarks>To append whole documents use <see cref="PdfDocument.Append(PdfDocument, PdfMergeOptions?, CancellationToken)"/>.</remarks>
+    public void Append(PdfDocument sourceDocument, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(sourceSelector, nameof(sourceSelector));
+        ImportFrom(sourceDocument, ImportPlacement.Append, null, sourceSelector, importOptions, cancellationToken);
+    }
+
+    /// <summary>Appends the selected pages of a PDF held in memory to the end of this document.</summary>
+    public void Append(ReadOnlyMemory<byte> sourcePdf, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(sourceSelector, nameof(sourceSelector));
+        ImportFrom(sourcePdf, ImportPlacement.Append, null, sourceSelector, importOptions, cancellationToken);
+    }
+
+    /// <summary>Appends the selected pages of a readable PDF stream to the end of this document.</summary>
+    public void Append(Stream sourceStream, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(sourceSelector, nameof(sourceSelector));
+        ImportFrom(sourceStream, ImportPlacement.Append, null, sourceSelector, importOptions, cancellationToken);
+    }
+
+    /// <summary>Appends the selected pages of a PDF file to the end of this document.</summary>
+    public void Append(string sourcePath, OfficePageSelector sourceSelector, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(sourceSelector, nameof(sourceSelector));
+        ImportFrom(sourcePath, ImportPlacement.Append, null, sourceSelector, importOptions, cancellationToken);
+    }
+
+    /// <summary>Puts pages of another loaded or generated PDF before the first page of this document.</summary>
+    /// <param name="sourceDocument">The PDF to copy pages from; it is not changed.</param>
+    /// <param name="sourceSelector">One-based source pages in the order they are placed, or null for every page.</param>
+    /// <param name="importOptions">Source read settings and what to carry over with the pages.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    public void Prepend(PdfDocument sourceDocument, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourceDocument, ImportPlacement.Prepend, null, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Puts pages of a PDF held in memory before the first page of this document.</summary>
+    public void Prepend(ReadOnlyMemory<byte> sourcePdf, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourcePdf, ImportPlacement.Prepend, null, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Puts pages of a readable PDF stream before the first page of this document.</summary>
+    public void Prepend(Stream sourceStream, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourceStream, ImportPlacement.Prepend, null, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Puts pages of a PDF file before the first page of this document.</summary>
+    public void Prepend(string sourcePath, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourcePath, ImportPlacement.Prepend, null, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Inserts pages of another loaded or generated PDF before a one-based page; use page count + 1 to insert at the end.</summary>
+    /// <param name="insertBeforePageNumber">One-based page of this document that the inserted pages go before.</param>
+    /// <param name="sourceDocument">The PDF to copy pages from; it is not changed.</param>
+    /// <param name="sourceSelector">One-based source pages in the order they are placed, or null for every page.</param>
+    /// <param name="importOptions">Source read settings and what to carry over with the pages.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    public void Insert(int insertBeforePageNumber, PdfDocument sourceDocument, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourceDocument, ImportPlacement.Insert, insertBeforePageNumber, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Inserts pages of a PDF held in memory before a one-based page; use page count + 1 to insert at the end.</summary>
+    public void Insert(int insertBeforePageNumber, ReadOnlyMemory<byte> sourcePdf, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourcePdf, ImportPlacement.Insert, insertBeforePageNumber, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Inserts pages of a readable PDF stream before a one-based page; use page count + 1 to insert at the end.</summary>
+    public void Insert(int insertBeforePageNumber, Stream sourceStream, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourceStream, ImportPlacement.Insert, insertBeforePageNumber, sourceSelector, importOptions, cancellationToken);
+
+    /// <summary>Inserts pages of a PDF file before a one-based page; use page count + 1 to insert at the end.</summary>
+    public void Insert(int insertBeforePageNumber, string sourcePath, OfficePageSelector? sourceSelector = null, PdfPageImportOptions? importOptions = null, CancellationToken cancellationToken = default) =>
+        ImportFrom(sourcePath, ImportPlacement.Insert, insertBeforePageNumber, sourceSelector, importOptions, cancellationToken);
+
+    private void ImportFrom(PdfDocument sourceDocument, ImportPlacement placement, int? insertBeforePageNumber, OfficePageSelector? sourceSelector, PdfPageImportOptions? importOptions, CancellationToken cancellationToken) {
+        Guard.NotNull(sourceDocument, nameof(sourceDocument));
+        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
+        byte[] sourcePdf = sourceDocument.GetBytesForOperation(importOptions?.CancellationToken ?? default);
+        ImportFrom(sourcePdf, placement, insertBeforePageNumber, sourceSelector, ResolveSourceImportOptions(importOptions, sourceDocument.ReadOptions));
+    }
+
+    private void ImportFrom(ReadOnlyMemory<byte> sourcePdf, ImportPlacement placement, int? insertBeforePageNumber, OfficePageSelector? sourceSelector, PdfPageImportOptions? importOptions, CancellationToken cancellationToken) {
+        if (sourcePdf.IsEmpty) throw new ArgumentException("Source PDF bytes cannot be empty.", nameof(sourcePdf));
+        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
+        ImportFrom(PdfDocumentSource.GetWholeArrayOrCopy(sourcePdf), placement, insertBeforePageNumber, sourceSelector, importOptions);
+    }
+
+    private void ImportFrom(Stream sourceStream, ImportPlacement placement, int? insertBeforePageNumber, OfficePageSelector? sourceSelector, PdfPageImportOptions? importOptions, CancellationToken cancellationToken) {
+        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
+        ImportFrom(ReadSourceStream(sourceStream, importOptions), placement, insertBeforePageNumber, sourceSelector, importOptions);
+    }
+
+    private void ImportFrom(string sourcePath, ImportPlacement placement, int? insertBeforePageNumber, OfficePageSelector? sourceSelector, PdfPageImportOptions? importOptions, CancellationToken cancellationToken) {
+        Guard.NotNullOrWhiteSpace(sourcePath, nameof(sourcePath));
+        importOptions = PdfOperationCancellation.Bind(importOptions, createWhenNull: true, cancellationToken);
+        ImportFrom(ReadSourcePath(sourcePath, importOptions), placement, insertBeforePageNumber, sourceSelector, importOptions);
+    }
+
+    private void ImportFrom(byte[] sourcePdf, ImportPlacement placement, int? insertBeforePageNumber, OfficePageSelector? sourceSelector, PdfPageImportOptions? importOptions) {
+        int[] sourcePages = sourceSelector is null
+            ? Array.Empty<int>()
+            : GetSelectedSourcePages(sourcePdf, sourceSelector, importOptions?.SourceReadOptions, importOptions?.CancellationToken ?? default);
+        _document.Adopt(Import(sourcePdf, placement, insertBeforePageNumber, sourcePages, importOptions, _document.ReadOptions));
     }
 
     private PdfDocument Import(byte[] sourcePdf, ImportPlacement placement, int? insertBeforePageNumber, int[] sourcePageNumbers, PdfPageImportOptions? importOptions, PdfLoadOptions targetReadOptions) {

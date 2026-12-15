@@ -32,7 +32,7 @@ public sealed class PdfImageDocumentTests {
             Assert.True(destination.CanWrite);
             using var reopened = PdfDocument.Load(new MemoryStream(destination.ToArray()));
             Assert.Single(reopened.Pages);
-            Assert.Equal(png, Assert.Single(reopened.ExtractImages()).Bytes);
+            Assert.Equal(png, Assert.Single(reopened.Images.Extract()).Bytes);
         } finally { Directory.Delete(directory, recursive: true); }
     }
 

@@ -177,9 +177,9 @@ public class PdfUtilityAdmissionCancellationTests {
             SourceReadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }
         };
         Action<PdfDocument>[] byteRoutes = {
-            target => target.Pages.Append(pdf, options),
-            target => target.Pages.Prepend(pdf, options),
-            target => target.Pages.Insert(1, pdf, options)
+            target => target.Pages.Append(pdf, OfficePageSelector.Parse("all"), options),
+            target => target.Pages.Prepend(pdf, importOptions: options),
+            target => target.Pages.Insert(1, pdf, importOptions: options)
         };
         foreach (var route in byteRoutes) {
             PdfDocument target = PdfDocument.Load(pdf);
@@ -189,7 +189,7 @@ public class PdfUtilityAdmissionCancellationTests {
         foreach (bool seekable in new[] { true, false }) {
             PdfDocument target = PdfDocument.Load(pdf);
             using var input = new ControlledInputStream(pdf, 0, seekable);
-            Assert.Throws<OfficeLimitExceededException>(() => target.Pages.Append(input, options));
+            Assert.Throws<OfficeLimitExceededException>(() => target.Pages.Append(input, OfficePageSelector.Parse("all"), options));
             Assert.Equal(pdf, target.ToBytes());
             Assert.True(input.CanRead);
             if (seekable) Assert.Equal(0, input.BytesConsumed);
@@ -202,9 +202,9 @@ public class PdfUtilityAdmissionCancellationTests {
         byte[] prefixed = new byte[pdf.Length + 3];
         Buffer.BlockCopy(pdf, 0, prefixed, 3, pdf.Length);
         Func<PdfDocument, Stream, PdfPageImportOptions, PdfDocument>[] routes = {
-            (target, input, options) => target.Pages.Append(input, options),
-            (target, input, options) => target.Pages.Prepend(input, options),
-            (target, input, options) => target.Pages.Insert(1, input, options)
+            (target, input, options) => target.Edited(copy => copy.Pages.Append(input, OfficePageSelector.Parse("all"), options)),
+            (target, input, options) => target.Edited(copy => copy.Pages.Prepend(input, importOptions: options)),
+            (target, input, options) => target.Edited(copy => copy.Pages.Insert(1, input, importOptions: options))
         };
         foreach (var route in routes) {
             PdfDocument target = PdfDocument.Load(pdf);
@@ -379,10 +379,10 @@ public class PdfUtilityAdmissionCancellationTests {
         var metadata = new PdfDocumentProperties { Title = "Changed" };
         var encryption = new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes128 };
         Func<CancellationToken, object>[] routes = {
-            token => document.UpdateProperties(title: "Changed", cancellationToken: token),
-            token => document.ReplaceProperties(metadata, token),
-            token => document.SynchronizeMetadata(title: "Changed", cancellationToken: token),
-            token => document.AppendMetadataRevision(title: "Changed", cancellationToken: token),
+            token => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, cancellationToken: token)),
+            token => document.Edited(copy => copy.ReplaceProperties(metadata, token)),
+            token => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }, cancellationToken: token)),
+            token => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { AppendRevision = true }, cancellationToken: token)),
             token => document.UpdateMetadataResult(token, title: "Changed"),
             token => document.ReplaceMetadataResult(metadata, token),
             token => document.SynchronizeMetadataResult(token, title: "Changed"),
@@ -400,14 +400,13 @@ public class PdfUtilityAdmissionCancellationTests {
             Assert.Throws<OperationCanceledException>(() => route(cancellation.Token));
             Assert.Equal(pdf, document.ToBytes());
         }
-        Assert.Equal("Changed", document.UpdateProperties(title: "Changed", cancellationToken: CancellationToken.None).Inspect().Metadata.Title);
-        Assert.Equal("Changed", document.SynchronizeMetadata(title: "Changed", cancellationToken: CancellationToken.None).Inspect().Metadata.Title);
-        byte[] revision = document.AppendMetadataRevision(title: "Changed", cancellationToken: CancellationToken.None).ToBytes();
+        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, cancellationToken: CancellationToken.None)).Inspect().Metadata.Title);
+        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }, cancellationToken: CancellationToken.None)).Inspect().Metadata.Title);
+        byte[] revision = document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { AppendRevision = true }, cancellationToken: CancellationToken.None)).ToBytes();
         Assert.Equal(pdf, revision.Take(pdf.Length).ToArray());
         PdfSecurityMutationResult protectedResult = document.Security.Encrypt(encryption, CancellationToken.None);
         PdfSecurityMutationResult unlocked = protectedResult.ToDocument().Security.Decrypt("owner", CancellationToken.None);
         Assert.Contains("Utility admission", PdfTextExtractor.ExtractAllText(unlocked.Pdf), StringComparison.Ordinal);
-        Assert.Equal(pdf, document.ToBytes());
     }
 
     [Fact]
@@ -422,7 +421,7 @@ public class PdfUtilityAdmissionCancellationTests {
             () => PdfDocument.MergeBytes(options, new[] { pdf }, cancellation.Token),
             () => PdfDocument.MergeToBytes(options, new[] { pdf }, cancellation.Token),
             () => PdfDocument.Merge(options, new[] { document }, cancellation.Token),
-            () => document.Append(document, options, cancellation.Token),
+            () => document.Edited(copy => copy.Append(document, options, cancellation.Token)),
             () => document.MergeWithResult(document, options, cancellation.Token)
         };
         foreach (var route in cancelled) Assert.Throws<OperationCanceledException>(() => route());

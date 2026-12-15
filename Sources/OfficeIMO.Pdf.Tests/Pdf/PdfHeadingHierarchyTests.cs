@@ -16,7 +16,7 @@ public class PdfHeadingHierarchyTests {
         if (tagged) document.TaggedPdfCatalogMarkers();
         document.Content.Heading("ParentHeading", 1).Heading("SparseHeading", level);
         byte[] bytes = document.ToBytes();
-        Assert.Equal(2, Assert.Single(Assert.Single(PdfInspector.Inspect(bytes).Outlines).Children).Level);
+        Assert.Equal(2, Assert.Single(Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).Children).Level);
         var heading = Assert.Single(PdfDocumentReadResult.Load(bytes).Headings, item => item.Text == "SparseHeading");
         Assert.Equal(tagged ? level : 2, heading.Level);
     }
@@ -50,7 +50,7 @@ public class PdfHeadingHierarchyTests {
         var logical = PdfDocumentReadResult.Load(bytes);
         Assert.Single(logical.GetLinksByUri(uri));
         Assert.Equal(9, Assert.Single(logical.Headings, heading => heading.Text.Contains("PlainMarker")).Level);
-        Assert.Equal("Outline title", Assert.Single(PdfInspector.Inspect(bytes).Outlines).Title);
+        Assert.Equal("Outline title", Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).Title);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class PdfHeadingHierarchyTests {
         Assert.Equal(3, tagged.RoleMap.Count);
         foreach (string role in new[] { "H7", "H8", "H9" }) Assert.Equal("H6", tagged.RoleMap[role]);
 
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(bytes).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
         for (int level = 1; level <= 9; level++) {
             Assert.Equal("HeadingLevel" + level, outline.Title);
             Assert.Equal(level, outline.Level);

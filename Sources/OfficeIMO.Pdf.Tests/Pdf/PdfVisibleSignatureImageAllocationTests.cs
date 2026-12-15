@@ -59,7 +59,7 @@ public sealed class PdfVisibleSignatureImageAllocationTests {
                     VisibleAppearance = new PdfVisibleSignatureAppearanceOptions { ImageBytes = png, ShowText = false },
                     ReservedSignatureContentsBytes = 512
                 }).PreparedPdf,
-            "stamp" => PdfDocument.Load(source).Stamp.Image(png).ToBytes(),
+            "stamp" => PdfDocument.Load(source).Edited(copy => copy.Stamp.Image(png)).ToBytes(),
             _ => PdfDocument.Load(source).Annotations.AddStamp(new PdfStampAnnotationOptions { ImageBytes = png }).Bytes
         };
         var objects = PdfSyntax.ParseObjects(result).Map;

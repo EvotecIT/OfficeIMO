@@ -178,8 +178,9 @@ internal sealed partial class BrowserPdfToolService {
 
     private static PdfToolExecution Optimize(PdfToolRequest request) {
         SelectedDocument file = request.Files[0];
-        PdfOptimizationActionResult result = Open(file).Optimization.Apply(request.OptimizationProfile);
-        int pages = result.ToDocument().Inspect().PageCount;
+        PdfDocument document = Open(file);
+        PdfOptimizationActionResult result = document.Optimization.Apply(request.OptimizationProfile);
+        int pages = document.Inspect().PageCount;
         string sizeSummary = result.SavedBytes > 0
             ? $"Saved {FormatBytes(result.SavedBytes)} without rasterizing pages."
             : "The original was retained because the candidate was not smaller.";
@@ -210,7 +211,7 @@ internal sealed partial class BrowserPdfToolService {
         return new PdfToolExecution(
             PdfArtifact(result.Pdf, OutputName(file, "protected")),
             "Created an AES-256 password-protected PDF.",
-            result.ToDocument().Inspect().PageCount,
+            result.PreservationReport.Rewritten.PageCount,
             [new("AES-256 protection", "The output was read back as encrypted and includes rewrite-preservation evidence in the operation report.", "ocx-dot--good")],
             new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["algorithm"] = encryption.Algorithm.ToString(),
@@ -232,7 +233,7 @@ internal sealed partial class BrowserPdfToolService {
         return new PdfToolExecution(
             PdfArtifact(result.Pdf, OutputName(file, "unlocked")),
             "Created a separate PDF without Standard password security.",
-            result.ToDocument().Inspect().PageCount,
+            document.Inspect().PageCount,
             [new("Protection removed", "The source file was not changed; the downloaded copy was read back as unencrypted.", "ocx-dot--good")],
             new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["outputEncrypted"] = result.IsEncrypted.ToString(),
@@ -249,7 +250,8 @@ internal sealed partial class BrowserPdfToolService {
         if (!plan.HasMatches) {
             throw new InvalidOperationException("No matching text was found; no PDF was produced.");
         }
-        PdfDocument redacted = source.Redactions.Apply(plan).ThrowIfUnverified().ToDocument();
+        source.Redactions.Apply(plan).ThrowIfUnverified();
+        PdfDocument redacted = source;
         var verificationOptions = new PdfRedactionVerificationOptions { MatchCase = false };
         verificationOptions.RequireRemovedText(FindConcreteRedactionMarkers(plan, request.RedactionText));
         PdfRedactionVerificationReport verification = redacted.Redactions.Verify(verificationOptions);

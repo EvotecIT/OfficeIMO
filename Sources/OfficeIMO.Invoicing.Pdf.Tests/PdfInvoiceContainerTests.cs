@@ -212,7 +212,7 @@ public sealed class PdfInvoiceContainerTests {
         Assert.Equal(payable, decimal.Parse(amount.InvoiceValue!, System.Globalization.CultureInfo.InvariantCulture));
 
         PdfPageRegion Locate(string text) {
-            PdfTextMatch match = Assert.Single(document.Text.Find(text));
+            PdfTextMatch match = Assert.Single(document.TextEditor.Find(text));
             return new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height);
         }
     }
@@ -222,7 +222,7 @@ public sealed class PdfInvoiceContainerTests {
         PdfInvoiceDocument snapshot = Snapshot();
         PdfDocument document = PdfDocument.Load(snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes());
         string date = snapshot.ToInvoice().IssueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        PdfTextMatch match = Assert.Single(document.Text.Find(date));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find(date));
         var region = new PdfPageRegion(match.PageNumber, match.X - 1, match.Y - 1, match.Width + 2, match.Height + 2);
         var comparisons = PdfInvoicePresentation.CompareText(document, new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
             [PdfInvoicePresentationField.IssueDate] = region

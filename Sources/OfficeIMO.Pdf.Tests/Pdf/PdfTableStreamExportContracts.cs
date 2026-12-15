@@ -992,8 +992,7 @@ public class PdfTableStreamExportContracts {
 
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Invoice"))
-            .ToBytes()))
-            .UpdateProperties(title: "Invoice");
+            .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice" }));
         PdfWordExportOptions visualOptions = PdfWordExportOptions.CreateVisualPages();
         visualOptions.IncludeMetadata = false;
         PdfWordConversionResult visualResult = opened.ConvertToWordWithEvidence(visualOptions);
@@ -1043,8 +1042,7 @@ public class PdfTableStreamExportContracts {
     public void TableAndPowerPointConversionsReportOmittedDocumentMetadata() {
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
                 .Paragraph(paragraph => paragraph.AddText("Invoice metadata source"))
-                .ToBytes()))
-            .UpdateProperties(title: "Invoice", author: "Accounts payable");
+                .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice", Author = "Accounts payable" }));
         PdfDocumentReadResult logical = opened.Read();
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
         Assert.True(scope.HasDocumentMetadata);

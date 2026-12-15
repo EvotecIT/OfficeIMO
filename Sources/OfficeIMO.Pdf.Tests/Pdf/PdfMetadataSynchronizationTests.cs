@@ -9,7 +9,7 @@ public class PdfMetadataSynchronizationTests {
         const string title = "\u0129 /Author \u0128Injected";
 
         byte[] pdf = PdfDocument.Create()
-            .Meta(title: title)
+            .WithInfo(title: title)
             .Paragraph(paragraph => paragraph.AddText("Metadata encoding"))
             .ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
@@ -25,7 +25,7 @@ public class PdfMetadataSynchronizationTests {
         var options = new PdfCreateOptions { IncludeXmpMetadata = true }
             .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
         byte[] source = PdfDocument.Create(options)
-            .Meta(
+            .WithInfo(
                 title: "Original title",
                 author: "Original author",
                 subject: "Preserved subject",
@@ -66,12 +66,11 @@ public class PdfMetadataSynchronizationTests {
     [Fact]
     public void FluentSynchronizeMetadata_CreatesXmpWhenMissing() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Info only", author: "Existing author")
+            .WithInfo(title: "Info only", author: "Existing author")
             .Paragraph(paragraph => paragraph.AddText("Create synchronized XMP"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(source)
-            .SynchronizeMetadata(title: "Created XMP", keywords: "one; two");
+        PdfDocument updated = PdfDocument.Load(source).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Created XMP", Keywords = "one; two" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }));
         PdfDocumentInfo info = updated.Inspect();
 
         Assert.Equal("Created XMP", info.Metadata.Title);
@@ -84,7 +83,7 @@ public class PdfMetadataSynchronizationTests {
     [Fact]
     public void SynchronizeMetadata_CanPreserveMissingXmpByPolicy() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Info only")
+            .WithInfo(title: "Info only")
             .Paragraph(paragraph => paragraph.AddText("No XMP creation"))
             .ToBytes();
 
@@ -103,7 +102,7 @@ public class PdfMetadataSynchronizationTests {
         var options = new PdfCreateOptions { IncludeXmpMetadata = true }
             .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
         byte[] source = PdfDocument.Create(options)
-            .Meta(title: "Original", author: "Existing author")
+            .WithInfo(title: "Original", author: "Existing author")
             .Paragraph(paragraph => paragraph.AddText("Append-only synchronized metadata"))
             .ToBytes();
 
@@ -132,7 +131,7 @@ public class PdfMetadataSynchronizationTests {
     [Fact]
     public void TrySynchronizeMetadata_SelectsAppendOnlyForAnExistingRevision() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Original")
+            .WithInfo(title: "Original")
             .Paragraph(paragraph => paragraph.AddText("Existing revision body"))
             .ToBytes();
         byte[] revised = PdfIncrementalUpdater.UpdateMetadata(source, author: "First revision");

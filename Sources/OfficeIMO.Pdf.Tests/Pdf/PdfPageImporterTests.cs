@@ -41,7 +41,7 @@ public class PdfPageImporterTests {
         byte[] target = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Meta(title: "Target", author: "OfficeIMO")
+            .WithInfo(title: "Target", author: "OfficeIMO")
             .Paragraph(p => p.AddText("Target page"))
             .TextAnnotation("Target note")
             .ToBytes();
@@ -516,7 +516,7 @@ public class PdfPageImporterTests {
 
     private static byte[] BuildPdf(string title, params string[] pages) {
         var doc = PdfDocument.Create()
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(pages[0]));
 
         if (pages.Length > 1) {
@@ -538,7 +538,7 @@ public class PdfPageImporterTests {
         return PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(pageText))
             .FreeTextAnnotation(
                 "Import review note",

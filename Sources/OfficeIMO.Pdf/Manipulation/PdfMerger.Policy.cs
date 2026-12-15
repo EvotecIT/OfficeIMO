@@ -181,7 +181,7 @@ internal static partial class PdfMerger {
         var result = new List<MergedOutlineNode>();
         int pageOffset = 0;
         foreach (ImportedSource source in sources) {
-            foreach (PdfOutlineItem outline in source.Document.Outlines) {
+            foreach (PdfBookmarkItem outline in source.Document.Bookmarks) {
                 ImportOutline(result, outline, pageOffset);
             }
             pageOffset += source.PageObjectNumbers.Length;
@@ -189,9 +189,9 @@ internal static partial class PdfMerger {
         return result.AsReadOnly();
     }
 
-    private static void ImportOutline(List<MergedOutlineNode> target, PdfOutlineItem outline, int pageOffset) {
+    private static void ImportOutline(List<MergedOutlineNode> target, PdfBookmarkItem outline, int pageOffset) {
         var children = new List<MergedOutlineNode>();
-        foreach (PdfOutlineItem child in outline.Children) {
+        foreach (PdfBookmarkItem child in outline.Children) {
             ImportOutline(children, child, pageOffset);
         }
         if (!outline.PageNumber.HasValue) {
@@ -227,9 +227,9 @@ internal static partial class PdfMerger {
         !string.IsNullOrEmpty(metadata.Title) || !string.IsNullOrEmpty(metadata.Author) ||
         !string.IsNullOrEmpty(metadata.Subject) || !string.IsNullOrEmpty(metadata.Keywords);
 
-    private static int CountOutlines(IReadOnlyList<PdfOutlineItem> outlines) {
+    private static int CountOutlines(IReadOnlyList<PdfBookmarkItem> outlines) {
         int count = 0;
-        foreach (PdfOutlineItem outline in outlines) count += 1 + CountOutlines(outline.Children);
+        foreach (PdfBookmarkItem outline in outlines) count += 1 + CountOutlines(outline.Children);
         return count;
     }
 

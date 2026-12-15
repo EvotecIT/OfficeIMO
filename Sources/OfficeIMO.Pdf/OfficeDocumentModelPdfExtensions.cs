@@ -24,8 +24,10 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         PdfCreateOptions pdfOptions = options.CreatePdfSnapshot();
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(report, ConverterName);
-        PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions)
-            .Meta(source.Source.Title, source.Source.Author, source.Source.Subject, source.Source.Keywords);
+        PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions);
+        document.UpdateProperties(new PdfDocumentProperties {
+            Title = source.Source.Title, Author = source.Source.Author, Subject = source.Source.Subject, Keywords = source.Source.Keywords
+        }, cancellationToken: cancellationToken);
         OfficeRasterDecodeOptions rasterDecodeOptions = options.SnapshotRasterDecodeOptions();
         rasterDecodeOptions.MaxDecodedPixels = Math.Min(
             rasterDecodeOptions.MaxDecodedPixels, OfficeImagePdfCompatibility.DefaultMaxTranscodePixels);

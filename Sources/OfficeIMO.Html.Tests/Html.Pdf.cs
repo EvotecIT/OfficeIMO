@@ -2785,15 +2785,15 @@ public sealed class HtmlPdfTests {
     }
 
     private static byte[] CreateLogicalSamplePdf() {
-        return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
+        PdfDocument pdfWithInfo = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
                     Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-            })
-            .Meta(title: "Logical PDF sample", author: "OfficeIMO")
-            .H1("Logical Heading")
+            });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Logical PDF sample", Author = "OfficeIMO" });
+        return pdfWithInfo.H1("Logical Heading")
             .Paragraph(paragraph => paragraph.AddText("Logical readback marker."))
             .Bullets(new[] { "Detected logical bullet" })
             .Table(new[] {
@@ -2829,15 +2829,15 @@ public sealed class HtmlPdfTests {
     }
 
     private static byte[] CreatePdfHtmlSummarySamplePdf(string linkUri) {
-        return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
+        PdfDocument pdfWithInfo3 = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
                     Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-            })
-            .Meta(title: "PDF to HTML summary sample", author: "OfficeIMO")
-            .H1("Logical Heading")
+            });
+        pdfWithInfo3.UpdateProperties(new PdfDocumentProperties { Title = "PDF to HTML summary sample", Author = "OfficeIMO" });
+        return pdfWithInfo3.H1("Logical Heading")
             .Paragraph(paragraph => paragraph.AddText("Logical readback marker."))
             .Bullets(new[] { "Detected logical bullet" })
             .Table(new[] {
@@ -2890,7 +2890,7 @@ public sealed class HtmlPdfTests {
 
     private static string GetFlattenedFormAppearanceText(byte[] pdf) {
         using var source = PdfCore.PdfDocument.Load(new MemoryStream(pdf));
-        using var flattened = source.Forms.Flatten();
+        using var flattened = source.Edited(copy => copy.Forms.Flatten());
         using var read = UglyToad.PdfPig.PdfDocument.Open(flattened.ToBytes());
         return string.Concat(read.GetPages().Select(page => page.Text));
     }

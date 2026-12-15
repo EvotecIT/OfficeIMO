@@ -59,7 +59,10 @@ public sealed class StudioNativeCommentsAndFormsTests : IDisposable {
         string plain = CreateTextPdf("plain-resolve.pdf", "One");
         // An incremental revision makes annotation changes go into an appended revision, as a tagged PDF's do.
         string incremental = CreateTextPdf("incremental-resolve.pdf", "One");
-        File.WriteAllBytes(incremental, PdfDocument.Load(incremental).AppendMetadataRevision(title: "Draft").ToBytes());
+        using (PdfDocument draft = PdfDocument.Load(incremental)) {
+            draft.UpdateProperties(new PdfDocumentProperties { Title = "Draft" }, new PdfMetadataUpdateOptions { AppendRevision = true });
+            File.WriteAllBytes(incremental, draft.ToBytes());
+        }
 
         foreach (string path in new[] { plain, incremental }) {
             using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(path, null, default);

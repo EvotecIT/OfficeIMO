@@ -142,16 +142,22 @@ internal static class OfficeProtectionDispatch {
             case PdfDocument pdf:
                 var encryption = options.Pdf!;
                 foreach (var restriction in restrictions) encryption.AllowedPermissions &= ~Permission(restriction);
-                // The native owner requires a full rewrite and proves non-security structure preservation.
-                var result = pdf.Security.Encrypt(encryption);
-                result.PreservationReport.ThrowIfFailed();
-                verbose(result.PreservationReport.Summary);
-                if (output != null) {
-                    byte[] bytes = result.Pdf;
-                    OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                // Encryption edits a copy, so the live document stays usable and the caller owns the protected replacement.
+                PdfDocument protectedPdf = PdfDocument.LoadSnapshot(pdf.GetBytesForOperation(), pdf.ReadOptions);
+                try {
+                    // The native owner requires a full rewrite and proves non-security structure preservation.
+                    var result = protectedPdf.Security.Encrypt(encryption);
+                    result.PreservationReport.ThrowIfFailed();
+                    verbose(result.PreservationReport.Summary);
+                    if (output != null) {
+                        byte[] bytes = result.Pdf;
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                    }
+                    return protectedPdf;
+                } catch {
+                    protectedPdf.Dispose();
+                    throw;
                 }
-                // Allocate only after successful publication; the command owns this replacement until PassThru succeeds.
-                return result.ToDocument();
             default:
                 throw new PSArgumentException("Unsupported native Document.");
         }

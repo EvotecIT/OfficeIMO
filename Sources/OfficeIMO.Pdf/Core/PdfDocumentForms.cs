@@ -3,7 +3,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Fluent simple AcroForm operations for a <see cref="PdfDocument"/>.
+/// AcroForm operations for a <see cref="PdfDocument"/>. Each edit changes the document in place.
 /// </summary>
 public sealed class PdfDocumentForms {
     private readonly PdfDocument _document;
@@ -22,21 +22,6 @@ public sealed class PdfDocumentForms {
                 "Reading form fields requires content-copy, form-filling, or form-authoring authorization.");
         }
         return new PdfFormInteractionInfo(source.UncheckedFormFields, source.UncheckedAcroFormXfa is not null);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled.
-    /// </summary>
-    public PdfDocument Fill(IReadOnlyDictionary<string, string> fieldValues) {
-        return FillWithReadOptions(fieldValues, formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled.
-    /// </summary>
-    public PdfDocument Fill(IReadOnlyDictionary<string, string> fieldValues, PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FillWithReadOptions(fieldValues, formOptions, _document.ReadOptions);
     }
 
     /// <summary>
@@ -73,21 +58,6 @@ public sealed class PdfDocumentForms {
     }
 
     /// <summary>
-    /// Creates a new PDF with simple form fields filled, including multi-value fields.
-    /// </summary>
-    public PdfDocument Fill(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues) {
-        return FillWithReadOptions(fieldValues, formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled, including multi-value fields.
-    /// </summary>
-    public PdfDocument Fill(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FillWithReadOptions(fieldValues, formOptions, _document.ReadOptions, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
     /// Attempts to create a new PDF with simple form fields filled, including multi-value fields, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> FillResult(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfLoadOptions? options = null) {
@@ -121,21 +91,6 @@ public sealed class PdfDocumentForms {
     }
 
     /// <summary>
-    /// Appends a simple AcroForm field-value revision without rewriting the existing PDF bytes.
-    /// </summary>
-    public PdfDocument AppendRevision(IReadOnlyDictionary<string, string> fieldValues, bool keepNeedAppearances = true) {
-        return AppendRevisionWithReadOptions(fieldValues, CreateIncrementalOptions(keepNeedAppearances), _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Appends a simple AcroForm field-value revision without rewriting the existing PDF bytes.
-    /// </summary>
-    public PdfDocument AppendRevision(IReadOnlyDictionary<string, string> fieldValues, PdfIncrementalFormFieldUpdateOptions? formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: true, cancellationToken);
-        return AppendRevisionWithReadOptions(fieldValues, formOptions, _document.ReadOptions);
-    }
-
-    /// <summary>
     /// Attempts to append a simple AcroForm field-value revision, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> AppendRevisionResult(IReadOnlyDictionary<string, string> fieldValues, bool keepNeedAppearances = true, PdfLoadOptions? options = null) {
@@ -163,21 +118,6 @@ public sealed class PdfDocumentForms {
             fieldValues.Keys,
             readOptions,
             PdfMutationExecutionPreference.RequireAppendOnly, cancellationToken: formOptions?.CancellationToken ?? default);
-    }
-
-    /// <summary>
-    /// Appends a simple AcroForm field-value revision, including multi-value fields, without rewriting the existing PDF bytes.
-    /// </summary>
-    public PdfDocument AppendRevision(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, bool keepNeedAppearances = true) {
-        return AppendRevisionWithReadOptions(fieldValues, CreateIncrementalOptions(keepNeedAppearances), _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Appends a simple AcroForm field-value revision, including multi-value fields, without rewriting the existing PDF bytes.
-    /// </summary>
-    public PdfDocument AppendRevision(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfIncrementalFormFieldUpdateOptions? formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: true, cancellationToken);
-        return AppendRevisionWithReadOptions(fieldValues, formOptions, _document.ReadOptions, cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -211,32 +151,6 @@ public sealed class PdfDocumentForms {
     }
 
     /// <summary>
-    /// Creates a new PDF with simple form fields flattened.
-    /// </summary>
-    public PdfDocument Flatten() {
-        return FlattenWithReadOptions(formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields flattened.
-    /// </summary>
-    public PdfDocument Flatten(PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FlattenWithReadOptions(formOptions, _document.ReadOptions);
-    }
-
-    /// <summary>Creates a new PDF with only the named simple form fields flattened.</summary>
-    public PdfDocument Flatten(params string[] fieldNames) {
-        return FlattenWithReadOptions(fieldNames, formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>Creates a new PDF with only the named simple form fields flattened.</summary>
-    public PdfDocument Flatten(IReadOnlyCollection<string> fieldNames, PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FlattenWithReadOptions(fieldNames, formOptions, _document.ReadOptions);
-    }
-
-    /// <summary>
     /// Attempts to create a new PDF with simple form fields flattened, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> FlattenResult(PdfLoadOptions? options = null) {
@@ -249,21 +163,6 @@ public sealed class PdfDocumentForms {
     internal PdfOperationResult<PdfDocument> FlattenResult(PdfFormFillerOptions formOptions, PdfLoadOptions? readOptions) {
         Guard.NotNull(formOptions, nameof(formOptions));
         return _document.TryMutationOperation("Flatten form fields", PdfPreflightCapability.FlattenSimpleFormFields, PdfMutationOperation.FlattenFormFields, () => FlattenWithReadOptions(formOptions, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: formOptions.CancellationToken);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled and flattened.
-    /// </summary>
-    public PdfDocument FillAndFlatten(IReadOnlyDictionary<string, string> fieldValues) {
-        return FillAndFlattenWithReadOptions(fieldValues, formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled and flattened.
-    /// </summary>
-    public PdfDocument FillAndFlatten(IReadOnlyDictionary<string, string> fieldValues, PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FillAndFlattenWithReadOptions(fieldValues, formOptions, _document.ReadOptions);
     }
 
     /// <summary>
@@ -282,21 +181,6 @@ public sealed class PdfDocumentForms {
     }
 
     /// <summary>
-    /// Creates a new PDF with simple form fields filled and flattened, including multi-value fields.
-    /// </summary>
-    public PdfDocument FillAndFlatten(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues) {
-        return FillAndFlattenWithReadOptions(fieldValues, formOptions: null, _document.ReadOptions);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with simple form fields filled and flattened, including multi-value fields.
-    /// </summary>
-    public PdfDocument FillAndFlatten(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfFormFillerOptions formOptions, System.Threading.CancellationToken cancellationToken = default) {
-        formOptions = PdfOperationCancellation.Bind(formOptions, createWhenNull: false, cancellationToken)!;
-        return FillAndFlattenWithReadOptions(fieldValues, formOptions, _document.ReadOptions);
-    }
-
-    /// <summary>
     /// Attempts to create a new PDF with simple form fields filled and flattened, including multi-value fields, returning diagnostics when blocked or failed.
     /// </summary>
     internal PdfOperationResult<PdfDocument> FillAndFlattenResult(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfLoadOptions? options = null) {
@@ -311,40 +195,97 @@ public sealed class PdfDocumentForms {
         return _document.TryMutationOperation("Fill and flatten form fields", PdfPreflightCapability.FillAndFlattenSimpleFormFields, PdfMutationOperation.FillAndFlattenFormFields, () => FillAndFlattenWithReadOptions(fieldValues, formOptions, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: formOptions.CancellationToken);
     }
 
+    /// <summary>Fills form fields. With <see cref="PdfFormFillerOptions.Flatten"/> the filled fields are also painted into page content and removed.</summary>
+    /// <param name="fieldValues">Field values by fully qualified field name.</param>
+    /// <param name="options">Appearance, flattening and diagnostics settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the edit before the document changes.</param>
+    public void Fill(IReadOnlyDictionary<string, string> fieldValues, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(fieldValues, nameof(fieldValues));
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(options?.Flatten == true
+            ? FillAndFlattenWithReadOptions(fieldValues, options, _document.ReadOptions)
+            : FillWithReadOptions(fieldValues, options, _document.ReadOptions));
+    }
+
+    /// <summary>Fills form fields with typed values, including check boxes, radio buttons and choice lists.</summary>
+    /// <param name="fieldValues">Typed field values by fully qualified field name.</param>
+    /// <param name="options">Appearance, flattening and diagnostics settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the edit before the document changes.</param>
+    public void Fill(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(fieldValues, nameof(fieldValues));
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(options?.Flatten == true
+            ? FillAndFlattenWithReadOptions(fieldValues, options, _document.ReadOptions)
+            : FillWithReadOptions(fieldValues, options, _document.ReadOptions, cancellationToken));
+    }
+
+    /// <summary>Fills form fields as an incremental revision after the existing bytes, keeping earlier revisions and signatures intact.</summary>
+    public void AppendRevision(IReadOnlyDictionary<string, string> fieldValues, PdfIncrementalFormFieldUpdateOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(fieldValues, nameof(fieldValues));
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(AppendRevisionWithReadOptions(fieldValues, options, _document.ReadOptions));
+    }
+
+    /// <summary>Fills typed form field values as an incremental revision after the existing bytes.</summary>
+    public void AppendRevision(IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfIncrementalFormFieldUpdateOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(fieldValues, nameof(fieldValues));
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(AppendRevisionWithReadOptions(fieldValues, options, _document.ReadOptions, cancellationToken));
+    }
+
+    /// <summary>Paints every form field into page content and removes the fields.</summary>
+    public void Flatten(PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(FlattenWithReadOptions(options, _document.ReadOptions));
+    }
+
+    /// <summary>Paints the named form fields into page content and removes them; other fields stay interactive.</summary>
+    public void Flatten(IReadOnlyCollection<string> fieldNames, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(fieldNames, nameof(fieldNames));
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        _document.Adopt(FlattenWithReadOptions(fieldNames, options, _document.ReadOptions));
+    }
+
     /// <summary>Exports readable field values as a typed data set.</summary>
     public PdfFormDataSet ExportData() => PdfFormData.Export(_document.GetBytesForOperation(), _document.ReadOptions);
 
     /// <summary>Exports readable field values as XFDF.</summary>
     public string ExportXfdf() => ExportData().ToXfdf();
 
-    /// <summary>Imports a typed data set through the validated form filler.</summary>
-    public PdfDocument ImportData(PdfFormDataSet data, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    /// <summary>Imports form values from a data set exported by <see cref="ExportData"/>.</summary>
+    public void ImportData(PdfFormDataSet data, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
         var token = options?.CancellationToken ?? default;
         token.ThrowIfCancellationRequested();
         byte[] input = _document.GetBytesForOperation(token);
         byte[] output = PdfFormData.Import(input, data, options, _document.ReadOptions, out PdfLoadOptions outputReadOptions);
-        return AdoptFormMutation(input, output, outputReadOptions, nameof(ImportData), token);
+        _document.Adopt(AdoptFormMutation(input, output, outputReadOptions, nameof(ImportData), token));
     }
 
-    /// <summary>Imports XFDF through the validated form filler.</summary>
-    public PdfDocument ImportXfdf(string xfdf, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    /// <summary>Imports form values from an XFDF document.</summary>
+    public void ImportXfdf(string xfdf, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
         var token = options?.CancellationToken ?? default;
         token.ThrowIfCancellationRequested();
         byte[] input = _document.GetBytesForOperation(token);
         byte[] output = PdfFormData.ImportXfdf(input, xfdf, options, _document.ReadOptions, out PdfLoadOptions outputReadOptions);
-        return AdoptFormMutation(input, output, outputReadOptions, nameof(ImportXfdf), token);
+        _document.Adopt(AdoptFormMutation(input, output, outputReadOptions, nameof(ImportXfdf), token));
     }
 
-    /// <summary>Transactionally creates or edits fields, widgets, ordering, and selective flattening.</summary>
-    public PdfAcroFormEditResult Edit(Action<PdfAcroFormEditSession> edit) => PdfAcroFormEditor.Edit(_document.GetBytesForOperation(), edit, _document.ReadOptions);
-
-    /// <summary>Transactionally creates or edits fields using the configured embedded-font policy for generated appearances.</summary>
-    public PdfAcroFormEditResult Edit(Action<PdfAcroFormEditSession> edit, PdfFormFillerOptions appearanceOptions, System.Threading.CancellationToken cancellationToken = default) {
-        appearanceOptions = PdfOperationCancellation.Bind(appearanceOptions, createWhenNull: false, cancellationToken)!;
-        Guard.NotNull(appearanceOptions, nameof(appearanceOptions));
-        return PdfAcroFormEditor.Edit(_document.GetBytesForOperation(cancellationToken: cancellationToken), edit, _document.ReadOptions, appearanceOptions, cancellationToken: cancellationToken);
+    /// <summary>Adds, renames, removes or changes form fields and widgets in one edit.</summary>
+    /// <param name="edit">Describes the field changes.</param>
+    /// <param name="appearanceOptions">Appearance settings for changed fields, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the edit before the document changes.</param>
+    /// <returns>The plan and validation evidence of the edit, which is already applied to this document.</returns>
+    public PdfAcroFormEditResult Edit(Action<PdfAcroFormEditSession> edit, PdfFormFillerOptions? appearanceOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(edit, nameof(edit));
+        appearanceOptions = PdfOperationCancellation.Bind(appearanceOptions, createWhenNull: false, cancellationToken);
+        byte[] input = _document.GetBytesForOperation(cancellationToken);
+        PdfAcroFormEditResult result = appearanceOptions is null
+            ? PdfAcroFormEditor.Edit(input, edit, _document.ReadOptions, cancellationToken: cancellationToken)
+            : PdfAcroFormEditor.Edit(input, edit, _document.ReadOptions, appearanceOptions, cancellationToken: cancellationToken);
+        _document.AdoptBytes(input, result.PdfBytes, result.EditReadOptions, nameof(Edit), cancellationToken);
+        return result;
     }
 
     /// <summary>Proposes fields from static page outlines and labels without changing the document.</summary>

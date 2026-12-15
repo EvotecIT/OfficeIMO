@@ -8,8 +8,8 @@ public sealed class PdfFormFieldValueAssessmentTests {
     public void EditingDefaultValuesUsesTheSameUnicodeLengthAsCreatingFields() {
         var document = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300))))
             .Forms.Edit(edit => edit.Create(new() { Name = "Code", Value = "AB", Style = new() { MaxLength = 2 } })).ToDocument();
-        var updated = document.Forms.Edit(edit => edit.SetDefaultValue("Code", "A🚀"));
-        Assert.Equal("A🚀", Assert.Single(updated.ToDocument().Inspect().FormFields).DefaultValue);
+        var updated = document.Edited(copy => copy.Forms.Edit(edit => edit.SetDefaultValue("Code", "A🚀")));
+        Assert.Equal("A🚀", Assert.Single(updated.Inspect().FormFields).DefaultValue);
         Assert.Throws<ArgumentException>(() => document.Forms.Edit(edit => edit.SetDefaultValue("Code", "AB🚀")));
     }
 

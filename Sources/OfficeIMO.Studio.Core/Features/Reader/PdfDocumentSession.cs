@@ -71,7 +71,7 @@ internal sealed class PdfDocumentSession {
         return await Task.Run<IReadOnlyList<PdfSearchHit>>(() => {
             var matches = new List<PdfSearchHit>();
             cancellationToken.ThrowIfCancellationRequested();
-            _document.Text.Find(needle, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true }, (searched, count, occurrences) => {
+            _document.TextEditor.Find(needle, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true }, (searched, count, occurrences) => {
                 int first = matches.Count;
                 foreach (PdfTextMatch occurrence in occurrences) {
                     var bounds = occurrence.VisualBounds;

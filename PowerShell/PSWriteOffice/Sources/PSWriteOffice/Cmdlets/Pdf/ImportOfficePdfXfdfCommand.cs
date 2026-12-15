@@ -59,9 +59,8 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
         }
         foreach (var document in _documents) {
             if (!ShouldProcess("PDF document", "Import XFDF form data")) continue;
-            var changed = document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
-            bool adopted = OfficeDocumentContext.Replace(document, changed);
-            if (PassThru || !adopted) WriteObject(changed);
+            document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+            if (PassThru) WriteObject(document);
         }
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
@@ -69,16 +68,16 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
         if (_inputs.Count == 0) return;
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
             if (!ShouldProcess(item.Output, "Import XFDF form data")) continue;
-            using var document = PdfDocument.Load(item.Input, read, _stop.Token);
-            var changed = document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+            var document = PdfDocument.Load(item.Input, read, _stop.Token);
             bool transferred = false;
             try {
-                changed.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+                document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+                document.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
                 if (PassThru) {
-                    WriteObject(changed);
+                    WriteObject(document);
                     transferred = true;
                 }
-            } finally { if (!transferred) changed.Dispose(); }
+            } finally { if (!transferred) document.Dispose(); }
         }
     }
     /// <inheritdoc />

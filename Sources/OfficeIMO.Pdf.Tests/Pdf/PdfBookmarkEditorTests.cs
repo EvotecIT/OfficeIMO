@@ -29,16 +29,16 @@ public class PdfBookmarkEditorTests {
         });
 
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, edited.MutationPlan.ExecutionMode);
-        Assert.Equal("Renamed first", edited.Outlines[0].Title);
-        Assert.Equal(1, edited.Outlines[1].PageNumber);
-        Assert.Equal("Added", Assert.Single(edited.Outlines[1].Children).Title);
+        Assert.Equal("Renamed first", edited.Bookmarks[0].Title);
+        Assert.Equal(1, edited.Bookmarks[1].PageNumber);
+        Assert.Equal("Added", Assert.Single(edited.Bookmarks[1].Children).Title);
         Assert.Empty(edited.ToDocument().Bookmarks.Validate());
         Assert.Equal(PdfReadLimits.DefaultMaxJavaScripts + 17, edited.ToDocument().ReadOptions.Limits.MaxJavaScripts);
 
         PdfBookmarkEditResult rebuilt = edited.ToDocument().Bookmarks.Edit(session => session.RebuildFromHeadings());
-        Assert.Contains(rebuilt.Outlines, static outline => outline.Title == "First");
-        Assert.Contains(rebuilt.Outlines, static outline => outline.Title == "Second");
-        Assert.Contains(rebuilt.Outlines.SelectMany(static outline => outline.Children), static outline => outline.Title == "Detail");
+        Assert.Contains(rebuilt.Bookmarks, static outline => outline.Title == "First");
+        Assert.Contains(rebuilt.Bookmarks, static outline => outline.Title == "Second");
+        Assert.Contains(rebuilt.Bookmarks.SelectMany(static outline => outline.Children), static outline => outline.Title == "Detail");
     }
 
     [Fact]
@@ -47,12 +47,12 @@ public class PdfBookmarkEditorTests {
 
         PdfBookmarkEditResult edited = PdfBookmarkEditor.Edit(source, session => session.Rename(session.Roots[0].Id, "Renamed FitH"));
 
-        Assert.Equal(2, edited.Outlines.Count);
-        PdfOutlineItem fitHorizontal = edited.Outlines[0];
+        Assert.Equal(2, edited.Bookmarks.Count);
+        PdfBookmarkItem fitHorizontal = edited.Bookmarks[0];
         Assert.Equal("Renamed FitH", fitHorizontal.Title);
         Assert.Equal(PdfOpenActionDestinationMode.FitHorizontal, fitHorizontal.DestinationMode);
         Assert.Equal(144d, fitHorizontal.DestinationTop);
-        PdfOutlineItem xyz = edited.Outlines[1];
+        PdfBookmarkItem xyz = edited.Bookmarks[1];
         Assert.Equal(PdfOpenActionDestinationMode.Xyz, xyz.DestinationMode);
         Assert.Equal(12d, xyz.DestinationLeft);
         Assert.Equal(100d, xyz.DestinationTop);

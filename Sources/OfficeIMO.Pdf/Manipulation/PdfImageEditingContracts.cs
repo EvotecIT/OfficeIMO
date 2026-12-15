@@ -50,8 +50,8 @@ public sealed class PdfImageEditResult {
         AffectedCount = affectedCount;
     }
 
-    /// <summary>Edited immutable document.</summary>
-    public PdfDocument Document { get; }
+    /// <summary>The edited document, which is the same instance the edit was applied to.</summary>
+    internal PdfDocument Document { get; }
 
     /// <summary>Number of source placements affected, or one for a successful add.</summary>
     public int AffectedCount { get; }

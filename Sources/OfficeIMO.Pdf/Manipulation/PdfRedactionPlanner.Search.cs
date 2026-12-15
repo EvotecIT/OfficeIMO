@@ -226,7 +226,7 @@ internal static partial class PdfRedactionPlanner {
             Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), Array.Empty<PdfDiagnosticFinding>(), DescribeCriteria(search),
             PdfRedactionPlan.ComputeSourceSha256(pdf), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout,
             searchPageNumbers: search.PageNumbers.ToArray(), entitySearch: search.EntitySearch);
-        if ((plan.Preflight.Probe.HasOutlines || plan.Preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(document, search.CancellationToken))
+        if ((plan.Preflight.Probe.HasBookmarks || plan.Preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(document, search.CancellationToken))
             return new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely.") };
         IReadOnlyList<PdfRedactionVerificationIssue> residue = PdfRedactionApplier.FindSearchResidue(pdf, plan, document.ReadOptions, search.CancellationToken);
         if (residue.Any(static issue => issue.Marker == "UndecodableStream"))

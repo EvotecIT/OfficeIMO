@@ -37,13 +37,8 @@ public sealed class SetOfficePdfMetadataCommand : PdfMutationCmdlet {
         if (ParameterSetName != "Context") return base.ProcessRecordAsync();
         if (ShouldProcess("PDF composition metadata", Operation)) {
             var current = OfficeDocumentContext.Find<PdfDocument>();
-            if (current?.Pipeline.Input != null) {
-                var updated = Apply(current, CancelToken);
-                if (!OfficeDocumentContext.Replace(current, updated)) {
-                    updated.Dispose();
-                    throw new PSInvalidOperationException("Use -Document -PassThru to retain an edited PDF outside an editing block.");
-                }
-            } else PdfDslContext.Require(this).ConfigureDocument(document => document.Meta(Title, Author, Subject, Keywords));
+            if (current?.Pipeline.Input != null) Apply(current, CancelToken);
+            else PdfDslContext.Require(this).ConfigureDocument(document => document.UpdateProperties(Properties()));
         }
         return Task.CompletedTask;
     }
@@ -52,10 +47,11 @@ public sealed class SetOfficePdfMetadataCommand : PdfMutationCmdlet {
     /// <inheritdoc />
     protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (document.Pipeline.Input == null && !Incremental)
-            return document.Meta(Title, Author, Subject, Keywords);
-        return Incremental
-            ? document.AppendMetadataRevision(Title, Author, Subject, Keywords, cancellationToken: cancellationToken)
-            : document.UpdateProperties(Title, Author, Subject, Keywords, cancellationToken);
+        document.UpdateProperties(Properties(),
+            Incremental ? new PdfMetadataUpdateOptions { AppendRevision = true } : null, cancellationToken);
+        return document;
     }
+
+    private PdfDocumentProperties Properties() =>
+        new() { Title = Title, Author = Author, Subject = Subject, Keywords = Keywords };
 }

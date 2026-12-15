@@ -82,7 +82,7 @@ public sealed class PdfEditCancellationTests {
         byte[] prefixed = new byte[source.Length + 3];
         Array.Copy(source, 0, prefixed, 3, source.Length);
         using (var input = new TrackingInput(prefixed, start: 3)) {
-            PdfDocument result = underlay ? target.Stamp.UnderlayPage(input, options) : target.Stamp.OverlayPage(input, options);
+            PdfDocument result = underlay ? target.Edited(copy => copy.Stamp.UnderlayPage(input, options)) : target.Edited(copy => copy.Stamp.OverlayPage(input, options));
             Assert.Contains("Imported content", result.Reader.Text(), StringComparison.Ordinal);
             Assert.Contains("Existing content", result.Reader.Text(), StringComparison.Ordinal);
             Assert.Equal(source.Length, input.BytesRead);

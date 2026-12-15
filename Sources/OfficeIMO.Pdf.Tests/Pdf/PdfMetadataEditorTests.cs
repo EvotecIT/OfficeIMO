@@ -375,7 +375,7 @@ public class PdfMetadataEditorTests {
 
     private static byte[] BuildTwoPagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(
+            .WithInfo(
                 title: "Original title",
                 author: "Original author",
                 subject: "Original subject",

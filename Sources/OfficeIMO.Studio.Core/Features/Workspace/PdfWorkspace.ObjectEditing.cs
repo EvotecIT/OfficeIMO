@@ -18,7 +18,7 @@ internal sealed partial class PdfWorkspace {
             bytes => {
                 PdfDocument document = LoadDocument(bytes);
                 PdfTextMatch match = ResolveTextMatch(document, selection);
-                return document.Text.Replace(match, replacement ?? string.Empty, options).Document.ToBytes();
+                return document.TextEditor.Replace(match, replacement ?? string.Empty, options).Document.ToBytes();
             },
             cancellationToken,
             progress);
@@ -38,7 +38,7 @@ internal sealed partial class PdfWorkspace {
             bytes => {
                 PdfDocument document = LoadDocument(bytes);
                 PdfTextMatch match = ResolveTextMatch(document, selection);
-                return document.Text.Move(match, deltaX, deltaY).Document.ToBytes();
+                return document.TextEditor.Move(match, deltaX, deltaY).Document.ToBytes();
             },
             cancellationToken,
             progress);
@@ -56,7 +56,7 @@ internal sealed partial class PdfWorkspace {
             PdfWorkspaceOperationKind.TextEdit,
             "Replaced all matching document text",
             Array.Empty<int>(),
-            bytes => LoadDocument(bytes).Text.ReplaceAll(
+            bytes => LoadDocument(bytes).TextEditor.ReplaceAll(
                 search,
                 replacement ?? string.Empty,
                 new PdfTextSearchOptions { MatchCase = matchCase, WholeWords = wholeWords }).Document.ToBytes(),
@@ -145,7 +145,7 @@ internal sealed partial class PdfWorkspace {
         string text = selection.Text ?? throw new InvalidOperationException("The selected text is no longer available.");
         if (text.Length == 0) throw new InvalidOperationException("The selected text is empty.");
         PdfPageRegion region = CreatePageRegion(document, selection);
-        PdfTextMatch[] candidates = document.Text.Find(
+        PdfTextMatch[] candidates = document.TextEditor.Find(
                 text,
                 new PdfTextSearchOptions { MatchCase = true, PageNumbers = new[] { selection.PageNumber } })
             .Where(match => Intersects(match, region))

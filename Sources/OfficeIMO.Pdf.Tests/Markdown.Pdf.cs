@@ -49,7 +49,7 @@ Console.WriteLine("OfficeIMO");
         Assert.Contains("Native PDF engine", text);
         Assert.Contains("Markdown", text);
         Assert.Contains("Console.WriteLine", text);
-        Assert.Contains(info.Outlines, outline => outline.Title == "Release Notes");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Release Notes");
     }
 
     [Fact]
@@ -262,7 +262,7 @@ Console.WriteLine("OfficeIMO");
 """;
 
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocument processed = result.Value.AppendMetadataRevision(title: "Processed Markdown PDF");
+        PdfCore.PdfDocument processed = result.Value.Edited(copy => copy.UpdateProperties(new global::OfficeIMO.Pdf.PdfDocumentProperties { Title = "Processed Markdown PDF" }, new global::OfficeIMO.Pdf.PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "RemoteImageDisabled");
         Assert.True(result.HasWarnings);

@@ -16,7 +16,7 @@ public class PdfPageWorkflowReadOptionsTests {
         };
         PdfDocument document = PdfDocument.Load(encrypted, options);
 
-        PdfDocument cropped = document.Pages.CropAndTranslate(20, 20, 400, 700);
+        PdfDocument cropped = document.Edited(copy => copy.Pages.CropAndTranslate(20, 20, 400, 700));
 
         Assert.Equal(380, cropped.Inspect().Pages[0].MediaBox!.Width);
         Assert.Equal(680, cropped.Inspect().Pages[0].MediaBox!.Height);

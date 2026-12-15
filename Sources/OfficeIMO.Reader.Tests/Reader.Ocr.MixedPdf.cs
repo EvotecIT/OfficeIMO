@@ -75,7 +75,9 @@ public sealed class ReaderMixedPdfOcrTests {
                 global::OfficeIMO.OfficeLength.Points(115))
             .Text("Footer 1", global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(150),
                 global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(30)));
-        byte[] cropped = PdfDocument.Load(pdf.ToBytes()).Pages.SetCropBox(120, 30, 290, 210, 1).ToBytes();
+        using PdfDocument croppedDocument = PdfDocument.Load(pdf.ToBytes());
+        croppedDocument.Pages.SetCropBox(120, 30, 290, 210, OfficePageSelector.From(1));
+        byte[] cropped = croppedDocument.ToBytes();
         var reader = new OfficeDocumentReaderBuilder()
             .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }).Build();
 

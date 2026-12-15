@@ -6,7 +6,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf;
 
 /// <summary>Produces reviewable, hash-bound artifacts from the canonical managed HTML renderer.</summary>
-public static class HtmlRenderCapabilityGalleryExtensions {
+internal static class HtmlRenderCapabilityGalleryExtensions {
     /// <summary>
     /// Writes the exact HTML input, paged PDF, selected or all-page previews, and manifests with artifact-specific evidence.
     /// </summary>

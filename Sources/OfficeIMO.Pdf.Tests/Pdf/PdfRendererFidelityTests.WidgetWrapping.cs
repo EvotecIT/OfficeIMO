@@ -65,7 +65,7 @@ public sealed partial class PdfRendererFidelityTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
-            if (selective) document.Forms.Flatten("Notes");
+            if (selective) document.Forms.Flatten(new[] { "Notes" });
             else document.Forms.Flatten();
         });
         Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);

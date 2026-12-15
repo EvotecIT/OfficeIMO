@@ -87,7 +87,7 @@ public sealed partial class PdfDocumentReadResult {
     private PdfDocumentReadResult(
         PdfDocumentProperties metadata,
         IReadOnlyList<PdfLogicalPage> pages,
-        IReadOnlyList<PdfOutlineItem> outlines,
+        IReadOnlyList<PdfBookmarkItem> outlines,
         IReadOnlyList<PdfPageLabel> pageLabels,
         IReadOnlyList<PdfNamedDestination> namedDestinations,
         IReadOnlyList<PdfCatalogAction> catalogActions,
@@ -114,7 +114,7 @@ public sealed partial class PdfDocumentReadResult {
         PdfReadProfile profile, bool includesImages = true, bool includesFormWidgets = true) {
         Metadata = metadata;
         Pages = pages;
-        Outlines = outlines;
+        Bookmarks = outlines;
         PageLabels = pageLabels;
         NamedDestinations = namedDestinations;
         CatalogActions = catalogActions;
@@ -188,7 +188,7 @@ public sealed partial class PdfDocumentReadResult {
     }
 
     /// <summary>Top-level document outline/bookmark entries.</summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines { get; }
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks { get; }
 
     /// <summary>Page-label rules discovered from the document catalog.</summary>
     public IReadOnlyList<PdfPageLabel> PageLabels { get; }
@@ -755,7 +755,7 @@ public sealed partial class PdfDocumentReadResult {
     }
 
     /// <summary>True when at least one outline/bookmark entry was read from the catalog.</summary>
-    public bool HasOutlines => Outlines.Count > 0;
+    public bool HasBookmarks => Bookmarks.Count > 0;
 
     /// <summary>True when at least one readable page-label rule was read from the catalog.</summary>
     public bool HasReadablePageLabels => PageLabels.Count > 0;

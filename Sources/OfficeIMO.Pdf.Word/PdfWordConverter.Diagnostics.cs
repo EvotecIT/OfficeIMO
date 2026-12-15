@@ -137,7 +137,7 @@ namespace OfficeIMO.Pdf.Word {
                         ["HasAcroFormXfa"] = source.HasAcroFormXfa ? "true" : "false"
                     });
             }
-            if (source.Outlines.Count > 0) {
+            if (source.Bookmarks.Count > 0) {
                 AddWarning(
                     options,
                     "pdf-outline-hierarchy-not-reconstructed",
@@ -145,7 +145,7 @@ namespace OfficeIMO.Pdf.Word {
                     "PDF outline hierarchy is retained as diagnostic source metadata; semantic Word import reconstructs supported destinations and links, not the viewer outline tree.",
                     OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
-                    new Dictionary<string, string> { ["OutlineCount"] = source.Outlines.Count.ToString(CultureInfo.InvariantCulture) });
+                    new Dictionary<string, string> { ["OutlineCount"] = source.Bookmarks.Count.ToString(CultureInfo.InvariantCulture) });
             }
             ReportAttachmentsNotReconstructed(source.SourceFidelityFacts.AttachmentCount, options);
             if (source.HasSecurityState) {

@@ -86,7 +86,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlPdfRenderRequestResult result = asyncRender ? await source.RenderPdfAsync(request) : source.RenderPdf(request);
         Assert.Equal(0, calls);
         Assert.Equal(limit == 1, result.RenderResult.Diagnostics.Any(item => item.Code == HtmlRenderDiagnosticCodes.ResourceCountLimitExceeded));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         Assert.Equal(limit == 2 ? 1 : 0, OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(pdf).Count);
         Assert.Contains("NESTED", OfficeIMO.Pdf.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
     }

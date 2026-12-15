@@ -67,10 +67,9 @@ internal sealed partial class PdfWorkspace {
             int position = insertBefore;
             foreach (var selection in selected) {
                 token.ThrowIfCancellationRequested();
-                document = document.Pages.Insert(position, preparation.Sources[selection.SourceIndex].Select(selection.Pages));
+                document.Pages.Insert(position, preparation.Sources[selection.SourceIndex].Select(selection.Pages));
                 position += selection.Pages.Length;
             }
-            return document;
         }, token, progress).ConfigureAwait(false);
         return (int)imported;
     }

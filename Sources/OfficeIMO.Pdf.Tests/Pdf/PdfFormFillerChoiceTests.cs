@@ -22,9 +22,9 @@ public partial class PdfFormFillerTests {
         byte[] appendable = PdfFormFiller.FillFields(BuildChoiceWidgetFormPdf(), new Dictionary<string, string> {
             ["Country"] = "PL"
         });
-        PdfDocument appended = PdfDocument.Load(appendable).Forms.AppendRevision(
+        PdfDocument appended = PdfDocument.Load(appendable).Edited(copy => copy.Forms.AppendRevision(
             new Dictionary<string, string> { ["Country"] = string.Empty },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true });
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }));
 
         PdfFormField field = Assert.Single(appended.Inspect().FormFields);
         Assert.Equal(string.Empty, field.Value);
@@ -47,9 +47,9 @@ public partial class PdfFormFillerTests {
         byte[] appendable = PdfFormFiller.FillFields(BuildChoiceWidgetFormPdfWithEmptyOption(), new Dictionary<string, string> {
             ["Country"] = "PL"
         });
-        PdfDocument appended = PdfDocument.Load(appendable).Forms.AppendRevision(
+        PdfDocument appended = PdfDocument.Load(appendable).Edited(copy => copy.Forms.AppendRevision(
             new Dictionary<string, string> { ["Country"] = string.Empty },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true });
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }));
 
         string appearance = GetFlattenedAppearanceStreamText(PdfFormFiller.FlattenFields(appended.ToBytes()));
         Assert.Contains("<4E6F6E65> Tj", appearance, StringComparison.Ordinal);
@@ -64,9 +64,9 @@ public partial class PdfFormFillerTests {
         byte[] appendable = PdfFormFiller.FillFields(
             source,
             new Dictionary<string, string> { ["Selection.Country"] = "PL" });
-        PdfDocument appended = PdfDocument.Load(appendable).Forms.AppendRevision(
+        PdfDocument appended = PdfDocument.Load(appendable).Edited(copy => copy.Forms.AppendRevision(
             new Dictionary<string, string> { ["Selection.Country"] = string.Empty },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true });
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }));
 
         PdfFormField field = Assert.Single(appended.Inspect().FormFields);
         Assert.Equal(string.Empty, field.Value);
@@ -81,9 +81,9 @@ public partial class PdfFormFillerTests {
         byte[] appendable = PdfFormFiller.FillFields(BuildMultiSelectChoiceWidgetFormPdf(), new Dictionary<string, PdfFormFieldValue> {
             ["Country"] = PdfFormFieldValue.FromValues("PL", "US")
         });
-        PdfDocument appended = PdfDocument.Load(appendable).Forms.AppendRevision(
+        PdfDocument appended = PdfDocument.Load(appendable).Edited(copy => copy.Forms.AppendRevision(
             new Dictionary<string, string> { ["Country"] = string.Empty },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true });
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }));
 
         PdfFormField field = Assert.Single(appended.Inspect().FormFields);
         Dictionary<int, PdfIndirectObject> objects = PdfSyntax.ParseObjects(appended.ToBytes(), null).Map;

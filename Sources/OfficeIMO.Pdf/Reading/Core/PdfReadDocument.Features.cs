@@ -7,7 +7,7 @@ internal sealed partial class PdfReadDocument {
     // destination caches, so two features must never run at the same time on different threads.
     private readonly object _featureGate = new();
     private readonly DocumentFeature<PdfTaggedContentInfo?> _taggedContentFeature;
-    private readonly DocumentFeature<IReadOnlyList<PdfOutlineItem>> _outlinesFeature;
+    private readonly DocumentFeature<IReadOnlyList<PdfBookmarkItem>> _outlinesFeature;
     private readonly DocumentFeature<NamedDestinationIndex> _namedDestinationsFeature;
     private readonly DocumentFeature<PdfXmpMetadataInfo?> _xmpMetadataFeature;
     private readonly DocumentFeature<IReadOnlyList<PdfAttachmentInfo>> _attachmentsFeature;
@@ -20,7 +20,7 @@ internal sealed partial class PdfReadDocument {
     private IReadOnlyList<PdfAttachmentInfo> _attachments => _attachmentsFeature.GetValue();
     private PdfXmpMetadataInfo? _xmpMetadata => _xmpMetadataFeature.GetValue();
     private PdfTaggedContentInfo? _taggedContent => _taggedContentFeature.GetValue();
-    private IReadOnlyList<PdfOutlineItem> _outlines => _outlinesFeature.GetValue();
+    private IReadOnlyList<PdfBookmarkItem> _outlines => _outlinesFeature.GetValue();
     private PdfPortfolioInfo? _portfolio => _portfolioFeature.GetValue();
     private IReadOnlyList<PdfFormField> _formFields => _formsFeature.GetValue().Fields;
     private int _formWidgetJavaScriptCount => _formsFeature.GetValue().WidgetJavaScriptCount;

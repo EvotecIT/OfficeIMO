@@ -442,7 +442,7 @@ internal static partial class PdfReaderAdapter {
         AddMetadata(entries, "pdf-catalog-page-layout", "pdf.catalog", "PageLayout", document.CatalogPageLayout);
         AddMetadata(entries, "pdf-catalog-version", "pdf.catalog", "Version", document.CatalogVersion);
         AddMetadata(entries, "pdf-catalog-language", "pdf.catalog", "Language", document.CatalogLanguage);
-        AddCountMetadata(entries, "pdf-outline-count", "pdf.outline", "Count", CountOutlines(document.Outlines, selectedPageNumbers));
+        AddCountMetadata(entries, "pdf-outline-count", "pdf.outline", "Count", CountOutlines(document.Bookmarks, selectedPageNumbers));
         AddCountMetadata(entries, "pdf-named-destination-count", "pdf.destination", "Count", CountNamedDestinations(document.NamedDestinations, selectedPageNumbers));
         AddAttachmentMetadata(entries, document.Attachments);
         AddOutputIntentMetadata(entries, document.OutputIntents);
@@ -497,7 +497,7 @@ internal static partial class PdfReaderAdapter {
             }
         }
 
-        AddOutlineMetadata(entries, source, document.Outlines, selectedPageNumbers);
+        AddOutlineMetadata(entries, source, document.Bookmarks, selectedPageNumbers);
 
         for (int i = 0; i < document.NamedDestinations.Count; i++) {
             PdfNamedDestination destination = document.NamedDestinations[i];
@@ -545,9 +545,9 @@ internal static partial class PdfReaderAdapter {
         return entries.Count == 0 ? Array.Empty<OfficeDocumentMetadataEntry>() : entries.AsReadOnly();
     }
 
-    private static void AddOutlineMetadata(List<OfficeDocumentMetadataEntry> entries, SourceMetadata source, IReadOnlyList<PdfOutlineItem> outlines, HashSet<int>? selectedPageNumbers) {
+    private static void AddOutlineMetadata(List<OfficeDocumentMetadataEntry> entries, SourceMetadata source, IReadOnlyList<PdfBookmarkItem> outlines, HashSet<int>? selectedPageNumbers) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfOutlineItem outline = outlines[i];
+            PdfBookmarkItem outline = outlines[i];
             if (IsSelectedPage(outline.PageNumber, selectedPageNumbers)) {
                 string id = "pdf-outline-" + entries.Count.ToString("D4", CultureInfo.InvariantCulture);
                 var attributes = BuildDestinationAttributes(
@@ -669,7 +669,7 @@ internal static partial class PdfReaderAdapter {
         return count;
     }
 
-    private static int CountOutlines(IReadOnlyList<PdfOutlineItem> outlines, HashSet<int>? selectedPageNumbers = null) {
+    private static int CountOutlines(IReadOnlyList<PdfBookmarkItem> outlines, HashSet<int>? selectedPageNumbers = null) {
         int count = 0;
         for (int i = 0; i < outlines.Count; i++) {
             if (IsSelectedPage(outlines[i].PageNumber, selectedPageNumbers)) {

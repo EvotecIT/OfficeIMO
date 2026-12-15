@@ -4,7 +4,7 @@ public sealed partial class PdfDocumentPages {
     /// <summary>
     /// Creates a new PDF containing selected pages in caller order.
     /// </summary>
-    public PdfDocument Extract(params int[] pageNumbers) {
+    internal PdfDocument Extract(params int[] pageNumbers) {
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
         byte[] input = _document.GetBytesForOperation();
         var report = new List<string>();

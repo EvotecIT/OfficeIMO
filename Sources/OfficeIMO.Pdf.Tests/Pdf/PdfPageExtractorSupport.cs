@@ -97,7 +97,7 @@ public partial class PdfPageExtractorTests {
 
     private static byte[] BuildThreePagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(
+            .WithInfo(
                 title: "Extraction sample",
                 author: "OfficeIMO",
                 subject: "Manipulation",

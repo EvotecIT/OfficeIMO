@@ -26,11 +26,11 @@ internal static class StudioExperienceProbe {
             content.Paragraph("Action: prepare the project summary. Owner: the delivery team.");
         })));
         if (scenario is "watermark" or "watermark-image") {
-            sample = sample.Stamp.Watermark(new PdfWatermarkOptions {
+            sample = sample.Edited(copy => copy.Stamp.Watermark(new PdfWatermarkOptions {
                 Text = "REVIEW COPY", X = global::OfficeIMO.OfficeLength.Points(100), Y = global::OfficeIMO.OfficeLength.Points(200), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(80), FontSize = global::OfficeIMO.OfficeLength.Points(28), RotationDegrees = 0,
                 ImageBytes = scenario == "watermark-image"
                     ? Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=") : null
-            });
+            }));
         }
         sample.Save(source);
         return AppBuilder.Configure(() => new App(services)).UsePlatformDetect().LogToTrace()

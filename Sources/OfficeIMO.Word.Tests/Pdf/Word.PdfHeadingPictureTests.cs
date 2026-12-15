@@ -28,7 +28,7 @@ public partial class Word {
         byte[] expected = ConvertHeadingPictureDocument(reference, $"image-Normal-{content}");
 
         AssertHeadingPictureFramesMatch(bytes, expected, content == "anchor" ? 2 : 1);
-        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Outlines);
+        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect().Bookmarks);
         Assert.Empty(PdfCore.PdfInspector.Inspect(bytes).FormFields);
     }
 
@@ -40,7 +40,7 @@ public partial class Word {
         using WordDocument reference = CreateHeadingPictureDocument("Normal", "inline", atDocumentStart: true);
         byte[] bytes = ConvertHeadingPictureDocument(source, $"initial-{style}");
         AssertHeadingPictureFramesMatch(bytes, ConvertHeadingPictureDocument(reference, "initial-Normal"), 1);
-        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Outlines);
+        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect().Bookmarks);
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public partial class Word {
 
         // Widget appearance text is deliberately absent from raw page text, so
         // inspect the authored bookmark rather than infer headings from that text.
-        var headings = PdfCore.PdfReadDocument.Open(bytes).Outlines;
+        var headings = PdfCore.PdfReadDocument.Open(bytes).Bookmarks;
         if (style == "Heading1") {
             var heading = Assert.Single(headings);
             Assert.Equal(1, heading.Level);

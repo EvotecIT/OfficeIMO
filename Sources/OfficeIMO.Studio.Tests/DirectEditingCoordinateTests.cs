@@ -22,7 +22,7 @@ public sealed class DirectEditingCoordinateTests {
         byte[] source = Source(rotation);
         File.WriteAllBytes(files.Source, source);
         var document = PdfDocument.Load(new System.IO.MemoryStream(source));
-        PdfTextMatch match = Assert.Single(document.Text.Find("Account"));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("Account"));
         using var app = TestAppBuilder.StartSession();
         await app.Dispatch(async () => {
             var services = ((App)Application.Current!).Services;
@@ -90,7 +90,7 @@ public sealed class DirectEditingCoordinateTests {
             await model.PreviewTextEditCommand.ExecuteAsync(null);
             Assert.Null(model.Pages[0].Scene);
             Assert.True(model.HasTextPreview, model.ErrorMessage);
-            AssertPreviewContainsMatch(model, document.Text.Find("Account")[0], document);
+            AssertPreviewContainsMatch(model, document.TextEditor.Find("Account")[0], document);
             return true;
         }, default);
     }

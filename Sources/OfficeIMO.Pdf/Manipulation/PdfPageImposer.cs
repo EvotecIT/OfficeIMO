@@ -75,7 +75,7 @@ internal static class PdfPageImposer {
         if (info.HasSignatures) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.Signatures;
         if (info.HasEmbeddedFiles) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.EmbeddedFiles;
         if (info.HasOutputIntents) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.OutputIntents;
-        if (info.HasOutlines) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.Outlines;
+        if (info.HasBookmarks) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.Outlines;
         if (info.HasPageLabels) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.PageLabels;
         if (info.HasNamedDestinations) sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.NamedDestinations;
         if (info.HasCatalogViewSettings || info.HasOpenActions || info.HasViewerPreferences ||

@@ -427,7 +427,7 @@ public class PdfDocumentWorkflowTests {
                 .PdfUaIdentification())
             .TaggedPdfCatalogMarkers()
             .Language("en-US")
-            .Meta(title: "Reader catalog metadata", author: "OfficeIMO", subject: "Reader inspection", keywords: "xmp, intent")
+            .WithInfo(title: "Reader catalog metadata", author: "OfficeIMO", subject: "Reader inspection", keywords: "xmp, intent")
             .Paragraph(paragraph => paragraph.AddText("Reader catalog metadata workflow"))
             .ToBytes();
 
@@ -549,24 +549,24 @@ public class PdfDocumentWorkflowTests {
         Assert.Contains("Page C", extracted.Reader.Text(), StringComparison.Ordinal);
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(2).ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(OfficePageSelector.From(2)).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2))).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2))).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(2, 3, 1).Bytes,
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(OfficePageSelector.Parse("2,3,1")).Bytes);
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(OfficePageSelector.From(2, 3, 1)).ToDocument().ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(OfficePageSelector.Parse("2,3,1")).ToDocument().ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate(2).ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate(OfficePageSelector.FromRange(2, 2)).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(2))).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.FromRange(2, 2))).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, 3).ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, OfficePageSelector.From(3)).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Move(1, OfficePageSelector.From(3))).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Move(1, OfficePageSelector.From(3))).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, 2).ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, OfficePageSelector.Parse("2")).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(2))).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.Parse("2"))).ToBytes());
 
         IReadOnlyList<PdfDocument> splitRanges = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(new[] { OfficePageSelector.From(1), OfficePageSelector.From(3) });
         Assert.Equal(2, splitRanges.Count);
@@ -917,7 +917,7 @@ public class PdfDocumentWorkflowTests {
                     FitWindow = true
                 }
             })
-            .Meta(title: "Diagnostic Report")
+            .WithInfo(title: "Diagnostic Report")
             .H1("Diagnostic Report")
             .Paragraph(paragraph => paragraph.AddText("This paragraph should appear in structured text and redaction planning."))
             .ToBytes();
@@ -950,7 +950,7 @@ public class PdfDocumentWorkflowTests {
         Assert.True(plan.HasMatches);
         Assert.Contains(plan.Matches, match => match.Text != null && match.Text.Contains("structured text", StringComparison.Ordinal));
 
-        PdfDocument flattened = document.FlattenVisualAnnotations();
+        PdfDocument flattened = document.Edited(copy => copy.FlattenVisualAnnotations());
         Assert.True(flattened.Preflight().CanRead);
         Assert.True(document.FlattenVisualAnnotationsResult().Succeeded);
     }
@@ -958,7 +958,7 @@ public class PdfDocumentWorkflowTests {
     [Fact]
     public void ProofReports_StayFluentForRewritePreservationAndRedactionVerification() {
         byte[] source = PdfRewritePreservationTestSupport.BuildPreservationProofPdf();
-        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).UpdateProperties(title: "Updated preservation title");
+        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Updated preservation title" }));
         var preservationOptions = new PdfRewritePreservationOptions()
             .AllowMetadataChanges("Title")
             .RequireTextMarkers("PreservationMarker", "SecondPageMarker");
@@ -970,7 +970,7 @@ public class PdfDocumentWorkflowTests {
         using var rewrittenStream = new MemoryStream(updated.ToBytes());
         Assert.True(PdfDocument.Load(new System.IO.MemoryStream(source)).AssertRewritePreserved(rewrittenStream, preservationOptions).IsPreserved);
 
-        PdfDocument deleted = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(2);
+        PdfDocument deleted = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2)));
         PdfRewritePreservationReport loss = PdfDocument.Load(new System.IO.MemoryStream(source)).AssessRewritePreservation(
             deleted,
             new PdfRewritePreservationOptions().RequireTextMarkers("SecondPageMarker"));
@@ -981,7 +981,7 @@ public class PdfDocumentWorkflowTests {
         PdfRewritePreservationMatrixReport matrix = PdfDocument.Load(new System.IO.MemoryStream(source)).AssertRewritePreservationMatrix(
             "fluent-metadata-update",
             "MetadataUpdate",
-            document => document.UpdateProperties(title: "Updated preservation title"),
+            document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Updated preservation title" })),
             options: preservationOptions,
             sourceFeatures: new[] { "metadata", "xmp", "attachments" });
         Assert.True(matrix.Passed);
@@ -995,7 +995,7 @@ public class PdfDocumentWorkflowTests {
         PdfRewritePreservationMatrixReport blockedMatrix = PdfDocument.Load(new System.IO.MemoryStream(signedSource)).AssertRewritePreservationMatrix(
             "signed-rewrite-blocked",
             "MetadataUpdate",
-            document => document.UpdateProperties(title: "Blocked"),
+            document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Blocked" })),
             PdfRewritePreservationMatrixClassification.Blocked,
             sourceFeatures: new[] { "signature", "incremental" });
         PdfRewritePreservationMatrixEntry blockedEntry = Assert.Single(blockedMatrix.Entries);
@@ -1046,15 +1046,15 @@ public class PdfDocumentWorkflowTests {
 
         Assert.Equal(
             PdfPageEditor.DeletePageRanges(source, PdfPageRange.ParseMany("2")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(2).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2))).ToBytes());
 
         Assert.Equal(
             PdfPageEditor.ReorderPageRanges(source, PdfPageRange.ParseMany("2,3,1")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(2, 3, 1).Bytes);
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(OfficePageSelector.From(2, 3, 1)).ToDocument().ToBytes());
 
         Assert.Equal(
             PdfPageEditor.RotatePageRanges(source, 90, PdfPageRange.ParseMany("2")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, 2).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(2))).ToBytes());
 
         IReadOnlyList<PdfDocument> split = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split();
         Assert.Equal(3, split.Count);
@@ -1070,20 +1070,20 @@ public class PdfDocumentWorkflowTests {
         byte[] source = BuildThreePagePdf();
         OfficePageSelector selection = OfficePageSelector.Parse("3,1");
 
-        PdfDocument appended = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Append(PdfDocument.Load(new System.IO.MemoryStream(source)), selection);
+        PdfDocument appended = PdfDocument.Load(new System.IO.MemoryStream(target)).Edited(copy => copy.Pages.Append(PdfDocument.Load(new System.IO.MemoryStream(source)), selection));
         Assert.Equal(PdfPageImporter.AppendPages(target, source, 3, 1), appended.ToBytes());
         Assert.Equal(3, appended.Inspect().PageCount);
         Assert.Contains("Page C", appended.Reader.Text(), StringComparison.Ordinal);
         Assert.DoesNotContain("Page B", appended.Reader.Text(), StringComparison.Ordinal);
 
-        PdfDocument prepended = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Prepend(source, OfficePageSelector.From(2));
+        PdfDocument prepended = PdfDocument.Load(new System.IO.MemoryStream(target)).Edited(copy => copy.Pages.Prepend(source, OfficePageSelector.From(2)));
         Assert.Equal(PdfPageImporter.PrependPages(target, source, 2), prepended.ToBytes());
         Assert.Contains("Second page body", prepended.Reader.Text(), StringComparison.Ordinal);
 
         var importOptions = new PdfPageImportOptions {
             FlattenVisualAnnotations = true
         };
-        PdfDocument inserted = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Insert(1, source, OfficePageSelector.From(2), importOptions);
+        PdfDocument inserted = PdfDocument.Load(new System.IO.MemoryStream(target)).Edited(copy => copy.Pages.Insert(1, source, OfficePageSelector.From(2), importOptions));
         Assert.Equal(PdfPageImporter.InsertPages(importOptions, target, source, 1, PdfPageSelection.From(2)), inserted.ToBytes());
 
         PdfOperationResult<PdfDocument> imported = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)), OfficePageSelector.From(1));
@@ -1178,7 +1178,7 @@ public class PdfDocumentWorkflowTests {
         byte[] source = BuildThreePagePdf();
         byte[] appendix = BuildPdf("Appendix", "Appendix body");
 
-        PdfDocument merged = PdfDocument.Load(new System.IO.MemoryStream(source)).Append(PdfDocument.Load(new System.IO.MemoryStream(appendix)));
+        PdfDocument merged = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Append(PdfDocument.Load(new System.IO.MemoryStream(appendix))));
         Assert.Equal(PdfMerger.Merge(source, appendix), merged.ToBytes());
         Assert.Equal(4, merged.Inspect().PageCount);
 
@@ -1190,7 +1190,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(PdfMerger.Merge(source, appendix), byteMerged.ToBytes());
         Assert.Equal(4, byteMerged.Inspect().PageCount);
 
-        PdfDocument metadata = merged.UpdateProperties(title: "Workflow updated", author: "OfficeIMO Tests");
+        PdfDocument metadata = merged.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Workflow updated", Author = "OfficeIMO Tests" }));
         Assert.Equal(
             PdfMetadataEditor.UpdateMetadata(merged.ToBytes(), title: "Workflow updated", author: "OfficeIMO Tests"),
             metadata.ToBytes());
@@ -1205,14 +1205,14 @@ public class PdfDocumentWorkflowTests {
 
         Assert.Equal(
             PdfStamper.StampText(metadata.ToBytes(), "Reviewed", stampOptions),
-            metadata.Stamp.Text("Reviewed", stampOptions).ToBytes());
+            metadata.Edited(copy => copy.Stamp.Text("Reviewed", stampOptions)).ToBytes());
     }
 
     [Fact]
     public void AppendOnlyRevisionWorkflows_StayFluentAndDelegateToIncrementalEngine() {
         byte[] source = BuildThreePagePdf();
 
-        PdfDocument metadata = PdfDocument.Load(new System.IO.MemoryStream(source)).AppendMetadataRevision(title: "Append-only workflow");
+        PdfDocument metadata = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Append-only workflow" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
         Assert.Equal(
             PdfIncrementalUpdater.UpdateMetadata(source, title: "Append-only workflow"),
             metadata.ToBytes());
@@ -1233,7 +1233,7 @@ public class PdfDocumentWorkflowTests {
             KeepNeedAppearances = false
         };
 
-        PdfDocument form = PdfDocument.Load(new System.IO.MemoryStream(formSource)).Forms.AppendRevision(fieldValues, formOptions);
+        PdfDocument form = PdfDocument.Load(new System.IO.MemoryStream(formSource)).Edited(copy => copy.Forms.AppendRevision(fieldValues, formOptions));
         Assert.Equal(
             PdfIncrementalUpdater.UpdateFormFields(formSource, fieldValues, formOptions),
             form.ToBytes());
@@ -1341,7 +1341,7 @@ public class PdfDocumentWorkflowTests {
         Assert.False(preflight.HasRewriteBlocker(PdfRewriteBlockerKind.OptionalContent));
         Assert.True(preflight.DocumentInfo!.HasReadableOptionalContent);
 
-        PdfDocument updated = layered.UpdateProperties(title: "Layer-preserving update");
+        PdfDocument updated = layered.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Layer-preserving update" }));
 
         PdfDocumentInfo updatedInfo = updated.Inspect();
         Assert.Equal("Layer-preserving update", updatedInfo.Metadata.Title);
@@ -1361,7 +1361,7 @@ public class PdfDocumentWorkflowTests {
 
     [Fact]
     public void Save_WritesCurrentBytesToStreamAndPath() {
-        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(BuildThreePagePdf())).Pages.Delete(2);
+        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(BuildThreePagePdf())).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2)));
         using var stream = new MemoryStream();
 
         document.Save(stream);
@@ -1716,7 +1716,7 @@ public class PdfDocumentWorkflowTests {
 
     private static byte[] BuildThreePagePdf() {
         return PdfDocument.Create()
-            .Meta(title: "Workflow source", author: "OfficeIMO")
+            .WithInfo(title: "Workflow source", author: "OfficeIMO")
             .H1("Page A")
             .Paragraph(p => p.AddText("First page body"))
             .PageBreak()
@@ -1842,7 +1842,7 @@ public class PdfDocumentWorkflowTests {
 
     private static byte[] BuildPdf(string title, string text) {
         return PdfDocument.Create()
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .H1(title)
             .Paragraph(p => p.AddText(text))
             .ToBytes();

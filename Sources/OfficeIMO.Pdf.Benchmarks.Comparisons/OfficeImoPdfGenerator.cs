@@ -16,7 +16,7 @@ internal static class OfficeImoPdfGenerator {
             PdfStandardFont.Helvetica,
             new PdfEmbeddedFontFamily("Carlito", PdfBenchmarkAssets.CarlitoRegular));
 
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= scenario.PageCount; page++) {
                 content.H1(scenario.PageTitle(page));
                 for (int paragraph = 0; paragraph < scenario.ParagraphsPerPage; paragraph++) {
@@ -28,7 +28,9 @@ internal static class OfficeImoPdfGenerator {
                     content.PageBreak();
                 }
             }
-        }), options).Meta(title: scenario.Name);
+        }), options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = scenario.Name });
+        PdfDocument document = pdfWithInfo;
 
         return document.ToBytes();
     }
@@ -62,7 +64,7 @@ internal static class OfficeImoPdfGenerator {
         style.CellPaddingLeft = style.CellPaddingRight = style.CellPaddingTop = style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
         var heading = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(18) };
 
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument pdfWithInfo3 = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= scenario.PageCount; page++) {
                 content.H1(scenario.PageTitle(page), heading);
                 for (int paragraph = 0; paragraph < scenario.ParagraphsPerPage; paragraph++) {
@@ -74,7 +76,9 @@ internal static class OfficeImoPdfGenerator {
                     content.PageBreak();
                 }
             }
-        }), options).Meta(title: scenario.Name);
+        }), options);
+        pdfWithInfo3.UpdateProperties(new PdfDocumentProperties { Title = scenario.Name });
+        PdfDocument document = pdfWithInfo3;
 
         return document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }

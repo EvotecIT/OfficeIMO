@@ -14,7 +14,7 @@ public sealed class PdfTaggingStandardsTests {
             Language = "en-US",
             ObjectSerializationMode = mode
         }.FontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!)
-            .PdfUa(PdfComplianceProfile.PdfUa2)).Meta(title: "Tagged standards")
+            .PdfUa(PdfComplianceProfile.PdfUa2)).WithInfo(title: "Tagged standards")
             .Paragraph(paragraph => paragraph.AddText("Accessible document")).ToBytes();
         var raw = PdfReadDocument.Open(bytes).RawStructure();
         var root = ObjectOfType(raw, "StructTreeRoot");

@@ -230,13 +230,13 @@ public partial class PdfOutputIntentRenderingTests {
             profileBytes,
             "0.2 0.4 0.8 rg BT /F1 12 Tf 10 40 Td (managed) Tj ET",
             resources);
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(pdf).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(pdf).TextEditor.Find(
             "managed",
             new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
         Assert.Throws<NotSupportedException>(() =>
-            PdfDocument.Load(pdf).Text.Move(region, 5D, 0D));
+            PdfDocument.Load(pdf).TextEditor.Move(region, 5D, 0D));
     }
 
     [Fact]

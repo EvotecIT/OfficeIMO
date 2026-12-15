@@ -390,9 +390,9 @@ public class RtfPdfImportTests {
                     Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
-                DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
+                DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
+                Metadata = { Title = "PDF Import Title", Author = "OfficeIMO", Subject = "PDF to RTF", Keywords = "pdf,rtf" }
             })
-            .Meta(title: "PDF Import Title", author: "OfficeIMO", subject: "PDF to RTF", keywords: "pdf,rtf")
             .H1("Clinical Summary")
             .Paragraph(p => p.AddText("This semantic paragraph should become one imported RTF paragraph."))
             .Bullets(new[] { "First bullet", "Second bullet" })

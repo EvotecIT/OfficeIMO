@@ -512,13 +512,14 @@ public sealed partial class PdfWorkspaceTests {
         string source = Path.Combine(root, "certified.pdf");
         byte[] unsigned = PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Item(item =>
             item.Paragraph(paragraph => paragraph.AddText("Certified content")))))).ToBytes();
-        PdfExternalSignaturePreparation preparation = PdfDocument.Load(new System.IO.MemoryStream(unsigned)).Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+        PdfDocument signedDocument = PdfDocument.Load(new System.IO.MemoryStream(unsigned));
+        signedDocument.Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
             Profile = PdfSignatureProfile.Certification,
             CertificationPermission = PdfCertificationPermissionLevel.FormFillingAnnotationsAndSignatures,
             FieldName = "Certification",
             ReservedSignatureContentsBytes = 512
         });
-        byte[] signed = preparation.Complete(new byte[] { 0x30, 0x01, 0x00 }).ToBytes();
+        byte[] signed = CompleteSignature(signedDocument, new byte[] { 0x30, 0x01, 0x00 });
         await File.WriteAllBytesAsync(source, signed);
         var gesture = new PdfEditorGesture(1, 40D, 50D, 60D, 70D, Array.Empty<PdfEditorVisualPoint>());
         var properties = new PdfEditorProperties("Certified review", "Studio", global::OfficeIMO.OfficeColor.FromRgb(220, 38, 38), "Approved", "https://officeimo.com", 12D);
@@ -1127,5 +1128,10 @@ PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Pages.Select
 
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T> {
         public void Report(T value) => report(value);
+    }
+
+    private static byte[] CompleteSignature(PdfDocument document, byte[] signatureContents) {
+        document.Security.CompleteExternalSignature(signatureContents);
+        return document.ToBytes();
     }
 }

@@ -6,13 +6,13 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfPageExtractionSessionTests {
     [Fact]
     public void ReadModelEditsDoNotChangeMetadataPreservedByPageOperations() {
-        byte[] bytes = PdfDocument.Create().Meta(title: "Original title")
+        byte[] bytes = PdfDocument.Create().WithInfo(title: "Original title")
             .Paragraph(p => p.AddText("FirstPage")).PageBreak().Paragraph(p => p.AddText("SecondPage")).ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
         source.Read().Metadata.Title = "Changed read model";
         source.Inspect().Metadata.Author = "Changed inspection";
 
-        var outputs = new List<PdfDocument> { source.Pages.Extract(1), PdfDocument.Merge(new[] { source, source }) };
+        var outputs = new List<PdfDocument> { source.Pages.Extract(OfficePageSelector.From(1)), PdfDocument.Merge(new[] { source, source }) };
         outputs.AddRange(source.Pages.Split());
         outputs.AddRange(source.Pages.Split(new[] { OfficePageSelector.From(2), OfficePageSelector.From(1) }));
         foreach (PdfDocument output in outputs) {
@@ -31,7 +31,7 @@ public sealed class PdfPageExtractionSessionTests {
         PdfDocument source = PdfDocument.Load(shifted);
 
         Assert.Equal(PdfSyntax.GetHeaderVersion(pdf), source.Preflight().Probe.HeaderVersion);
-        Assert.Contains("OffsetHeader", source.Pages.Extract(1).Reader.Text());
+        Assert.Contains("OffsetHeader", source.Pages.Extract(OfficePageSelector.From(1)).Reader.Text());
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class PdfPageExtractionSessionTests {
         PdfDocument source = PdfDocument.Load(bytes);
 
         PdfDocument first = source.Pages.Extract(OfficePageSelector.Parse("3,1-2"));
-        PdfDocument second = first.Pages.Extract(2, 1);
+        PdfDocument second = first.Pages.Extract(OfficePageSelector.From(2, 1));
 
         Assert.Equal(3, first.Pipeline.Output?.PageCount);
         Assert.Equal(2, second.Pipeline.Output?.PageCount);
@@ -84,7 +84,7 @@ public sealed class PdfPageExtractionSessionTests {
         AssertBlocked(source.Pages.SplitResult(options: restricted),
             PdfReadBlockerKind.ParserUnsupported, "maximum 1");
         Assert.Equal(bytes, source.ToBytes());
-        Assert.Contains("Readable", source.Pages.Extract(1).Reader.Text());
+        Assert.Contains("Readable", source.Pages.Extract(OfficePageSelector.From(1)).Reader.Text());
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class PdfPageExtractionSessionTests {
         AssertBlocked(source.Pages.SplitResult(options: incorrect),
             PdfReadBlockerKind.Encryption, "password is invalid");
         Assert.Equal(bytes, source.ToBytes());
-        Assert.Contains("SecretPage", source.Pages.Extract(1).Reader.Text());
+        Assert.Contains("SecretPage", source.Pages.Extract(OfficePageSelector.From(1)).Reader.Text());
     }
 
     private static void AssertBlocked<T>(PdfOperationResult<T> result, PdfReadBlockerKind blocker, string diagnostic)

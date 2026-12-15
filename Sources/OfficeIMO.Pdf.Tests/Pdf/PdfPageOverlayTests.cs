@@ -146,7 +146,7 @@ public class PdfPageOverlayTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Rotated source"))
             .ToBytes();
-        source = PdfDocument.Load(source).Pages.Rotate(90, 1).ToBytes();
+        source = PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))).ToBytes();
         byte[] target = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Target"))
             .ToBytes();
@@ -194,7 +194,7 @@ public class PdfPageOverlayTests {
         string sourcePath = Path.Combine(Path.GetTempPath(), "officeimo-overlay-" + Guid.NewGuid().ToString("N") + ".pdf");
         File.WriteAllBytes(sourcePath, source);
         try {
-            PdfDocument fromPath = PdfDocument.Load(target).Stamp.OverlayPage(sourcePath);
+            PdfDocument fromPath = PdfDocument.Load(target).Edited(copy => copy.Stamp.OverlayPage(sourcePath));
             using var sourceStream = new MemoryStream(source, writable: false);
             PdfOperationResult<PdfDocument> fromStream = PdfDocument.Load(target).Stamp.UnderlayPageResult(sourceStream);
 

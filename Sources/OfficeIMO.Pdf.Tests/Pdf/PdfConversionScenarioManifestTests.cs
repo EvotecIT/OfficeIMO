@@ -1716,7 +1716,7 @@ public sealed class PdfConversionScenarioManifestTests {
         };
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(CreateCssResourcePolicyHtml(stylesheetUri)).ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocumentConversionResult processed = result.Process(document => document.AppendMetadataRevision(title: "Processed HTML PDF"));
+        PdfCore.PdfDocumentConversionResult processed = result.Process(document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Processed HTML PDF" }, new PdfMetadataUpdateOptions { AppendRevision = true })));
 
         Assert.True(result.HasWarnings);
         Assert.True(processed.HasWarnings);
@@ -1729,7 +1729,7 @@ public sealed class PdfConversionScenarioManifestTests {
     [Fact]
     public void PdfStandardSecurityRoundtrip_ProducesManifestedReviewProof() {
         byte[] encrypted = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions().Encryption("open", "owner"))
-            .Meta(title: "PDF Standard Security Gate", author: "OfficeIMO")
+            .WithInfo(title: "PDF Standard Security Gate", author: "OfficeIMO")
             .H1("PDF Standard Security Gate")
             .Paragraph(paragraph => paragraph.AddText("Credential protected marker"))
             .Paragraph(paragraph => paragraph.AddText("Extracted page marker"))
@@ -2271,7 +2271,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
-            .Meta(title: "Logical PDF sample", author: "OfficeIMO")
+            .WithInfo(title: "Logical PDF sample", author: "OfficeIMO")
             .H1("Logical Heading", linkUri: "https://example.com/logical-proof", linkContents: "Logical PDF sample")
             .Paragraph(paragraph => paragraph.AddText("Logical readback marker."))
             .Bullets(new[] { "Detected logical bullet" })
@@ -2533,7 +2533,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 // Built-in heading metrics keep this reading fixture independent of the document theme.
                 DefaultHeadingStyles = new PdfCore.PdfHeadingStyles()
             })
-            .Meta(title: "Revenue Readback Diagnostics", author: "OfficeIMO")
+            .WithInfo(title: "Revenue Readback Diagnostics", author: "OfficeIMO")
             .H1("Revenue Readback Diagnostics", linkUri: "https://example.com/pdf-logical-diagnostics", linkContents: "Logical diagnostics")
             .Paragraph(paragraph => paragraph.AddText("Image geometry and table confidence marker."))
             .Table(new[] {

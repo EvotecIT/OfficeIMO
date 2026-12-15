@@ -30,7 +30,7 @@ public sealed partial class HtmlRenderingTests {
         };
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));
-        PdfReadDocument pdf = PdfReadDocument.Open(result.ToBytes());
+        PdfReadDocument pdf = PdfReadDocument.Open(result.Value.ToBytes());
         Assert.Equal(2, pdf.Pages.Count);
         Assert.Equal(1, pdf.ExtractText().Split(new[] { "BoundaryExtractionMarker" }, StringSplitOptions.None).Length - 1);
         PdfTextSpan carrier = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text == "BoundaryExtractionMarker");

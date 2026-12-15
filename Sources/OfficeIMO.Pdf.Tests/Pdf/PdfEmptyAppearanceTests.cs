@@ -15,11 +15,11 @@ public sealed partial class PdfEmptyAppearanceTests {
     [InlineData(270)]
     public void RotationNormalizationPreservesEmptyAppearancesAndWidgetStates(int rotation) {
         PdfDocument source = PdfDocument.Load(BuildPdf(widgetOffAppearanceBox: "[0 0 0 0]",
-            squareAppearanceBox: "[0 0 0 0]")).Pages.Rotate(rotation);
+            squareAppearanceBox: "[0 0 0 0]")).Edited(copy => copy.Pages.Rotate(rotation));
         PdfPageRenderResult before = Assert.Single(PdfPageImageRenderer.RenderPages(source.ToBytes(),
             options: new PdfImageExportOptions { ContinueOnError = false }));
 
-        PdfDocument normalized = source.Pages.NormalizeRotation();
+        PdfDocument normalized = source.Edited(copy => copy.Pages.NormalizeRotation());
         PdfPageRenderResult after = Assert.Single(PdfPageImageRenderer.RenderPages(normalized.ToBytes(),
             options: new PdfImageExportOptions { ContinueOnError = false }));
 

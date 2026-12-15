@@ -18,7 +18,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
             var annotations = new PdfArray(); annotations.Items.Add(note); page.Items["Annots"] = annotations;
             return security.InfoObjectNumber;
         });
-        byte[] output = PdfDocument.Load(source).Pages.Duplicate(1).ToBytes();
+        byte[] output = PdfDocument.Load(source).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))).ToBytes();
         var read = PdfReadDocument.Open(output);
         foreach (var pageInfo in read.Pages.Take(2)) {
             var page = (PdfDictionary)read.Objects[pageInfo.ObjectNumber].Value;

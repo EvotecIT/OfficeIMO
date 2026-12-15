@@ -16,12 +16,10 @@ public partial class PdfFormFillerTests {
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfDocument
-            .Load(BuildTextWidgetFormPdf())
-            .Forms
-            .FillAndFlatten(new Dictionary<string, string> {
+            .Load(BuildTextWidgetFormPdf()).Edited(copy => copy.Forms
+            .Fill(new Dictionary<string, string> {
                 ["Name"] = "office cafe\u0301"
-            }, options)
-            .ToBytes();
+            }, WithFlatten(options))).ToBytes();
 
         string output = Encoding.ASCII.GetString(flattened);
         string extracted = PdfReadDocument.Open(flattened).ExtractText();
@@ -78,12 +76,10 @@ public partial class PdfFormFillerTests {
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfDocument
-            .Load(BuildTextWidgetFormPdf())
-            .Forms
-            .FillAndFlatten(new Dictionary<string, string> {
+            .Load(BuildTextWidgetFormPdf()).Edited(copy => copy.Forms
+            .Fill(new Dictionary<string, string> {
                 ["Name"] = "office cafe\u0301"
-            }, options)
-            .ToBytes();
+            }, WithFlatten(options))).ToBytes();
 
         string output = Encoding.ASCII.GetString(flattened);
         string extracted = PdfReadDocument.Open(flattened).ExtractText();
@@ -124,5 +120,10 @@ public partial class PdfFormFillerTests {
         } finally {
             if (File.Exists(inputPath)) File.Delete(inputPath);
         }
+    }
+
+    private static PdfFormFillerOptions WithFlatten(PdfFormFillerOptions options) {
+        options.Flatten = true;
+        return options;
     }
 }

@@ -169,11 +169,11 @@ public sealed class BrowserPdfToolServiceTests {
 
     [Fact]
     public void Redact_CaseInsensitiveSearchRemovesPageAndMetadataVariants() {
-        byte[] source = PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Paragraph(paragraph => paragraph.AddText("Public secret public"))
-                .Paragraph(paragraph => paragraph.AddText("Retained paragraph"))))
-            .Meta(title: "SECRET")
-            .ToBytes();
+                .Paragraph(paragraph => paragraph.AddText("Retained paragraph"))));
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "SECRET" });
+        byte[] source = pdfWithInfo.ToBytes();
 
         PdfToolResult result = _service.Execute(Request(
             "redact",

@@ -20,7 +20,7 @@ internal sealed partial class StudioNativeDocument {
             var properties = new StudioNativeProperties(metadata?.Title, metadata?.Author, metadata?.Subject, metadata?.Keywords,
                 Timestamp(metadata?.Created), Timestamp(metadata?.Modified));
             int nextId = 0;
-            IReadOnlyList<StudioNativeOutlineItem> outline = Outline(_workspace.DocumentInfo?.Outlines ?? [], editable: true, ref nextId);
+            IReadOnlyList<StudioNativeOutlineItem> outline = Outline(_workspace.DocumentInfo?.Bookmarks ?? [], editable: true, ref nextId);
             StudioNativeAttachment[] attachments = _workspace.Attachments
                 .Select(static attachment => new StudioNativeAttachment(attachment.UnicodeFileName ?? attachment.FileName, attachment.EncodedSizeBytes,
                     attachment.Description, attachment.MimeType, AttachmentId(attachment))).ToArray();
@@ -36,10 +36,10 @@ internal sealed partial class StudioNativeDocument {
 
     // Numbers entries the way the engine's bookmark edit session does: resolvable entries depth-first, skipping the
     // subtrees of entries without a page, which the session drops and the host shows without an id.
-    private static StudioNativeOutlineItem[] Outline(IReadOnlyList<PdfOutlineItem> items, bool editable, ref int nextId) {
+    private static StudioNativeOutlineItem[] Outline(IReadOnlyList<PdfBookmarkItem> items, bool editable, ref int nextId) {
         var result = new StudioNativeOutlineItem[items.Count];
         for (int index = 0; index < items.Count; index++) {
-            PdfOutlineItem item = items[index];
+            PdfBookmarkItem item = items[index];
             bool resolved = editable && item.PageNumber.HasValue;
             string? id = resolved ? "bookmark-" + (++nextId).ToString(CultureInfo.InvariantCulture) : null;
             result[index] = new StudioNativeOutlineItem(id, item.Title, item.PageNumber, Outline(item.Children, resolved, ref nextId));

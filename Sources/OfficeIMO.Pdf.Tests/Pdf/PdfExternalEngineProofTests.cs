@@ -11,7 +11,7 @@ public partial class PdfExternalEngineProofTests {
     [Fact]
     public void GenerateSyntaxRenderingAndSignatureProofFixtures() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "OfficeIMO external engine proof")
+            .WithInfo(title: "OfficeIMO external engine proof")
             .Paragraph(paragraph => paragraph.AddText("External syntax and rendering proof"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Second proof page"))

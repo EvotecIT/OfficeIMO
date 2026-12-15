@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Pdf {
             tableStyle.SpacingBefore = OfficeLength.Points(6);
             tableStyle.SpacingAfter = OfficeLength.Points(12);
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Links & Rules Demo", OfficeAlignment.Left, linkUri: "https://github.com/EvotecIT/OfficeIMO")
                 .Paragraph(p => {
                     p.AddText("Visit ");
@@ -50,9 +50,9 @@ namespace OfficeIMO.Examples.Pdf {
                         Header = { Format = "OfficeIMO.Pdf links and rules", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                })
-                .Meta(title: "OfficeIMO.Pdf Links and Rules", author: "OfficeIMO")
-                .Save(path);
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Links and Rules", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }

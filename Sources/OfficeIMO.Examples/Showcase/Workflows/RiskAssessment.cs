@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 }).Bold()
             });
             PdfTableCell Text(string value) => PdfTableCell.TextCell(value);
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Pilot delivery risk review")
                 .Paragraph(p => p.AddText("Northwind · Request portal · Review 03").FontSize(OfficeLength.Points(9)), color: muted)
                 .Paragraph(p => p.AddText("Use likelihood and impact to prioritise discussion, then record a specific control and an owner. Ratings are agreed in the weekly delivery review."))
@@ -32,8 +32,9 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 .H2("Review discipline")
                 .List(new[] { "Revisit ratings when evidence changes.", "Keep the control, owner and verification date together.", "Close a risk only after the control is observed." })
                 .Paragraph(p => p.AddText("Next review: 24 September 2026. Send changes to the delivery lead.").FontSize(OfficeLength.Points(9)), color: muted)),
-                new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
-                .Meta(title: "Pilot delivery risk review", author: "OfficeIMO").Save(Path.Combine(folder, "example.pdf"));
+                new PdfCreateOptions { PageSetup = { Footer = { Show = true } } });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Pilot delivery risk review", Author = "OfficeIMO" });
+            pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
         }
     }
 }

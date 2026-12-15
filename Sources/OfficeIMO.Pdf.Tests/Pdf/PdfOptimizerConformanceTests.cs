@@ -83,7 +83,7 @@ public sealed class PdfOptimizerConformanceTests {
     [InlineData(PdfOptimizationProfile.Archival)]
     public void Optimize_PdfA4GroundworkDoesNotCreateInfo(PdfOptimizationProfile profile) {
         byte[] source = PdfDocument.Create(new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA4))
-            .Meta(title: "XMP-only archival title", author: "OfficeIMO")
+            .WithInfo(title: "XMP-only archival title", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/A-4 metadata preservation"))
             .ToBytes();
         Assert.Null(PdfInspector.Inspect(source).Security.InfoObjectNumber);

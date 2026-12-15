@@ -356,10 +356,9 @@ public class PowerPointPdfTableImportTests {
             .Paragraph(p => p.AddText("Rotation probe"))
             .ToBytes();
         if (sourceTextRotation != 0) {
-            source = PdfCore.PdfDocument.Load(source).Pages.Rotate(sourceTextRotation)
-                .Pages.NormalizeRotation().ToBytes();
+            source = PdfCore.PdfDocument.Load(source).Edited(copy => { copy.Pages.Rotate(sourceTextRotation); copy.Pages.NormalizeRotation(); }).ToBytes();
         }
-        byte[] rotated = PdfCore.PdfDocument.Load(source).Pages.Rotate(pageRotation, 1).ToBytes();
+        byte[] rotated = PdfCore.PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(pageRotation, OfficePageSelector.From(1))).ToBytes();
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(rotated)
             .ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());
 
@@ -729,7 +728,7 @@ public class PowerPointPdfTableImportTests {
                 CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
-        PdfCore.PdfDocument resized = PdfCore.PdfDocument.Load(source).Pages.SetMediaBox(0, 0, 240, 420, 2);
+        PdfCore.PdfDocument resized = PdfCore.PdfDocument.Load(source).Edited(copy => copy.Pages.SetMediaBox(0, 0, 240, 420, OfficePageSelector.From(2)));
 
         PdfPowerPointConversionResult result = resized.ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateHybrid());
 
@@ -1084,8 +1083,8 @@ public class PowerPointPdfTableImportTests {
             .ToBytes();
         PdfCore.PdfDocument opened = PdfCore.PdfDocument.Load(pdf);
         PdfCore.PdfDocumentInfo sourceInfo = opened.Inspect();
-        Assert.Single(sourceInfo.Outlines);
-        Assert.Equal(2, sourceInfo.Outlines[0].PageNumber);
+        Assert.Single(sourceInfo.Bookmarks);
+        Assert.Equal(2, sourceInfo.Bookmarks[0].PageNumber);
         var options = PdfPowerPointExportOptions.CreateVisualPages();
         options.ReadOptions = new PdfCore.PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)

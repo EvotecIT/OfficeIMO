@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
         HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, request).Document;
-        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(source.RenderPdf(request).ToBytes());
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(source.RenderPdf(request).Value.ToBytes());
 
         Assert.Contains("Go", rendered.Text, StringComparison.Ordinal);
         Assert.Contains("After", rendered.Text, StringComparison.Ordinal);
@@ -99,7 +99,7 @@ public sealed partial class HtmlRenderingTests {
         };
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         if (stitched) request = request.WithPageSet(HtmlRenderPageSet.Stitched());
-        byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(request).ToBytes();
+        byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(request).Value.ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
         PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).NamedDestinations);
 

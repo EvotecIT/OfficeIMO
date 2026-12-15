@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                         trimX, outwardY < 0 ? trimY - markGap - markLength : trimY + markGap));
                 }
             }
-            PdfDocument.Create(pdf => pdf.Content(content => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
                 Badge("Maya Ellis", "Facilitator", "Service design");
                 content.PageBreak();
                 Badge("Leon Brooks", "Participant", "Operations");
@@ -40,8 +40,9 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 }, DefaultFontSize = OfficeLength.Points(10),
                 PrintProductionPageBoxes = new PdfPrintProductionPageBoxes(PdfPageMargins.Uniform(OfficeLength.Points(slug)), PdfPageMargins.Uniform(OfficeLength.Points(slug - bleed))),
                 PageBackgroundShapes = cropMarks
-            })
-                .Meta(title: "Workshop event badges", author: "OfficeIMO").Save(Path.Combine(folder, "example.pdf"));
+            });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Workshop event badges", Author = "OfficeIMO" });
+            pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
         }
 
         private static PdfPageBackgroundShape CropMark(OfficeShape line, double x, double y) {

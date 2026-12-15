@@ -22,4 +22,9 @@ public sealed class PdfMergeOptions {
     /// Use this to normalize mixed source page sizes into a fixed output paper size.
     /// </summary>
     public PdfPageResizeOptions? ResizePages { get; set; }
+
+    /// <summary>
+    /// Receives the merge report: per-source inventory, the structure decisions and the output readback.
+    /// </summary>
+    public Action<PdfMergeReport>? OnReport { get; set; }
 }

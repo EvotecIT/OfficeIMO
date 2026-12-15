@@ -50,7 +50,7 @@ public sealed class PdfMalformedInputHardeningTests {
                 (index < items - 1 ? " /Next " + (number + 1) + " 0 R" : string.Empty) + " >>");
         }
 
-        PdfDocument extracted = PdfDocument.Load(new MemoryStream(BuildPdf(objects))).Pages.Extract(1);
+        PdfDocument extracted = PdfDocument.Load(new MemoryStream(BuildPdf(objects))).Pages.Extract(OfficePageSelector.From(1));
 
         Assert.Single(PdfDocument.Load(new MemoryStream(extracted.ToBytes())).Pages);
     }
@@ -170,7 +170,7 @@ public sealed class PdfMalformedInputHardeningTests {
             Stream("BT /F1 12 Tf 10 100 Td (Tagged) Tj ET"),
             "<< /Type /StructTreeRoot /K << /Type /StructElem /S /P /Pg 3 0 R /K 0 >> >>");
 
-        Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.Load(new MemoryStream(directElement)).Pages.Extract(1));
+        Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.Load(new MemoryStream(directElement)).Pages.Extract(OfficePageSelector.From(1)));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class PdfMalformedInputHardeningTests {
             "<< /Type /StructElem /S /P /P 5 0 R /Pg 3 0 R /K 0 >>"
         }, " /Info 9 0 R");
 
-        PdfDocument extracted = PdfDocument.Load(new MemoryStream(pdf)).Pages.Extract(1);
+        PdfDocument extracted = PdfDocument.Load(new MemoryStream(pdf)).Pages.Extract(OfficePageSelector.From(1));
 
         Assert.Contains("Tagged", PdfDocument.Load(new MemoryStream(extracted.ToBytes())).ExtractText(), StringComparison.Ordinal);
     }

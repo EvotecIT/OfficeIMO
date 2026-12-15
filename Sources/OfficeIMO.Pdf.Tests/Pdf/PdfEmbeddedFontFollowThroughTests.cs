@@ -18,9 +18,9 @@ public class PdfEmbeddedFontFollowThroughTests {
             content.TextField("inspector", width: OfficeLength.Points(200));
         }), new PdfCreateOptions { EmbedDefaultFonts = true });
 
-        PdfDocument completed = template.Forms.Fill(new Dictionary<string, string> { ["inspector"] = "Marta Nowak" });
+        PdfDocument completed = template.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["inspector"] = "Marta Nowak" }));
         byte[] completedBytes = completed.ToBytes();
-        byte[] recordBytes = completed.Forms.Flatten().ToBytes();
+        byte[] recordBytes = completed.Edited(copy => copy.Forms.Flatten()).ToBytes();
 
         foreach (byte[] bytes in new[] { completedBytes, recordBytes }) {
             Assert.DoesNotMatch(new Regex(@"/BaseFont\s*/Helvetica\b"), PdfTestContentText.ReadDecoded(bytes));
@@ -37,8 +37,8 @@ public class PdfEmbeddedFontFollowThroughTests {
             content.TextField("third", width: OfficeLength.Points(200));
         }), new PdfCreateOptions { EmbedDefaultFonts = true });
 
-        byte[] bytes = template.Forms.Fill(new Dictionary<string, string> {
-            ["first"] = "Marta Nowak", ["second"] = "Quality review", ["third"] = "Zebra crossing" }).ToBytes();
+        byte[] bytes = template.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
+            ["first"] = "Marta Nowak", ["second"] = "Quality review", ["third"] = "Zebra crossing" })).ToBytes();
         string raw = PdfTestContentText.ReadDecoded(bytes);
 
         MatchCollection fontFiles = Regex.Matches(raw, @"/FontFile2");
@@ -52,7 +52,7 @@ public class PdfEmbeddedFontFollowThroughTests {
     [InlineData(OfficeAlignment.Right)]
     public void StampAlignmentAnchorsTheTextAtX(OfficeAlignment align) {
         PdfDocument source = PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph(p => p.AddText("Body"))));
-        byte[] bytes = source.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(300), Y = OfficeLength.Points(36), Alignment = align, EmbedFont = false }).ToBytes();
+        byte[] bytes = source.Edited(copy => copy.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(300), Y = OfficeLength.Points(36), Alignment = align, EmbedFont = false })).ToBytes();
 
         PdfTextSpan span = PdfReadDocument.Open(bytes).Pages[0].GetTextSpans().First(item => item.Text.Contains("Page"));
         double expected = align == OfficeAlignment.Left ? span.X : align == OfficeAlignment.Center ? span.X + span.Advance / 2 : span.X + span.Advance;
@@ -64,8 +64,8 @@ public class PdfEmbeddedFontFollowThroughTests {
         if (!DefaultBodyFontInstalled()) return;
         PdfDocument source = PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph(p => p.AddText("Body"))));
 
-        byte[] embedded = source.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(72), Y = OfficeLength.Points(36), EmbedFont = true, Font = PdfStandardFont.Helvetica }).ToBytes();
-        byte[] standard = source.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(72), Y = OfficeLength.Points(36), EmbedFont = false, Font = PdfStandardFont.Helvetica }).ToBytes();
+        byte[] embedded = source.Edited(copy => copy.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(72), Y = OfficeLength.Points(36), EmbedFont = true, Font = PdfStandardFont.Helvetica })).ToBytes();
+        byte[] standard = source.Edited(copy => copy.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(72), Y = OfficeLength.Points(36), EmbedFont = false, Font = PdfStandardFont.Helvetica })).ToBytes();
 
         Assert.Contains("/FontFile", PdfTestContentText.ReadDecoded(embedded), StringComparison.Ordinal);
         Assert.Contains("Page 1 of 1", PdfReadDocument.Open(embedded).ExtractText(), StringComparison.Ordinal);

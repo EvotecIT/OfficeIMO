@@ -5,29 +5,28 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfAppendTests {
     [Fact]
-    public void AppendMergesInOrderIntoANewDocumentAndReportsTheResult() {
+    public void AppendAddsPagesInOrderToTheSameDocumentAndReportsTheResult() {
         using PdfDocument first = PdfDocument.Load(PdfDocumentSourceLifetimeTests.CreateTextPdf(1));
         using PdfDocument second = PdfDocument.Load(PdfDocumentSourceLifetimeTests.CreateTextPdf(2));
         using PdfDocument third = PdfDocument.Load(PdfDocumentSourceLifetimeTests.CreateTextPdf(1));
+        PdfMergeReport? report = null;
 
-        PdfMergeResult pair = first.Append(new[] { second });
-        PdfMergeResult many = first.Append(new[] { second, third });
-        PdfMergeResult alone = first.Append(Array.Empty<PdfDocument>());
-        using PdfDocument chained = first.Append(second).Append(third);
+        first.Append(new[] { second }, new PdfMergeOptions { OnReport = value => report = value });
 
-        Assert.Equal(3, pair.Report.OutputPageCount);
-        Assert.Equal(2, pair.Report.Sources.Count);
-        using PdfDocument merged = pair.RequireValue();
-        Assert.Equal(3, merged.Pages.Count);
-        string text = merged.Read().Text;
+        Assert.NotNull(report);
+        Assert.Equal(3, report!.OutputPageCount);
+        Assert.Equal(2, report.Sources.Count);
+        Assert.Equal(3, first.Pages.Count);
+        string text = first.Read().Text;
         int firstMarker = text.IndexOf("Marker page 1.", StringComparison.Ordinal);
         int secondFirstMarker = text.IndexOf("Marker page 1.", firstMarker + 1, StringComparison.Ordinal);
         Assert.True(firstMarker >= 0 && secondFirstMarker > firstMarker);
         Assert.True(text.IndexOf("Marker page 2.", StringComparison.Ordinal) > secondFirstMarker);
-        Assert.Equal(4, many.Report.OutputPageCount);
-        Assert.Equal(1, alone.Report.OutputPageCount);
-        Assert.Equal(4, chained.Pages.Count);
-        Assert.Equal(1, first.Pages.Count);
+
+        first.Append(third);
+        first.Append(Array.Empty<PdfDocument>());
+        Assert.Equal(4, first.Pages.Count);
         Assert.Equal(2, second.Pages.Count);
+        Assert.Equal(1, third.Pages.Count);
     }
 }

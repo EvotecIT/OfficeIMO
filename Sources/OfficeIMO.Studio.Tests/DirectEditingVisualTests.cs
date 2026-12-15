@@ -67,7 +67,7 @@ public sealed class DirectEditingVisualTests {
                 window.UpdateLayout();
                 Assert.False(model.HasSelectedText);
                 Assert.Null(model.TextEditDraft);
-                PdfTextMatch match = document.Text.Find("Account")[0];
+                PdfTextMatch match = document.TextEditor.Find("Account")[0];
                 Point position = PagePoint(canvas, (match.VisualBounds.TopLeft.X + match.VisualBounds.BottomRight.X) / 2,
                     (match.VisualBounds.TopLeft.Y + match.VisualBounds.BottomRight.Y) / 2, window);
                 window.MouseDown(position, MouseButton.Left); window.MouseUp(position, MouseButton.Left);

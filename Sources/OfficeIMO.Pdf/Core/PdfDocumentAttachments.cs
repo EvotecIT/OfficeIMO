@@ -33,16 +33,15 @@ public sealed class PdfDocumentAttachments {
     internal PdfOperationResult<IReadOnlyList<PdfExtractedAttachment>> ExtractResult(PdfLoadOptions? readOptions = null) =>
         _document.Reader.AttachmentsResult(readOptions);
     /// <summary>Applies a transactional attachment collection edit.</summary>
-    public PdfAttachmentEditResult Edit(Action<PdfAttachmentEditSession> edit) => PdfAttachmentEditor.Edit(_document.GetBytesForOperation(), edit, _document.ReadOptions);
+    public PdfAttachmentEditResult Edit(Action<PdfAttachmentEditSession> edit) => _document.ApplyEdit(PdfAttachmentEditor.Edit(_document.GetBytesForOperation(), edit, _document.ReadOptions), nameof(Edit));
     /// <summary>Adds one attachment.</summary>
-    public PdfAttachmentEditResult Add(PdfEmbeddedFile attachment) => PdfAttachmentEditor.Add(_document.GetBytesForOperation(), attachment, _document.ReadOptions);
+    public PdfAttachmentEditResult Add(PdfEmbeddedFile attachment) => _document.ApplyEdit(PdfAttachmentEditor.Add(_document.GetBytesForOperation(), attachment, _document.ReadOptions), nameof(Add));
     /// <summary>Replaces one attachment by file name.</summary>
-    public PdfAttachmentEditResult Replace(string fileName, PdfEmbeddedFile replacement) => PdfAttachmentEditor.Replace(_document.GetBytesForOperation(), fileName, replacement, _document.ReadOptions);
+    public PdfAttachmentEditResult Replace(string fileName, PdfEmbeddedFile replacement) => _document.ApplyEdit(PdfAttachmentEditor.Replace(_document.GetBytesForOperation(), fileName, replacement, _document.ReadOptions), nameof(Replace));
     /// <summary>Renames one attachment.</summary>
-    public PdfAttachmentEditResult Rename(string fileName, string newFileName) => PdfAttachmentEditor.Rename(_document.GetBytesForOperation(), fileName, newFileName, _document.ReadOptions);
+    public PdfAttachmentEditResult Rename(string fileName, string newFileName) => _document.ApplyEdit(PdfAttachmentEditor.Rename(_document.GetBytesForOperation(), fileName, newFileName, _document.ReadOptions), nameof(Rename));
     /// <summary>Removes one attachment.</summary>
-    public PdfAttachmentEditResult Remove(string fileName) => PdfAttachmentEditor.Remove(_document.GetBytesForOperation(), fileName, _document.ReadOptions);
+    public PdfAttachmentEditResult Remove(string fileName) => _document.ApplyEdit(PdfAttachmentEditor.Remove(_document.GetBytesForOperation(), fileName, _document.ReadOptions), nameof(Remove));
     /// <summary>Removes one selected attachment by its source object identity.</summary>
-    public PdfAttachmentEditResult Remove(PdfAttachmentInfo attachment) =>
-        PdfAttachmentEditor.Edit(_document.GetBytesForOperation(), session => session.Remove(attachment), _document.ReadOptions);
+    public PdfAttachmentEditResult Remove(PdfAttachmentInfo attachment) => _document.ApplyEdit(PdfAttachmentEditor.Edit(_document.GetBytesForOperation(), session => session.Remove(attachment), _document.ReadOptions), nameof(Remove));
 }

@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Pdf {
                 }
             };
 
-            var doc = PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Styled Runs", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
                 .PanelParagraph(
@@ -69,8 +69,9 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("healthy ").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
                     p.AddText("normal.").Color(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
                 })
-                .Paragraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))), options)
-                .Meta(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO");
+                .Paragraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))), options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Styled Runs", Author = "OfficeIMO" });
+            var doc = pdfWithInfo;
             doc.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }

@@ -34,7 +34,7 @@ pages[2] =("Delivery", "The reporting rollout slipped by one week. The oldest su
 Write(Path.Combine(folder, "page-tools-sample-changed.pdf"), pages);
 
 static void Write(string path, (string Title, string Body)[] pages) {
-    PdfDocument.Create(document => document
+    PdfDocument pdfWithInfo = PdfDocument.Create(document => document
         .Settings(options => {
             options.PageSize = PageSizes.A4;
             options.Margins = PageMargins.Uniform(56);
@@ -46,8 +46,8 @@ static void Write(string path, (string Title, string Body)[] pages) {
                 content.H2(pages[index].Title);
                 content.AddParagraph(paragraph => paragraph.AddText(pages[index].Body));
             }
-        }))
-        .Meta(title: "OfficeIMO page tools sample", author: "OfficeIMO")
-        .Save(path);
+        }));
+    pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO page tools sample", Author = "OfficeIMO" });
+    pdfWithInfo.Save(path);
     Console.WriteLine($"Wrote {path}");
 }

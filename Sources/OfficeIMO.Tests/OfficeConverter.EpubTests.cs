@@ -90,10 +90,10 @@ public sealed class OfficeConverterEpubTests {
         Assert.True(text.IndexOf("Opening text", StringComparison.Ordinal) < text.IndexOf("Closing text", StringComparison.Ordinal));
         Assert.Equal(22D, Assert.Single(pdf.Read().TextBlocks, block => block.Text == "Opening text").FontSize, precision: 2);
         Assert.Equal(new[] { 1, 2 }, pdf.Images.Placements().Select(placement => placement.PageNumber));
-        PdfOutlineItem root = Assert.Single(pdf.Outlines);
+        PdfBookmarkItem root = Assert.Single(pdf.Inspect().Bookmarks);
         Assert.Equal("Beginning", root.Title);
         Assert.Equal(2, root.PageNumber);
-        PdfOutlineItem child = Assert.Single(root.Children);
+        PdfBookmarkItem child = Assert.Single(root.Children);
         Assert.Equal("End of the story", child.Title);
         Assert.Equal(2, child.PageNumber);
         Assert.Equal(closing.DestinationTop!.Value, child.DestinationTop!.Value, precision: 4);
@@ -169,7 +169,7 @@ public sealed class OfficeConverterEpubTests {
         using var output = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });
         using var pdf = PdfDocument.Load(output.ToArray());
-        Assert.Equal(new int?[] { 1, 2 }, pdf.Outlines.Select(outline => outline.PageNumber));
+        Assert.Equal(new int?[] { 1, 2 }, pdf.Inspect().Bookmarks.Select(outline => outline.PageNumber));
         Assert.True(pdf.HasTaggedContent);
     }
 }

@@ -4,14 +4,14 @@ namespace OfficeIMO.Pdf;
 /// A PDF outline/bookmark entry discovered from the document catalog.
 /// </summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
-public sealed class PdfOutlineItem {
-    internal PdfOutlineItem(
+public sealed class PdfBookmarkItem {
+    internal PdfBookmarkItem(
         string title,
         int level,
         int? pageNumber,
         double? destinationTop,
         bool isExpanded,
-        IReadOnlyList<PdfOutlineItem> children,
+        IReadOnlyList<PdfBookmarkItem> children,
         PdfOpenActionDestinationMode? destinationMode = null,
         double? destinationLeft = null,
         double? destinationBottom = null,
@@ -61,5 +61,5 @@ public sealed class PdfOutlineItem {
     public bool IsExpanded { get; }
 
     /// <summary>Nested outline entries.</summary>
-    public IReadOnlyList<PdfOutlineItem> Children { get; }
+    public IReadOnlyList<PdfBookmarkItem> Children { get; }
 }

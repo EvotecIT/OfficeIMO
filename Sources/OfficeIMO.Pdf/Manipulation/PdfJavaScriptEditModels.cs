@@ -83,7 +83,7 @@ public sealed class PdfJavaScriptEditSession {
 }
 
 /// <summary>Edited PDF bytes with exact named-script readback and rewrite-preservation proof.</summary>
-public sealed class PdfJavaScriptEditResult {
+public sealed class PdfJavaScriptEditResult : IPdfEditOutput {
     private readonly byte[] _pdf;
     private readonly PdfLoadOptions _readOptions;
 
@@ -121,6 +121,8 @@ public sealed class PdfJavaScriptEditResult {
     /// <summary>Returns a defensive copy of the edited PDF.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
 
-    /// <summary>Opens the edited artifact as a fluent PDF document.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 }

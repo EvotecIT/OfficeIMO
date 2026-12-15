@@ -28,7 +28,7 @@ public class PdfXGroundworkTests {
         options.BackgroundColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
 
         byte[] pdf = PdfDocument.Create(options)
-            .Meta(title: "PDF/X-4 groundwork", author: "OfficeIMO")
+            .WithInfo(title: "PDF/X-4 groundwork", author: "OfficeIMO")
             .Paragraph(paragraph => paragraph.AddText("Neutral black-preservation proof."))
             .Image(PdfPngTestImages.CreateRgbPng(12, 34, 56), 12, 12)
             .ToBytes();
@@ -1275,7 +1275,7 @@ public class PdfXGroundworkTests {
             cancellation.Cancel);
 
         PdfSaveResult result = await PdfDocument.Create(options)
-            .Meta(title: "Committed PDF/X artifact")
+            .WithInfo(title: "Committed PDF/X artifact")
             .Paragraph(paragraph => paragraph.AddText("Cancellation begins only after the staged commit starts."))
             .SaveWithEvidenceAsync(destination, cancellationToken: cancellation.Token);
 
@@ -1453,7 +1453,7 @@ public class PdfXGroundworkTests {
             .PdfXProductionMetadata(metadata)
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath!), "PDF/X edit font");
         return PdfDocument.Create(options)
-            .Meta(title: "Original production metadata")
+            .WithInfo(title: "Original production metadata")
             .Paragraph(paragraph => paragraph.AddText("Metadata editing must retain the PDF/X production contract."))
             .ToBytes();
     }

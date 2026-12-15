@@ -21,14 +21,14 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec }));
         Assert.True(codec.Calls > 0);
         Assert.DoesNotContain(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
-        Assert.Equal(OfficeColor.Red, ExtractImagePixel(result.ToBytes()));
+        Assert.Equal(OfficeColor.Red, ExtractImagePixel(result.Value.ToBytes()));
     }
 
     [Fact]
     public void HtmlPdf_ImagePreparationDoesNotReuseAnotherExportsCodecDecision() {
         var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
         byte[] Render(IOfficeRasterImageCodec? codec) => document.RenderPdf(HtmlRenderRequest.Create(
-            HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec })).ToBytes();
+            HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec })).Value.ToBytes();
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(Render(null)));
         Assert.Equal(OfficeColor.Red, ExtractImagePixel(Render(new PdfRasterCodec(OfficeColor.Red))));
         Assert.Equal(OfficeColor.Blue, ExtractImagePixel(Render(new PdfRasterCodec(OfficeColor.Blue))));
@@ -41,7 +41,7 @@ public sealed partial class HtmlRenderingTests {
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec, MaxRasterPixels = 255 }));
         Assert.Equal(0, codec.Calls);
-        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
+        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
     }
 
@@ -50,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
         // Independently generated one-frame GIF with a nonzero playback duration.
         var document = HtmlConversionDocument.Parse("<img src='data:image/gif;base64,R0lGODlhAQABAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAQABAAAIBAABBAQAOw=='>");
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
             && x.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderingTests {
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
             && x.LossKind == OfficeConversionLossKind.Omission);
-        Assert.NotEmpty(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
+        Assert.NotEmpty(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()));
         if (drawingEffect) Assert.Contains(result.Output.Warnings, x => x.Code == "HtmlPdfDrawingEffectRasterized");
     }
 
@@ -86,7 +86,7 @@ public sealed partial class HtmlRenderingTests {
         if (!visible) Assert.Contains(result.Output.Warnings, x => x.Code ==
             (malformed ? HtmlRenderDiagnosticCodes.SvgContentUnsupported : HtmlPdfDiagnosticCodes.ImagePayloadOmitted)
             && x.LossKind == OfficeConversionLossKind.Omission);
-        var embedded = Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
+        var embedded = Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()));
         Assert.True(OfficePngReader.TryDecode(embedded.Bytes, out var image));
         Assert.Equal(visible ? OfficeColor.Red : OfficeColor.Transparent, image!.GetPixel(8, 8));
     }

@@ -3,22 +3,22 @@ namespace OfficeIMO.Pdf;
 /// <summary>Controls bounded recovery of tables split across adjacent PDF pages.</summary>
 public sealed class PdfLogicalTableContinuationOptions {
     /// <summary>Maximum merged body rows. Values less than or equal to zero retain all rows. Default: 0.</summary>
-    public int MaxRows { get; init; }
+    public int MaxRows { get; set; }
 
     /// <summary>Whether adjacent page-edge table segments may be merged. Default: true.</summary>
-    public bool MergePageContinuations { get; init; } = true;
+    public bool MergePageContinuations { get; set; } = true;
 
     /// <summary>Whether repeated header-like body prefixes should be removed from continuation segments. Default: true.</summary>
-    public bool SuppressRepeatedBodyHeaderRows { get; init; } = true;
+    public bool SuppressRepeatedBodyHeaderRows { get; set; } = true;
 
     /// <summary>Maximum adjacent segments in one recovered table. Default: 64.</summary>
-    public int MaxSegmentsPerTable { get; init; } = 64;
+    public int MaxSegmentsPerTable { get; set; } = 64;
 
     /// <summary>Maximum per-column geometry difference in visual PDF points. Default: 4.</summary>
-    public OfficeLength GeometryTolerance { get; init; } = OfficeIMO.OfficeLength.Points(4D);
+    public OfficeLength GeometryTolerance { get; set; } = OfficeIMO.OfficeLength.Points(4D);
 
     /// <summary>Minimum normalized continuation confidence required for a merge. Default: 0.75.</summary>
-    public double MinConfidence { get; init; } = 0.75D;
+    public double MinConfidence { get; set; } = 0.75D;
 
     internal static PdfLogicalTableContinuationOptions Resolve(PdfLogicalTableContinuationOptions? options) {
         PdfLogicalTableContinuationOptions effective = options ?? new PdfLogicalTableContinuationOptions();

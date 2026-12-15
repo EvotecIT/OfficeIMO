@@ -85,7 +85,8 @@ public sealed class PdfDocumentImageEditor {
             return mutation.Bytes;
         }, readOptions, operationName: "Image");
         if (mutation is null) throw new InvalidOperationException("PDF image edit did not produce a mutation result.");
-        return new PdfImageEditResult(document, mutation.AffectedCount);
+        _document.Adopt(document);
+        return new PdfImageEditResult(_document, mutation.AffectedCount);
     }
 
     private System.Collections.ObjectModel.ReadOnlyCollection<PdfImagePlacement> SelectPlacements(

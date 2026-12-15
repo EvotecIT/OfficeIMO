@@ -18,7 +18,7 @@ public sealed class StudioRecoveryManagementTests {
                 string source = Path.Combine(root, "source.pdf");
                 PdfDocument.Create(builder => builder.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)))).Save(source);
                 byte[] original = File.ReadAllBytes(source);
-                byte[] edited = PdfDocument.Load(new System.IO.MemoryStream(original)).Pages.Rotate(90, 1).ToBytes();
+                byte[] edited = PdfDocument.Load(new System.IO.MemoryStream(original)).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))).ToBytes();
                 var services = StudioApplicationServices.Create(new StudioDataPaths(Path.Combine(root, "profile")));
                 string snapshot = Assert.IsType<string>(await services.Recovery.WriteAsync(source,
                     PdfWorkspaceRecoveryStore.Fingerprint(original), edited, 1, CancellationToken.None));

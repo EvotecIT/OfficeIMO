@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Completed externally signed PDF and signer callback evidence.</summary>
-public sealed class PdfExternalSignatureCompletion {
+public sealed class PdfExternalSignatureCompletion : IPdfEditOutput {
     private readonly byte[] _pdf;
     private readonly PdfLoadOptions? _readOptions;
 
@@ -30,6 +30,8 @@ public sealed class PdfExternalSignatureCompletion {
     /// <summary>CMS, CAdES, or timestamp token byte count returned by the signer.</summary>
     public int SignatureContentsLength { get; }
 
-    /// <summary>Opens the completed PDF through the normal fluent document API.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 }

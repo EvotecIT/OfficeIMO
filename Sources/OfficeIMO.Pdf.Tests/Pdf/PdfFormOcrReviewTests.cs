@@ -108,7 +108,7 @@ public sealed class PdfFormOcrReviewTests {
         var original = review.RenderPage(1);
         options.Dpi = 10000; options.MaxPixelsPerPage = 1;
         options.ReadOptions.LayoutOptions.ReadingDirection = PdfReadingDirection.RightToLeft;
-        source = source.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["FullName"] = "Different" });
+        source = source.Edited(copy => copy.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["FullName"] = "Different" }));
         var captured = review.RenderPage(1);
         Assert.Equal(original.Width, captured.Width); Assert.Equal(original.Height, captured.Height);
         Assert.Equal(original.Bytes, captured.Bytes);

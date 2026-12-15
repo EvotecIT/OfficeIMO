@@ -10,7 +10,7 @@ public sealed class PdfDeclaredComplianceClaimsTests {
     public void DeclaredClaims_DoNotTreatMetadataAsConformanceProof() {
         PdfComplianceArtifact artifact = PdfDocument.Create(
                 new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B))
-            .Meta(title: "Declared compliance gate")
+            .WithInfo(title: "Declared compliance gate")
             .CreateComplianceArtifact(PdfComplianceProfile.PdfA3B);
         byte[] bytes = artifact.ToBytes();
 
@@ -31,7 +31,7 @@ public sealed class PdfDeclaredComplianceClaimsTests {
     public void DeclaredClaims_AcceptArtifactBoundExternalValidationOnlyAfterInternalReadiness() {
         PdfComplianceArtifact artifact = PdfDocument.Create(
                 new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B))
-            .Meta(title: "Exact declared compliance proof")
+            .WithInfo(title: "Exact declared compliance proof")
             .CreateComplianceArtifact(PdfComplianceProfile.PdfA3B);
         byte[] bytes = artifact.ToBytes();
         PdfExternalValidationResult validation = PdfExternalValidationResult.PassedForArtifact(

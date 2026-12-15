@@ -25,7 +25,7 @@ public class PdfDocumentVisualBaselineTests {
         };
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO.Pdf Visual Baseline", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Visual Baseline", author: "OfficeIMO")
             .H1("OfficeIMO.Pdf Visual Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120))
             .Paragraph(p => {
                 p.AddText("This report combines ");
@@ -82,7 +82,7 @@ public class PdfDocumentVisualBaselineTests {
         byte[] alphaBadge = CreateTransparentBadgePng();
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
             .H1("Executive Security Summary", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("A polished first-party PDF report built with ");

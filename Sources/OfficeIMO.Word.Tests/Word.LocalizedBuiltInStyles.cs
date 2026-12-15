@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             var logical = PdfDocumentReadResult.Load(bytes);
             Assert.Equal(1, Assert.Single(logical.Headings, heading => heading.Text.Contains("Overview")).Level);
             Assert.Equal(2, Assert.Single(logical.Headings, heading => heading.Text.Contains("Details")).Level);
-            Assert.Contains(PdfInspector.Inspect(bytes).Outlines, outline => outline.Title == "Overview");
+            Assert.Contains(PdfInspector.Inspect(bytes).Bookmarks, outline => outline.Title == "Overview");
         }
 
         [Fact]

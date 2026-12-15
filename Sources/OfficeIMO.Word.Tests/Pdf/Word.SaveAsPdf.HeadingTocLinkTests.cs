@@ -297,19 +297,19 @@ namespace OfficeIMO.Tests {
             byte[] bytes = File.ReadAllBytes(pdfPath);
             PdfDocumentInfo info = PdfInspector.Inspect(bytes);
 
-            Assert.Equal(2, info.Outlines.Count);
-            Assert.Equal("Native outline root", info.Outlines[0].Title);
-            Assert.Equal(1, info.Outlines[0].Level);
-            Assert.Equal(1, info.Outlines[0].PageNumber);
+            Assert.Equal(2, info.Bookmarks.Count);
+            Assert.Equal("Native outline root", info.Bookmarks[0].Title);
+            Assert.Equal(1, info.Bookmarks[0].Level);
+            Assert.Equal(1, info.Bookmarks[0].PageNumber);
 
-            PdfOutlineItem child = Assert.Single(info.Outlines[0].Children);
+            PdfBookmarkItem child = Assert.Single(info.Bookmarks[0].Children);
             Assert.Equal("Native outline child", child.Title);
             Assert.Equal(2, child.Level);
             Assert.Equal(1, child.PageNumber);
 
-            Assert.Equal("Native outline appendix", info.Outlines[1].Title);
-            Assert.Equal(1, info.Outlines[1].Level);
-            Assert.Equal(2, info.Outlines[1].PageNumber);
+            Assert.Equal("Native outline appendix", info.Bookmarks[1].Title);
+            Assert.Equal(1, info.Bookmarks[1].Level);
+            Assert.Equal(2, info.Bookmarks[1].PageNumber);
         }
 
         [Fact]

@@ -20,7 +20,8 @@ internal sealed partial class PdfWorkspace {
             source = CreateDocumentSnapshot();
         } finally { _operationGate.Release(); }
         return await RunCancellableCpuWorkAsync(() => {
-            PdfDocument candidate = source.Stamp.Watermark(settings);
+            source.Stamp.Watermark(settings);
+            PdfDocument candidate = source;
             cancellationToken.ThrowIfCancellationRequested();
             var pages = candidate.GetPageLayouts(options: null, cancellationToken);
             if (previewPage < 1 || previewPage > pages.Count)

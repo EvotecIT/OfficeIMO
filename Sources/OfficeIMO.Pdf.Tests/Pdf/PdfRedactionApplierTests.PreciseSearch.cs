@@ -25,7 +25,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("Alex", text, StringComparison.Ordinal);
             Assert.Contains("Before", text, StringComparison.Ordinal);
             Assert.Contains("after", text, StringComparison.Ordinal);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -58,7 +57,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
             Assert.Contains("Public summary", result.ToDocument().Read().Text, StringComparison.Ordinal);
             Assert.Equal(ReadGlyphEvidence(bytes).Where(glyph => glyph.Y < 650D), ReadGlyphEvidence(result.Pdf));
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -81,7 +79,6 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionArea area = Assert.Single(plan.Areas);
             Assert.Equal(ReadGlyphEvidence(bytes).Where(glyph => glyph.Y < area.Y || glyph.X < Math.Round(area.X, 5) || glyph.X >= Math.Round(area.Right, 5)),
                 ReadGlyphEvidence(result.Pdf));
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -113,7 +110,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
             Assert.Contains("Alpha", text, StringComparison.Ordinal);
             Assert.Contains("Omega", text, StringComparison.Ordinal);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -212,7 +208,6 @@ namespace OfficeIMO.Tests.Pdf {
             (string Text, double X, double Y, string Code, string Font)[] before = ReadGlyphEvidence(bytes).Where(glyph => glyph.X < Math.Round(plan.Areas[0].X, 5) || glyph.X >= Math.Round(plan.Areas[0].Right, 5)).ToArray();
             (string Text, double X, double Y, string Code, string Font)[] after = ReadGlyphEvidence(result.ToBytes()).ToArray();
             Assert.Equal(before, after);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -294,7 +289,6 @@ namespace OfficeIMO.Tests.Pdf {
                 Assert.Equal(ReadGlyphEvidence(bytes).Where(glyph => glyph.Y == 680), ReadGlyphEvidence(output.ToBytes()));
                 Assert.DoesNotContain("ActualText", DecodeAllStreams(output.ToBytes()), StringComparison.Ordinal);
             }
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         // Shaped output wraps a ligature in its own section; removing other glyphs of the line leaves that section intact.

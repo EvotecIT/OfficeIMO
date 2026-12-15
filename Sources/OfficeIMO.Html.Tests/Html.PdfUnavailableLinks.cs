@@ -86,7 +86,7 @@ public sealed class HtmlPdfUnavailableLinkTests {
             && warning.LossKind == OfficeConversionLossKind.Omission);
 
         byte[] resolved = source.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { BaseUri = new Uri("https://example.test/docs/") })).ToBytes();
+            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { BaseUri = new Uri("https://example.test/docs/") })).Value.ToBytes();
         Assert.Contains("https://example.test/docs/terms.html", PdfInspector.Inspect(resolved).LinkUris);
     }
 
@@ -97,7 +97,7 @@ public sealed class HtmlPdfUnavailableLinkTests {
             + "<h1 id='later' style='break-before:page'>Later page</h1>";
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
         HtmlRenderRequest request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf);
-        byte[] complete = source.RenderPdf(request).ToBytes();
+        byte[] complete = source.RenderPdf(request).Value.ToBytes();
         Assert.Equal(2, PdfInspector.Inspect(complete).PageCount);
         Assert.Contains("html-fragment:later", PdfInspector.Inspect(complete).LinkDestinationNames);
 

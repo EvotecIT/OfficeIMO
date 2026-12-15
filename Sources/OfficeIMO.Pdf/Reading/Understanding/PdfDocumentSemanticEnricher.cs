@@ -31,7 +31,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             .ToArray();
         ApplyRepeatedPageEdgeEvidence(document, pageNumbers, pages, elements, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
-        ApplyOutlineEvidence(document.Outlines, pages, elements, workBudget);
+        ApplyOutlineEvidence(document.Bookmarks, pages, elements, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
         TaggedStructureGraph? taggedGraph = taggedTableReads?.Graph ?? BuildTaggedStructureGraph(document, workBudget);
         TaggedContentRoleIndex? taggedRoles;
@@ -371,19 +371,19 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 
     private static void ApplyOutlineEvidence(
-        IReadOnlyList<PdfOutlineItem> outlines,
+        IReadOnlyList<PdfBookmarkItem> outlines,
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         List<PdfUnderstandingSemanticElement>[] elements,
         PdfUnderstandingWorkBudget workBudget) {
-        IReadOnlyDictionary<int, IReadOnlyList<PdfOutlineItem>> outlinesByPage =
+        IReadOnlyDictionary<int, IReadOnlyList<PdfBookmarkItem>> outlinesByPage =
             IndexOutlinesByPage(outlines, workBudget);
         if (outlinesByPage.Count == 0) return;
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
-            if (!outlinesByPage.TryGetValue(pages[pageIndex].PageNumber, out IReadOnlyList<PdfOutlineItem>? pageOutlines)) continue;
+            if (!outlinesByPage.TryGetValue(pages[pageIndex].PageNumber, out IReadOnlyList<PdfBookmarkItem>? pageOutlines)) continue;
             var usedLines = new HashSet<(long BaselineY, long XStart, string Text)>();
             var normalizedLineText = new Dictionary<PdfUnderstandingLine, string>();
             var normalizedTextScalars = new Dictionary<string, int[]>(StringComparer.Ordinal);
-            foreach (PdfOutlineItem outline in pageOutlines) {
+            foreach (PdfBookmarkItem outline in pageOutlines) {
                 string outlineText = PdfTextSimilarity.NormalizeSignaturePreservingDigits(outline.Title);
                 if (outlineText.Length == 0) continue;
                 if (!normalizedTextScalars.TryGetValue(outlineText, out int[]? outlineScalars)) {
@@ -444,7 +444,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
     private static OutlineLineCandidate? FindOutlineLineCandidate(
         List<PdfUnderstandingSemanticElement> elements,
-        PdfOutlineItem outline,
+        PdfBookmarkItem outline,
         string outlineText,
         int[] outlineScalars,
         HashSet<(long BaselineY, long XStart, string Text)> usedLines,
@@ -1010,28 +1010,28 @@ internal static partial class PdfDocumentSemanticEnricher {
             ? role[1] - '0'
             : null;
 
-    private static IEnumerable<PdfOutlineItem> FlattenOutlines(IReadOnlyList<PdfOutlineItem> outlines) {
-        var stack = new Stack<(IReadOnlyList<PdfOutlineItem> Items, int Index)>();
+    private static IEnumerable<PdfBookmarkItem> FlattenOutlines(IReadOnlyList<PdfBookmarkItem> outlines) {
+        var stack = new Stack<(IReadOnlyList<PdfBookmarkItem> Items, int Index)>();
         stack.Push((outlines, 0));
         while (stack.Count > 0) {
-            (IReadOnlyList<PdfOutlineItem> items, int index) = stack.Pop();
+            (IReadOnlyList<PdfBookmarkItem> items, int index) = stack.Pop();
             if (index >= items.Count) continue;
-            PdfOutlineItem current = items[index];
+            PdfBookmarkItem current = items[index];
             stack.Push((items, index + 1));
             yield return current;
             if (current.Children.Count > 0) stack.Push((current.Children, 0));
         }
     }
 
-    internal static IReadOnlyDictionary<int, IReadOnlyList<PdfOutlineItem>> IndexOutlinesByPage(
-        IReadOnlyList<PdfOutlineItem> outlines,
+    internal static IReadOnlyDictionary<int, IReadOnlyList<PdfBookmarkItem>> IndexOutlinesByPage(
+        IReadOnlyList<PdfBookmarkItem> outlines,
         PdfUnderstandingWorkBudget workBudget) {
-        var mutable = new Dictionary<int, List<PdfOutlineItem>>();
-        foreach (PdfOutlineItem outline in FlattenOutlines(outlines)) {
+        var mutable = new Dictionary<int, List<PdfBookmarkItem>>();
+        foreach (PdfBookmarkItem outline in FlattenOutlines(outlines)) {
             workBudget.Consume();
             if (!outline.PageNumber.HasValue) continue;
-            if (!mutable.TryGetValue(outline.PageNumber.Value, out List<PdfOutlineItem>? pageOutlines)) {
-                pageOutlines = new List<PdfOutlineItem>();
+            if (!mutable.TryGetValue(outline.PageNumber.Value, out List<PdfBookmarkItem>? pageOutlines)) {
+                pageOutlines = new List<PdfBookmarkItem>();
                 mutable.Add(outline.PageNumber.Value, pageOutlines);
             }
             pageOutlines.Add(outline);
@@ -1039,7 +1039,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         return mutable.ToDictionary(
             static pair => pair.Key,
-            static pair => (IReadOnlyList<PdfOutlineItem>)pair.Value.AsReadOnly());
+            static pair => (IReadOnlyList<PdfBookmarkItem>)pair.Value.AsReadOnly());
     }
 
     private static bool IsBetterOutlineCandidate(OutlineLineCandidate current, OutlineLineCandidate previous) {

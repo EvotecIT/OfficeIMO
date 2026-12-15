@@ -20,13 +20,9 @@ public sealed partial class RemoveOfficePdfAnnotationCommand : PSCmdlet, IDispos
             var source = Document ?? OfficeDocumentContext.Find<PdfDocument>() ?? throw new PSArgumentException("Provide Document or use an Open-/New-OfficePdf content block.");
             if (!ShouldProcess("PDF document", "Remove PDF annotations")) return;
             var reports = Edit(source);
-            if (reports.Count == 0) { if (!PassThru) WriteObject(source); return; }
-            var result = reports[reports.Count - 1].ToDocument();
-            bool adopted = OfficeDocumentContext.Replace(source, result);
             if (PassThru) {
                 foreach (var report in reports) WriteObject(report);
-                if (!adopted) result.Dispose();
-            } else if (!adopted) WriteObject(result);
+            }
             return;
         }
         bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);
@@ -43,8 +39,7 @@ public sealed partial class RemoveOfficePdfAnnotationCommand : PSCmdlet, IDispos
             if (!ShouldProcess(item.Output, "Remove PDF annotations")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             var reports = Edit(source);
-            using var result = reports.Count == 0 ? null : reports[reports.Count - 1].ToDocument();
-            (result ?? source).Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+            source.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru) { foreach (var report in reports) WriteObject(report); }
             else WriteObject(new FileInfo(item.Output));
         }

@@ -18,9 +18,9 @@ public sealed partial class PdfDocumentReadResult {
         IReadOnlyList<PdfFormField> formFields = useDocumentWideObjects
             ? document.FormFields
             : PdfPageRangeObjectFilter.FilterFormFieldsByPageNumbers(document.FormFields, pageNumbers, preservePageDuplicates: false);
-        IReadOnlyList<PdfOutlineItem> outlines = useDocumentWideObjects
-            ? document.Outlines
-            : PdfPageRangeObjectFilter.FilterOutlinesByPageNumbers(document.Outlines, pageNumbers);
+        IReadOnlyList<PdfBookmarkItem> outlines = useDocumentWideObjects
+            ? document.Bookmarks
+            : PdfPageRangeObjectFilter.FilterOutlinesByPageNumbers(document.Bookmarks, pageNumbers);
         IReadOnlyList<PdfPageLabel> pageLabels = useDocumentWideObjects
             ? document.PageLabels
             : PdfPageRangeObjectFilter.FilterPageLabelsByPageNumbers(document.PageLabels, pageNumbers);

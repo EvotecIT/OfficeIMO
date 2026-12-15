@@ -137,10 +137,11 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                     return pdf;
                 }
                 string password = Password.ToPlainText() ?? throw new PSArgumentException("Removing PDF Standard security requires the current owner Password.");
-                var result = Options is { Length: > 0 } ? PdfSecurityEditor.Decrypt(pdf.ToBytes(), password, read) : pdf.Security.Decrypt(password);
+                // Decryption works on the bytes, so the live document stays as it was and PassThru returns a replacement.
+                var result = PdfSecurityEditor.Decrypt(pdf.ToBytes(), password, Options is { Length: > 0 } ? read : pdf.ReadOptions);
                 result.PreservationReport.ThrowIfFailed();
                 if (output != null) OfficeOutput.Write(output, stream => stream.Write(result.Pdf, 0, result.Pdf.Length), noClobber: false);
-                return live && PassThru ? result.ToDocument() : pdf;
+                return live && PassThru ? PdfDocument.LoadSnapshot(result.PdfBytes, result.EditReadOptions) : pdf;
             default: throw new PSNotSupportedException("Unsupported native Document.");
         }
     }

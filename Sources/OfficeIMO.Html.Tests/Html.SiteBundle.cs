@@ -121,7 +121,7 @@ public sealed class HtmlSiteBundleTests {
         HtmlPdfRenderRequestResult pdfResult = asynchronous
             ? await bundle.RenderPdfAsync(pdfRequest)
             : bundle.RenderPdf(pdfRequest);
-        byte[] pdf = pdfResult.ToBytes();
+        byte[] pdf = pdfResult.Value.ToBytes();
         using var reopened = UglyToad.PdfPig.PdfDocument.Open(pdf);
         Assert.Equal("ARCHIVED", reopened.GetPage(1).Text.Trim());
         Assert.Single(PdfCore.PdfReadDocument.Open(pdf).Pages[0].GetImages());
@@ -158,7 +158,7 @@ public sealed class HtmlSiteBundleTests {
             HtmlPdfRenderRequestResult result = asynchronous
                 ? await bundle.RenderPdfAsync(request)
                 : bundle.RenderPdf(request);
-            Assert.Empty(PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].GetImages());
+            Assert.Empty(PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).Pages[0].GetImages());
             rendered = result.RenderResult;
         }
         Assert.Equal(0, hostCalls);

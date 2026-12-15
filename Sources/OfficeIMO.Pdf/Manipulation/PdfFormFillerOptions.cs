@@ -26,6 +26,12 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
         return clone;
     }
 
+    /// <summary>
+    /// When true, <see cref="PdfDocumentForms.Fill(IReadOnlyDictionary{string, string}, PdfFormFillerOptions?, System.Threading.CancellationToken)"/>
+    /// paints the filled fields into page content and removes them. The default is false.
+    /// </summary>
+    public bool Flatten { get; set; }
+
     /// <summary>Maximum XFDF source length accepted before XML materialization.</summary>
     public int MaxXfdfDocumentCharacters { get; set; } = PdfFormDataSet.DefaultMaxXfdfDocumentCharacters;
 

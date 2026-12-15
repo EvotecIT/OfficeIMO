@@ -65,7 +65,8 @@ public sealed class AddOfficePdfAttachmentCommand : PSCmdlet
         if (ParameterSetName == ParameterSetDocument)
         {
             var document = Document ?? throw new PSArgumentNullException(nameof(Document));
-            WriteObject(document.Attachments.Add(attachment).ToDocument());
+            document.Attachments.Add(attachment);
+            WriteObject(document);
             return;
         }
 

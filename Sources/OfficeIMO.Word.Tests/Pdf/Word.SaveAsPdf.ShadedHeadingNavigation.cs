@@ -26,7 +26,7 @@ public partial class Word {
             PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }
         }).ToBytes();
 
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(bytes).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
         Assert.Equal("NavigationMarker LinkMarker", outline.Title);
         Assert.Equal(1, outline.PageNumber);
         Assert.Contains($"/Type /StructElem /S /H{level}", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public partial class Word {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         // Margin 40 + left indent 18 + first-line indent 9.
         Assert.Equal(67, FindWordStartX(pdf.GetPage(1), "IndentMarker"), 2);
-        Assert.Equal("IndentMarker", Assert.Single(PdfInspector.Inspect(bytes).Outlines).Title);
+        Assert.Equal("IndentMarker", Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).Title);
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public partial class Word {
         Assert.Equal(58D, fill.Left, 1);
         Assert.InRange(word.BoundingBox.Bottom, fill.Bottom, fill.Top);
         Assert.InRange(word.BoundingBox.Top, fill.Bottom, fill.Top);
-        Assert.Equal("FillMarker", Assert.Single(PdfInspector.Inspect(bytes).Outlines).Title);
+        Assert.Equal("FillMarker", Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).Title);
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public partial class Word {
         Assert.Contains("FollowingMarker", pdf.GetPage(2).Text, StringComparison.Ordinal);
         if (keepWithNext) {
             // The heading's outline destination follows it to the page it moved to.
-            Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Outlines).PageNumber);
+            Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).PageNumber);
         }
     }
 

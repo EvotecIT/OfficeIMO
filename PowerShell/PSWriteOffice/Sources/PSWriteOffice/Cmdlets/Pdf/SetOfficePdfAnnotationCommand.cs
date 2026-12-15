@@ -20,13 +20,9 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
             var source = Document ?? OfficeDocumentContext.Find<PdfDocument>() ?? throw new PSArgumentException("Provide Document or use an Open-/New-OfficePdf content block.");
             if (!ShouldProcess("PDF document", "Set PDF annotations")) return;
             var reports = Edit(source);
-            if (reports.Count == 0) { if (!PassThru) WriteObject(source); return; }
-            var result = reports[reports.Count - 1].ToDocument();
-            bool adopted = OfficeDocumentContext.Replace(source, result);
             if (PassThru) {
                 foreach (var report in reports) WriteObject(report);
-                if (!adopted) result.Dispose();
-            } else if (!adopted) WriteObject(result);
+            }
             return;
         }
         bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);
@@ -43,8 +39,7 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
             if (!ShouldProcess(item.Output, "Set PDF annotations")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             var reports = Edit(source);
-            using var result = reports.Count == 0 ? null : reports[reports.Count - 1].ToDocument();
-            (result ?? source).Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+            source.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru) { foreach (var report in reports) WriteObject(report); }
             else WriteObject(new FileInfo(item.Output));
         }
@@ -69,21 +64,15 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
             .Where(annotation => annotation.Uri != null && pattern.IsMatch(annotation.Uri) && annotation.ObjectNumber.HasValue)
             .Select(annotation => annotation.ObjectNumber!.Value).ToList();
         var reports = new List<PdfAnnotationEditResult>();
-        PdfDocument current = source;
-        try {
-            while (selected.Count > 0) {
-                _stop.Token.ThrowIfCancellationRequested();
-                int number = selected[0]; selected.RemoveAt(0);
-                var report = current.Annotations.Update(number, options, _stop.Token);
-                reports.Add(report);
-                var next = report.ToDocument();
-                if (!ReferenceEquals(current, source)) current.Dispose();
-                current = next;
-                if (report.AnnotationObjectNumberMap != null)
-                    selected = selected.Select(id => report.AnnotationObjectNumberMap.TryGetValue(id, out int mapped) ? mapped
-                        : throw new InvalidOperationException("An annotation disappeared during the native rewrite.")).ToList();
-            }
-        } finally { if (!ReferenceEquals(current, source)) current.Dispose(); }
+        while (selected.Count > 0) {
+            _stop.Token.ThrowIfCancellationRequested();
+            int number = selected[0]; selected.RemoveAt(0);
+            var report = source.Annotations.Update(number, options, _stop.Token);
+            reports.Add(report);
+            if (report.AnnotationObjectNumberMap != null)
+                selected = selected.Select(id => report.AnnotationObjectNumberMap.TryGetValue(id, out int mapped) ? mapped
+                    : throw new InvalidOperationException("An annotation disappeared during the native rewrite.")).ToList();
+        }
         return reports;
     }
     /// <summary>Releases the command-owned cancellation source.</summary>

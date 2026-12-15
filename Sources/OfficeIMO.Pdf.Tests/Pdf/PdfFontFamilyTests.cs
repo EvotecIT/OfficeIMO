@@ -1604,7 +1604,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal("sample-warning", warning.Code);
         Assert.Contains("Conversion result", PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
 
-        PdfDocumentConversionResult processed = result.Process(document => document.UpdateProperties(title: "Processed conversion result"));
+        PdfDocumentConversionResult processed = result.Process(document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Processed conversion result" })));
 
         PdfConversionWarning processedWarning = Assert.Single(processed.Warnings);
         Assert.Equal("sample-warning", processedWarning.Code);

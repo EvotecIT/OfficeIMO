@@ -152,7 +152,7 @@ public sealed class PdfDocumentViewingTests {
     private static byte[] CreatePdf(PdfStandardPermissions permissions) =>
         PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner", AllowedPermissions = permissions
-        })).Meta(title: "Private metadata")
+        })).WithInfo(title: "Private metadata")
           .Paragraph(paragraph => paragraph.AddText("Visible content with restricted extraction"))
           .Canvas(canvas => canvas.Image(PdfPngTestImages.CreateRgbPng(30, 90, 180), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(40D))).ToBytes();
 }

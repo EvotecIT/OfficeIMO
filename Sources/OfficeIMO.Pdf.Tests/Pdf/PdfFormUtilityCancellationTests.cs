@@ -19,9 +19,9 @@ public sealed class PdfFormUtilityCancellationTests {
         CancellationToken token = cancellation.Token;
 
         Assert.ThrowsAny<OperationCanceledException>(() => operation switch {
-            "fill" => document.Forms.Fill(Values, options, cancellationToken: token),
-            "flatten" => document.Forms.Flatten(options, cancellationToken: token),
-            _ => document.Forms.FillAndFlatten(Values, options, cancellationToken: token)
+            "fill" => document.Edited(copy => copy.Forms.Fill(Values, options, cancellationToken: token)),
+            "flatten" => document.Edited(copy => copy.Forms.Flatten(options, cancellationToken: token)),
+            _ => document.Edited(copy => copy.Forms.Fill(Values, new PdfFormFillerOptions { Flatten = true }, cancellationToken: token))
         });
         Assert.ThrowsAny<OperationCanceledException>(() => operation switch {
             "fill" => document.Forms.FillResult(Values, PdfOperationCancellation.Bind(options, createWhenNull: true, token)!, null),

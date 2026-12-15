@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Pdf {
                 CreateOutlineFromHeadings = true
             };
 
-            PdfDocument.Create(document => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     document.Page(page => {
                         page.Margin(global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(58));
                         page.Content(content => {
@@ -58,13 +58,9 @@ namespace OfficeIMO.Examples.Pdf {
                             });
                         });
                     });
-                }, options)
-                .Meta(
-                    title: "OfficeIMO.Pdf Showcase Statement",
-                    author: "OfficeIMO",
-                    subject: "Generic business document built from primitive PDF blocks",
-                    keywords: "OfficeIMO,Pdf,statement,tables,rows")
-                .Save(path);
+                }, options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Showcase Statement", Author = "OfficeIMO", Subject = "Generic business document built from primitive PDF blocks", Keywords = "OfficeIMO,Pdf,statement,tables,rows" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

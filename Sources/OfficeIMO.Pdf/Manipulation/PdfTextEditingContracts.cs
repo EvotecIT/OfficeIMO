@@ -236,7 +236,7 @@ public sealed class PdfTextMatch {
     public IReadOnlyList<PdfSelectionQuad> VisualLineBounds { get; }
 }
 
-/// <summary>Result of an existing-page text edit.</summary>
+/// <summary>Evidence of an existing-page text edit applied to a document.</summary>
 public sealed class PdfTextEditResult {
     internal PdfTextEditResult(PdfDocument document, int affectedCount, IEnumerable<string>? warnings = null) {
         Document = document;
@@ -244,8 +244,8 @@ public sealed class PdfTextEditResult {
         Warnings = new ReadOnlyCollection<string>((warnings ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray());
     }
 
-    /// <summary>Edited immutable document.</summary>
-    public PdfDocument Document { get; }
+    /// <summary>The edited document, which is the same instance the edit was applied to.</summary>
+    internal PdfDocument Document { get; }
     /// <summary>Number of source spans or search occurrences affected.</summary>
     public int AffectedCount { get; }
     /// <summary>Compatibility or substitution warnings.</summary>

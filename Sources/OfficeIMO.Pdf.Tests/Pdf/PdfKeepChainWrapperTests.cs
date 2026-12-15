@@ -37,7 +37,7 @@ public class PdfKeepChainWrapperTests {
         Assert.DoesNotContain("HeadingMarker", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Contains("HeadingMarker", pdf.GetPage(2).Text, StringComparison.Ordinal);
         Assert.Contains("FollowingMarker", pdf.GetPage(2).Text, StringComparison.Ordinal);
-        Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Outlines).PageNumber);
+        Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).PageNumber);
     }
 
     [Theory]

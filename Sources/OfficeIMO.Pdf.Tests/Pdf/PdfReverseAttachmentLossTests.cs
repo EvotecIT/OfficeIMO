@@ -289,8 +289,7 @@ public sealed class PdfReverseAttachmentLossTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Invoice"))
             .ToBytes();
-        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source)).UpdateProperties(
-            title: "Invoice title", author: "Invoice author", subject: "Invoice subject", keywords: "invoice");
+        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice title", Author = "Invoice author", Subject = "Invoice subject", Keywords = "invoice" }));
         var options = new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = includeMetadata,
@@ -316,8 +315,7 @@ public sealed class PdfReverseAttachmentLossTests {
     public void HtmlRequireNoLossRejectsDisabledMetadata(PdfHtmlProfile profile) {
         PdfDocument source = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
                 .Paragraph(paragraph => paragraph.AddText("Invoice"))
-                .ToBytes()))
-            .UpdateProperties(author: "Invoice author");
+                .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Author = "Invoice author" }));
         PdfHtmlConversionResult retained = source.ToHtmlResult(new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = true

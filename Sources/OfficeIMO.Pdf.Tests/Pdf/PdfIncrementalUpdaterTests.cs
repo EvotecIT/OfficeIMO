@@ -16,7 +16,7 @@ public class PdfIncrementalUpdaterTests {
             Algorithm = algorithm
         };
         byte[] original = PdfDocument.Create(new PdfCreateOptions { IncludeXmpMetadata = true }.Encryption(encryption))
-            .Meta(title: "Encrypted original", author: "Encrypted author")
+            .WithInfo(title: "Encrypted original", author: "Encrypted author")
             .Paragraph(paragraph => paragraph.AddText("Encrypted incremental body"))
             .ToBytes();
         var ownerOptions = new PdfLoadOptions { Password = "owner" };
@@ -55,7 +55,7 @@ public class PdfIncrementalUpdaterTests {
         var options = new PdfCreateOptions { IncludeXmpMetadata = true }
             .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
         byte[] original = PdfDocument.Create(options)
-            .Meta(title: "Original XMP", author: "Original author", keywords: "first; second")
+            .WithInfo(title: "Original XMP", author: "Original author", keywords: "first; second")
             .Paragraph(paragraph => paragraph.AddText("XMP extension preservation"))
             .ToBytes();
 
@@ -81,12 +81,11 @@ public class PdfIncrementalUpdaterTests {
     [Fact]
     public void AppendMetadataRevision_CanCreateSynchronizedXmpPacket() {
         byte[] original = PdfDocument.Create()
-            .Meta(title: "Info only")
+            .WithInfo(title: "Info only")
             .Paragraph(paragraph => paragraph.AddText("Create XMP append"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(original)
-            .AppendMetadataRevision(title: "Created XMP", keywords: "one;two", createXmpMetadata: true);
+        PdfDocument updated = PdfDocument.Load(original).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Created XMP", Keywords = "one;two" }, new PdfMetadataUpdateOptions { AppendRevision = true, SynchronizeXmp = true }));
         PdfDocumentInfo info = updated.Inspect();
 
         Assert.Equal("Created XMP", info.Metadata.Title);
@@ -97,13 +96,12 @@ public class PdfIncrementalUpdaterTests {
     [Fact]
     public void FluentAppendMetadataRevision_ReusesEncryptedDocumentReadOptions() {
         byte[] original = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
-            .Meta(title: "Before fluent append")
+            .WithInfo(title: "Before fluent append")
             .Paragraph(paragraph => paragraph.AddText("Fluent encrypted body"))
             .ToBytes();
         var ownerOptions = new PdfLoadOptions { Password = "owner" };
 
-        PdfDocument updated = PdfDocument.Load(original, ownerOptions)
-            .AppendMetadataRevision(title: "After fluent append");
+        PdfDocument updated = PdfDocument.Load(original, ownerOptions).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After fluent append" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
 
         Assert.Equal("After fluent append", updated.Reader.Metadata().Title);
         Assert.Contains("Fluent encrypted body", updated.Reader.Text(), StringComparison.Ordinal);
@@ -112,7 +110,7 @@ public class PdfIncrementalUpdaterTests {
     [Fact]
     public void UpdateMetadata_AppendsIncrementalRevisionAndPreservesContent() {
         byte[] original = PdfDocument.Create()
-            .Meta(title: "Original title", author: "Original author")
+            .WithInfo(title: "Original title", author: "Original author")
             .Paragraph(paragraph => paragraph.AddText("Incremental update body text"))
             .ToBytes();
 

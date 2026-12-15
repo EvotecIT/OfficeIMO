@@ -38,7 +38,7 @@ public class PdfTaggedOutputDefaultsTests {
     private static PdfDocument CreateDocument(PdfCreateOptions options) {
         PdfDocument document = PdfDocument.Create(options);
         document.AddParagraph("Tagged paragraph");
-        document.Meta(title: "Tagged defaults");
+        document.WithInfo(title: "Tagged defaults");
         return document;
     }
 }

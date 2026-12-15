@@ -14,13 +14,12 @@ public sealed class PdfStudioConsolidationRegressionTests {
         Assert.True(reader.PlanMutation(PdfMutationOperation.RotatePages).CanExecute);
         Assert.False(reader.PlanMutation(PdfMutationOperation.ModifyPageAttributes).CanExecute);
         var ownerOptions = new PdfLoadOptions { Password = "owner" };
-        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.RotateBy(90).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
-        Assert.Equal(90, PdfReadDocument.Open(reader.Pages.ApplyAttributes(PdfPageAttributeEdit.SetRotation(90)).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
+        Assert.Equal(90, PdfReadDocument.Open(reader.Edited(copy => copy.Pages.RotateBy(90)).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
+        Assert.Equal(90, PdfReadDocument.Open(reader.Edited(copy => copy.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.SetRotation(90) })).ToBytes(), ownerOptions).Pages[0].RotationDegrees);
         Assert.Throws<PdfMutationBlockedException>(() => reader.Pages.SetCropBox(10, 10, 200, 200));
-        Assert.Throws<PdfMutationBlockedException>(() => reader.Pages.ApplyAttributes(
-            PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10, 10, 10, 10)));
+        Assert.Throws<PdfMutationBlockedException>(() => reader.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10, 10, 10, 10) }));
         var owner = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
-        Assert.Equal(10, owner.Pages.SetCropBox(10, 10, 200, 200).Inspect().Pages[0].CropBox!.Left);
+        Assert.Equal(10, owner.Edited(copy => copy.Pages.SetCropBox(10, 10, 200, 200)).Inspect().Pages[0].CropBox!.Left);
         Assert.Equal(source, reader.ToBytes());
     }
 
@@ -42,7 +41,12 @@ public sealed class PdfStudioConsolidationRegressionTests {
             return infoNumber;
         });
         var document = PdfDocument.Load(source);
-        byte[] output = (crop ? document.Pages.SetCropBox(10, 10, 200, 200) : document.Pages.RotateBy(90)).ToBytes();
+        if (crop) {
+            document.Pages.SetCropBox(10, 10, 200, 200);
+        } else {
+            document.Pages.RotateBy(90);
+        }
+        byte[] output = document.ToBytes();
         var read = PdfReadDocument.Open(output);
         var catalog = (PdfDictionary)read.Objects[read.Security.RootObjectNumber!.Value].Value;
         var custom = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(read.Objects, catalog.Items["StudioExtension"]));
@@ -66,7 +70,7 @@ public sealed class PdfStudioConsolidationRegressionTests {
             3 => PdfDocument.Load(PdfPageImporter.AppendPageRanges(target.ToBytes(), incoming.ToBytes(), PdfPageRange.From(1, 1))),
             4 => PdfDocument.Load(PdfPageImporter.PrependPageRanges(target.ToBytes(), incoming.ToBytes(), PdfPageRange.From(1, 1))),
             5 => PdfDocument.Load(PdfPageImporter.InsertPageRanges(target.ToBytes(), incoming.ToBytes(), 2, PdfPageRange.From(1, 1))),
-            _ => target.Pages.Insert(position, incoming, new PdfPageImportOptions())
+            _ => target.Edited(copy => copy.Pages.Insert(position, incoming, importOptions: new PdfPageImportOptions()))
         };
         Assert.Equal(2, output.Inspect().PageCount);
         Assert.Equal("this.zoom = 125;", Assert.Single(output.JavaScript.List()).Script);

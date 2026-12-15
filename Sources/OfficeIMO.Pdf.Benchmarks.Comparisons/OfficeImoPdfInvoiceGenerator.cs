@@ -14,7 +14,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
 
     internal static byte[] Generate(InvoiceComparisonScenario scenario) {
         Invoice invoice = scenario.Invoice;
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Page(page => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Page(page => {
             page.Size(PdfPageSizes.A4).Margin(global::OfficeIMO.OfficeLength.Points(42D));
             page.DefaultTextStyle(style => style.FontSize(global::OfficeIMO.OfficeLength.Points(9.5D)).Color(Navy));
             page.Content(content => content.Column(column => {
@@ -104,7 +104,9 @@ internal static class OfficeImoPdfInvoiceGenerator {
                     .PercentColumn(50D, cell => Approval(cell, "PREPARED BY", "Marta Nowak", "Finance · 17/09/2026"))
                     .PercentColumn(50D, cell => Approval(cell, "APPROVED BY", "Daniel Reed", "Delivery lead · 17/09/2026")));
             }));
-        }), scenario.PdfOptions).Meta(title: "Evotec invoice PDF renderer comparison");
+        }), scenario.PdfOptions);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Evotec invoice PDF renderer comparison" });
+        PdfDocument document = pdfWithInfo;
         return document.ToBytes();
     }
 

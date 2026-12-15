@@ -37,7 +37,7 @@ public sealed class PdfBookmarkEditSession {
     private readonly List<PdfBookmarkNode> _roots;
     private readonly PdfDocumentReadResult _logical;
     private int _nextId;
-    internal PdfBookmarkEditSession(PdfDocumentReadResult logical) { _logical = logical; _roots = new List<PdfBookmarkNode>(); Import(logical.Outlines, _roots); }
+    internal PdfBookmarkEditSession(PdfDocumentReadResult logical) { _logical = logical; _roots = new List<PdfBookmarkNode>(); Import(logical.Bookmarks, _roots); }
     /// <summary>Current top-level bookmark nodes.</summary>
     public IReadOnlyList<PdfBookmarkNode> Roots => _roots.AsReadOnly();
     /// <summary>Adds a bookmark at the root or below a parent id.</summary>
@@ -73,7 +73,7 @@ public sealed class PdfBookmarkEditSession {
         return this;
     }
     internal IReadOnlyList<PdfBookmarkNode> Snapshot() => _roots;
-    private void Import(IReadOnlyList<PdfOutlineItem> source, List<PdfBookmarkNode> target) { foreach (PdfOutlineItem item in source) { if (!item.PageNumber.HasValue) continue; PdfBookmarkNode node = NewNode(item.Title, item.PageNumber.Value, item.DestinationTop, item.IsExpanded, item.DestinationMode, item.DestinationLeft, item.DestinationBottom, item.DestinationRight, item.DestinationZoom); target.Add(node); Import(item.Children, node.MutableChildren); } }
+    private void Import(IReadOnlyList<PdfBookmarkItem> source, List<PdfBookmarkNode> target) { foreach (PdfBookmarkItem item in source) { if (!item.PageNumber.HasValue) continue; PdfBookmarkNode node = NewNode(item.Title, item.PageNumber.Value, item.DestinationTop, item.IsExpanded, item.DestinationMode, item.DestinationLeft, item.DestinationBottom, item.DestinationRight, item.DestinationZoom); target.Add(node); Import(item.Children, node.MutableChildren); } }
     private PdfBookmarkNode NewNode(string title, int page, double? top, bool expanded, PdfOpenActionDestinationMode? mode = null, double? left = null, double? bottom = null, double? right = null, double? zoom = null) {
         ValidateCoordinates(top, left, bottom, right, zoom);
         return new PdfBookmarkNode("bookmark-" + (++_nextId).ToString(System.Globalization.CultureInfo.InvariantCulture), title, page, top, expanded, mode, left, bottom, right, zoom);

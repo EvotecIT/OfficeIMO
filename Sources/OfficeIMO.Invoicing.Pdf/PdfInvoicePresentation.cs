@@ -81,7 +81,7 @@ public static class PdfInvoicePresentation {
                 PdfInvoicePresentationField.PayableAmount => invoice.DeclaredTotals?.PayableAmount?.ToString(CultureInfo.InvariantCulture),
                 _ => throw new ArgumentOutOfRangeException(nameof(fields), "Unknown invoice presentation field.")
             };
-            string actual = document.Text.InspectContained(region)?.Text ?? string.Empty;
+            string actual = document.TextEditor.InspectContained(region)?.Text ?? string.Empty;
             comparisons.Add(new PdfInvoicePresentationComparison(selection.Key, region, expected, actual,
                 CompareValue(selection.Key, expected, actual, invoice.Currency, culture)));
         }

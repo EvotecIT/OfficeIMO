@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Pdf {
                 CreateOutlineFromHeadings = true
             };
 
-            PdfDocument.Create(document => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     #region Excerpt:executive-pdf-dashboard
                     document.Page(page => {
                         page.Size(PdfPageSizes.A4).Landscape().Margin(global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(38), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(42));
@@ -66,13 +66,9 @@ namespace OfficeIMO.Examples.Pdf {
                         });
                     });
                     #endregion
-                }, options)
-                .Meta(
-                    title: "Quarterly operations dashboard",
-                    author: "Northwind Support",
-                    subject: "Q3 operations review (sample data)",
-                    keywords: "dashboard,operations,SLA,quarterly")
-                .Save(path);
+                }, options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Quarterly operations dashboard", Author = "Northwind Support", Subject = "Q3 operations review (sample data)", Keywords = "dashboard,operations,SLA,quarterly" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

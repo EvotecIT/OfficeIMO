@@ -43,7 +43,7 @@ public class PdfImageInputLimitTests {
         stream.Position = 7;
         var options = new PdfImageStampOptions { MaxEncodedImageBytes = image.Length };
 
-        PdfDocument stamped = PdfDocument.Load(BuildPdf()).Stamp.Image(stream, options);
+        PdfDocument stamped = PdfDocument.Load(BuildPdf()).Edited(copy => copy.Stamp.Image(stream, options));
 
         Assert.Single(stamped.Images.Extract());
         Assert.Equal(stream.Length, stream.Position);

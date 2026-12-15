@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
             || diagnostic.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported
             || diagnostic.Code == HtmlRenderDiagnosticCodes.ConstrainedOverflowPaginationPending);
 
-        PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(output.ToBytes());
+        PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(output.Value.ToBytes());
         Assert.Equal(2, pdf.Pages.Count);
         // Following flow deliberately overlaps T2. Spatial extraction need not insert a word separator.
         string[] words = pdf.Pages.SelectMany(page => page.GetTextSpans())

@@ -510,7 +510,7 @@ public sealed partial class MainWindowViewModel {
         Bookmarks.Clear();
         if (_workspace is null) return;
         int nextId = 0;
-        IReadOnlyList<PdfOutlineItem> roots = _workspace.DocumentInfo?.Outlines ?? [];
+        IReadOnlyList<PdfBookmarkItem> roots = _workspace.DocumentInfo?.Bookmarks ?? [];
         AddBookmarks(roots, parentId: null, editable: true, ref nextId);
         // Keep the selection across edits without jumping the reader to its page.
         _restoringBookmarkSelection = true;
@@ -521,9 +521,9 @@ public sealed partial class MainWindowViewModel {
     }
 
     // Mirrors the engine edit session, which numbers resolvable entries depth-first and drops unresolved subtrees.
-    private void AddBookmarks(IReadOnlyList<PdfOutlineItem> items, string? parentId, bool editable, ref int nextId) {
+    private void AddBookmarks(IReadOnlyList<PdfBookmarkItem> items, string? parentId, bool editable, ref int nextId) {
         int editableIndex = 0;
-        foreach (PdfOutlineItem item in items) {
+        foreach (PdfBookmarkItem item in items) {
             bool resolved = editable && item.PageNumber.HasValue;
             string? id = resolved ? "bookmark-" + (++nextId).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             Bookmarks.Add(new PdfBookmarkViewModel(item.Title, item.Level, item.PageNumber, id, parentId,

@@ -39,7 +39,7 @@ public sealed partial class PdfDocumentReadResult {
         return new PdfDocumentReadResult(
             Metadata,
             pages,
-            useDocumentWideObjects ? Outlines : PdfPageRangeObjectFilter.FilterOutlinesByPageNumbers(Outlines, selectedPageNumbers),
+            useDocumentWideObjects ? Bookmarks : PdfPageRangeObjectFilter.FilterOutlinesByPageNumbers(Bookmarks, selectedPageNumbers),
             useDocumentWideObjects ? PageLabels : PdfPageRangeObjectFilter.FilterPageLabelsByPageNumbers(PageLabels, selectedPageNumbers),
             useDocumentWideObjects ? NamedDestinations : PdfPageRangeObjectFilter.FilterNamedDestinationsByPageNumbers(NamedDestinations, selectedPageNumbers),
             useDocumentWideObjects ? CatalogActions : Array.Empty<PdfCatalogAction>(),

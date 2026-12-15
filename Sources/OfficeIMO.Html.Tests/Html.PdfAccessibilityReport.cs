@@ -13,7 +13,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
     public void ImageNamesUseTheSharedAccessibleNameResolution(string image) {
         HtmlPdfRenderRequestResult rendered = CreateReport("<p id='description'>Service status</p>" + image);
 
-        var figures = PdfReadDocument.Open(rendered.ToBytes()).TaggedContent!.StructureElements
+        var figures = PdfReadDocument.Open(rendered.Value.ToBytes()).TaggedContent!.StructureElements
             .Where(element => element.StructureType == "Figure");
 
         Assert.Contains(figures, figure => figure.AlternateText == "Service status");
@@ -27,7 +27,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
         HtmlPdfRenderRequestResult rendered = CreateReport(
             "<p><a href='https://example.test/details'><svg width='40' height='20' " + attributes +
             "><rect width='40' height='20' fill='green'/></svg>Service details</a></p>");
-        byte[] bytes = rendered.ToBytes();
+        byte[] bytes = rendered.Value.ToBytes();
         var tags = PdfReadDocument.Open(bytes).TaggedContent!.StructureElements;
 
         Assert.DoesNotContain(tags, element => element.StructureType == "Figure");
@@ -46,7 +46,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
             : "<svg width='40' height='20' role='presentation'><rect width='40' height='20' fill='green'/></svg>";
         string href = internalLink ? "#target" : "https://example.test/home";
         var rendered = CreateReport("<p><a aria-label='Home' href='" + href + "'>" + image + "</a></p><p id='target'>Target</p>");
-        var read = PdfReadDocument.Open(rendered.ToBytes());
+        var read = PdfReadDocument.Open(rendered.Value.ToBytes());
         var tags = read.TaggedContent!.StructureElements;
         Assert.DoesNotContain(tags, element => element.StructureType == "Figure");
         Assert.Contains(tags, element => element.StructureType == "Link" && element.ObjectReferenceCount > 0);
@@ -64,7 +64,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
     [Fact]
     public void CustomCssCountersRetainListMetadataAndPaintedLabels() {
         var rendered = CreateReport("<ol style='list-style-type:lower-greek'><li>First</li><li>Second</li></ol>");
-        var read = PdfReadDocument.Open(rendered.ToBytes());
+        var read = PdfReadDocument.Open(rendered.Value.ToBytes());
         var list = Assert.Single(read.RawStructure().Objects, item => item.Value.Entries.TryGetValue("S", out var role) && role.Text == "L");
         Assert.Equal("None", list.Value.Entries["A"].Entries["ListNumbering"].Text);
         Assert.Contains("α", read.ExtractText());
@@ -80,7 +80,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
         byte[] bold = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "Carlito-Bold.ttf"));
 
         HtmlPdfRenderRequestResult rendered = OfficeIMO.Examples.Html.Html.CreateAccessibleReport(html, regular, bold, profile);
-        byte[] pdf = rendered.ToBytes();
+        byte[] pdf = rendered.Value.ToBytes();
 
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
         Assert.Equal(2, info.PageCount);

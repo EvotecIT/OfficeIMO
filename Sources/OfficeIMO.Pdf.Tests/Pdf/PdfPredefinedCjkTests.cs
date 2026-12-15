@@ -77,7 +77,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains("Before", text);
             Assert.Contains("after page", text);
             Assert.Contains("Public summary remains readable.", text);
-            Assert.Equal(original, source.ToBytes());
         }
 
         [Theory]

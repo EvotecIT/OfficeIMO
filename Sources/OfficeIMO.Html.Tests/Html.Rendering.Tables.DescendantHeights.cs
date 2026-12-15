@@ -381,7 +381,7 @@ public sealed class HtmlTableCellHeightDescendantTests {
         string text = string.Concat(Text(rendered).OrderBy(x => x.LogicalTextOrder).Select(x => x.Text));
 
         Assert.Equal("1: PaidFirst note2: DueSecond noteFollowing", text);
-        var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(result.ToBytes());
+        var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(result.Value.ToBytes());
         Assert.Single(pdf.Pages[0].GetLinkAnnotations());
         Assert.Contains("Paid", pdf.ExtractText());
         result.Output.ThrowIfLoss();
@@ -404,7 +404,7 @@ public sealed class HtmlTableCellHeightDescendantTests {
             Assert.All(fragments, shape => Assert.Equal(80D, shape.Height, 3));
         }
         Assert.Equal(220D, Shape(rendered, "div#following").Y, 3);
-        string text = OfficeIMO.Pdf.PdfReadDocument.Open(result.ToBytes()).ExtractText();
+        string text = OfficeIMO.Pdf.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText();
         foreach (string token in new[] { "Header", "Footer", "Item1", "Item2", "Item3", "Item4", "Following" }) Assert.Contains(token, text);
         result.Output.ThrowIfLoss();
     }

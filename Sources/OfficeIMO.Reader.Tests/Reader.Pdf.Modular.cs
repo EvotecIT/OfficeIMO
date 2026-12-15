@@ -695,12 +695,12 @@ public sealed class ReaderPdfModularTests {
 
     [Fact]
     public void DocumentReaderPdf_ReadPdfDocument_ExposesXmpMetadata() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
+        PdfDocument pdfWithInfo = PdfDocument.Create(new PdfCreateOptions()
                 .PdfAIdentification(3, "B")
                 .PdfUaIdentification()
-                .ElectronicInvoiceMetadata("EN 16931"))
-            .Meta(title: "Reader XMP readback", author: "OfficeIMO", subject: "Reader metadata", keywords: "delta, epsilon")
-            .Paragraph(p => p.AddText("Reader generated XMP readback."))
+                .ElectronicInvoiceMetadata("EN 16931"));
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Reader XMP readback", Author = "OfficeIMO", Subject = "Reader metadata", Keywords = "delta, epsilon" });
+        byte[] pdf = pdfWithInfo.Paragraph(p => p.AddText("Reader generated XMP readback."))
             .ToBytes();
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(

@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Text or image watermark for new and existing PDF pages.</summary>
 /// <remarks>
-/// <see cref="PdfDocumentStamper.Watermark(PdfWatermarkOptions, PdfLoadOptions?, System.Threading.CancellationToken)"/>
+/// <see cref="PdfDocumentStamper.Watermark(PdfWatermarkOptions, System.Threading.CancellationToken)"/>
 /// draws it on existing pages as an editable watermark identified by <see cref="Id"/>, above or behind page content.
 /// <see cref="PdfCreateOptions.Watermark"/> and the page builder draw it centered behind the content of new pages;
 /// there <see cref="Id"/>, <see cref="BehindContent"/>, <see cref="Width"/> and <see cref="Height"/> of a text watermark

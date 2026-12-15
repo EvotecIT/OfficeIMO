@@ -4,11 +4,11 @@ namespace OfficeIMO.Pdf;
 /// Represents an outline/bookmark-derived page range suitable for PDF splitting.
 /// </summary>
 public sealed class PdfBookmarkPageRange {
-    internal PdfBookmarkPageRange(string title, int level, PdfPageRange pageRange, PdfOutlineItem outline) {
+    internal PdfBookmarkPageRange(string title, int level, PdfPageRange pageRange, PdfBookmarkItem outline) {
         Title = title;
         Level = level;
         PageRange = pageRange;
-        Outline = outline;
+        Bookmark = outline;
     }
 
     /// <summary>Bookmark text shown by PDF readers.</summary>
@@ -26,5 +26,5 @@ public sealed class PdfBookmarkPageRange {
     internal PdfPageRange PageRange { get; }
 
     /// <summary>Original outline item used to create the range.</summary>
-    public PdfOutlineItem Outline { get; }
+    public PdfBookmarkItem Bookmark { get; }
 }

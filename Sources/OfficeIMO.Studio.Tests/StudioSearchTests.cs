@@ -28,7 +28,7 @@ public sealed class StudioSearchTests {
             PdfDocument sourceDocument = PdfDocument.Load(new System.IO.MemoryStream(pdf));
             string query = Enumerable.Range(0, words.Length - 1)
                 .Select(index => words[index] + " " + words[index + 1])
-                .First(candidate => sourceDocument.Text.Find(candidate).Any(hit => hit.VisualLineBounds.Count == 2));
+                .First(candidate => sourceDocument.TextEditor.Find(candidate).Any(hit => hit.VisualLineBounds.Count == 2));
             File.WriteAllBytes(source, pdf);
             var window = new MainWindow(services) { Width = width, Height = height };
             try {
@@ -69,7 +69,7 @@ public sealed class StudioSearchTests {
                 compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.Paragraph("Needle and needle")));
                 compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.Paragraph("Another needle")));
             });
-            if (rotate) document = document.Pages.Rotate(90);
+            if (rotate) document = document.Edited(copy => copy.Pages.Rotate(90));
             document.Save(source);
             var window = new MainWindow(services) { Width = width, Height = height };
             try {

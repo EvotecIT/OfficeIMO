@@ -194,7 +194,7 @@ public static class PdfLogicalTableAnalysis {
             hasOpenAction,
             documentActionCount,
             document.SourceFidelityFacts.UnplacedFormFieldCount,
-            CountOutlines(document.Outlines),
+            CountOutlines(document.Bookmarks),
             document.SourceFidelityFacts.AttachmentCount,
             document.SourceFidelityFacts.HasTaggedContent,
             maxComparisons,
@@ -336,11 +336,11 @@ public static class PdfLogicalTableAnalysis {
             hasDocumentMetadata);
     }
 
-    private static int CountOutlines(IReadOnlyList<PdfOutlineItem> outlines) {
+    private static int CountOutlines(IReadOnlyList<PdfBookmarkItem> outlines) {
         int count = 0;
-        var pending = new Stack<PdfOutlineItem>(outlines.Reverse());
+        var pending = new Stack<PdfBookmarkItem>(outlines.Reverse());
         while (pending.Count > 0) {
-            PdfOutlineItem outline = pending.Pop();
+            PdfBookmarkItem outline = pending.Pop();
             count++;
             for (int childIndex = outline.Children.Count - 1; childIndex >= 0; childIndex--)
                 pending.Push(outline.Children[childIndex]);

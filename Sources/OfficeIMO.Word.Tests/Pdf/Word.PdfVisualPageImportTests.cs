@@ -76,8 +76,8 @@ public sealed class PdfVisualPageImportTests {
             .ToBytes();
         PdfCore.PdfDocument source = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
         PdfCore.PdfDocumentInfo sourceInfo = source.Inspect();
-        Assert.Single(sourceInfo.Outlines);
-        Assert.Equal(2, sourceInfo.Outlines[0].PageNumber);
+        Assert.Single(sourceInfo.Bookmarks);
+        Assert.Equal(2, sourceInfo.Bookmarks[0].PageNumber);
         var options = PdfWordExportOptions.CreateVisualPages();
         options.PageImages.Scale = 0.75;
         options.ReadOptions = new PdfCore.PdfLoadOptions {

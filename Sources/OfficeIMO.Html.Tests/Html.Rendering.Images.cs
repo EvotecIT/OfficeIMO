@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Contains("After image", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(result.Output.Warnings, warning =>
@@ -35,7 +35,7 @@ public sealed partial class HtmlRenderingTests {
             + "' src='data:image/gif;base64," + data + "' alt=''></p>";
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
@@ -58,7 +58,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));
         Assert.Contains("After image", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);

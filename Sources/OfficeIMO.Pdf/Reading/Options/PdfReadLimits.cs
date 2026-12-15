@@ -36,119 +36,119 @@ public sealed partial class PdfReadLimits {
     internal const int DefaultMaxImageReferenceSteps = 100_000;
 
     /// <summary>Maximum input byte count accepted before text/object scanning. Default: 512 MiB.</summary>
-    public long MaxInputBytes { get; init; } = 512L * 1024L * 1024L;
+    public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <summary>Maximum number of indirect object declarations accepted. Default: 500,000.</summary>
-    public int MaxIndirectObjects { get; init; } = 500_000;
+    public int MaxIndirectObjects { get; set; } = 500_000;
 
     /// <summary>Maximum raw byte count allocated for one stream. Default: 256 MiB.</summary>
-    public int MaxRawStreamBytes { get; init; } = 256 * 1024 * 1024;
+    public int MaxRawStreamBytes { get; set; } = 256 * 1024 * 1024;
 
     /// <summary>Maximum decoded byte count produced from one filtered stream. Default: 256 MiB.</summary>
-    public int MaxDecodedStreamBytes { get; init; } = DefaultMaxDecodedStreamBytes;
+    public int MaxDecodedStreamBytes { get; set; } = DefaultMaxDecodedStreamBytes;
 
     /// <summary>Maximum aggregate decoded stream bytes cached while parsing one document. Default: 512 MiB.</summary>
-    public long MaxTotalDecodedStreamBytes { get; init; } = DefaultMaxTotalDecodedStreamBytes;
+    public long MaxTotalDecodedStreamBytes { get; set; } = DefaultMaxTotalDecodedStreamBytes;
 
     /// <summary>Maximum aggregate decoded content-stream bytes materialized for one page. Default: 256 MiB.</summary>
-    public int MaxPageContentBytes { get; init; } = DefaultMaxPageContentBytes;
+    public int MaxPageContentBytes { get; set; } = DefaultMaxPageContentBytes;
 
     /// <summary>Maximum aggregate decoded content-stream bytes retained by one document-wide validation operation. Default: 512 MiB.</summary>
-    public long MaxRetainedContentBytes { get; init; } = DefaultMaxRetainedContentBytes;
+    public long MaxRetainedContentBytes { get; set; } = DefaultMaxRetainedContentBytes;
 
     /// <summary>Maximum characters emitted from marked-content ActualText replacements on one page, including nested Form XObjects. Default: 1,000,000.</summary>
-    public int MaxActualTextCharacters { get; init; } = DefaultMaxActualTextCharacters;
+    public int MaxActualTextCharacters { get; set; } = DefaultMaxActualTextCharacters;
 
     /// <summary>Maximum font-decoded text characters emitted on one page, including nested Form XObjects. Default: 10,000,000.</summary>
-    public int MaxDecodedTextCharacters { get; init; } = DefaultMaxDecodedTextCharacters;
+    public int MaxDecodedTextCharacters { get; set; } = DefaultMaxDecodedTextCharacters;
 
     /// <summary>Maximum text-search matches materialized by one Find or ReplaceAll operation. Default: 100,000.</summary>
-    public int MaxTextSearchMatches { get; init; } = DefaultMaxTextSearchMatches;
+    public int MaxTextSearchMatches { get; set; } = DefaultMaxTextSearchMatches;
 
     /// <summary>Maximum geometric line-pair comparisons while grouping text-search flows on one page. Default: 1,000,000.</summary>
-    public int MaxTextSearchFlowComparisons { get; init; } = DefaultMaxTextSearchFlowComparisons;
+    public int MaxTextSearchFlowComparisons { get; set; } = DefaultMaxTextSearchFlowComparisons;
 
     /// <summary>Maximum layout work spent detecting table cells for text search on one page. Default: 1,000,000.</summary>
-    public int MaxTextSearchTableDetectionWork { get; init; } = DefaultMaxTextSearchTableDetectionWork;
+    public int MaxTextSearchTableDetectionWork { get; set; } = DefaultMaxTextSearchTableDetectionWork;
 
     /// <summary>Maximum characters tokenized from one object or dictionary. Default: 16,000,000.</summary>
-    public int MaxObjectCharacters { get; init; } = DefaultMaxObjectCharacters;
+    public int MaxObjectCharacters { get; set; } = DefaultMaxObjectCharacters;
 
     /// <summary>Maximum syntax tokens accepted in one object or dictionary. Default: 1,000,000.</summary>
-    public int MaxTokensPerObject { get; init; } = DefaultMaxTokensPerObject;
+    public int MaxTokensPerObject { get; set; } = DefaultMaxTokensPerObject;
 
     /// <summary>Maximum nested array/dictionary depth accepted by the object parser. Default: 128.</summary>
-    public int MaxObjectNestingDepth { get; init; } = 128;
+    public int MaxObjectNestingDepth { get; set; } = 128;
 
     /// <summary>Maximum wall-clock time spent in the core object parsing pass. Default: 30 seconds.</summary>
-    public TimeSpan MaxObjectParsingTime { get; init; } = TimeSpan.FromSeconds(30);
+    public TimeSpan MaxObjectParsingTime { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Maximum cross-reference revisions discovered in one input. Default: 10,000.</summary>
-    public int MaxRevisions { get; init; } = 10_000;
+    public int MaxRevisions { get; set; } = 10_000;
 
     /// <summary>Maximum page-tree dictionaries traversed. Default: 100,000.</summary>
-    public int MaxPageTreeNodes { get; init; } = 100_000;
+    public int MaxPageTreeNodes { get; set; } = 100_000;
 
     /// <summary>Maximum nested page-tree depth. Default: 1,024.</summary>
-    public int MaxPageTreeDepth { get; init; } = 1_024;
+    public int MaxPageTreeDepth { get; set; } = 1_024;
 
     /// <summary>Maximum pages discovered in one document. Default: 100,000.</summary>
-    public int MaxPages { get; init; } = 100_000;
+    public int MaxPages { get; set; } = 100_000;
 
     /// <summary>Maximum AcroForm field-tree nodes or terminal fields. Default: 100,000.</summary>
-    public int MaxFormFields { get; init; } = 100_000;
+    public int MaxFormFields { get; set; } = 100_000;
 
     /// <summary>Maximum nested AcroForm field-tree depth. Default: 256.</summary>
-    public int MaxFormFieldDepth { get; init; } = 256;
+    public int MaxFormFieldDepth { get; set; } = 256;
 
     /// <summary>Maximum indirect nodes traversed in one PDF name tree. Default: 100,000.</summary>
-    public int MaxNameTreeNodes { get; init; } = DefaultMaxNameTreeNodes;
+    public int MaxNameTreeNodes { get; set; } = DefaultMaxNameTreeNodes;
 
     /// <summary>Maximum nested PDF name-tree depth. Default: 128.</summary>
-    public int MaxNameTreeDepth { get; init; } = DefaultMaxNameTreeDepth;
+    public int MaxNameTreeDepth { get; set; } = DefaultMaxNameTreeDepth;
 
     /// <summary>Maximum decoded source bytes retained for one named, form-field or widget JavaScript action. Default: 4,000,000.</summary>
-    public int MaxJavaScriptBytes { get; init; } = DefaultMaxJavaScriptBytes;
+    public int MaxJavaScriptBytes { get; set; } = DefaultMaxJavaScriptBytes;
 
     /// <summary>Maximum JavaScript entries discovered in one PDF action surface. Default: 10,000.</summary>
-    public int MaxJavaScripts { get; init; } = DefaultMaxJavaScripts;
+    public int MaxJavaScripts { get; set; } = DefaultMaxJavaScripts;
 
     /// <summary>Maximum field and widget action nodes materialized while reading AcroForm action graphs. Default: 100,000.</summary>
-    public int MaxWidgetActions { get; init; } = DefaultMaxWidgetActions;
+    public int MaxWidgetActions { get; set; } = DefaultMaxWidgetActions;
 
     /// <summary>Maximum aggregate decoded source bytes retained for one PDF JavaScript action surface. Default: 32 MiB.</summary>
-    public long MaxTotalJavaScriptBytes { get; init; } = DefaultMaxTotalJavaScriptBytes;
+    public long MaxTotalJavaScriptBytes { get; set; } = DefaultMaxTotalJavaScriptBytes;
 
     /// <summary>Maximum attachment records discovered across name trees, associated files, and annotations. Default: 100,000.</summary>
-    public int MaxAttachments { get; init; } = DefaultMaxAttachments;
+    public int MaxAttachments { get; set; } = DefaultMaxAttachments;
 
     /// <summary>Maximum aggregate decoded bytes retained for unique embedded attachment streams. Default: 256 MiB.</summary>
-    public long MaxTotalAttachmentBytes { get; init; } = DefaultMaxTotalAttachmentBytes;
+    public long MaxTotalAttachmentBytes { get; set; } = DefaultMaxTotalAttachmentBytes;
 
     /// <summary>Maximum named appearance states declared for one AcroForm widget. Default: 4,096.</summary>
-    public int MaxFormFieldAppearanceStates { get; init; } = 4_096;
+    public int MaxFormFieldAppearanceStates { get; set; } = 4_096;
 
     /// <summary>Maximum annotations declared on one page. Default: 100,000.</summary>
-    public int MaxAnnotationsPerPage { get; init; } = 100_000;
+    public int MaxAnnotationsPerPage { get; set; } = 100_000;
 
     /// <summary>Maximum named color-space resources inspected on one page. Default: 4,096.</summary>
-    public int MaxColorSpaceResourcesPerPage { get; init; } = 4_096;
+    public int MaxColorSpaceResourcesPerPage { get; set; } = 4_096;
 
     /// <summary>Maximum operators parsed from one page or form content stream. Default: 16,000,000.</summary>
-    public int MaxContentOperations { get; init; } = DefaultMaxContentOperations;
+    public int MaxContentOperations { get; set; } = DefaultMaxContentOperations;
 
     /// <summary>Maximum aggregate pixels sampled from function shadings during one page projection. Default: 16,000,000.</summary>
-    public int MaxFunctionShadingPixels { get; init; } = 16_000_000;
+    public int MaxFunctionShadingPixels { get; set; } = 16_000_000;
 
     /// <summary>Maximum aggregate calculator work for function shading during one page projection. Default: 512,000,000.</summary>
-    public int MaxFunctionShadingEvaluationWork { get; init; } = 512_000_000;
+    public int MaxFunctionShadingEvaluationWork { get; set; } = 512_000_000;
 
     /// <summary>Maximum operand values and dictionary keys parsed from one page or form content stream,
     /// and maximum cumulative dash-array entries projected during one page operation, including nested forms. Default: 16,000,000.</summary>
-    public int MaxContentOperands { get; init; } = DefaultMaxContentOperands;
+    public int MaxContentOperands { get; set; } = DefaultMaxContentOperands;
 
     /// <summary>Maximum nested lexical arrays/dictionaries, marked-content scopes, or form XObjects while parsing page content. Default: 128.</summary>
-    public int MaxContentNestingDepth { get; init; } = DefaultMaxContentNestingDepth;
+    public int MaxContentNestingDepth { get; set; } = DefaultMaxContentNestingDepth;
 
     /// <summary>Maximum graphics states saved with <c>q</c> and not yet restored with <c>Q</c> in one content stream:
     /// page contents, a form XObject, a pattern, a Type 3 glyph or an annotation appearance. Default: 1,024.</summary>
@@ -158,38 +158,38 @@ public sealed partial class PdfReadLimits {
     /// implementations, and the PDF 1.7 reference lists 28 for Acrobat. The default leaves wide room above that for
     /// documents that save without restoring, while bounding the state kept for them.
     /// </remarks>
-    public int MaxGraphicsStateDepth { get; init; } = DefaultMaxGraphicsStateDepth;
+    public int MaxGraphicsStateDepth { get; set; } = DefaultMaxGraphicsStateDepth;
 
     /// <summary>Maximum Type 3 glyph programs invoked while rendering one page, including nested forms. Default: 1,000,000.</summary>
-    public int MaxType3GlyphInvocationsPerPage { get; init; } = DefaultMaxType3GlyphInvocationsPerPage;
+    public int MaxType3GlyphInvocationsPerPage { get; set; } = DefaultMaxType3GlyphInvocationsPerPage;
 
     /// <summary>Maximum indirect-reference steps followed while resolving one image's filter and decode-parameter arrays. Default: 100,000.</summary>
-    public int MaxImageReferenceSteps { get; init; } = DefaultMaxImageReferenceSteps;
+    public int MaxImageReferenceSteps { get; set; } = DefaultMaxImageReferenceSteps;
 
     /// <summary>Maximum characters expanded into individually positioned drawing glyphs per page, including nested forms. Glyph frames rejected by page or clip bounds do not count. Default: 100,000.</summary>
-    public int MaxPositionedTextCharactersPerPage { get; init; } = DefaultMaxPositionedTextCharactersPerPage;
+    public int MaxPositionedTextCharactersPerPage { get; set; } = DefaultMaxPositionedTextCharactersPerPage;
 
     /// <summary>Maximum characters materialized or measured for positioned-glyph visibility in one page render, including invisible glyphs and nested forms. Charged before glyph strings or outlines are allocated. Default: 100,000.</summary>
-    public int MaxPositionedTextWorkCharactersPerPage { get; init; } = DefaultMaxPositionedTextWorkCharactersPerPage;
+    public int MaxPositionedTextWorkCharactersPerPage { get; set; } = DefaultMaxPositionedTextWorkCharactersPerPage;
 
     /// <summary>Maximum characters scanned while projecting spaced text on one rendered page, including clipped and off-page runs. Default: 1,000,000.</summary>
-    public int MaxPositionedTextProjectionCharactersPerPage { get; init; } = DefaultMaxPositionedTextProjectionCharactersPerPage;
+    public int MaxPositionedTextProjectionCharactersPerPage { get; set; } = DefaultMaxPositionedTextProjectionCharactersPerPage;
 
     /// <summary>Maximum estimated face comparisons while copying fonts for clipped positioned text on one page. Default: 1,000,000.</summary>
-    public int MaxClippedTextFontCopyWorkPerPage { get; init; } = DefaultMaxClippedTextFontCopyWorkPerPage;
+    public int MaxClippedTextFontCopyWorkPerPage { get; set; } = DefaultMaxClippedTextFontCopyWorkPerPage;
 
     /// <summary>
     /// Maximum clip-path intersection work (flattened vertices compared) while resolving the clipping paths of one page
     /// operation. Default: 1,000,000. Raise it for trusted documents whose dense clipping needs more; rendering retains
     /// clipped geometry per element, so higher values also raise render memory.
     /// </summary>
-    public long MaxClippingIntersectionWorkPerPage { get; init; } = DefaultMaxClippingIntersectionWorkPerPage;
+    public long MaxClippingIntersectionWorkPerPage { get; set; } = DefaultMaxClippingIntersectionWorkPerPage;
 
     /// <summary>Maximum distinct content-stream contexts examined by one PDF/X color inspection. Default: 4,096.</summary>
-    public int MaxPrintProductionContexts { get; init; } = DefaultMaxPrintProductionContexts;
+    public int MaxPrintProductionContexts { get; set; } = DefaultMaxPrintProductionContexts;
 
     /// <summary>Maximum aggregate content operations examined by one PDF/X color inspection. Default: 5,000,000.</summary>
-    public int MaxPrintProductionOperations { get; init; } = DefaultMaxPrintProductionOperations;
+    public int MaxPrintProductionOperations { get; set; } = DefaultMaxPrintProductionOperations;
 
     internal PdfReadLimits WithMinimumInputBytes(long minimumInputBytes) {
         return WithMinimumStructure(minimumInputBytes, MaxIndirectObjects);

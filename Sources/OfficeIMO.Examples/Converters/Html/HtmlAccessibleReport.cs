@@ -33,7 +33,7 @@ internal static partial class Html {
         foreach (PdfComplianceProfile profile in new[] { PdfComplianceProfile.PdfUa1, PdfComplianceProfile.PdfUa2 }) {
             HtmlPdfRenderRequestResult result = CreateAccessibleReport(html, regular, bold, profile);
             string path = Path.Combine(folderPath, "HtmlAccessibleReport-" + profile + ".pdf");
-            File.WriteAllBytes(path, result.ToBytes());
+            File.WriteAllBytes(path, result.Value.ToBytes());
             Console.WriteLine("Created " + path + "; validate these exact bytes independently and complete the reading review.");
             if (openPdf)
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });

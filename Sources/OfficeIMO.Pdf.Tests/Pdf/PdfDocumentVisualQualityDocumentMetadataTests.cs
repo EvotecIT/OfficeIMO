@@ -67,7 +67,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 IncludeXmpMetadata = true
             })
-            .Meta(
+            .WithInfo(
                 title: "R&D <PDF>",
                 author: "OfficeIMO Team",
                 subject: "Compliance & metadata",

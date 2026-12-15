@@ -12,9 +12,9 @@ public sealed class PdfDocumentOptimization {
     /// <summary>Applies dependency-free lossless optimization.</summary>
     public PdfOptimizationActionResult Apply(PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return _document.Optimize(options);
+        return _document.ApplyEdit(_document.Optimize(options), nameof(Apply), cancellationToken);
     }
 
     /// <summary>Applies a named deterministic lossless optimization profile.</summary>
-    public PdfOptimizationActionResult Apply(PdfOptimizationProfile profile) => _document.Optimize(profile);
+    public PdfOptimizationActionResult Apply(PdfOptimizationProfile profile) => _document.ApplyEdit(_document.Optimize(profile), nameof(Apply));
 }

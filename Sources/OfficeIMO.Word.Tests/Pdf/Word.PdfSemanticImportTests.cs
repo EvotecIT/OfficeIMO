@@ -147,16 +147,16 @@ public partial class Word {
 
     [Fact]
     public void PdfSemanticImport_SaveAsWord_ImportsEditableDocumentStructure() {
-        byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
+        PdfDocument pdfWithInfo = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 CreateOutlineFromHeadings = true,
                 PageSetup = {
                     Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-            })
-            .Meta(title: "PDF semantic Word import", author: "OfficeIMO", subject: "Editable import", keywords: "pdf,word,semantic")
-            .H1("PDF Semantic Import", linkUri: "https://example.com/pdf-semantic-import", linkContents: "PDF Semantic Import")
+            });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "PDF semantic Word import", Author = "OfficeIMO", Subject = "Editable import", Keywords = "pdf,word,semantic" });
+        byte[] pdf = pdfWithInfo.H1("PDF Semantic Import", linkUri: "https://example.com/pdf-semantic-import", linkContents: "PDF Semantic Import")
             .Paragraph(paragraph => paragraph.AddText("Logical paragraph survives as editable Word text."))
             .Bullets(new[] { "Editable bullet item" })
             .Table(new[] {

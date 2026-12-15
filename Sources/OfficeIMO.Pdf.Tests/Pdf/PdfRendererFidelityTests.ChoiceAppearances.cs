@@ -97,8 +97,8 @@ public sealed partial class PdfRendererFidelityTests {
             ("<< /Fields [5 0 R] /DR << /Font << /F1 6 0 R >> >> >>", Array.Empty<byte>())
         }, catalogEntries: "/AcroForm 8 0 R", pageEntries: "/Annots [5 0 R]");
         source = PdfDocumentObjectGraphRewriter.Rewrite(source, sourceReadOptions: null, outputEncryption: null);
-        PdfDocument updated = PdfDocument.Load(source).Forms.AppendRevision(new Dictionary<string, string> { ["Selection"] = "A" },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true, KeepNeedAppearances = false });
+        PdfDocument updated = PdfDocument.Load(source).Edited(copy => copy.Forms.AppendRevision(new Dictionary<string, string> { ["Selection"] = "A" },
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true, KeepNeedAppearances = false }));
         PdfReadDocument document = PdfReadDocument.Open(updated.ToBytes());
         var widget = (PdfDictionary)document.Objects[Assert.Single(updated.Inspect().FormFields).ObjectNumber!.Value].Value;
         var normal = (PdfReference)((PdfDictionary)widget.Items["AP"]).Items["N"];

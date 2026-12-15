@@ -28,9 +28,9 @@ public sealed partial class SetOfficePdfSignatureCommand : PSCmdlet, IDisposable
             if (!ShouldProcess(item.Output, "Complete external PDF signature")) continue;
             using var document = PdfDocument.Load(item.Input, read, _stop.Token);
             byte[] signature = File.ReadAllBytes(OfficePath.ResolveOutput(SessionState, SignaturePath!, false));
-            using var completed = document.Security.CompleteExternalSignature(signature);
-            completed.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
-            WriteObject(PassThru ? completed.Security.ValidateSignatures() : new FileInfo(item.Output));
+            document.Security.CompleteExternalSignature(signature);
+            document.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+            WriteObject(PassThru ? document.Security.ValidateSignatures() : new FileInfo(item.Output));
         }
     }
     /// <inheritdoc />

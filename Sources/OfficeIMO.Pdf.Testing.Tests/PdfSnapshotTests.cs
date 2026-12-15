@@ -96,7 +96,9 @@ public sealed class PdfSnapshotTests : IDisposable {
         byte[] approved = SampleReport.Create("10");
         Assert.Throws<PdfSnapshotMismatchException>(() => PdfSnapshot.Verify(approved, "exact", exact));
         PdfSnapshot.Accept(_directory);
-        byte[] retitled = PdfDocument.Load(new MemoryStream(approved)).UpdateProperties(title: "Renamed").ToBytes();
+        using PdfDocument retitledDocument = PdfDocument.Load(new MemoryStream(approved));
+        retitledDocument.UpdateProperties(new PdfDocumentProperties { Title = "Renamed" });
+        byte[] retitled = retitledDocument.ToBytes();
 
         PdfSnapshot.Verify(approved, "exact", exact);
         PdfSnapshotMismatchException failure = Assert.Throws<PdfSnapshotMismatchException>(() => PdfSnapshot.Verify(retitled, "exact", exact));

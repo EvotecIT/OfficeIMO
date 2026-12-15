@@ -20,7 +20,7 @@ public sealed class PdfPublicKeyEncryptedWriteTests {
 
     private static byte[] CreateEncrypted(PdfStandardPermissions permissions, bool encryptMetadata = true) {
         PdfDocument source = PdfDocument.Load(PdfDocument.Create()
-            .Meta(title: Title)
+            .WithInfo(title: Title)
             .Paragraph(paragraph => paragraph.AddText(Text))
             .ToBytes());
         var encryption = new PdfPublicKeyEncryptionOptions(new OfficeSecurityProvider(), new[] { _recipient, _secondRecipient }) {

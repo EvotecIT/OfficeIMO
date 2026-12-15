@@ -91,7 +91,7 @@ public sealed class PdfDictionaryBoundaryTests {
             .Encrypt(new PdfStandardEncryptionOptions("open"));
 
         PdfDocument encrypted = PdfDocument.Load(result.Pdf, new PdfLoadOptions { Password = "open" });
-        Assert.Single(encrypted.Text.Find("Kept"));
+        Assert.Single(encrypted.TextEditor.Find("Kept"));
         Assert.True(result.PreservationReport.IsPreserved);
     }
 }

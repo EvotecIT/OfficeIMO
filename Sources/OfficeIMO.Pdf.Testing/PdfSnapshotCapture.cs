@@ -102,7 +102,7 @@ internal sealed class PdfSnapshotCapture {
         json.Append(read.Pages.Count == 0 ? "],\n" : "\n  ],\n");
         AppendArray(json, "  ", "fonts", DescribeFonts(fonts), trailingComma: true);
         var outline = new List<string>();
-        AppendOutline(outline, read.Outlines, depth: 0);
+        AppendOutline(outline, read.Bookmarks, depth: 0);
         AppendArray(json, "  ", "outline", outline, trailingComma: true);
         AppendArray(json, "  ", "formFields", read.FormFields
             .Select(static field => (field.Name ?? "(unnamed)") + " (" + field.Kind.ToString() + ")")
@@ -111,8 +111,8 @@ internal sealed class PdfSnapshotCapture {
         return json.ToString();
     }
 
-    private static void AppendOutline(List<string> lines, IReadOnlyList<PdfOutlineItem> items, int depth) {
-        foreach (PdfOutlineItem item in items) {
+    private static void AppendOutline(List<string> lines, IReadOnlyList<PdfBookmarkItem> items, int depth) {
+        foreach (PdfBookmarkItem item in items) {
             string target = item.PageNumber is int page ? " -> page " + page.ToString(CultureInfo.InvariantCulture) : string.Empty;
             lines.Add(new string(' ', depth * 2) + item.Title + target);
             AppendOutline(lines, item.Children, depth + 1);

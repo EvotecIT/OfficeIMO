@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Result of a dependency-free PDF annotation edit operation.</summary>
-public sealed class PdfAnnotationEditResult {
+public sealed class PdfAnnotationEditResult : IPdfEditOutput {
     private readonly byte[] _bytes;
     private readonly PdfLoadOptions? _readOptions;
 
@@ -44,8 +44,10 @@ public sealed class PdfAnnotationEditResult {
     /// <summary>True when the operation changed at least one annotation.</summary>
     public bool Applied => AffectedAnnotationCount > 0;
 
-    /// <summary>Opens the edited bytes through the fluent document API.</summary>
-    public PdfDocument ToDocument(PdfLoadOptions? readOptions = null) => PdfDocument.LoadSnapshot(_bytes, readOptions ?? _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _bytes;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 
     internal PdfLoadOptions OutputReadOptions => _readOptions!;
 }

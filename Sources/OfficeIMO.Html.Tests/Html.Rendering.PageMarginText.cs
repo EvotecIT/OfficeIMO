@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         HtmlRenderPage rendered = Assert.Single(result.RenderResult.Document.Pages);
         HtmlRenderText margin = PageMarginTypographyText(rendered, "bottom-left");
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         var page = Assert.Single(PdfCore.PdfReadDocument.Open(pdf,
             new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).Pages);
         var spans = page.GetTextSpans().Where(span => span.Y < rendered.Margins.Bottom * 0.75D

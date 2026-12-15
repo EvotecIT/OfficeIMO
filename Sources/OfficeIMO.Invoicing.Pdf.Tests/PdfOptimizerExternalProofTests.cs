@@ -99,8 +99,8 @@ public sealed class PdfOptimizerExternalProofTests {
         Assert.False(File.Exists(absent), "Refusal output must be absent before invoking the optimizer.");
         byte[] sentinel = "Existing destination must survive optimizer refusal"u8.ToArray();
         File.WriteAllBytes(existing, sentinel);
-        Exception? missingError = Record.Exception(() => PdfDocument.Load(new System.IO.MemoryStream(before)).Optimization.Apply(options).ToDocument().Save(absent));
-        Exception? existingError = Record.Exception(() => PdfDocument.Load(new System.IO.MemoryStream(before)).Optimization.Apply(options).ToDocument().Save(existing));
+        Exception? missingError = Record.Exception(() => PdfDocument.Load(new System.IO.MemoryStream(before)).Optimization.Apply(options));
+        Exception? existingError = Record.Exception(() => PdfDocument.Load(new System.IO.MemoryStream(before)).Optimization.Apply(options));
         Assert.IsAssignableFrom<NotSupportedException>(missingError);
         Assert.IsAssignableFrom<NotSupportedException>(existingError);
         Assert.False(File.Exists(absent));
@@ -138,7 +138,9 @@ public sealed class PdfOptimizerExternalProofTests {
             case "pdfua2": options.PdfUa(PdfComplianceProfile.PdfUa2); break;
             default: throw new ArgumentOutOfRangeException(nameof(source));
         }
-        PdfDocument document = PdfDocument.Create(options).Meta(title: "Optimizer compliance proof", author: "OfficeIMO");
+        PdfDocument pdfWithInfo = PdfDocument.Create(options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Optimizer compliance proof", Author = "OfficeIMO" });
+        PdfDocument document = pdfWithInfo;
         document.Content.H1("Optimizer compliance proof")
             .Paragraph(p => p.AddText("Embedded Unicode text must survive every optimizer setting."))
             .Table(new[] { new[] { "Item", "Amount" }, new[] { "Service", "119.00 EUR" } });
@@ -154,9 +156,10 @@ public sealed class PdfOptimizerExternalProofTests {
         using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
         PdfDocument document = PdfDocument.Create();
         document.Content.Paragraph(p => p.AddText("Signed optimizer input must be refused"));
-        return document.Security.SignExternal(signer, new PdfExternalSignatureOptions {
-                FieldName = "OptimizerProof", ReservedSignatureContentsBytes = 8192
-            }).ToDocument().ToBytes();
+        document.Security.SignExternal(signer, new PdfExternalSignatureOptions {
+            FieldName = "OptimizerProof", ReservedSignatureContentsBytes = 8192
+        });
+        return document.ToBytes();
     }
 }
 #endif

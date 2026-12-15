@@ -9,7 +9,7 @@ public partial class PdfPageEditorTests {
 
     private static byte[] BuildThreePagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(title: "Editor sample", author: "OfficeIMO");
+            .WithInfo(title: "Editor sample", author: "OfficeIMO");
 
         doc.Compose(compose => {
             compose.Page(page => {

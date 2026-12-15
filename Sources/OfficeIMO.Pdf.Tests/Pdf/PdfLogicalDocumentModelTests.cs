@@ -347,7 +347,7 @@ public partial class PdfDocumentReadResultTests {
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
-            .Meta(title: "Logical sample", author: "OfficeIMO")
+            .WithInfo(title: "Logical sample", author: "OfficeIMO")
             .H1("Logical Heading")
             .Paragraph(p => p.AddText("Logical readback marker."))
             .Bullets(new[] { "Detected logical bullet" })
@@ -542,7 +542,7 @@ public partial class PdfDocumentReadResultTests {
                 .PdfAIdentification(3, "B")
                 .PdfUaIdentification()
                 .ElectronicInvoiceMetadata("EN 16931"))
-            .Meta(title: "Logical XMP readback", author: "OfficeIMO", subject: "Logical metadata", keywords: "delta, epsilon")
+            .WithInfo(title: "Logical XMP readback", author: "OfficeIMO", subject: "Logical metadata", keywords: "delta, epsilon")
             .Paragraph(p => p.AddText("Logical generated XMP readback."))
             .PageBreak()
             .Paragraph(p => p.AddText("Second page."))

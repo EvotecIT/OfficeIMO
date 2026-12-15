@@ -18,10 +18,10 @@ public sealed class PdfFormPageRewriteTests {
         byte[] bytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "PdfFormOcr", "reportlab-scanned-form.pdf"));
         PdfDocument source = PdfDocument.Load(bytes);
         PdfDocument result = operation switch {
-            "insert" => PdfDocument.Create(compose => { compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); }).Pages.Insert(2, source),
-            "extract" => source.Pages.Extract(1),
-            "reorder" => source.Pages.Reorder(2, 1).ToDocument(),
-            _ => source.Pages.Move(3, 1)
+            "insert" => PdfDocument.Create(compose => { compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); }).Edited(copy => copy.Pages.Insert(2, source)),
+            "extract" => source.Pages.Extract(OfficePageSelector.From(1)),
+            "reorder" => source.Pages.Reorder(OfficePageSelector.From(2, 1)).ToDocument(),
+            _ => source.Edited(copy => copy.Pages.Move(3, OfficePageSelector.From(1)))
         };
         using PdfPigDocument independent = PdfPigDocument.Open(result.ToBytes());
         Assert.True(independent.TryGetForm(out var form));
@@ -41,9 +41,9 @@ public sealed class PdfFormPageRewriteTests {
         PdfDocument source = PdfDocument.Load(CreateSharedWidgetForm());
         PdfDocument result = source;
         for (int index = 0; index < 2; index++) result = operation switch {
-            "insert" => result.Pages.Insert(index + 2, source),
-            "append" => result.Pages.Append(source),
-            "prepend" => result.Pages.Prepend(source),
+            "insert" => result.Edited(copy => copy.Pages.Insert(index + 2, source)),
+            "append" => result.Edited(copy => copy.Pages.Append(source, OfficePageSelector.Parse("all"))),
+            "prepend" => result.Edited(copy => copy.Pages.Prepend(source)),
             _ => PdfDocument.Merge(new PdfMergeOptions { Policy = new PdfMergePolicy { Forms = PdfMergeStructureMode.Combine } }, result, source)
         };
         var info = result.Inspect();
@@ -77,14 +77,14 @@ public sealed class PdfFormPageRewriteTests {
             Assert.Equal(new int?[] { 2, 5 }, info.FormFieldsByName["Shared_source2"].Widgets.Select(widget => widget.PageNumber));
             Assert.Equal(new int?[] { 3, 4 }, info.FormFieldsByName["Shared_source2_2"].Widgets.Select(widget => widget.PageNumber));
         }
-        PdfDocument filled = result.Forms.Fill(new Dictionary<string, string> { ["Shared_source2"] = "Changed" });
+        PdfDocument filled = result.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["Shared_source2"] = "Changed" }));
         Assert.Equal("Original", filled.Inspect().FormFieldsByName["Shared"].Value);
         Assert.Equal("Changed", filled.Inspect().FormFieldsByName["Shared_source2"].Value);
         PdfDocument partial = result.Pages.Extract(operation == "prepend" ? 1 : 2);
         Assert.Single(partial.Inspect().FormFields);
         Assert.Single(Assert.Single(partial.Inspect().FormFields).Widgets);
         if (operation == "insert") {
-            using var repeated = PdfPigDocument.Open(partial.Pages.Extract(1, 1).ToBytes());
+            using var repeated = PdfPigDocument.Open(partial.Pages.Extract(OfficePageSelector.From(1, 1)).ToBytes());
             Assert.True(repeated.TryGetForm(out var repeatedForm));
             Assert.Equal(2, repeatedForm.Fields.Count);
             var order = Assert.IsType<ArrayToken>(repeatedForm.Dictionary.Data[NameToken.Create("CO")]);
@@ -99,12 +99,12 @@ public sealed class PdfFormPageRewriteTests {
     public void PartialHierarchicalCompositionKeepsRealParentsAndRenamesSiblingsTogether(string operation) {
         byte[] source = CreateHierarchicalForm();
         var combine = new PdfMergeOptions { Policy = new PdfMergePolicy { Forms = PdfMergeStructureMode.Combine } };
-        PdfDocument selected = PdfDocument.Load(source).Pages.Extract(1);
+        PdfDocument selected = PdfDocument.Load(source).Pages.Extract(OfficePageSelector.From(1));
         PdfDocument target = PdfDocument.Merge(combine, selected,
             PdfDocument.Create().TextField("Parent_source2", value: "reserved"));
         byte[] output = operation switch {
             "merge" => PdfDocument.Merge(combine, target, selected).ToBytes(),
-            "insert" => target.Pages.Insert(2, selected).ToBytes(),
+            "insert" => target.Edited(copy => copy.Pages.Insert(2, selected)).ToBytes(),
             _ => PdfPageInterleaver.Interleave(new[] {
                 new PdfInterleaveSource(source) { Pages = OfficePageSelector.Parse("1") },
                 new PdfInterleaveSource(PdfDocument.Create(compose => compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400)))).ToBytes())
@@ -160,7 +160,7 @@ public sealed class PdfFormPageRewriteTests {
     [InlineData("/Parent 8 0 R ")]
     public void CollisionRenameFollowsKidsWhenChildParentIsMissingOrWrong(string firstChildParent) {
         PdfDocument source = PdfDocument.Load(CreateHierarchicalForm(firstChildParent));
-        PdfDocument result = source.Pages.Append(source);
+        PdfDocument result = source.Edited(copy => copy.Pages.Append(source, OfficePageSelector.Parse("all")));
         Assert.Equal(new[] { "Parent.First", "Parent.Omitted", "Parent.Second", "Parent_source2.First", "Parent_source2.Omitted", "Parent_source2.Second" },
             result.Inspect().FormFieldNames.OrderBy(name => name, StringComparer.Ordinal).ToArray());
         using PdfPigDocument independent = PdfPigDocument.Open(result.ToBytes());
@@ -195,7 +195,7 @@ public sealed class PdfFormPageRewriteTests {
     [Fact]
     public void RepeatedPageCopiesFieldsUnderUnnamedRoot() {
         byte[] source = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(CreateHierarchicalForm()).Replace("/T (Parent) ", "            "));
-        PdfDocument repeated = PdfDocument.Load(source).Pages.Extract(1, 1);
+        PdfDocument repeated = PdfDocument.Load(source).Pages.Extract(OfficePageSelector.From(1, 1));
         Assert.Equal(new[] { "First", "First_copy0", "Second", "Second_copy0" },
             repeated.Inspect().FormFieldNames.OrderBy(name => name, StringComparer.Ordinal).ToArray());
         using PdfPigDocument independent = PdfPigDocument.Open(repeated.ToBytes());
@@ -205,14 +205,14 @@ public sealed class PdfFormPageRewriteTests {
 
     [Fact]
     public void RepeatedPageResolvesIndirectFieldNames() {
-        PdfDocument repeated = PdfDocument.Load(CreateHierarchicalForm(firstName: "15 0 R")).Pages.Extract(1, 1);
+        PdfDocument repeated = PdfDocument.Load(CreateHierarchicalForm(firstName: "15 0 R")).Pages.Extract(OfficePageSelector.From(1, 1));
         Assert.Contains("Parent_copy0.First", repeated.Inspect().FormFieldNames);
     }
 
     [Fact]
     public void RepeatedPageRefusesFieldActionsItCannotRetarget() {
         PdfDocument source = PdfDocument.Load(CreateHierarchicalForm(firstWidgetExtras: "/A << /S /ResetForm /Fields [(Parent.First)] >> "));
-        var error = Assert.Throws<PdfMutationBlockedException>(() => source.Pages.Extract(1, 1));
+        var error = Assert.Throws<PdfMutationBlockedException>(() => source.Pages.Extract(OfficePageSelector.From(1, 1)));
         Assert.Contains("actions", error.Message, StringComparison.Ordinal);
     }
 

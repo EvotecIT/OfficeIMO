@@ -14,8 +14,8 @@ public class PdfPageWorkflowCancellationTests {
         OfficePageSelector selection = OfficePageSelector.From(1);
         OfficePageSelector selector = OfficePageSelector.Parse("last");
         Action[] edits = {
-            () => document.Pages.Delete(selection, token),
-            () => document.Pages.Delete(selector, token),
+            () => document.Pages.Remove(selection, token),
+            () => document.Pages.Remove(selector, token),
             () => document.Pages.Reorder(OfficePageSelector.From(2, 1), token),
             () => document.Pages.Duplicate(selection, token),
             () => document.Pages.Move(3, selector, token),
@@ -101,10 +101,10 @@ public class PdfPageWorkflowCancellationTests {
             cancellation.Cancel();
         }, cancellation.Token));
         Assert.Equal(source, document.ToBytes());
-        Assert.Equal("First section", document.Inspect().Outlines[0].Title);
+        Assert.Equal("First section", document.Inspect().Bookmarks[0].Title);
 
         PdfBookmarkEditResult edited = document.Bookmarks.Edit(session => session.Rename(session.Roots[0].Id, "Saved title"), CancellationToken.None);
-        Assert.Equal("Saved title", edited.Outlines[0].Title);
+        Assert.Equal("Saved title", edited.Bookmarks[0].Title);
         Assert.Empty(edited.ToDocument().Bookmarks.Validate(CancellationToken.None));
     }
 

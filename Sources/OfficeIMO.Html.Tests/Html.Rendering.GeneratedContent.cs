@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlPdfRenderRequestResult pdf = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlRenderOptions { ViewportWidth = 816D, Margins = HtmlRenderMargins.All(0D) }));
-        string printedText = PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText();
+        string printedText = PdfCore.PdfReadDocument.Open(pdf.Value.ToBytes()).ExtractText();
         Assert.Contains("SVS", printedText, StringComparison.Ordinal);
         Assert.DoesNotContain("Scientific Visualization Studio", printedText, StringComparison.Ordinal);
 

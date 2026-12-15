@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(2, formula.Drawing.Elements.OfType<OfficeDrawingShape>().Count(s => s.Shape.Kind == OfficeShapeKind.Path));
         Assert.Single(formula.Drawing.Elements.OfType<OfficeDrawingText>(), t => t.Text == "∑");
         Assert.Single(formula.Drawing.Elements.OfType<OfficeDrawingText>(), t => t.Text == "√");
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         var text = OfficeIMO.Pdf.PdfReadDocument.Open(pdf).ExtractText();
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "∑sqrt", System.Text.RegularExpressions.RegexOptions.CultureInvariant)
             .Cast<System.Text.RegularExpressions.Match>());

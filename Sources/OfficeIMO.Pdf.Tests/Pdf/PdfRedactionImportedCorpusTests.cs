@@ -28,7 +28,6 @@ namespace OfficeIMO.Tests.Pdf {
                 Assert.Contains("after page", page.ExtractText(), StringComparison.Ordinal);
             }
             AssertRetainedNavigationAndInk(PdfReadDocument.Open(bytes), read);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -46,14 +45,13 @@ namespace OfficeIMO.Tests.Pdf {
             PdfReadDocument read = PdfReadDocument.Open(result.Pdf);
             Assert.Contains("Before public summary after page", read.Pages[0].ExtractText(), StringComparison.Ordinal);
             AssertRetainedNavigationAndInk(PdfReadDocument.Open(bytes), read);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         private static byte[] ReadFixture(string name) => File.ReadAllBytes(Path.Combine(
             AppContext.BaseDirectory, "Pdf", "Fixtures", "Interoperability", "Redaction", name));
 
         private static void AssertRetainedNavigationAndInk(PdfReadDocument before, PdfReadDocument after) {
-            Assert.Equal(before.Outlines.Select(item => item.Title), after.Outlines.Select(item => item.Title));
+            Assert.Equal(before.Bookmarks.Select(item => item.Title), after.Bookmarks.Select(item => item.Title));
             for (int page = 0; page < before.Pages.Count; page++) {
                 PdfAnnotation[] sourceInk = before.Pages[page].GetAnnotations().Where(item => item.Subtype == "Ink").ToArray();
                 PdfAnnotation[] outputInk = after.Pages[page].GetAnnotations().Where(item => item.Subtype == "Ink").ToArray();

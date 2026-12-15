@@ -885,7 +885,7 @@ foreach (PdfLogicalPage page in result.Pages) {
 string markdown = result.ExtractMarkdown();
 PdfDocumentProperties metadata = result.Metadata;
 PdfDocumentSecurityInfo security = result.Security;
-IReadOnlyList<PdfOutlineItem> outlines = result.Outlines;
+IReadOnlyList<PdfBookmarkItem> bookmarks = result.Bookmarks;
 IReadOnlyList<PdfLogicalLinkAnnotation> links = result.Links;
 IReadOnlyList<PdfFormField> formFields = result.FormFields;
 IReadOnlyList<PdfAttachmentInfo> attachmentMetadata = result.Attachments;

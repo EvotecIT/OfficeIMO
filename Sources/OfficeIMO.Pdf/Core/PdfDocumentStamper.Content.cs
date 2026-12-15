@@ -7,23 +7,28 @@ public sealed partial class PdfDocumentStamper {
     /// Annotations, form fields, interactive metadata, outlines, and tagged structure remain separate editor concerns
     /// and are rejected by this visual-only operation.
     /// </summary>
-    public PdfDocument Content(
+    public void Content(
         Action<PdfPageCanvas, PdfStampPageContext> build,
         PdfCanvasStampOptions? options = null,
-        PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        System.Threading.CancellationToken cancellationToken = default) =>
+        _document.Adopt(ContentCore(build, options, null, cancellationToken));
+
+    private PdfDocument ContentCore(
+        Action<PdfPageCanvas, PdfStampPageContext> build,
+        PdfCanvasStampOptions? options,
+        PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
         Guard.NotNull(build, nameof(build));
         return _document.ApplyMutation(input => PdfStamper.StampCanvas(input, build, options, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: options?.CancellationToken ?? default);
     }
 
     /// <summary>Stamps the same arbitrary visual canvas content onto selected existing pages.</summary>
-    public PdfDocument Content(
+    public void Content(
         Action<PdfPageCanvas> build,
         PdfCanvasStampOptions? options = null,
-        PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        System.Threading.CancellationToken cancellationToken = default) {
         Guard.NotNull(build, nameof(build));
-        return Content((canvas, _) => build(canvas), options, readOptions, cancellationToken: cancellationToken);
+        Content((canvas, _) => build(canvas), options, cancellationToken);
     }
 
     /// <summary>Attempts to stamp arbitrary visual canvas content and returns diagnostics when blocked or failed.</summary>
@@ -36,7 +41,7 @@ public sealed partial class PdfDocumentStamper {
             "Stamp visual canvas content",
             PdfPreflightCapability.ManipulatePages,
             PdfMutationOperation.ModifyPageContent,
-            _ => Content(build, stampOptions, options),
+            _ => ContentCore(build, stampOptions, options),
             options: options,
             cancellationToken: stampOptions?.CancellationToken ?? default);
     }

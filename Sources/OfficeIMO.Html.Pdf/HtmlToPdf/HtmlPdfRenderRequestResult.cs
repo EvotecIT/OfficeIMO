@@ -15,7 +15,4 @@ public sealed class HtmlPdfRenderRequestResult : OfficeConversionResult<PdfCore.
 
     /// <summary>Typed stage evidence behind <see cref="OfficeConversionResult{T}.Report"/>.</summary>
     internal PdfCore.PdfDocumentConversionResult Output { get; }
-
-    /// <summary>Serializes the completed PDF document.</summary>
-    public byte[] ToBytes(CancellationToken cancellationToken = default) => Output.ToBytes(cancellationToken);
 }

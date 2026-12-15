@@ -37,8 +37,11 @@ public sealed class PdfConversionProofOptions {
     /// <summary>True when conversion warnings whose codes are not accepted should fail the proof.</summary>
     public bool RequireNoUnexpectedWarnings { get; set; }
 
-    /// <summary>True when possible content loss in any conversion stage should fail the proof.</summary>
-    public bool RequireLosslessConversion { get; set; }
+    /// <summary>
+    /// What a reported content loss in any conversion stage does to the proof. <see cref="OfficeLossPolicy.Fail"/> fails the proof;
+    /// the default, <see cref="OfficeLossPolicy.Report"/>, keeps the loss in the report only.
+    /// </summary>
+    public OfficeLossPolicy LossPolicy { get; set; }
 
     /// <summary>True when the proof snapshot should include the generated artifact byte count and SHA-256.</summary>
     public bool IncludeArtifactHash { get; set; } = true;

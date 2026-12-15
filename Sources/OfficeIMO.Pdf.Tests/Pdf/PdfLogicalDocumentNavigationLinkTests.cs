@@ -14,8 +14,8 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("1.7", logical.CatalogVersion);
         Assert.Equal("en-US", logical.CatalogLanguage);
 
-        Assert.True(logical.HasOutlines);
-        PdfOutlineItem outline = Assert.Single(logical.Outlines);
+        Assert.True(logical.HasBookmarks);
+        PdfBookmarkItem outline = Assert.Single(logical.Bookmarks);
         Assert.Equal("Logical outline", outline.Title);
         Assert.Equal(1, outline.PageNumber);
 
@@ -51,7 +51,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("1.7", document.Reader.CatalogVersion());
         Assert.Equal("en-US", document.Reader.CatalogLanguage());
 
-        PdfOutlineItem outline = Assert.Single(document.Reader.Outlines());
+        PdfBookmarkItem outline = Assert.Single(document.Reader.Bookmarks());
         Assert.Equal("Logical outline", outline.Title);
         Assert.Equal(1, outline.PageNumber);
 
@@ -73,7 +73,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.True(preferences!.GetBoolean("HideToolbar"));
         Assert.True(preferences.GetBoolean("DisplayDocTitle"));
 
-        PdfOperationResult<IReadOnlyList<PdfOutlineItem>> safeOutlines = document.Reader.OutlinesResult();
+        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> safeOutlines = document.Reader.OutlinesResult();
         Assert.True(safeOutlines.Succeeded);
         Assert.Equal("Logical outline", Assert.Single(safeOutlines.RequireValue()).Title);
 
@@ -169,7 +169,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.False(blockedLinks.CanAttempt);
         Assert.NotEmpty(blockedLinks.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfOutlineItem>> blockedOutlines = invalid.Reader.OutlinesResult();
+        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> blockedOutlines = invalid.Reader.OutlinesResult();
         Assert.False(blockedOutlines.CanAttempt);
         Assert.NotEmpty(blockedOutlines.Diagnostics);
     }

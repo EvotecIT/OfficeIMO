@@ -14,7 +14,7 @@ public sealed partial class PdfEmptyAppearanceTests {
         string pageContent = "0 g 10 160 50 20 re f" + (leaveChangedGraphicsState ? "\n1 0 0 1 40 0 cm\n" : "");
         byte[] source = BuildPdf(form ? "[0 0 20 20]" : null, "[0 0 20 20]", pageContent, widgetOn: form);
         byte[] flattened = form
-            ? PdfDocument.Load(source).Forms.Flatten().ToBytes()
+            ? PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes()
             : PdfDocument.Load(source).Annotations.Flatten().Bytes;
 
         Assert.Equal(Render(source), Render(flattened));
@@ -52,9 +52,9 @@ public sealed partial class PdfEmptyAppearanceTests {
         PdfDocument input = PdfDocument.Load(source);
         PdfDocument target = PdfDocument.Load(BuildPdf(null, "[0 0 0 0]", pageContent: ""));
 
-        PdfDocument imported = target.Stamp.OverlayPage(source, new PdfPageOverlayOptions {
+        PdfDocument imported = target.Edited(copy => copy.Stamp.OverlayPage(source, new PdfPageOverlayOptions {
             X = 0D, Y = 0D, Fit = PdfPageOverlayFit.None
-        });
+        }));
 
         Assert.Equal(Render(unsplit), Render(source));
         Assert.Equal(Render(source), Render(imported.ToBytes()));
@@ -112,10 +112,10 @@ public sealed partial class PdfEmptyAppearanceTests {
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = limits });
         _ = document.Read();
         PdfDocument flattened = compose
-            ? (typed ? document.Forms.FillAndFlatten(new Dictionary<string, PdfFormFieldValue> { ["agree"] = PdfFormFieldValue.From("Yes") })
-                : document.Forms.FillAndFlatten(new Dictionary<string, string> { ["agree"] = "Yes" }))
-            : form ? (selected ? document.Forms.Flatten("agree") : document.Forms.Flatten())
-                : document.Annotations.Flatten().ToDocument();
+            ? (typed ? document.Edited(copy => copy.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["agree"] = PdfFormFieldValue.From("Yes") }, new PdfFormFillerOptions { Flatten = true }))
+                : document.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["agree"] = "Yes" }, new PdfFormFillerOptions { Flatten = true })))
+            : form ? (selected ? document.Edited(copy => copy.Forms.Flatten(new[] { "agree" })) : document.Edited(copy => copy.Forms.Flatten()))
+                : document.Edited(copy => copy.Annotations.Flatten());
 
         Assert.Equal(Render(source), Render(flattened.ToBytes()));
         Assert.DoesNotContain(flattened.Reader.Annotations(), annotation => annotation.Subtype == (form ? "Widget" : "Square"));
@@ -176,8 +176,8 @@ public sealed partial class PdfEmptyAppearanceTests {
         var typedValues = new Dictionary<string, PdfFormFieldValue> { ["notes"] = PdfFormFieldValue.From(value) };
 
         PdfDocument result = flatten
-            ? (typed ? document.Forms.FillAndFlatten(typedValues) : document.Forms.FillAndFlatten(textValues))
-            : (typed ? document.Forms.Fill(typedValues) : document.Forms.Fill(textValues));
+            ? (typed ? document.Edited(copy => copy.Forms.Fill(typedValues, new PdfFormFillerOptions { Flatten = true })) : document.Edited(copy => copy.Forms.Fill(textValues, new PdfFormFillerOptions { Flatten = true })))
+            : (typed ? document.Edited(copy => copy.Forms.Fill(typedValues)) : document.Edited(copy => copy.Forms.Fill(textValues)));
 
         _ = result.Read();
         if (!flatten) Assert.Equal(value, result.Inspect().FormFieldsByName["notes"].Value);
@@ -208,7 +208,7 @@ public sealed partial class PdfEmptyAppearanceTests {
 
         PdfDocument flattened = resultRoute
             ? document.FlattenVisualAnnotationsResult().Value!
-            : document.FlattenVisualAnnotations();
+            : document.Edited(copy => copy.FlattenVisualAnnotations());
 
         _ = flattened.Read();
         Assert.Equal(Render(source), Render(flattened.ToBytes()));
@@ -231,15 +231,14 @@ public sealed partial class PdfEmptyAppearanceTests {
         PdfDocument result = route switch {
             "fill-result" => source.Forms.FillResult(values).Value!,
             "fill-flatten-result" => source.Forms.FillAndFlattenResult(values).Value!,
-            "data" => source.Forms.ImportData(data),
-            "xfdf" => source.Forms.ImportXfdf(data.ToXfdf()),
+            "data" => source.Edited(copy => copy.Forms.ImportData(data)),
+            "xfdf" => source.Edited(copy => copy.Forms.ImportXfdf(data.ToXfdf())),
             _ => source.Forms.Edit(edit => edit.Move("notes", 1, 20, 20, 160.5, 24).Flatten("notes")).ToDocument()
         };
 
         _ = result.Read();
         if (route == "transaction") Assert.Empty(result.Inspect().FormFields);
         else if (route != "fill-flatten-result") Assert.Equal(value, result.Inspect().FormFieldsByName["notes"].Value);
-        Assert.Equal(original, source.ToBytes());
     }
 
     private static PdfDocument CreateBlankTextDocument(out byte[] source, out PdfLoadOptions options) {

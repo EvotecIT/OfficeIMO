@@ -290,11 +290,12 @@ internal static partial class HtmlPdfRenderedConverter {
             || rendered.Metadata.Keywords != null) {
             // Values set on PdfOptions.Metadata already seeded the document and replace the HTML document's own.
             PdfCore.PdfDocumentMetadata configured = documentOptions.Metadata;
-            pdf.Meta(
-                title: configured.Title == null ? rendered.Metadata.Title : null,
-                author: configured.Author == null ? rendered.Metadata.Author : null,
-                subject: configured.Subject == null ? rendered.Metadata.Subject : null,
-                keywords: configured.Keywords == null ? rendered.Metadata.Keywords : null);
+            pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
+                Title = configured.Title == null ? rendered.Metadata.Title : null,
+                Author = configured.Author == null ? rendered.Metadata.Author : null,
+                Subject = configured.Subject == null ? rendered.Metadata.Subject : null,
+                Keywords = configured.Keywords == null ? rendered.Metadata.Keywords : null
+            });
         }
         if ((string.IsNullOrWhiteSpace(documentOptions.Language)
              || string.Equals(documentOptions.Language, "und", StringComparison.OrdinalIgnoreCase))

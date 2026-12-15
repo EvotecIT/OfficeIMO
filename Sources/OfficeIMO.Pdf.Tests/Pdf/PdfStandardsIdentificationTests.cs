@@ -49,7 +49,7 @@ public class PdfStandardsIdentificationTests {
 
     private static PdfCreateOptions FontOptions() => new PdfCreateOptions().FontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
     private static PdfDocument Document(PdfCreateOptions options) => PdfDocument.Create(options)
-        .Meta(title: "Standards sample", author: "OfficeIMO")
+        .WithInfo(title: "Standards sample", author: "OfficeIMO")
         .Paragraph(p => p.AddText("Accessible archival text: café, Zażółć."));
     private static int Find(byte[] data, byte[] marker) {
         for (int i = 0; i <= data.Length - marker.Length; i++) {

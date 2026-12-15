@@ -160,8 +160,8 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
                 document = recognized.Document;
                 result = recognized;
             } else {
-                if (FlattenForm) document = formOptions == null ? document.Forms.Flatten() : document.Forms.Flatten(formOptions);
-                if (FlattenAnnotation) document = document.FlattenVisualAnnotations();
+                if (FlattenForm) document.Forms.Flatten(formOptions);
+                if (FlattenAnnotation) document.FlattenVisualAnnotations();
                 result = document;
             }
             PdfCommandUtilities.EnsureDirectory(pair.Output);

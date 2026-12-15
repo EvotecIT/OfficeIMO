@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Pdf {
             byte[] logoBytes = File.Exists(imagePath) ? File.ReadAllBytes(imagePath) : CreateFallbackLogo();
 
             OfficeThemePalette palette = OfficeTheme.Default.Palette;
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Row(row => row.Gap(OfficeLength.Points(12))
                     .PercentColumn(72, column => column.Title("Executive security summary"))
                     .PercentColumn(28, column => column.Image(logoBytes, OfficeLength.Points(120), OfficeLength.Points(48), OfficeAlignment.Right, fit: OfficeImageFit.Contain)))
@@ -37,13 +37,9 @@ namespace OfficeIMO.Examples.Pdf {
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     },
                     CreateOutlineFromHeadings = true
-                })
-                .Meta(
-                    title: "OfficeIMO.Pdf Professional Report",
-                    author: "OfficeIMO",
-                    subject: "Dependency-free PDF report example",
-                    keywords: "OfficeIMO,Pdf,PSWriteOffice,report")
-                .Save(path);
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Professional Report", Author = "OfficeIMO", Subject = "Dependency-free PDF report example", Keywords = "OfficeIMO,Pdf,PSWriteOffice,report" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

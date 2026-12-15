@@ -731,12 +731,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_NamedAndFluentBoundaryBoxApisUseSharedEngine() {
         byte[] pdf = PdfPageGeometrySupport.BuildPageGeometryPdf();
 
-        PdfDocument updated = PdfDocument.Load(pdf)
-            .Pages.SetMediaBox(0, 0, 260, 280)
-            .Pages.SetCropBox(5, 6, 250, 270)
-            .Pages.SetBleedBox(7, 8, 248, 268)
-            .Pages.SetTrimBox(9, 10, 246, 266)
-            .Pages.SetArtBox(11, 12, 244, 264);
+        PdfDocument updated = PdfDocument.Load(pdf).Edited(copy => { copy.Pages.SetMediaBox(0, 0, 260, 280); copy.Pages.SetCropBox(5, 6, 250, 270); copy.Pages.SetBleedBox(7, 8, 248, 268); copy.Pages.SetTrimBox(9, 10, 246, 266); copy.Pages.SetArtBox(11, 12, 244, 264); });
         PdfPageGeometry geometry = updated.Inspect().Pages[0].Geometry!;
         PdfPageGeometry typed = PdfInspector.Inspect(
             PdfPageEditor.SetPageBox(pdf, PdfPageBoundaryBox.CropBox, 13, 14, 230, 240)).Pages[0].Geometry!;
@@ -800,7 +795,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
         PdfNamedDestination namedDestination = Assert.Single(info.NamedDestinations, destination => destination.Name == "Target");
         Assert.Equal(420, namedDestination.DestinationLeft);
         Assert.Equal(540, namedDestination.DestinationTop);
-        PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal(420, outline.DestinationLeft);
         Assert.Equal(540, outline.DestinationTop);
     }

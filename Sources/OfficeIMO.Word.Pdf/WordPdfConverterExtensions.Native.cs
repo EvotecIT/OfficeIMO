@@ -217,12 +217,13 @@ namespace OfficeIMO.Word.Pdf {
                     document,
                     options,
                     nativeFontMap,
-                    listMarkers))
-                .Meta(
-                    title: options?.PdfOptions.Metadata.Title ?? properties.Title,
-                    author: options?.PdfOptions.Metadata.Author ?? properties.Author,
-                    subject: options?.PdfOptions.Metadata.Subject ?? properties.Subject,
-                    keywords: BuildNativeKeywords(options, properties));
+                    listMarkers));
+            pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
+                Title = options?.PdfOptions.Metadata.Title ?? properties.Title,
+                Author = options?.PdfOptions.Metadata.Author ?? properties.Author,
+                Subject = options?.PdfOptions.Metadata.Subject ?? properties.Subject,
+                Keywords = BuildNativeKeywords(options, properties)
+            });
 
             Dictionary<WordParagraph, (int Level, int Index)> listIndices = WordDocumentTraversal.BuildListIndices(document);
             Dictionary<OfficeXmlNode, string> headingDestinations = BuildNativeHeadingDestinations(document);

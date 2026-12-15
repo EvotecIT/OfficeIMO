@@ -14,10 +14,10 @@ public partial class PdfTextEditorTests {
             "BT /F2 20 Tf 1 0 0 rg 50 700 Td (remove me) Tj ET\n" +
             "EMC\n" + followingContent);
         var document = PdfDocument.Load(source);
-        PdfTextMatch match = Assert.Single(document.Text.Find(
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find(
             "remove me", new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Throws<NotSupportedException>(() => document.Text.Replace(
+        Assert.Throws<NotSupportedException>(() => document.TextEditor.Replace(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height), "updated"));
     }
 }

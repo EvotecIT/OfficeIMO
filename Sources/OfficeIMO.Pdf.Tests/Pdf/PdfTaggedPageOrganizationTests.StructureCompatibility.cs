@@ -24,9 +24,9 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         });
         var input = PdfDocument.Load(source);
         foreach (var (output, pages) in new[] {
-            (input.Pages.Reorder(2, 1).ToDocument(), 2), (input.Pages.Extract(2), 1),
-            (input.Pages.Delete(2), 1), (input.Pages.Duplicate(1), 3),
-            (input.Pages.Append(input), 4)
+            (input.Edited(copy => copy.Pages.Reorder(OfficePageSelector.From(2, 1))), 2), (input.Pages.Extract(OfficePageSelector.From(2)), 1),
+            (input.Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2))), 1), (input.Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))), 3),
+            (input.Edited(copy => copy.Pages.Append(input, OfficePageSelector.Parse("all"))), 4)
         }) AssertStructure(PdfReadDocument.Open(output.ToBytes()), pages);
         Assert.Equal(source, input.ToBytes());
     }
@@ -44,7 +44,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
             ? SetStructureLanguage(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Plain target")).ToBytes(), "en-US", null, false)
             : SetStructureLanguage(CreateTaggedSource(), "en-US", targetRole, false);
         var sourceDocument = PdfDocument.Load(source); var targetDocument = PdfDocument.Load(target);
-        var output = PdfReadDocument.Open(targetDocument.Pages.Insert(1, sourceDocument).ToBytes());
+        var output = PdfReadDocument.Open(targetDocument.Edited(copy => copy.Pages.Insert(1, sourceDocument)).ToBytes());
         var catalog = Catalog(output);
         Assert.Equal("en-US", ((PdfStringObj)catalog.Items["Lang"]).Value);
         var root = (PdfDictionary)PdfObjectLookup.Resolve(output.Objects, catalog.Items["StructTreeRoot"])!;

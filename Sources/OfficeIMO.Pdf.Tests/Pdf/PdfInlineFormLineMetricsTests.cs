@@ -19,7 +19,7 @@ public sealed class PdfInlineFormLineMetricsTests {
     public void LargerSourceCheckBoxUsesTheSameLineAdvanceAndPaintAsItsOrdinaryRun(string frame, bool exactSpacing) {
         byte[] source = Render(frame, exactSpacing, field: true);
         Assert.True(Assert.Single(PdfReadDocument.Open(source).FormFields).IsCheckBox);
-        byte[] flattened = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] flattened = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Empty(PdfReadDocument.Open(flattened).FormFields);
 
         using var actual = PdfPigDocument.Open(flattened);

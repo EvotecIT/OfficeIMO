@@ -209,7 +209,7 @@ public class PdfMergerPolicyTests {
         Assert.Equal("Primary", readback.Metadata.Title);
         Assert.Equal("Primary author", readback.Metadata.Author);
         Assert.Equal("Imported subject", readback.Metadata.Subject);
-        Assert.Collection(readback.Outlines,
+        Assert.Collection(readback.Bookmarks,
             outline => { Assert.Equal("Primary heading", outline.Title); Assert.Equal(1, outline.PageNumber); },
             outline => { Assert.Equal("Secondary heading", outline.Title); Assert.Equal(2, outline.PageNumber); });
         Assert.Collection(attachments.OrderBy(static attachment => attachment.FileName, StringComparer.Ordinal),
@@ -447,7 +447,7 @@ public class PdfMergerPolicyTests {
             "<< /Nums [0 [8 0 R]] >>",
             "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length 0 >>\nstream\n\nendstream");
 
-        PdfOutlineItem outline = Assert.Single(PdfReadDocument.Open(PdfMerger.Merge(source, source)).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfReadDocument.Open(PdfMerger.Merge(source, source)).Bookmarks);
 
         Assert.Equal("Intro", outline.Title);
         Assert.Equal(1, outline.PageNumber);
@@ -483,7 +483,7 @@ public class PdfMergerPolicyTests {
 
         PdfReadDocument readback = PdfReadDocument.Open(PdfMerger.MergeResult(options, source).ToBytes());
 
-        PdfOutlineItem outline = Assert.Single(readback.Outlines);
+        PdfBookmarkItem outline = Assert.Single(readback.Bookmarks);
         Assert.Equal("Child", outline.Title);
         Assert.Equal(1, outline.PageNumber);
     }
@@ -608,7 +608,7 @@ public class PdfMergerPolicyTests {
         var options = new PdfCreateOptions { CreateOutlineFromHeadings = true };
         options.AddEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes(attachmentPayload), "text/plain", PdfAssociatedFileRelationship.Data, heading);
         return PdfDocument.Create(options)
-            .Meta(title: title, author: author, subject: subject)
+            .WithInfo(title: title, author: author, subject: subject)
             .H1(heading)
             .Paragraph(p => p.AddText(heading + " body"))
             .ToBytes();

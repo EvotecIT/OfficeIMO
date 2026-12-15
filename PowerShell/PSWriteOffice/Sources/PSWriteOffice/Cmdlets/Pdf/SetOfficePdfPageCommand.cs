@@ -80,10 +80,10 @@ public sealed class SetOfficePdfPageCommand : PdfMutationCmdlet {
     }
     /// <inheritdoc />
     protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) {
-        if (_resize) return document.Pages.Resize(_resizeOptions!, Page?.Selection, cancellationToken);
-        if (BoxName.HasValue) return document.Pages.SetPageBox(BoxName.Value, BoxLeft!.Value.ToPoints(),
+        if (_resize) document.Pages.Resize(_resizeOptions!, Page?.Selection, cancellationToken);
+        else if (BoxName.HasValue) document.Pages.SetPageBox(BoxName.Value, BoxLeft!.Value.ToPoints(),
             BoxBottom!.Value.ToPoints(), BoxRight!.Value.ToPoints(), BoxTop!.Value.ToPoints(), Page?.Selection, cancellationToken);
-        return Page != null ? document.Pages.Rotate(Rotation, Page.Selection, cancellationToken)
-            : document.Pages.Rotate(Rotation, OfficePageSelector.Parse("all"), cancellationToken);
+        else document.Pages.Rotate(Rotation, Page?.Selection, cancellationToken);
+        return document;
     }
 }

@@ -45,7 +45,7 @@ public sealed class PdfFormNumericConstraintTests {
         var source = PdfFormOcrReviewTests.Fixture("reportlab-scanned-form.pdf");
         var field = source.Inspect().FormFieldsByName["CustomRule"];
         Assert.True(PdfFormFieldValueAssessment.Assess(field, "78").HasErrors);
-        var result = source.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["CustomRule"] = "78" });
+        var result = source.Edited(copy => copy.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["CustomRule"] = "78" }));
         Assert.Equal("78", result.Inspect().FormFieldsByName["CustomRule"].Value);
         Assert.Equal(field.JavaScript, result.Inspect().FormFieldsByName["CustomRule"].JavaScript);
     }
@@ -109,7 +109,7 @@ public sealed class PdfFormNumericConstraintTests {
         var document = PdfDocument.Load(bytes);
         Assert.Equal(allowed, PdfReadDocument.Open(bytes).HasOnlyFormOwnedActiveContent());
         if (allowed) {
-            var filled = document.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["Amount"] = "78" });
+            var filled = document.Edited(copy => copy.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["Amount"] = "78" }));
             Assert.Equal("78", filled.Inspect().FormFieldsByName["Amount"].Value);
             Assert.Equal("event.value=77;", filled.Inspect().FormFieldsByName["Amount"].JavaScript);
         } else {

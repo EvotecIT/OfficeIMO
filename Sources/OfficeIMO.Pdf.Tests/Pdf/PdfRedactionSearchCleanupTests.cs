@@ -43,7 +43,7 @@ public class PdfRedactionSearchCleanupTests {
     public void SearchAndApply_RemovesLiteralRegexFieldMetadataAndAttachmentResidue() {
         var pdfOptions = new PdfCreateOptions().AddEmbeddedFile("secret.txt", Encoding.UTF8.GetBytes("ATTACHMENT-SECRET"), "text/plain", PdfAssociatedFileRelationship.Data);
         byte[] source = PdfDocument.Create(pdfOptions)
-            .Meta(title: "SECRET-METADATA", author: "Sensitive Author")
+            .WithInfo(title: "SECRET-METADATA", author: "Sensitive Author")
             .Paragraph(p => p.AddText("Payroll token SECRET-2026 and SSN 123-45-6789"))
             .TextField("Customer.Secret", value: "FIELD-SECRET")
             .ToBytes();

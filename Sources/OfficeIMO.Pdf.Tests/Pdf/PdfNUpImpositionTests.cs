@@ -359,7 +359,7 @@ public sealed class PdfNUpImpositionTests {
             .H1("Bookmark")
             .Paragraph(paragraph => paragraph.AddText("Sheet"))
             .ToBytes());
-        Assert.True(PdfInspector.Inspect(document.ToBytes()).HasOutlines);
+        Assert.True(PdfInspector.Inspect(document.ToBytes()).HasBookmarks);
         var layout = new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1);
 
         Assert.Throws<NotSupportedException>(() => document.Pages.ImposeNUp(layout));
@@ -367,7 +367,7 @@ public sealed class PdfNUpImpositionTests {
         PdfImpositionResult result = document.Pages.ImposeNUp(layout);
 
         Assert.True(result.SourceFeatureLoss.HasFlag(PdfImpositionSourceFeatureLoss.Outlines));
-        Assert.False(PdfInspector.Inspect(result.Bytes).HasOutlines);
+        Assert.False(PdfInspector.Inspect(result.Bytes).HasBookmarks);
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public sealed class PdfNUpImpositionTests {
         }));
         PdfDocument document = PdfDocument.Load(source);
         PdfDocumentInfo input = PdfInspector.Inspect(source);
-        Assert.True(input.HasOutlines);
+        Assert.True(input.HasBookmarks);
         Assert.True(input.HasPageLabels);
         Assert.True(input.HasNamedDestinations);
         Assert.True(input.HasViewerPreferences);

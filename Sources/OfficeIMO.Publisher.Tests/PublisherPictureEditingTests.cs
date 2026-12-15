@@ -40,7 +40,7 @@ public sealed class PublisherPictureEditingTests {
         using PdfDocument readPdf = PublisherNativeTests.ExportAndReloadPdf(document);
         PdfImagePlacement placement = Assert.Single(Assert.Single(readPdf.Pages).GetImagePlacements());
         Assert.Equal(36, placement.X, 4); Assert.Equal(120, placement.Width, 4); Assert.Equal(84, placement.Height, 4);
-        Assert.Single(readPdf.ExtractImages());
+        Assert.Single(readPdf.Images.Extract());
         OfficeDrawing copy = document.Pages[0].CreateDrawing();
         copy.AddShape(OfficeShape.Rectangle(10, 10), 0, 0);
         Assert.DoesNotContain(PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingShape>(), shape => shape.Shape.Width == 10);

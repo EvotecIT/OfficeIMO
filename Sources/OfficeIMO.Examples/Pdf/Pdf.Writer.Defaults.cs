@@ -15,15 +15,15 @@ namespace OfficeIMO.Examples.Pdf {
                 new [] { "Open follow-ups", "8", "0" }
             };
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Quarterly delivery review")
                 .Paragraph(p => p.AddText("This report uses the default Modern theme's type scale, page margins, table styling and list spacing."))
                 .H2("Delivery results")
                 .Table(rows)
                 .H2("Next steps")
-                .List(new[] { "Complete the remaining follow-ups.", "Confirm the next quarter's delivery target." })), options)
-                .Meta(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
-                .Save(path);
+                .List(new[] { "Complete the remaining follow-ups.", "Confirm the next quarter's delivery target." })), options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Default Styles", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }

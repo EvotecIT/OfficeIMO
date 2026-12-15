@@ -83,7 +83,7 @@ public sealed partial class OfficeWorkflowRunner {
             ? settings.GetOutputPdfOptions()?.Encryption : null;
         if (deferredEncryption != null) {
             settings = settings.Clone();
-            settings.GetOutputPdfOptions()!.ClearEncryption();
+            settings.GetOutputPdfOptions()!.Encryption = null;
         }
         PdfLoadOptions? readOptions = settings.CreateReadOptions();
         cancellationToken.ThrowIfCancellationRequested();

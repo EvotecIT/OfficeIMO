@@ -11,12 +11,12 @@ public partial class PdfInspectorTests {
 
         Assert.True(report.CanRead);
         Assert.True(report.CanRewrite);
-        Assert.True(report.Probe.HasOutlines);
+        Assert.True(report.Probe.HasBookmarks);
         Assert.True(report.Probe.HasCatalogViewSettings);
         Assert.NotNull(report.DocumentInfo);
-        Assert.True(report.DocumentInfo!.HasOutlines);
+        Assert.True(report.DocumentInfo!.HasBookmarks);
         Assert.True(report.DocumentInfo.HasCatalogViewSettings);
-        Assert.NotEmpty(report.DocumentInfo.Outlines);
+        Assert.NotEmpty(report.DocumentInfo.Bookmarks);
         Assert.Empty(report.ReadBlockers);
         Assert.Empty(report.Diagnostics);
         Assert.Empty(report.RewriteBlockers);
@@ -29,12 +29,12 @@ public partial class PdfInspectorTests {
 
         Assert.True(report.CanRead);
         Assert.False(report.CanRewrite);
-        Assert.True(report.Probe.HasOutlines);
+        Assert.True(report.Probe.HasBookmarks);
         Assert.True(report.Probe.HasCatalogViewSettings);
         Assert.NotNull(report.DocumentInfo);
-        Assert.True(report.DocumentInfo!.HasOutlines);
+        Assert.True(report.DocumentInfo!.HasBookmarks);
         Assert.True(report.DocumentInfo.HasCatalogViewSettings);
-        Assert.NotEmpty(report.DocumentInfo.Outlines);
+        Assert.NotEmpty(report.DocumentInfo.Bookmarks);
         Assert.Empty(report.ReadBlockers);
         Assert.Contains("PDF outlines are not supported for rewriting by OfficeIMO.Pdf yet.", report.Diagnostics);
         AssertRewriteBlocker(report, PdfRewriteBlockerKind.Outlines, "PDF outlines are not supported for rewriting by OfficeIMO.Pdf yet.");
@@ -47,9 +47,9 @@ public partial class PdfInspectorTests {
 
         Assert.True(report.CanRead);
         Assert.False(report.CanRewrite);
-        Assert.True(report.Probe.HasOutlines);
+        Assert.True(report.Probe.HasBookmarks);
         Assert.NotNull(report.DocumentInfo);
-        PdfOutlineItem outline = Assert.Single(report.DocumentInfo!.Outlines);
+        PdfBookmarkItem outline = Assert.Single(report.DocumentInfo!.Bookmarks);
         Assert.Equal("Cyclic", outline.Title);
         Assert.Null(outline.PageNumber);
         Assert.Empty(report.ReadBlockers);
@@ -60,16 +60,16 @@ public partial class PdfInspectorTests {
     public void ReadApis_LimitWideOutlineTraversal() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildWideOutlinePdf(2_100));
 
-        Assert.Equal(2_048, info.Outlines.Count);
-        Assert.Equal("Item 0", info.Outlines[0].Title);
-        Assert.Equal("Item 2047", info.Outlines[2_047].Title);
+        Assert.Equal(2_048, info.Bookmarks.Count);
+        Assert.Equal("Item 0", info.Bookmarks[0].Title);
+        Assert.Equal("Item 2047", info.Bookmarks[2_047].Title);
     }
 
     [Fact]
     public void ReadApis_LimitDeepOutlineTraversal() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildDeepOutlinePdf(80));
 
-        PdfOutlineItem current = Assert.Single(info.Outlines);
+        PdfBookmarkItem current = Assert.Single(info.Bookmarks);
         int depth = 1;
         while (current.Children.Count > 0) {
             current = Assert.Single(current.Children);

@@ -22,7 +22,7 @@ public sealed class HtmlPdfFontCoverageTests {
 
         HtmlPdfRenderRequestResult result = document.RenderPdf(request);
 
-        Assert.Contains("A−B", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains("A−B", PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText(), StringComparison.Ordinal);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Output.Report.Warnings,
             item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced);
         Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
@@ -79,7 +79,7 @@ public sealed class HtmlPdfFontCoverageTests {
 
         HtmlPdfRenderRequestResult result = RenderWithWebFont(font, "A");
 
-        OfficeColor[] fills = DrawingTestTraversal.Elements(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Render.Drawing(1))
+        OfficeColor[] fills = DrawingTestTraversal.Elements(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes())).Render.Drawing(1))
             .OfType<OfficeDrawingShape>()
             .Select(shape => shape.Shape.FillColor ?? OfficeColor.Transparent)
             .ToArray();
@@ -97,7 +97,7 @@ public sealed class HtmlPdfFontCoverageTests {
 
         Assert.Contains(result.Output.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced
             && item.Message.Contains("U+1F600", StringComparison.Ordinal));
-        Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -107,9 +107,9 @@ public sealed class HtmlPdfFontCoverageTests {
 
         HtmlPdfRenderRequestResult result = RenderWithWebFont(font, flag);
 
-        Assert.Contains(DrawingTestTraversal.Elements(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Render.Drawing(1))
+        Assert.Contains(DrawingTestTraversal.Elements(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes())).Render.Drawing(1))
             .OfType<OfficeDrawingShape>(), shape => shape.Shape.FillColor?.B == 255);
-        Assert.Contains(flag, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains(flag, PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class HtmlPdfFontCoverageTests {
         HtmlPdfRenderRequestResult result = RenderWithWebFont(ManagedTextShapingTestAssets.CreateEmojiSequenceFont(), text);
 
         Assert.DoesNotContain(result.Output.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced);
-        Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains(text, PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class HtmlPdfFontCoverageTests {
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions()));
 
-        result.ToBytes();
+        result.Value.ToBytes();
         string[] sources = result.Output.Report.Warnings.Where(item => item.Code == "font-embedding-cost")
             .Select(item => item.Message.Substring(item.Message.LastIndexOf(';'))).Distinct().ToArray();
         Assert.True(sources.Length >= 2, "Bold text must embed a different font program from regular text.");

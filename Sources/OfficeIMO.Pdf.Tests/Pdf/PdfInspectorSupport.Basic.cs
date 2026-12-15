@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfInspectorTests {
     private static byte[] BuildTwoPagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(
+            .WithInfo(
                 title: "Inspection sample",
                 author: "OfficeIMO",
                 subject: "Roadmap",

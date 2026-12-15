@@ -48,8 +48,8 @@ internal static partial class PdfWordConverter {
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             int selectedOutlineCount = PdfCore.PdfPageRangeObjectFilter.CountOutlinesByPageNumbers(
-                sourceInfo.Outlines, selectedPageNumbers);
-            if (selectedOutlineCount > 0 || sourceInfo.Outlines.Count == 0 && sourceInfo.HasOutlines) {
+                sourceInfo.Bookmarks, selectedPageNumbers);
+            if (selectedOutlineCount > 0 || sourceInfo.Bookmarks.Count == 0 && sourceInfo.HasBookmarks) {
                 AddWarning(options, "pdf-outline-hierarchy-not-reconstructed", "Document/Outlines",
                     "PDF outline navigation is not copied into the visual Word document.",
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);

@@ -1,37 +1,78 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
-#pragma warning disable RS0026 // One document or a sequence, each with optional policy and cancellation.
-    /// <summary>
-    /// Creates a new PDF with this document followed by <paramref name="document"/>. Neither input changes.
-    /// </summary>
+#pragma warning disable RS0026 // One overload per source type, each with optional policy and cancellation.
+    /// <summary>Appends the pages of <paramref name="document"/> to the end of this document. The appended document does not change.</summary>
     /// <param name="document">The document whose pages follow this document's pages.</param>
     /// <param name="options">
-    /// An explicit structure policy for outlines, forms and tagged structure. Without one, the merge keeps this
-    /// document's read options and structure the way the other <c>Append</c> overloads do.
+    /// An explicit structure policy for outlines, forms and tagged structure, and the callback that receives the merge
+    /// report. Without one, the merge keeps this document's read options and structure.
     /// </param>
-    /// <param name="cancellationToken">Cancels rewriting and the structure readback.</param>
-    public PdfDocument Append(PdfDocument document, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="cancellationToken">Cancels rewriting and the structure readback before this document changes.</param>
+    public void Append(PdfDocument document, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(document, nameof(document));
         if (options is null) {
             cancellationToken.ThrowIfCancellationRequested();
-            return MergeWith(document, ReadOptions, cancellationToken);
+            Adopt(MergeWith(document, ReadOptions, cancellationToken));
+            return;
         }
-        return MergeResult(options, new[] { this, document }, cancellationToken).RequireValue();
+        AdoptMerge(MergeResult(options, new[] { this, document }, cancellationToken), options);
     }
 
-    /// <summary>
-    /// Merges this document followed by <paramref name="documents"/>, in order, and returns the merged document together
-    /// with the structure decisions and readback evidence in <see cref="PdfMergeResult.Report"/>. None of the inputs change.
-    /// </summary>
-    /// <param name="documents">The documents whose pages follow this document's pages. An empty sequence copies this document.</param>
-    /// <param name="options">The structure policy; <c>null</c> uses a default <see cref="PdfMergeOptions"/>.</param>
-    /// <param name="cancellationToken">Cancels input enumeration, rewriting and the structure readback.</param>
-    public PdfMergeResult Append(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Appends the pages of <paramref name="documents"/>, in order, to the end of this document. The appended documents do not change.</summary>
+    /// <param name="documents">The documents whose pages follow this document's pages. An empty sequence leaves the pages unchanged.</param>
+    /// <param name="options">The structure policy and report callback; <c>null</c> uses a default <see cref="PdfMergeOptions"/>.</param>
+    /// <param name="cancellationToken">Cancels input enumeration, rewriting and the structure readback before this document changes.</param>
+    public void Append(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(documents, nameof(documents));
-        return MergeResult(options ?? new PdfMergeOptions(), Prepend(this, documents), cancellationToken);
+        options ??= new PdfMergeOptions();
+        AdoptMerge(MergeResult(options, Prepend(this, documents), cancellationToken), options);
+    }
+
+    /// <summary>Appends the pages of a PDF held in memory to the end of this document.</summary>
+    /// <param name="pdf">The complete PDF file. It is read during this call and not retained.</param>
+    /// <param name="options">The structure policy and report callback, or null to keep this document's structure.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    public void Append(ReadOnlyMemory<byte> pdf, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+        if (pdf.IsEmpty) throw new ArgumentException("PDF bytes cannot be empty.", nameof(pdf));
+        AppendBytes(PdfDocumentSource.GetWholeArrayOrCopy(pdf), options, cancellationToken);
+    }
+
+    /// <summary>Appends the pages of a PDF file to the end of this document.</summary>
+    /// <param name="path">The PDF file to append.</param>
+    /// <param name="options">The structure policy and report callback, or null to keep this document's structure.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    public void Append(string path, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNullOrWhiteSpace(path, nameof(path));
+        AppendBytes(PdfDocumentSource.FromPath(path, options: null, cancellationToken).Bytes, options, cancellationToken);
+    }
+
+    /// <summary>Appends the pages of a readable PDF stream, from its current position, to the end of this document.</summary>
+    /// <param name="stream">The PDF stream. It is read during this call and stays open.</param>
+    /// <param name="options">The structure policy and report callback, or null to keep this document's structure.</param>
+    /// <param name="cancellationToken">Cancels the edit before this document changes.</param>
+    public void Append(Stream stream, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(stream, nameof(stream));
+        if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
+        AppendBytes(PdfDocumentSource.FromRemainingStream(stream, options: null, cancellationToken).Bytes, options, cancellationToken);
     }
 #pragma warning restore RS0026
+
+    private void AppendBytes(byte[] pdf, PdfMergeOptions? options, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options is null) {
+            Adopt(MergeWith(pdf, ReadOptions));
+            return;
+        }
+
+        using PdfDocument appended = PdfDocument.LoadOwned(pdf, null, cancellationToken);
+        AdoptMerge(MergeResult(options, new[] { this, appended }, cancellationToken), options);
+    }
+
+    private void AdoptMerge(PdfMergeResult result, PdfMergeOptions options) {
+        Adopt(result.RequireValue());
+        options.OnReport?.Invoke(result.Report);
+    }
 
     private static IEnumerable<PdfDocument> Prepend(PdfDocument first, IEnumerable<PdfDocument> rest) {
         yield return first;

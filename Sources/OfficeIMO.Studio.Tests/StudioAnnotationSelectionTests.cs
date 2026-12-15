@@ -196,7 +196,11 @@ public sealed class StudioAnnotationSelectionTests {
         Directory.CreateDirectory(root);
         try {
             string path = Path.Combine(root, "annotations.pdf");
-            PdfDocument.Load(new System.IO.MemoryStream(CreateSource())).Pages.SetCropBox(20, 30, 580, 770, 1).Pages.Rotate(rotation, 1).Save(path);
+            using (PdfDocument source = PdfDocument.Load(new System.IO.MemoryStream(CreateSource()))) {
+                source.Pages.SetCropBox(20, 30, 580, 770, OfficePageSelector.From(1));
+                source.Pages.Rotate(rotation, OfficePageSelector.From(1));
+                source.Save(path);
+            }
             using var workspace = await PdfWorkspace.OpenAsync(path, CancellationToken.None, new PdfWorkspaceRecoveryStore(Path.Combine(root, "recovery")));
             var before = workspace.DocumentInfo!.Annotations.Take(2).ToArray();
             var page = workspace.CreateDocumentSnapshot().Read(new PdfLoadOptions { Profile = PdfReadProfile.Fast }).Pages[0];

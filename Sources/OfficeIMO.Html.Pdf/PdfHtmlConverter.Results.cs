@@ -173,7 +173,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeConversionLossKind.Approximation);
         }
 
-        int outlineCount = CountOutlines(document.Outlines);
+        int outlineCount = CountOutlines(document.Bookmarks);
         int preservedOutlineCount = options.IncludeOutlines
             ? CountPreservedOutlines(document, pages)
             : 0;
@@ -323,7 +323,7 @@ public static partial class PdfHtmlConverterExtensions {
 
         formFields.UnionWith(document.FormFields.Where(static field => field.HasUnplacedContent));
         int skippedLinkCount = Math.Max(0, linkCount - renderedLinkCount);
-        int outlineCount = CountOutlines(document.Outlines);
+        int outlineCount = CountOutlines(document.Bookmarks);
         int renderedOutlineCount = options.IncludeOutlines
             ? CountRenderedOutlines(document, pages)
             : 0;

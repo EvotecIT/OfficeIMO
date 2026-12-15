@@ -3,8 +3,6 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfDocument {
     /// <summary>Gets the standard document properties from the Info dictionary through the bounded read pipeline.</summary>
     public PdfDocumentProperties Properties => GetReadSnapshot().Document.Metadata;
-    /// <summary>Gets document outlines without exposing the parser.</summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines => GetReadSnapshot().Document.Outlines;
     /// <summary>Gets named destinations from the document.</summary>
     public IReadOnlyList<PdfNamedDestination> NamedDestinations => GetReadSnapshot().Document.NamedDestinations;
     /// <summary>Gets the document's form fields.</summary>
@@ -98,10 +96,4 @@ public sealed partial class PdfDocument {
 
     /// <summary>Gets the parsed document's xmp metadata.</summary>
     public PdfXmpMetadataInfo? XmpMetadata => GetReadSnapshot().Document.XmpMetadata;
-
-    /// <summary>Extracts image XObjects from all pages in document order.</summary>
-    public IReadOnlyList<PdfExtractedImage> ExtractImages() => GetReadSnapshot().Document.ExtractImages();
-
-    /// <summary>Extracts the document's embedded attachment payloads.</summary>
-    public IReadOnlyList<PdfExtractedAttachment> ExtractAttachments() => GetReadSnapshot().Document.ExtractAttachments();
 }

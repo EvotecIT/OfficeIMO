@@ -20,7 +20,7 @@ public partial class PdfReadStreamTests {
 
         static void AssertOutline(byte[] output) {
             PdfDocumentInfo info = PdfInspector.Inspect(output);
-            PdfOutlineItem item = Assert.Single(info.Outlines);
+            PdfBookmarkItem item = Assert.Single(info.Bookmarks);
             Assert.Equal("Executive summary", item.Title);
             Assert.Equal(1, item.PageNumber);
         }
@@ -32,7 +32,7 @@ public partial class PdfReadStreamTests {
 
         byte[] output = PdfPageEditor.DeletePages(outline, 2);
 
-        var item = Assert.Single(PdfInspector.Inspect(output).Outlines);
+        var item = Assert.Single(PdfInspector.Inspect(output).Bookmarks);
         Assert.Equal("Executive summary", item.Title);
         Assert.Equal(1, item.PageNumber);
     }
@@ -41,7 +41,7 @@ public partial class PdfReadStreamTests {
     public void ReadApis_ResolveOutlineIndirectDestinations() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildIndirectOutlineDestinationPdf());
 
-        PdfOutlineItem item = Assert.Single(info.Outlines);
+        PdfBookmarkItem item = Assert.Single(info.Bookmarks);
         Assert.Equal("Indirect destination", item.Title);
         Assert.Equal(1, item.PageNumber);
         Assert.Equal(144d, item.DestinationTop);
@@ -51,7 +51,7 @@ public partial class PdfReadStreamTests {
     public void ReadApis_ResolveOutlineGoToActionDestinations() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildGoToActionOutlinePdf());
 
-        PdfOutlineItem item = Assert.Single(info.Outlines);
+        PdfBookmarkItem item = Assert.Single(info.Bookmarks);
         Assert.Equal("Chapter 1", item.Title);
         Assert.Equal(1, item.PageNumber);
         Assert.Equal(200d, item.DestinationTop);
@@ -62,7 +62,7 @@ public partial class PdfReadStreamTests {
     public void ReadApis_ResolveOutlineFitHorizontalDestinations() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildFitHorizontalOutlinePdf());
 
-        PdfOutlineItem item = Assert.Single(info.Outlines);
+        PdfBookmarkItem item = Assert.Single(info.Bookmarks);
         Assert.Equal("Fit horizontal", item.Title);
         Assert.Equal(1, item.PageNumber);
         Assert.Equal(144d, item.DestinationTop);
@@ -78,7 +78,7 @@ public partial class PdfReadStreamTests {
         static void AssertOutline(byte[] pdf, string expectedTitle, double expectedTop) {
             PdfDocumentInfo info = PdfInspector.Inspect(pdf);
 
-            PdfOutlineItem item = Assert.Single(info.Outlines);
+            PdfBookmarkItem item = Assert.Single(info.Bookmarks);
             Assert.Equal(expectedTitle, item.Title);
             Assert.Equal(1, item.PageNumber);
             Assert.Equal(expectedTop, item.DestinationTop);
@@ -95,13 +95,13 @@ public partial class PdfReadStreamTests {
     public void ReadApis_ResolveOutlineNamedDestinationTargetsByTokenNamespace() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildMixedNamedDestinationOutlinePdf());
 
-        Assert.Equal(3, info.Outlines.Count);
-        Assert.Equal("Direct name destination", info.Outlines[0].Title);
-        Assert.Equal(144d, info.Outlines[0].DestinationTop);
-        Assert.Equal("Name-tree string destination", info.Outlines[1].Title);
-        Assert.Equal(188d, info.Outlines[1].DestinationTop);
-        Assert.Equal("Dictionary string destination", info.Outlines[2].Title);
-        Assert.Equal(188d, info.Outlines[2].DestinationTop);
+        Assert.Equal(3, info.Bookmarks.Count);
+        Assert.Equal("Direct name destination", info.Bookmarks[0].Title);
+        Assert.Equal(144d, info.Bookmarks[0].DestinationTop);
+        Assert.Equal("Name-tree string destination", info.Bookmarks[1].Title);
+        Assert.Equal(188d, info.Bookmarks[1].DestinationTop);
+        Assert.Equal("Dictionary string destination", info.Bookmarks[2].Title);
+        Assert.Equal(188d, info.Bookmarks[2].DestinationTop);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public partial class PdfReadStreamTests {
         AssertOutline(PdfStamper.StampText(outline, "STAMP"));
 
         static void AssertOutline(byte[] output) {
-            PdfOutlineItem item = Assert.Single(PdfInspector.Inspect(output).Outlines);
+            PdfBookmarkItem item = Assert.Single(PdfInspector.Inspect(output).Bookmarks);
             Assert.Equal("Chapter 1", item.Title);
             Assert.Equal(1, item.PageNumber);
             Assert.Equal(200d, item.DestinationTop);
@@ -136,7 +136,7 @@ public partial class PdfReadStreamTests {
 
         byte[] output = PdfPageExtractor.ExtractPages(outline, 1);
 
-        PdfOutlineItem item = Assert.Single(PdfInspector.Inspect(output).Outlines);
+        PdfBookmarkItem item = Assert.Single(PdfInspector.Inspect(output).Bookmarks);
         Assert.Equal("Indirect GoTo action", item.Title);
         Assert.Equal(1, item.PageNumber);
         Assert.Equal(188d, item.DestinationTop);
@@ -152,7 +152,7 @@ public partial class PdfReadStreamTests {
 
         byte[] output = PdfPageExtractor.ExtractPages(outline, 1);
 
-        PdfOutlineItem item = Assert.Single(PdfInspector.Inspect(output).Outlines);
+        PdfBookmarkItem item = Assert.Single(PdfInspector.Inspect(output).Bookmarks);
         Assert.Equal("Dictionary GoTo action", item.Title);
         Assert.Equal(1, item.PageNumber);
         Assert.Equal(188d, item.DestinationTop);

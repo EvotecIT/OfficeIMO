@@ -18,6 +18,8 @@ public sealed class MoveOfficePdfPageCommand : PdfMutationCmdlet {
     /// <inheritdoc />
     protected override string Operation => "Move PDF pages";
     /// <inheritdoc />
-    protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) =>
+    protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) {
         document.Pages.Move(BeforePage, Page.Selection, cancellationToken);
+        return document;
+    }
 }

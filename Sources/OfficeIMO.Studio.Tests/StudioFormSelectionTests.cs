@@ -69,7 +69,7 @@ public sealed class StudioFormSelectionTests {
             byte[] bytes = PdfDocument.Create(compose => {
                 compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)));
                 compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)));
-            }).Pages.Rotate(90, 2).Forms.Edit(edit => edit
+            }).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(2))).Forms.Edit(edit => edit
                 .Create(new() { Name = "First", PageNumber = 1, X = 20, Y = 50, Value = "First page" })
                 .Create(new() { Name = "Rotated", PageNumber = 2, X = 20, Y = 50, Value = "Second page" })
                 .Create(new() { Name = "Next", PageNumber = 2, X = 20, Y = 150, Value = "Next field" }))

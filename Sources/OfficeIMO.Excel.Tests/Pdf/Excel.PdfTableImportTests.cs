@@ -342,9 +342,9 @@ logical,            workbook,
     [Fact]
     public void PdfTables_ContinuationGroupingUsesTheVisibleCropOrigin() {
         byte[] pdf = BuildContinuationTablePdf(120D, 120D);
-        byte[] cropped = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf))
-            .Pages.SetCropBox(10, 10, 310, 210)
-            .ToBytes();
+        using PdfCore.PdfDocument document = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
+        document.Pages.SetCropBox(10, 10, 310, 210);
+        byte[] cropped = document.ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadTables(cropped);
 
         PdfCore.PdfLogicalTableContinuationGroup group = Assert.Single(
@@ -357,9 +357,9 @@ logical,            workbook,
     [Fact]
     public void PdfTables_ContinuationGroupingDoesNotMergeSidewaysRotatedTables() {
         byte[] pdf = BuildContinuationTablePdf(45D, 45D);
-        byte[] rotated = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf))
-            .Pages.Rotate(90)
-            .ToBytes();
+        using PdfCore.PdfDocument document = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
+        document.Pages.Rotate(90);
+        byte[] rotated = document.ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadTables(rotated);
         Assert.True(logical.Pages.Count > 1);
 

@@ -81,12 +81,16 @@ public sealed class PdfExternalSignaturePreparation {
     /// Completes this in-memory preparation with detached CMS or timestamp bytes.
     /// The original read policy is preserved with budget for the generated signature revision.
     /// </summary>
-    public PdfDocument Complete(byte[] signatureContents, PdfLoadOptions? readOptions = null) {
+    internal PdfDocument Complete(byte[] signatureContents, PdfLoadOptions? readOptions = null) {
         Guard.NotNull(signatureContents, nameof(signatureContents));
         byte[] completedPdf = PdfIncrementalUpdater.ApplyExternalSignature(this, signatureContents);
         PdfLoadOptions effectiveOptions = readOptions ?? GetCompletionReadOptions(completedPdf.LongLength);
         return PdfDocument.LoadSnapshot(completedPdf, effectiveOptions);
     }
+
+    internal byte[] PreparedBytes => _preparedPdf;
+
+    internal PdfLoadOptions? PreparedReadOptions => _readOptions;
 
     internal PdfLoadOptions GetCompletionReadOptions(long completedLength) =>
         PdfLoadOptions.WithMinimumInputBytes(_readOptions, Math.Max(_preparedPdf.LongLength, completedLength));

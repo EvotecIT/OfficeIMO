@@ -246,15 +246,15 @@ internal sealed partial class PdfDocumentReader {
     /// <summary>
     /// Reads top-level document outline/bookmark entries from the logical model.
     /// </summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).Outlines;
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks(PdfLoadOptions? readOptions = null) {
+        return Logical(readOptions: readOptions).Bookmarks;
     }
 
     /// <summary>
     /// Attempts to read top-level document outline/bookmark entries, returning diagnostics when blocked or failed.
     /// </summary>
-    internal PdfOperationResult<IReadOnlyList<PdfOutlineItem>> OutlinesResult(PdfLoadOptions? options = null) {
-        return _document.TryOperation("Read outlines", PdfPreflightCapability.ReadLogicalObjects, () => Outlines(options), ResolveReadOptions(options));
+    internal PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> OutlinesResult(PdfLoadOptions? options = null) {
+        return _document.TryOperation("Read outlines", PdfPreflightCapability.ReadLogicalObjects, () => Bookmarks(options), ResolveReadOptions(options));
     }
 
     /// <summary>

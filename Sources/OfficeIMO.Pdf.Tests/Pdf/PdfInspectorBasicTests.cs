@@ -253,9 +253,9 @@ public partial class PdfInspectorTests {
         Assert.Equal(new[] { 2, 1, 2 }, selected.Pages.Select(page => page.PageNumber).ToArray());
         Assert.Equal(new[] { "First", "Second" }, selected.NamedDestinationNames.OrderBy(name => name).ToArray());
         Assert.Equal(new[] { 1, 2 }, selected.NamedDestinations.Select(destination => destination.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        Assert.Equal(new[] { "First outline", "Second outline" }, selected.Outlines.Select(outline => outline.Title).OrderBy(title => title).ToArray());
-        Assert.Equal(new[] { 1, 2 }, selected.Outlines.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        PdfOutlineItem secondOutline = Assert.Single(selected.Outlines, outline => outline.Title == "Second outline");
+        Assert.Equal(new[] { "First outline", "Second outline" }, selected.Bookmarks.Select(outline => outline.Title).OrderBy(title => title).ToArray());
+        Assert.Equal(new[] { 1, 2 }, selected.Bookmarks.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
+        PdfBookmarkItem secondOutline = Assert.Single(selected.Bookmarks, outline => outline.Title == "Second outline");
         Assert.Equal(PdfOpenActionDestinationMode.FitRectangle, secondOutline.DestinationMode);
         Assert.Equal(10D, secondOutline.DestinationLeft);
         Assert.Equal(20D, secondOutline.DestinationBottom);
@@ -273,7 +273,7 @@ public partial class PdfInspectorTests {
         PdfNamedDestination thirdDestination = Assert.Single(third.NamedDestinations);
         Assert.Equal("Third", thirdDestination.Name);
         Assert.Equal(3, thirdDestination.PageNumber);
-        Assert.Equal("Third outline", Assert.Single(third.Outlines).Title);
+        Assert.Equal("Third outline", Assert.Single(third.Bookmarks).Title);
         Assert.Equal(3, third.OpenAction!.PageNumber);
         PdfPageLabel thirdLabel = Assert.Single(third.PageLabels);
         Assert.Equal(2, thirdLabel.StartPageIndex);
@@ -332,7 +332,7 @@ public partial class PdfInspectorTests {
         Assert.False(probe.HasSignatures);
         Assert.False(probe.HasForms);
         Assert.False(probe.HasAnnotations);
-        Assert.False(probe.HasOutlines);
+        Assert.False(probe.HasBookmarks);
         Assert.False(probe.HasCatalogViewSettings);
         Assert.False(probe.HasPageLabels);
         Assert.False(probe.HasCatalogNameTrees);
@@ -366,7 +366,7 @@ public partial class PdfInspectorTests {
             Assert.True(fromPath.HasForms);
             Assert.False(fromPath.HasEncryption);
             Assert.False(fromPath.HasAnnotations);
-            Assert.False(fromPath.HasOutlines);
+            Assert.False(fromPath.HasBookmarks);
             Assert.False(fromPath.HasCatalogViewSettings);
             Assert.False(fromPath.HasPageLabels);
             Assert.False(fromPath.HasCatalogNameTrees);
@@ -385,7 +385,7 @@ public partial class PdfInspectorTests {
             Assert.Equal(fromPath.HasForms, fromStream.HasForms);
             Assert.Equal(fromPath.HasEncryption, fromStream.HasEncryption);
             Assert.Equal(fromPath.HasAnnotations, fromStream.HasAnnotations);
-            Assert.Equal(fromPath.HasOutlines, fromStream.HasOutlines);
+            Assert.Equal(fromPath.HasBookmarks, fromStream.HasBookmarks);
             Assert.Equal(fromPath.HasCatalogViewSettings, fromStream.HasCatalogViewSettings);
             Assert.Equal(fromPath.HasPageLabels, fromStream.HasPageLabels);
             Assert.Equal(fromPath.HasCatalogNameTrees, fromStream.HasCatalogNameTrees);

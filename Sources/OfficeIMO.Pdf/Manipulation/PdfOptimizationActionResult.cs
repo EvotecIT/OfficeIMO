@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Result of applying lossless PDF optimization actions.</summary>
-public sealed class PdfOptimizationActionResult {
+public sealed class PdfOptimizationActionResult : IPdfEditOutput {
     private readonly byte[] _bytes;
     private readonly PdfLoadOptions? _readOptions;
 
@@ -101,7 +101,9 @@ public sealed class PdfOptimizationActionResult {
     /// <summary>Number of skipped optimization opportunities recorded while building the candidate.</summary>
     public int SkippedActionCount => SkippedActions.Count;
 
-    /// <summary>Opens the selected optimized or original bytes through the fluent document API.</summary>
-    public PdfDocument ToDocument(PdfLoadOptions? readOptions = null) => PdfDocument.LoadSnapshot(_bytes, readOptions ?? _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _bytes;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 
 }

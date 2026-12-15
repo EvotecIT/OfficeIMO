@@ -38,7 +38,7 @@ public sealed class PdfStandardsProofTests {
         }
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO standards proof", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO standards proof", author: "OfficeIMO")
             .Header(header => header.Text("OfficeIMO standards proof"))
             .Footer(footer => footer.Text("Page {page} of {pages}"))
             .H1("Standards proof")

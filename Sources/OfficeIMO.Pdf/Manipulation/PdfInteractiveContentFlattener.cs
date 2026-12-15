@@ -10,7 +10,7 @@ public sealed class PdfInteractiveContentFlattenOptions {
 }
 
 /// <summary>Result of flattening form fields and supported visual annotations.</summary>
-public sealed class PdfInteractiveContentFlattenResult {
+public sealed class PdfInteractiveContentFlattenResult : IPdfEditOutput {
     private readonly byte[] _bytes;
     internal PdfInteractiveContentFlattenResult(byte[] bytes, int flattenedFormFieldCount, int flattenedAnnotationCount, PdfLoadOptions? readOptions) {
         _bytes = bytes.ToArray();
@@ -27,8 +27,10 @@ public sealed class PdfInteractiveContentFlattenResult {
     public int FlattenedAnnotationCount { get; }
     /// <summary>Whether any interactive object was flattened.</summary>
     public bool Applied => FlattenedFormFieldCount > 0 || FlattenedAnnotationCount > 0;
-    /// <summary>Opens the flattened artifact.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_bytes, ReadOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _bytes;
+    internal PdfLoadOptions? EditReadOptions => ReadOptions;
     private PdfLoadOptions ReadOptions { get; }
 }
 

@@ -40,7 +40,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
     /// Fetcher used by the online revocation policies, such as <c>CertificateRevocationFetcher</c>. Without one,
     /// certificates that embedded data does not settle are reported as indeterminate.
     /// </summary>
-    public ICertificateRevocationFetcher? RevocationFetcher { get; init; }
+    public ICertificateRevocationFetcher? RevocationFetcher { get; set; }
 
     /// <summary>
     /// Fetches revocation data for the signer and time-stamp authority paths of one validated signature,

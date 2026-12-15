@@ -15,7 +15,7 @@ public class PdfSourceFontEditingTests {
         var options = new PdfLoadOptions { Password = encrypted ? "owner" : null };
         PdfDocument source = PdfDocument.Load(File.ReadAllBytes(Path.Combine(root, "PdfEditing", "source-font-" + producer + ".pdf")), options);
         PdfFontInfo before = Assert.Single(source.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts, font => font.IsEmbedded);
-        PdfTextEditResult edit = source.Text.ReplaceAll("alpha", "gamma");
+        PdfTextEditResult edit = source.TextEditor.ReplaceAll("alpha", "gamma");
         Assert.Empty(edit.Warnings);
         PdfFontInfo after = Assert.Single(edit.Document.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts, font => font.IsEmbedded);
         Assert.Equal(before.BaseFontName, after.BaseFontName);
@@ -37,7 +37,7 @@ public class PdfSourceFontEditingTests {
     public void PartialReplacementRetainsEmbeddedFontAndNeighborText(bool encrypted) {
         PdfDocument source = CreateSource(encrypted);
         PdfFontInfo before = Assert.Single(source.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts);
-        PdfTextEditResult edit = source.Text.ReplaceAll("alpha", "gamma");
+        PdfTextEditResult edit = source.TextEditor.ReplaceAll("alpha", "gamma");
         Assert.Equal(1, edit.AffectedCount);
         Assert.Empty(edit.Warnings);
         PdfFontInfo after = Assert.Single(edit.Document.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts);
@@ -55,8 +55,8 @@ public class PdfSourceFontEditingTests {
     public void LocatedMovePreservesSourceFontAndUnmovedOrigins() {
         PdfDocument source = CreateSource(false);
         PdfTextSpan original = Assert.Single(PdfReadDocument.Open(source.ToBytes()).Pages[0].GetTextSpans());
-        PdfTextMatch match = Assert.Single(source.Text.Find("beta"));
-        PdfTextEditResult moved = source.Text.Move(match, 8, -24);
+        PdfTextMatch match = Assert.Single(source.TextEditor.Find("beta"));
+        PdfTextEditResult moved = source.TextEditor.Move(match, 8, -24);
         Assert.Empty(moved.Warnings);
         PdfTextSpan[] spans = PdfReadDocument.Open(moved.Document.ToBytes()).Pages[0].GetTextSpans().ToArray();
         Assert.All(spans, span => Assert.Equal(original.BaseFont, span.BaseFont));
@@ -74,14 +74,15 @@ public class PdfSourceFontEditingTests {
     public void MissingSubsetGlyphFallsBackWithAWarningAndLeavesSourceUntouched(bool encrypted) {
         PdfDocument source = CreateSource(encrypted);
         byte[] original = source.ToBytes();
-        PdfTextEditResult automatic = source.Text.ReplaceAll("alpha", "zebra");
+        PdfTextEditResult automatic = source.TextEditor.ReplaceAll("alpha", "zebra");
         Assert.Contains("zebra beta gamma", automatic.Document.Reader.Text());
         Assert.Contains(automatic.Warnings, warning => warning.Contains("substituted", StringComparison.Ordinal));
         Assert.Contains(automatic.Document.Resources.Fonts().Fonts, font => font.BaseFontName == "Helvetica");
         Assert.Equal(encrypted, PdfReadDocument.Open(automatic.Document.ToBytes(),
             new PdfLoadOptions { Password = encrypted ? "owner" : null }).Security.HasEncryption);
-        Assert.Equal(original, source.ToBytes());
-        PdfTextEditResult substituted = source.Text.ReplaceAll("alpha", "zebra", editOptions: new PdfTextEditOptions { Font = PdfStandardFont.Courier });
+        Assert.NotEqual(original, source.ToBytes());
+        source = CreateSource(encrypted);
+        PdfTextEditResult substituted = source.TextEditor.ReplaceAll("alpha", "zebra", editOptions: new PdfTextEditOptions { Font = PdfStandardFont.Courier });
         Assert.Contains("zebra", substituted.Document.Reader.Text());
         Assert.Contains(substituted.Warnings, warning => warning.Contains("substituted", StringComparison.Ordinal));
         Assert.Contains(substituted.Document.Resources.Fonts().Fonts, font => font.BaseFontName == "Courier");
@@ -92,7 +93,7 @@ public class PdfSourceFontEditingTests {
         PdfDocument source = CreateSource(false);
         byte[] original = source.ToBytes();
 
-        Assert.Throws<NotSupportedException>(() => source.Text.ReplaceAll("alpha", "\u03a9mega"));
+        Assert.Throws<NotSupportedException>(() => source.TextEditor.ReplaceAll("alpha", "\u03a9mega"));
 
         Assert.Equal(original, source.ToBytes());
     }
@@ -107,16 +108,15 @@ public class PdfSourceFontEditingTests {
     public void LocatedAndRegionReplacementFitTheFallbackFontBeforeWriting(bool region, PdfTextRegionWidthPolicy policy) {
         PdfDocument source = CreateSource(false);
         byte[] original = source.ToBytes();
-        PdfTextMatch match = Assert.Single(source.Text.Find(region ? "alpha beta gamma" : "alpha"));
+        PdfTextMatch match = Assert.Single(source.TextEditor.Find(region ? "alpha beta gamma" : "alpha"));
         var options = new PdfTextEditOptions { RegionWidthPolicy = policy, MinFontSize = 1D };
 
         PdfTextEditResult edit = region
-            ? source.Text.Replace(new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height), "z", options)
-            : source.Text.Replace(match, "z", options);
+            ? source.TextEditor.Replace(new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height), "z", options)
+            : source.TextEditor.Replace(match, "z", options);
 
         Assert.Equal(region ? "z" : "z beta gamma", edit.Document.Reader.Text().Trim());
         Assert.Contains(edit.Warnings, warning => warning.Contains("substituted", StringComparison.Ordinal));
-        Assert.Equal(original, source.ToBytes());
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class PdfSourceFontEditingTests {
     public void EmbeddedFontNamedLikeStandardFontIsStillReused(string baseFontAlias) {
         PdfDocument source = CreateSource(false, baseFontAlias);
         PdfFontInfo before = Assert.Single(source.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts);
-        PdfTextEditResult edit = source.Text.ReplaceAll("alpha", "gamma");
+        PdfTextEditResult edit = source.TextEditor.ReplaceAll("alpha", "gamma");
         Assert.Empty(edit.Warnings);
         PdfFontInfo after = Assert.Single(edit.Document.Resources.Fonts(new PdfFontInspectionOptions { IncludeEmbeddedProgramBytes = true }).Fonts);
         Assert.Equal(before.EmbeddedProgramBytes, after.EmbeddedProgramBytes);
@@ -158,7 +158,7 @@ public class PdfSourceFontEditingTests {
     [Fact]
     public void ExplicitStandardSubstitutionReportsEmbeddedFontWithMatchingName() {
         PdfDocument source = CreateSource(false, "Helvetica");
-        PdfTextEditResult edit = source.Text.ReplaceAll("alpha", "gamma", editOptions: new PdfTextEditOptions { Font = PdfStandardFont.Helvetica });
+        PdfTextEditResult edit = source.TextEditor.ReplaceAll("alpha", "gamma", editOptions: new PdfTextEditOptions { Font = PdfStandardFont.Helvetica });
         Assert.Contains(edit.Warnings, warning => warning.Contains("substituted", StringComparison.Ordinal));
         Assert.Contains("gamma", edit.Document.Reader.Text());
     }

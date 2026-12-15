@@ -274,7 +274,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         var image = Assert.Single(page.GetImages()).BoundingBox;
         AssertTokensOnce(page.GetWords(), Tokens);
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
-        PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal(title, outline.Title);
         Assert.Equal(1, outline.Level);
         Assert.Equal(1, outline.PageNumber);

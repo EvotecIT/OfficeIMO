@@ -341,7 +341,7 @@ public sealed class ConverterTests {
         Assert.Contains("Bold link", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Page 1 of 1", text, StringComparison.Ordinal);
         // Only the embedded 4x4 picture is an image; the page itself is not a full-page bitmap.
-        PdfExtractedImage picture = Assert.Single(loaded.ExtractImages());
+        PdfExtractedImage picture = Assert.Single(loaded.Images.Extract());
         Assert.Equal(4, picture.Width);
         Assert.Equal(4, picture.Height);
         Assert.True(stream.CanWrite);
@@ -422,7 +422,7 @@ public sealed class ConverterTests {
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
 
         Assert.Contains(result.Warnings, warning => warning.Code == "ONENOTE_PDF_IMAGE_RASTERIZED");
-        PdfExtractedImage picture = Assert.Single(loaded.ExtractImages());
+        PdfExtractedImage picture = Assert.Single(loaded.Images.Extract());
         Assert.Equal(3, picture.Width);
         Assert.Equal(2, picture.Height);
         Assert.Contains("Bold link", loaded.ExtractText(), StringComparison.Ordinal);

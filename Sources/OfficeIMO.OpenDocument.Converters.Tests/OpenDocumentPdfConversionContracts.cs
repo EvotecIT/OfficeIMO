@@ -89,7 +89,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Equal("Quarterly header Quarterly review Region Revenue North 1200 Confidential footer",
             NormalizedText(reopened.Pages[0].ExtractText()));
         Assert.Equal("Quarterly header Closing page Confidential footer", NormalizedText(reopened.Pages[1].ExtractText()));
-        Assert.Single(reopened.ExtractImages());
+        Assert.Single(reopened.Images.Extract());
         AssertNoLossBeyondHostFontSubstitution(report);
     }
 
@@ -132,7 +132,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Equal(source.PageHeight.ToPoints(), reopened.Pages[1].GetPageSize().Height, 0);
         Assert.Equal("Quarterly overview Region Revenue North 1200", NormalizedText(reopened.Pages[0].ExtractText()));
         Assert.Equal("Second slide details", NormalizedText(reopened.Pages[1].ExtractText()));
-        Assert.Single(reopened.ExtractImages());
+        Assert.Single(reopened.Images.Extract());
         AssertNoLossBeyondHostFontSubstitution(report);
     }
 

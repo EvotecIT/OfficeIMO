@@ -217,13 +217,14 @@ internal static class PdfEditorCommandExecutor {
         PdfPageLayoutInfo page = pdf.GetPageLayouts().First(candidate => candidate.PageNumber == command.PageNumber);
         double userUnit = page.UserUnit;
         (double x, double y, _, _) = DisplayedPlacement(command.Bounds, page.RotationDegrees);
-        return pdf.Stamp.Text(command.Properties.Text, new PdfTextStampOptions {
+        pdf.Stamp.Text(command.Properties.Text, new PdfTextStampOptions {
             PageNumbers = new[] { command.PageNumber },
             X = global::OfficeIMO.OfficeLength.Points(x * userUnit),
             Y = global::OfficeIMO.OfficeLength.Points(y * userUnit),
             FontSize = global::OfficeIMO.OfficeLength.Points(command.Properties.FontSize * userUnit),
             Color = command.Properties.Color
-        }).ToBytes();
+        });
+        return pdf.ToBytes();
     }
 
     private static byte[] AddImage(PdfDocument pdf, PdfEditorCommand command) {
@@ -232,13 +233,14 @@ internal static class PdfEditorCommandExecutor {
         PdfPageLayoutInfo page = pdf.GetPageLayouts().First(candidate => candidate.PageNumber == command.PageNumber);
         double userUnit = page.UserUnit;
         (double x, double y, double width, double height) = DisplayedPlacement(command.Bounds, page.RotationDegrees);
-        return pdf.Stamp.Image(image, new PdfImageStampOptions {
+        pdf.Stamp.Image(image, new PdfImageStampOptions {
             PageNumbers = new[] { command.PageNumber },
             X = global::OfficeIMO.OfficeLength.Points(x * userUnit),
             Y = global::OfficeIMO.OfficeLength.Points(y * userUnit),
             Width = global::OfficeIMO.OfficeLength.Points(width * userUnit),
             Height = global::OfficeIMO.OfficeLength.Points(height * userUnit)
-        }).ToBytes();
+        });
+        return pdf.ToBytes();
     }
 
     /// <summary>

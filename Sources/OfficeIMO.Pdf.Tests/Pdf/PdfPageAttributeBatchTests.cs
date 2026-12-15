@@ -13,7 +13,7 @@ public sealed class PdfPageAttributeBatchTests {
         double left, double bottom, double right, double top) {
         byte[] source = GeometrySource(rotation);
         PdfDocument document = PdfDocument.Load(source);
-        PdfDocument output = document.Pages.ApplyAttributes(PdfPageAttributeEdit.CropMargins(20, 40, 60, 80));
+        PdfDocument output = document.Edited(copy => copy.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.CropMargins(20, 40, 60, 80) }));
         PdfPageBox crop = output.Inspect().Pages[0].CropBox!;
         Assert.Equal(left, crop.Left, 8);
         Assert.Equal(bottom, crop.Bottom, 8);
@@ -25,7 +25,7 @@ public sealed class PdfPageAttributeBatchTests {
         // A crop changes visibility while retaining source content and page unit scale.
         Assert.Contains("Page geometry", PdfTextExtractor.ExtractAllText(output.ToBytes()));
         Assert.Equal(2D, output.Inspect().Pages[0].UserUnit);
-        PdfDocument reset = output.Pages.ApplyAttributes(PdfPageAttributeEdit.ResetCrop());
+        PdfDocument reset = output.Edited(copy => copy.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.ResetCrop() }));
         Assert.Equal(-100D, reset.Inspect().Pages[0].CropBox!.Left);
         Assert.Equal(200D, reset.Inspect().Pages[0].CropBox!.Bottom);
         Assert.Equal(500D, reset.Inspect().Pages[0].CropBox!.Right);
@@ -67,10 +67,9 @@ public sealed class PdfPageAttributeBatchTests {
             Assert.Equal(180, result.RequireValue().Inspect().Pages[0].RotationDegrees);
             Assert.Equal(PdfMutationExecutionMode.AppendOnly, result.MutationPlan!.ExecutionMode);
         }
-        Assert.Equal(180, document.Pages.RotateBy(90, OfficePageSelector.Parse("all")).Inspect().Pages[0].RotationDegrees);
-        Assert.Equal(180, document.Pages.RotateBy(90, OfficePageSelector.From(1)).Inspect().Pages[0].RotationDegrees);
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Pages.ApplyAttributes(
-            PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10000, 0, 0, 0)));
+        Assert.Equal(180, document.Edited(copy => copy.Pages.RotateBy(90, OfficePageSelector.Parse("all"))).Inspect().Pages[0].RotationDegrees);
+        Assert.Equal(180, document.Edited(copy => copy.Pages.RotateBy(90, OfficePageSelector.From(1))).Inspect().Pages[0].RotationDegrees);
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10000, 0, 0, 0) }));
         Assert.Equal(source, document.ToBytes());
         Assert.Null(document.Pages.RotateByResult(90, "nonsense").Value);
         Assert.ThrowsAny<OperationCanceledException>(() => document.Pages.ApplyAttributesResult(

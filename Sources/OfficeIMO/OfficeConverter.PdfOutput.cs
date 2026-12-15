@@ -16,7 +16,7 @@ public static partial class OfficeConverter {
         if (Registrations.TryGetValue(routeId, out IOfficeConversionRoute? route) && route is IOfficeConversionOutputValidation owner)
             creation = owner.GetOutputCreationOptions(settings) ?? creation;
         PdfStandardEncryptionOptions? encryption = creation?.Encryption?.Clone();
-        if (encryption != null) creation!.ClearEncryption();
+        if (encryption != null) creation!.Encryption = null;
         OfficeConversionReport report = await ConvertCapturedCoreAsync(input, output, settings, token).ConfigureAwait(false);
         try {
         PdfOptimizationActionResult optimized = CompressPdfBytes(((MemoryStream)output).ToArray(), settings.MaxOutputBytes, null, token);

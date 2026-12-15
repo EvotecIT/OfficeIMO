@@ -22,7 +22,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf hello-world - page {page}/{pages}", Alignment = OfficeAlignment.Center, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Hello World", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Hello World", author: "OfficeIMO")
             .H1("OfficeIMO.Pdf Hello World", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This deterministic smoke page protects basic headings, paragraphs, metadata, and footer rendering."))
             .Paragraph(p => p.AddText("It is intentionally small so visual regressions in the simplest document path are easy to spot."))
@@ -37,7 +37,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf core layout - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Core Layout", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Core Layout", author: "OfficeIMO")
             .H1("Core Layout Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("This page mixes ");
@@ -93,7 +93,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf examples - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
             .H1("Lists and Tables", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
             .Bullets(new[] {
@@ -129,7 +129,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 },
                 DefaultTableStyle = PdfTableStyles.Light()
             })
-            .Meta(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
             .H1("Default Styles", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This sample uses document-level defaults for text color, headers, footers, and the light table preset."))
             .PanelParagraph(
@@ -154,7 +154,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf examples - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO")
             .H1("Styled Runs", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
             .PanelParagraph(
@@ -214,7 +214,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(4)
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Tabs and Leaders", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Tabs and Leaders", author: "OfficeIMO")
             .H1("Tabs and Leaders", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact visual gate for Word-like paragraph tabs, leader styles, and structured readback rhythm."))
             .HR(style: new PdfHorizontalRuleStyle {

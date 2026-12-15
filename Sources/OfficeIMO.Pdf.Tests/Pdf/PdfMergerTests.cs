@@ -43,7 +43,7 @@ public class PdfMergerTests {
     [Fact]
     public void Merge_PreservesImageStreams() {
         byte[] withImage = PdfDocument.Create()
-            .Meta(title: "Image source", author: "OfficeIMO")
+            .WithInfo(title: "Image source", author: "OfficeIMO")
             .Image(CreateMinimalRgbPng(), 24, 24)
             .Paragraph(p => p.AddText("Image source page"))
             .ToBytes();
@@ -358,7 +358,7 @@ public class PdfMergerTests {
 
     private static byte[] BuildPdf(string title, string firstPageText, params (string Text, PdfPageSize Size)[] extraPages) {
         var doc = PdfDocument.Create()
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(firstPageText));
 
         if (extraPages.Length > 0) {
@@ -379,7 +379,7 @@ public class PdfMergerTests {
         return PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(pageText))
             .FreeTextAnnotation(
                 "Merge review note",

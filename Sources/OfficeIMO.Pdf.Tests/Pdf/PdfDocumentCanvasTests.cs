@@ -554,7 +554,7 @@ public class PdfDocumentCanvasTests {
         Assert.Empty(info.GetAnnotationsBySubtype("Text"));
         Assert.Empty(info.GetAnnotationsBySubtype("FreeText"));
         Assert.Empty(info.GetAnnotationsBySubtype("Highlight"));
-        Assert.Empty(info.Outlines);
+        Assert.Empty(info.Bookmarks);
         Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "Form");
         Assert.Contains("/Artifact << /Type /Layout >> BDC", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
     }
@@ -569,7 +569,7 @@ public class PdfDocumentCanvasTests {
                 .Outline("Closed child", 2, global::OfficeIMO.OfficeLength.Points(40D)))
             .ToBytes();
 
-        IReadOnlyList<PdfOutlineItem> outlines = PdfReadDocument.Open(bytes).Outlines;
+        IReadOnlyList<PdfBookmarkItem> outlines = PdfReadDocument.Open(bytes).Bookmarks;
         Assert.True(outlines[0].IsExpanded);
         Assert.False(outlines[1].IsExpanded);
         Assert.Equal("Open child", Assert.Single(outlines[0].Children).Title);

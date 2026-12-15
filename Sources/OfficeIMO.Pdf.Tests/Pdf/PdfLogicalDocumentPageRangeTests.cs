@@ -89,9 +89,9 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal(new[] { 2, 1, 2 }, logical.Pages.Select(page => page.PageNumber).ToArray());
         Assert.Equal(new[] { "First", "Second" }, logical.NamedDestinations.Select(destination => destination.Name).OrderBy(name => name).ToArray());
         Assert.Equal(new[] { 1, 2 }, logical.NamedDestinations.Select(destination => destination.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        Assert.Equal(new[] { "First outline", "Second outline" }, logical.Outlines.Select(outline => outline.Title).OrderBy(title => title).ToArray());
-        Assert.Equal(new[] { 1, 2 }, logical.Outlines.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        PdfOutlineItem secondOutline = Assert.Single(logical.Outlines, outline => outline.Title == "Second outline");
+        Assert.Equal(new[] { "First outline", "Second outline" }, logical.Bookmarks.Select(outline => outline.Title).OrderBy(title => title).ToArray());
+        Assert.Equal(new[] { 1, 2 }, logical.Bookmarks.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
+        PdfBookmarkItem secondOutline = Assert.Single(logical.Bookmarks, outline => outline.Title == "Second outline");
         Assert.Equal(PdfOpenActionDestinationMode.FitRectangle, secondOutline.DestinationMode);
         Assert.Equal(10D, secondOutline.DestinationLeft);
         Assert.Equal(20D, secondOutline.DestinationBottom);
@@ -105,7 +105,7 @@ public partial class PdfDocumentReadResultTests {
         PdfNamedDestination thirdDestination = Assert.Single(thirdPage.NamedDestinations);
         Assert.Equal("Third", thirdDestination.Name);
         Assert.Equal(3, thirdDestination.PageNumber);
-        PdfOutlineItem thirdOutline = Assert.Single(thirdPage.Outlines);
+        PdfBookmarkItem thirdOutline = Assert.Single(thirdPage.Bookmarks);
         Assert.Equal("Third outline", thirdOutline.Title);
         Assert.Equal(3, thirdOutline.PageNumber);
         Assert.True(thirdPage.HasReadableOpenAction);
@@ -114,7 +114,7 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult full = PdfDocumentReadResult.Load(pdf);
 
         Assert.Equal(3, full.NamedDestinations.Count);
-        Assert.Equal(3, full.Outlines.Count);
+        Assert.Equal(3, full.Bookmarks.Count);
         Assert.Equal(3, full.OpenAction!.PageNumber);
     }
 
@@ -176,7 +176,7 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult projected = full.ProjectPages(OfficePageSelector.From(1), nameof(OfficePageSelector));
         PdfDocumentReadResult selectedAtRead = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.From(1, 1));
 
-        Assert.Equal(selectedAtRead.Outlines.Count, projected.Outlines.Count);
+        Assert.Equal(selectedAtRead.Bookmarks.Count, projected.Bookmarks.Count);
         Assert.Equal(selectedAtRead.NamedDestinations.Select(static item => item.Name),
             projected.NamedDestinations.Select(static item => item.Name));
         Assert.Equal(selectedAtRead.FormFields.Count, projected.FormFields.Count);

@@ -52,7 +52,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
 
     /// <summary>Gets the operation description used for confirmation and progress.</summary>
     protected abstract string Operation { get; }
-    /// <summary>Performs a native edit while preserving its input. Mutable creation metadata may return the input.</summary>
+    /// <summary>Performs the edit on <paramref name="document"/> and returns it, or returns the new document an operation such as page extraction creates.</summary>
     protected abstract PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken);
 
     /// <summary>Validates and snapshots operation settings on the pipeline thread.</summary>

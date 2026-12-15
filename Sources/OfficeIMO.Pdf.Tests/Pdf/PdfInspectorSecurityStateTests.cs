@@ -145,7 +145,7 @@ public partial class PdfInspectorTests {
     [Fact]
     public void Preflight_ExposesAppendOnlyPolicyForUnsignedPdf() {
         byte[] pdf = PdfDocument.Create()
-            .Meta(title: "Append-only policy")
+            .WithInfo(title: "Append-only policy")
             .Paragraph(paragraph => paragraph.AddText("Unsigned append-only policy proof."))
             .ToBytes();
 

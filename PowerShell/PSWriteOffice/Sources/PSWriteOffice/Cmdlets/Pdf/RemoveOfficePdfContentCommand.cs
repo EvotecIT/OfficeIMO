@@ -309,23 +309,22 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber)) {
             if (!ShouldProcess(pair.Output, "Remove PDF content permanently")) continue;
-            using var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
-            var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
-            PdfDocument result;
-            if (Text != null || Pattern != null || Entity != null) {
-                var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent, Entity, MinimumConfidence);
-                var plan = document.Redactions.Search(search);
-                if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
-                result = document.Redactions.Apply(plan, options).ThrowIfUnverified().ToDocument();
-            } else result = document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
-            PdfCommandUtilities.EnsureDirectory(pair.Output);
+            var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
             bool transferred = false;
             try {
-                result.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
+                var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
+                if (Text != null || Pattern != null || Entity != null) {
+                    var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent, Entity, MinimumConfidence);
+                    var plan = document.Redactions.Search(search);
+                    if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
+                    document.Redactions.Apply(plan, options).ThrowIfUnverified();
+                } else document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
+                PdfCommandUtilities.EnsureDirectory(pair.Output);
+                document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
                     ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
-                WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
+                WriteObject(PassThru ? (object)document : new FileInfo(pair.Output));
                 transferred = PassThru.IsPresent;
-            } finally { if (!transferred) result.Dispose(); }
+            } finally { if (!transferred) document.Dispose(); }
         }
     }
 }

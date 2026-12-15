@@ -110,10 +110,10 @@ public partial class PdfComplianceAnalyzerTests {
     public void ComplianceArtifactRejectsValidatorEvidenceFromAnotherDocument() {
         var options = new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B);
         PdfComplianceArtifact artifact = PdfDocument.Create(options)
-            .Meta(title: "First artifact")
+            .WithInfo(title: "First artifact")
             .CreateComplianceArtifact(PdfComplianceProfile.PdfA3B);
         byte[] differentBytes = PdfDocument.Create(options)
-            .Meta(title: "Different artifact")
+            .WithInfo(title: "Different artifact")
             .ToBytes();
         PdfExternalValidationResult differentValidation = PdfExternalValidationResult.PassedForArtifact(
             PdfExternalValidatorKind.VeraPdf,

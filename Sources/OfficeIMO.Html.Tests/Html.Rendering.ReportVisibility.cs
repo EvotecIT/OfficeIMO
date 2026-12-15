@@ -58,7 +58,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<h1>VISIBLE-TITLE <span hidden>HIDDEN-TITLE</span>"
             + "<span hidden style='display:inline'>REVEALED-TITLE</span></h1>";
         byte[] bytes = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes();
-        string title = Assert.Single(OfficeIMO.Pdf.PdfInspector.Inspect(bytes).Outlines).Title;
+        string title = Assert.Single(OfficeIMO.Pdf.PdfInspector.Inspect(bytes).Bookmarks).Title;
 
         Assert.Contains("VISIBLE-TITLE", title, StringComparison.Ordinal);
         Assert.Contains("REVEALED-TITLE", title, StringComparison.Ordinal);

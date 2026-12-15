@@ -10,15 +10,16 @@ namespace OfficeIMO.Examples.Pdf {
                 new[] { "Flow", "Generic", "Borders, row separators and spacing distinguish each preset when viewed or printed." }
             };
 
-            PdfDocument doc = PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Table Style Gallery", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("Generic Word-style table names rendered by OfficeIMO.Pdf without invoice or report-specific behavior."))), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf Word-like table styles", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                })
-                .Meta(title: "OfficeIMO.Pdf Table Style Gallery", author: "OfficeIMO");
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Table Style Gallery", Author = "OfficeIMO" });
+            PdfDocument doc = pdfWithInfo;
 
             foreach (string styleName in PdfTableStyles.SupportedWordStyleNames) {
                 PdfTableStyle style = PdfTableStyles.FromWordTableStyle(styleName);

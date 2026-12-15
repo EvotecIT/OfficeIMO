@@ -228,7 +228,7 @@ public sealed partial class PdfInvoiceDocument {
         if (configured.ViewerPreferences?.DisplayDocTitle == null)
             configured.ConfigureViewerPreferences(preferences => preferences.DisplayDocTitle = true);
         PdfDocument document = PdfDocument.Create(configured);
-        document.Meta(title: DocumentTitle, author: _invoice.Seller.Name);
+        document.UpdateProperties(new PdfDocumentProperties { Title = DocumentTitle, Author = _invoice.Seller.Name }, cancellationToken: CancellationToken.None);
         if (_layout.IncludePageIdentity) {
             if (_invoice.Number.Length > 80 || ContainsLineBreak(_invoice.Number))
                 throw new InvalidDataException("Page identity requires a single-line invoice number up to 80 characters.");

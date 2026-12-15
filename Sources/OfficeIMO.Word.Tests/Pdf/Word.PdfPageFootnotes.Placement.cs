@@ -154,7 +154,7 @@ public partial class WordPdfPageFootnoteTests {
         Assert.True(destinationTop.Value > linkText[0].StartBaseLine.Y);
         Assert.Equal(2, info.LinkAnnotations.Count);
         Assert.All(info.LinkAnnotations, link => Assert.True(link.IsInternalDestinationLink));
-        Assert.Empty(read.Outlines);
+        Assert.Empty(read.Bookmarks);
         Assert.Empty(read.FormFields);
         AssertPageFootnoteNativeProfile(bytes, () => {
             Assert.InRange(Math.Abs(nativePicture.Left - picture.Left), 0D, .15D);

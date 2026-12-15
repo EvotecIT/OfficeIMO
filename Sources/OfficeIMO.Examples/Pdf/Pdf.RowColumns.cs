@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Pdf {
                 }
             };
 
-            PdfDocument.Create(document => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     document.Page(page => {
                         page.Content(content => {
                             content.Column(column => {
@@ -69,9 +69,9 @@ namespace OfficeIMO.Examples.Pdf {
                             });
                         });
                     });
-                }, options)
-                .Meta(title: "OfficeIMO.Pdf Row Columns", author: "OfficeIMO")
-                .Save(path);
+                }, options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Row Columns", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }

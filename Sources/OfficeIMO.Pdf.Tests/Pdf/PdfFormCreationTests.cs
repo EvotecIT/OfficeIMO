@@ -9,7 +9,7 @@ public class PdfFormCreationTests {
     [Fact]
     public void TextField_CreatesInspectableAcroFormField() {
         byte[] pdf = PdfDocument.Create()
-            .Meta(title: "Generated form")
+            .WithInfo(title: "Generated form")
             .Paragraph(p => p.AddText("Generated field:"))
             .TextField("Person.Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24), value: "Ada Lovelace", spacingAfter: global::OfficeIMO.OfficeLength.Points(12))
             .ToBytes();

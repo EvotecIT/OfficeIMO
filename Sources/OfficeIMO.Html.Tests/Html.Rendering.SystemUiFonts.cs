@@ -87,7 +87,7 @@ public sealed class HtmlSystemUiFontTests {
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         Assert.Empty(result.RenderResult.Document.Fonts.Faces);
         Assert.DoesNotContain(result.RenderResult.Diagnostics, item => item.Code == "InstalledFontResolved");
-        Assert.Contains("Animation", OfficeIMO.Pdf.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains("Animation", OfficeIMO.Pdf.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText(), StringComparison.Ordinal);
     }
 
     private static HtmlConversionDocument Source(string family) => HtmlConversionDocument.Parse(

@@ -129,9 +129,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     public void TableContinuations_CompareColumnsAfterCropOriginNormalization() {
         byte[] first = BuildSinglePageTablePdf(marginLeft: 30D);
         byte[] second = BuildSinglePageTablePdf(marginLeft: 50D);
-        byte[] merged = PdfDocument.Merge(PdfDocument.Load(first), PdfDocument.Load(second))
-            .Pages.SetCropBox(20D, 0D, 320D, 220D, 2)
-            .ToBytes();
+        byte[] merged = PdfDocument.Merge(PdfDocument.Load(first), PdfDocument.Load(second)).Edited(copy => copy.Pages.SetCropBox(20D, 0D, 320D, 220D, OfficePageSelector.From(2))).ToBytes();
         PdfDocumentReadResult document = PdfDocumentReadResult.Load(merged);
 
         Assert.True(PdfLogicalTableContinuations.HasCompatibleColumns(
@@ -145,9 +143,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     [Fact]
     public void TableContinuations_RejectRawColumnsShiftedByCropOrigin() {
         byte[] page = BuildSinglePageTablePdf(marginLeft: 30D);
-        byte[] merged = PdfDocument.Merge(PdfDocument.Load(page), PdfDocument.Load(page))
-            .Pages.SetCropBox(20D, 0D, 320D, 220D, 2)
-            .ToBytes();
+        byte[] merged = PdfDocument.Merge(PdfDocument.Load(page), PdfDocument.Load(page)).Edited(copy => copy.Pages.SetCropBox(20D, 0D, 320D, 220D, OfficePageSelector.From(2))).ToBytes();
         PdfDocumentReadResult document = PdfDocumentReadResult.Load(merged);
 
         Assert.False(PdfLogicalTableContinuations.HasCompatibleColumns(

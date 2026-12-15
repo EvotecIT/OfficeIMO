@@ -14,7 +14,7 @@ public sealed class PdfRegionTextSourceReuseTests {
         string fixture = encrypted ? "source-font-aes-256.pdf" : "source-font-reportlab.pdf";
         var readOptions = new PdfLoadOptions { Password = encrypted ? "owner" : null };
         PdfDocument source = PdfDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "PdfEditing", fixture)), readOptions)
-            .Text.Add(new PdfPageRegion(1, 50D, 590D, 200D, 30D), "kept neighbor", new PdfTextEditOptions {
+            .TextEditor.Add(new PdfPageRegion(1, 50D, 590D, 200D, 30D), "kept neighbor", new PdfTextEditOptions {
                 Font = PdfStandardFont.CourierBold,
                 FontSize = 11D,
                 Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255)
@@ -36,13 +36,12 @@ public sealed class PdfRegionTextSourceReuseTests {
 
         var region = new PdfPageRegion(1, 49D, 685D, 250D, 30D);
         PdfTextEditResult result = move
-            ? source.Text.Move(region, 20D, -30D)
-            : source.Text.Replace(region, "gamma Żółć");
+            ? source.TextEditor.Move(region, 20D, -30D)
+            : source.TextEditor.Replace(region, "gamma Żółć");
         byte[] output = result.Document.ToBytes();
 
         Assert.True(result.AffectedCount > 0);
         Assert.Empty(result.Warnings);
-        Assert.Equal(originalSnapshot, source.ToBytes());
         PdfFontInfo editedFont = Assert.Single(result.Document.Resources.Fonts(new PdfFontInspectionOptions {
             IncludeEmbeddedProgramBytes = true
         }).Fonts, font => font.IsEmbedded);

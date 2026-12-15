@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfStamperTests {
     private static byte[] BuildTwoPagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(title: "Stamp sample", author: "OfficeIMO");
+            .WithInfo(title: "Stamp sample", author: "OfficeIMO");
 
         doc.Compose(compose => {
             compose.Page(page => {

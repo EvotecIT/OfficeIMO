@@ -37,11 +37,15 @@ internal static class PdfEpubFixture {
         return document.ToBytes();
     }
 
-    private static PdfDocument NewDocument(int width, int height) => PdfDocument.Create(new PdfCreateOptions {
-        PageSetup = { Size = new PdfPageSize(Pt(width), Pt(height)) },
-        CreateOutlineFromHeadings = false,
-        DefaultFont = PdfStandardFont.Helvetica
-    }).Meta(title: "Field guide");
+    private static PdfDocument NewDocument(int width, int height) {
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = { Size = new PdfPageSize(Pt(width), Pt(height)) },
+            CreateOutlineFromHeadings = false,
+            DefaultFont = PdfStandardFont.Helvetica
+        });
+        document.UpdateProperties(new PdfDocumentProperties { Title = "Field guide" });
+        return document;
+    }
 
     private static void RunningContent(PdfPageCanvas canvas, int page) {
         Text(canvas, "COAST SURVEY BULLETIN", 14, 8);

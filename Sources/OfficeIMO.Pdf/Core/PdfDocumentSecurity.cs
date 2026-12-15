@@ -6,9 +6,8 @@ public sealed class PdfDocumentSecurity {
 
     internal PdfDocumentSecurity(PdfDocument document) => _document = document;
 
-    /// <summary>Encrypts an unencrypted PDF and returns the rewritten document with preservation proof.</summary>
-    public PdfSecurityMutationResult Encrypt(PdfStandardEncryptionOptions encryption, CancellationToken cancellationToken = default) =>
-        _document.Encrypt(encryption, cancellationToken);
+    /// <summary>Encrypts this unencrypted PDF in place and returns the preservation proof.</summary>
+    public PdfSecurityMutationResult Encrypt(PdfStandardEncryptionOptions encryption, CancellationToken cancellationToken = default) => _document.ApplyEdit(_document.Encrypt(encryption, cancellationToken), nameof(Encrypt), cancellationToken);
 
     /// <summary>Attempts to encrypt an unencrypted PDF through the shared mutation planner.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> EncryptResult(PdfStandardEncryptionOptions encryption) => _document.EncryptResult(encryption);
@@ -17,19 +16,16 @@ public sealed class PdfDocumentSecurity {
     /// Encrypts an unencrypted PDF for certificate recipients (public-key security, AES-256) and returns the rewritten
     /// document with preservation proof. Recipients open it with <see cref="PdfLoadOptions.PublicKeyDecryption"/>.
     /// </summary>
-    public PdfSecurityMutationResult EncryptForRecipients(PdfPublicKeyEncryptionOptions encryption, CancellationToken cancellationToken = default) =>
-        _document.Encrypt(PdfStandardEncryptionOptions.ForPublicKey(encryption), cancellationToken);
+    public PdfSecurityMutationResult EncryptForRecipients(PdfPublicKeyEncryptionOptions encryption, CancellationToken cancellationToken = default) => _document.ApplyEdit(_document.Encrypt(PdfStandardEncryptionOptions.ForPublicKey(encryption), cancellationToken), nameof(EncryptForRecipients), cancellationToken);
 
     /// <summary>Removes Standard password security using the current owner password.</summary>
-    public PdfSecurityMutationResult Decrypt(string ownerPassword, CancellationToken cancellationToken = default) =>
-        _document.Decrypt(ownerPassword, cancellationToken);
+    public PdfSecurityMutationResult Decrypt(string ownerPassword, CancellationToken cancellationToken = default) => _document.ApplyEdit(_document.Decrypt(ownerPassword, cancellationToken), nameof(Decrypt), cancellationToken);
 
     /// <summary>Attempts to remove Standard password security using the current owner password.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> DecryptResult(string ownerPassword) => _document.DecryptResult(ownerPassword);
 
     /// <summary>Replaces Standard password security using the current owner password.</summary>
-    public PdfSecurityMutationResult Reencrypt(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption, CancellationToken cancellationToken = default) =>
-        _document.Reencrypt(currentOwnerPassword, newEncryption, cancellationToken);
+    public PdfSecurityMutationResult Reencrypt(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption, CancellationToken cancellationToken = default) => _document.ApplyEdit(_document.Reencrypt(currentOwnerPassword, newEncryption, cancellationToken), nameof(Reencrypt), cancellationToken);
 
     /// <summary>Attempts to replace Standard password security using the current owner password.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> ReencryptResult(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption) =>
@@ -55,23 +51,25 @@ public sealed class PdfDocumentSecurity {
     public PdfSignatureValidationReport ValidateSignatures(IPdfSignatureCryptographyProvider cryptographyProvider, PdfLoadOptions? options = null) =>
         _document.ValidateSignatures(cryptographyProvider, options);
 
-    /// <summary>Prepares a placeholder and byte ranges for an externally produced signature.</summary>
+    /// <summary>Adds a signature placeholder revision to this document and returns the byte ranges to sign externally.</summary>
     public PdfExternalSignaturePreparation PrepareExternalSignature(PdfExternalSignatureOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return _document.PrepareExternalSignature(options);
+        PdfExternalSignaturePreparation preparation = _document.PrepareExternalSignature(options);
+        _document.AdoptBytes(preparation.PreparedBytes, preparation.PreparedReadOptions, nameof(PrepareExternalSignature), cancellationToken);
+        return preparation;
     }
 
     /// <summary>Attempts to prepare an external signature through document preflight.</summary>
     internal PdfOperationResult<PdfExternalSignaturePreparation> PrepareExternalSignatureResult(PdfExternalSignatureOptions? signatureOptions = null, PdfLoadOptions? options = null) =>
         _document.PrepareExternalSignatureResult(signatureOptions, options);
 
-    /// <summary>Completes the most recently prepared external signature with encoded CMS bytes.</summary>
-    public PdfDocument CompleteExternalSignature(byte[] signatureContents) => _document.CompleteExternalSignature(signatureContents);
+    /// <summary>Completes the signature that <see cref="PrepareExternalSignature"/> reserved in this document with encoded CMS or timestamp bytes.</summary>
+    public void CompleteExternalSignature(byte[] signatureContents) => _document.Adopt(_document.CompleteExternalSignature(signatureContents));
 
     /// <summary>Prepares, delegates signing, and completes an external signature in one operation.</summary>
     public PdfExternalSignatureCompletion SignExternal(IPdfExternalSigner signer, PdfExternalSignatureOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return _document.SignExternal(signer, options);
+        return _document.ApplyEdit(_document.SignExternal(signer, options), nameof(SignExternal), cancellationToken);
     }
 
     /// <summary>

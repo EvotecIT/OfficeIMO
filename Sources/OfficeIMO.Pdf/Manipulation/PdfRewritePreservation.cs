@@ -48,7 +48,7 @@ internal static partial class PdfRewritePreservation {
         CompareCounts(issues, "PageCount", original.PageCount, rewritten.PageCount, options.PreservePageCount);
         ComparePageGeometry(issues, original, rewritten, options);
         CompareMetadata(issues, original.Metadata, rewritten.Metadata, options);
-        CompareCounts(issues, "Outlines", original.Outlines.Count, rewritten.Outlines.Count, options.PreserveOutlines);
+        CompareCounts(issues, "Outlines", original.Bookmarks.Count, rewritten.Bookmarks.Count, options.PreserveOutlines);
         CompareCounts(issues, "NamedDestinations", original.NamedDestinations.Count, rewritten.NamedDestinations.Count, options.PreserveNamedDestinations);
         CompareCounts(issues, "PageLabels", original.PageLabels.Count, rewritten.PageLabels.Count, options.PreservePageLabels);
         CompareCounts(issues, "LinkAnnotations", CountPreservedLinkAnnotations(original, options), CountPreservedLinkAnnotations(rewritten, options), options.PreserveLinkAnnotations);

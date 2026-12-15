@@ -131,7 +131,7 @@ public class PdfInvoiceProfileConsistencyTests {
         const string padding = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
         const string canonical = "<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>";
         byte[] generated = PdfDocument.Create(new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
-            .Meta(title: padding).Paragraph(p => p.AddText("Invoice")).ToBytes();
+            .WithInfo(title: padding).Paragraph(p => p.AddText("Invoice")).ToBytes();
         string original = PdfEncoding.Latin1GetString(generated);
         string tampered = original.Replace(canonical, property)
             .Replace(">" + padding + "</rdf:li>", ">" + padding.Substring(property.Length - canonical.Length) + "</rdf:li>");

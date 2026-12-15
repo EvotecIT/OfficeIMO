@@ -17,7 +17,7 @@ public sealed class PdfDocumentProbe {
         HasSignatures = hasSignatures;
         HasForms = hasForms;
         HasAnnotations = hasAnnotations;
-        HasOutlines = hasOutlines;
+        HasBookmarks = hasOutlines;
         HasCatalogViewSettings = hasCatalogViewSettings;
         HasPageLabels = hasPageLabels;
         HasCatalogNameTrees = hasCatalogNameTrees;
@@ -50,7 +50,7 @@ public sealed class PdfDocumentProbe {
     public bool HasAnnotations { get; }
 
     /// <summary>True when the document contains outline/bookmark markers.</summary>
-    public bool HasOutlines { get; }
+    public bool HasBookmarks { get; }
 
     /// <summary>True when the document contains catalog page mode or layout markers.</summary>
     public bool HasCatalogViewSettings { get; }

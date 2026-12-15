@@ -193,7 +193,7 @@ internal static partial class PdfRedactionPlanner {
             "redaction-search-outline-titles", "Matching bookmark titles will be cleared while their navigation links are retained."));
         if (navigation.DestinationMatch) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-search-destination-unsupported", "A navigation destination identifier holds searched text and cannot be renamed safely."));
-        if ((preflight.Probe.HasOutlines || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
+        if ((preflight.Probe.HasBookmarks || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely."));
         if (searchedMetadata.Owners.Count > 0 || searchedMetadata.Info) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Information,
             "redaction-search-metadata", "Metadata holding searched text will be removed, including matching catalog or page XMP and the Info dictionary."));

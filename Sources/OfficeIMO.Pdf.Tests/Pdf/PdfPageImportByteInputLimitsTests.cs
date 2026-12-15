@@ -21,9 +21,9 @@ public sealed class PdfPageImportByteInputLimitsTests {
         };
 
         var error = Assert.Throws<OfficeLimitExceededException>(() => placement switch {
-            "append" => target.Pages.Append(source, options),
-            "prepend" => target.Pages.Prepend(source, options),
-            _ => target.Pages.Insert(1, source, options)
+            "append" => target.Edited(copy => copy.Pages.Append(source, OfficePageSelector.Parse("all"), options)),
+            "prepend" => target.Edited(copy => copy.Pages.Prepend(source, importOptions: options)),
+            _ => target.Edited(copy => copy.Pages.Insert(1, source, importOptions: options))
         });
 
         Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);

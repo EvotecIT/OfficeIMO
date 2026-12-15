@@ -144,7 +144,8 @@ public sealed class PdfPrintLayoutTests {
 
     [Fact]
     public void RotatedPagesAndUserUnitsUseTheirPrintedSize() {
-        PdfDocument rotated = PdfDocument.Load(PdfDocument.Load(Pages(1).ToBytes()).Pages.Rotate(90, 1).ToBytes());
+        PdfDocument rotated = PdfDocument.Load(Pages(1).ToBytes());
+        rotated.Pages.Rotate(90, OfficePageSelector.From(1));
         PrintSheet sheet = Assert.Single(PrintPlan.Create(rotated, new() { PaperSize = PdfPageSizes.A4 }).Sheets);
         Assert.True(sheet.PaperSize.Width > sheet.PaperSize.Height);
         Assert.True(sheet.Placements[0].Width > sheet.Placements[0].Height);

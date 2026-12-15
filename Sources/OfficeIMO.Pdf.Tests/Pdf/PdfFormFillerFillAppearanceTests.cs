@@ -643,12 +643,10 @@ public partial class PdfFormFillerTests {
             .AppearanceFontFile("OfficeIMO Fill Font", fontPath);
 
         byte[] filled = PdfDocument
-            .Load(BuildTextWidgetFormPdf())
-            .Forms
+            .Load(BuildTextWidgetFormPdf()).Edited(copy => copy.Forms
             .Fill(new Dictionary<string, string> {
                 ["Name"] = "Łódź"
-            }, options)
-            .ToBytes();
+            }, options)).ToBytes();
 
         string output = Encoding.ASCII.GetString(filled);
         PdfFormField field = Assert.Single(PdfInspector.Inspect(filled).FormFields);

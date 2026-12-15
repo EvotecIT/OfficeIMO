@@ -2090,14 +2090,14 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void OutlineIndexing_ChargesEveryNodeBeforePageLookup() {
-        PdfOutlineItem[] outlines = Enumerable.Range(0, 32)
-            .Select(index => new PdfOutlineItem(
+        PdfBookmarkItem[] outlines = Enumerable.Range(0, 32)
+            .Select(index => new PdfBookmarkItem(
                 "Off-page outline " + index,
                 1,
                 pageNumber: 2,
                 destinationTop: null,
                 isExpanded: false,
-                Array.Empty<PdfOutlineItem>()))
+                Array.Empty<PdfBookmarkItem>()))
             .ToArray();
         var budget = new PdfUnderstandingWorkBudget(8, CancellationToken.None);
 
@@ -2111,14 +2111,14 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void OutlineIndexing_ObservesCancellationAcrossOffPageNodes() {
-        PdfOutlineItem[] outlines = Enumerable.Range(0, 32)
-            .Select(index => new PdfOutlineItem(
+        PdfBookmarkItem[] outlines = Enumerable.Range(0, 32)
+            .Select(index => new PdfBookmarkItem(
                 "Off-page outline " + index,
                 1,
                 pageNumber: 2,
                 destinationTop: null,
                 isExpanded: false,
-                Array.Empty<PdfOutlineItem>()))
+                Array.Empty<PdfBookmarkItem>()))
             .ToArray();
         using var cancellation = new CancellationTokenSource();
         var budget = new PdfUnderstandingWorkBudget(100, cancellation.Token);

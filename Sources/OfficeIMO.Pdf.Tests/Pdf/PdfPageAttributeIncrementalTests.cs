@@ -37,9 +37,9 @@ public class PdfPageAttributeIncrementalTests {
         Assert.Equal(PdfMutationOperation.RotatePages, rotated.Pipeline.Steps.Last().MutationOperation);
 
         PdfDocument insertedPage = PdfDocument.Create().Paragraph(p => p.AddText("Inserted"));
-        Assert.Equal(before.PageCount + 1, original.Pages.Insert(1, insertedPage).Inspect().PageCount);
+        Assert.Equal(before.PageCount + 1, original.Edited(copy => copy.Pages.Insert(1, insertedPage)).Inspect().PageCount);
         if (before.HasTaggedContent)
-            Assert.Throws<PdfMutationBlockedException>(() => original.Pages.CropAndTranslate(0, 0, 100, 100, 1));
+            Assert.Throws<PdfMutationBlockedException>(() => original.Pages.CropAndTranslate(0, 0, 100, 100, OfficePageSelector.From(1)));
     }
 
     [Theory]
@@ -83,15 +83,15 @@ public class PdfPageAttributeIncrementalTests {
             new[] { parentReference.ObjectNumber }, format: PdfIncrementalXrefFormat.XrefStream);
         Assert.All(PdfInspector.Inspect(source).Pages, page => Assert.Equal(270, page.RotationDegrees));
 
-        byte[] rotated = PdfDocument.Load(source).Pages.Rotate(-270, 1).ToBytes();
+        byte[] rotated = PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(-270, OfficePageSelector.From(1))).ToBytes();
         AssertRevision(source, rotated, read.Pages[0].ObjectNumber);
         PdfDocumentInfo after = PdfInspector.Inspect(rotated);
         Assert.Equal(90, after.Pages[0].RotationDegrees);
         Assert.Equal(270, after.Pages[1].RotationDegrees);
-        byte[] turned = PdfDocument.Load(rotated).Pages.RotateBy(90, 1, 2).ToBytes();
+        byte[] turned = PdfDocument.Load(rotated).Edited(copy => copy.Pages.RotateBy(90, OfficePageSelector.From(1, 2))).ToBytes();
         AssertRevision(rotated, turned, read.Pages[0].ObjectNumber, read.Pages[1].ObjectNumber);
         Assert.Equal(new[] { 180, 0 }, PdfInspector.Inspect(turned).Pages.Select(page => page.RotationDegrees));
-        byte[] cropped = PdfDocument.Load(rotated).Pages.SetCropBox(30, 40, 300, 400, 1).ToBytes();
+        byte[] cropped = PdfDocument.Load(rotated).Edited(copy => copy.Pages.SetCropBox(30, 40, 300, 400, OfficePageSelector.From(1))).ToBytes();
         var (afterObjects, _) = PdfSyntax.ParseObjects(cropped);
         Assert.False(Assert.IsType<PdfDictionary>(afterObjects[read.Pages[1].ObjectNumber].Value).Items.ContainsKey("CropBox"));
         Assert.Equal(10, Assert.IsType<PdfNumber>(Assert.IsType<PdfArray>(
@@ -109,8 +109,8 @@ public class PdfPageAttributeIncrementalTests {
         Assert.Equal(PdfMutationExecutionMode.Blocked, plan.ExecutionMode);
         Assert.False(plan.AppendOnlyReport.CanAppendPageAttributes);
         Assert.Contains("AppendOnly.DocMDP", plan.BlockerCodes);
-        Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Rotate(90, 1));
-        Assert.Throws<PdfMutationBlockedException>(() => document.Pages.SetCropBox(10, 10, 100, 100, 1));
+        Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Rotate(90, OfficePageSelector.From(1)));
+        Assert.Throws<PdfMutationBlockedException>(() => document.Pages.SetCropBox(10, 10, 100, 100, OfficePageSelector.From(1)));
     }
 
     [Fact]
@@ -127,8 +127,8 @@ public class PdfPageAttributeIncrementalTests {
             Assert.IsType<PdfDictionary>(PdfReadDocument.Open(source).Objects[pageNumber].Value).Items["Parent"]).ObjectNumber);
 
         foreach (PdfDocument output in new[] {
-            PdfDocument.Load(source).Pages.Rotate(90, 1),
-            PdfDocument.Load(source).Pages.SetCropBox(10, 20, 100, 150, 1)
+            PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))),
+            PdfDocument.Load(source).Edited(copy => copy.Pages.SetCropBox(10, 20, 100, 150, OfficePageSelector.From(1)))
         }) {
             var (afterObjects, _) = PdfSyntax.ParseObjects(output.ToBytes());
             var updated = Assert.IsType<PdfDictionary>(afterObjects[pageNumber].Value);
@@ -144,8 +144,8 @@ public class PdfPageAttributeIncrementalTests {
         PdfOperationResult<PdfDocument> result = document.Pages.RotateResult(180, "1");
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, result.MutationPlan!.ExecutionMode);
         Assert.Equal(180, result.RequireValue().Inspect().Pages[0].RotationDegrees);
-        Assert.Equal(270, document.Pages.RotateBy(-90, 1).Inspect().Pages[0].RotationDegrees);
-        PdfDocument boxed = document.Pages.SetCropBox(10, 20, 200, 300, 1);
+        Assert.Equal(270, document.Edited(copy => copy.Pages.RotateBy(-90, OfficePageSelector.From(1))).Inspect().Pages[0].RotationDegrees);
+        PdfDocument boxed = document.Edited(copy => copy.Pages.SetCropBox(10, 20, 200, 300, OfficePageSelector.From(1)));
         Assert.Equal(PdfMutationOperation.ModifyPageAttributes, boxed.Pipeline.Steps.Last().MutationOperation);
     }
 

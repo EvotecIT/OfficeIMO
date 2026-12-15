@@ -268,7 +268,7 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
         }
 
         bool hasLoss = HasLoss;
-        if (options.RequireLosslessConversion && hasLoss) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
             string lossyStages = string.Join(
                 ", ",
                 ConversionReports
@@ -561,7 +561,7 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
         options.RequiredWarningSources.Count > 0 ||
         options.RequireNoUnexpectedWarnings ||
         options.RequireNoErrorWarnings ||
-        options.RequireLosslessConversion;
+        options.LossPolicy == OfficeLossPolicy.Fail;
 
     private void AddUnexpectedWarningIssues(List<PdfConversionProofIssue> issues, PdfConversionProofOptions options) {
         var unexpectedCodes = new HashSet<string>(StringComparer.Ordinal);
@@ -645,15 +645,15 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
     private static void AddOutlineTitleIssues(List<PdfConversionProofIssue> issues, PdfDocumentInfo documentInfo, PdfConversionProofOptions options) {
         for (int i = 0; i < options.RequiredOutlineTitles.Count; i++) {
             string title = options.RequiredOutlineTitles[i];
-            if (!ContainsOutlineTitle(documentInfo.Outlines, title)) {
+            if (!ContainsOutlineTitle(documentInfo.Bookmarks, title)) {
                 issues.Add(new PdfConversionProofIssue("OutlineTitle", title, "missing"));
             }
         }
     }
 
-    private static bool ContainsOutlineTitle(IReadOnlyList<PdfOutlineItem> outlines, string title) {
+    private static bool ContainsOutlineTitle(IReadOnlyList<PdfBookmarkItem> outlines, string title) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfOutlineItem outline = outlines[i];
+            PdfBookmarkItem outline = outlines[i];
             if (string.Equals(outline.Title, title, StringComparison.Ordinal)) {
                 return true;
             }
@@ -885,13 +885,13 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
         AddSignal(signals, HasReadablePageGeometry(documentInfo), "page-geometry");
         AddSignal(signals, documentInfo.Metadata.HasContent, "metadata", "document-metadata");
         AddSignal(signals, !string.IsNullOrWhiteSpace(extractedText), "text", "text-blocks", "worksheet-text", "positioned-text", "logical-readback");
-        AddSignal(signals, logicalDocument.Headings.Count > 0 || logicalDocument.Outlines.Count > 0 || documentInfo.Outlines.Count > 0, "headings");
+        AddSignal(signals, logicalDocument.Headings.Count > 0 || logicalDocument.Bookmarks.Count > 0 || documentInfo.Bookmarks.Count > 0, "headings");
         AddSignal(signals, logicalDocument.Paragraphs.Count > 0, "paragraphs");
         AddSignal(signals, logicalDocument.ListItems.Count > 0, "lists", "list-items");
         AddSignal(signals, logicalDocument.Tables.Count > 0, "tables", "logical-table-reconstruction", "table-confidence", "numeric-column-profiles");
         AddSignal(signals, logicalDocument.Images.Count > 0, "images", "image-extraction", "image-geometry", "image-placeholders");
         AddSignal(signals, logicalDocument.Links.Count > 0 || documentInfo.LinkAnnotationCount > 0, "links", "safe-links");
-        AddSignal(signals, logicalDocument.Outlines.Count > 0 || documentInfo.Outlines.Count > 0, "outlines", "bookmarks");
+        AddSignal(signals, logicalDocument.Bookmarks.Count > 0 || documentInfo.Bookmarks.Count > 0, "outlines", "bookmarks");
         AddSignal(signals, logicalDocument.FormFields.Count > 0 || documentInfo.FormFieldCount > 0, "form-fields");
         AddSignal(signals, logicalDocument.FormWidgets.Count > 0 || documentInfo.FormWidgetCount > 0, "form-widgets");
         AddSignal(signals, logicalDocument.Attachments.Count > 0 || documentInfo.Attachments.Count > 0, "attachments", "embedded-files");

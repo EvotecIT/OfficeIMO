@@ -20,6 +20,8 @@ public sealed class RemoveOfficePdfPageCommand : PdfMutationCmdlet {
     /// <inheritdoc />
     protected override string Operation => "Remove PDF pages";
     /// <inheritdoc />
-    protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) =>
-        document.Pages.Delete(Page, cancellationToken);
+    protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) {
+        document.Pages.Remove(Page, cancellationToken);
+        return document;
+    }
 }

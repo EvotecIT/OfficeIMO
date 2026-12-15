@@ -112,7 +112,7 @@ public class PdfTableOfContentsReadbackTests {
 
     [Fact]
     public void UntaggedContentsInTwoColumns_KeepSubsectionLevelsInTheSecondColumn() {
-        PdfDocument document = PdfDocument.Create(Options(tagged: false)).Meta(title: "Columns");
+        PdfDocument document = PdfDocument.Create(Options(tagged: false)).WithInfo(title: "Columns");
         document.Columns(columns => columns.TableOfContents(), new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(24) });
         document.Section("Handbook", section => section.Paragraph("Handbook body."), new PdfSectionOptions { StartOnNewPage = true });
         for (int index = 1; index <= 9; index++) {
@@ -146,7 +146,7 @@ public class PdfTableOfContentsReadbackTests {
     public void TaggedContents_KeepFormattedPageLabelsOutOfTheTitle() {
         (string, int)[] sections = { ("Overview", 1), ("Findings", 1) };
         var options = Options(tagged: true);
-        PdfDocument document = PdfDocument.Create(options).Meta(title: "Contents readback")
+        PdfDocument document = PdfDocument.Create(options).WithInfo(title: "Contents readback")
             .TableOfContents(new PdfTableOfContentsOptions { PageNumberFormatter = page => "Page " + page });
         foreach ((string title, int level) in sections) {
             document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { Level = level, StartOnNewPage = true });
@@ -199,7 +199,7 @@ public class PdfTableOfContentsReadbackTests {
 
     [Fact]
     public void UntaggedContentsInTwoColumns_KeepEachColumnsEntriesApart() {
-        PdfDocument document = PdfDocument.Create(Options(tagged: false)).Meta(title: "Columns");
+        PdfDocument document = PdfDocument.Create(Options(tagged: false)).WithInfo(title: "Columns");
         document.Columns(columns => columns.TableOfContents(), new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(24) });
         string[] titles = Enumerable.Range(1, 8).Select(static index => "Part " + (char)('A' + index - 1)).ToArray();
         foreach (string title in titles) {
@@ -255,7 +255,7 @@ public class PdfTableOfContentsReadbackTests {
     [InlineData(true)]
     [InlineData(false)]
     public void TwoColumnTableWithNumbers_StaysATable(bool tagged) {
-        PdfDocument document = PdfDocument.Create(Options(tagged)).Meta(title: "Regional counts");
+        PdfDocument document = PdfDocument.Create(Options(tagged)).WithInfo(title: "Regional counts");
         document.AddTable(new[] {
             new[] { "Region", "Sites" },
             new[] { "North", "2" },
@@ -279,7 +279,7 @@ public class PdfTableOfContentsReadbackTests {
     [InlineData(false, "2.50", "3.10", "3.40", "4.25")]
     [InlineData(false, "2", "3", "3", "4")]
     public void DotLeaderPriceList_IsNotContents(bool tagged, string espresso, string latte, string mocha, string cocoa) {
-        PdfDocument document = PdfDocument.Create(Options(tagged)).Meta(title: "Menu").H1("Menu");
+        PdfDocument document = PdfDocument.Create(Options(tagged)).WithInfo(title: "Menu").H1("Menu");
         foreach ((string item, string price) in new[] { ("Espresso", espresso), ("Latte", latte), ("Mocha", mocha), ("Cocoa", cocoa) }) {
             var style = new PdfParagraphStyle();
             style.AddTabStop(global::OfficeIMO.OfficeLength.Points(1D), PdfTabAlignment.Right, PdfTabLeaderStyle.Dots).IsFrameRightRelative = true;
@@ -338,7 +338,7 @@ public class PdfTableOfContentsReadbackTests {
     private static byte[] CreateContents(PdfCreateOptions options, IReadOnlyList<(string Title, int Level)> sections, bool startOnNewPage,
         PdfTabLeaderStyle leader = PdfTabLeaderStyle.Dots) {
         PdfDocument document = PdfDocument.Create(options)
-            .Meta(title: "Contents readback")
+            .WithInfo(title: "Contents readback")
             .TableOfContents(new PdfTableOfContentsOptions { MaxLevel = 3, Leader = leader });
         foreach ((string title, int level) in sections) {
             document.Section(title, section => section.Paragraph(title + " body."),

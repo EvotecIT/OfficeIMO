@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Pdf {
         public static void Example_Pdf_AuthoringModel(string folderPath, bool open = false) {
             string path = Path.Combine(folderPath, "Pdf.AuthoringModel.pdf");
 
-            PdfDocument.Create(document => document
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => document
                 .Typography(OfficeRenderingProfile.Managed)
                 .Settings(options => {
                     options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
@@ -39,9 +39,9 @@ namespace OfficeIMO.Examples.Pdf {
                     .Spacer(global::OfficeIMO.OfficeLength.Points(12))
                     .Semantic(PdfSemanticRole.Section, section => section
                         .H2("Notes")
-                        .Paragraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))))
-                .Meta(title: "OfficeIMO.Pdf authoring model", author: "OfficeIMO")
-                .Save(path);
+                        .Paragraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))));
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf authoring model", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {

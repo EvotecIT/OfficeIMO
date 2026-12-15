@@ -59,7 +59,7 @@ public sealed class PdfDiagnosticReport {
     public bool HasAnnotations => Probe.HasAnnotations;
 
     /// <summary>True when outlines/bookmarks were detected.</summary>
-    public bool HasOutlines => Probe.HasOutlines;
+    public bool HasBookmarks => Probe.HasBookmarks;
 
     /// <summary>True when catalog page labels were detected.</summary>
     public bool HasPageLabels => Probe.HasPageLabels;

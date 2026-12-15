@@ -248,12 +248,6 @@ public sealed partial class PdfCreateOptions {
         return this;
     }
 
-    /// <summary>Clears generated PDF password security.</summary>
-    public PdfCreateOptions ClearEncryption() {
-        _encryption = null;
-        return this;
-    }
-
     /// <summary>Optional AcroForm default text alignment emitted as catalog-level /Q quadding.</summary>
     public PdfFormFieldTextAlignment? AcroFormDefaultTextAlignment {
         get => _acroFormDefaultTextAlignment;

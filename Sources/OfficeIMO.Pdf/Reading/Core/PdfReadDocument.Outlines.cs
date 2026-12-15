@@ -4,14 +4,14 @@ internal sealed partial class PdfReadDocument {
     private const int MaxReadOutlineDepth = 64;
     private const int MaxReadOutlineItems = 2048;
 
-    private IReadOnlyList<PdfOutlineItem> ExtractOutlines(System.Threading.CancellationToken cancellationToken) {
+    private IReadOnlyList<PdfBookmarkItem> ExtractOutlines(System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfDictionary? catalog = FindCatalog();
         if (catalog is null ||
             !catalog.Items.TryGetValue("Outlines", out var outlinesObj) ||
             ResolveDict(outlinesObj) is not PdfDictionary outlines ||
             !outlines.Items.TryGetValue("First", out var firstObj)) {
-            return Array.Empty<PdfOutlineItem>();
+            return Array.Empty<PdfBookmarkItem>();
         }
 
         var visited = new HashSet<int>();
@@ -19,9 +19,9 @@ internal sealed partial class PdfReadDocument {
         return ReadOutlineSiblings(firstObj, 1, visited, ref remainingItems, cancellationToken).AsReadOnly();
     }
 
-    private List<PdfOutlineItem> ReadOutlineSiblings(PdfObject firstObj, int level, HashSet<int> visited, ref int remainingItems, System.Threading.CancellationToken cancellationToken) {
+    private List<PdfBookmarkItem> ReadOutlineSiblings(PdfObject firstObj, int level, HashSet<int> visited, ref int remainingItems, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        var items = new List<PdfOutlineItem>();
+        var items = new List<PdfBookmarkItem>();
         if (level > MaxReadOutlineDepth || remainingItems <= 0) {
             return items;
         }
@@ -43,9 +43,9 @@ internal sealed partial class PdfReadDocument {
                 countNumber.Value >= 0D;
             var children = level < MaxReadOutlineDepth && current.Items.TryGetValue("First", out var childObj)
                 ? ReadOutlineSiblings(childObj, level + 1, visited, ref remainingItems, cancellationToken)
-                : new List<PdfOutlineItem>();
+                : new List<PdfBookmarkItem>();
 
-            items.Add(new PdfOutlineItem(title, level, pageNumber, destinationTop, isExpanded, children.AsReadOnly(), destinationMode, destinationLeft, destinationBottom, destinationRight, destinationZoom));
+            items.Add(new PdfBookmarkItem(title, level, pageNumber, destinationTop, isExpanded, children.AsReadOnly(), destinationMode, destinationLeft, destinationBottom, destinationRight, destinationZoom));
 
             currentObj = current.Items.TryGetValue("Next", out var nextObj) ? nextObj : null;
         }

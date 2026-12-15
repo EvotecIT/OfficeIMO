@@ -1809,7 +1809,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
         string pdfText = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
-        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Outlines);
+        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Bookmarks);
         Assert.Contains("/Artifact << /Type /Layout >> BDC", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("Chapter Alpha", pdfText, StringComparison.Ordinal);
         Assert.DoesNotContain("Chapter Beta", pdfText, StringComparison.Ordinal);
@@ -2272,7 +2272,7 @@ public sealed partial class HtmlRenderingTests {
             element => Assert.Contains(element.ObjectNumber, section.ChildElementObjectNumbers));
         Assert.True(tagged.StructureElements.Count(element => element.StructureType == "Span") >= 5);
         Assert.True(tagged.MarkedContentReferenceCount >= 2);
-        PdfCore.PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfCore.PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal("Semantic heading", outline.Title);
         Assert.Equal(1, outline.Level);
         Assert.Equal("Nested detail", Assert.Single(outline.Children).Title);
@@ -2327,13 +2327,13 @@ public sealed partial class HtmlRenderingTests {
             heading => Assert.Equal("Empty heading", heading.Text),
             heading => Assert.Equal("Empty block", heading.Text),
             heading => Assert.Equal("Empty inline", heading.Text));
-        Assert.Equal("Public label", info.Outlines[0].Title);
-        Assert.False(info.Outlines[0].IsExpanded);
-        Assert.Equal("Child", Assert.Single(info.Outlines[0].Children).Title);
-        Assert.Equal("Extra entry", info.Outlines[1].Title);
-        Assert.Equal("Empty heading", Assert.Single(info.Outlines[1].Children).Title);
-        Assert.Equal("Empty block", info.Outlines[2].Title);
-        Assert.Equal("Empty inline", info.Outlines[3].Title);
+        Assert.Equal("Public label", info.Bookmarks[0].Title);
+        Assert.False(info.Bookmarks[0].IsExpanded);
+        Assert.Equal("Child", Assert.Single(info.Bookmarks[0].Children).Title);
+        Assert.Equal("Extra entry", info.Bookmarks[1].Title);
+        Assert.Equal("Empty heading", Assert.Single(info.Bookmarks[1].Children).Title);
+        Assert.Equal("Empty block", info.Bookmarks[2].Title);
+        Assert.Equal("Empty inline", info.Bookmarks[3].Title);
         Assert.Contains("/Artifact << /Type /Layout >> BDC", raw, StringComparison.Ordinal);
         Assert.Equal(3, tagged.StructureElements.Count(element => element.StructureType == "H2"));
         Assert.DoesNotContain("Decorative note", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2421,7 +2421,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Empty(rendered.Headings);
-        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Outlines);
+        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Bookmarks);
         Assert.DoesNotContain(
             EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderBookmarkAnchor>(),
             anchor => anchor.Text == "Decorative");
@@ -2476,7 +2476,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { "Heading label", "Explicit entry" }, rendered.Headings.Select(heading => heading.Text).ToArray());
         Assert.Equal(new[] { 2, 2 }, rendered.Headings.Select(heading => heading.Level).ToArray());
         Assert.Equal(2, EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderBookmarkAnchor>().Count());
-        Assert.Equal(new[] { "Heading label", "Explicit entry" }, info.Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Heading label", "Explicit entry" }, info.Bookmarks.Select(outline => outline.Title).ToArray());
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2492,7 +2492,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal("AB", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("AB", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("AB", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2513,7 +2513,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { "First source", "Second source" }, rendered.Headings.Select(heading => heading.Text).ToArray());
         Assert.True(rendered.Headings[0].PageNumber > rendered.Headings[1].PageNumber);
-        Assert.Equal(new[] { "First source", "Second source" }, PdfCore.PdfInspector.Inspect(pdf).Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "First source", "Second source" }, PdfCore.PdfInspector.Inspect(pdf).Bookmarks.Select(outline => outline.Title).ToArray());
     }
 
     [Fact]
@@ -2536,7 +2536,7 @@ public sealed partial class HtmlRenderingTests {
         IReadOnlyList<HtmlRenderSemanticGroup> groups = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderSemanticGroup>().ToList();
 
         Assert.Contains(rendered.Headings, heading => heading.Text == "Contents entry" && heading.Level == 1);
-        Assert.Contains(info.Outlines, outline => outline.Title == "Contents entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Contents entry");
         Assert.Equal(2, groups.Count(group => group.Role == HtmlRenderSemanticGroupRole.Artifact && group.Source == "div#artifact-contents"));
         Assert.DoesNotContain("Decorative first", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain("Decorative second", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2563,8 +2563,8 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Contains(rendered.Headings, heading => heading.Text == "Flex entry");
         Assert.Contains(rendered.Headings, heading => heading.Text == "Grid entry");
-        Assert.Contains(info.Outlines, outline => outline.Title == "Flex entry");
-        Assert.Contains(info.Outlines, outline => outline.Title == "Grid entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Flex entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Grid entry");
         Assert.Empty(info.LinkAnnotations);
         Assert.Empty(info.FormFields);
         Assert.DoesNotContain("Flex link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2590,7 +2590,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, info.Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, info.Bookmarks.Select(outline => outline.Title).ToArray());
         Assert.Equal(3, tagged.StructureElements.Count(element => element.StructureType == "H2"));
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
@@ -2604,7 +2604,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal("Alpha Beta Gamma", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Alpha Beta Gamma", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("Alpha Beta Gamma", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2624,9 +2624,9 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal(new[] { "Visible tail", "Visible child", "Public heading", "Flattened entry", "Table entry", "Field entry" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        IReadOnlyList<PdfCore.PdfOutlineItem> outlines = PdfCore.PdfInspector.Inspect(pdf).Outlines;
+        IReadOnlyList<PdfCore.PdfBookmarkItem> outlines = PdfCore.PdfInspector.Inspect(pdf).Bookmarks;
         Assert.Equal(new[] { "Visible tail", "Flattened entry", "Table entry", "Field entry" }, outlines.Select(outline => outline.Title).ToArray());
-        PdfCore.PdfOutlineItem visibleChild = Assert.Single(outlines[0].Children);
+        PdfCore.PdfBookmarkItem visibleChild = Assert.Single(outlines[0].Children);
         Assert.Equal("Visible child", visibleChild.Title);
         Assert.Equal("Public heading", Assert.Single(visibleChild.Children).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
@@ -2643,7 +2643,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal(new[] { "Source title", "Inline source" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        Assert.Equal(new[] { "Source title", "Inline source" }, PdfCore.PdfInspector.Inspect(pdf).Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Source title", "Inline source" }, PdfCore.PdfInspector.Inspect(pdf).Bookmarks.Select(outline => outline.Title).ToArray());
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2664,7 +2664,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.True(rendered.Pages.Count > 1);
         Assert.Equal("Fixed title", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Fixed title", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("Fixed title", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2685,7 +2685,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal("StartMiddleEnd", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("StartMiddleEnd", Assert.Single(info.Outlines).Title);
+        Assert.Equal("StartMiddleEnd", Assert.Single(info.Bookmarks).Title);
         Assert.Empty(info.LinkAnnotations);
         Assert.Empty(info.FormFields);
         Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "H2");
@@ -2711,7 +2711,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal("Outer bookmark", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Outer bookmark", Assert.Single(info.Outlines).Title);
+        Assert.Equal("Outer bookmark", Assert.Single(info.Bookmarks).Title);
         Assert.Contains(tagged.StructureElements, element => element.StructureType == "H2");
         Assert.Empty(info.LinkAnnotations);
         Assert.DoesNotContain("Hidden artifact link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2739,7 +2739,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Empty(rendered.Headings);
-        Assert.Empty(info.Outlines);
+        Assert.Empty(info.Bookmarks);
         Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "H2");
         Assert.Empty(info.LinkAnnotations);
         Assert.DoesNotContain("Hidden nested artifact link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);

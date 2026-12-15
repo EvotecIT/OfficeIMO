@@ -70,7 +70,7 @@ public sealed class HtmlEmptyInlineBlockBaselineTests {
 
         Assert.Single(result.RenderResult.Document.Pages.SelectMany(page => Enumerate(page.Scene))
             .OfType<HtmlRenderNamedDestination>(), destination => destination.Name == "target");
-        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(result.ToBytes());
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(result.Value.ToBytes());
         Assert.Single(info.NamedDestinations, destination => destination.Name == "html-fragment:target");
         Assert.Contains("html-fragment:target", info.LinkDestinationNames);
     }

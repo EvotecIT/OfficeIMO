@@ -148,7 +148,7 @@ public sealed class PdfRedactionEvidenceReport {
 }
 
 /// <summary>Rewritten PDF bytes together with the selected mutation path and redaction evidence.</summary>
-public sealed class PdfRedactionApplyResult {
+public sealed class PdfRedactionApplyResult : IPdfEditOutput {
     private readonly byte[] _pdf;
     private readonly PdfLoadOptions? _readOptions;
 
@@ -175,8 +175,10 @@ public sealed class PdfRedactionApplyResult {
     /// <summary>True when the rewritten artifact passed every configured evidence check.</summary>
     public bool IsVerified => Evidence.IsVerified;
 
-    /// <summary>Opens the rewritten bytes through the normal fluent document API.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 
     /// <summary>Throws when the rewritten artifact did not pass every configured evidence check.</summary>
     public PdfRedactionApplyResult ThrowIfUnverified() {

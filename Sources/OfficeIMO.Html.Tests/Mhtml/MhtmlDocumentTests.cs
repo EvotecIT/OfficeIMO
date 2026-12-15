@@ -42,7 +42,7 @@ public sealed class MhtmlDocumentTests {
 
         PdfCore.PdfDocumentConversionResult result = (await archive.RenderPdfAsync(request)).Output;
 
-        Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Outlines,
+        Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Bookmarks,
             outline => outline.Title == "ShiftedHeading");
     }
 

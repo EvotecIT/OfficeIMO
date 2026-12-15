@@ -21,7 +21,7 @@ public sealed partial class PdfDocument : IDisposable {
     private readonly System.Collections.Generic.List<IPdfBlock> _blocks = new();
     private PdfCreateOptions? _optionsStorage;
     private readonly System.Collections.Generic.Stack<System.Action<IPdfBlock>>? _blockScopes;
-    private readonly PdfDocumentSource? _source;
+    private PdfDocumentSource? _source;
     private PdfPipelineReport? _pipeline;
     private PdfDocumentPages? _pages;
     private PdfDocumentReader? _reader;
@@ -283,7 +283,7 @@ public sealed partial class PdfDocument : IDisposable {
         LazyInitializer.EnsureInitialized(ref _resources, () => new PdfDocumentResources(this))!;
 
     /// <summary>Existing-page text search and editing operations.</summary>
-    public PdfDocumentTextEditor Text => Volatile.Read(ref _text) ??
+    public PdfDocumentTextEditor TextEditor => Volatile.Read(ref _text) ??
         LazyInitializer.EnsureInitialized(ref _text, () => new PdfDocumentTextEditor(this))!;
 
     /// <summary>Existing-page image placement discovery and editing operations.</summary>
@@ -348,36 +348,6 @@ public sealed partial class PdfDocument : IDisposable {
     /// </summary>
     public PdfDocumentForms Forms => Volatile.Read(ref _forms) ??
         LazyInitializer.EnsureInitialized(ref _forms, () => new PdfDocumentForms(this))!;
-
-    /// <summary>
-    /// Sets PDF metadata. Only values provided are updated; missing parameters keep previous values.
-    /// Pass an empty string to clear a previously assigned value.
-    /// </summary>
-    /// <param name="title">Document title metadata.</param>
-    /// <param name="author">Document author metadata.</param>
-    /// <param name="subject">Document subject metadata.</param>
-    /// <param name="keywords">Document keywords metadata.</param>
-    /// <returns>This <see cref="PdfDocument"/> for chaining.</returns>
-    public PdfDocument Meta(string? title = null, string? author = null, string? subject = null, string? keywords = null) {
-        EnsureGeneratedDocument();
-
-        if (title != null) {
-            _title = title.Length == 0 ? null : title;
-        }
-
-        if (author != null) {
-            _author = author.Length == 0 ? null : author;
-        }
-
-        if (subject != null) {
-            _subject = subject.Length == 0 ? null : subject;
-        }
-
-        if (keywords != null) {
-            _keywords = keywords.Length == 0 ? null : keywords;
-        }
-        return this;
-    }
 
     // Internal getters for writer/compose
     internal System.Collections.Generic.IEnumerable<IPdfBlock> Blocks => _blocks;
@@ -665,6 +635,45 @@ public sealed partial class PdfDocument : IDisposable {
             : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
         return new PdfDocument(source, Pipeline.Append(step));
     }
+
+    /// <summary>
+    /// Makes an edit built as a separate internal document the content of this document. The edit is complete
+    /// before this runs, so a failed edit never reaches here and leaves the document unchanged. The associated
+    /// path, conversion input and editor objects stay; the previous source is released.
+    /// </summary>
+    internal void Adopt(PdfDocument edited) {
+        Guard.NotNull(edited, nameof(edited));
+        if (ReferenceEquals(edited, this)) return;
+        PdfDocumentSource? previous = _source;
+        PdfDocumentSource? next = edited._source;
+        if (next is null) {
+            throw new InvalidOperationException("An edit must produce PDF bytes.");
+        }
+
+        PdfPipelineReport? pipeline = Volatile.Read(ref edited._pipeline);
+        edited._source = null;
+        edited._pipeline = null;
+        _source = next;
+        Volatile.Write(ref _pipeline, pipeline);
+        Volatile.Write(ref _completedOutput, null);
+        DiscardPassedTextPreflight();
+        if (previous is not null && !ReferenceEquals(previous, next)) previous.Dispose();
+    }
+
+    /// <summary>Makes edited bytes the content of this document and records the edit in the pipeline.</summary>
+    internal void AdoptBytes(byte[] inputBytes, byte[] outputBytes, PdfLoadOptions? readOptions, string operationName, CancellationToken cancellationToken = default) =>
+        Adopt(WithBytes(inputBytes, outputBytes, readOptions, operationName, cancellationToken: cancellationToken));
+
+    /// <summary>Makes an editor's output the content of this document and returns the editor's evidence.</summary>
+    internal T ApplyEdit<T>(T result, string operationName, CancellationToken cancellationToken = default) where T : class, IPdfEditOutput {
+        Guard.NotNull(result, nameof(result));
+        AdoptBytes(result.PdfBytes, result.EditReadOptions, operationName, cancellationToken);
+        return result;
+    }
+
+    /// <summary>Makes edited bytes the content of this document, using the current bytes as the edit input.</summary>
+    internal void AdoptBytes(byte[] outputBytes, PdfLoadOptions? readOptions, string operationName, CancellationToken cancellationToken = default) =>
+        AdoptBytes(GetBytesForOperation(cancellationToken), outputBytes, readOptions, operationName, cancellationToken);
 
     private sealed class Scope : System.IDisposable {
         private readonly PdfDocument _doc;

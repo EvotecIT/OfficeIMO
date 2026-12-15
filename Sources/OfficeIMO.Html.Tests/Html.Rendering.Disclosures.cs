@@ -42,7 +42,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("VISIBLE-SUMMARY", text, StringComparison.Ordinal);
         Assert.Contains("PRINT-BODY", text, StringComparison.Ordinal);
         Assert.DoesNotContain("HIDDEN-", text, StringComparison.Ordinal);
-        Assert.Equal("PRINT-HEADING", Assert.Single(inspection.Outlines).Title);
+        Assert.Equal("PRINT-HEADING", Assert.Single(inspection.Bookmarks).Title);
     }
 
     [Theory]

@@ -3,23 +3,23 @@ namespace OfficeIMO.Pdf;
 /// <summary>Controls conservative recovery of paragraphs split across adjacent PDF pages.</summary>
 public sealed class PdfLogicalParagraphContinuationOptions {
     /// <summary>Whether adjacent page-edge paragraph segments may be merged. Default: true.</summary>
-    public bool MergePageContinuations { get; init; } = true;
+    public bool MergePageContinuations { get; set; } = true;
 
     /// <summary>
     /// Whether an explicit soft hyphen may be removed while joining segments.
     /// Default: false. Visible hyphens are always preserved because geometry cannot distinguish
     /// an authored hyphen from a discretionary line break.
     /// </summary>
-    public bool RejoinSoftHyphens { get; init; }
+    public bool RejoinSoftHyphens { get; set; }
 
     /// <summary>Maximum adjacent page segments in one recovered paragraph. Default: 16.</summary>
-    public int MaxSegmentsPerParagraph { get; init; } = 16;
+    public int MaxSegmentsPerParagraph { get; set; } = 16;
 
     /// <summary>Maximum horizontal geometry difference in visual PDF points. Default: 24.</summary>
-    public OfficeLength GeometryTolerance { get; init; } = OfficeLength.Points(24D);
+    public OfficeLength GeometryTolerance { get; set; } = OfficeLength.Points(24D);
 
     /// <summary>Minimum normalized continuation confidence required for a merge. Default: 0.75.</summary>
-    public double MinConfidence { get; init; } = 0.75D;
+    public double MinConfidence { get; set; } = 0.75D;
 
     internal static PdfLogicalParagraphContinuationOptions Resolve(PdfLogicalParagraphContinuationOptions? options) {
         PdfLogicalParagraphContinuationOptions effective = options ?? new PdfLogicalParagraphContinuationOptions();

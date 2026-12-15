@@ -21,13 +21,13 @@ internal sealed partial class PdfWorkspace {
         CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
         // Empty strings clear a field; the engine keeps the Info dictionary and XMP packet in step.
         MutateBytesAsync(PdfWorkspaceOperationKind.Metadata, "Updated document properties", [],
-            bytes => LoadDocument(bytes).UpdateProperties(title, author, subject, keywords).ToBytes(),
+            bytes => Edit(bytes, document => document.UpdateProperties(new PdfDocumentProperties { Title = title, Author = author, Subject = subject, Keywords = keywords })),
             cancellationToken, progress);
 
     internal Task EditBookmarksAsync(string description, IReadOnlyList<int> pages, Action<PdfBookmarkEditSession> edit,
         CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateBytesAsync(PdfWorkspaceOperationKind.Bookmarks, description, pages,
-            bytes => LoadDocument(bytes).Bookmarks.Edit(edit).ToBytes(), cancellationToken, progress);
+            bytes => Edit(bytes, document => document.Bookmarks.Edit(edit)), cancellationToken, progress);
 
     internal Task AddAttachmentAsync(string fileName, byte[] data, CancellationToken cancellationToken,
         IProgress<PdfWorkspaceProgress>? progress = null) {
@@ -35,13 +35,13 @@ internal sealed partial class PdfWorkspace {
             throw new InvalidOperationException($"An attachment named {fileName} already exists. Remove it first or rename the file.");
         var file = new PdfEmbeddedFile(fileName, data, GuessMimeType(fileName), modificationDate: DateTimeOffset.Now);
         return MutateBytesAsync(PdfWorkspaceOperationKind.Attachments, "Attached " + fileName, [],
-            bytes => RequireValid(LoadDocument(bytes).Attachments.Add(file)).ToBytes(), cancellationToken, progress);
+            bytes => Edit(bytes, document => RequireValid(document.Attachments.Add(file))), cancellationToken, progress);
     }
 
     internal Task RemoveAttachmentAsync(PdfAttachmentInfo attachment, CancellationToken cancellationToken,
         IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateBytesAsync(PdfWorkspaceOperationKind.Attachments, "Removed attachment " + attachment.FileName, [],
-            bytes => RequireValid(LoadDocument(bytes).Attachments.Remove(attachment)).ToBytes(), cancellationToken, progress);
+            bytes => Edit(bytes, document => RequireValid(document.Attachments.Remove(attachment))), cancellationToken, progress);
 
     internal async Task SaveAttachmentAsync(PdfAttachmentInfo attachment, string destination, CancellationToken cancellationToken) {
         PdfDocument snapshot = CreateDocumentSnapshot();
@@ -63,7 +63,7 @@ internal sealed partial class PdfWorkspace {
         var stampOptions = new PdfCanvasStampOptions();
         if (!string.IsNullOrWhiteSpace(options.PageRange)) stampOptions.TargetPages = OfficePageSelector.Parse(options.PageRange!.Trim());
         return MutateBytesAsync(PdfWorkspaceOperationKind.HeaderFooter, "Added header and footer", targets,
-            bytes => LoadDocument(bytes).Stamp.Content((canvas, context) => {
+            bytes => Edit(bytes, document => document.Stamp.Content((canvas, context) => {
                 string Expand(string template) => template
                     .Replace("{page}", (context.PageNumber + options.StartNumber - 1).ToString(CultureInfo.CurrentCulture), StringComparison.OrdinalIgnoreCase)
                     .Replace("{pages}", (context.PageCount + options.StartNumber - 1).ToString(CultureInfo.CurrentCulture), StringComparison.OrdinalIgnoreCase)
@@ -85,7 +85,7 @@ internal sealed partial class PdfWorkspace {
                 Draw(options.FooterLeft, footerY, OfficeAlignment.Left);
                 Draw(options.FooterCenter, footerY, OfficeAlignment.Center);
                 Draw(options.FooterRight, footerY, OfficeAlignment.Right);
-            }, stampOptions).ToBytes(),
+            }, stampOptions)),
             cancellationToken, progress);
     }
 
@@ -93,8 +93,8 @@ internal sealed partial class PdfWorkspace {
     internal Task ResizePagesAsync(IReadOnlyList<int> pageNumbers, PdfPageSize size, PdfPageResizeMode mode, CancellationToken cancellationToken,
         IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateBytesAsync(PdfWorkspaceOperationKind.Resize, "Resized pages", pageNumbers,
-            bytes => LoadDocument(bytes).Pages.Resize(new PdfPageResizeOptions(size) { Mode = mode },
-                pageNumbers.Count == 0 ? null : OfficePageSelector.From(pageNumbers.ToArray()), cancellationToken).ToBytes(),
+            bytes => Edit(bytes, document => document.Pages.Resize(new PdfPageResizeOptions(size) { Mode = mode },
+                pageNumbers.Count == 0 ? null : OfficePageSelector.From(pageNumbers.ToArray()), cancellationToken)),
             cancellationToken, progress);
 
     internal async Task<int> ExportDocumentAsync(PdfExportKind kind, string destination, CancellationToken cancellationToken,
@@ -124,8 +124,8 @@ internal sealed partial class PdfWorkspace {
     private static string ExportFormData(PdfDocument snapshot, IReadOnlyDictionary<string, PdfFormFieldValue>? formDrafts) {
         if (formDrafts is { Count: > 0 }) {
             PdfMutationPlan plan = snapshot.PlanMutation(PdfMutationOperation.FillFormFields, formDrafts.Keys);
-            snapshot = plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly
-                ? snapshot.Forms.AppendRevision(formDrafts) : snapshot.Forms.Fill(formDrafts);
+            if (plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly) snapshot.Forms.AppendRevision(formDrafts);
+            else snapshot.Forms.Fill(formDrafts);
         }
         return snapshot.Forms.ExportXfdf();
     }
@@ -143,7 +143,7 @@ internal sealed partial class PdfWorkspace {
         PdfFormDataSet data = await RunNonDetachableCpuWorkAsync(
             () => PdfFormDataSet.ParseXfdfBytes(snapshot.Bytes), cancellationToken).ConfigureAwait(false);
         await MutateBytesAsync(PdfWorkspaceOperationKind.FormFill, "Imported form data from " + _storage.Describe(source).Name, [],
-            bytes => LoadDocument(bytes).Forms.ImportData(data).ToBytes(), cancellationToken, progress).ConfigureAwait(false);
+            bytes => Edit(bytes, document => document.Forms.ImportData(data)), cancellationToken, progress).ConfigureAwait(false);
     }
 
     internal Task WriteTextOutputAsync(string destination, string content, CancellationToken cancellationToken) {

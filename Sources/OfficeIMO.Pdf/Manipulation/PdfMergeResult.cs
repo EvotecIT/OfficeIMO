@@ -85,7 +85,7 @@ public sealed class PdfMergeReport {
 }
 
 /// <summary>Merged PDF bytes plus the policy decisions and readback evidence.</summary>
-public sealed class PdfMergeResult : IOfficeResult<PdfDocument> {
+internal sealed class PdfMergeResult : IOfficeResult<PdfDocument> {
     private readonly byte[] _pdf;
     private readonly PdfReadDocument? _readDocument;
     private readonly PdfDocumentSource? _deferredSource;

@@ -234,7 +234,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendOutlineNavigation(StringBuilder builder, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
-        if (!options.IncludeOutlines || document.Outlines.Count == 0) {
+        if (!options.IncludeOutlines || document.Bookmarks.Count == 0) {
             return;
         }
 
@@ -244,19 +244,19 @@ public static partial class PdfHtmlConverterExtensions {
         }
 
         builder.Append("<nav class=\"pdf-outline\" aria-label=\"PDF outline\" data-outline-count=\"");
-        builder.Append(CountOutlines(document.Outlines).ToString(CultureInfo.InvariantCulture));
+        builder.Append(CountOutlines(document.Bookmarks).ToString(CultureInfo.InvariantCulture));
         builder.Append("\" data-rendered-outline-count=\"");
         builder.Append(renderedOutlineCount.ToString(CultureInfo.InvariantCulture));
         builder.AppendLine("\">");
         builder.AppendLine("<ol>");
-        AppendOutlineItems(builder, document.Outlines, document, pages);
+        AppendOutlineItems(builder, document.Bookmarks, document, pages);
         builder.AppendLine("</ol>");
         builder.AppendLine("</nav>");
     }
 
-    private static void AppendOutlineItems(StringBuilder builder, IReadOnlyList<PdfCore.PdfOutlineItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
+    private static void AppendOutlineItems(StringBuilder builder, IReadOnlyList<PdfCore.PdfBookmarkItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfCore.PdfOutlineItem outline = outlines[i];
+            PdfCore.PdfBookmarkItem outline = outlines[i];
             if (!ShouldRenderOutline(outline, document, pages)) {
                 continue;
             }
@@ -265,7 +265,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
-    private static void AppendOutlineItem(StringBuilder builder, PdfCore.PdfOutlineItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
+    private static void AppendOutlineItem(StringBuilder builder, PdfCore.PdfBookmarkItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         builder.Append("<li data-outline-level=\"");
         builder.Append(outline.Level.ToString(CultureInfo.InvariantCulture));
         builder.Append("\" data-expanded=\"");
@@ -322,7 +322,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.Append('"');
     }
 
-    private static int CountOutlines(IReadOnlyList<PdfCore.PdfOutlineItem> outlines) {
+    private static int CountOutlines(IReadOnlyList<PdfCore.PdfBookmarkItem> outlines) {
         int count = 0;
         for (int i = 0; i < outlines.Count; i++) {
             count++;
@@ -334,19 +334,19 @@ public static partial class PdfHtmlConverterExtensions {
 
     private static int CountRenderedOutlines(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         int count = 0;
-        CountRenderedOutlines(document.Outlines, document, pages, ref count);
+        CountRenderedOutlines(document.Bookmarks, document, pages, ref count);
         return count;
     }
 
     private static int CountPreservedOutlines(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         int count = 0;
-        CountPreservedOutlines(document.Outlines, document, pages, ref count);
+        CountPreservedOutlines(document.Bookmarks, document, pages, ref count);
         return count;
     }
 
-    private static void CountPreservedOutlines(IReadOnlyList<PdfCore.PdfOutlineItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, ref int count) {
+    private static void CountPreservedOutlines(IReadOnlyList<PdfCore.PdfBookmarkItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, ref int count) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfCore.PdfOutlineItem outline = outlines[i];
+            PdfCore.PdfBookmarkItem outline = outlines[i];
             if (!ShouldRenderOutline(outline, document, pages)) {
                 continue;
             }
@@ -358,9 +358,9 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
-    private static void CountRenderedOutlines(IReadOnlyList<PdfCore.PdfOutlineItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, ref int count) {
+    private static void CountRenderedOutlines(IReadOnlyList<PdfCore.PdfBookmarkItem> outlines, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, ref int count) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfCore.PdfOutlineItem outline = outlines[i];
+            PdfCore.PdfBookmarkItem outline = outlines[i];
             if (!ShouldRenderOutline(outline, document, pages)) {
                 continue;
             }
@@ -370,7 +370,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
-    private static bool ShouldRenderOutline(PdfCore.PdfOutlineItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
+    private static bool ShouldRenderOutline(PdfCore.PdfBookmarkItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         if (outline.PageNumber.HasValue) {
             return IsPageInRenderScope(outline.PageNumber.Value, pages) || HasRenderableOutlineChildren(outline, document, pages);
         }
@@ -378,7 +378,7 @@ public static partial class PdfHtmlConverterExtensions {
         return AreAllDocumentPagesSelected(document, pages) || HasRenderableOutlineChildren(outline, document, pages);
     }
 
-    private static bool HasRenderableOutlineChildren(PdfCore.PdfOutlineItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
+    private static bool HasRenderableOutlineChildren(PdfCore.PdfBookmarkItem outline, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         for (int i = 0; i < outline.Children.Count; i++) {
             if (ShouldRenderOutline(outline.Children[i], document, pages)) {
                 return true;
