@@ -186,7 +186,7 @@ Package boundaries follow principle 7.
 - Image export stays in the Excel and PowerPoint packages, whose renderers draw with Core's drawing types. Word paginates through the PDF layout engine, so Word page images live in `OfficeIMO.Word.Pdf` together with PDF export.
 - `OfficeIMO.Word.Pdf` and `OfficeIMO.PowerPoint.Pdf` change direction in 3.6: today they convert PDF into Word and PowerPoint; afterwards they convert Word and PowerPoint into PDF, and the reverse lives in `OfficeIMO.Pdf.Word` and `OfficeIMO.Pdf.PowerPoint`. `MIGRATION.md` states this first, because the package names stay the same while their contents change.
 - The `OfficeIMO` package is the front door. It references Word, Excel, PowerPoint, PDF and Markdown, the adapters between them, `OfficeConverter` and Reader with its format handlers. `dotnet add package OfficeIMO` is the first line of the README. The NuGet ID is already registered to this project (two unlisted 0.1.x versions from 2022).
-- Namespaces stay per format (`OfficeIMO.Word`, `OfficeIMO.Excel`). The `OfficeIMO` namespace already holds Core's shared types. All shared foundations live there, including `OfficeColor` and `OfficeColorRole`, which move from `OfficeIMO.Drawing`; `OfficeConverter` and the batch types join them, and the existing `OfficeDocumentFormat` enum names formats.
+- Namespaces stay per format (`OfficeIMO.Word`, `OfficeIMO.Excel`). The `OfficeIMO` namespace already holds Core's shared types. All shared foundations live there, including `OfficeColor`, `OfficeColorRole`, the image export types, page sizes, the chart contract (`OfficeChartData`, `OfficeChartSnapshot`, `OfficeChartStyle`, `OfficeChartLayout` and the chart value enums) and the shared text formatting enums; `OfficeIMO.Drawing` keeps the drawing scene, renderers, codecs and drawing primitives; `OfficeConverter` and the batch types join them, and the existing `OfficeDocumentFormat` enum names formats.
 - Every library keeps the frameworks it supports today, and 3.6 drops none of them: `netstandard2.0`, `net472`, `net8.0` and `net10.0`. Windows builds add `net472`, as they do today. This includes the `OfficeIMO` front door, `OfficeConverter`, the batch engine and `OfficeIMO.Workflows`, so .NET Framework applications and Windows PowerShell 5.1 get the same conversion routes as modern .NET. The batch engine runs on every framework and uses newer runtime APIs where they exist. `OfficeIMO.Workflows` and `OfficeIMO.Workflows.IWork`, which target only modern .NET today, gain the same targets. A route whose engine is modern-only (for example invoice validation) is registered only on the frameworks that engine supports. Other packages that target only modern .NET today (Tool, AI, Odbc, Studio, Data.Arrow, the KSeF and browser-PDF adapters) keep their targets.
 - `net8.0` is dropped in a later release, after .NET 8 reaches end of support on 10 November 2026, not as part of 3.6.
 - `IsAotCompatible` and the trimming analyzers are on for the `net8.0` and `net10.0` builds of every library. The `netstandard2.0` and `net472` builds keep a test run on .NET Framework on Windows.
@@ -450,7 +450,6 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
 ### C\#
 
 ```csharp
-using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;

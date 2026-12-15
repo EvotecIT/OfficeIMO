@@ -57,8 +57,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.True(node.Italic);
         var link = Assert.Single(page.Connectors).TextStyle!;
         Assert.Equal(9, link.FontSize!.Value.ToPoints(), 5);
-        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
-        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
+        Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
+        Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
         Assert.False(link.Bold == true);
     }
 

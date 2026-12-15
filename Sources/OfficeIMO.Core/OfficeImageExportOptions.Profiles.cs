@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Shared rendering-profile configuration for all image export option types.</summary>
 public static class OfficeImageExportOptionsExtensions {

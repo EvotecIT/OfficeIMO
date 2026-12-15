@@ -588,8 +588,8 @@ foreach (var page in pages) {
 For direct PNG output from a drawing, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
 
 ```csharp
-var options = new OfficeIMO.Drawing.OfficeImageExportOptions {
-    Format = OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+var options = new OfficeIMO.OfficeImageExportOptions {
+    Format = OfficeIMO.OfficeImageExportFormat.Png,
     Scale = 96d / 72,
     LossPolicy = OfficeIMO.OfficeLossPolicy.Fail
 };

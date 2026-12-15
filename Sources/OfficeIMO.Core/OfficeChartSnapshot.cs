@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Dependency-free chart snapshot that can be rendered by shared OfficeIMO visual engines.
@@ -15,7 +17,9 @@ public sealed class OfficeChartSnapshot {
     /// <param name="height">Requested physical render height.</param>
     /// <param name="style">Optional shared chart style metadata.</param>
     /// <param name="layout">Optional shared chart layout metadata.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
+#pragma warning restore RS0026
         OfficeChartData data, OfficeLength width, OfficeLength height,
         OfficeChartStyle? style = null, OfficeChartLayout? layout = null)
         : this(name, title, chartKind, data, width, height,
@@ -33,7 +37,9 @@ public sealed class OfficeChartSnapshot {
     /// <param name="height">Requested physical render height.</param>
     /// <param name="bubbleScalePercent">Bubble diameter scale as a percentage from zero through 300.</param>
     /// <param name="bubbleSizeMode">Whether bubble values represent area or width.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartSnapshot(string name, string? title, OfficeChartType chartKind,
+#pragma warning restore RS0026
         OfficeChartData data, OfficeLength width, OfficeLength height,
         double bubbleScalePercent,
         OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area)

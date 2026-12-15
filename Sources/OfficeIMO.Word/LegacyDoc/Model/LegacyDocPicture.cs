@@ -3,7 +3,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         private readonly byte[] _imageBytes;
 
         internal LegacyDocPicture(byte[] imageBytes, string contentType, double widthPixels, double heightPixels,
-            OfficeIMO.Drawing.OfficeImageSourceCrop crop = default) {
+            OfficeIMO.OfficeImageSourceCrop crop = default) {
             _imageBytes = imageBytes == null ? throw new ArgumentNullException(nameof(imageBytes)) : (byte[])imageBytes.Clone();
             ContentType = contentType ?? throw new ArgumentNullException(nameof(contentType));
             WidthPixels = widthPixels;
@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         internal double HeightPixels { get; }
 
-        internal OfficeIMO.Drawing.OfficeImageSourceCrop Crop { get; }
+        internal OfficeIMO.OfficeImageSourceCrop Crop { get; }
 
         internal string FileName => ContentType.ToLowerInvariant() switch {
             "image/png" => "legacy-picture.png",

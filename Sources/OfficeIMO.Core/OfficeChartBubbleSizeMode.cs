@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Defines how bubble values are translated into rendered bubble dimensions.

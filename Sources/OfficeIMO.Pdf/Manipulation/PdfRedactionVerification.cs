@@ -77,7 +77,7 @@ internal static partial class PdfRedactionVerification {
         if (options.CheckManagedRendering) {
             // Every page is rendered in batches within the per-call page limit; the output byte limit spans all batches.
             const int batchPages = 100;
-            var renderOptions = new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true, MaxOutputs = batchPages };
+            var renderOptions = new PdfImageExportOptions { Format = global::OfficeIMO.OfficeImageExportFormat.Svg, ContinueOnError = true, MaxOutputs = batchPages };
             PdfReadDocument rendered = PdfReadDocument.Open(redactedPdf, effectiveReadOptions, options.CancellationToken);
             int pageCount = rendered.Pages.Count;
             long totalOutputBytes = 0;

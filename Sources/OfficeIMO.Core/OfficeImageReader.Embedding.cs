@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     /// <summary>Converts HEIC still images to PNG for Office document embedding, leaving other recognized formats unchanged.</summary>

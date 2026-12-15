@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Policy applied when requested raster dimensions exceed a configured safety limit.</summary>
 public enum OfficeRasterOverflowBehavior {

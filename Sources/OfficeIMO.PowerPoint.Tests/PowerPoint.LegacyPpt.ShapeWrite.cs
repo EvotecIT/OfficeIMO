@@ -575,7 +575,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank);
                 using var stream = new MemoryStream(image, writable: false);
                 PowerPointImage picture = slide.AddImage(stream,
-                    OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(158750), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
+                    OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(158750), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
                 picture.Name = "Tertiary visibility picture";
                 picture.Hidden = true;
                 picture.RecolorColor = OfficeColor.Orange;

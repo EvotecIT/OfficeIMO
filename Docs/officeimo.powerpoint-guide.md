@@ -173,8 +173,8 @@ File.WriteAllBytes("Regions-1.png", deck.Slides[0].ToImage().Bytes);
 
 int number = 0;
 foreach (PowerPointChart chart in deck.Slides.SelectMany(slide => slide.AllCharts)) {
-    chart.SaveAsImage($"Regions-chart-{++number}.svg", new OfficeIMO.Drawing.OfficeChartImageExportOptions {
-        Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg });
+    chart.SaveAsImage($"Regions-chart-{++number}.svg", new OfficeIMO.OfficeChartImageExportOptions {
+        Format = OfficeIMO.OfficeImageExportFormat.Svg });
 }
 ```
 
@@ -774,7 +774,7 @@ slide.AddChart(OfficeChartType.Doughnut, mix, new OfficeIMO.PowerPoint.PowerPoin
 Attach `OfficeSeries.WithPointStyles` when authoring shared chart data, or call
 `chart.SetDataPointStyle(seriesIndex, pointIndex, style)` to edit an existing native chart.
 Styles support solid fill, explicit no-fill, outlines, and seven hatch patterns from
-`OfficeIMO.Drawing.OfficeChartHatchPattern`. A null style clears the point's fill and outline
+`OfficeIMO.OfficeChartHatchPattern`. A null style clears the point's fill and outline
 overrides. Values remain unchanged and the chart remains editable in PowerPoint.
 
 Supported point appearances survive save/reopen, shared data updates, snapshots, image and

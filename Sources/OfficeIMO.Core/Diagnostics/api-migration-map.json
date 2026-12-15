@@ -35,9 +35,9 @@
       "notes": "Map shared horizontal alignment only. Keep format-only distributed, fill, decimal/tab, and vertical alignment semantics explicit; they are not interchangeable with Justify. Start and End depend on content direction."
     },
     {
-      "target": "OfficeIMO.Drawing.OfficeImageFormat",
+      "target": "OfficeIMO.OfficeImageFormat",
       "replace": [
-        "OfficeIMO.Drawing.OfficeImageExportFormat",
+        "OfficeIMO.OfficeImageExportFormat",
         "ImagePartType (Open XML SDK)"
       ],
       "notes": "Keep the existing Core image format. Export capabilities remain format-specific subsets; map legacy image part types to the corresponding image format at each format boundary."
@@ -60,7 +60,7 @@
     }
   ],
   "themeMigration": {
-    "replace": "OfficeIMO.Drawing.OfficeVisualThemeKind",
+    "replace": "OfficeIMO.OfficeVisualThemeKind",
     "target": "OfficeIMO.OfficeTheme",
     "notes": "The legacy enum is used by HTML and Markdown-facing render options with different profiles; replacement requires consumer migration. OfficeThemeChartStyle contains authoring tokens; OfficeChartStyle remains the existing renderer override model. M2/M6 map authoring tokens to renderer/native settings. Theme roles with native slots retain their identity until the format writer; status roles resolve to literal colors. ThemeSlot uses accent1-6, dk1 for Text, dk2 for TextMuted, lt1 for Background. Themes populate these identities even in dark palettes. OfficeTheme.FromDocument and per-format application are not implemented in Core."
   },

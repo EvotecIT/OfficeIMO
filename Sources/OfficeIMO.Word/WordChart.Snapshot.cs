@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
                 OfficeOpenXmlChartSeriesReader.Result? result = group.Is(NsC, "scatterChart")
                     ? OfficeOpenXmlChartSeriesReader.ReadScatter(series, scheme, (int)MaxCachedChartPoints,
                         visibility: visibility)
-                    : OfficeOpenXmlChartSeriesReader.ReadCategories(series, kind, scheme, OfficeIMO.Drawing.OfficeChartAxisGroup.Primary, (int)MaxCachedChartPoints,
+                    : OfficeOpenXmlChartSeriesReader.ReadCategories(series, kind, scheme, OfficeIMO.OfficeChartAxisGroup.Primary, (int)MaxCachedChartPoints,
                         visibility: visibility);
                 if (result == null || result.Series.Any(item => item.HasUnsupportedAppearance)) return false;
                 var data = new WordChartData(result.Categories, result.Series.Select(item => new WordChartSeries(item.Data)).ToArray());

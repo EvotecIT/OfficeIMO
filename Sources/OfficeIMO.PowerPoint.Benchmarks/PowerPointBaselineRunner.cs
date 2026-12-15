@@ -301,7 +301,7 @@ internal static class PowerPointBaselineRunner {
             PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(
                 new PdfCore.PdfImageExportOptions {
                     Scale = 0.75D,
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                     MaxOutputs = fixture.SlideCount,
                     ContinueOnError = false,
                     MaxOutputBytes = Math.Max(256L * 1024L * 1024L,

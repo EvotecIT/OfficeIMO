@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     /// <summary>Decodes and validates a bounded base64 PNG, JPEG or SVG data URI.</summary>

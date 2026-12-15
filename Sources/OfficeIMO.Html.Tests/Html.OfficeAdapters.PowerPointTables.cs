@@ -501,7 +501,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
         string[] sourceRelationships = readOnlyPart.InternalRelationships().Select(part => part.Id).OrderBy(id => id).ToArray();
 
-        string html = readOnly.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeIMO.Drawing.OfficeVisualThemeKind.Report }, out OfficeConversionReport report);
+        string html = readOnly.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeIMO.OfficeVisualThemeKind.Report }, out OfficeConversionReport report);
 
         var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
         var cells = parsed.QuerySelectorAll("td");

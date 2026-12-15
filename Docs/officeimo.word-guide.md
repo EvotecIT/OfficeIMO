@@ -1391,14 +1391,14 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new WordChar
     Title = "Status", Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(180)
 });
 chart.SetDataPointStyle(0, 1,
-    new OfficeIMO.Drawing.OfficeChartPointStyle(noFill: true,
+    new OfficeIMO.OfficeChartPointStyle(noFill: true,
         outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: OfficeIMO.OfficeLength.Points(2)));
 ```
 
 ## Individual chart point styles
 
 Use `chart.SetDataPointStyle(seriesIndex, pointIndex, style)` to apply an
-`OfficeIMO.Drawing.OfficeChartPointStyle` to a native Word chart. Solid fill, explicit no-fill,
+`OfficeIMO.OfficeChartPointStyle` to a native Word chart. Solid fill, explicit no-fill,
 outlines with optional joins, and seven hatch patterns are supported without changing
 the chart values.
 Passing null clears the point's fill and outline overrides.

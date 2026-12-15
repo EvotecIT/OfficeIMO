@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;

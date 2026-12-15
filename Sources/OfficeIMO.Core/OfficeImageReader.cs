@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Bounded image metadata reader used to avoid full image decoding dependencies.

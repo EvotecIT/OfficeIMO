@@ -21,7 +21,7 @@ internal static class PowerPointWorkloads {
             }
             if (index % 5 == 0) {
                 using var image = new MemoryStream(Content.Image, writable: false);
-                slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png, OfficeLength.Points(480), OfficeLength.Points(200),
+                slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeLength.Points(480), OfficeLength.Points(200),
                     OfficeLength.Points(120), OfficeLength.Points(60));
             }
         }

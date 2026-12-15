@@ -89,7 +89,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures a single data label point by series index and point index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabelForPoint(int seriesIndex, int pointIndex, bool? showValue = null,
+#pragma warning restore RS0026
             bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null,
             bool? showPercent = null, OfficeChartDataLabelPosition? position = null, string? numberFormat = null,
             bool sourceLinked = false) {
@@ -116,7 +118,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures a single data label point by series name and point index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabelForPoint(string seriesName, int pointIndex, bool? showValue = null,
+#pragma warning restore RS0026
             bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null,
             bool? showPercent = null, OfficeChartDataLabelPosition? position = null, string? numberFormat = null,
             bool sourceLinked = false, bool ignoreCase = true) {
@@ -243,7 +247,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Enables callout-style labels for a specific point by series index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabelCalloutsForPoint(int seriesIndex, int pointIndex, bool enabled = true,
+#pragma warning restore RS0026
             OfficeChartDataLabelPosition? position = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
@@ -268,7 +274,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Enables callout-style labels for a specific point by series name.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabelCalloutsForPoint(string seriesName, int pointIndex, bool enabled = true,
+#pragma warning restore RS0026
             OfficeChartDataLabelPosition? position = null,
             bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);

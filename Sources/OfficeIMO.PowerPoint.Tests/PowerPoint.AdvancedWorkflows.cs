@@ -705,7 +705,7 @@ namespace OfficeIMO.Tests {
             control.AddSlide().AddTitle("Filtered thumbnail");
             withPicture.AddSlide().AddTitle("Filtered thumbnail");
             withPicture.Slides[0].AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(255, 0, 0)),
-                OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
+                OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
                 global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(120));
 
             var controlOptions = new PowerPointPdfExportOptions { PageLayout = layout };

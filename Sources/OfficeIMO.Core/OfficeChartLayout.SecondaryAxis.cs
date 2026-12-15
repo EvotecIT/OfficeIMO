@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public sealed partial class OfficeChartLayout {
     /// <summary>Independent secondary value-axis scale and format, or automatic settings when absent.</summary>

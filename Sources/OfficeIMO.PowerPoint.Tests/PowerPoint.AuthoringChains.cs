@@ -63,7 +63,7 @@ public sealed class PowerPointAuthoringChainsTests {
         chart.DataLabelShapeStyle(noFill: true, noLine: true)
             .DataLabelShapeStyle(OfficeColor.Accent2, OfficeColor.Accent3)
             .DataLabelTextStyle(italic: true, color: OfficeColor.Accent4, fontFamily: "Aptos")
-            .SetSeriesMarker(0, OfficeIMO.Drawing.OfficeChartMarkerShape.Circle, fillColor: OfficeColor.Accent5)
+            .SetSeriesMarker(0, OfficeIMO.OfficeChartMarkerShape.Circle, fillColor: OfficeColor.Accent5)
             .SetSeriesFillColor(0, OfficeColor.Accent6);
         using var package = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
         var slidePart = package.PresentationPart!.SlideParts.Single();

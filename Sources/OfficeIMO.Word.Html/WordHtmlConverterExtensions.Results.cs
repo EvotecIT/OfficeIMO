@@ -103,14 +103,14 @@ public static partial class WordHtmlConverterExtensions {
         return source.QuerySelector("body *") != null;
     }
 
-    private static OfficeIMO.Drawing.OfficePageSize ResolveWordProjectionPageSize(HtmlWordExportOptions options) {
+    private static OfficeIMO.OfficePageSize ResolveWordProjectionPageSize(HtmlWordExportOptions options) {
         WordPageSizeDefinition definition = ResolveWordPageSizeDefinition(options.DefaultPageSize);
         double widthInches = checked((uint)(definition.Width.ToTwips())) / 1440D;
         double heightInches = checked((uint)(definition.Height.ToTwips())) / 1440D;
         if (options.DefaultOrientation == OfficePageOrientation.Landscape) {
             (widthInches, heightInches) = (heightInches, widthInches);
         }
-        return new OfficeIMO.Drawing.OfficePageSize(global::OfficeIMO.OfficeLength.Inches(widthInches), global::OfficeIMO.OfficeLength.Inches(heightInches));
+        return new OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Inches(widthInches), global::OfficeIMO.OfficeLength.Inches(heightInches));
     }
 
     private static WordPageSizeDefinition ResolveWordPageSizeDefinition(WordPageSize? pageSize) =>

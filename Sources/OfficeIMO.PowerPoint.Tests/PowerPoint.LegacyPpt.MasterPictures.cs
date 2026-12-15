@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
             int layoutIndex = seed.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
             PowerPointSlide slide = seed.AddSlide(0, layoutIndex);
             using var image = new MemoryStream(imageBytes, writable: false);
-            slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png,
+            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png,
                 OfficeLength.Emus(450000L), OfficeLength.Emus(300000L), OfficeLength.Emus(800000L), OfficeLength.Emus(600000L));
 
             using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {

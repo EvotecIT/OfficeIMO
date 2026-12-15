@@ -39,7 +39,7 @@ public sealed partial class PdfRenderStageWorkload {
         };
         _controlOptions = new PdfImageExportOptions {
             PageSelector = OfficePageSelector.Parse("1-" + PreviewPages),
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = Scale * 72D / 96D,
             BackgroundColor = OfficeColor.White,
             MaxOutputs = PreviewPages,

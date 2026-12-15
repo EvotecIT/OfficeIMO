@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Raised when an image render exceeds its configured deadline.</summary>
 public sealed class OfficeImageExportTimeoutException : TimeoutException {

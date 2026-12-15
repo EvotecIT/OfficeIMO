@@ -368,8 +368,8 @@ public static partial class MarkdownPdfConverterExtensions {
     private static PdfCore.PdfParagraph ApplyStyle(PdfCore.PdfParagraph builder, InlineStyle style) {
         builder.RunDefaults.Bold = style.Bold;
         builder.RunDefaults.Italic = style.Italic;
-        builder.RunDefaults.UnderlineStyle = (style.Underline) ? global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-        builder.RunDefaults.StrikeStyle = (style.Strike) ? global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.UnderlineStyle = (style.Underline) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.StrikeStyle = (style.Strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
         builder.RunDefaults.Baseline = style.Baseline;
 
         if (style.FontSize.HasValue) {

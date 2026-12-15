@@ -1003,7 +1003,7 @@ public static partial class PdfHtmlConverterExtensions {
         PdfCore.PdfExtractedImage sourceImage = image.SourceImage;
         if (!sourceImage.IsImageFile ||
             !PdfCore.PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] payload, out string mimeType, out _) ||
-            !OfficeIMO.Drawing.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
+            !OfficeIMO.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
             AddWarning(
                 options,
                 OfficeDiagnosticCodes.ImageDataUnavailable,

@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Reusable chart layout metadata shared by OfficeIMO chart renderers and format exporters.
@@ -94,7 +96,9 @@ public sealed partial class OfficeChartLayout {
     /// <param name="dataLabelPointIndexes">Optional zero-based point indexes that should render data labels per series.</param>
     /// <param name="hiddenDataLabelPointIndexes">Optional zero-based point indexes that should suppress data labels per series.</param>
     /// <param name="hiddenCategoryLegendIndexes">Optional zero-based category or slice legend indexes that should be suppressed.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartLayout(
+#pragma warning restore RS0026
         double? seriesLegendWidthRatio = null,
         double? categoryLegendWidthRatio = null,
         double? legendRowHeight = null,
@@ -331,7 +335,9 @@ public sealed partial class OfficeChartLayout {
     /// <param name="dataLabelPointIndexes">Optional zero-based point indexes that should render data labels per series.</param>
     /// <param name="hiddenDataLabelPointIndexes">Optional zero-based point indexes that should suppress data labels per series.</param>
     /// <param name="hiddenCategoryLegendIndexes">Optional zero-based category or slice legend indexes that should be suppressed.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartLayout(
+#pragma warning restore RS0026
         bool overlayLegend,
         double? seriesLegendWidthRatio = null,
         double? categoryLegendWidthRatio = null,

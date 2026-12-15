@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
                     using var image = new MemoryStream(imageBytes,
                         writable: false);
                     slide.BackgroundImage(image,
-                        OfficeIMO.Drawing.OfficeImageFormat.Png);
+                        OfficeIMO.OfficeImageFormat.Png);
                 }
 
                 PptWritePreflightReport preflight = created
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlideLayoutType.Blank);
             using var image = new MemoryStream(imageBytes, writable: false);
             slide.BackgroundImage(image,
-                OfficeIMO.Drawing.OfficeImageFormat.Png);
+                OfficeIMO.OfficeImageFormat.Png);
             return slide;
         }
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             using (var image = new MemoryStream(imageBytes,
                        writable: false)) {
                 imported.Slides[0].BackgroundImage(image,
-                    OfficeIMO.Drawing.OfficeImageFormat.Png);
+                    OfficeIMO.OfficeImageFormat.Png);
             }
 
             PptWritePreflightReport preflight = imported
@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
                 using var image = new MemoryStream(replacementImage,
                     writable: false);
                 replacement.Slides[0].BackgroundImage(image,
-                    OfficeIMO.Drawing.OfficeImageFormat.Png);
+                    OfficeIMO.OfficeImageFormat.Png);
                 PptWritePreflightReport preflight = replacement
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,

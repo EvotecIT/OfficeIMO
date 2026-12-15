@@ -15,7 +15,9 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="snapshot">Chart snapshot to render.</param>
     /// <param name="useMinimumCanvas">Whether to expand small snapshots to the shared default minimum chart canvas.</param>
     /// <returns>Vector drawing containing the chart plot area and series marks.</returns>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas = true) =>
+#pragma warning restore RS0027
         Render(snapshot, useMinimumCanvas, diagnostics: null);
 
     /// <summary>Renders a chart and reports unsupported point appearance to the caller's diagnostic sink.</summary>
@@ -669,7 +671,9 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="snapshot">Chart snapshot to render.</param>
     /// <param name="qualityOptions">Optional drawing quality analysis options.</param>
     /// <returns>Rendered chart drawing plus quality report.</returns>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeChartRenderingResult RenderWithQuality(OfficeChartSnapshot snapshot, OfficeDrawingQualityOptions? qualityOptions = null) {
+#pragma warning restore RS0026
         return RenderWithQuality(snapshot, useMinimumCanvas: true, qualityOptions);
     }
 
@@ -678,7 +682,9 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="useMinimumCanvas">Whether to enlarge small authored dimensions to the default minimum canvas.</param>
     /// <param name="qualityOptions">Optional drawing quality analysis options.</param>
     /// <returns>Rendered chart drawing plus quality report.</returns>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeChartRenderingResult RenderWithQuality(OfficeChartSnapshot snapshot, bool useMinimumCanvas, OfficeDrawingQualityOptions? qualityOptions = null) {
+#pragma warning restore RS0026
         OfficeDrawing drawing = Render(snapshot, useMinimumCanvas);
         OfficeDrawingQualityReport qualityReport = OfficeDrawingQualityAnalyzer.Analyze(drawing, qualityOptions);
         if (HasUnsupportedAreaPointStyles(snapshot)) {

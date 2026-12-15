@@ -44,7 +44,7 @@ internal static class PdfCorpusProbe {
             }
             IReadOnlyList<PdfPageRenderResult> renders = document.Render.Pages(
                 new PdfImageExportOptions {
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
                     PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1"),
                     MaxOutputs = 1,
                     MaxOutputBytesPerPage = 8L * 1024L * 1024L,

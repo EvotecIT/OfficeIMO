@@ -35,12 +35,12 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="newImage">Stream containing the new image data.</param>
         /// <param name="type">Image format of the new image.</param>
-        public void UpdateImage(Stream newImage, OfficeIMO.Drawing.OfficeImageFormat type) {
+        public void UpdateImage(Stream newImage, OfficeIMO.OfficeImageFormat type) {
             ArgumentNullException.ThrowIfNull(newImage);
 
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(newImage, type);
             if (normalized != null) {
-                UpdateImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
+                UpdateImage(normalized, OfficeIMO.OfficeImageFormat.Png);
                 return;
             }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new FileNotFoundException("Image file not found.", imagePath);
             }
 
-            OfficeIMO.Drawing.OfficeImageFormat type = GetImagePartType(imagePath);
+            OfficeIMO.OfficeImageFormat type = GetImagePartType(imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             UpdateImage(stream, type);
         }
@@ -217,7 +217,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static OfficeIMO.Drawing.OfficeImageFormat GetImagePartType(string imagePath) {
+        private static OfficeIMO.OfficeImageFormat GetImagePartType(string imagePath) {
             return PowerPointImageFormatExtensions.FromImagePath(imagePath);
         }
 

@@ -74,11 +74,11 @@ internal static partial class PdfWriter {
         return !double.IsPositiveInfinity(bottom) && !double.IsNegativeInfinity(top);
     }
 
-    private static void IncludeDecorationVerticalBounds(OfficeIMO.Drawing.OfficeTextDecorationStyle style, double y, double width, ref double bottom, ref double top) {
+    private static void IncludeDecorationVerticalBounds(OfficeIMO.OfficeTextDecorationStyle style, double y, double width, ref double bottom, ref double top) {
         double extra = width / 2D;
-        if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Double) {
+        if (style == OfficeIMO.OfficeTextDecorationStyle.Double) {
             extra += Math.Max(width * 1.8D, 0.8D) / 2D;
-        } else if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Wavy) {
+        } else if (style == OfficeIMO.OfficeTextDecorationStyle.Wavy) {
             extra += WavyDecorationAmplitude(width);
         }
 
@@ -169,13 +169,13 @@ internal static partial class PdfWriter {
                     double decorationWidth = Math.Max(0.45D, effectiveFontSize * 0.055D);
                     if (run.Underline) {
                         double underlineY = baselines[lineIndex] + textRise - Math.Max(0.8D, effectiveFontSize * 0.1D);
-                        if (run.UnderlineStyle == OfficeIMO.Drawing.OfficeTextDecorationStyle.Words) {
+                        if (run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
                             RichSeg segment = segments[runIndex];
                             PdfTextShowCommand command = segment.KerningCommand ?? EncodeTextShowCommand(text,
                                 runFont, namedFont, options, run.FeatureSettings, run.TextDirection);
                             VisitRichWordDecorationAdvances(segment, command, options,
                                 (start, end) => AppendPageTextDecorationLine(sb, cursorX + start, cursorX + end,
-                                    underlineY, decorationWidth, decorationColor, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single));
+                                    underlineY, decorationWidth, decorationColor, OfficeIMO.OfficeTextDecorationStyle.Single));
                         } else {
                             AppendPageTextDecorationLine(sb, cursorX, cursorX + width, underlineY, decorationWidth, decorationColor, run.UnderlineStyle);
                         }
@@ -194,15 +194,15 @@ internal static partial class PdfWriter {
     internal static double WavyDecorationAmplitude(double width) => Math.Max(width * 2.5D, 1.2D);
     internal static double WavyDecorationStep(double width) => Math.Max(width * 6D, 2.8D);
 
-    private static void AppendPageTextDecorationLine(StringBuilder sb, double x1, double x2, double y, double width, global::OfficeIMO.OfficeColor color, OfficeIMO.Drawing.OfficeTextDecorationStyle style) {
-        if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.None || x2 <= x1) {
+    private static void AppendPageTextDecorationLine(StringBuilder sb, double x1, double x2, double y, double width, global::OfficeIMO.OfficeColor color, OfficeIMO.OfficeTextDecorationStyle style) {
+        if (style == OfficeIMO.OfficeTextDecorationStyle.None || x2 <= x1) {
             return;
         }
 
-        if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Double) {
+        if (style == OfficeIMO.OfficeTextDecorationStyle.Double) {
             double separation = Math.Max(width * 1.8D, 0.8D);
-            AppendPageTextDecorationLine(sb, x1, x2, y - (separation / 2D), width, color, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single);
-            AppendPageTextDecorationLine(sb, x1, x2, y + (separation / 2D), width, color, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single);
+            AppendPageTextDecorationLine(sb, x1, x2, y - (separation / 2D), width, color, OfficeIMO.OfficeTextDecorationStyle.Single);
+            AppendPageTextDecorationLine(sb, x1, x2, y + (separation / 2D), width, color, OfficeIMO.OfficeTextDecorationStyle.Single);
             return;
         }
 
@@ -210,13 +210,13 @@ internal static partial class PdfWriter {
             .SaveState()
             .StrokeColor(color)
             .LineWidth(width);
-        if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Dashed) {
+        if (style == OfficeIMO.OfficeTextDecorationStyle.Dashed) {
             content.StrokeDash(Math.Max(width * 5D, 2D), Math.Max(width * 3D, 1D));
-        } else if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Dotted) {
+        } else if (style == OfficeIMO.OfficeTextDecorationStyle.Dotted) {
             content.LineCap(1).StrokeDash(Math.Max(width, 0.5D), Math.Max(width * 3D, 1D));
         }
 
-        if (style == OfficeIMO.Drawing.OfficeTextDecorationStyle.Wavy) {
+        if (style == OfficeIMO.OfficeTextDecorationStyle.Wavy) {
             // Round joins keep every zigzag tip inside the amplitude plus half
             // stroke width used by page and drawing paint-bound measurements.
             content.LineJoin(1);

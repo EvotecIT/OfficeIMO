@@ -60,14 +60,14 @@ namespace OfficeIMO.Word {
     /// </summary>
     internal sealed class WordChartInfo {
         internal WordChartInfo(string name, string? title, WordChartSnapshotKind chartKind, WordChartData data, double widthPoints, double heightPoints,
-            OfficeIMO.Drawing.OfficeChartRadialLayout? radialLayout = null) {
+            OfficeIMO.OfficeChartRadialLayout? radialLayout = null) {
             Name = name ?? string.Empty;
             Title = title;
             ChartKind = chartKind;
             Data = data ?? throw new ArgumentNullException(nameof(data));
             WidthPoints = widthPoints;
             HeightPoints = heightPoints;
-            RadialLayout = radialLayout ?? OfficeIMO.Drawing.OfficeChartRadialLayout.Default;
+            RadialLayout = radialLayout ?? OfficeIMO.OfficeChartRadialLayout.Default;
         }
 
         /// <summary>Chart drawing name when available.</summary>
@@ -89,6 +89,6 @@ namespace OfficeIMO.Word {
         public double HeightPoints { get; }
 
         /// <summary>Native pie rotation and doughnut hole geometry.</summary>
-        public OfficeIMO.Drawing.OfficeChartRadialLayout RadialLayout { get; }
+        public OfficeIMO.OfficeChartRadialLayout RadialLayout { get; }
     }
 }

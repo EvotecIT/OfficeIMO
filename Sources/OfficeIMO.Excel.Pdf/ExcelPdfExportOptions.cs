@@ -131,12 +131,12 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>
         /// Optional shared chart style applied to exported worksheet chart snapshots and generated chart legend tables.
         /// </summary>
-        public DrawingCore.OfficeChartStyle? ChartStyle { get; set; }
+        public global::OfficeIMO.OfficeChartStyle? ChartStyle { get; set; }
 
         /// <summary>
         /// Optional shared chart layout applied to exported worksheet chart snapshots.
         /// </summary>
-        public DrawingCore.OfficeChartLayout? ChartLayout { get; set; }
+        public global::OfficeIMO.OfficeChartLayout? ChartLayout { get; set; }
 
         /// <summary>
         /// Determines whether exported sheets start with a generated worksheet-name heading. Defaults to false.

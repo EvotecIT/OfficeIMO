@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Built-in visual profiles shared by OfficeIMO document renderers and converters.</summary>
 public enum OfficeVisualThemeKind {

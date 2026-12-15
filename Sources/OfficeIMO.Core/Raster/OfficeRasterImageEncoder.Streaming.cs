@@ -16,7 +16,9 @@ internal enum OfficeRasterEncodingCheckpoint {
 public static partial class OfficeRasterImageEncoder {
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>The destination remains open after encoding.</remarks>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         Stream destination,
@@ -141,7 +143,9 @@ public static partial class OfficeRasterImageEncoder {
 
 #if NET8_0_OR_GREATER
     /// <summary>Encodes an RGBA image directly to a caller-owned buffer writer.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static void EncodeTo(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         IBufferWriter<byte> destination,

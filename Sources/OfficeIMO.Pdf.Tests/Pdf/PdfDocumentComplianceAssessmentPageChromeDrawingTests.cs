@@ -28,7 +28,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
+            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .Watermark(PdfTestWatermarks.Image(CreateMinimalRgbPng(), 80, 40, opacity: 0.2))
             .Paragraph(paragraph => paragraph.AddText("Decorative image artifact marked content."))
             .ToBytes();
@@ -63,7 +63,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .TaggedPdfCatalogMarkers()
             .Background(global::OfficeIMO.OfficeColor.White)
-            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
+            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 48, opacity: 0.18))
             .PageBorder(inset: 30, opacity: 0.4)
             .Paragraph(paragraph => paragraph.AddText("Decorative page chrome artifact marked content."))

@@ -1,6 +1,8 @@
 using OfficeIMO.Core.Internal;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Result returned by dependency-free image export operations.
@@ -212,7 +214,9 @@ public sealed class OfficeImageExportResult {
 #pragma warning restore RS0026
 
     /// <summary>Asynchronously writes the encoded image to a caller-owned stream without closing it.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public async Task<OfficeImageExportResult> SaveAsync(
+#pragma warning restore RS0026
         Stream stream,
         CancellationToken cancellationToken = default) {
         await OfficeStreamWriter.WriteAllBytesAsync(stream, _bytes, cancellationToken).ConfigureAwait(false);

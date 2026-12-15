@@ -132,3 +132,19 @@ The cancellation token is the last parameter, after `out` and optional arguments
 ## Provenance providers receive the cancellation token
 
 `IOfficeProvenanceVerifier.Verify(filePath, options = null, cancellationToken = default)` and `IOfficeProvenanceSignalDetector.Detect(filePath, cancellationToken = default)` take the token directly, and the separate cancellation-aware interfaces are removed. Providers implement the single method and drop the overload without a token.
+
+## Shared image, chart and text types move to the `OfficeIMO` namespace
+
+The image export, page size, chart and text formatting types every format uses now live in `OfficeIMO`, next to `OfficeColor` and `OfficeLength`. Replace `OfficeIMO.Drawing.` with `OfficeIMO.` for these types; `using OfficeIMO;` is enough for them. `OfficeIMO.Drawing` keeps the drawing scene, renderers, codecs and drawing primitives such as `OfficeShapeFill` and `OfficeStrokeDashStyle`.
+
+```csharp
+// Before
+using OfficeIMO.Drawing;
+
+var options = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png };
+
+// After
+using OfficeIMO;
+
+var options = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png };
+```

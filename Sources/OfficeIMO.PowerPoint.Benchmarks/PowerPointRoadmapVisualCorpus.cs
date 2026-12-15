@@ -225,7 +225,7 @@ internal static class PowerPointRoadmapVisualCorpus {
             PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(
                 new PdfCore.PdfImageExportOptions {
                     Scale = 0.75D,
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                     MaxOutputs = expectedPageCount,
                     ContinueOnError = false,
                     MaxOutputBytes = 256L * 1024L * 1024L

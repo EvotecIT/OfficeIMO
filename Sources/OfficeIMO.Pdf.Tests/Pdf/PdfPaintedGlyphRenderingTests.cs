@@ -430,7 +430,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         string referencePath = Path.Combine(root, "Pdf", "Fixtures", "ShapedText", "poppler-" + reference + ".png");
 
         byte[] rendered = PdfDocument.Load(pdfPath).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = 1.5D,
             MaxOutputs = 1
         })[0].Bytes!;

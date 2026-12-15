@@ -684,10 +684,10 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            OfficeIMO.Drawing.OfficeImageFormat format = OfficeIMO.Drawing.OfficeImageReader.FromExtension(fileName);
-            return format == OfficeIMO.Drawing.OfficeImageFormat.Unknown
+            OfficeIMO.OfficeImageFormat format = OfficeIMO.OfficeImageReader.FromExtension(fileName);
+            return format == OfficeIMO.OfficeImageFormat.Unknown
                 ? null
-                : OfficeIMO.Drawing.OfficeImageInfo.GetMimeType(format);
+                : OfficeIMO.OfficeImageInfo.GetMimeType(format);
         }
 
         private static bool? ResolveOrderedList(WordParagraph paragraph) {

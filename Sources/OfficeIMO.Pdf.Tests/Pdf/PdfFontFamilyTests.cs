@@ -2612,7 +2612,7 @@ public partial class PdfFontFamilyTests {
             .Paragraph(paragraph => {
                 paragraph.RunDefaults.Bold = true;
                 paragraph.RunDefaults.Italic = true;
-                paragraph.RunDefaults.UnderlineStyle = global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single;
+                paragraph.RunDefaults.UnderlineStyle = global::OfficeIMO.OfficeTextDecorationStyle.Single;
                 paragraph.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(13);
                 paragraph.RunDefaults.Color = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30);
                 paragraph.AddFallbackText(fallbackSet, "Invoice Cafe", "word:paragraph[9]");

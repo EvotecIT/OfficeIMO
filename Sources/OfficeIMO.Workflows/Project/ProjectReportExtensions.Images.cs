@@ -7,7 +7,9 @@ namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
     /// <summary>Renders selected report pages in <see cref="OfficeImageExportOptions.Format"/>, in selector order.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this ProjectView view,
+#pragma warning restore RS0026
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "Project", () => CreateProjectViewImageBatchOperation(view, options).Export(cancellationToken));
 
@@ -18,7 +20,9 @@ public static partial class ProjectReportExtensions {
             CreateProjectViewImageBatchOperation(view, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected report pages asynchronously.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this ProjectView view,
+#pragma warning restore RS0026
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "Project", () =>
             CreateProjectViewImageBatchOperation(view, options).ExportAsync(cancellationToken));

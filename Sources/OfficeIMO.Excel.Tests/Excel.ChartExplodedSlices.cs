@@ -54,7 +54,7 @@ public sealed class ExcelChartExplodedSlicesTests {
             Assert.Equal(new[] { "156082", "E97132" }, snapshot.Style!.Palette.Take(2)
                 .Select(color => color.ToRgbHex()));
             Assert.Null(snapshot.Data.Series.Single().PointColors);
-            Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+            Assert.NotEmpty(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
             MethodInfo pdfProjection = typeof(ExcelPdfConverterExtensions).GetMethod(
                 "CreateOfficeChartSnapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
             OfficeChartSnapshot pdfSnapshot = Assert.IsType<OfficeChartSnapshot>(
@@ -77,7 +77,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         ExcelChart chart = reopened.Sheets.Single(sheet => sheet.Name == "Results").Charts.Single();
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(new[] { 25, 0 }, snapshot.Data.Series.Single().PointExplosions);
-        Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.NotEmpty(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d })
         }));
@@ -149,9 +149,9 @@ public sealed class ExcelChartExplodedSlicesTests {
             space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 401U }, true));
         ExcelChart chart = OnlyChart(document);
 
-        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
+        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Contains("point explosion", strict.Message, StringComparison.Ordinal);
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
         OfficeIMO.Pdf.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(
             new ExcelPdfExportOptions { ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
 
@@ -178,7 +178,7 @@ public sealed class ExcelChartExplodedSlicesTests {
 
         Assert.True(chart.TryGetData(out OfficeChartData data));
         Assert.Equal(new[] { 7d, 30d, 500d }, data.Series.Single().Values);
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.NotEmpty(image.Bytes);
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
@@ -199,9 +199,9 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
         ExcelChart chart = OnlyChart(document);
 
-        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
+        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Contains("The error bar dash pattern cannot be projected.", strict.Message, StringComparison.Ordinal);
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
             diagnostic.Message == "An error bar dash pattern the renderer cannot draw is drawn solid.");
     }
@@ -223,9 +223,9 @@ public sealed class ExcelChartExplodedSlicesTests {
         ExcelChart chart = OnlyChart(document);
 
         Assert.True(chart.TryGetData(out _));
-        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
+        NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Contains("The trendline dash pattern cannot be projected.", strict.Message, StringComparison.Ordinal);
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
 
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
             diagnostic.Message.IndexOf("'sysDot' dash pattern", StringComparison.Ordinal) >= 0);
@@ -247,7 +247,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
         ExcelChart chart = OnlyChart(document);
 
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
 
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
@@ -265,7 +265,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         }));
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Null(snapshot.Data.Series.Single().PointExplosions);
-        Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.NotEmpty(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         Assert.Empty(document.ValidateDocument());
     }
 

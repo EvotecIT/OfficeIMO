@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
                 ImageSources = { IncludeLocalFiles = true }
             });
 
-            var image = OfficeIMO.Drawing.OfficeImageReader.Identify(imagePath);
+            var image = OfficeIMO.OfficeImageReader.Identify(imagePath);
 
             Assert.Single(doc.Images);
             Assert.Equal("Local", doc.Images[0].AltText);

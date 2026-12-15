@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Reusable chart style metadata shared by OfficeIMO chart renderers and format exporters.
@@ -68,7 +70,9 @@ public sealed class OfficeChartStyle {
     /// <param name="legendBackgroundColor">Optional legend frame fill.</param>
     /// <param name="legendBorderColor">Optional legend frame border colour.</param>
     /// <param name="legendBorderWidth">Optional positive legend frame border width.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartStyle(
+#pragma warning restore RS0026
         IEnumerable<OfficeColor>? palette = null,
         string? fontFamily = null,
         OfficeColor? backgroundColor = null,
@@ -245,7 +249,9 @@ public sealed class OfficeChartStyle {
     /// <param name="legendBackgroundColor">Optional legend frame fill.</param>
     /// <param name="legendBorderColor">Optional legend frame border colour.</param>
     /// <param name="legendBorderWidth">Optional positive legend frame border width.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeChartStyle(
+#pragma warning restore RS0026
         bool showBackground,
         IEnumerable<OfficeColor>? palette = null,
         string? fontFamily = null,

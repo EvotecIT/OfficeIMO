@@ -101,7 +101,7 @@ public sealed partial class MainWindowViewModel {
                 var page = candidate.Inspect().Pages[pageNumber - 1];
                 // At most 700 pixels on the longer side; page sizes are in points and Scale 1 is 96 DPI.
                 var result = candidate.Render.Pages(new PdfImageExportOptions {
-                        Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                        Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                         Scale = Math.Min(1D, 700D / Math.Max(page.Width, page.Height)) * 72D / 96D,
                         PageSelector = OfficePageSelector.Parse(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                         MaxOutputs = 1, MaxRasterPixels = 1_000_000,

@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Aggregate diagnostics and fidelity status for one or more image-export results.

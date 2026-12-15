@@ -375,10 +375,10 @@ public sealed class ReaderOfficeRichMappingTests {
             hiddenChart.Hidden = true;
 
             PowerPointImage visiblePicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             visiblePicture.AltText = "Visible direct picture";
             PowerPointImage hiddenPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenPicture.AltText = "Hidden direct picture";
             hiddenPicture.Hidden = true;
 
@@ -388,7 +388,7 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox hiddenGroupText = slide.AddTextBox("Hidden group guidance");
             PowerPointImage hiddenGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenGroupPicture.AltText = "Hidden group picture";
             PowerPointGroupShape hiddenGroup = slide.GroupShapes(
                 new PowerPointShape[] { hiddenGroupText, hiddenGroupPicture }, "Hidden group");
@@ -396,10 +396,10 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox visibleGroupText = slide.AddTextBox("Visible group guidance");
             PowerPointImage visibleGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             visibleGroupPicture.AltText = "Visible group picture";
             PowerPointImage hiddenGroupChildPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenGroupChildPicture.AltText = "Hidden group child picture";
             hiddenGroupChildPicture.Hidden = true;
             slide.GroupShapes(

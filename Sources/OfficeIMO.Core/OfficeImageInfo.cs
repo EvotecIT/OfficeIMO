@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Bounded image metadata used by Office Open XML packages.
@@ -7,7 +9,9 @@ public sealed class OfficeImageInfo {
     /// <summary>
     /// Creates a new image metadata value.
     /// </summary>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
     public OfficeImageInfo(OfficeImageFormat format, int width, int height, double dpiX = 96.0, double dpiY = 96.0)
+#pragma warning restore RS0027
         : this(format, width, height, dpiX, dpiY, null) { }
 
     /// <summary>

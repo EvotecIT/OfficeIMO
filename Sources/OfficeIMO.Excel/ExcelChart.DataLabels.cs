@@ -170,7 +170,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Enables callout-style labels for a series by index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabelCallouts(int seriesIndex, bool enabled = true, OfficeChartDataLabelPosition? position = null,
+#pragma warning restore RS0026
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             var resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
@@ -182,7 +184,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Enables callout-style labels for a series by name.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabelCallouts(string seriesName, bool enabled = true, OfficeChartDataLabelPosition? position = null,
+#pragma warning restore RS0026
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             var resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
@@ -274,7 +278,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Configures a single data label point by series index and point index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabelForPoint(int seriesIndex, int pointIndex, bool? showValue = null,
+#pragma warning restore RS0026
             bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null,
             bool? showPercent = null, bool? showBubbleSize = null,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) {
@@ -347,7 +353,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Configures a single data label point by series name and point index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabelForPoint(string seriesName, int pointIndex, bool? showValue = null,
+#pragma warning restore RS0026
             bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null,
             bool? showPercent = null, bool? showBubbleSize = null,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false,
@@ -560,7 +568,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Configures data labels for a single series by index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabels(int seriesIndex, bool showValue = true, bool showCategoryName = false,
+#pragma warning restore RS0026
             bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
@@ -584,7 +594,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Configures data labels for a single series by name.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesDataLabels(string seriesName, bool showValue = true, bool showCategoryName = false,
+#pragma warning restore RS0026
             bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false,
             bool ignoreCase = true) {

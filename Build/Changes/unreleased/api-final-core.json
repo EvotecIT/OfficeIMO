@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Drawing"
+  ],
+  "description": "The image export, page size, chart and text formatting types shared by every format move to the `OfficeIMO` namespace.",
+  "breaking": [
+    "core/shared-image-chart-text-types-in-officeimo"
+  ]
+}

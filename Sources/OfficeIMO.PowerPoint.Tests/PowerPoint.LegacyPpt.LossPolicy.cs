@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                     shape.SetLineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Triangle);
                     break;
                 case "picture-glow":
-                    slide.AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.Drawing.OfficeImageFormat.Png)
+                    slide.AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.OfficeImageFormat.Png)
                         .SetGlow(OfficeColor.Parse("00FF00"));
                     break;
             }

@@ -20,7 +20,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Sets a header logo using an explicit remote-network policy.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public async Task<ExcelReportBuilder> HeaderLogoFromUrlAsync(string url, OfficeRemoteImageLoadOptions remoteImageOptions,
+#pragma warning restore RS0026
                                            ExcelHeaderFooterPosition position = ExcelHeaderFooterPosition.Right,
                                            OfficeLength? width = null, OfficeLength? height = null,
                                            string? leftText = null, string? centerText = null, string? rightText = null,
@@ -52,7 +54,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Sets a footer logo using an explicit remote-network policy.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public async Task<ExcelReportBuilder> FooterLogoFromUrlAsync(string url, OfficeRemoteImageLoadOptions remoteImageOptions,
+#pragma warning restore RS0026
                                            ExcelHeaderFooterPosition position = ExcelHeaderFooterPosition.Right,
                                            OfficeLength? width = null, OfficeLength? height = null,
                                            string? leftText = null, string? centerText = null, string? rightText = null,

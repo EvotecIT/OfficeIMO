@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public sealed partial class OfficeChartLayout {
     /// <summary>How line, scatter and radar series show missing values: a break in the line, a line joining the

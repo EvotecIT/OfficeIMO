@@ -39,7 +39,7 @@ public sealed class PdfDocumentViewingTests {
         Assert.Equal("Private metadata", authorized.LogicalContent.Metadata.Title);
         Assert.Equal(authorized.Pages[0].Width, view.Pages[0].Width);
         PdfPageRenderResult raster = restricted.Render.Page(1);
-        Assert.True(raster.Succeeded); Assert.Equal(global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, raster.Format);
+        Assert.True(raster.Succeeded); Assert.Equal(global::OfficeIMO.OfficeImageExportFormat.Png, raster.Format);
         Assert.Equal(owner.Render.Page(1).Bytes, raster.Bytes);
         string? capture = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VIEWING_CAPTURE_DIR");
         if (!string.IsNullOrEmpty(capture)) {
@@ -52,7 +52,7 @@ public sealed class PdfDocumentViewingTests {
         // Raster rendering is viewing; SVG output carries text and source images, so it stays an extraction.
         Assert.Equal(raster.Bytes, restricted.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), ContinueOnError = false })[0].Bytes);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
-            ContinueOnError = false, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            ContinueOnError = false, Format = global::OfficeIMO.OfficeImageExportFormat.Svg }));
         // A provider-loaded font program is caller code that would receive the page text.
         var callerFonts = new global::OfficeIMO.Drawing.OfficeFontFaceCollection { FontProgramProvider = new CallerFontProgramProvider() };
         callerFonts.Add("Helvetica", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf")));

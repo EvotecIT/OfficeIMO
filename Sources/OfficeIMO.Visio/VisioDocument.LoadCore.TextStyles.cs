@@ -31,7 +31,7 @@ namespace OfficeIMO.Visio {
             bool? doubleStrikethrough = null;
             bool? smallCaps = null;
             VisioTextCapitalization? capitalization = null;
-            OfficeIMO.Drawing.OfficeTextBaseline? baseline = null;
+            OfficeIMO.OfficeTextBaseline? baseline = null;
             foreach (XElement cell in rows[0].Elements(ns + "Cell")) {
                 string? name = cell.Attribute("N")?.Value;
                 string? value = cell.Attribute("V")?.Value;
@@ -81,8 +81,8 @@ namespace OfficeIMO.Visio {
                         capitalization = (VisioTextCapitalization)caseValue;
                         break;
                     case "Pos":
-                        if (!TryParseCellIntValue(value, out int positionValue) || !Enum.IsDefined(typeof(OfficeIMO.Drawing.OfficeTextBaseline), positionValue)) return false;
-                        baseline = (OfficeIMO.Drawing.OfficeTextBaseline)positionValue;
+                        if (!TryParseCellIntValue(value, out int positionValue) || !Enum.IsDefined(typeof(OfficeIMO.OfficeTextBaseline), positionValue)) return false;
+                        baseline = (OfficeIMO.OfficeTextBaseline)positionValue;
                         break;
                     default:
                         // Additional native cells remain in the captured source row.
@@ -154,7 +154,7 @@ namespace OfficeIMO.Visio {
             bool? doubleStrikethrough = null;
             bool? smallCaps = null;
             VisioTextCapitalization? capitalization = null;
-            OfficeIMO.Drawing.OfficeTextBaseline? baseline = null;
+            OfficeIMO.OfficeTextBaseline? baseline = null;
             foreach (XElement cell in rows[0].Elements(ns + "Cell")) {
                 string? name = cell.Attribute("N")?.Value;
                 string? value = cell.Attribute("V")?.Value;
@@ -204,8 +204,8 @@ namespace OfficeIMO.Visio {
                         capitalization = (VisioTextCapitalization)caseValue;
                         break;
                     case "Pos":
-                        if (!TryParseCellIntValue(value, out int positionValue) || !Enum.IsDefined(typeof(OfficeIMO.Drawing.OfficeTextBaseline), positionValue)) return false;
-                        baseline = (OfficeIMO.Drawing.OfficeTextBaseline)positionValue;
+                        if (!TryParseCellIntValue(value, out int positionValue) || !Enum.IsDefined(typeof(OfficeIMO.OfficeTextBaseline), positionValue)) return false;
+                        baseline = (OfficeIMO.OfficeTextBaseline)positionValue;
                         break;
                     default:
                         break;
@@ -228,10 +228,10 @@ namespace OfficeIMO.Visio {
             return true;
         }
 
-        private static OfficeIMO.Drawing.OfficeTextDecorationStyle? ResolveDecorationStyle(bool? single, bool? doubleLine) {
-            if (doubleLine == true) return OfficeIMO.Drawing.OfficeTextDecorationStyle.Double;
-            if (single == true) return OfficeIMO.Drawing.OfficeTextDecorationStyle.Single;
-            return single.HasValue || doubleLine.HasValue ? OfficeIMO.Drawing.OfficeTextDecorationStyle.None : (OfficeIMO.Drawing.OfficeTextDecorationStyle?)null;
+        private static OfficeIMO.OfficeTextDecorationStyle? ResolveDecorationStyle(bool? single, bool? doubleLine) {
+            if (doubleLine == true) return OfficeIMO.OfficeTextDecorationStyle.Double;
+            if (single == true) return OfficeIMO.OfficeTextDecorationStyle.Single;
+            return single.HasValue || doubleLine.HasValue ? OfficeIMO.OfficeTextDecorationStyle.None : (OfficeIMO.OfficeTextDecorationStyle?)null;
         }
 
         private static bool TryParseCellBooleanValue(string? value, out bool result) {

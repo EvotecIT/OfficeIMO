@@ -350,7 +350,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $results.Count | Should -BeGreaterOrEqual 5
         foreach ($result in $results) {
-            $result.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
+            $result.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
             $result.Bytes.Length | Should -BeGreaterThan 0
         }
         $webp = $results | Where-Object Format -EQ Webp | Select-Object -First 1
@@ -361,7 +361,7 @@ Describe 'Expanded OfficeIMO support' {
         $pipelineHtmlPath = Join-Path $TestDrive 'pipeline-html.svg'
         $pipelineHtml = @(Export-OfficeDocumentImage -Text ($htmlLines -join "`n") -From Html -OutputPath $pipelineHtmlPath -Format Svg)
         $pipelineHtml | Should -HaveCount 1
-        $pipelineHtml[0].GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
+        $pipelineHtml[0].GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
         Test-Path -LiteralPath $pipelineHtmlPath | Should -BeTrue
     }
 
@@ -473,7 +473,7 @@ Describe 'Expanded OfficeIMO support' {
         (Export-OfficePdfXfdf -Path $pdfPath) | Should -Match '<xfdf'
         (Get-OfficePdfInteractionMap -Path $pdfPath).GetType().FullName | Should -Be 'OfficeIMO.Pdf.PdfPageInteractionMap'
         (Export-OfficePdfLayoutOverlay -Path $pdfPath -OutputPath $overlayPath -PassThru).GetType().FullName |
-            Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
+            Should -Be 'OfficeIMO.OfficeImageExportResult'
         Test-Path -LiteralPath $overlayPath | Should -BeTrue
         (Compare-OfficeDocument -Visual -ReferencePath $pdfPath -DifferencePath $pdfPath).NativeReport.GetType().FullName |
             Should -Be 'OfficeIMO.Pdf.PdfVisualComparisonReport'

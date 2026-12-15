@@ -89,7 +89,7 @@ namespace OfficeIMO.Word.Html {
                 return options;
             }
 
-            return WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeIMO.Drawing.OfficeVisualThemeKind.Report);
+            return WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeIMO.OfficeVisualThemeKind.Report);
         }
 
         private static void AppendOpenXmlValidationDiagnostics(ICollection<HtmlDiagnostic> diagnostics, MemoryStream packageStream) {

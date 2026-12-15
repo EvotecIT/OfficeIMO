@@ -34,17 +34,17 @@ internal sealed partial class XpsSvgConverter {
         string name = XpsPackage.Resolve(part, reference.Image), type = _page.Document.ContentType(name);
         if (type != "image/png" && type != "image/jpeg" && type != "image/tiff" && type != "image/jxr" && type != "image/vnd.ms-photo") { Loss("Image codec: " + type); return; }
         byte[] bytes = _page.Document.Part(name);
-        var imageFormat = OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(type);
-        if (imageFormat == OfficeIMO.Drawing.OfficeImageFormat.JpegXr && OfficeIMO.Drawing.OfficeJpegXrDecoder.HasSignature(bytes) &&
+        var imageFormat = OfficeIMO.OfficeImageInfo.FromMimeType(type);
+        if (imageFormat == OfficeIMO.OfficeImageFormat.JpegXr && OfficeIMO.Drawing.OfficeJpegXrDecoder.HasSignature(bytes) &&
             !OfficeIMO.Drawing.OfficeJpegXrDecoder.TryIdentify(bytes, _token, out _)) {
             Loss("Unsupported JPEG-XR encoding"); return;
         }
-        if (!OfficeIMO.Drawing.OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info, ignoreTiffOrientation: true) || info.Format != imageFormat)
+        if (!OfficeIMO.OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info, ignoreTiffOrientation: true) || info.Format != imageFormat)
             throw new InvalidDataException("Image resource does not match its declared encoding.");
         double width = info.Width * 96D / (info.DpiX > 0 ? info.DpiX : 96D), height = info.Height * 96D / (info.DpiY > 0 ? info.DpiY : 96D);
         if (!TryPrepareImageColor(bytes, imageFormat, part, name, reference.Profile, out var raster)) return;
         if (raster != null) {
-            bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(raster, OfficeIMO.Drawing.OfficeImageExportFormat.Png, null, 16 * 1024 * 1024, _token);
+            bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(raster, OfficeIMO.OfficeImageExportFormat.Png, null, 16 * 1024 * 1024, _token);
             type = "image/png";
         }
         EnsureOutputCapacity(((long)bytes.Length + 2) / 3 * 4 + 128);

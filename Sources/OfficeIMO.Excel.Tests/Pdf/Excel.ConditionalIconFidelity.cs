@@ -163,7 +163,7 @@ public sealed class ExcelConditionalIconFidelityTests {
             Assert.Equal(3, selected.Row);
             Assert.Equal(OfficeConditionalIconKind.GreenCheck, selected.Kind);
         }
-        string svg = System.Text.Encoding.UTF8.GetString(imported.Range("A1:A3").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+        string svg = System.Text.Encoding.UTF8.GetString(imported.Range("A1:A3").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
         if (!showValue) {
             Assert.DoesNotContain(">-1<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">0<", svg, StringComparison.Ordinal);

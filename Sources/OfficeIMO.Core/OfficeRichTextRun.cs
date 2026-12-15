@@ -51,7 +51,9 @@ public sealed class OfficeRichTextRun {
     /// <param name="underlineStyle">Underline pattern. A non-none value takes precedence over <paramref name="underline"/>.</param>
     /// <param name="strikethroughStyle">Strikethrough pattern. A non-none value takes precedence over <paramref name="strikethrough"/>.</param>
     /// <param name="baseline">Vertical baseline placement.</param>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
     public OfficeRichTextRun(string? text, double fontSize, OfficeColor color, bool bold = false, bool italic = false, bool underline = false, string? fontFamily = null, bool strikethrough = false, OfficeColor? backgroundColor = null, OfficeTextDecorationStyle underlineStyle = OfficeTextDecorationStyle.None, OfficeTextDecorationStyle strikethroughStyle = OfficeTextDecorationStyle.None, OfficeTextBaseline baseline = OfficeTextBaseline.Normal)
+#pragma warning restore RS0027
         : this(text, fontSize, color, bold, italic, underline, fontFamily, strikethrough,
             backgroundColor, underlineStyle, strikethroughStyle, baseline, paragraphIndent: null) {
     }

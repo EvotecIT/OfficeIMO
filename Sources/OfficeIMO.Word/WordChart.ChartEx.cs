@@ -152,7 +152,7 @@ namespace OfficeIMO.Word {
             if (data.Series.Count == 0)
                 throw new ArgumentException("A " + kind + " chart needs at least one series.", nameof(data));
             if (data.Series.Any(series => series.RenderKind.HasValue && series.RenderKind.Value != kind ||
-                    series.AxisGroup != OfficeIMO.Drawing.OfficeChartAxisGroup.Primary))
+                    series.AxisGroup != OfficeIMO.OfficeChartAxisGroup.Primary))
                 throw new NotSupportedException("A " + kind + " chart cannot combine series of other chart types or secondary axes.");
         }
     }

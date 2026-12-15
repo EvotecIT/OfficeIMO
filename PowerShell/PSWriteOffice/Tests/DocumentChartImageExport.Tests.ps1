@@ -7,7 +7,7 @@ BeforeAll {
     Import-Module $ModuleManifest -Global -ErrorAction Stop
 
     function New-ChartData {
-        [OfficeIMO.Drawing.OfficeChartData]::new([string[]] @('Q1', 'Q2'),
+        [OfficeIMO.OfficeChartData]::new([string[]] @('Q1', 'Q2'),
             [OfficeIMO.OfficeSeries[]] @([OfficeIMO.OfficeSeries]::new('Revenue', [double[]] @(12, 18))))
     }
 }

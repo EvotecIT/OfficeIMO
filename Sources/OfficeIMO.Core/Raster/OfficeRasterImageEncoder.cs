@@ -72,7 +72,9 @@ public static partial class OfficeRasterImageEncoder {
     }
 
     /// <summary>Encodes an RGBA image using the requested raster format.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static byte[] Encode(
+#pragma warning restore RS0026
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         OfficeRasterEncodingOptions? options = null) {

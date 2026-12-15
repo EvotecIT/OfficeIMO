@@ -112,7 +112,9 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds a resolved source text run with its glyph advance and a destination-space rotation or mirror transform. Source text is clipped, never shortened with an ellipsis.</summary>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddPositionedText(
+#pragma warning restore RS0027
         string text, double x, double y, double width, double height,
         OfficeImageFrameTransform frameTransform,
         OfficeFontInfo? font = null, OfficeColor? color = null,

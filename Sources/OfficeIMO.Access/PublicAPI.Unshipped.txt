@@ -324,15 +324,15 @@ OfficeIMO.Access.AccessDesigner.DefaultView.get -> OfficeIMO.Access.AccessFormVi
 OfficeIMO.Access.AccessDesigner.Definition.get -> OfficeIMO.Access.AccessDesignerNode?
 OfficeIMO.Access.AccessDesigner.EditLayout(System.Action<OfficeIMO.Access.AccessDesign!>! edit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.GetTabOrder(OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Access.AccessDesigner.PrepareReport(OfficeIMO.Access.AccessPreviewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPlan!
-OfficeIMO.Access.AccessDesigner.ReadPageSettings() -> OfficeIMO.Access.AccessReportPageSettings!
-OfficeIMO.Access.AccessDesigner.ReadPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize) -> OfficeIMO.Access.AccessReportPageSettings!
-OfficeIMO.Access.AccessDesigner.Sections.get -> OfficeIMO.Access.AccessDesignerSectionCollection!
-OfficeIMO.Access.AccessDesigner.SetClickMacro(string! controlName, params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
-OfficeIMO.Access.AccessDesigner.SetEventBinding(OfficeIMO.Access.AccessEventKind eventKind, string? expression, string? controlName = null, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.PageOrientation(OfficeIMO.OfficePageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.PageSettings(OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.PaperSize(OfficeIMO.Access.AccessPaperSize size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PrepareReport(OfficeIMO.Access.AccessPreviewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPlan!
+OfficeIMO.Access.AccessDesigner.ReadPageSettings() -> OfficeIMO.Access.AccessReportPageSettings!
+OfficeIMO.Access.AccessDesigner.ReadPageSettings(OfficeIMO.OfficePageSize pageSize) -> OfficeIMO.Access.AccessReportPageSettings!
+OfficeIMO.Access.AccessDesigner.Sections.get -> OfficeIMO.Access.AccessDesignerSectionCollection!
+OfficeIMO.Access.AccessDesigner.SetClickMacro(string! controlName, params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
+OfficeIMO.Access.AccessDesigner.SetEventBinding(OfficeIMO.Access.AccessEventKind eventKind, string? expression, string? controlName = null, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessDesigner.Width.set -> void
 OfficeIMO.Access.AccessDesignerCollection
@@ -571,8 +571,8 @@ OfficeIMO.Access.AccessLoadOptions.TableNames.get -> System.Collections.Generic.
 OfficeIMO.Access.AccessLoadOptions.TableNames.set -> void
 OfficeIMO.Access.AccessLoadOptionsFluent
 OfficeIMO.Access.AccessMacro
-OfficeIMO.Access.AccessMacro.Definition.get -> OfficeIMO.Access.AccessActionMacroInfo?
 OfficeIMO.Access.AccessMacro.Actions(params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
+OfficeIMO.Access.AccessMacro.Definition.get -> OfficeIMO.Access.AccessActionMacroInfo?
 OfficeIMO.Access.AccessMacroAction
 OfficeIMO.Access.AccessMacroAction.Name.get -> string!
 OfficeIMO.Access.AccessMacroCollection
@@ -715,12 +715,12 @@ OfficeIMO.Access.AccessReportPage.Number.get -> int
 OfficeIMO.Access.AccessReportPage.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPlacement!>!
 OfficeIMO.Access.AccessReportPage.Settings.get -> OfficeIMO.Access.AccessReportPageSettings!
 OfficeIMO.Access.AccessReportPageSettings
-OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize, OfficeIMO.OfficeLength leftMargin, OfficeIMO.OfficeLength topMargin, OfficeIMO.OfficeLength rightMargin, OfficeIMO.OfficeLength bottomMargin, OfficeIMO.Access.AccessReportColumns? columns = null) -> void
-OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize, OfficeIMO.OfficeLength margin) -> void
+OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.OfficePageSize pageSize, OfficeIMO.OfficeLength leftMargin, OfficeIMO.OfficeLength topMargin, OfficeIMO.OfficeLength rightMargin, OfficeIMO.OfficeLength bottomMargin, OfficeIMO.Access.AccessReportColumns? columns = null) -> void
+OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.OfficePageSize pageSize, OfficeIMO.OfficeLength margin) -> void
 OfficeIMO.Access.AccessReportPageSettings.BottomMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPageSettings.Columns.get -> OfficeIMO.Access.AccessReportColumns?
 OfficeIMO.Access.AccessReportPageSettings.LeftMargin.get -> OfficeIMO.OfficeLength
-OfficeIMO.Access.AccessReportPageSettings.PageSize.get -> OfficeIMO.Drawing.OfficePageSize
+OfficeIMO.Access.AccessReportPageSettings.PageSize.get -> OfficeIMO.OfficePageSize
 OfficeIMO.Access.AccessReportPageSettings.RightMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPageSettings.TopMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPlacement

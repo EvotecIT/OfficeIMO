@@ -66,7 +66,7 @@ Describe 'Authenticated PDF automation' {
         { ConvertTo-OfficeDocumentImage -LiteralPath $path -Format Svg -Password wrong -Options @{ PermissionPolicy = 'IgnoreRestrictions' } -ErrorAction Stop } |
             Should -Throw
         $image = ConvertTo-OfficeDocumentImage -LiteralPath $path -Format Svg -Password open -Options @{ PermissionPolicy = 'IgnoreRestrictions' } -ErrorAction Stop
-        $image.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
+        $image.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
         $image.Bytes.Length | Should -BeGreaterThan 0
     }
 

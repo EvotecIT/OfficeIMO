@@ -41,13 +41,13 @@ Describe 'Visio cmdlets' {
         $document | Save-OfficeVisio -Path $path | Out-Null
 
         Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath |
-            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult' }
+            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult' }
         $svg = Get-Content -Path $svgPath -Raw
         $svg | Should -Match '<svg'
         $svg | Should -Match 'SVG smoke'
 
         Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -Content ConnectorLabels, StencilArtwork) |
-            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult' }
+            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult' }
         $bytes = [System.IO.File]::ReadAllBytes($pngPath)
         $bytes.Length | Should -BeGreaterThan 8
         $bytes[0] | Should -Be 137
@@ -108,7 +108,7 @@ Describe 'Visio cmdlets' {
         $results = @(Export-OfficeDocumentImage -Path $path -OutputDirectory $output -Format Svg)
         $results | Should -HaveCount 2
         $results | ForEach-Object {
-            $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
+            $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
             Test-Path -LiteralPath $_.SavedPath | Should -BeTrue
         }
 

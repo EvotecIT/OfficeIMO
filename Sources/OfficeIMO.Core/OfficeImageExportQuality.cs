@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Output-density presets. Vector geometry remains resolution independent; raster detail is rendered at the selected density.</summary>
 public enum OfficeImageExportQuality {

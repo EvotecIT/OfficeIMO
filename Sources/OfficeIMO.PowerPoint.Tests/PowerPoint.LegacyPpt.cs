@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
             PowerPointImage picture = Assert.Single(presentation.Slides[0].Images);
             using var replacement = new MemoryStream(picture.GetImageBytes(), writable: false);
 
-            picture.UpdateImage(replacement, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            picture.UpdateImage(replacement, OfficeIMO.OfficeImageFormat.Png);
 
             PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
