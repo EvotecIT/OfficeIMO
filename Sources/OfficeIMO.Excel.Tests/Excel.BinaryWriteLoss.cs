@@ -221,6 +221,28 @@ public class ExcelBinaryWriteLossTests {
         Assert.Null(reopened["Data"].GetFormulaText(1, 3));
     }
 
+    [Fact]
+    public void Conditional_formats_leave_with_the_formatting_they_point_at() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value(5d).GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        sheet.Cell(2, 1).Value(15d);
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            Range = "A1:A2", Type = "expression", Formulas = new[] { "A1>10" }, DifferentialFillColorArgb = "C6EFCE"
+        });
+        var reports = new List<OfficeConversionReport>();
+
+        byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+
+        var findings = Assert.Single(reports).Diagnostics;
+        Assert.Contains(findings, finding => finding.Code == "xlsb-write-style");
+        Assert.Contains(findings, finding => finding.Code == "xlsb-write-conditional-formatting");
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Empty(reopened["Data"].GetConditionalFormattingRules());
+        Assert.Equal(15d, reopened["Data"].Cell(2, 1).GetValue<double>());
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
     private static ExcelDocument LoadWithWorkbookProperties(string attributes) {
         byte[] xlsx;
         using (ExcelDocument created = ExcelDocument.Create()) {
