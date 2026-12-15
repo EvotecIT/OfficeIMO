@@ -262,6 +262,7 @@ namespace OfficeIMO.Word.Html {
             }
 
 
+            int imageFilterCount = 0;
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
@@ -405,9 +406,10 @@ namespace OfficeIMO.Word.Html {
                                         "InlineSvg:serialized");
                                     // The output budget belongs to the page, not to the document the fragment was parsed into.
                                     htmlDoc.Adopt(svgElement);
-                                    ApplyFloatingImageLayout(htmlDoc, svgElement, imgObj, run._document);
+                                    IElement svgElementFrame = ApplyImageEffects(htmlDoc, svgElement, imgObj, options, ref imageFilterCount, target);
+                                    ApplyFloatingImageLayout(htmlDoc, svgElementFrame, imgObj, run._document);
                                     ApplyImageReviewMetadata(svgElement, imgObj, options);
-                                    target.Add(svgElement);
+                                    target.Add(svgElementFrame);
                                 } else {
                                     ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
                                 }
@@ -429,9 +431,10 @@ namespace OfficeIMO.Word.Html {
                                 if (!string.IsNullOrEmpty(imgObj.Title)) {
                                     SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
                                 }
-                                ApplyFloatingImageLayout(htmlDoc, imgSvg, imgObj, run._document);
+                                IElement imgSvgFrame = ApplyImageEffects(htmlDoc, imgSvg, imgObj, options, ref imageFilterCount, target);
+                                ApplyFloatingImageLayout(htmlDoc, imgSvgFrame, imgObj, run._document);
                                 ApplyImageReviewMetadata(imgSvg, imgObj, options);
-                                target.Add(imgSvg);
+                                target.Add(imgSvgFrame);
                             }
                         } else {
                             var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
@@ -461,9 +464,10 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(imgObj.Title)) {
                                 SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
                             }
-                            ApplyFloatingImageLayout(htmlDoc, img, imgObj, run._document);
+                            IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
+                            ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);
                             ApplyImageReviewMetadata(img, imgObj, options);
-                            target.Add(img);
+                            target.Add(imgFrame);
                         }
                         return true;
                     }

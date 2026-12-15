@@ -24,6 +24,14 @@ namespace OfficeIMO.Word.Html {
             return budget.CreateElement(owner, tagName);
         }
 
+        /// <summary>An SVG element for inline SVG in the output, counted against the output budget as HTML elements are.</summary>
+        private static IElement CreateOutputSvgElement(IDocument owner, string tagName) {
+            if (!OutputConstructionBudgets.TryGetValue(owner, out OutputConstructionBudget? budget)) {
+                throw new InvalidOperationException("The HTML output construction budget was not initialized.");
+            }
+            return budget.CreateElement(owner, tagName, "http://www.w3.org/2000/svg");
+        }
+
         private static void ReserveOutputCharacters(
             IDocument owner,
             long characters,
@@ -123,7 +131,7 @@ namespace OfficeIMO.Word.Html {
 
             internal long RemainingCharacters => Math.Max(0, _options.MaxOutputCharacters - _minimumOutputCharacters);
 
-            internal IElement CreateElement(IDocument owner, string tagName) {
+            internal IElement CreateElement(IDocument owner, string tagName, string? namespaceUri = null) {
                 long minimumSerializedCharacters = HtmlVoidElements.Contains(tagName)
                     ? tagName.Length + 2L
                     : (tagName.Length * 2L) + 5L;
@@ -131,7 +139,7 @@ namespace OfficeIMO.Word.Html {
                     minimumSerializedCharacters,
                     "Generated HTML elements exceed the configured output-character limit before DOM construction.",
                     "GeneratedElement:" + tagName);
-                return owner.CreateElement(tagName);
+                return namespaceUri == null ? owner.CreateElement(tagName) : owner.CreateElement(namespaceUri, tagName);
             }
 
             internal void ReserveCharacters(long characters, string message, string source) {
