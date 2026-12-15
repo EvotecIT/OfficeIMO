@@ -1033,6 +1033,11 @@ namespace OfficeIMO.Word.Html {
                 if (WordConverterNodes.FirstChildIncludingMarkup(paragraph.WChild("pPr")).Exists) {
                     return false;
                 }
+                // Contextual spacing can come from the default paragraph style or the document defaults.
+                if (options.IncludeParagraphSpacingStyles &&
+                    (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
+                    return false;
+                }
 
                 StringBuilder? text = null;
                 foreach (OfficeXmlNode child in WordConverterNodes.ChildNodesIncludingMarkup(paragraph)) {
@@ -1184,11 +1189,20 @@ namespace OfficeIMO.Word.Html {
                     pStyles.Add("margin-bottom:0");
                 }
                 if (options.IncludeParagraphSpacingStyles) {
-                    if (groupPart != BorderGroupPart.First && para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                    // The zero also overrides the page's own paragraph margins, as Word drops the spacing.
+                    if (groupPart != BorderGroupPart.First) {
+                        if (SuppressesContextualSpacing(para, before: true)) {
+                            pStyles.Add("margin-top:0");
+                        } else if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                        }
                     }
-                    if (groupPart != BorderGroupPart.Last && para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                    if (groupPart != BorderGroupPart.Last) {
+                        if (SuppressesContextualSpacing(para, before: false)) {
+                            pStyles.Add("margin-bottom:0");
+                        } else if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                        }
                     }
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
                         if (lineSpacing.MultipleValue is double multiple && multiple > 0) {

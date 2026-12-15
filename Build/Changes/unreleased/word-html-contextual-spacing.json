@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML honours contextual spacing (\"Don't add space between paragraphs of the same style\"), set directly, by the paragraph style or by the document defaults."
+}

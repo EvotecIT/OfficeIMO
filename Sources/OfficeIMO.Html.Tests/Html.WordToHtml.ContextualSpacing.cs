@@ -1,0 +1,83 @@
+using AngleSharp.Html.Parser;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class HtmlWordToHtml {
+        [Fact]
+        public void WordToHtml_ContextualSpacing_DropsSpacingBetweenParagraphsOfTheSameStyle() {
+            using WordDocument document = WordDocument.Create();
+            foreach (string text in new[] { "First", "Second", "Third" }) {
+                WordParagraph paragraph = document.AddParagraph(text);
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.LineSpacingBefore = OfficeLength.Points(12);
+                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.ContextualSpacing = true;
+            }
+
+            string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()));
+
+            Assert.Contains("margin-top:12pt", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:0", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-top:0", styles[1], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:0", styles[1], StringComparison.Ordinal);
+            Assert.Contains("margin-top:0", styles[2], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:6pt", styles[2], StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WordToHtml_ContextualSpacing_KeepsSpacingNextToAnotherStyle() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph contextual = document.AddParagraph("Contextual");
+            contextual.Style = WordParagraphStyles.ListParagraph;
+            contextual.LineSpacingAfter = OfficeLength.Points(6);
+            contextual.ContextualSpacing = true;
+            WordParagraph other = document.AddParagraph("Other");
+            other.Style = WordParagraphStyles.Heading2;
+            other.LineSpacingBefore = OfficeLength.Points(12);
+
+            string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()), "p, h2");
+
+            Assert.Contains("margin-bottom:6pt", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-top:12pt", styles[1], StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WordToHtml_ContextualSpacing_ComesFromTheParagraphStyle() {
+            using WordDocument source = WordDocument.Create();
+            foreach (string text in new[] { "First", "Second" }) {
+                WordParagraph paragraph = source.AddParagraph(text);
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+            }
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Style style = WordPackageFixture.Styles(package).Elements<Style>().Single(_ => _.StyleId == "ListParagraph");
+                StyleParagraphProperties properties = style.StyleParagraphProperties ??= new StyleParagraphProperties();
+                properties.ContextualSpacing = new ContextualSpacing();
+            });
+
+            string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()));
+
+            Assert.Contains("margin-bottom:0", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:6pt", styles[1], StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WordToHtml_WithoutContextualSpacing_KeepsSpacingBetweenParagraphsOfTheSameStyle() {
+            using WordDocument document = WordDocument.Create();
+            foreach (string text in new[] { "First", "Second" }) {
+                WordParagraph paragraph = document.AddParagraph(text);
+                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+            }
+
+            string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()));
+
+            Assert.All(styles, _ => Assert.Contains("margin-bottom:6pt", _, StringComparison.Ordinal));
+        }
+
+        private static string[] ParagraphStyles(string html, string selector = "p") =>
+            new HtmlParser().ParseDocument(html).QuerySelectorAll(selector).Select(_ => _.GetAttribute("style") ?? string.Empty).ToArray();
+    }
+}
