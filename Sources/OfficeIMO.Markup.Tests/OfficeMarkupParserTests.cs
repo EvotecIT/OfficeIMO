@@ -813,7 +813,7 @@ A,120
         Assert.Contains("chart1.ValueAxisTitle(@\"Revenue\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.Legend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.DataLabels(showValue: true", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true", code, StringComparison.Ordinal);
         Assert.Contains("OfficeChartDataLabelPosition.OutsideEnd", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisGridlines(showMajor: true", code, StringComparison.Ordinal);
     }

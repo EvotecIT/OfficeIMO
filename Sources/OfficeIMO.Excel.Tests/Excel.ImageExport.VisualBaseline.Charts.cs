@@ -163,16 +163,9 @@ namespace OfficeIMO.Tests {
             sheet.Range("A3:B5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A2:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(340), Height = OfficeLength.Pixels(220), Title = "Data Label Boxes" });
-            chart.DataLabels(
-                showValue: true,
-                showCategoryName: false,
-                showSeriesName: false,
-                showLegendKey: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
-            chart.DataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowLegendKey = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { FillColor = OfficeColor.Parse("FDE68A"), LineColor = OfficeColor.Parse("B45309"), LineWidth = OfficeLength.Points(1.5D) });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { TextColor = OfficeColor.Parse("7C2D12"), Bold = true });
             chart.Legend(OfficeChartLegendPosition.Bottom);
 
             for (int column = 1; column <= 8; column++) {

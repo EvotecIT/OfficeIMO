@@ -7,14 +7,14 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RemovedWrapperCannotMutateReusedDataAllocation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart removed = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart removed = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }),
                 new ExcelChartOptions { Title = "Removed" });
             ExcelChartDataRange releasedRange = removed.DataRange!;
             removed.Remove();
 
-            ExcelModernChart live = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart live = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "B" },
                     new[] { new OfficeSeries("Value", new[] { 2d }) }),
                 new ExcelChartOptions { Column = 4, Title = "Live" });
@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 new[] { "Changed" },
                 new[] { new OfficeSeries("Value", new[] { 99d }) })));
             Assert.Throws<InvalidOperationException>(() => removed.Title("Changed"));
-            Assert.Throws<InvalidOperationException>(() => removed.Placement(2, 2, OfficeLength.Pixels(300), OfficeLength.Pixels(200)));
+            Assert.Throws<InvalidOperationException>(() => removed.At("B2"));
             Assert.Throws<InvalidOperationException>(() => removed.Name = "Changed");
 
             ExcelSheet dataSheet = document[liveRange.SheetName];

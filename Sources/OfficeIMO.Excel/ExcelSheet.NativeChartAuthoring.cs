@@ -53,11 +53,14 @@ public partial class ExcelSheet {
 
     private static ExcelChart ApplyChartAccessibility(ExcelChart chart, OfficeChartOptions? options) {
         if (options == null) return chart;
-        if (options.Decorative) return chart.Decorative();
-        OfficeChartData? data = options.IncludeDataSummary && chart.TryGetData(out OfficeChartData read) ? read : null;
+        if (options.Decorative) {
+            chart.Decorative = true;
+            return chart;
+        }
+        OfficeChartData? data = options.IncludeDataSummary && chart.TryGetChartData(out OfficeChartData read) ? read : null;
         string? alternativeText = OfficeChartAccessibility.ResolveAltText(options, chart.ChartType, data);
         if (alternativeText != null || !string.IsNullOrWhiteSpace(options.AltTextTitle))
-            chart.SetAltText(alternativeText ?? string.Empty, string.IsNullOrWhiteSpace(options.AltTextTitle) ? null : options.AltTextTitle);
+            chart.ApplyAltText(alternativeText ?? string.Empty, string.IsNullOrWhiteSpace(options.AltTextTitle) ? null : options.AltTextTitle);
         return chart;
     }
 

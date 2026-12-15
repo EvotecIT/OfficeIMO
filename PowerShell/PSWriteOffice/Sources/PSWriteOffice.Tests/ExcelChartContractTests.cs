@@ -21,7 +21,7 @@ public sealed class ExcelChartContractTests {
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Revenue", new[] { 100d, 150d }) }));
         chart.Legend(OfficeChartLegendPosition.Bottom, overlay: true);
-        chart.DataLabels(false, true, true, true, true, OfficeChartDataLabelPosition.InsideBase, "0.00", true);
+        chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = false, ShowCategoryName = true, ShowSeriesName = true, ShowLegendKey = true, ShowPercent = true, Position = OfficeChartDataLabelPosition.InsideBase, NumberFormat = "0.00", SourceLinked = true });
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("chart", chart);
         Assert.Empty(Invoke(runspace, "Set-OfficeExcelChartLegend -Chart $chart -Color Red; Set-OfficeExcelChartDataLabel -Chart $chart -Color Blue"));

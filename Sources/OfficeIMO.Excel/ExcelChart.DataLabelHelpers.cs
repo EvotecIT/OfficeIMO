@@ -432,11 +432,21 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
-            if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
-                throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
-            }
+        // A template that sets every content flag, as the old positional data-label methods did.
+        internal static OfficeChartDataLabelTemplate ExplicitLabels(bool showValue = true, bool showCategoryName = false,
+            bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
+            OfficeChartDataLabelPosition? position = null, string? numberFormat = null) => new OfficeChartDataLabelTemplate {
+                ShowValue = showValue,
+                ShowCategoryName = showCategoryName,
+                ShowSeriesName = showSeriesName,
+                ShowLegendKey = showLegendKey,
+                ShowPercent = showPercent,
+                Position = position,
+                NumberFormat = numberFormat
+            };
 
+        // Applies the template to a c:dLbls container (chart group or series) or to one point's c:dLbl.
+        private static void ApplyDataLabelTemplate(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
             bool applyTextStyle = template.FontSize != null
                 || template.Bold != null
                 || template.Italic != null
@@ -451,18 +461,6 @@ namespace OfficeIMO.Excel {
                 || template.LeaderLineColor != null
                 || template.LeaderLineWidth != null;
 
-            if (applyTextStyle) {
-                ValidateDataLabelTextStyle(template.FontSize, template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ValidateDataLabelShapeStyle(template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-            if (applyLeaderLines) {
-                ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
-            }
-
-            OfficeXmlNode labels = EnsureDataLabels(series);
             ApplyDataLabelOverrides(labels, template.ShowLegendKey, template.ShowValue, template.ShowCategoryName,
                 template.ShowSeriesName, template.ShowPercent, template.ShowBubbleSize,
                 template.Position, template.NumberFormat, template.NumberFormat != null ? template.SourceLinked : (bool?)null);
@@ -482,6 +480,24 @@ namespace OfficeIMO.Excel {
                 bool showLeaderLines = template.ShowLeaderLines ?? true;
                 ApplyDataLabelLeaderLines(labels, showLeaderLines, template.LeaderLineColor, template.LeaderLineWidth);
             }
+        }
+
+        private static void ValidateDataLabelTemplate(OfficeChartDataLabelTemplate template, bool singlePoint) {
+            if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
+                throw new ArgumentException("Number format cannot be empty.", nameof(template));
+            }
+            if (template.FontSize != null || template.Bold != null || template.Italic != null
+                || template.TextColor != null || template.FontFamily != null) {
+                ValidateDataLabelTextStyle(template.FontSize, template.TextColor, template.FontFamily);
+            }
+            if (template.NoFill || template.NoLine || template.FillColor != null || template.LineColor != null || template.LineWidth != null) {
+                ValidateDataLabelShapeStyle(template.FillColor, template.LineColor, template.LineWidth, template.NoFill, template.NoLine);
+            }
+            bool leaderLines = template.ShowLeaderLines != null || template.LeaderLineColor != null || template.LeaderLineWidth != null;
+            if (leaderLines && singlePoint) {
+                throw new ArgumentException("Leader lines are set for a whole series or chart, not for one point.", nameof(template));
+            }
+            if (leaderLines) ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
         }
 
         private static OfficeXmlNode EnsureDataLabel(OfficeXmlNode series, int pointIndex) {

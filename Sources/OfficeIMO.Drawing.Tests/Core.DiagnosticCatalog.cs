@@ -50,9 +50,5 @@ public class OfficeDiagnosticCatalogTests {
         foreach (OfficeIMO.OfficeChartType native in Enum.GetValues(typeof(OfficeIMO.OfficeChartType))) {
             Assert.True(Enum.TryParse(native.ToString(), out OfficeChartType _));
         }
-        foreach (OfficeIMO.Excel.ExcelModernChartType native in Enum.GetValues(typeof(OfficeIMO.Excel.ExcelModernChartType))) {
-            if (native == OfficeIMO.Excel.ExcelModernChartType.Unsupported) continue;
-            Assert.True(Enum.TryParse(native.ToString(), out OfficeChartType _));
-        }
     }
 }

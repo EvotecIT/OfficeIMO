@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ExcelWorksheetInfo worksheet,
             TranslationReport report,
             UnsupportedFeatureMode policy) {
-            foreach (ExcelChart chart in sourceSheet.Charts) {
+            foreach (ExcelChart chart in sourceSheet.ClassicCharts) {
                 if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)
                     || !TryMapChartType(snapshot.ChartType, out string chartType)) {
                     HandleAdvancedUnsupported(report, "Charts", global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedChart, snapshot?.Name ?? "chart", policy);

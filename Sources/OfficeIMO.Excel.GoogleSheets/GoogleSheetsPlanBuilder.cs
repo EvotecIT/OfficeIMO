@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             foreach (var sheet in document.Sheets) {
-                plan.ChartCount += sheet.Charts.Count();
+                plan.ChartCount += sheet.ClassicCharts.Count();
 
                 ExcelSheetPageSetup pageSetup = sheet.PageSetup;
                 if (HasText(pageSetup.Header) || HasText(pageSetup.Footer)

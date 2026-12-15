@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 imageAlias.Title = "After save";
                 Assert.Equal("After save", chart.Title);
                 Assert.Equal("After save", image.Title);
-                Assert.True(chart.TryGetData(out _));
+                Assert.True(chart.TryGetChartData(out _));
                 Assert.Equal("Renamed", chart.DataRange?.SheetName);
                 string final = Path.Combine(directory, "final.xlsx");
                 document.Save(final, options);

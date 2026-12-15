@@ -45,19 +45,19 @@ namespace OfficeIMO.Tests {
         public async Task Test_ModernChartSnapshots_WaitForWorkbookWriter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart authored = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart authored = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
 
-            IReadOnlyList<ExcelModernChart> charts = await AssertWorkbookReadWaitsForWriter(
+            IReadOnlyList<ExcelChart> charts = await AssertWorkbookReadWaitsForWriter(
                 document,
-                () => sheet.ModernCharts.ToArray(),
+                () => sheet.Charts.ToArray(),
                 "modern chart snapshot");
-            IReadOnlyList<ExcelModernChart> lookup = await AssertWorkbookReadWaitsForWriter(
+            IReadOnlyList<ExcelChart> lookup = await AssertWorkbookReadWaitsForWriter(
                 document,
                 () => {
-                    ExcelModernChart? chart = sheet.GetModernChart(authored.Name);
-                    return chart == null ? Array.Empty<ExcelModernChart>() : new[] { chart };
+                    ExcelChart? chart = sheet.GetChart(authored.Name);
+                    return chart == null ? Array.Empty<ExcelChart>() : new[] { chart };
                 },
                 "modern chart lookup");
 

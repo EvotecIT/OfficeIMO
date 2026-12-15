@@ -53,7 +53,7 @@ public sealed class SetOfficeExcelChartCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        Chart.ApplyStylePreset(Style, ColorStyle);
+        Chart.ApplyStylePreset(new ExcelChartStylePreset(Style, ColorStyle));
         if (PassThru) WriteObject(Chart);
     }
 

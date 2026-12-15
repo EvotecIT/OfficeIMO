@@ -146,11 +146,11 @@ public sealed class ExcelFormattingAuthoringTests {
         var chart = sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
         chart.Legend(OfficeChartLegendPosition.Left, overlay: true)
-            .DataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
+            .DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = true, ShowSeriesName = true, ShowLegendKey = true, ShowPercent = true, Position = OfficeChartDataLabelPosition.Right, NumberFormat = "0.00", SourceLinked = true })
             .CategoryAxisGridlines(true, true).ValueAxisGridlines(true, true)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, OfficeLength.Points(9));
-        chart.LegendTextStyle(color: OfficeColor.Accent2).DataLabelTextStyle(color: OfficeColor.Accent3)
-            .DataLabels(showValue: false).DataLabels(numberFormat: "0.000")
+        chart.LegendTextStyle(color: OfficeColor.Accent2).DataLabels(new OfficeChartDataLabelTemplate { TextColor = OfficeColor.Accent3 })
+            .DataLabels(new OfficeChartDataLabelTemplate { ShowValue = false }).DataLabels(new OfficeChartDataLabelTemplate { NumberFormat = "0.000", SourceLinked = true })
             .CategoryAxisGridlines(lineColor: OfficeColor.Red).ValueAxisGridlines(lineColor: OfficeColor.Red)
             .SetSeriesMarker(0, fillColor: OfficeColor.Green);
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
@@ -173,9 +173,9 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)9, marker.Size!.Val!.Value);
         }
-        chart.Legend(overlay: false).DataLabels(sourceLinked: false)
+        chart.Legend(overlay: false).DataLabels(new OfficeChartDataLabelTemplate { NumberFormat = "0.000" })
             .CategoryAxisGridlines(showMajor: false).ValueAxisGridlines(showMinor: false)
-            .SetSeriesMarkerByName("Revenue", size: OfficeLength.Points(11));
+            .SetSeriesMarker("Revenue", size: OfficeLength.Points(11));
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
             C.Chart native = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.GetFirstChild<C.Chart>()!;
             Assert.Equal(C.LegendPositionValues.Left, native.GetFirstChild<C.Legend>()!.GetFirstChild<C.LegendPosition>()!.Val!.Value);

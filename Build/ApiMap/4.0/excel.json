@@ -1081,6 +1081,322 @@
         "ExcelSheet.GetColumnDefinitions(cancellationToken)"
       ],
       "replacement": "Each is a single method with `CancellationToken cancellationToken = default` last. `MaterializePivotTable(name, options, referenceDate, cancellationToken)` now takes `referenceDate` before the token; calls that passed the token positionally name it."
+    },
+    {
+      "id": "excel-chartex-one-chart-type",
+      "title": "Excel 2016 charts are `ExcelChart` objects",
+      "action": "merge",
+      "old": [
+        "ExcelModernChart",
+        "ExcelModernChartType",
+        "ExcelSheet.ModernCharts",
+        "ExcelSheet.GetModernChart",
+        "ExcelSheet.AddChart(ExcelModernChartType, OfficeChartData, OfficeChartOptions?)",
+        "ExcelSheetScope.Chart(ExcelModernChartType, …)"
+      ],
+      "new": [
+        "ExcelChart",
+        "OfficeChartType",
+        "ExcelSheet.Charts",
+        "ExcelSheet.GetChart",
+        "ExcelSheet.AddChart(OfficeChartType, OfficeChartData, OfficeChartOptions?)",
+        "ExcelChart.IsExcel2016Chart",
+        "ExcelChart.Remove()"
+      ],
+      "replacement": "Pass `OfficeChartType.Funnel`, `Waterfall`, `BoxWhisker`, `Treemap`, `Sunburst`, `Histogram` or `Pareto` to `AddChart`; the result is an `ExcelChart` whose `IsExcel2016Chart` is true. `ExcelSheet.Charts` and `GetChart` include these charts. Use `At` to move one; the series, axis, label and style members throw `NotSupportedException` for them, and changing an existing chart's layout is no longer offered.",
+      "renames": [
+        {
+          "old": "sheet.ModernCharts",
+          "new": "sheet.Charts.Where(chart => chart.IsExcel2016Chart)"
+        },
+        {
+          "old": "sheet.GetModernChart(name)",
+          "new": "sheet.GetChart(name)"
+        },
+        {
+          "old": "ExcelModernChartType.Funnel",
+          "new": "OfficeChartType.Funnel"
+        },
+        {
+          "old": "modernChart.Placement(row, column, width, height)",
+          "new": "chart.At(cell)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Treemap, data);",
+        "after": "ExcelChart chart = sheet.AddChart(OfficeChartType.Treemap, data);"
+      }
+    },
+    {
+      "id": "excel-calculated-charts-native",
+      "title": "Funnel, waterfall, histogram and Pareto charts use the Excel 2016 format",
+      "action": "behavior",
+      "old": [
+        "ExcelSheet.AddChart(OfficeChartType.Funnel | Waterfall | Histogram | Pareto, OfficeChartData, OfficeChartOptions?)"
+      ],
+      "new": [
+        "ExcelChartOptions.UseClassicChart"
+      ],
+      "replacement": "These chart types are now written as native Excel 2016 charts. Set `ExcelChartOptions.UseClassicChart` to keep the calculated classic chart that older Excel versions open and the PDF, HTML and image exports draw; `Histogram`, `Funnel` and `Waterfall` settings apply to that classic chart.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 3 } });",
+        "after": "sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { UseClassicChart = true, Histogram = { BinCount = 3 } });"
+      }
+    },
+    {
+      "id": "excel-chart-series-plot-order",
+      "title": "Chart series indexes are zero-based plot positions",
+      "action": "behavior",
+      "old": [
+        "ExcelChart.SetSeries…(int seriesIndex, …)",
+        "ExcelChart.SetDataPointStyle",
+        "ExcelChart.SetDataPointExplosion"
+      ],
+      "new": [
+        "ExcelChart.SetSeries…(int seriesIndex, …)"
+      ],
+      "replacement": "A series index is the series' zero-based position in plot order, the order Excel draws and lists them. It no longer matches the native `c:idx` value, which differs from the position in charts saved by Excel and other tools. Point indexes are `int`."
+    },
+    {
+      "id": "excel-chart-data-label-template",
+      "title": "Chart data labels take one `OfficeChartDataLabelTemplate`",
+      "action": "merge",
+      "old": [
+        "ExcelChart.SetSeriesDataLabelTextStyle",
+        "ExcelChart.SetSeriesDataLabelTextStyleByName",
+        "ExcelChart.SetSeriesDataLabelTextStyleForPoint",
+        "ExcelChart.SetSeriesDataLabelTextStyleForPointByName",
+        "ExcelChart.SetSeriesDataLabelShapeStyle",
+        "ExcelChart.SetSeriesDataLabelShapeStyleForPoint",
+        "ExcelChart.SetSeriesDataLabelSeparator",
+        "ExcelChart.SetSeriesDataLabelSeparatorForPoint",
+        "ExcelChart.SetSeriesDataLabelLeaderLines",
+        "ExcelChartFluent.DataLabelTextStyle",
+        "ExcelChartFluent.DataLabelShapeStyle",
+        "ExcelChartFluent.DataLabelSeparator",
+        "ExcelChartFluent.DataLabelLeaderLines"
+      ],
+      "new": [
+        "ExcelChart.SetSeriesDataLabels(int | string, OfficeChartDataLabelTemplate)",
+        "ExcelChart.SetSeriesDataLabels(int | string, int pointIndex, OfficeChartDataLabelTemplate)",
+        "ExcelChartFluent.DataLabels(OfficeChartDataLabelTemplate)"
+      ],
+      "replacement": "Put the shown values, position, number format, separator, leader lines, text and box settings in one `OfficeChartDataLabelTemplate`; properties left null keep the chart's current setting. Series can be chosen by index or by name, and a point index labels one point. Callouts are value labels with a position and leader lines.",
+      "example": {
+        "language": "csharp",
+        "before": "chart.SetSeriesDataLabels(0, showValue: true).SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), bold: true);",
+        "after": "chart.SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true, FontSize = OfficeLength.Points(9), Bold = true });"
+      }
+    },
+    {
+      "id": "excel-chart-series-marker-by-name",
+      "title": "`SetSeriesMarkerByName` is a `SetSeriesMarker` overload",
+      "action": "rename",
+      "old": [
+        "ExcelChart.SetSeriesMarkerByName"
+      ],
+      "new": [
+        "ExcelChart.SetSeriesMarker(string seriesName, …)"
+      ],
+      "replacement": "Pass the series name to `SetSeriesMarker`.",
+      "renames": [
+        {
+          "old": "SetSeriesMarkerByName(name, …)",
+          "new": "SetSeriesMarker(name, …)"
+        }
+      ]
+    },
+    {
+      "id": "excel-chart-point-style",
+      "title": "Point colours use `SetDataPointStyle`",
+      "action": "merge",
+      "old": [
+        "ExcelChart.SetDataPointColor",
+        "ExcelChart.SetDataPointFillColor",
+        "ExcelChart.SetDataPointLineColor",
+        "ExcelChart.SetSeriesPointFillColor"
+      ],
+      "new": [
+        "ExcelChart.SetDataPointStyle(int seriesIndex, int pointIndex, OfficeChartPointStyle?)"
+      ],
+      "replacement": "Describe the point's fill and outline with `OfficeChartPointStyle`; null restores the series colours. The style replaces the point's previous overrides.",
+      "example": {
+        "language": "csharp",
+        "before": "chart.SetDataPointColor(0, 2, fillColor: OfficeColor.Parse(\"C00000\"));",
+        "after": "chart.SetDataPointStyle(0, 2, new OfficeChartPointStyle(OfficeColor.Parse(\"C00000\")));"
+      }
+    },
+    {
+      "id": "excel-chart-trendline",
+      "title": "Trendlines take an `OfficeChartTrendline`",
+      "action": "change",
+      "old": [
+        "ExcelChart.SetSeriesTrendline(int | string, OfficeChartTrendlineType, …)",
+        "ExcelChart.ClearSeriesTrendline"
+      ],
+      "new": [
+        "ExcelChart.SetSeriesTrendline(int | string, OfficeChartTrendline?)"
+      ],
+      "replacement": "Build the trendline with `OfficeChartTrendline` (forecast periods are its `Forward` and `Backward`); pass null to remove the series' trendlines.",
+      "example": {
+        "language": "csharp",
+        "before": "chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayEquation: true);\nchart.ClearSeriesTrendline(1);",
+        "after": "chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true));\nchart.SetSeriesTrendline(1, null);"
+      }
+    },
+    {
+      "id": "excel-chart-snapshot-internal",
+      "title": "`ExcelChartInfo` and `TryGetSnapshot` are internal",
+      "action": "internalize",
+      "old": [
+        "ExcelChartInfo",
+        "ExcelChart.TryGetSnapshot",
+        "ExcelChart.TryGetData",
+        "ExcelVisualChart.Snapshot"
+      ],
+      "new": [
+        "ExcelChart.TryGetOfficeSnapshot"
+      ],
+      "replacement": "`TryGetOfficeSnapshot` returns the chart's data and presentation as the shared `OfficeChartSnapshot`; its `Data` replaces `TryGetData`."
+    },
+    {
+      "id": "excel-chart-alt-text-properties",
+      "title": "Chart alternative text and the decorative flag are properties",
+      "action": "property",
+      "old": [
+        "ExcelChartFluent.AltText(description, title)",
+        "ExcelChart.Decorative()",
+        "ExcelChart.IsDecorative"
+      ],
+      "new": [
+        "ExcelChart.AltText",
+        "ExcelChart.AltTextTitle",
+        "ExcelChart.Decorative"
+      ],
+      "replacement": "Set `AltText`, `AltTextTitle` or `Decorative`; the fluent `AltText`, `AltTextTitle` and `Decorative` methods set the same properties.",
+      "renames": [
+        {
+          "old": "chart.Decorative()",
+          "new": "chart.Decorative = true"
+        },
+        {
+          "old": "chart.IsDecorative",
+          "new": "chart.Decorative"
+        },
+        {
+          "old": "chart.AltText(description, title)",
+          "new": "chart.AltText(description).AltTextTitle(title)"
+        }
+      ]
+    },
+    {
+      "id": "excel-chart-style-preset",
+      "title": "`ApplyStylePreset` takes an `ExcelChartStylePreset`",
+      "action": "merge",
+      "old": [
+        "ExcelChart.ApplyStylePreset(int styleId, int colorStyleId)"
+      ],
+      "new": [
+        "ExcelChart.ApplyStylePreset(ExcelChartStylePreset?)"
+      ],
+      "replacement": "Pass `new ExcelChartStylePreset(styleId, colorStyleId)`, or nothing for the default style.",
+      "renames": [
+        {
+          "old": "chart.ApplyStylePreset(251, 10)",
+          "new": "chart.ApplyStylePreset(new ExcelChartStylePreset(251, 10))"
+        }
+      ]
+    },
+    {
+      "id": "excel-dashboard-chart",
+      "title": "Report chart helpers are `AddDashboardChart` presets",
+      "action": "merge",
+      "old": [
+        "ExcelReportExtensions.AddRevenueTrendChart",
+        "ExcelReportExtensions.AddStatusBreakdownChart",
+        "ExcelReportExtensions.AddTopNBarChart",
+        "ExcelReportExtensions.AddVarianceColumnChart",
+        "ExcelReportExtensions.AddKpiScorecardChart",
+        "ExcelReportExtensions.AddContributionChart",
+        "ExcelReportExtensions.AddVarianceWaterfallChart"
+      ],
+      "new": [
+        "ExcelReportExtensions.AddDashboardChart(ExcelDashboardChartOptions)",
+        "ExcelDashboardChartPreset"
+      ],
+      "replacement": "Pick the look with `ExcelDashboardChartOptions.Preset`. `ExcelDashboardChartOptions` now derives from `ExcelChartOptions`, which is no longer sealed, so placement, size, title, cache and accessibility settings are the chart options' own.",
+      "renames": [
+        {
+          "old": "AddRevenueTrendChart",
+          "new": "Preset = ExcelDashboardChartPreset.Trend"
+        },
+        {
+          "old": "AddStatusBreakdownChart",
+          "new": "Preset = ExcelDashboardChartPreset.StatusBreakdown"
+        },
+        {
+          "old": "AddTopNBarChart",
+          "new": "Preset = ExcelDashboardChartPreset.TopItems"
+        },
+        {
+          "old": "AddVarianceColumnChart",
+          "new": "Preset = ExcelDashboardChartPreset.Comparison"
+        },
+        {
+          "old": "AddKpiScorecardChart",
+          "new": "Preset = ExcelDashboardChartPreset.KpiScorecard"
+        },
+        {
+          "old": "AddContributionChart",
+          "new": "Preset = ExcelDashboardChartPreset.Contribution"
+        },
+        {
+          "old": "AddVarianceWaterfallChart",
+          "new": "Preset = ExcelDashboardChartPreset.VarianceBridge"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "sheet.AddRevenueTrendChart(\"A1:B5\", row: 1, column: 5, title: \"Revenue\");",
+        "after": "sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Trend, Range = \"A1:B5\", Row = 1, Column = 5, Title = \"Revenue\" });"
+      }
+    },
+    {
+      "id": "excel-dashboard-include-chart",
+      "title": "`ExcelDashboardOptions.AddChart` is `IncludeChart`",
+      "action": "rename",
+      "old": [
+        "ExcelDashboardOptions.AddChart"
+      ],
+      "new": [
+        "ExcelDashboardOptions.IncludeChart"
+      ],
+      "replacement": "The flag is named for what it controls.",
+      "renames": [
+        {
+          "old": "AddChart = false",
+          "new": "IncludeChart = false"
+        }
+      ]
+    },
+    {
+      "id": "excel-chart-image-async-result",
+      "title": "`ExcelChart.ToImageAsync` returns the image with its report",
+      "action": "change",
+      "old": [
+        "ExcelChart.ToImageAsync"
+      ],
+      "new": [
+        "ExcelChart.ToImageAsync → Task<OfficeConversionResult<OfficeImageExportResult>>"
+      ],
+      "replacement": "Read the image from `Value` and the conversion report from `Report`; the report is no longer passed to `OnReport`.",
+      "example": {
+        "language": "csharp",
+        "before": "OfficeImageExportResult image = await chart.ToImageAsync();",
+        "after": "OfficeImageExportResult image = (await chart.ToImageAsync()).Value;"
+      }
     }
   ]
 }

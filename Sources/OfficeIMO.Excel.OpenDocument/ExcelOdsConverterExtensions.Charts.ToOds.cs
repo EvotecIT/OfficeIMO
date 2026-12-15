@@ -15,7 +15,7 @@ public static partial class ExcelOdsConverterExtensions {
         sourceChartFrames = 0;
         unsupportedRadialGeometry = 0;
         foreach (ExcelSheet sourceSheet in source.Sheets) {
-            ExcelChart[] charts = sourceSheet.Charts.ToArray();
+            ExcelChart[] charts = sourceSheet.ClassicCharts.ToArray();
             sourceChartFrames += charts.Length;
             OdsSheet? targetSheet = target.GetSheet(sourceSheet.Name);
             if (targetSheet == null || !convertedCellsBySheet.TryGetValue(sourceSheet.Name,

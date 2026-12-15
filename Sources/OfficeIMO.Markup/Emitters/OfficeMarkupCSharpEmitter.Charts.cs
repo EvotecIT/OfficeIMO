@@ -208,7 +208,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
                 ? $"OfficeChartDataLabelPosition.{dataLabelPosition}"
                 : "null";
             var numberFormatExpression = !string.IsNullOrWhiteSpace(labelFormat) ? CsString(labelFormat!) : "null";
-            sb.AppendLine($"{chartVariable}.DataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: false, position: {positionExpression}, numberFormat: {numberFormatExpression});");
+            sb.AppendLine($"{chartVariable}.DataLabels(new OfficeChartDataLabelTemplate {{ ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowLegendKey = false, ShowPercent = false, Position = {positionExpression}, NumberFormat = {numberFormatExpression} }});");
         }
 
         var gridlines = GetAttribute(chart.Attributes, "gridlines");

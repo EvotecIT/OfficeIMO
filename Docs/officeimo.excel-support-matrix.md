@@ -86,7 +86,7 @@ Columns:
 | Charts | Yes | Yes | Yes | Yes | Column, bar, line, area, pie, doughnut, scatter, bubble, radar, stock and surface charts, the 3-D variants and pie-of-pie, with stacked and 100% forms. Titles, axes, legends, data labels, point styles, style presets and data or range updates. |
 | Newer chart types | Yes | Yes | Partial | Yes | Funnel, waterfall, box and whisker, treemap, sunburst, histogram and Pareto. Data in imported charts of these types is read-only. |
 | Combo charts and secondary axes | Yes | Yes | Yes | Yes | |
-| Trendlines | Yes | Partial | Yes | Yes | `SetSeriesTrendline`, `ClearSeriesTrendline`. |
+| Trendlines | Yes | Partial | Yes | Yes | `SetSeriesTrendline` (null removes the trendline). |
 | Error bars | Yes | Yes | Yes | Yes | `SetSeriesErrorBars`, `ClearSeriesErrorBars` and `GetSeriesErrorBars`: fixed value, percentage, standard deviation, standard error and custom ranges; both, plus or minus, end cap, line colour and width. Bar, column, line and area series get value-axis bars; scatter and bubble series get one set per direction. |
 | Chart sheets | Yes | Yes | Yes | Yes | `ExcelChartOptions.ChartSheetName` puts any `AddChart` chart on its own chart sheet. `ExcelDocument.ChartSheets` lists them with `Name`, `Hidden`, `Chart` and `Remove()`; the last visible sheet can't be removed. Existing chart sheets are kept, hidden and copied. |
 | Sparklines | Yes | Yes | Yes | Yes | `AddSparklines`, `GetSparklines`, `SetSparklineType`, `RemoveSparklines`. |

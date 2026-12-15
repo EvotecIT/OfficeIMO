@@ -1482,40 +1482,32 @@ sheet.Cell(5, 1).Value("Q4");
 sheet.Cell(5, 2).Value(30);
 
 sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTableStyle.TableStyleMedium2);
-sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue trend",
-    width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(320));
+sheet.AddDashboardChart(new ExcelDashboardChartOptions {
+    Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B5", Row = 1, Column = 5, Title = "Revenue trend",
+    Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(320)
+});
 
 sheet.AddChart(OfficeChartType.Histogram,
     new OfficeChartData(new[] { "Durations" }, new[] { new OfficeSeries("Minutes", new[] { 8d, 10d, 10d, 12d, 15d, 18d }) }),
-    new ExcelChartOptions { Row = 18, Histogram = { BinCount = 3 } });
-sheet.AddChart(OfficeChartType.Pareto,
-    new OfficeChartData(new[] { "Late", "Damaged", "Missing" }, new[] { new OfficeSeries("Returns", new[] { 18d, 7d, 3d }) }),
-    new ExcelChartOptions { Row = 18, Column = 10 });
+    new ExcelChartOptions { Row = 18, UseClassicChart = true, Histogram = { BinCount = 3 } });
+sheet.AddChart(OfficeChartType.Funnel,
+    new OfficeChartData(new[] { "Qualified", "Proposal", "Won" }, new[] { new OfficeSeries("Deals", new[] { 42d, 18d, 7d }) }),
+    new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
 
 document.Save();
 ```
 
-Histogram, Pareto, funnel and waterfall charts are calculated from one series of in-memory values and written as classic
-charts that every version of Excel can edit. A histogram counts the series values and ignores the categories. Their settings
-are on `ExcelChartOptions`: `Histogram.BinCount` or `BinWidth`, `Funnel.SortDescending`, and `Waterfall.IncludeTotal` and
-`TotalLabel`.
+Funnel, waterfall, histogram, Pareto, box-and-whisker, treemap and sunburst charts are written in the Excel 2016 chart
+format, which earlier versions of Excel don't show. `ExcelSheet.Charts` lists them with the other charts and
+`ExcelChart.IsExcel2016Chart` tells them apart. They support the name, placement, title, data, accessibility and `Remove`
+members; the series, axis, label and style members of classic charts throw `NotSupportedException`. `UpdateData` is
+available only when the chart's formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business
+data is never claimed as writable chart storage.
 
-Pass an `ExcelModernChartType` instead for the funnel, waterfall, box-and-whisker, treemap and sunburst charts introduced in
-Excel 2016, which earlier versions don't show. These calls return an `ExcelModernChart`:
-
-```csharp
-var modernData = new OfficeChartData(
-    new[] { "Qualified", "Proposal", "Won" },
-    new[] { new OfficeSeries("Deals", new[] { 42d, 18d, 7d }) });
-
-var modernChart = sheet.AddChart(ExcelModernChartType.Funnel, modernData,
-    new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
-
-modernChart.Title("Current pipeline")
-    .Placement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
-```
-
-`ExcelModernChart` can inspect imported ChartEx objects and change their name, title, supported layout, and one-cell placement without replacing unrelated markup. `UpdateData` is available only when the ChartEx formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business data is never claimed as writable chart storage. Other imported charts remain formatting-preserving but data replacement is rejected. Use `ExcelFormatCapabilityReport.Current.ToMarkdown()` when a workflow must choose between XLSX, XLS, and XLSB targets.
+Set `ExcelChartOptions.UseClassicChart` to calculate histogram, Pareto, funnel and waterfall charts from one series of
+in-memory values and write them as classic charts that every version of Excel can edit and the PDF, HTML and image
+exports draw. A histogram counts the series values and ignores the categories. Their settings are on `ExcelChartOptions`:
+`Histogram.BinCount` or `BinWidth`, `Funnel.SortDescending`, and `Waterfall.IncludeTotal` and `TotalLabel`. Use `ExcelFormatCapabilityReport.Current.ToMarkdown()` when a workflow must choose between XLSX, XLS, and XLSB targets.
 
 ### Individual chart point styles
 

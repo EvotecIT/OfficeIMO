@@ -316,16 +316,19 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         var labelPosition = GetAttribute(source.Attributes, "label-position", "labelPosition", "data-label-position", "dataLabelPosition");
         var labelFormat = GetAttribute(source.Attributes, "label-format", "labelFormat", "data-label-format", "dataLabelFormat");
-        chart.DataLabels(
-            showValue: true,
-            showCategoryName: false,
-            showSeriesName: false,
-            showLegendKey: false,
-            showPercent: false,
-            position: TryParseDataLabelPosition(labelPosition, out var parsedPosition) ? parsedPosition : null,
-            numberFormat: string.IsNullOrWhiteSpace(labelFormat) ? null : labelFormat,
-            sourceLinked: false);
-        chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("334155"), fontFamily: "Aptos");
+        chart.DataLabels(new OfficeChartDataLabelTemplate {
+            ShowValue = true,
+            ShowCategoryName = false,
+            ShowSeriesName = false,
+            ShowLegendKey = false,
+            ShowPercent = false,
+            Position = TryParseDataLabelPosition(labelPosition, out var parsedPosition) ? parsedPosition : null,
+            NumberFormat = string.IsNullOrWhiteSpace(labelFormat) ? null : labelFormat,
+            SourceLinked = false,
+            FontSize = OfficeLength.Points(9),
+            TextColor = OfficeColor.Parse("334155"),
+            FontFamily = "Aptos"
+        });
     }
 
     private static void ApplyGridlineOptions(ExcelChart chart, OfficeMarkupChartBlock source, string normalizedType) {

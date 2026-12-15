@@ -4,30 +4,13 @@ using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
-    /// <summary>Native ChartEx layouts authored and mutated by OfficeIMO.</summary>
-    public enum ExcelModernChartType {
-        /// <summary>Unsupported or imported layout not mapped by OfficeIMO.</summary>
-        Unsupported = 0,
-        /// <summary>Native funnel chart.</summary>
-        Funnel,
-        /// <summary>Native waterfall chart.</summary>
-        Waterfall,
-        /// <summary>Native box-and-whisker chart.</summary>
-        BoxWhisker,
-        /// <summary>Native treemap chart.</summary>
-        Treemap,
-        /// <summary>Native sunburst chart.</summary>
-        Sunburst
-    }
-
-    /// <summary>Native or imported worksheet ChartEx drawing.</summary>
-    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public sealed class ExcelModernChart {
+    /// <summary>A native or imported Excel 2016 (ChartEx) chart drawing; <see cref="ExcelChart"/> is its public face.</summary>
+    internal sealed class ExcelChartExPart {
         private readonly OfficeXmlNode _frame;
         private readonly ExcelPartRef _drawingsPart;
         private readonly ExcelSheet _sheet;
 
-        internal ExcelModernChart(
+        internal ExcelChartExPart(
             OfficeXmlNode frame,
             ExcelPartRef drawingsPart,
             ExcelSheet sheet,
@@ -38,10 +21,14 @@ namespace OfficeIMO.Excel {
             DataRange = dataRange;
         }
 
+        internal OfficeXmlNode Frame => _frame;
+        internal ExcelPartRef DrawingsPart => _drawingsPart;
+        internal ExcelSheet Sheet => _sheet;
+
         private OfficeXmlNode DrawingProperties => _frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr");
 
         /// <summary>Non-visual drawing name.</summary>
-        public string Name {
+        internal string Name {
             get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => {
                 EnsureAttached();
                 return DrawingProperties.Attribute("name") ?? string.Empty;
@@ -67,30 +54,28 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Detected native ChartEx layout.</summary>
-        public ExcelModernChartType ChartType {
+        /// <summary>The chart type of the native layout, or null for a layout OfficeIMO does not map, such as a region map.</summary>
+        internal OfficeChartType? ChartType {
             get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => {
                 EnsureAttached();
                 string? relationshipId = GetChartRelationshipId(_frame);
                 ExcelPartRef part = relationshipId == null ? default : TryGetChartPart(relationshipId);
-                OfficeXmlNode series = part.Exists ? FirstDescendant(part.Root, "series") : default;
-                return ExcelSheet.ParseModernChartType(series.IsNone ? null : series.Attribute("layoutId"));
+                return part.Exists ? ExcelSheet.ParseChartExType(Descendants(part.Root, "series")) : null;
             });
         }
 
         /// <summary>Known authored data range, when this wrapper created the chart.</summary>
-        public ExcelChartDataRange? DataRange { get; private set; }
+        internal ExcelChartDataRange? DataRange { get; private set; }
 
         /// <summary>Current title text, when present.</summary>
-        public string? Title => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => {
+        internal string? Title => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => {
             OfficeXmlNode title = FirstDescendant(GetChartPart().Root, "title");
             OfficeXmlNode text = title.IsNone ? default : FirstDescendant(title, "v");
             return text.IsNone ? null : text.InnerText;
         });
 
         /// <summary>Sets the chart title while preserving unrelated imported ChartEx markup.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelModernChart SetTitle(string? title) {
+        internal ExcelChartExPart SetTitle(string? title) {
             ExcelSheet.ValidateModernChartText(title, nameof(title));
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();
@@ -115,9 +100,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Changes the native series layout while preserving data, formatting, and unknown siblings.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelModernChart SetChartType(ExcelModernChartType chartType) {
-            string layout = ExcelSheet.GetModernChartLayout(chartType);
+        internal ExcelChartExPart SetChartType(OfficeChartType chartType) {
+            string layout = ExcelSheet.GetChartExLayout(chartType);
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();
                 List<OfficeXmlNode> series = Descendants(part.Root, "series");
@@ -132,12 +116,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Updates data for an OfficeIMO-authored chart while preserving unrelated ChartEx siblings and formatting.</summary>
-        public ExcelModernChart UpdateData(OfficeChartData data) {
+        internal ExcelChartExPart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
             return UpdateData(_sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true));
         }
 
-        private ExcelModernChart UpdateData(ExcelChartData data) {
+        private ExcelChartExPart UpdateData(ExcelChartData data) {
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelChartDataRange currentRange = DataRange
                     ?? throw new InvalidOperationException("Imported ChartEx data cannot be replaced without an explicit authored data range.");
@@ -153,7 +137,8 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode plotArea = chart.Child(ChartExUri, "plotArea");
                 if (plotArea.IsNone) throw new InvalidOperationException("Modern chart plot area is missing.");
                 OfficeXmlNode currentRegion = plotArea.Child(ChartExUri, "plotAreaRegion");
-                string layout = ExcelSheet.GetModernChartLayout(ChartType);
+                OfficeChartType kind = ChartType
+                    ?? throw new NotSupportedException("This Excel 2016 chart layout cannot be updated by OfficeIMO.");
                 int pointCount = data.Categories.Count;
                 ExcelChartDataRange updatedRange = currentRange.WithSize(pointCount, data.Series.Count);
                 ExcelSheet dataSheet = _sheet.Document.GetSheetForLockedOperation(updatedRange.SheetName);
@@ -177,7 +162,7 @@ namespace OfficeIMO.Excel {
                         orientation: updatedRange.Orientation);
                 }
 
-                byte[] markup = System.Text.Encoding.UTF8.GetBytes(ExcelSheet.BuildModernChartSpaceMarkup(data, updatedRange, layout, Title));
+                byte[] markup = System.Text.Encoding.UTF8.GetBytes(ExcelSheet.BuildChartExSpaceMarkup(data, updatedRange, kind, Title));
                 OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
                 OfficeXmlNode replacement = new OfficeXmlNode(parsed, parsed.Root);
                 OfficeXmlNode replacementData = replacement.Child(ChartExUri, "chartData");
@@ -207,8 +192,7 @@ namespace OfficeIMO.Excel {
             new[] { 0, 1, 2, 2, 2, 2, 2, 2, 3 });
 
         /// <summary>Moves and resizes the one-cell chart anchor.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelModernChart SetPlacement(int row, int column, OfficeLength width, OfficeLength height) {
+        internal ExcelChartExPart SetPlacement(int row, int column, OfficeLength width, OfficeLength height) {
             ExcelSheet.ValidateModernChartPlacement(row, column, width, height);
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 EnsureAttached();
@@ -237,8 +221,7 @@ namespace OfficeIMO.Excel {
         /// <param name="offsetX">Horizontal offset from the cell edge.</param>
         /// <param name="offsetY">Vertical offset from the cell edge.</param>
         /// <returns>The same chart.</returns>
-        [PowerForge.Fluent.FluentMutator]
-        internal ExcelModernChart SetAt(string cell, OfficeLength offsetX = default, OfficeLength offsetY = default) {
+        internal ExcelChartExPart SetAt(string cell, OfficeLength offsetX = default, OfficeLength offsetY = default) {
             (int row, int column) = ExcelDrawingAnchorGeometry.ParseTargetCell(cell);
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 EnsureAttached();
@@ -254,7 +237,7 @@ namespace OfficeIMO.Excel {
         private static readonly OfficeXmlChildOrder TransformOrder = new(new[] { A, A }, new[] { "off", "ext" }, new[] { 0, 1 });
 
         /// <summary>Removes this chart drawing and its owned ChartEx part.</summary>
-        public void Remove() {
+        internal void Remove() {
             Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 string relationshipId = GetChartRelationshipId();
                 ExcelPartRef part = GetChartPart(relationshipId);

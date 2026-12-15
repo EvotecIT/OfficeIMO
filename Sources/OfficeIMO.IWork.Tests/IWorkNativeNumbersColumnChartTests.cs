@@ -56,12 +56,12 @@ public sealed partial class IWorkBoundaryTests {
         using var editable = ExcelDocument.Load(saved);
         var sheet = Assert.Single(editable.Sheets);
         var picture = Assert.Single(sheet.Charts);
-        Assert.True(picture.TryGetSnapshot(out var snapshot));
+        Assert.True(picture.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal("Inventory summary", snapshot.Title);
         Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartType);
-        Assert.Equal((1, 6), (snapshot.RowIndex, snapshot.ColumnIndex));
-        Assert.Equal(projected.Geometry.WidthPoints, snapshot.Width.ToPoints(), 3);
-        Assert.Equal(projected.Geometry.HeightPoints, snapshot.Height.ToPoints(), 3);
+        // The shared snapshot is sized in whole pixels.
+        Assert.Equal(projected.Geometry.WidthPoints, snapshot.Width.ToPoints(), 0.75);
+        Assert.Equal(projected.Geometry.HeightPoints, snapshot.Height.ToPoints(), 0.75);
 
         sheet.Cell(3, 2).Formula("6+7");
         Assert.Equal(1, editable.Calculate());
@@ -70,7 +70,8 @@ public sealed partial class IWorkBoundaryTests {
         changed.Position = 0;
         using var reopened = ExcelDocument.Load(changed);
         var updated = Assert.Single(Assert.Single(reopened.Sheets).Charts);
-        Assert.True(updated.TryGetData(out var data));
+        Assert.True(updated.TryGetOfficeSnapshot(out var updatedSnapshot));
+        OfficeChartData data = updatedSnapshot.Data;
         Assert.Equal(new[] { 3d, 13d, 5d }, data.Series[0].Values);
         Assert.Equal(new[] { 19d, 34d, 52d }, data.Series[1].Values);
         IReadOnlyList<OfficeOpenXmlValidationError> validationErrors = reopened.ValidateDocument();

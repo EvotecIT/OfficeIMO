@@ -359,7 +359,7 @@ public static partial class ExcelHtmlConverterExtensions {
         ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         if (options.IncludeFormulaInventory) AppendFormulaInventory(body, FilterFormulas(sheet.GetFormulaCells(), rowWindow));
         AppendCommentInventory(body, FilterComments(sheet.GetComments(), rowWindow));
-        AppendChartInventory(body, FilterCharts(sheet.Charts, rowWindow), options, diagnostics);
+        AppendChartInventory(body, FilterCharts(sheet.ClassicCharts, rowWindow), options, diagnostics);
         AppendImageInventory(body, FilterImages(sheet.Images, rowWindow), options.IncludeObjectMetadata, diagnostics);
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
     }

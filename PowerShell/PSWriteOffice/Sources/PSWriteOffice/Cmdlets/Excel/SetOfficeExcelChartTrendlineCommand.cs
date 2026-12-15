@@ -99,8 +99,12 @@ public sealed class SetOfficeExcelChartTrendlineCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (Name != null) Chart.SetSeriesTrendline(Name, Type, Order, Period, Forward, Backward, Intercept, DisplayEquation, DisplayRSquared, LineColor, LineWidth, !CaseSensitive);
-        else Chart.SetSeriesTrendline(Index - 1, Type, Order, Period, Forward, Backward, Intercept, DisplayEquation, DisplayRSquared, LineColor, LineWidth);
+        var trendline = new OfficeChartTrendline(Type, Order, Period, DisplayEquation, DisplayRSquared, LineColor, LineWidth, Intercept) {
+            Forward = Forward ?? 0D,
+            Backward = Backward ?? 0D
+        };
+        if (Name != null) Chart.SetSeriesTrendline(Name, trendline, !CaseSensitive);
+        else Chart.SetSeriesTrendline(Index - 1, trendline);
         if (PassThru) WriteObject(Chart);
     }
 

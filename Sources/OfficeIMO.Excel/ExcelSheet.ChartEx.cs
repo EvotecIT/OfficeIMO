@@ -8,31 +8,22 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const string ChartExGraphicDataUri = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 
-        /// <summary>Enumerates native and imported ChartEx drawings on this worksheet.</summary>
-        public IEnumerable<ExcelModernChart> ModernCharts {
-            get => Locking.ExecuteRead(_excelDocument.EnsureLock(), GetModernChartsCore);
-        }
+        /// <summary>The Excel 2016 (ChartEx) charts of this worksheet, wrapped as <see cref="ExcelChart"/>.</summary>
+        internal IReadOnlyList<ExcelChart> ChartExCharts => Locking.ExecuteRead(_excelDocument.EnsureLock(),
+            () => GetChartExPartsCore().Select(part => new ExcelChart(part)).ToArray());
 
-        /// <summary>Returns a native or imported ChartEx drawing by non-visual name.</summary>
-        public ExcelModernChart? GetModernChart(string name) {
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            return Locking.ExecuteRead(_excelDocument.EnsureLock(), () =>
-                GetModernChartsCore().FirstOrDefault(chart =>
-                    string.Equals(chart.Name, name, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        private ExcelModernChart[] GetModernChartsCore() {
+        private ExcelChartExPart[] GetChartExPartsCore() {
             ExcelPartRef drawingsPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
             OfficeXmlNode worksheetDrawing = drawingsPart.IsNone ? default : drawingsPart.Root;
-            if (worksheetDrawing.IsNone) return Array.Empty<ExcelModernChart>();
-            var charts = new List<ExcelModernChart>();
+            if (worksheetDrawing.IsNone) return Array.Empty<ExcelChartExPart>();
+            var charts = new List<ExcelChartExPart>();
             foreach (OfficeXmlNode frame in worksheetDrawing.Descendants(Xdr, "graphicFrame")) {
                 if (!string.Equals(
                         frame.Child(A, "graphic").Child(A, "graphicData").Attribute("uri"),
                         ChartExGraphicDataUri,
                         StringComparison.Ordinal)) continue;
                 ExcelPartRef part = TryGetModernChartPart(frame, drawingsPart);
-                charts.Add(new ExcelModernChart(
+                charts.Add(new ExcelChartExPart(
                     frame,
                     drawingsPart,
                     this,
@@ -41,32 +32,28 @@ namespace OfficeIMO.Excel {
             return charts.ToArray();
         }
 
-        /// <summary>
-        /// Adds a funnel, waterfall, box-and-whisker, treemap or sunburst chart in the Excel 2016 format, which earlier
-        /// versions of Excel don't show. The data is stored on the workbook's hidden chart data sheet.
-        /// </summary>
-        /// <param name="type">The chart layout.</param>
-        /// <param name="data">Categories and one or more series that match them.</param>
-        /// <param name="options">Optional title, size and worksheet anchor. These charts cannot be placed on a chart sheet or linked to a pivot table.</param>
-        [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026 // The other AddChart overloads take other chart types or sources, so no call is ambiguous.
-        public ExcelModernChart AddChart(ExcelModernChartType type, OfficeChartData data, OfficeChartOptions? options = null) {
-#pragma warning restore RS0026
+        // Writes a native Excel 2016 chart; its data goes on the workbook's hidden chart data sheet.
+        private ExcelChart AddChartExChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options) {
+            ArgumentNullException.ThrowIfNull(data);
             var native = options as ExcelChartOptions;
             int row = native?.Row ?? 1;
             int column = native?.Column ?? 1;
             OfficeLength width = options?.Width ?? OfficeLength.Pixels(640);
             OfficeLength height = options?.Height ?? OfficeLength.Pixels(360);
-            string? title = options?.Title;
             if (native?.ChartSheetName != null || native?.PivotTableName != null)
-                throw new NotSupportedException("Excel 2016 chart types cannot be placed on a chart sheet or linked to a pivot table.");
-            ArgumentNullException.ThrowIfNull(data);
-            return AddModernChart(type, ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true), row, column, width, height, title);
+                throw new NotSupportedException($"{type} charts use the Excel 2016 chart format, which cannot be placed on a chart sheet or linked to a pivot table.");
+            ExcelChartData excelData = ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true);
+            string?[] fills = data.Series.Select(series => series.Color.HasValue
+                ? _excelDocument.ResolveColor(series.Color.Value)?.ToArgbHex() is { Length: 8 } argb ? argb.Substring(2) : null
+                : null).ToArray();
+            ExcelChartExPart part = AddChartExPart(type, excelData, row, column, width, height, options?.Title, fills);
+            return ApplyChartAccessibility(new ExcelChart(part), options);
         }
 
-        private ExcelModernChart AddModernChart(ExcelModernChartType type, ExcelChartData data, int row, int column, OfficeLength width, OfficeLength height, string? title) {
+        private ExcelChartExPart AddChartExPart(OfficeChartType type, ExcelChartData data, int row, int column, OfficeLength width, OfficeLength height,
+            string? title, IReadOnlyList<string?> seriesFills) {
             ValidateModernChartPlacement(row, column, width, height);
-            string layout = GetModernChartLayout(type);
+            GetChartExLayout(type);
             ValidateModernChartData(data);
             ValidateModernChartText(title, nameof(title));
 
@@ -100,19 +87,19 @@ namespace OfficeIMO.Excel {
                 }
 
                 ExcelPartRef chartPart = drawingsPart.AddNewPart(ExcelPartKind.ExtendedChart);
-                chartPart.SetRootMarkup(System.Text.Encoding.UTF8.GetBytes(BuildModernChartSpaceMarkup(data, range!, layout, title)));
+                chartPart.SetRootMarkup(System.Text.Encoding.UTF8.GetBytes(BuildChartExSpaceMarkup(data, range!, type, title, seriesFills)));
                 chartPart.SaveRoot();
                 string relationshipId = drawingsPart.GetIdOfPart(chartPart)!;
                 long widthEmu = width.ToEmus();
                 long heightEmu = height.ToEmus();
                 uint id = NextDrawingId(drawingsPart);
-                string name = "Modern Chart " + id.ToString(CultureInfo.InvariantCulture);
+                string name = "Chart " + id.ToString(CultureInfo.InvariantCulture);
                 frame = AppendGraphicFrameAnchor(drawingsPart.Root, row, column, widthEmu, heightEmu, id, name,
                     ChartExGraphicDataUri, context => NewChartExReference(context, relationshipId));
                 drawingsPart.SaveRoot();
                 MarkRequiresSavePreparation();
             });
-            return new ExcelModernChart(frame, drawingsPart, this, range!);
+            return new ExcelChartExPart(frame, drawingsPart, this, range!);
         }
 
         internal static void ValidateModernChartPlacement(int row, int column, OfficeLength width, OfficeLength height) {
@@ -162,25 +149,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static string GetModernChartLayout(ExcelModernChartType chartType) {
-            return chartType switch {
-                ExcelModernChartType.Funnel => "funnel",
-                ExcelModernChartType.Waterfall => "waterfall",
-                ExcelModernChartType.BoxWhisker => "boxWhisker",
-                ExcelModernChartType.Treemap => "treemap",
-                ExcelModernChartType.Sunburst => "sunburst",
-                _ => throw new ArgumentOutOfRangeException(nameof(chartType), "Unsupported is inspection-only and cannot be authored.")
-            };
-        }
+        internal static string GetChartExLayout(OfficeChartType chartType) =>
+            OfficeOpenXmlChartExWriter.IsChartExKind(chartType)
+                ? OfficeOpenXmlChartExWriter.Layout(chartType)
+                : throw new ArgumentOutOfRangeException(nameof(chartType), $"{chartType} is not an Excel 2016 chart type.");
 
-        internal static ExcelModernChartType ParseModernChartType(string? layout) {
+        // The chart type of a ChartEx plot, from its series layouts; null for layouts such as region maps.
+        internal static OfficeChartType? ParseChartExType(IReadOnlyList<OfficeXmlNode> series) {
+            string? layout = series.Count == 0 ? null : series[0].Attribute("layoutId");
             return layout switch {
-                "funnel" => ExcelModernChartType.Funnel,
-                "waterfall" => ExcelModernChartType.Waterfall,
-                "boxWhisker" => ExcelModernChartType.BoxWhisker,
-                "treemap" => ExcelModernChartType.Treemap,
-                "sunburst" => ExcelModernChartType.Sunburst,
-                _ => ExcelModernChartType.Unsupported
+                "funnel" => OfficeChartType.Funnel,
+                "waterfall" => OfficeChartType.Waterfall,
+                "boxWhisker" => OfficeChartType.BoxWhisker,
+                "treemap" => OfficeChartType.Treemap,
+                "sunburst" => OfficeChartType.Sunburst,
+                "clusteredColumn" => series.Any(item => item.Attribute("layoutId") == "paretoLine")
+                    ? OfficeChartType.Pareto : OfficeChartType.Histogram,
+                _ => null
             };
         }
 
@@ -250,24 +235,18 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        internal static string BuildModernChartSpaceMarkup(
+        internal static string BuildChartExSpaceMarkup(
             ExcelChartData data,
             ExcelChartDataRange range,
-            string layout,
-            string? title) {
-            OfficeChartType kind = ParseModernChartType(layout) switch {
-                ExcelModernChartType.Funnel => OfficeChartType.Funnel,
-                ExcelModernChartType.Waterfall => OfficeChartType.Waterfall,
-                ExcelModernChartType.BoxWhisker => OfficeChartType.BoxWhisker,
-                ExcelModernChartType.Treemap => OfficeChartType.Treemap,
-                ExcelModernChartType.Sunburst => OfficeChartType.Sunburst,
-                _ => throw new ArgumentOutOfRangeException(nameof(layout), "Unsupported is inspection-only and cannot be authored.")
-            };
+            OfficeChartType kind,
+            string? title,
+            IReadOnlyList<string?>? seriesFills = null) {
             var source = new OfficeOpenXmlChartExWriter.DataSource(
                 ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.CategoriesRangeA1),
                 index => ExcelChartUtils.BuildSheetQualifiedRange(range.SheetName, range.SeriesValuesRangeA1(index)));
             return OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
-                data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source);
+                data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source,
+                seriesFills == null ? null : index => index < seriesFills.Count ? seriesFills[index] : null);
         }
     }
 }

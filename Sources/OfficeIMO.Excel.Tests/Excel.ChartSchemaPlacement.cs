@@ -61,10 +61,10 @@ namespace OfficeIMO.Tests {
             byte[] package = CreateChartWorkbook(OfficeChartType.ColumnClustered, space => {
                 C.BarChart bars = space.Descendants<C.BarChart>().Single();
                 bars.RemoveAllChildren<C.DataLabels>();
-                bars.InsertBefore(new C.DataLabels(new C.Delete { Val = true }), bars.GetFirstChild<C.GapWidth>());
+                bars.InsertBefore(new C.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = new C.Delete { Val = true } }), bars.GetFirstChild<C.GapWidth>());
             });
 
-            byte[] saved = EditChart(package, chart => chart.DataLabels(numberFormat: "0.0"));
+            byte[] saved = EditChart(package, chart => chart.DataLabels(new OfficeChartDataLabelTemplate { NumberFormat = "0.0" }));
 
             C.DataLabels labels = ReadChartSpace(saved).Descendants<C.BarChart>().Single().GetFirstChild<C.DataLabels>()!;
             Assert.Null(labels.GetFirstChild<C.Delete>());

@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = AddErrorBarData(document);
                 ExcelChart line = sheet.AddChart(OfficeChartType.Line, ErrorBarChartData(), new ExcelChartOptions { Row = 6, Column = 1 });
-                line.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear)
+                line.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear))
                     .SetSeriesErrorBars("sales", OfficeChartErrorBarValueType.Custom, plusRange: "C2:C4", minusRange: "=Data!D2:D4",
                         endCap: false, lineColor: OfficeColor.Parse("7F7F7F"), lineWidth: OfficeLength.Points(1.5));
                 ExcelChart column = sheet.AddChart(OfficeChartType.ColumnClustered, ErrorBarChartData(), new ExcelChartOptions { Row = 6, Column = 8 });

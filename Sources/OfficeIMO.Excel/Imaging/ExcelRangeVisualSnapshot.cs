@@ -1031,8 +1031,8 @@ namespace OfficeIMO.Excel {
             Height = height;
         }
 
-        /// <summary>Chart snapshot.</summary>
-        public ExcelChartInfo Snapshot { get; }
+        // The chart's data, geometry and style as the PDF and image renderers read it.
+        internal ExcelChartInfo Snapshot { get; }
 
         /// <summary>Zero-based source drawing layer order.</summary>
         public int Order { get; }

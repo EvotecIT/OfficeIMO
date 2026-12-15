@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             AddWorksheetSmartArtWarnings(workbookSheet, options, sheetName);
             var charts = new List<WorksheetChartExportData>();
-            foreach (ExcelChart chart in workbookSheet.Charts) {
+            foreach (ExcelChart chart in workbookSheet.ClassicCharts) {
                 if (!chart.TryGetSnapshot(options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
                     AddWarning(
                         options,

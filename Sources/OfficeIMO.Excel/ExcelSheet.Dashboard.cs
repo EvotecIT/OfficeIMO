@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
             }
 
             ExcelChart? chart = null;
-            if (opts.AddChart) {
+            if (opts.IncludeChart) {
                 int chartRow = opts.ChartRow ?? opts.TableRow;
                 int chartColumn = opts.ChartColumn ?? opts.TableColumn + data.Columns.Count + 2;
                 chart = this.AddDashboardChart(new ExcelDashboardChartOptions {
@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Dashboard table exceeds Excel worksheet bounds.", nameof(options));
             }
 
-            if (options.AddChart) {
+            if (options.IncludeChart) {
                 int chartRow = options.ChartRow ?? options.TableRow;
                 int chartColumn = options.ChartColumn ?? options.TableColumn + data.Columns.Count + 2;
                 if (chartRow <= 0 || chartRow > ExcelA1.MaxRows || chartColumn <= 0 || chartColumn > ExcelA1.MaxColumns) {

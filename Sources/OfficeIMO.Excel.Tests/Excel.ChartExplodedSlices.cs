@@ -232,7 +232,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
         ExcelChart chart = OnlyChart(document);
 
-        Assert.True(chart.TryGetData(out OfficeChartData data));
+        Assert.True(chart.TryGetChartData(out OfficeChartData data));
         Assert.Equal(new[] { 7d, 30d, 500d }, data.Series.Single().Values);
         OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.NotEmpty(image.Bytes);
@@ -278,7 +278,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
         ExcelChart chart = OnlyChart(document);
 
-        Assert.True(chart.TryGetData(out _));
+        Assert.True(chart.TryGetChartData(out _));
         NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Contains("The trendline dash pattern cannot be projected.", strict.Message, StringComparison.Ordinal);
         OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });

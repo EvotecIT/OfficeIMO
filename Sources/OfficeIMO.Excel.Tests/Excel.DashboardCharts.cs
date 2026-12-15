@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
                 ExcelDashboardResult result = sheet.AddDashboard(data, new ExcelDashboardOptions {
                     TableName = "Sales Data",
-                    AddChart = false
+                    IncludeChart = false
                 });
 
                 Assert.Equal("Sales_Data", result.TableName);
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<ArgumentException>(() => sheet.AddDashboard(data, new ExcelDashboardOptions {
                 TableRow = ExcelA1.MaxRows,
-                AddChart = false
+                IncludeChart = false
             }));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddDashboard(data, new ExcelDashboardOptions {

@@ -768,7 +768,7 @@ namespace OfficeIMO.Excel {
                 return charts;
             }
 
-            IReadOnlyList<ExcelChart> worksheetCharts = sheet.Charts.ToArray();
+            IReadOnlyList<ExcelChart> worksheetCharts = sheet.ClassicCharts.ToArray();
             if (worksheetCharts.Count == 0) {
                 return charts;
             }

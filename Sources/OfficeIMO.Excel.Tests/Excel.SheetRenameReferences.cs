@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                             + "xmlns:v='urn:officeimo:opaque-chart' uri='urn:officeimo:opaque-chart'>"
                             + "<v:reference><c:strRef><c:f>Data!$A$2</c:f></c:strRef>"
                             + "<c:strRef><c:f>Inputs!$A$2</c:f></c:strRef></v:reference></c:ext>"));
-                    group.AddChild(new C.DataLabels(labels), true);
+                    group.AddChild(new C.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = labels }), true);
                     Assert.Single(group.Elements<C.BarChartSeries>()).AddChild(new C.BarSerExtensionList(
                         new C.BarSerExtension(new C15.FilteredSeriesTitle(
                             new C15.ChartText(new C.StringReference(new C.Formula("Data!$B$2"))))) { Uri = filterUri }), true);

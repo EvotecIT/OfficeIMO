@@ -42,8 +42,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Sales rose from 1 to 2.", chart.AltText);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
 
-            chart.Decorative();
-            Assert.True(chart.IsDecorative);
+            chart.Decorative = true;
+            Assert.True(chart.Decorative);
             Assert.Equal(string.Empty, chart.AltText);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
         }

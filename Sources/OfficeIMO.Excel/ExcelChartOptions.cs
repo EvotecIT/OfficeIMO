@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel;
 
 /// <summary>Controls the title, size, worksheet anchor or chart sheet, and native range source of an editable Excel chart.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class ExcelChartOptions : OfficeChartOptions {
+public class ExcelChartOptions : OfficeChartOptions {
     /// <summary>Gets or sets the one-based anchor row. Defaults to 1.</summary>
     public int Row { get; set; } = 1;
 
@@ -36,12 +36,20 @@ public sealed class ExcelChartOptions : OfficeChartOptions {
     /// <summary>Gets or sets the pivot format id written with <see cref="PivotTableName"/>.</summary>
     public uint PivotFormatId { get; set; }
 
-    /// <summary>Gets the settings used by <see cref="OfficeChartType.Histogram"/> charts.</summary>
+    /// <summary>
+    /// Gets or sets whether histogram, Pareto, funnel and waterfall charts are calculated from the data and written as
+    /// classic charts, which every version of Excel can edit and the PDF, HTML and image exports draw. False, the
+    /// default, writes them in the Excel 2016 chart format. <see cref="Histogram"/>, <see cref="Funnel"/> and
+    /// <see cref="Waterfall"/> apply to classic charts.
+    /// </summary>
+    public bool UseClassicChart { get; set; }
+
+    /// <summary>Gets the settings used by classic <see cref="OfficeChartType.Histogram"/> charts.</summary>
     public ExcelHistogramChartOptions Histogram { get; } = new ExcelHistogramChartOptions();
 
-    /// <summary>Gets the settings used by <see cref="OfficeChartType.Funnel"/> charts.</summary>
+    /// <summary>Gets the settings used by classic <see cref="OfficeChartType.Funnel"/> charts.</summary>
     public ExcelFunnelChartOptions Funnel { get; } = new ExcelFunnelChartOptions();
 
-    /// <summary>Gets the settings used by <see cref="OfficeChartType.Waterfall"/> charts.</summary>
+    /// <summary>Gets the settings used by classic <see cref="OfficeChartType.Waterfall"/> charts.</summary>
     public ExcelWaterfallChartOptions Waterfall { get; } = new ExcelWaterfallChartOptions();
 }

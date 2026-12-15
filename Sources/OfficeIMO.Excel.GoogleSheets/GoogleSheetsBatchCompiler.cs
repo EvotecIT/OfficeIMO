@@ -299,7 +299,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     ExpandGridToInclude(rule.Range, ref rowCount, ref columnCount);
                 }
 
-                foreach (ExcelChart chart in sourceSheet.Charts) {
+                foreach (ExcelChart chart in sourceSheet.ClassicCharts) {
                     if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
                         rowCount = Math.Max(rowCount, snapshot.RowIndex);
                         columnCount = Math.Max(columnCount, snapshot.ColumnIndex);

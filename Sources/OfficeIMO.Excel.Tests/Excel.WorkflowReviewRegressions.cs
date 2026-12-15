@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => sheet.AddDashboard(data, new ExcelDashboardOptions {
                 Title = "Sales Dashboard",
                 TableRow = 1,
-                AddChart = false
+                IncludeChart = false
             }));
         }
 

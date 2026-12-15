@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
         public void Test_OwnedChartDataWorksheet_CannotBeRemovedWhileChartsReferenceIt() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet dashboard = document.AddSheet("Dashboard");
-            ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = dashboard.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
             string dataSheetName = chart.DataRange!.SheetName;
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             document.RemoveSheet(dataSheetName);
             Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == dataSheetName);
 
-            ExcelModernChart replacement = dashboard.AddChart(ExcelModernChartType.Treemap, new OfficeChartData(
+            ExcelChart replacement = dashboard.AddChart(OfficeChartType.Treemap, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 5d }) }));
             Assert.True(document[replacement.DataRange!.SheetName].Hidden);

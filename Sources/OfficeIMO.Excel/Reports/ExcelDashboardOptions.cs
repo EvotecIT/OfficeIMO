@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel.Reports {
         public bool AutoFit { get; set; } = true;
 
         /// <summary>Whether to add a dashboard chart beside the table.</summary>
-        public bool AddChart { get; set; } = true;
+        public bool IncludeChart { get; set; } = true;
 
         /// <summary>Dashboard chart preset.</summary>
         public ExcelDashboardChartPreset ChartPreset { get; set; } = ExcelDashboardChartPreset.Comparison;

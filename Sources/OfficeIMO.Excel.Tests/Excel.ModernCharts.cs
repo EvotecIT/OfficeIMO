@@ -17,19 +17,19 @@ namespace OfficeIMO.Tests {
                 var data = new OfficeChartData(
                     new[] { "East", "West", "North" },
                     new[] { new OfficeSeries("Sales", new[] { 10d, 20d, 15d }) });
-                ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, data,
+                ExcelChart chart = dashboard.AddChart(OfficeChartType.Funnel, data,
                     new ExcelChartOptions { Row = 2, Column = 3, Title = "Sales Funnel" });
                 chart.Name = "NativeFunnel";
 
-                Assert.Equal(ExcelModernChartType.Funnel, chart.ChartType);
+                Assert.True(chart.IsExcel2016Chart);
+                Assert.Equal(OfficeChartType.Funnel, chart.ChartType);
                 Assert.Equal("Sales Funnel", chart.Title);
                 Assert.NotNull(chart.DataRange);
-                Assert.Single(dashboard.ModernCharts);
-                Assert.Empty(dashboard.Charts);
+                Assert.Equal("NativeFunnel", Assert.Single(dashboard.Charts).Name);
                 ExcelFeatureFinding charts = Assert.Single(document.InspectFeatures().FindFeatures("Charts"));
                 Assert.Equal(1, charts.Count);
                 ExcelSheet secondary = document.AddSheet("Secondary");
-                ExcelModernChart secondChart = secondary.AddChart(ExcelModernChartType.Treemap, data);
+                ExcelChart secondChart = secondary.AddChart(OfficeChartType.Treemap, data);
                 ExcelChartDataRange secondRange = secondChart.DataRange!;
                 OfficeXmlNode chartSpace = Assert.Single(dashboard.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
                     .PartsOfKind(ExcelPartKind.ExtendedChart)).Root;
@@ -41,15 +41,14 @@ namespace OfficeIMO.Tests {
                 chartSpace.Append(importedExtension);
 
                 chart.Title("Updated Funnel")
-                    .ChartType(ExcelModernChartType.Waterfall)
-                    .Placement(4, 5, OfficeLength.Pixels(700), OfficeLength.Pixels(400))
+                    .At("E4")
                     .UpdateData(new OfficeChartData(
                         new[] { "East", "West", "North", "South" },
                         new[] {
                             new OfficeSeries("Sales", new[] { 10d, 20d, 15d, 12d }),
                             new OfficeSeries("Plan", new[] { 11d, 18d, 16d, 13d })
                         }));
-                Assert.Equal(ExcelModernChartType.Waterfall, chart.ChartType);
+                Assert.Equal(OfficeChartType.Funnel, chart.ChartType);
                 Assert.Equal("Updated Funnel", chart.Title);
                 Assert.Equal(4, chart.DataRange!.CategoryCount);
                 Assert.Equal(2, chart.DataRange.SeriesCount);
@@ -76,39 +75,41 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 ExcelSheet dashboard = document["Dashboard"];
-                ExcelModernChart chart = Assert.Single(dashboard.ModernCharts);
+                ExcelChart chart = Assert.Single(dashboard.Charts);
                 Assert.Equal("NativeFunnel", chart.Name);
-                Assert.Equal(ExcelModernChartType.Waterfall, chart.ChartType);
+                Assert.Equal(OfficeChartType.Funnel, chart.ChartType);
                 Assert.Equal("Updated Funnel", chart.Title);
                 Assert.NotNull(chart.DataRange);
-                chart.ChartType(ExcelModernChartType.Treemap);
+                Assert.Throws<NotSupportedException>(() => chart.Legend(OfficeChartLegendPosition.Bottom));
+                Assert.False(chart.TryGetOfficeSnapshot(out _));
                 chart.UpdateData(new OfficeChartData(
                     new[] { "East", "West" },
                     new[] {
                         new OfficeSeries("Sales", new[] { 9d, 19d }),
                         new OfficeSeries("Plan", new[] { 10d, 20d })
                     }));
-                Assert.Equal(ExcelModernChartType.Treemap, chart.ChartType);
                 Assert.Equal(2, chart.DataRange!.CategoryCount);
                 Assert.NotNull(dashboard.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts.Single()
                     .ChartSpace!.Descendants().FirstOrDefault(element => element.LocalName == "vendorState"));
                 chart.Remove();
-                Assert.Empty(dashboard.ModernCharts);
+                Assert.Empty(dashboard.Charts);
                 Assert.Null(dashboard.SdkWorksheetPart().DrawingsPart);
                 Assert.Empty(document.StructuralFindings());
             }
         }
 
         [Theory]
-        [InlineData(ExcelModernChartType.Funnel)]
-        [InlineData(ExcelModernChartType.Waterfall)]
-        [InlineData(ExcelModernChartType.BoxWhisker)]
-        [InlineData(ExcelModernChartType.Treemap)]
-        [InlineData(ExcelModernChartType.Sunburst)]
-        public void Test_ModernCharts_AllSupportedLayoutsProduceNativeChartEx(ExcelModernChartType chartType) {
+        [InlineData(OfficeChartType.Funnel)]
+        [InlineData(OfficeChartType.Waterfall)]
+        [InlineData(OfficeChartType.BoxWhisker)]
+        [InlineData(OfficeChartType.Treemap)]
+        [InlineData(OfficeChartType.Sunburst)]
+        [InlineData(OfficeChartType.Histogram)]
+        [InlineData(OfficeChartType.Pareto)]
+        public void Test_ModernCharts_AllSupportedLayoutsProduceNativeChartEx(OfficeChartType chartType) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(chartType, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(chartType, new OfficeChartData(
                     new[] { "A", "B" },
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
 
@@ -131,7 +132,7 @@ namespace OfficeIMO.Tests {
                 visibleData.Cell(3, 1).Value("Keep B");
                 visibleData.Cell(3, 2).Value(20d);
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
-                dashboard.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+                dashboard.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                         new[] { "A", "B" },
                         new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
                 OfficeXmlNode chartSpace = Assert.Single(dashboard.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
@@ -144,7 +145,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                ExcelModernChart chart = Assert.Single(document["Dashboard"].ModernCharts);
+                ExcelChart chart = Assert.Single(document["Dashboard"].Charts);
                 Assert.Null(chart.DataRange);
                 Assert.Throws<InvalidOperationException>(() => chart.UpdateData(
                     new OfficeChartData(
@@ -162,7 +163,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet reserved = document.AddSheet("OfficeIMO_ChartData");
                 reserved.Cell(1, 1).Value("user data");
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
-                ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+                ExcelChart chart = dashboard.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                         new[] { "A", "B" },
                         new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
                 Assert.False(reserved.Hidden);
@@ -173,7 +174,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                ExcelModernChart chart = Assert.Single(document["Dashboard"].ModernCharts);
+                ExcelChart chart = Assert.Single(document["Dashboard"].Charts);
                 Assert.NotNull(chart.DataRange);
                 chart.UpdateData(new OfficeChartData(
                     new[] { "Changed" },

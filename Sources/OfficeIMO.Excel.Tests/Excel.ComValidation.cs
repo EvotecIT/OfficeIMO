@@ -287,8 +287,8 @@ namespace OfficeIMO.Tests
                 });
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
-            chart.SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Top)
-                 .SetSeriesDataLabelForPoint(1, 2, showValue: true, position: OfficeChartDataLabelPosition.OutsideEnd);
+            chart.SetSeriesDataLabels(1, new OfficeChartDataLabelTemplate { ShowValue = true, Position = OfficeChartDataLabelPosition.Top })
+                 .SetSeriesDataLabels(1, 2, new OfficeChartDataLabelTemplate { ShowValue = true, Position = OfficeChartDataLabelPosition.OutsideEnd });
 
             document.Save();
             return filePath;
@@ -307,13 +307,13 @@ namespace OfficeIMO.Tests
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(13d);
             sheet.AddTable("A1:B4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-            sheet.AddRevenueTrendChart("A1:B4", row: 1, column: 5);
-            sheet.AddTopNBarChart("A1:B4", row: 18, column: 5, title: "Top Revenue");
-            sheet.AddVarianceColumnChart("A1:B4", row: 35, column: 5, title: "Revenue Variance");
-            sheet.AddKpiScorecardChart("A1:B4", row: 52, column: 5, title: "Revenue KPI");
-            sheet.AddContributionChart("A1:B4", row: 69, column: 5, title: "Revenue Mix");
-            sheet.AddStatusBreakdownChart(sheet.GetTableRange("RevenueData")!, row: 86, column: 5, width: OfficeLength.Pixels(520), height: OfficeLength.Pixels(320), title: "Revenue Mix", includeCachedData: true, hasHeaders: true);
-            sheet.AddVarianceWaterfallChart(sheet.GetTableRange("RevenueData")!, row: 103, column: 5, width: OfficeLength.Pixels(720), height: OfficeLength.Pixels(360), title: "Revenue Bridge", includeCachedData: true, hasHeaders: true);
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B4", Row = 1, Column = 5 });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.TopItems, Range = "A1:B4", Row = 18, Column = 5, Title = "Top Revenue" });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Comparison, Range = "A1:B4", Row = 35, Column = 5, Title = "Revenue Variance" });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.KpiScorecard, Range = "A1:B4", Row = 52, Column = 5, Title = "Revenue KPI" });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Contribution, Range = "A1:B4", Row = 69, Column = 5, Title = "Revenue Mix" });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.StatusBreakdown, Range = sheet.GetTableRange("RevenueData")!, Row = 86, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(320), Title = "Revenue Mix" });
+            sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.VarianceBridge, Range = sheet.GetTableRange("RevenueData")!, Row = 103, Column = 5, Width = OfficeLength.Pixels(720), Height = OfficeLength.Pixels(360), Title = "Revenue Bridge" });
             document.Save();
             return filePath;
         }
@@ -321,10 +321,10 @@ namespace OfficeIMO.Tests
         private static string CreateDesktopExcelModernChartWorkbook(string filePath) {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d, 2d, 3d, 5d, 8d }) }), new ExcelChartOptions { Histogram = { BinCount = 3 } });
-            sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "Returns", "Delays", "Damage" }, new[] { new OfficeSeries("Value", new[] { 8d, 13d, 3d }) }), new ExcelChartOptions { Column = 10 });
-            sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Qualified", "Won" }, new[] { new OfficeSeries("Value", new[] { 120d, 70d, 25d }) }), new ExcelChartOptions { Row = 20 });
-            sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Opening", "Growth", "Cost" }, new[] { new OfficeSeries("Value", new[] { 100d, 35d, -20d }) }), new ExcelChartOptions { Row = 20, Column = 10 });
+            sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d, 2d, 3d, 5d, 8d }) }), new ExcelChartOptions { UseClassicChart = true, Histogram = { BinCount = 3 } });
+            sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "Returns", "Delays", "Damage" }, new[] { new OfficeSeries("Value", new[] { 8d, 13d, 3d }) }), new ExcelChartOptions { UseClassicChart = true, Column = 10 });
+            sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Qualified", "Won" }, new[] { new OfficeSeries("Value", new[] { 120d, 70d, 25d }) }), new ExcelChartOptions { UseClassicChart = true, Row = 20 });
+            sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Opening", "Growth", "Cost" }, new[] { new OfficeSeries("Value", new[] { 100d, 35d, -20d }) }), new ExcelChartOptions { UseClassicChart = true, Row = 20, Column = 10 });
             document.Save();
             return filePath;
         }

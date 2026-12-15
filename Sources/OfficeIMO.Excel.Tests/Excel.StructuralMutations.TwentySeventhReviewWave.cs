@@ -113,12 +113,12 @@ namespace OfficeIMO.Tests {
                 var invalid = new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { value }) });
-                Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, invalid));
+                Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, invalid));
             }
-            Assert.Empty(sheet.ModernCharts);
+            Assert.Empty(sheet.Charts);
             Assert.Single(document.Sheets);
 
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ExcelChartDataRange originalRange = chart.DataRange!;

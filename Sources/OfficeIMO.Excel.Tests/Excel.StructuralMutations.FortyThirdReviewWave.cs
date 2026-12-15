@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_ModernChart_UpdateDataAllocatesAwayFromSharedChartPartRange() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            ExcelModernChart authored = created.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart authored = created.AddSheet("Dashboard").AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
             ExcelChartDataRange sharedRange = authored.DataRange!;
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 drawingsPart.WorksheetDrawing.Save();
             });
             ExcelSheet sheet = document.GetSheet("Dashboard");
-            ExcelModernChart chart = sheet.ModernCharts.First();
+            ExcelChart chart = sheet.Charts.First();
             Assert.Equal(sharedRange.DataRangeA1, chart.DataRange!.DataRangeA1);
 
             chart.UpdateData(new OfficeChartData(
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet dataSheet = document[sharedRange.SheetName];
             Assert.Equal(1d, dataSheet.Cell(sharedRange.SeriesStartRow, sharedRange.SeriesStartColumn).GetValue<double>());
             Assert.Equal(2d, dataSheet.Cell(sharedRange.SeriesStartRow + 1, sharedRange.SeriesStartColumn).GetValue<double>());
-            Assert.Contains(sheet.ModernCharts, item =>
+            Assert.Contains(sheet.Charts, item =>
                 item.DataRange?.DataRangeA1 == sharedRange.DataRangeA1);
             Assert.Empty(document.StructuralFindings());
         }
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
                 worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rIdMissing" }));
             ExcelSheet sheet = document.GetSheet("Dashboard");
 
-            Assert.ThrowsAny<Exception>(() => sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            Assert.ThrowsAny<Exception>(() => sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) })));
 

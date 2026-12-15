@@ -104,8 +104,9 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (Point.HasValue) {
-            if (Name != null) Chart.SetDataPointColor(Name, Point.Value - 1, FillColor, LineColor, LineWidth, !CaseSensitive);
-            else Chart.SetDataPointColor(Index - 1, Point.Value - 1, FillColor, LineColor, LineWidth);
+            int series = Name != null ? Chart.FindSeriesIndex(Name, !CaseSensitive) : Index - 1;
+            if (series < 0) throw new PSArgumentException($"Series '{Name}' was not found.");
+            Chart.SetDataPointStyle(series, Point.Value - 1, new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth));
         } else {
             if (FillColor.HasValue) {
                 if (Name != null) Chart.SetSeriesFillColor(Name, FillColor.Value, !CaseSensitive);
@@ -118,7 +119,7 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
             }
             if (MarkerStyle.HasValue || MarkerSize.HasValue || MarkerFillColor.HasValue || MarkerLineColor.HasValue || MarkerLineWidth.HasValue) {
                 OfficeLength? size = MarkerSize.HasValue ? OfficeLength.Points(MarkerSize.Value) : (OfficeLength?)null;
-                if (Name != null) Chart.SetSeriesMarkerByName(Name, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth, !CaseSensitive);
+                if (Name != null) Chart.SetSeriesMarker(Name, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth, !CaseSensitive);
                 else Chart.SetSeriesMarker(Index - 1, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth);
             }
         }

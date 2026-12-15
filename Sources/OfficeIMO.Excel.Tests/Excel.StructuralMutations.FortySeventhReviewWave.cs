@@ -166,16 +166,16 @@ namespace OfficeIMO.Tests
             var data = new OfficeChartData(
                 new[] { "A" },
                 new[] { new OfficeSeries("Value", new[] { 1d }) });
-            ExcelModernChart first = sheet.AddChart(ExcelModernChartType.Funnel, data);
-            ExcelModernChart second = sheet.AddChart(ExcelModernChartType.Treemap, data, new ExcelChartOptions { Row = 20 });
+            ExcelChart first = sheet.AddChart(OfficeChartType.Funnel, data);
+            ExcelChart second = sheet.AddChart(OfficeChartType.Treemap, data, new ExcelChartOptions { Row = 20 });
             first.Name = "SharedName";
             string secondName = second.Name;
 
             Assert.Throws<InvalidOperationException>(() => second.Name = "sharedname");
 
             Assert.Equal(secondName, second.Name);
-            Assert.Equal(first.Name, sheet.GetModernChart("SharedName")!.Name);
-            Assert.Equal(2, sheet.ModernCharts.Count());
+            Assert.Equal(first.Name, sheet.GetChart("SharedName")!.Name);
+            Assert.Equal(2, sheet.Charts.Count());
             Assert.Empty(document.StructuralFindings());
         }
     }

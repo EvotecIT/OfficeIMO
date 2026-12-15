@@ -172,12 +172,12 @@ namespace OfficeIMO.Tests {
         public async Task Test_ModernChartMutations_WaitForWorkbookWriter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ReaderWriterLockSlim workbookLock = document.EnsureLock();
             workbookLock.EnterWriteLock();
-            Task<ExcelModernChart>? mutation = null;
+            Task<ExcelChart>? mutation = null;
             try {
                 mutation = Task.Run(() => chart.Title("Blocked title"));
                 Assert.True(SpinWait.SpinUntil(

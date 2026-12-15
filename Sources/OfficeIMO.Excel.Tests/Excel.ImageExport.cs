@@ -2969,15 +2969,8 @@ namespace OfficeIMO.Tests {
                 .ValueAxisLabelTextStyle(italic: true, fontFamily: "Aptos Axis Label")
                 .CategoryAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title")
                 .ValueAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title");
-            chart.DataLabels(
-                showValue: true,
-                showCategoryName: true,
-                showSeriesName: false,
-                showLegendKey: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelTextStyle(italic: true, fontFamily: "Aptos Data");
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = true, ShowSeriesName = false, ShowLegendKey = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { Italic = true, FontFamily = "Aptos Data" });
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
