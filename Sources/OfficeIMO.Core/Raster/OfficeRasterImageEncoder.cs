@@ -91,27 +91,7 @@ public static partial class OfficeRasterImageEncoder {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
         if (effective.Metadata != null) return EncodeWithMetadata(image, format, effective, cancellationToken);
-        if (effective.MaxEncodedBytes == OfficeRasterGuards.MaxEncodedBytes && !cancellationToken.CanBeCanceled) return EncodeUnbounded(image, format, effective);
         return Encode(image, format, effective, effective.MaxEncodedBytes, cancellationToken);
-    }
-
-    private static byte[] EncodeUnbounded(OfficeRasterImage image, OfficeImageExportFormat format, OfficeRasterEncodingOptions options) {
-        OfficeRasterEncodingOptions effective = options.Resolve(format);
-        return format switch {
-            OfficeImageExportFormat.Png => OfficePngWriter.Encode(
-                image,
-                effective.Png ?? throw new InvalidOperationException("PNG encoding options cannot be null.")),
-            OfficeImageExportFormat.Jpeg => OfficeJpegCodec.Encode(
-                image,
-                effective.Jpeg ?? throw new InvalidOperationException("JPEG encoding options cannot be null.")),
-            OfficeImageExportFormat.Tiff => OfficeTiffCodec.Encode(
-                image,
-                effective.Tiff ?? throw new InvalidOperationException("TIFF encoding options cannot be null.")),
-            OfficeImageExportFormat.Webp => OfficeWebpCodec.Encode(image, effective.Webp),
-            OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => Encode(image, format, effective, OfficeRasterGuards.MaxEncodedBytes),
-            OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output requires a vector renderer.", nameof(format)),
-            _ => throw new ArgumentOutOfRangeException(nameof(format))
-        };
     }
 
     // Engines pass the ceiling of the export they belong to.

@@ -264,6 +264,24 @@ public partial class PdfDocumentComplianceAssessmentTests {
     }
 
     [Fact]
+    public void ImageOnlyDrawingWithDecorativeChildIsAnArtifactForCompliance() {
+        var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
+        OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { Decorative = true });
+        PdfDocument[] documents = {
+            PdfDocument.Create().Drawing(drawing),
+            PdfDocument.Create().Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(12D)))
+        };
+
+        foreach (PdfDocument document in documents) {
+            PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
+
+            Assert.Equal(PdfComplianceRequirementStatus.Satisfied, report.FindRequirement("generated-image-alternate-text")!.Status);
+            Assert.Equal(PdfComplianceRequirementStatus.Satisfied, report.FindRequirement("generated-drawing-alternate-text")!.Status);
+        }
+    }
+
+    [Fact]
     public void ImageOnlyDrawingUsesChildAlternativeTextForCompliance() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)

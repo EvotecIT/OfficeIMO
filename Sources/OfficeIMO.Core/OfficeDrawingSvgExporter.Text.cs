@@ -116,7 +116,12 @@ internal static partial class OfficeDrawingSvgExporter {
         double contentY = text.Y + text.Padding.Top;
         double contentWidth = text.Width - text.Padding.Horizontal;
         double x = contentX;
-        OfficeAlignment physicalAlignment = OfficeAlignmentResolver.ToPhysical(text.Alignment);
+        OfficeTextDirection svgDirection = text.PreservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : text.TextDirection;
+        bool rightToLeft = (svgDirection == OfficeTextDirection.Auto
+            ? OfficeTextElements.ResolveBaseDirection(text.RasterText)
+            : svgDirection) == OfficeTextDirection.RightToLeft;
+        // The anchor is placed where the SVG writer's logical start/end anchor resolves for this direction.
+        OfficeAlignment physicalAlignment = OfficeAlignmentResolver.ToPhysical(text.Alignment, rightToLeft);
         if (physicalAlignment == OfficeAlignment.Center) {
             x += contentWidth / 2D;
         } else if (physicalAlignment == OfficeAlignment.Right) {
@@ -152,7 +157,7 @@ internal static partial class OfficeDrawingSvgExporter {
             text.FeatureSettings,
             text.FontPalette,
             OfficeTextShapingBackend.BrowserNative,
-            text.PreservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : text.TextDirection,
+            svgDirection,
             text.PreservesPaintedGlyphs, face: text.Font.Face, logicalText: text.Text);
 
         if (useFrameTransform) {

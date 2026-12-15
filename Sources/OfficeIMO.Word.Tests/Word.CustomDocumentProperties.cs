@@ -29,6 +29,18 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void UnsignedWholeNumberPropertiesSaveAndReload() {
+            using WordDocument document = WordDocument.Create();
+            document.CustomProperties.Set("UInt", OfficeCustomProperty.FromValue(uint.MaxValue));
+            document.CustomProperties.Set("ULong", OfficeCustomProperty.FromValue((ulong)long.MaxValue));
+            using var package = new MemoryStream(document.ToBytes());
+
+            using WordDocument reopened = WordDocument.Load(package);
+            Assert.Equal(uint.MaxValue, reopened.CustomProperties["UInt"].NumberInteger);
+            Assert.Equal(long.MaxValue, reopened.CustomProperties["ULong"].NumberInteger);
+        }
+
+        [Fact]
         public void CustomPropertyReplacementKeepsItsForeignChildren() {
             XNamespace variant = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
             XNamespace extension = "urn:officeimo:custom-property";

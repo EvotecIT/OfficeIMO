@@ -42,10 +42,6 @@ public static partial class OfficeRasterImageEncoder {
             destination.Write(encoded, 0, encoded.Length);
             return;
         }
-        if (effective.MaxEncodedBytes == OfficeRasterGuards.MaxEncodedBytes && !cancellationToken.CanBeCanceled) {
-            EncodeToCore(image, format, destination, effective, CancellationToken.None);
-            return;
-        }
         EncodeTo(image, format, destination, effective, effective.MaxEncodedBytes, cancellationToken);
     }
 
