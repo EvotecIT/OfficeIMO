@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+
 namespace OfficeIMO.Word;
 
 public partial class WordCompatibilitySettings {
@@ -14,5 +17,20 @@ public partial class WordCompatibilitySettings {
     public bool DoNotUseIndentAsNumberingTabStop {
         get => ReadOption("doNotUseIndentAsNumberingTabStop");
         set => SetOption("doNotUseIndentAsNumberingTabStop", value);
+    }
+
+    /// <summary>
+    /// Whether Word stops a tab at the left indent of a paragraph with a hanging indent: Word 2013 layout always
+    /// does, older layouts unless <see cref="DoNotUseIndentAsNumberingTabStop"/> is set.
+    /// </summary>
+    internal bool UsesIndentAsHangingTabStop {
+        get {
+            if (!DoNotUseIndentAsNumberingTabStop) return true;
+            if (_document.SourceFormat == WordFileFormat.Doc) return false;
+            // The last compatibility mode setting is the one Word applies.
+            string? mode = _document.GetSettingsRoot().WChild("compat").WElements("compatSetting")
+                .LastOrDefault(setting => setting.WAttr("name") == CompatibilityModeName).WAttr("val");
+            return int.TryParse(mode, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int value) && value >= 15;
+        }
     }
 }

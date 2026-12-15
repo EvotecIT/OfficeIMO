@@ -30,6 +30,7 @@ namespace OfficeIMO.Word.Html {
             // A line break restarts the tab positions, which the boxes can't follow; tabs keep the default width.
             bool laidOut = tabs.Count == segments.Count - 1 && !paragraph.BiDi && element.QuerySelector("br") == null;
             List<WordHtmlTabStop> stops = laidOut ? GetEffectiveTabStops(paragraph) : new List<WordHtmlTabStop>();
+            int rightIndent = paragraph.IndentationAfter is OfficeLength after ? checked((int)after.ToTwips()) : 0;
             int textWidth = GetTextColumnWidthTwips(section);
             double fontSizePoints = (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontSize?.ToPoints() ?? 11D;
 
@@ -45,7 +46,7 @@ namespace OfficeIMO.Word.Html {
                 // here, so a lower bound picks the stop: content that surely runs past a stop goes to a later one.
                 int contentEnd = anchor + EstimateMinimumWidthTwips(pending, fontSizePoints);
                 bool positional = laidOut && tabs[index - 1].IsW("ptab");
-                WordHtmlTabStop? stop = laidOut ? ResolveTabStop(tabs[index - 1], stops, contentEnd, textWidth) : null;
+                WordHtmlTabStop? stop = laidOut ? ResolveTabStop(tabs[index - 1], stops, contentEnd, textWidth, continuationLineStartTwips, rightIndent) : null;
                 // A positional tab goes to its place even when the line is already there (a box of no width).
                 if (stop is not { } target || (!positional && target.Position <= anchor)) {
                     // The text before a default tab has no known width, so later stops can't be placed either.
@@ -212,14 +213,20 @@ namespace OfficeIMO.Word.Html {
             return Math.Max(0, (int)Math.Round((pageWidth - margins) * 20D));
         }
 
-        /// <summary>The stop a tab goes to: a positional tab's own place, else the first stop past <paramref name="anchor"/>.</summary>
-        private static WordHtmlTabStop? ResolveTabStop(OfficeXmlNode tab, List<WordHtmlTabStop> stops, int anchor, int textWidth) {
+        /// <summary>
+        /// The stop a tab goes to: a positional tab's own place, else the first stop past <paramref name="anchor"/>.
+        /// A positional tab relative to the indents goes to the left indent, the right indent, or half way between the
+        /// left indent and the right margin, as Word places it.
+        /// </summary>
+        private static WordHtmlTabStop? ResolveTabStop(OfficeXmlNode tab, List<WordHtmlTabStop> stops, int anchor, int textWidth,
+            int leftIndent, int rightIndent) {
             if (tab.IsW("ptab")) {
                 string alignment = tab.WAttr("alignment") ?? "left";
+                bool fromIndent = tab.WAttr("relativeTo") == "indent";
                 int position = alignment switch {
-                    "center" => textWidth / 2,
-                    "right" => textWidth,
-                    _ => 0
+                    "center" => fromIndent ? (textWidth + leftIndent) / 2 : textWidth / 2,
+                    "right" => fromIndent ? textWidth - rightIndent : textWidth,
+                    _ => fromIndent ? leftIndent : 0
                 };
                 return new WordHtmlTabStop(position, alignment is "center" or "right" ? alignment : "left", tab.WAttr("leader") ?? "none");
             }
@@ -273,6 +280,12 @@ namespace OfficeIMO.Word.Html {
                     if (alignment == "bar") continue;
                     stops[position] = new WordHtmlTabStop(position, alignment, tab.WAttr("leader") ?? "none");
                 }
+            }
+            // Word also stops a tab at the left indent of a paragraph with a hanging indent.
+            if (paragraph.IndentationHanging is OfficeLength hanging && hanging > OfficeLength.Zero &&
+                paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop) {
+                int left = paragraph.IndentationBefore is OfficeLength before ? checked((int)before.ToTwips()) : 0;
+                if (!stops.ContainsKey(left)) stops[left] = new WordHtmlTabStop(left, "left", "none");
             }
             return stops.Values.ToList();
         }

@@ -402,6 +402,51 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text-indent:0", centred.GetAttribute("style"), StringComparison.Ordinal);
         }
 
+        // Word stops a tab at the left indent of a paragraph with a hanging indent, unless an older layout's
+        // compatibility option turns that stop off.
+        [Theory]
+        [InlineData(false, 720, "18pt")]
+        [InlineData(true, 2880, "126pt")]
+        public void WordToHtml_HangingIndent_AddsAStopAtTheLeftIndent(bool turnedOff, int position, string width) {
+            using WordDocument document = WordDocument.Create();
+            if (turnedOff) {
+                document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+                document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
+            }
+            WordParagraph paragraph = document.AddParagraph("A");
+            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.IndentationHanging = OfficeLength.Points(18);
+            paragraph.AddTabStop(OfficeLength.Points(144));
+            paragraph.AddTab();
+            paragraph.AddText("B");
+
+            IElement box = TabBoxes(document).First();
+
+            Assert.Equal(position.ToString(System.Globalization.CultureInfo.InvariantCulture), box.GetAttribute("data-word-tab-position"));
+            Assert.Contains("min-width:" + width, box.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // A positional tab relative to the indents goes to the indented edge: the right one for a right tab.
+        [Fact]
+        public void WordToHtml_PositionalTabRelativeToTheIndent_StopsAtTheIndentedEdge() {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph("A");
+            paragraph.IndentationAfter = OfficeLength.Points(36);
+            paragraph.AddText("B");
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Run run = WordPackageFixture.Body(package).Descendants<Run>().Single(_ => _.InnerText == "B");
+                run.InsertAt(new PositionalTab {
+                    Alignment = AbsolutePositionTabAlignmentValues.Right,
+                    RelativeTo = AbsolutePositionTabPositioningBaseValues.Indent,
+                    Leader = AbsolutePositionTabLeaderCharValues.None
+                }, run.RunProperties == null ? 0 : 1);
+            });
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("8640", box.GetAttribute("data-word-tab-position"));
+        }
+
         private static WordDocument InsertPositionalTabsBefore(WordDocument source, params string[] runTexts) =>
             WordPackageFixture.Edit(source, package => {
                 foreach (string runText in runTexts) {
