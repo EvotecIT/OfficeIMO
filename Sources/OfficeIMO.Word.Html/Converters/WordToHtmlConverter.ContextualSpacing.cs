@@ -12,12 +12,62 @@ namespace OfficeIMO.Word.Html {
             WordStyleCatalog catalog = WordStyleCatalog.For(paragraph._document);
             if (!UsesContextualSpacing(node, catalog)) return false;
 
-            OfficeXmlNode neighbour = before ? node.PreviousSibling : node.NextSibling;
-            while (!neighbour.IsNone && !IsBlockLevel(neighbour)) {
-                neighbour = before ? neighbour.PreviousSibling : neighbour.NextSibling;
-            }
+            OfficeXmlNode neighbour = AdjacentBlock(node, before);
             return neighbour.IsW("p") && neighbour.IsModelElement() &&
                 string.Equals(ParagraphStyleId(neighbour, catalog), ParagraphStyleId(node, catalog), StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// The block Word lays out directly before (or after) <paramref name="node"/>. Block content controls and
+        /// custom XML elements don't change the layout, so they are looked through: the first paragraph in a control
+        /// is next to the block before the control, and a paragraph before a control is next to its first block.
+        /// A table cell's edge is not looked past.
+        /// </summary>
+        private static OfficeXmlNode AdjacentBlock(OfficeXmlNode node, bool before) {
+            OfficeXmlNode current = node;
+            OfficeXmlNode candidate = Sibling(node, before);
+            while (true) {
+                if (candidate.IsNone) {
+                    // Past the end of a control's content: carry on beside the control.
+                    OfficeXmlNode container = TransparentContainer(current.Parent);
+                    if (container.IsNone) return OfficeXmlNode.None;
+                    current = container;
+                    candidate = Sibling(container, before);
+                    continue;
+                }
+
+                current = candidate;
+                if (!IsBlockLevel(candidate)) {
+                    candidate = Sibling(candidate, before);
+                    continue;
+                }
+
+                OfficeXmlNode content = TransparentContent(candidate);
+                if (content.IsNone) return candidate;
+
+                // Into the control: its first block going forwards, its last going back. An empty one is passed over.
+                OfficeXmlNode edge = before ? content.LastChild : content.FirstChild;
+                candidate = edge.IsNone ? Sibling(candidate, before) : edge;
+            }
+        }
+
+        private static OfficeXmlNode Sibling(OfficeXmlNode node, bool before) {
+            if (before) return node.PreviousSibling;
+            return node.NextSibling;
+        }
+
+        /// <summary>What a block content control or custom XML element holds, or none for any other block.</summary>
+        private static OfficeXmlNode TransparentContent(OfficeXmlNode block) {
+            if (block.IsW("sdt")) return block.WChild("sdtContent");
+            if (block.IsW("customXml")) return block;
+            return OfficeXmlNode.None;
+        }
+
+        /// <summary>The block content control or custom XML element that <paramref name="parent"/> is the content of, or none.</summary>
+        private static OfficeXmlNode TransparentContainer(OfficeXmlNode parent) {
+            if (parent.IsW("sdtContent") && parent.Parent.IsW("sdt")) return parent.Parent;
+            if (parent.IsW("customXml")) return parent;
+            return OfficeXmlNode.None;
         }
 
         private static bool UsesContextualSpacing(OfficeXmlNode paragraph, WordStyleCatalog catalog) {
