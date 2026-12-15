@@ -22,7 +22,7 @@ public sealed class XpsBoundsAndNavigationTests {
         Assert.Equal(200, loaded.Pages[1].Width);
         Assert.Same(loaded.Pages[0], loaded.Pages[2]);
         Assert.Same(loaded.Pages[0], loaded.Pages[102]);
-        loaded.Pages[2].AddPath("M0,0L30,30", "#FF0000FF");
+        loaded.Pages[2].AddPath("M0,0L30,30", OfficeColor.Parse("#0000FF"));
         Assert.Equal(2, loaded.Pages[0].GetMarkup().Elements().Count());
         var reopened = XpsDocument.Load(loaded.ToBytes());
         Assert.Equal(204, reopened.Pages.Count);
@@ -77,7 +77,7 @@ public sealed class XpsBoundsAndNavigationTests {
 
     [Fact]
     public void NativeMiterDefaultAndClippedMitersAreRetained() {
-        var page = XpsDocument.Create().AddPage(100, 100).AddPath("M0,90L50,0L70,90", null, "#FF000000", 3).Page;
+        var page = XpsDocument.Create().AddPage(100, 100).AddPath("M0,90L50,0L70,90", stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(3)).Page;
         Assert.Contains("stroke-miterlimit=\"10\"", page.ToSvg().Svg);
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("StrokeMiterLimit", "2"); page.ReplaceMarkup(xml);
         Assert.True(page.ToSvg().IsComplete);
@@ -91,7 +91,7 @@ public sealed class XpsBoundsAndNavigationTests {
     [InlineData("M10,10 L50,10 C50,10 50,10 50,10 L50,50")]
     [InlineData("M10,10 L10,10 L50,10 L50,50 Z")]
     public void DegenerateSegmentsUseTheNativeImpliedMiterLimit(string geometry) {
-        var page = XpsDocument.Create().AddPage(100, 100).AddPath(geometry, null, "#FF000000", 4).Page;
+        var page = XpsDocument.Create().AddPage(100, 100).AddPath(geometry, stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(4)).Page;
         Assert.True(page.ToSvg().IsComplete);
         Assert.Contains("fill-rule=\"nonzero\"", page.ToSvg().Svg);
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("StrokeLineJoin", "Round"); page.ReplaceMarkup(xml);
@@ -100,7 +100,7 @@ public sealed class XpsBoundsAndNavigationTests {
 
     [Fact]
     public void DefaultFlatDashCapsDoNotSilentlyBecomeRound() {
-        var page = XpsDocument.Create().AddPage(100, 100).AddPath("M10,20L90,20", null, "#FF000000", 3).Page;
+        var page = XpsDocument.Create().AddPage(100, 100).AddPath("M10,20L90,20", stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(3)).Page;
         var xml = page.GetMarkup(); var path = xml.Elements().Single();
         path.SetAttributeValue("StrokeStartLineCap", "Round"); path.SetAttributeValue("StrokeEndLineCap", "Round"); path.SetAttributeValue("StrokeDashArray", "2,1"); page.ReplaceMarkup(xml);
         Assert.True(page.ToSvg().IsComplete);

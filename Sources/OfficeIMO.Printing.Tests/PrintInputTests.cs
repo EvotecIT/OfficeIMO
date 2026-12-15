@@ -111,8 +111,8 @@ public sealed class PrintInputTests {
     public async Task AnXpsDocumentPrintsItsPages() {
         using var xps = new MemoryStream();
         var document = Xps.XpsDocument.Create();
-        document.AddPage(480, 960).AddPath("M 0,0 L 480,0 480,960 0,960 Z", "#FFFF0000");
-        document.AddPage(960, 480).AddPath("M 0,0 L 960,0 960,480 0,480 Z", "#FF0000FF");
+        document.AddPage(480, 960).AddPath("M 0,0 L 480,0 480,960 0,960 Z", OfficeColor.Red);
+        document.AddPage(960, 480).AddPath("M 0,0 L 960,0 960,480 0,480 Z", OfficeColor.Blue);
         document.Save(xps);
         xps.Position = 0;
         PreparedPrint prepared = await new QueueService().PrepareAsync(PrintRequest.FromStream(xps, "queue"));

@@ -228,7 +228,7 @@ public sealed class XpsWorkflowTests {
     private static XpsDocument Create(XpsFormat format) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = document.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")), false);
-        document.AddPage(240, 180).AddText("Native workflow text", font, 14, 10, 25);
+        document.AddPage(240, 180).AddText("Native workflow text", font, OfficeLength.Pixels(14), OfficeLength.Pixels(10), OfficeLength.Pixels(25));
         return document;
     }
 

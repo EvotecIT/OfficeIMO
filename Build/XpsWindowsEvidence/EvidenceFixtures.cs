@@ -30,9 +30,7 @@ internal static class EvidenceFixtures {
         foreach (string file in File.ReadLines(Path.Combine(directory, "expected.csv")).Skip(1)
             .Select(line => line.Split(',')[0]).Distinct(StringComparer.Ordinal)) {
             var document = XpsDocument.Create(XpsFormat.Xps);
-            string resource = document.AddResource("Images/source" + Path.GetExtension(file),
-                File.ReadAllBytes(Path.Combine(directory, file)), file.EndsWith(".tif", StringComparison.Ordinal) ? "image/tiff" : "image/jpeg");
-            document.AddPage(16, 8).AddImage(resource, 0, 0, 16, 8);
+            document.AddPage(16, 8).AddImage(Path.Combine(directory, file), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Pixels(16), OfficeLength.Pixels(8));
             yield return new("image-" + file.Replace('.', '-'), document);
         }
         byte[] nativePackage = WpfFixtureProducer.Create(repository, output);
@@ -46,9 +44,10 @@ internal static class EvidenceFixtures {
     private static Fixture Stroke(string name, string geometry, string start, string end, string dash,
         string? dashes = null, double miter = 10, string color = "#FF0000FF") {
         var document = XpsDocument.Create(XpsFormat.Xps);
-        var page = document.AddPage(200, 160).AddPath(geometry, null, color, 20);
+        var page = document.AddPage(200, 160).AddPath(geometry, stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(20));
         var xml = page.GetMarkup();
         var path = xml.Elements().Single();
+        path.SetAttributeValue("Stroke", color);
         path.SetAttributeValue("StrokeStartLineCap", start);
         path.SetAttributeValue("StrokeEndLineCap", end);
         path.SetAttributeValue("StrokeDashCap", dash);

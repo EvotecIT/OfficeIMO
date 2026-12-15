@@ -47,14 +47,16 @@ public sealed partial class XpsDocument {
     public static XpsDocument Load(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
         string fullPath = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
-        var limits = (options ?? new XpsLoadOptions()).SnapshotLimits();
+        options ??= new XpsLoadOptions();
+        long maxInputBytes = options.SnapshotMaxInputBytes();
+        var limits = options.SnapshotLimits();
         using var stable = OfficeStableFileRead.TryOpen(fullPath);
         XpsDocument document;
         if (stable is not null) {
-            document = ReadPackage(stable, limits, cancellationToken);
+            document = ReadPackage(stable, maxInputBytes, limits, cancellationToken);
         } else {
             using var snapshotSource = File.OpenRead(fullPath);
-            document = LoadSnapshot(snapshotSource, limits, cancellationToken);
+            document = LoadSnapshot(snapshotSource, maxInputBytes, limits, cancellationToken);
         }
         document._filePath = fullPath;
         return document;
@@ -69,27 +71,28 @@ public sealed partial class XpsDocument {
     /// <summary>Reads from the current position to EOF. The caller's stream remains open; non-seekable streams are supported.</summary>
     public static XpsDocument Load(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
         ArgumentNullException.ThrowIfNull(stream);
-        var limits = (options ?? new XpsLoadOptions()).SnapshotLimits();
-        return LoadSnapshot(stream, limits, cancellationToken);
+        options ??= new XpsLoadOptions();
+        long maxInputBytes = options.SnapshotMaxInputBytes();
+        return LoadSnapshot(stream, maxInputBytes, options.SnapshotLimits(), cancellationToken);
     });
 
-    private static XpsDocument LoadSnapshot(Stream stream, XpsReadLimits limits, CancellationToken cancellationToken) {
+    private static XpsDocument LoadSnapshot(Stream stream, long maxInputBytes, XpsReadLimits limits, CancellationToken cancellationToken) {
         byte[] bytes;
         try {
             // Reads a seekable source into one exact-size array, and a non-seekable one without regrowing a buffer.
-            bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, limits.MaxInputBytes);
+            bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, maxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw Limit(nameof(limits.MaxInputBytes), limits.MaxInputBytes, null, "XPS input byte limit exceeded.", exception);
+            throw Limit(nameof(XpsLoadOptions.MaxInputBytes), maxInputBytes, null, "XPS input byte limit exceeded.", exception);
         }
         using var input = new MemoryStream(bytes, writable: false);
-        return ReadPackage(input, limits, cancellationToken);
+        return ReadPackage(input, maxInputBytes, limits, cancellationToken);
     }
 
     internal static OfficeLimitExceededException Limit(string limitName, long limit, long? actual, string message, Exception? innerException = null) =>
         new(OfficeLimitOwners.Xps, limitName, limit, actual, message, innerException);
 
-    private static XpsDocument ReadPackage(Stream input, XpsReadLimits limits, CancellationToken cancellationToken) {
-        if (input.Length > limits.MaxInputBytes) throw Limit(nameof(limits.MaxInputBytes), limits.MaxInputBytes, input.Length, "XPS input byte limit exceeded.");
+    private static XpsDocument ReadPackage(Stream input, long maxInputBytes, XpsReadLimits limits, CancellationToken cancellationToken) {
+        if (input.Length > maxInputBytes) throw Limit(nameof(XpsLoadOptions.MaxInputBytes), maxInputBytes, input.Length, "XPS input byte limit exceeded.");
         var scan = OfficeArchiveSafety.ScanZipCentralDirectory(input, input.Length, limits.MaxParts, cancellationToken);
         if (scan.IsValid && scan.LimitExceeded) throw Limit(nameof(limits.MaxParts), limits.MaxParts, scan.EntryCount, "Invalid or excessive XPS ZIP directory.");
         if (!scan.IsValid) throw new InvalidDataException("Invalid or excessive XPS ZIP directory.");

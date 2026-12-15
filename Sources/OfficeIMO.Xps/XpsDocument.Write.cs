@@ -41,6 +41,23 @@ public sealed partial class XpsDocument {
         _parts.Add(name, copy); _types.Add(name, contentType);
         return "/" + name;
     }
+    internal int MaxPartBytes => _limits.MaxPartBytes;
+    // Image parts are shared: identical bytes of the same type reuse the existing part.
+    internal string AddImagePart(byte[] bytes, OfficeImageFormat format) {
+        (string type, string extension) = format switch {
+            OfficeImageFormat.Png => ("image/png", ".png"),
+            OfficeImageFormat.Jpeg => ("image/jpeg", ".jpg"),
+            OfficeImageFormat.Tiff => ("image/tiff", ".tif"),
+            OfficeImageFormat.JpegXr => ("image/vnd.ms-photo", ".wdp"),
+            _ => throw new NotSupportedException("XPS images must be PNG, JPEG, TIFF or JPEG XR.")
+        };
+        foreach (var part in _parts) {
+            if (part.Value.Length == bytes.Length && _types.TryGetValue(part.Key, out string? existing) &&
+                string.Equals(existing, type, StringComparison.OrdinalIgnoreCase) && part.Value.AsSpan().SequenceEqual(bytes))
+                return "/" + part.Key;
+        }
+        return AddResource(NewPartName("Resources/Images/", extension), bytes, type);
+    }
     /// <summary>Replaces an existing resource's encoded bytes, retaining its URI and content type. All references see the replacement.</summary>
     /// <remarks>Structural parts and relationships must be edited through their owning APIs. Obfuscated font data must already use the part's native encoding.</remarks>
     public void ReplaceResource(string partName, byte[] bytes) {

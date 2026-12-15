@@ -83,7 +83,7 @@ public sealed class XpsPngColorimetryTests {
     private static XpsDocument Create(XpsFormat format, byte[] bytes) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source.png", bytes, "image/png");
-        document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16); return document;
+        document.AddPage(16, 16).PlaceImageResource(source, 0, 0, 16, 16); return document;
     }
     private static OfficeRasterImage Raster(XpsPage page) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(page.ToImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.Transparent }).Bytes, out var raster));

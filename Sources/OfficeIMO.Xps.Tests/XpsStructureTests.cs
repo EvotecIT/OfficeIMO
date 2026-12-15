@@ -26,7 +26,7 @@ public sealed class XpsStructureTests {
         Assert.Equal(new byte[] { 7, 9 }, reopened.GetPartBytes("Metadata/opaque.bin"));
         Assert.Equal(doc.ToBytes(), doc.ToBytes());
         // Removed backing objects are still usable, and their edits survive restoration.
-        original.AddPath("M2,2H10V10Z", "#FFFF0000");
+        original.AddPath("M2,2H10V10Z", OfficeColor.Parse("#FF0000"));
         doc.InsertDocument(0, first);
         Assert.Same(original, doc.Pages[0]);
         Assert.Equal("#FFFF0000", (string?)XpsDocument.Load(doc.ToBytes()).Pages[0].GetMarkup().Elements().Last().Attribute("Fill"));

@@ -18,7 +18,7 @@ public sealed class XpsTiffTwelveBitTests {
             Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out var expected));
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", bytes, "image/tiff");
-            document.AddPage(105, 57).AddImage(source, 0, 0, 105, 57);
+            document.AddPage(105, 57).PlaceImageResource(source, 0, 0, 105, 57);
             byte[]? nativeIcc = null;
             if (Path.GetFileName(file).StartsWith("k6-", StringComparison.Ordinal)) {
                 Assert.Throws<NotSupportedException>(() => document.Pages[0].ToDrawing());

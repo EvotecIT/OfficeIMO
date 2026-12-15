@@ -118,7 +118,7 @@ internal static class Program {
         Comparison preserved = Compare(native, RenderNative(roundTripPath, pageIndex));
         if (preserved.MaximumChannelError != 0)
             throw new InvalidDataException("The unchanged WPF package did not retain identical native pixels after saving.");
-        document.Pages[pageIndex].AddPath("M180,140H192V152H180Z", "#FF00FF00");
+        document.Pages[pageIndex].AddPath("M180,140H192V152H180Z", OfficeColor.Lime);
         string editPath = Path.Combine(directory, "edited.xps");
         document.Save(editPath);
         XpsDocument edited = XpsDocument.Load(editPath);

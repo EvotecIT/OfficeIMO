@@ -140,7 +140,7 @@ public sealed partial class OfficeWorkflowRunner {
             }
             case "xps-pdf": {
                 var limits = new XpsLoadOptions();
-                limits.Limits.MaxInputBytes = (int)Math.Min(limits.Limits.MaxInputBytes, request.Limits.MaxInputBytes);
+                limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, request.Limits.MaxInputBytes);
                 var document = XpsDocument.Load(input, limits, cancellationToken);
                 using var output = new OfficeWorkflowBoundedMemoryStream(maximumOutputBytes);
                 document.SaveAsPdf(output, settings.Xps, cancellationToken);

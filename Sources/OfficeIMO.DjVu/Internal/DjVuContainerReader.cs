@@ -91,7 +91,7 @@ internal sealed class DjVuContainerReader {
             } else {
                 var resolver = _budget.Options.ComponentResolver ?? throw new NotSupportedException("Indirect DjVu documents require an explicit component resolver.");
                 byte[] resolved = resolver(id, _budget.Cancellation) ?? throw new InvalidDataException("DjVu component resolver returned no bytes.");
-                if (resolved.LongLength > _budget.Options.MaxSourceBytes - _sourceBytes) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSourceBytes), _budget.Options.MaxSourceBytes, (long)_sourceBytes + resolved.LongLength);
+                if (resolved.LongLength > _budget.Options.MaxInputBytes - _sourceBytes) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxInputBytes), _budget.Options.MaxInputBytes, (long)_sourceBytes + resolved.LongLength);
                 _sourceBytes += resolved.Length;
                 var owned = (byte[])resolved.Clone();
                 form = ParseFile(owned, false);

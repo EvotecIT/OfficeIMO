@@ -40,7 +40,7 @@ public sealed class XpsDocumentTests {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = document.AddFont(Font);
         document.AddResource("Metadata/opaque.bin", new byte[] { 3, 7, 9 }, "application/octet-stream");
-        document.AddPage(320, 160).AddPath("M10,10 L310,10 310,150 10,150Z", "#FF0080FF").Page.AddText("{Hello XPS}", font, 24, 30, 80);
+        document.AddPage(320, 160).AddPath("M10,10 L310,10 310,150 10,150Z", OfficeColor.Parse("#0080FF")).Page.AddText("{Hello XPS}", font, OfficeLength.Pixels(24), OfficeLength.Pixels(30), OfficeLength.Pixels(80));
         Assert.Equal(document.ToBytes(), document.ToBytes());
         using var stream = new MemoryStream(document.ToBytes());
         var loaded = XpsDocument.Load(stream);
@@ -72,7 +72,7 @@ public sealed class XpsDocumentTests {
     [Fact]
     public void BoundsInputExpansionPagesAndXmlDepth() {
         var doc = XpsDocument.Create(); doc.AddPage(); doc.AddPage(); byte[] bytes = doc.ToBytes();
-        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxInputBytes = 20 } })).LimitName);
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { MaxInputBytes = 20 })).LimitName);
         Assert.Equal("MaxExpandedBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxExpandedBytes = 50 } })).LimitName);
         Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 1 } })).LimitName);
         Assert.Equal("MaxParts", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxParts = 1 } })).LimitName);
@@ -116,7 +116,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void GlyphIndicesOverrideUnicodeAndAdvancesRemainPositioned() {
-        var doc = XpsDocument.Create(); string font = doc.AddFont(Font, false); var page = doc.AddPage(200, 100).AddText("AB", font, 24, 10, 50).Page;
+        var doc = XpsDocument.Create(); string font = doc.AddFont(Font, false); var page = doc.AddPage(200, 100).AddText("AB", font, OfficeLength.Pixels(24), OfficeLength.Pixels(10), OfficeLength.Pixels(50)).Page;
         var xml = page.GetMarkup(); var glyphs = xml.Elements().Single(); glyphs.SetAttributeValue("Indices", "36,100;37,100"); page.ReplaceMarkup(xml);
         string first = page.ToSvg().Svg;
         glyphs.SetAttributeValue("UnicodeString", "ZZ"); page.ReplaceMarkup(xml);
@@ -128,15 +128,27 @@ public sealed class XpsDocumentTests {
     [Theory]
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
-    public void ImagesRetainPlacementAndPixels(XpsFormat dialect) {
+    public void AddImageEmbedsEachSourceOnceAndPlacesIt(XpsFormat dialect) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = dialect });
-        string image = doc.AddResource("Resources/test.png", OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue)), "image/png");
-        var page = doc.AddPage(80, 60).AddImage(image, 10, 20, 40, 20).Page;
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue));
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, png);
+        try {
+            var page = doc.AddPage(80, 60);
+            OfficeLength Px(double value) => OfficeLength.Pixels(value);
+            page.AddImage(png, Px(0), Px(0), Px(40), Px(20));
+            using (var stream = new MemoryStream(png)) page.AddImage(stream, Px(40), Px(0), Px(40), Px(20));
+            page.AddImage(path, Px(0), Px(40), Px(40), Px(20));
+        } finally {
+            File.Delete(path);
+        }
         var loaded = XpsDocument.Load(doc.ToBytes());
+        Assert.Single(loaded.PartNames, name => loaded.GetPartBytes(name).AsSpan().SequenceEqual(png));
         Assert.True(OfficeRasterImageDecoder.TryDecode(loaded.Pages[0].ToImage().Bytes, out var raster));
-        Assert.NotNull(raster);
-        Assert.Equal(OfficeColor.SteelBlue, raster!.GetPixel(30, 30));
-        Assert.NotEqual(OfficeColor.SteelBlue, raster.GetPixel(5, 5));
+        Assert.Equal(OfficeColor.SteelBlue, raster!.GetPixel(20, 10));
+        Assert.Equal(OfficeColor.SteelBlue, raster.GetPixel(60, 10));
+        Assert.Equal(OfficeColor.SteelBlue, raster.GetPixel(20, 50));
+        Assert.NotEqual(OfficeColor.SteelBlue, raster.GetPixel(60, 50));
     }
     [Fact]
     public void ExternalResourceDictionaryUsesItsOwnBaseUri() {
@@ -164,7 +176,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void ClustersCanMapSeveralCodeUnitsToOneExplicitGlyph() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(150, 80).AddText("fi", doc.AddFont(Font), 24, 10, 40).Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(150, 80).AddText("fi", doc.AddFont(Font), OfficeLength.Pixels(24), OfficeLength.Pixels(10), OfficeLength.Pixels(40)).Page;
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("Indices", "(2:1)36,100"); page.ReplaceMarkup(xml);
         Assert.True(page.ToSvg().IsComplete);
         xml.Elements().Single().SetAttributeValue("Indices", "(3:1)36"); page.ReplaceMarkup(xml);
@@ -191,7 +203,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void WhitespaceOnlyGlyphRunsDoNotBecomeFailedDrawingGeometry() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddText(" ", doc.AddFont(Font), 16, 10, 30).Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddText(" ", doc.AddFont(Font), OfficeLength.Pixels(16), OfficeLength.Pixels(10), OfficeLength.Pixels(30)).Page;
         Assert.Equal(" ", page.ExtractText());
         Assert.NotNull(page.ToDrawing());
     }

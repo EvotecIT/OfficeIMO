@@ -27,8 +27,7 @@ public sealed partial class PrintJob {
                 byte[] png = RenderSheet(sheet.SheetNumber, render, token).ToBytes();
                 used += png.Length;
                 if (used > MaxContentBytes) return null;
-                string image = package.AddResource($"Resources/Images/{sheet.SheetNumber}.png", png, "image/png");
-                page.AddImage(image, 0, 0, page.Width, page.Height);
+                page.AddImage(png, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Pixels(page.Width), OfficeLength.Pixels(page.Height));
             }
             if (used > MaxContentBytes) return null;
         }

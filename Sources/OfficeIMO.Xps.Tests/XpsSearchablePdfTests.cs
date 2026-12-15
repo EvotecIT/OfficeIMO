@@ -162,7 +162,7 @@ public sealed class XpsSearchablePdfTests {
     private static XpsDocument Create(XpsFormat format) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")));
-        doc.AddPage(200, 160).AddText("Hello", font, 24, 30, 70);
+        doc.AddPage(200, 160).AddText("Hello", font, OfficeLength.Pixels(24), OfficeLength.Pixels(30), OfficeLength.Pixels(70));
         return doc;
     }
 }

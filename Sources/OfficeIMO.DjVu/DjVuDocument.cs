@@ -68,16 +68,16 @@ public sealed class DjVuDocument {
         byte[] source;
         try {
             source = useFileLength
-                ? OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, snapshot.MaxSourceBytes)
-                : OfficeStreamReader.ReadForwardBytes(stream, cancellationToken, snapshot.MaxSourceBytes);
+                ? OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, snapshot.MaxInputBytes)
+                : OfficeStreamReader.ReadForwardBytes(stream, cancellationToken, snapshot.MaxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSourceBytes), snapshot.MaxSourceBytes);
+            throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxInputBytes), snapshot.MaxInputBytes);
         }
         return new DjVuDocument(source, snapshot, cancellationToken);
     }
 
     private static void CheckSource(long length, DjVuLoadOptions options) {
-        if (length > options.MaxSourceBytes) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSourceBytes), options.MaxSourceBytes, length);
+        if (length > options.MaxInputBytes) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxInputBytes), options.MaxInputBytes, length);
     }
 
     internal IEnumerable<DjVuChunk> PageChunks(DjVuComponent component, CancellationToken cancellation) {

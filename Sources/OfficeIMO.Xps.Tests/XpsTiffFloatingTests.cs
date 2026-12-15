@@ -17,7 +17,7 @@ public sealed class XpsTiffFloatingTests {
             byte[] expected = File.ReadAllBytes(Path.Combine(Corpus, Path.ChangeExtension(fields[0], ".rgba")));
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(Corpus, fields[0])), "image/tiff");
-            document.AddPage(57, 51).AddImage(source, 0, 0, 57, 51);
+            document.AddPage(57, 51).PlaceImageResource(source, 0, 0, 57, 51);
             if (fields[0].Contains("photo5", StringComparison.Ordinal)) {
                 var originalPage = document.Pages[0];
                 Assert.Throws<NotSupportedException>(() => originalPage.ToDrawing());

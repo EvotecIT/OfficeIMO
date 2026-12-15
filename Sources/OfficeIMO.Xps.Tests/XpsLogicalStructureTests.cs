@@ -119,7 +119,7 @@ public sealed class XpsLogicalStructureTests {
         string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")), false);
         foreach (var names in pageNames) {
             var page = doc.AddPage(240, 180);
-            for (int i = 0; i < names.Length; i++) page.AddText(names[i], font, 14, 10, 25 + i * 18);
+            for (int i = 0; i < names.Length; i++) page.AddText(names[i], font, OfficeLength.Pixels(14), OfficeLength.Pixels(10), OfficeLength.Pixels(25 + i * 18));
             var markup = page.GetMarkup();
             for (int i = 0; i < names.Length; i++) markup.Elements().ElementAt(i).SetAttributeValue("Name", names[i]);
             page.ReplaceMarkup(markup);

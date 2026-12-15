@@ -6,12 +6,12 @@ namespace OfficeIMO.Reader.DjVu;
 internal static class DjVuReaderAdapter {
     internal static OfficeDocumentReadResult Read(string path, ReaderOptions reader, ReaderDjVuOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.MaxSourceBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.MaxInputBytes);
         return ReadSnapshot(input, reader, options, limits, token);
     }
     internal static OfficeDocumentReadResult Read(Stream stream, string? name, ReaderOptions reader, ReaderDjVuOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.djvu", reader, token, limits.MaxSourceBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.djvu", reader, token, limits.MaxInputBytes);
         return ReadSnapshot(input, reader, options, limits, token);
     }
     private static OfficeDocumentReadResult ReadSnapshot(ReaderAdapterInputSnapshot input, ReaderOptions reader, ReaderDjVuOptions options, DjVuLoadOptions limits, CancellationToken token) {
@@ -82,7 +82,7 @@ internal static class DjVuReaderAdapter {
 
     private static DjVuLoadOptions Limits(ReaderOptions reader, ReaderDjVuOptions options) {
         var limits = options.ReadOptions.Clone();
-        if (reader.MaxInputBytes.HasValue) limits.MaxSourceBytes = Math.Min(limits.MaxSourceBytes, reader.MaxInputBytes.Value);
+        if (reader.MaxInputBytes.HasValue) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, reader.MaxInputBytes.Value);
         return limits;
     }
 
