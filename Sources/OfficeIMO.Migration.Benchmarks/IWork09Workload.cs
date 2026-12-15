@@ -60,8 +60,8 @@ internal sealed class IWork09Workload : MigrationWorkload {
             IWorkImageAsset image = _projection.Images[index];
             Require(image.PackagePath == "shared.png" && image.MediaType == "image/png"
                 && image.PixelWidth == 1 && image.PixelHeight == 1 && image.GetBytes().SequenceEqual(Raster), "raster occurrence " + index);
-            Require(image.Geometry is { } frame && frame.LeftPoints == 0 && frame.TopPoints == 0
-                && frame.WidthPoints == Width(index) && frame.HeightPoints == Height(index)
+            Require(image.Geometry is { } frame && frame.Left.ToPoints() == 0 && frame.Top.ToPoints() == 0
+                && frame.Width.ToPoints() == Width(index) && frame.Height.ToPoints() == Height(index)
                 && frame.RotationDegrees == 0 && !image.HasMask, "source frame " + index);
             Require(image.SourceIdentity != null && identities.Add(image.SourceIdentity.RecordIdentifier)
                 && anchor.Drawable.RecordIdentifier == image.SourceIdentity.RecordIdentifier
