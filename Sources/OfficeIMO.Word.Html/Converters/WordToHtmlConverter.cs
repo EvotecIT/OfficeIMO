@@ -346,6 +346,9 @@ namespace OfficeIMO.Word.Html {
             HashSet<string> runStyles = new();
             HashSet<HtmlListDefinition> listDefinitions = new();
             int formListIndex = 0;
+            // The text boxes a paragraph's runs anchored, handed from AppendRuns to AppendParagraph, which places them
+            // beside the paragraph element because a paragraph cannot hold a block.
+            List<(IElement Box, bool Anchored)>? pendingParagraphTextBoxes = null;
 
             void CloseLists() {
                 while (listStack.Count > 0) {
@@ -387,6 +390,7 @@ namespace OfficeIMO.Word.Html {
                 var expandedEquationContainers = new HashSet<OfficeXmlNode>();
                 bool inQuote = false;
                 IElement? quote = null;
+                List<(IElement Box, bool Anchored)>? textBoxes = null;
 
                 static bool HasTextLineBreaks(WordParagraph run) =>
                     run.Break != null && run.PageBreak == null && run.Text.IndexOf('\n') >= 0;
@@ -424,6 +428,16 @@ namespace OfficeIMO.Word.Html {
                         TryAppendCommentReference(htmlDoc, run, options, commentsById, commentsByParaId, comments, listedCommentRoots, commentMap, target,
                             commentArtifact ? artifactElement : default)) {
                         return true;
+                    }
+
+                    if (includeAll || artifactElement.IsW("drawing") || artifactElement.IsW("pict") || artifactElement.Is(WordXml.Mc, "AlternateContent")) {
+                        bool appendedTextBox = false;
+                        foreach (WordTextBox textBox in run.GetTextBoxes()) {
+                            if (!includeAll && !HostsTextBox(artifactElement, textBox)) continue;
+                            (textBoxes ??= new()).Add((CreateTextBoxElement(textBox), IsAnchoredTextBox(textBox)));
+                            appendedTextBox = true;
+                        }
+                        if (appendedTextBox) return true;
                     }
 
                     // The runs of an expanded control come to the run loop on their own. Only a check box, list or
@@ -793,7 +807,8 @@ namespace OfficeIMO.Word.Html {
                         ?.Count(child => child.IsModelElement() &&
                         (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) ?? 0;
                     // A picture or reference beside text in one run is written in its place, so neither hides the other.
-                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text);
+                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text) ||
+                        HasOwnTextBesideTextBox(run, selectedRun, visibleRunSourceChildren);
                     if ((run.IsChart || HasExtendedChart(selectedRun) ||
                         selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || mixedContent) && selectedRun.Exists) {
                         foreach (INode expandedNode in CreateExpandedEquationContainerNodes(selectedRun,
@@ -1016,6 +1031,20 @@ namespace OfficeIMO.Word.Html {
                     parent.AppendChild(node);
                 }
                 MergeAdjacentInlineElements(parent);
+
+                if (textBoxes == null) return;
+                if (IsPhrasingOnlyElement(parent)) {
+                    pendingParagraphTextBoxes = textBoxes;
+                    return;
+                }
+                // A list item, cell or caption holds blocks, so its text boxes go inside it: anchored ones first, so
+                // its text wraps beside them, and inline ones where the text ends.
+                INode? firstChild = parent.FirstChild;
+                foreach ((IElement box, bool anchored) in textBoxes) {
+                    if (!anchored) parent.AppendChild(box);
+                    else if (firstChild == null) parent.AppendChild(box);
+                    else parent.InsertBefore(box, firstChild);
+                }
             }
 
             var tableOfContentsLinks = new List<(IElement Anchor, OfficeXmlNode Heading)>();
@@ -1430,6 +1459,7 @@ namespace OfficeIMO.Word.Html {
                 if (level > 0 && !isBlockQuote) {
                     AppendHeadingNumber(element, para);
                 }
+                pendingParagraphTextBoxes = null;
                 AppendRuns(element, para);
                 if (element.TextContent.IndexOf('\t') >= 0) {
                     // Tab stops count from the text column's edge; the first line starts at its exported indents
@@ -1445,7 +1475,23 @@ namespace OfficeIMO.Word.Html {
                     }
                     LayOutTabs(element, para, lineStart, continuationLineStart);
                 }
-                parent.AppendChild(element);
+                List<(IElement Box, bool Anchored)>? paragraphTextBoxes = pendingParagraphTextBoxes;
+                pendingParagraphTextBoxes = null;
+                if (paragraphTextBoxes == null) {
+                    parent.AppendChild(element);
+                    return;
+                }
+                // Anchored boxes come before the paragraph, so its text wraps beside a floated one; inline boxes
+                // follow its text. A paragraph that held nothing but its text boxes leaves no empty line behind.
+                foreach ((IElement box, bool anchored) in paragraphTextBoxes) {
+                    if (anchored) parent.AppendChild(box);
+                }
+                if (element.HasChildNodes || element.Attributes.Length > 0) {
+                    parent.AppendChild(element);
+                }
+                foreach ((IElement box, bool anchored) in paragraphTextBoxes) {
+                    if (!anchored) parent.AppendChild(box);
+                }
             }
 
             // Word draws consecutive paragraphs with the same border as one box: the outer borders
@@ -2105,6 +2151,49 @@ namespace OfficeIMO.Word.Html {
 
                 CloseLists();
                 AppendParagraph(parent, paragraph);
+            }
+
+            // A text box's paragraphs, lists and tables convert as the body's do, inside a frame drawn from the box.
+            // Its lists are its own, so a box in a list item does not close or continue the item's list.
+            IElement CreateTextBoxElement(WordTextBox textBox) {
+                var container = CreateOutputElement(htmlDoc, "div");
+                SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
+                SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                var lists = new Stack<IElement>();
+                var items = new Stack<IElement>();
+                var numberIds = new Stack<int>();
+                IReadOnlyList<WordElement> elements = textBox.Elements;
+                IReadOnlyList<WordElement> projected = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
+                if (!ReferenceEquals(projected, elements)) {
+                    AddExportDiagnostic(options, "block-content-control-flattened",
+                        "Word block content controls were exported as static content. Their editing behavior is not represented in HTML.",
+                        OfficeConversionLossKind.Approximation);
+                    elements = projected;
+                }
+                // Elements holds one object per run of a paragraph, and each one writes the whole paragraph.
+                // The one that carries the paragraph's bookmark is preferred, as in the document body.
+                var appended = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
+                for (int index = 0; index < elements.Count; index++) {
+                    WordElement element = elements[index];
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (element is WordParagraph paragraph) {
+                        if (!appended.Add(paragraph)) continue;
+                        for (int next = index + 1; !paragraph.IsBookmark && next < elements.Count &&
+                            elements[next] is WordParagraph sibling && SameParagraphElement(sibling, paragraph); next++) {
+                            if (sibling.IsBookmark) paragraph = sibling;
+                        }
+                        if (GetCachedListInfo(paragraph) is { } listInfo && !IsNumberedHeading(paragraph)) {
+                            AppendListParagraph(container, paragraph, listInfo, lists, items, numberIds);
+                            continue;
+                        }
+                        ClearListStacks(lists, items, numberIds);
+                        AppendParagraph(container, paragraph);
+                    } else if (element is WordTable table) {
+                        ClearListStacks(lists, items, numberIds);
+                        AppendTable(container, table);
+                    }
+                }
+                return container;
             }
 
             var processedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);

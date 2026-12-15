@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4543,
+  "description": "Word to HTML exports text boxes as framed blocks with their own paragraphs, lists and tables, size, fill, outline and insets, floating beside their paragraph as floating pictures do, instead of merging their text into the paragraph."
+}
