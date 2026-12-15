@@ -2254,6 +2254,43 @@
           "new": "Endnote"
         }
       ]
+    },
+    {
+      "id": "word-inspection-snapshot-types",
+      "title": "Word inspection snapshots use the live model's types and names",
+      "action": "change",
+      "old": [
+        "WordParagraphInfo.Alignment",
+        "WordParagraphInfo.IndentFirstLine",
+        "WordParagraphInfo.ShadingFillColor",
+        "WordRunInfo.HighlightColor",
+        "WordRunInfo.VerticalTextAlignment",
+        "WordRunInfo.CapsStyle",
+        "WordTableCellInfo.ShadingFillColor",
+        "WordTabStopInfo.Alignment",
+        "WordTabStopInfo.Leader",
+        "WordParagraphBorderInfo.Style",
+        "WordTableCellBorderInfo.Style"
+      ],
+      "new": [
+        "WordParagraphInfo.Alignment (OfficeAlignment?) and JustificationVariant (WordJustificationVariant?)",
+        "WordParagraphInfo.FirstLineIndent and HangingIndent (OfficeLength?)",
+        "WordParagraphInfo.ParagraphFillColor",
+        "WordRunInfo.Highlight (WordHighlightColor?)",
+        "WordRunInfo.Baseline (OfficeTextBaseline?)",
+        "WordRunInfo.Capitalization (OfficeCapitalization)",
+        "WordTableCellInfo.FillColor",
+        "WordTabStopInfo.Alignment (WordTabAlignment)",
+        "WordTabStopInfo.Leader (WordTabLeader)",
+        "WordParagraphBorderInfo.Style (WordBorderStyle?)",
+        "WordTableCellBorderInfo.Style (WordBorderStyle?)"
+      ],
+      "replacement": "The snapshot reads like the live `WordParagraph` and `WordTableCell`: compare enums instead of strings. A hanging indent is `HangingIndent` instead of a negative `IndentFirstLine`; `Capitalization` is `OfficeCapitalization.None` when no caps are applied.",
+      "example": {
+        "language": "csharp",
+        "before": "if (run.VerticalTextAlignment == \"Superscript\" && paragraph.Alignment == \"Center\") { }",
+        "after": "if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }"
+      }
     }
   ]
 }

@@ -775,11 +775,15 @@
 *REMOVED*OfficeIMO.Word.WordParagraphAlignment.Right = 3 -> OfficeIMO.Word.WordParagraphAlignment
 *REMOVED*OfficeIMO.Word.WordParagraphAlignment.Start = 1 -> OfficeIMO.Word.WordParagraphAlignment
 *REMOVED*OfficeIMO.Word.WordParagraphAlignment.ThaiDistribute = 11 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphBorderInfo.Style.get -> string?
 *REMOVED*OfficeIMO.Word.WordParagraphBorders.BottomThemeColor.get -> OfficeIMO.Word.WordThemeColor?
 *REMOVED*OfficeIMO.Word.WordParagraphBorders.LeftThemeColor.get -> OfficeIMO.Word.WordThemeColor?
 *REMOVED*OfficeIMO.Word.WordParagraphBorders.RightThemeColor.get -> OfficeIMO.Word.WordThemeColor?
 *REMOVED*OfficeIMO.Word.WordParagraphBorders.TopThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraphInfo.Alignment.get -> string?
+*REMOVED*OfficeIMO.Word.WordParagraphInfo.IndentFirstLine.get -> OfficeIMO.OfficeLength?
 *REMOVED*OfficeIMO.Word.WordParagraphInfo.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+*REMOVED*OfficeIMO.Word.WordParagraphInfo.ShadingFillColor.get -> OfficeIMO.OfficeColor?
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.Word.WordParagraphAlignment alignment) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.BiDi(bool value = true) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.CapsStyle(OfficeIMO.Word.WordCapsStyle capsStyle) -> OfficeIMO.Word.WordParagraphScope!
@@ -842,7 +846,10 @@
 *REMOVED*OfficeIMO.Word.WordReviewInfo.Revisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnresolvedCommentCount.get -> int
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnsupportedMetadata.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Word.WordRunInfo.CapsStyle.get -> string?
+*REMOVED*OfficeIMO.Word.WordRunInfo.HighlightColor.get -> string?
 *REMOVED*OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.WordRunInfo.VerticalTextAlignment.get -> string?
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Word.WordSection.AddEndnoteProperties(OfficeIMO.Word.WordNumberFormat? numberingFormat = null, OfficeIMO.Word.WordEndnotePosition? position = null, OfficeIMO.Word.WordNoteNumberRestart? restartNumbering = null, int? startNumber = null) -> OfficeIMO.Word.WordEndnoteSettings!
@@ -954,6 +961,8 @@
 *REMOVED*OfficeIMO.Word.WordStyle.ThemeColor.get -> OfficeIMO.Word.WordThemeColor?
 *REMOVED*OfficeIMO.Word.WordStyle.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordStyleCollection.GetOrAdd(OfficeIMO.Word.WordParagraphStyles style) -> OfficeIMO.Word.WordStyle!
+*REMOVED*OfficeIMO.Word.WordTabStopInfo.Alignment.get -> string?
+*REMOVED*OfficeIMO.Word.WordTabStopInfo.Leader.get -> string?
 *REMOVED*OfficeIMO.Word.WordTable.AddComment(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordTable.AddRow(int cellsCount = 0) -> OfficeIMO.Word.WordTableRow!
 *REMOVED*OfficeIMO.Word.WordTable.AllowRowToBreakAcrossPages.get -> bool
@@ -1000,6 +1009,8 @@
 *REMOVED*OfficeIMO.Word.WordTableCell.ShadingFillColor.get -> OfficeIMO.OfficeColor?
 *REMOVED*OfficeIMO.Word.WordTableCell.ShadingFillColor.set -> void
 *REMOVED*OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.Word.WordTableVerticalAlignment?
+*REMOVED*OfficeIMO.Word.WordTableCellBorderInfo.Style.get -> string?
+*REMOVED*OfficeIMO.Word.WordTableCellInfo.ShadingFillColor.get -> OfficeIMO.OfficeColor?
 *REMOVED*OfficeIMO.Word.WordTableCellScope.MarginBottom(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCellScope!
 *REMOVED*OfficeIMO.Word.WordTableCellScope.MarginLeft(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCellScope!
 *REMOVED*OfficeIMO.Word.WordTableCellScope.MarginRight(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCellScope!
@@ -2166,11 +2177,17 @@ OfficeIMO.Word.WordParagraph.ThemeColor.get -> OfficeIMO.OfficeColorRole?
 OfficeIMO.Word.WordParagraph.Underline.get -> bool
 OfficeIMO.Word.WordParagraph.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordParagraph.UnderlineStyle.set -> void
+OfficeIMO.Word.WordParagraphBorderInfo.Style.get -> OfficeIMO.Word.WordBorderStyle?
 OfficeIMO.Word.WordParagraphBorders.BottomThemeColor.get -> OfficeIMO.OfficeColorRole?
 OfficeIMO.Word.WordParagraphBorders.LeftThemeColor.get -> OfficeIMO.OfficeColorRole?
 OfficeIMO.Word.WordParagraphBorders.RightThemeColor.get -> OfficeIMO.OfficeColorRole?
 OfficeIMO.Word.WordParagraphBorders.TopThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraphInfo.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Word.WordParagraphInfo.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraphInfo.HangingIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraphInfo.JustificationVariant.get -> OfficeIMO.Word.WordJustificationVariant?
 OfficeIMO.Word.WordParagraphInfo.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
+OfficeIMO.Word.WordParagraphInfo.ParagraphFillColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Baseline(OfficeIMO.OfficeTextBaseline? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
@@ -2233,6 +2250,9 @@ OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
 OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
 OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
 OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
+OfficeIMO.Word.WordRunInfo.Baseline.get -> OfficeIMO.OfficeTextBaseline?
+OfficeIMO.Word.WordRunInfo.Capitalization.get -> OfficeIMO.OfficeCapitalization
+OfficeIMO.Word.WordRunInfo.Highlight.get -> OfficeIMO.Word.WordHighlightColor?
 OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
 OfficeIMO.Word.WordSection.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
@@ -2365,6 +2385,8 @@ OfficeIMO.Word.WordStyle.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationSty
 OfficeIMO.Word.WordStyle.UnderlineStyle.set -> void
 OfficeIMO.Word.WordStyleCollection.GetOrAdd(OfficeIMO.Word.WordParagraphStyle style) -> OfficeIMO.Word.WordStyle!
 OfficeIMO.Word.WordStyleCollection.this[int index].get -> OfficeIMO.Word.WordStyle!
+OfficeIMO.Word.WordTabStopInfo.Alignment.get -> OfficeIMO.Word.WordTabAlignment
+OfficeIMO.Word.WordTabStopInfo.Leader.get -> OfficeIMO.Word.WordTabLeader
 OfficeIMO.Word.WordTable.AddColumn(int? index = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
 OfficeIMO.Word.WordTable.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordTable.AddRow(int? index = null) -> OfficeIMO.Word.WordTableRow!
@@ -2399,6 +2421,8 @@ OfficeIMO.Word.WordTableCell.PaddingRight.set -> void
 OfficeIMO.Word.WordTableCell.PaddingTop.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordTableCell.PaddingTop.set -> void
 OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
+OfficeIMO.Word.WordTableCellBorderInfo.Style.get -> OfficeIMO.Word.WordBorderStyle?
+OfficeIMO.Word.WordTableCellInfo.FillColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.WordTableCellScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordTableCellScope!
 OfficeIMO.Word.WordTableCellScope.PaddingBottom(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCellScope!
 OfficeIMO.Word.WordTableCellScope.PaddingLeft(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCellScope!

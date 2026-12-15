@@ -52,7 +52,7 @@ public partial class Word {
             string[] result = document.Inspect(includeImageBytes: false).Sections
                 .SelectMany(section => section.Elements.OfType<WordParagraphInfo>())
                 .SelectMany(paragraph => paragraph.Runs.Select(run =>
-                    $"{paragraph.StyleName}|{paragraph.ListMarker}|{run.CapsStyle}"))
+                    $"{paragraph.StyleName}|{paragraph.ListMarker}|{(run.Capitalization == OfficeCapitalization.None ? null : run.Capitalization == OfficeCapitalization.AllCaps ? "Caps" : "SmallCaps")}"))
                 .ToArray();
             return result;
         }

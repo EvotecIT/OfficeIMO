@@ -106,13 +106,13 @@ public sealed class OpenDocumentConversionContracts {
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
         WordRunInfo run = Assert.Single(converted.Runs);
 
-        Assert.Equal("Center", converted.Alignment);
+        Assert.Equal(OfficeAlignment.Center, converted.Alignment);
         Assert.Equal(18, converted.IndentStart!.Value.ToPoints(), 3);
         Assert.Equal(9, converted.IndentEnd!.Value.ToPoints(), 3);
-        Assert.Equal(12, converted.IndentFirstLine!.Value.ToPoints(), 3);
+        Assert.Equal(12, converted.FirstLineIndent!.Value.ToPoints(), 3);
         Assert.Equal(6, converted.SpaceAbove!.Value.ToPoints(), 3);
         Assert.Equal(8, converted.SpaceBelow!.Value.ToPoints(), 3);
-        Assert.Equal(OfficeColor.Parse("EAF2F8"), converted.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("EAF2F8"), converted.ParagraphFillColor);
         Assert.True(run.Bold);
         Assert.True(run.Italic);
         Assert.True(run.Underline);
@@ -120,7 +120,7 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal(13, run.FontSize?.ToPoints());
         Assert.Equal("Aptos", run.FontFamily);
         Assert.Equal(OfficeColor.Parse("123456"), run.Color);
-        Assert.Equal("Yellow", run.HighlightColor);
+        Assert.Equal(WordHighlightColor.Yellow, run.Highlight);
     }
 
     [Fact]
@@ -232,8 +232,8 @@ public sealed class OpenDocumentConversionContracts {
         WordRunInfo[] runs = target.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .Single().Runs.ToArray();
-        Assert.Equal("Yellow", runs[0].HighlightColor);
-        Assert.Null(runs[1].HighlightColor);
+        Assert.Equal(WordHighlightColor.Yellow, runs[0].Highlight);
+        Assert.Null(runs[1].Highlight);
     }
 
 #if NET8_0_OR_GREATER

@@ -32,7 +32,7 @@ public sealed class WordInspectionPhysicalLengthTests {
             WordSectionInfo section = Assert.Single(snapshot.Sections);
             Assert.True(section.PageWidth!.Value > OfficeLength.Zero);
             WordParagraphInfo[] paragraphs = section.Elements.OfType<WordParagraphInfo>().ToArray();
-            Assert.Equal(OfficeLength.Points(-3.45), paragraphs[0].IndentFirstLine);
+            Assert.Equal(OfficeLength.Points(3.45), paragraphs[0].HangingIndent);
             Assert.Equal(OfficeLength.Points(2.35), paragraphs[0].SpaceAbove);
             Assert.Equal(OfficeLength.Zero, paragraphs[0].SpaceBelow);
             Assert.Equal(OfficeLength.Points(1), paragraphs[0].TopBorder!.Size);

@@ -233,8 +233,8 @@ public class OfficeMarkupTextFormattingTests {
             Assert.True(run.Italic);
             Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
             Assert.True(run.DoubleStrikethrough);
-            Assert.Equal("Superscript", run.VerticalTextAlignment);
-            Assert.Equal("SmallCaps", run.CapsStyle);
+            Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
+            Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
             Assert.Equal(OfficeColor.Parse("336699"), run.Color);
             Assert.Equal(OfficeColor.Parse("FFF2CC"), run.BackgroundColor);
 

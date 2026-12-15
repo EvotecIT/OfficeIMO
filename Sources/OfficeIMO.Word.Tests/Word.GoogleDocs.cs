@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
             var intro = Assert.IsType<WordParagraphInfo>(firstSection.Elements[0]);
             Assert.Equal("Heading1", intro.StyleName);
-            Assert.False(string.IsNullOrWhiteSpace(intro.Alignment));
+            Assert.NotNull(intro.Alignment);
             Assert.Equal("Intro Bold Portal", intro.Text);
             Assert.Equal(3, intro.Runs.Count);
             Assert.True(intro.Runs[1].Bold);

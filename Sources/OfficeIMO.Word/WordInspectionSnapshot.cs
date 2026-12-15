@@ -148,13 +148,17 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the OfficeIMO list-style classification.</summary>
         public string? ListStyleName { get; internal set; }
         /// <summary>Gets the paragraph alignment authored directly on the paragraph, without resolving inherited styles.</summary>
-        public string? Alignment { get; internal set; }
+        public OfficeAlignment? Alignment { get; internal set; }
+        /// <summary>Gets the Word-specific justification variant, such as kashida elongation, authored with the alignment.</summary>
+        public WordJustificationVariant? JustificationVariant { get; internal set; }
         /// <summary>Gets leading indentation.</summary>
         public OfficeLength? IndentStart { get; internal set; }
         /// <summary>Gets trailing indentation.</summary>
         public OfficeLength? IndentEnd { get; internal set; }
-        /// <summary>Gets first-line indentation; negative values represent hanging indents.</summary>
-        public OfficeLength? IndentFirstLine { get; internal set; }
+        /// <summary>Gets first-line indentation.</summary>
+        public OfficeLength? FirstLineIndent { get; internal set; }
+        /// <summary>Gets hanging indentation of lines after the first.</summary>
+        public OfficeLength? HangingIndent { get; internal set; }
         /// <summary>Gets spacing above the paragraph.</summary>
         public OfficeLength? SpaceAbove { get; internal set; }
         /// <summary>Gets spacing below the paragraph.</summary>
@@ -166,7 +170,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets directly authored spacing in line multiples or physical height.</summary>
         public OfficeLineSpacing? LineSpacing { get; internal set; }
         /// <summary>Gets the authored paragraph-shading fill color; automatic fills read as <see langword="null"/>.</summary>
-        public OfficeColor? ShadingFillColor { get; internal set; }
+        public OfficeColor? ParagraphFillColor { get; internal set; }
         /// <summary>Paragraph shading pattern, when explicitly authored.</summary>
         public WordShadingPattern? ShadingPattern { get; internal set; }
         /// <summary>Gets the left paragraph border.</summary>
@@ -265,15 +269,15 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the text color authored directly on the run; automatic color reads as <see langword="null"/>.</summary>
         public OfficeColor? Color { get; internal set; }
         /// <summary>Gets the named Word highlight color.</summary>
-        public string? HighlightColor { get; internal set; }
+        public WordHighlightColor? Highlight { get; internal set; }
         /// <summary>Gets the background (run-shading fill) color authored directly on the run.</summary>
         public OfficeColor? BackgroundColor { get; internal set; }
         /// <summary>Run shading pattern, when explicitly authored.</summary>
         public WordShadingPattern? RunShadingPattern { get; internal set; }
-        /// <summary>Gets vertical alignment such as superscript or subscript.</summary>
-        public string? VerticalTextAlignment { get; internal set; }
-        /// <summary>Gets capitalization formatting such as caps or small caps.</summary>
-        public string? CapsStyle { get; internal set; }
+        /// <summary>Gets the authored baseline position, such as superscript or subscript.</summary>
+        public OfficeTextBaseline? Baseline { get; internal set; }
+        /// <summary>Gets the effective capitalization, such as all caps or small caps.</summary>
+        public OfficeCapitalization Capitalization { get; internal set; }
         /// <summary>Gets whether the run belongs to a hyperlink.</summary>
         public bool IsHyperlink { get; internal set; }
         /// <summary>Gets the external hyperlink URI.</summary>
@@ -444,7 +448,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the number of logical rows occupied by the cell.</summary>
         public int RowSpan { get; internal set; } = 1;
         /// <summary>Gets the authored cell-shading fill color; automatic fills read as <see langword="null"/>.</summary>
-        public OfficeColor? ShadingFillColor { get; internal set; }
+        public OfficeColor? FillColor { get; internal set; }
         /// <summary>Gets the left cell border.</summary>
         public WordTableCellBorderInfo? LeftBorder { get; internal set; }
         /// <summary>Gets the right cell border.</summary>
@@ -477,7 +481,7 @@ namespace OfficeIMO.Word {
     /// <summary>Style, color, and width of one table-cell border.</summary>
     public sealed class WordTableCellBorderInfo {
         /// <summary>Gets the authored Word border style.</summary>
-        public string? Style { get; internal set; }
+        public WordBorderStyle? Style { get; internal set; }
         /// <summary>Gets the authored border color; automatic color reads as <see langword="null"/>.</summary>
         public OfficeColor? Color { get; internal set; }
         /// <summary>Gets the physical border width.</summary>
@@ -487,7 +491,7 @@ namespace OfficeIMO.Word {
     /// <summary>Style, color, width, and spacing of one paragraph border.</summary>
     public sealed class WordParagraphBorderInfo {
         /// <summary>Gets the authored Word border style.</summary>
-        public string? Style { get; internal set; }
+        public WordBorderStyle? Style { get; internal set; }
         /// <summary>Gets the authored border color; automatic color reads as <see langword="null"/>.</summary>
         public OfficeColor? Color { get; internal set; }
         /// <summary>Gets the physical border width.</summary>
@@ -499,9 +503,9 @@ namespace OfficeIMO.Word {
     /// <summary>Alignment, leader, and position of an explicit paragraph tab stop.</summary>
     public sealed class WordTabStopInfo {
         /// <summary>Gets tab-stop alignment.</summary>
-        public string? Alignment { get; internal set; }
+        public WordTabAlignment Alignment { get; internal set; }
         /// <summary>Gets the leader character style.</summary>
-        public string? Leader { get; internal set; }
+        public WordTabLeader Leader { get; internal set; }
         /// <summary>Gets tab position from the leading margin.</summary>
         public OfficeLength Position { get; internal set; }
     }

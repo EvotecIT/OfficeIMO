@@ -222,7 +222,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         WordParagraphInfo converted = Assert.Single(target.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
 
-        Assert.Equal("Start", converted.Alignment);
+        Assert.Equal(OfficeAlignment.Start, converted.Alignment);
         Assert.True(converted.IsRightToLeft);
         Assert.Equal(global::OfficeIMO.OfficeLineSpacing.Multiple(2), converted.LineSpacing);
         Assert.Equal(OfficeLineSpacingRule.Multiple, converted.LineSpacing?.Rule);
@@ -1414,7 +1414,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .Single().Runs);
 
-        Assert.Null(run.HighlightColor);
+        Assert.Null(run.Highlight);
         Assert.Null(run.BackgroundColor);
     }
 

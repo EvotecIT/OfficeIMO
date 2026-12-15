@@ -37,8 +37,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()).Runs);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
         Assert.True(converted.DoubleStrikethrough);
-        Assert.Equal(nameof(OfficeTextBaseline.Superscript), converted.VerticalTextAlignment);
-        Assert.Equal(nameof(OfficeCapitalization.SmallCaps), converted.CapsStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, converted.Baseline);
+        Assert.Equal(OfficeCapitalization.SmallCaps, converted.Capitalization);
     }
 
     [Fact]

@@ -301,13 +301,13 @@ public static partial class WordOdtConverterExtensions {
             run.Bold || run.Italic || run.Underline || run.Strikethrough || run.DoubleStrikethrough ||
             run.IsHyperlink ||
             run.FontSize.HasValue || run.FontFamily != null || run.Color?.ToRgbHex() != null ||
-            run.HighlightColor != null || run.BackgroundColor?.ToRgbHex() != null ||
-            run.RunShadingPattern.HasValue || run.VerticalTextAlignment != null || run.CapsStyle != null)) ||
+            run.Highlight != null || run.BackgroundColor?.ToRgbHex() != null ||
+            run.RunShadingPattern.HasValue || run.Baseline != null || run.Capitalization != OfficeCapitalization.None)) ||
         paragraph.Alignment != null || paragraph.IndentStart.HasValue ||
-        paragraph.IndentEnd.HasValue || paragraph.IndentFirstLine.HasValue ||
+        paragraph.IndentEnd.HasValue || paragraph.FirstLineIndent.HasValue || paragraph.HangingIndent.HasValue ||
         paragraph.SpaceAbove.HasValue || paragraph.SpaceBelow.HasValue ||
         paragraph.LineSpacingValue.HasValue || paragraph.LineSpacingRule != null ||
-        paragraph.ShadingFillColor?.ToRgbHex() != null || paragraph.ShadingPattern.HasValue ||
+        paragraph.ParagraphFillColor?.ToRgbHex() != null || paragraph.ShadingPattern.HasValue ||
         paragraph.LeftBorder != null || paragraph.RightBorder != null ||
         paragraph.TopBorder != null || paragraph.BottomBorder != null ||
         paragraph.TabStops.Count > 0 || paragraph.IsListItem || paragraph.IsRightToLeft ||

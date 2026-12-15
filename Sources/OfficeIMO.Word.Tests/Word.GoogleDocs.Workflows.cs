@@ -396,11 +396,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Beta", text);
                 WordParagraphInfo alpha = snapshot.Sections.SelectMany(section => section.Elements)
                     .OfType<WordParagraphInfo>().Single(paragraph => paragraph.Text == "Alpha");
-                Assert.Equal(nameof(WordCapsStyle.SmallCaps), Assert.Single(alpha.Runs).CapsStyle);
-                Assert.Equal(nameof(WordVerticalTextPosition.Superscript), Assert.Single(alpha.Runs).VerticalTextAlignment);
+                Assert.Equal(OfficeCapitalization.SmallCaps, Assert.Single(alpha.Runs).Capitalization);
+                Assert.Equal(OfficeTextBaseline.Superscript, Assert.Single(alpha.Runs).Baseline);
                 WordParagraphInfo beta = snapshot.Sections.SelectMany(section => section.Elements)
                     .OfType<WordParagraphInfo>().Single(paragraph => paragraph.Text == "Beta");
-                Assert.Equal(nameof(WordVerticalTextPosition.Subscript), Assert.Single(beta.Runs).VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Subscript, Assert.Single(beta.Runs).Baseline);
                 Assert.Equal("revision-7", imported.Source.RevisionId);
                 Assert.Equal(7, imported.Source.DriveVersion);
             }

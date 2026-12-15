@@ -56,6 +56,7 @@
     "word/word-accessibility-alt-text",
     "word/word-page-size",
     "word/word-caption-lists",
-    "word/word-note-names"
+    "word/word-note-names",
+    "word/word-inspection-snapshot-types"
   ]
 }

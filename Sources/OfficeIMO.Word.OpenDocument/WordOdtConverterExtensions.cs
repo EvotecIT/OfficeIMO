@@ -548,30 +548,31 @@ public static partial class WordOdtConverterExtensions {
         if (!string.IsNullOrWhiteSpace(source.FontFamily)) target.FontFamily = source.FontFamily;
         if (OdfColor.TryParse(source.Color?.ToRgbHex(), out OdfColor color)) target.Color = color;
         if (OdfColor.TryParse(source.BackgroundColor?.ToRgbHex(), out OdfColor shading)) target.TextBackgroundColor = shading;
-        else if (TryMapWordHighlight(source.HighlightColor, out OdfColor highlight)) target.TextBackgroundColor = highlight;
+        else if (TryMapWordHighlight(source.Highlight?.ToString(), out OdfColor highlight)) target.TextBackgroundColor = highlight;
     }
 
-    private static bool TryMapWordAlignment(string value, out string alignment) {
-        switch (value.ToLowerInvariant()) {
-            case "left": alignment = "left"; return true;
-            case "start": alignment = "start"; return true;
-            case "center": alignment = "center"; return true;
-            case "right": alignment = "right"; return true;
-            case "end": alignment = "end"; return true;
-            case "both": alignment = "justify"; return true;
-            default: alignment = string.Empty; return false;
-        }
+    private static bool TryMapWordAlignment(WordParagraphInfo paragraph, out string alignment) {
+        alignment = paragraph.JustificationVariant != null ? string.Empty : paragraph.Alignment switch {
+            OfficeAlignment.Left => "left",
+            OfficeAlignment.Start => "start",
+            OfficeAlignment.Center => "center",
+            OfficeAlignment.Right => "right",
+            OfficeAlignment.End => "end",
+            OfficeAlignment.Justify => "justify",
+            _ => string.Empty
+        };
+        return alignment.Length > 0;
     }
 
     private static void ApplyWordDecoration(WordRunInfo source, OdfStyle target) {
         (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
         target.LineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
         target.LineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
-        target.TextPosition = MapWordTextPosition(source.VerticalTextAlignment);
-        target.TextTransform = string.Equals(source.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase)
+        target.TextPosition = MapWordTextPosition(source.Baseline);
+        target.TextTransform = source.Capitalization == OfficeCapitalization.AllCaps
             ? OdfTextTransform.Uppercase
             : OdfTextTransform.None;
-        target.SmallCaps = string.Equals(source.CapsStyle, nameof(WordCapsStyle.SmallCaps), StringComparison.OrdinalIgnoreCase) ? true : (bool?)null;
+        target.SmallCaps = source.Capitalization == OfficeCapitalization.SmallCaps ? true : (bool?)null;
     }
 
     private static (OdfTextDecorationStyle? Style, OdfTextDecorationType? Type) MapWordUnderline(WordUnderlineStyle? style) => style switch {
@@ -587,12 +588,12 @@ public static partial class WordOdtConverterExtensions {
         _ => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Single)
     };
 
-    private static OdfTextPosition? MapWordTextPosition(string? value) {
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Superscript), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Superscript;
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Subscript), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Subscript;
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Baseline), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Normal;
-        return null;
-    }
+    private static OdfTextPosition? MapWordTextPosition(OfficeTextBaseline? value) => value switch {
+        OfficeTextBaseline.Superscript => OdfTextPosition.Superscript,
+        OfficeTextBaseline.Subscript => OdfTextPosition.Subscript,
+        OfficeTextBaseline.Normal => OdfTextPosition.Normal,
+        _ => null
+    };
 
     private static bool TryMapWordHighlight(string? value, out OdfColor color) {
         string? hex;
@@ -707,7 +708,7 @@ public static partial class WordOdtConverterExtensions {
             .SelectMany(item => item!.Paragraphs);
 
     private static bool HasUnsupportedParagraphFormatting(WordParagraphInfo paragraph) =>
-        (paragraph.Alignment != null && !TryMapWordAlignment(paragraph.Alignment, out _)) ||
+        (paragraph.Alignment != null && !TryMapWordAlignment(paragraph, out _)) ||
         HasUnsupportedWordLineHeight(paragraph) ||
         (paragraph.ShadingPattern.HasValue && paragraph.ShadingPattern.Value != WordShadingPattern.Nil &&
             paragraph.ShadingPattern.Value != WordShadingPattern.Clear) ||
@@ -726,11 +727,11 @@ public static partial class WordOdtConverterExtensions {
             OfficeTextDecorationStyle.DotDotDashHeavy or OfficeTextDecorationStyle.WavyHeavy ||
         (run.RunShadingPattern.HasValue && run.RunShadingPattern.Value != WordShadingPattern.Nil &&
             run.RunShadingPattern.Value != WordShadingPattern.Clear) ||
-        (!string.IsNullOrWhiteSpace(run.BackgroundColor?.ToRgbHex()) && !string.IsNullOrWhiteSpace(run.HighlightColor));
+        (!string.IsNullOrWhiteSpace(run.BackgroundColor?.ToRgbHex()) && run.Highlight != null);
 
     private static bool HasUnsupportedTableFormatting(WordTableInfo table) => table.StyleName != null ||
         table.Description != null || table.RepeatHeaderRow || table.ColumnWidths.Count > 0 ||
-        table.Rows.SelectMany(row => row.Cells).Any(cell => cell.ShadingFillColor?.ToRgbHex() != null || cell.LeftBorder != null ||
+        table.Rows.SelectMany(row => row.Cells).Any(cell => cell.FillColor?.ToRgbHex() != null || cell.LeftBorder != null ||
             cell.RightBorder != null || cell.TopBorder != null || cell.BottomBorder != null);
 
     private static int CountHeaderFooterBlocks(WordSectionInfo section) =>
