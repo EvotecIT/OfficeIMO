@@ -4,13 +4,13 @@ public sealed partial class OfficeMarkupCSharpEmitter {
     private static void EmitPowerPointChart(OfficeMarkupChartBlock chart, string slideVariable, StringBuilder sb, int chartIndex) {
         EmitPlacementComment(chart.Placement, sb);
         if (chart.Data.Count < 2 || chart.Data[0].Count < 2) {
-            sb.AppendLine($"// Add {chart.ChartType} chart from source {CsString(chart.Source ?? string.Empty)}.");
+            sb.AppendLine($"// Add {chart.ChartTypeText} chart from source {CsString(chart.Source ?? string.Empty)}.");
             return;
         }
 
         var dataVariable = $"chartData{chartIndex}";
         EmitPowerPointChartData(chart, dataVariable, sb);
-        var kind = ToPowerPointChartKind(chart.ChartType);
+        var kind = ToPowerPointChartKind(chart.ChartTypeText);
         var chartVariable = $"chart{chartIndex}";
         sb.AppendLine($"var {chartVariable} = {slideVariable}.AddChart(OfficeChartType.{kind}, {dataVariable});");
         if (!string.IsNullOrWhiteSpace(chart.Title)) {
@@ -99,11 +99,11 @@ public sealed partial class OfficeMarkupCSharpEmitter {
 
     private static void EmitWordChart(OfficeMarkupChartBlock chart, string documentVariable, StringBuilder sb) {
         if (chart.Data.Count < 2 || chart.Data[0].Count < 2) {
-            sb.AppendLine($"// Add {chart.ChartType} chart from source {CsString(chart.Source ?? string.Empty)}.");
+            sb.AppendLine($"// Add {chart.ChartTypeText} chart from source {CsString(chart.Source ?? string.Empty)}.");
             return;
         }
 
-        sb.AppendLine($"// Add {chart.ChartType} chart {CsString(chart.Title ?? string.Empty)} from inline data.");
+        sb.AppendLine($"// Add {chart.ChartTypeText} chart {CsString(chart.Title ?? string.Empty)} from inline data.");
         sb.AppendLine($"// Word chart APIs can consume the same categories and series represented by this AST node.");
     }
 
@@ -119,7 +119,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
 
         var width = TryParseInt(chart.Placement?.Width, out var parsedWidth) ? parsedWidth : 640;
         var height = TryParseInt(chart.Placement?.Height, out var parsedHeight) ? parsedHeight : 360;
-        var chartType = ToExcelChartType(chart.ChartType);
+        var chartType = ToExcelChartType(chart.ChartTypeText);
         var chartVariable = $"chart{chartIndex}";
         if (!string.IsNullOrWhiteSpace(chart.Source)) {
             EmitExcelChartFromSource(chart, sb, chartIndex, chartVariable, chartSheetExpression, row, column, width, height, chartType);
@@ -128,7 +128,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         }
 
         if (chart.Data.Count < 2 || chart.Data[0].Count < 2) {
-            sb.AppendLine($"// Add {chart.ChartType} chart from source {CsString(chart.Source ?? string.Empty)}.");
+            sb.AppendLine($"// Add {chart.ChartTypeText} chart from source {CsString(chart.Source ?? string.Empty)}.");
             return;
         }
 

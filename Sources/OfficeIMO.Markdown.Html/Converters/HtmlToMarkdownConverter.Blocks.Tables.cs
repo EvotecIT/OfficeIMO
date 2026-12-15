@@ -11,7 +11,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         bool headerWritten = false;
         var headerCells = new List<TableCell>();
         var rowCells = new List<IReadOnlyList<TableCell>>();
-        var columnAlignments = new List<MarkdownColumnAlignment>();
+        var columnAlignments = new List<OfficeAlignment?>();
         var columnWidthPoints = new List<double?>();
         var columnWidthWeights = new List<double?>();
         int maxExpandedColumns = context.Options.MaxTableExpandedColumns;
@@ -54,11 +54,11 @@ internal sealed partial class HtmlToMarkdownConverter {
                 }
 
                 var cellBlocks = ConvertTableCellToBlocks(cell, context);
-                MarkdownColumnAlignment cellAlignment = ParseAlignment(cell);
+                OfficeAlignment? cellAlignment = ParseAlignment(cell);
                 var structuredCell = new TableCell(cellBlocks) {
                     Alignment = cellAlignment,
-                    BackgroundColor = ParseBackgroundColor(cell),
-                    TextColor = ParseTextColor(cell),
+                    FillColor = ToOfficeColor(ParseBackgroundColor(cell)),
+                    TextColor = ToOfficeColor(ParseTextColor(cell)),
                     Bold = ParseFontWeightBold(cell),
                     Italic = ParseFontStyleItalic(cell),
                     Underline = ParseTextDecoration(cell, "underline"),
@@ -115,21 +115,21 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    private static void CaptureColumnAlignment(List<MarkdownColumnAlignment> alignments, int columnIndex, MarkdownColumnAlignment alignment, bool replaceExisting) {
+    private static void CaptureColumnAlignment(List<OfficeAlignment?> alignments, int columnIndex, OfficeAlignment? alignment, bool replaceExisting) {
         while (alignments.Count <= columnIndex) {
-            alignments.Add(MarkdownColumnAlignment.None);
+            alignments.Add(null);
         }
 
-        if (alignment == MarkdownColumnAlignment.None) {
+        if (alignment == null) {
             return;
         }
 
-        if (replaceExisting || alignments[columnIndex] == MarkdownColumnAlignment.None) {
+        if (replaceExisting || alignments[columnIndex] == null) {
             alignments[columnIndex] = alignment;
         }
     }
 
-    private static void CaptureColumnGroupAlignments(IElement table, ConversionContext context, List<MarkdownColumnAlignment> alignments, int maxExpandedColumns) {
+    private static void CaptureColumnGroupAlignments(IElement table, ConversionContext context, List<OfficeAlignment?> alignments, int maxExpandedColumns) {
         int columnIndex = 0;
         foreach (var child in table.Children) {
             if (HasEffectiveTagName(child, context, "COLGROUP")) {
@@ -144,7 +144,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
                 foreach (var col in colElements) {
                     var columnAlignment = ParseAlignment(col);
-                    if (columnAlignment == MarkdownColumnAlignment.None) {
+                    if (columnAlignment == null) {
                         columnAlignment = groupAlignment;
                     }
 
@@ -160,12 +160,12 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    private static int CaptureSpannedColumnAlignment(List<MarkdownColumnAlignment> alignments, int columnIndex, IElement columnElement, MarkdownColumnAlignment alignment, bool replaceExisting, int maxExpandedColumns) {
+    private static int CaptureSpannedColumnAlignment(List<OfficeAlignment?> alignments, int columnIndex, IElement columnElement, OfficeAlignment? alignment, bool replaceExisting, int maxExpandedColumns) {
         int span = ParseColumnSpan(columnElement.GetAttribute("span"));
         return CaptureSpannedColumnAlignment(alignments, columnIndex, span, alignment, replaceExisting, maxExpandedColumns: maxExpandedColumns);
     }
 
-    private static int CaptureSpannedColumnAlignment(List<MarkdownColumnAlignment> alignments, int columnIndex, int span, MarkdownColumnAlignment alignment, bool replaceExisting, int maxExpandedColumns) {
+    private static int CaptureSpannedColumnAlignment(List<OfficeAlignment?> alignments, int columnIndex, int span, OfficeAlignment? alignment, bool replaceExisting, int maxExpandedColumns) {
         int boundedSpan = Math.Min(span, Math.Max(0, maxExpandedColumns - columnIndex));
         for (int offset = 0; offset < boundedSpan; offset++) {
             CaptureColumnAlignment(alignments, columnIndex + offset, alignment, replaceExisting);
@@ -315,7 +315,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    private static void ApplyColumnAlignments(TableBlock table, List<MarkdownColumnAlignment> alignments) {
+    private static void ApplyColumnAlignments(TableBlock table, List<OfficeAlignment?> alignments) {
         int columnCount = table.Headers.Count;
         for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
             columnCount = Math.Max(columnCount, table.Rows[rowIndex].Count);
@@ -323,7 +323,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         table.Alignments.Clear();
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-            table.Alignments.Add(columnIndex < alignments.Count ? alignments[columnIndex] : MarkdownColumnAlignment.None);
+            table.Alignments.Add(columnIndex < alignments.Count ? alignments[columnIndex] : null);
         }
     }
 
@@ -346,14 +346,14 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    private static MarkdownColumnAlignment ParseAlignment(IElement cell) {
+    private static OfficeAlignment? ParseAlignment(IElement cell) {
         var alignment = ParseAlignmentValue(cell.GetAttribute("align"));
-        if (alignment != MarkdownColumnAlignment.None) {
+        if (alignment != null) {
             return alignment;
         }
 
         alignment = ParseAlignmentValue(TryGetStyleDeclarationValue(cell.GetAttribute("style"), "text-align"));
-        if (alignment != MarkdownColumnAlignment.None) {
+        if (alignment != null) {
             return alignment;
         }
 
@@ -377,6 +377,9 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         return NormalizeCssBackgroundColor(TryGetStyleDeclarationValue(element.GetAttribute("style"), "background"));
     }
+
+    private static OfficeColor? ToOfficeColor(string? cssColor) =>
+        OfficeColor.TryParse(cssColor, OfficeColorSyntax.Css, out OfficeColor color) ? color : null;
 
     private static string? ParseTextColor(IElement element) {
         return NormalizeCssColor(TryGetStyleDeclarationValue(element.GetAttribute("style"), "color"));
@@ -624,26 +627,26 @@ internal sealed partial class HtmlToMarkdownConverter {
         return false;
     }
 
-    private static MarkdownColumnAlignment ParseAlignmentValue(string? rawAlignment) {
+    private static OfficeAlignment? ParseAlignmentValue(string? rawAlignment) {
         if (string.IsNullOrWhiteSpace(rawAlignment)) {
-            return MarkdownColumnAlignment.None;
+            return null;
         }
 
         switch (rawAlignment!.Trim().ToLowerInvariant()) {
             case "left":
-                return MarkdownColumnAlignment.Left;
+                return OfficeAlignment.Left;
             case "center":
-                return MarkdownColumnAlignment.Center;
+                return OfficeAlignment.Center;
             case "right":
-                return MarkdownColumnAlignment.Right;
+                return OfficeAlignment.Right;
             default:
-                return MarkdownColumnAlignment.None;
+                return null;
         }
     }
 
-    private static MarkdownColumnAlignment ParseAlignmentClassTokens(string? classValue) {
+    private static OfficeAlignment? ParseAlignmentClassTokens(string? classValue) {
         if (string.IsNullOrWhiteSpace(classValue)) {
-            return MarkdownColumnAlignment.None;
+            return null;
         }
 
         foreach (string rawToken in classValue!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
@@ -657,7 +660,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 case "ta-left":
                 case "has-text-left":
                 case "is-left":
-                    return MarkdownColumnAlignment.Left;
+                    return OfficeAlignment.Left;
                 case "center":
                 case "align-center":
                 case "aligncenter":
@@ -668,7 +671,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 case "has-text-centered":
                 case "is-center":
                 case "is-centered":
-                    return MarkdownColumnAlignment.Center;
+                    return OfficeAlignment.Center;
                 case "right":
                 case "align-right":
                 case "alignright":
@@ -677,11 +680,11 @@ internal sealed partial class HtmlToMarkdownConverter {
                 case "ta-right":
                 case "has-text-right":
                 case "is-right":
-                    return MarkdownColumnAlignment.Right;
+                    return OfficeAlignment.Right;
             }
         }
 
-        return MarkdownColumnAlignment.None;
+        return null;
     }
 
     private static IReadOnlyList<IMarkdownBlock> ConvertTableCellToBlocks(IElement cell, ConversionContext context) {

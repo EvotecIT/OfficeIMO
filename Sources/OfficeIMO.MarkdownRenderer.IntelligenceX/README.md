@@ -17,7 +17,7 @@ dotnet add package OfficeIMO.MarkdownRenderer.IntelligenceX
 using OfficeIMO.MarkdownRenderer;
 using OfficeIMO.MarkdownRenderer.IntelligenceX;
 
-var options = IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell();
+var options = IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.DesktopShell);
 string html = MarkdownRenderer.RenderBodyHtml(markdownText, options);
 ```
 
@@ -37,7 +37,7 @@ string transcript = """
 ```
 """;
 
-var options = IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell();
+var options = IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.DesktopShell);
 string shell = MarkdownRenderer.BuildShellHtml("Investigation", options);
 string update = MarkdownRenderer.RenderUpdateScript(transcript, options);
 ````
@@ -48,7 +48,7 @@ string update = MarkdownRenderer.RenderUpdateScript(transcript, options);
 using OfficeIMO.MarkdownRenderer;
 using OfficeIMO.MarkdownRenderer.IntelligenceX;
 
-var options = IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell();
+var options = IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.DesktopShell);
 MarkdownRendererParseResult result = MarkdownRenderer.ParseDocument(transcript, options);
 
 foreach (var diagnostic in result.TransformDiagnostics) {

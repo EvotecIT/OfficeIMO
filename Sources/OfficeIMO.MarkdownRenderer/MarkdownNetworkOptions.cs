@@ -7,7 +7,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// IntelligenceX/chat hosts can opt into the <c>ix-network</c> alias by applying <see cref="MarkdownRendererPlugins.IntelligenceXVisuals"/>
 /// or the chat preset family.
 /// </summary>
-public sealed class NetworkOptions {
+public sealed class MarkdownNetworkOptions {
     /// <summary>Enable vis-network support. Default: false.</summary>
     public bool Enabled { get; set; } = false;
 

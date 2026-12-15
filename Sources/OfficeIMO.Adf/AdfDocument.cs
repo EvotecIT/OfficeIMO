@@ -14,16 +14,17 @@ public sealed partial class AdfDocument {
     private List<AdfNode>? _content;
     private Dictionary<string, JsonElement>? _extensionData;
 
-    /// <summary>Creates an empty ADF document.</summary>
-    public AdfDocument() {
+    internal AdfDocument() {
     }
 
-    /// <summary>Creates an ADF document with the supplied top-level nodes.</summary>
-    public AdfDocument(IEnumerable<AdfNode>? content) {
+    internal AdfDocument(IEnumerable<AdfNode>? content) {
         if (content != null) {
             foreach (AdfNode node in content) Content.Add(node);
         }
     }
+
+    /// <summary>Creates an ADF document, empty or with the supplied top-level nodes.</summary>
+    public static AdfDocument Create(IEnumerable<AdfNode>? content = null) => new AdfDocument(content);
 
     /// <summary>ADF schema version.</summary>
     public int Version { get; set; } = 1;
@@ -47,13 +48,16 @@ public sealed partial class AdfDocument {
     /// <summary>Parses an ADF JSON document and retains unrecognized fields for round trips.</summary>
     /// <remarks>Parsing checks JSON shape and required fields; call <see cref="Validate"/> to inspect ADF structural rules.
     /// Null options use the default resource limits.</remarks>
-    public static AdfDocument Parse(string json, AdfProcessingOptions? options = null, CancellationToken cancellationToken = default) =>
-        AdfJsonSerializer.Parse(json, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    /// <param name="text">The ADF JSON text.</param>
+    /// <param name="options">Input, graph and text limits, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed at ADF traversal boundaries.</param>
+    public static AdfDocument Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        AdfJsonSerializer.Parse(text, AdfProcessingOptions.Snapshot(options, cancellationToken));
 
     /// <summary>Serializes this document to ADF JSON without performing structural validation.</summary>
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>
-    public string ToJson(AdfProcessingOptions? options = null, bool indented = false, CancellationToken cancellationToken = default) =>
-        AdfJsonSerializer.Serialize(this, indented, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    public string ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        AdfJsonSerializer.Serialize(this, options?.Indented == true, AdfProcessingOptions.Snapshot(options, cancellationToken));
 
     /// <summary>Validates the ADF contract. Null options check the structure without rejecting unknown node or mark types.</summary>
     /// <remarks>Pass <see cref="AdfValidationOptions"/> to select the bundled full-schema contract or a destination policy; plain

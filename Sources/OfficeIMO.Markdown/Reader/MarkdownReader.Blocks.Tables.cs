@@ -605,13 +605,13 @@ internal static partial class MarkdownReader {
                && trimmed[closing + 1] == ':';
     }
 
-    private static MarkdownColumnAlignment ParseAlignmentCell(string cell) {
+    private static OfficeAlignment? ParseAlignmentCell(string cell) {
         var t = cell.Trim();
-        if (t.Length == 0) return MarkdownColumnAlignment.None;
+        if (t.Length == 0) return null;
         bool left = t[0] == ':';
         bool right = t[t.Length - 1] == ':';
-        if (left) return right ? MarkdownColumnAlignment.Center : MarkdownColumnAlignment.Left;
-        return right ? MarkdownColumnAlignment.Right : MarkdownColumnAlignment.None;
+        if (left) return right ? OfficeAlignment.Center : OfficeAlignment.Left;
+        return right ? OfficeAlignment.Right : null;
     }
 
     private static List<string> SplitTableRow(string line) {

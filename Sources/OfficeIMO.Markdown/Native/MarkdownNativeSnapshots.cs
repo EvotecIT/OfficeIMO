@@ -3,7 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// UI-safe snapshot of a native markdown document without parser object references.
 /// </summary>
-public sealed class MarkdownNativeDocumentInfo {
+internal sealed class MarkdownNativeDocumentInfo {
     internal MarkdownNativeDocumentInfo(
         MarkdownNativeDocumentSourceKind sourceKind,
         IReadOnlyList<MarkdownNativeReferenceLinkDefinitionInfo> referenceLinkDefinitions,
@@ -41,7 +41,7 @@ public sealed class MarkdownNativeDocumentInfo {
 /// <summary>
 /// UI-safe snapshot of document-level source trivia.
 /// </summary>
-public sealed class MarkdownNativeSourceTriviaInfo {
+internal sealed class MarkdownNativeSourceTriviaInfo {
     internal MarkdownNativeSourceTriviaInfo(MarkdownNativeSourceTrivia trivia) {
         Kind = trivia.Kind;
         Text = trivia.Text;
@@ -83,7 +83,7 @@ public sealed class MarkdownNativeSourceTriviaInfo {
 /// <summary>
 /// UI-safe snapshot of a reference-style link definition.
 /// </summary>
-public sealed class MarkdownNativeReferenceLinkDefinitionInfo {
+internal sealed class MarkdownNativeReferenceLinkDefinitionInfo {
     internal MarkdownNativeReferenceLinkDefinitionInfo(MarkdownReferenceLinkDefinition definition)
         : this(null, definition) {
     }
@@ -151,7 +151,7 @@ public sealed class MarkdownNativeReferenceLinkDefinitionInfo {
 /// <summary>
 /// UI-safe snapshot of a source-backed token or payload field owned by a reference-style link definition.
 /// </summary>
-public sealed class MarkdownNativeReferenceLinkDefinitionFieldInfo {
+internal sealed class MarkdownNativeReferenceLinkDefinitionFieldInfo {
     internal MarkdownNativeReferenceLinkDefinitionFieldInfo(MarkdownNativeReferenceLinkDefinitionField field)
         : this(null, field) {
     }
@@ -198,7 +198,7 @@ public sealed class MarkdownNativeReferenceLinkDefinitionFieldInfo {
 /// <summary>
 /// UI-safe snapshot of a Markdig-style abbreviation definition.
 /// </summary>
-public sealed class MarkdownNativeAbbreviationDefinitionInfo {
+internal sealed class MarkdownNativeAbbreviationDefinitionInfo {
     internal MarkdownNativeAbbreviationDefinitionInfo(MarkdownAbbreviationDefinition definition)
         : this(null, definition) {
     }
@@ -262,7 +262,7 @@ public sealed class MarkdownNativeAbbreviationDefinitionInfo {
 /// <summary>
 /// UI-safe snapshot of a source-backed token or payload field owned by an abbreviation definition.
 /// </summary>
-public sealed class MarkdownNativeAbbreviationDefinitionFieldInfo {
+internal sealed class MarkdownNativeAbbreviationDefinitionFieldInfo {
     internal MarkdownNativeAbbreviationDefinitionFieldInfo(MarkdownNativeAbbreviationDefinitionField field)
         : this(null, field) {
     }
@@ -309,7 +309,7 @@ public sealed class MarkdownNativeAbbreviationDefinitionFieldInfo {
 /// <summary>
 /// UI-safe snapshot of a native block.
 /// </summary>
-public sealed class MarkdownNativeBlockInfo {
+internal sealed class MarkdownNativeBlockInfo {
     internal MarkdownNativeBlockInfo() {
         Fields = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         FieldSourceSpans = new Dictionary<string, MarkdownNativeSourceSpanInfo?>(StringComparer.OrdinalIgnoreCase);
@@ -415,7 +415,7 @@ public sealed class MarkdownNativeBlockInfo {
 /// <summary>
 /// UI-safe snapshot of a source-backed token or payload field owned by a native block.
 /// </summary>
-public sealed class MarkdownNativeBlockSourceFieldInfo {
+internal sealed class MarkdownNativeBlockSourceFieldInfo {
     internal MarkdownNativeBlockSourceFieldInfo(MarkdownNativeBlockSourceField field) {
         Name = field.Name;
         Value = field.Value;
@@ -462,7 +462,7 @@ public sealed class MarkdownNativeBlockSourceFieldInfo {
 /// <summary>
 /// UI-safe snapshot of a definition-list group.
 /// </summary>
-public sealed class MarkdownNativeDefinitionListGroupInfo {
+internal sealed class MarkdownNativeDefinitionListGroupInfo {
     internal MarkdownNativeDefinitionListGroupInfo(
         MarkdownNativeSourceSpanInfo? sourceSpan,
         string? sourceText,
@@ -500,7 +500,7 @@ public sealed class MarkdownNativeDefinitionListGroupInfo {
 /// <summary>
 /// UI-safe snapshot of a definition-list term.
 /// </summary>
-public sealed class MarkdownNativeDefinitionListTermInfo {
+internal sealed class MarkdownNativeDefinitionListTermInfo {
     internal MarkdownNativeDefinitionListTermInfo(
         string text,
         string markdown,
@@ -543,7 +543,7 @@ public sealed class MarkdownNativeDefinitionListTermInfo {
 /// <summary>
 /// UI-safe snapshot of a definition-list definition body.
 /// </summary>
-public sealed class MarkdownNativeDefinitionListDefinitionInfo {
+internal sealed class MarkdownNativeDefinitionListDefinitionInfo {
     internal MarkdownNativeDefinitionListDefinitionInfo(
         string markdown,
         MarkdownNativeSourceSpanInfo? sourceSpan,
@@ -581,7 +581,7 @@ public sealed class MarkdownNativeDefinitionListDefinitionInfo {
 /// <summary>
 /// UI-safe snapshot of a native inline.
 /// </summary>
-public sealed class MarkdownNativeInlineInfo {
+internal sealed class MarkdownNativeInlineInfo {
     internal MarkdownNativeInlineInfo(
         string id,
         MarkdownNativeInlineKind kind,
@@ -680,7 +680,7 @@ public sealed class MarkdownNativeInlineInfo {
 /// <summary>
 /// UI-safe snapshot of a source-backed inline metadata field.
 /// </summary>
-public sealed class MarkdownNativeInlineMetadataInfo {
+internal sealed class MarkdownNativeInlineMetadataInfo {
     internal MarkdownNativeInlineMetadataInfo(MarkdownNativeInlineMetadata metadata, int index) {
         Name = metadata?.Name ?? string.Empty;
         Value = metadata?.Value ?? string.Empty;
@@ -732,7 +732,7 @@ public sealed class MarkdownNativeInlineMetadataInfo {
 /// <summary>
 /// UI-safe snapshot of a native list item.
 /// </summary>
-public sealed class MarkdownNativeListItemInfo {
+internal sealed class MarkdownNativeListItemInfo {
     internal MarkdownNativeListItemInfo(
         string id,
         string text,
@@ -820,7 +820,7 @@ public sealed class MarkdownNativeListItemInfo {
 /// <summary>
 /// UI-safe snapshot of one paragraph owned by a native list item.
 /// </summary>
-public sealed class MarkdownNativeListItemParagraphInfo {
+internal sealed class MarkdownNativeListItemParagraphInfo {
     internal MarkdownNativeListItemParagraphInfo(
         int index,
         string text,
@@ -863,7 +863,7 @@ public sealed class MarkdownNativeListItemParagraphInfo {
 /// <summary>
 /// UI-safe snapshot of a native table row.
 /// </summary>
-public sealed class MarkdownNativeTableRowInfo {
+internal sealed class MarkdownNativeTableRowInfo {
     internal MarkdownNativeTableRowInfo(
         string markdown,
         bool isHeader,
@@ -911,14 +911,14 @@ public sealed class MarkdownNativeTableRowInfo {
 /// <summary>
 /// UI-safe snapshot of a native table cell.
 /// </summary>
-public sealed class MarkdownNativeTableCellInfo {
+internal sealed class MarkdownNativeTableCellInfo {
     internal MarkdownNativeTableCellInfo(
         string text,
         string markdown,
         bool isHeader,
         int rowIndex,
         int columnIndex,
-        MarkdownColumnAlignment alignment,
+        OfficeAlignment? alignment,
         MarkdownNativeSourceSpanInfo? sourceSpan,
         string? sourceText,
         string? originalSourceText,
@@ -955,7 +955,7 @@ public sealed class MarkdownNativeTableCellInfo {
     public int ColumnIndex { get; }
 
     /// <summary>Projected alignment.</summary>
-    public MarkdownColumnAlignment Alignment { get; }
+    public OfficeAlignment? Alignment { get; }
 
     /// <summary>Source span snapshot when available.</summary>
     public MarkdownNativeSourceSpanInfo? SourceSpan { get; }
@@ -979,7 +979,7 @@ public sealed class MarkdownNativeTableCellInfo {
 /// <summary>
 /// UI-safe source span snapshot.
 /// </summary>
-public sealed class MarkdownNativeSourceSpanInfo {
+internal sealed class MarkdownNativeSourceSpanInfo {
     internal MarkdownNativeSourceSpanInfo(MarkdownSourceSpan span) {
         StartLine = span.StartLine;
         StartColumn = span.StartColumn;
@@ -1015,7 +1015,7 @@ public sealed class MarkdownNativeSourceSpanInfo {
 /// <summary>
 /// UI-safe diagnostic snapshot.
 /// </summary>
-public sealed class MarkdownNativeDiagnosticInfo {
+internal sealed class MarkdownNativeDiagnosticInfo {
     internal MarkdownNativeDiagnosticInfo(MarkdownNativeDiagnostic diagnostic) {
         Id = diagnostic.Id;
         Message = diagnostic.Message;

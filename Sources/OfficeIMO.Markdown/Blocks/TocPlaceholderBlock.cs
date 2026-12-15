@@ -1,7 +1,7 @@
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Placeholder that is replaced with a generated MarkdownTable of Contents at render time.
+/// Placeholder that is replaced with a generated table of contents at render time.
 /// </summary>
 internal sealed class TocPlaceholderBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock, ITocPlaceholderMarkdownBlock {
     public MarkdownTocOptions Options { get; }

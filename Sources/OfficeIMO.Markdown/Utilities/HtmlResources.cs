@@ -13,16 +13,16 @@ namespace OfficeIMO.Markdown;
 
         internal static string GetOfficeThemeCss(string scope) => OfficeThemeCss.Value.Replace("$scope", ":where(" + scope + ")");
 
-        internal static string GetStyleCss(MarkdownHtmlStyle style) => style switch {
-            MarkdownHtmlStyle.Plain => string.Empty,
-            MarkdownHtmlStyle.Clean => CleanThemeCss,
-            MarkdownHtmlStyle.GithubLight => GithubLightCss,
-            MarkdownHtmlStyle.GithubDark => GithubDarkCss,
-            MarkdownHtmlStyle.GithubAuto => GithubAutoCss,
-            MarkdownHtmlStyle.ChatLight => ChatLightCss,
-            MarkdownHtmlStyle.ChatDark => ChatDarkCss,
-            MarkdownHtmlStyle.ChatAuto => ChatAutoCss,
-            MarkdownHtmlStyle.Word => WordCss,
+        internal static string GetStyleCss(OfficeHtmlStyle style) => style switch {
+            OfficeHtmlStyle.Plain => string.Empty,
+            OfficeHtmlStyle.Clean => CleanThemeCss,
+            OfficeHtmlStyle.GitHubLight => GithubLightCss,
+            OfficeHtmlStyle.GitHubDark => GithubDarkCss,
+            OfficeHtmlStyle.GitHubLike => GithubAutoCss,
+            OfficeHtmlStyle.ChatLight => ChatLightCss,
+            OfficeHtmlStyle.ChatDark => ChatDarkCss,
+            OfficeHtmlStyle.ChatAuto => ChatAutoCss,
+            OfficeHtmlStyle.WordLike => WordCss,
             _ => CleanThemeCss
         };
 

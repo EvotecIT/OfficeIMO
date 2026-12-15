@@ -64,12 +64,11 @@ Caller lists describe the destination capabilities the caller has qualified. The
 
 ## Bound processing
 
-`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. The conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
+`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfLoadOptions` (for `Parse`) and `AdfSaveOptions` (for `ToJson`, which also sets `Indented`) inherit these limits. The conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
 
 ```csharp
-var limits = new AdfProcessingOptions { MaxInputBytes = 2 * 1024 * 1024 };
-AdfDocument bounded = AdfDocument.Parse(adfJson, limits);
-string json = bounded.ToJson(limits);
+AdfDocument bounded = AdfDocument.Parse(adfJson, new AdfLoadOptions { MaxInputBytes = 2 * 1024 * 1024 });
+string json = bounded.ToJson(new AdfSaveOptions { Indented = true });
 ```
 
 Writing and conversion reject limit violations without returning truncated content. Validation reports graph-limit failures as invalid results. Cycles and null nodes/marks are rejected. Markdown object input and resolver results are checked for depth, object count and cycles before recursive rendering. Cancellation is observed during traversal, validation and JSON writing; synchronous Markdown/HTML parsing is checked before and after its calls. Every parse, write, validation and conversion method takes a `CancellationToken`.

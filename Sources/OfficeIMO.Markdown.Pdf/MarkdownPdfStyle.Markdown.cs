@@ -95,7 +95,7 @@ public sealed partial class MarkdownPdfStyle {
         tableStyle.HeaderFill = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderBackground) : null;
         tableStyle.HeaderTextColor = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderText) : null;
         tableStyle.TextColor = text;
-        tableStyle.BandedRowFill = table.UseRowStripes ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
+        tableStyle.BandedRowFill = table.BandedRows ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
         tableStyle.BorderWidth = table.BorderWidth;
         tableStyle.CellPaddingLeft = table.CellPaddingX;
         tableStyle.CellPaddingRight = table.CellPaddingX;

@@ -3326,3 +3326,9 @@ static OfficeIMO.Provenance.OfficeProvenanceLifecycle.FinalizeFile(string! sourc
 virtual OfficeIMO.Drawing.OfficeImageExportAsyncConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result) -> void
 virtual OfficeIMO.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
+OfficeIMO.OfficeHtmlStyle.ChatAuto = 11 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.ChatDark = 10 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.ChatLight = 9 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.Clean = 6 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.GitHubDark = 8 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.GitHubLight = 7 -> OfficeIMO.OfficeHtmlStyle

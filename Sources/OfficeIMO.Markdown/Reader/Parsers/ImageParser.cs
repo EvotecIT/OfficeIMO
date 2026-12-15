@@ -38,7 +38,7 @@ internal static partial class MarkdownReader {
             var resolvedPath = ResolveImageUrl(img.Path, options);
             if (string.IsNullOrWhiteSpace(resolvedPath)) {
                 if (options.ImageSourceResolver == null) return false;
-                doc.Add(new ParagraphBlock(new InlineSequence().Text(img.PlainAlt ?? img.Alt ?? "image")));
+                doc.Add(new ParagraphBlock(new InlineSequence().Text(img.PlainAltText ?? img.AltText ?? "image")));
                 i++;
                 return true;
             }
@@ -58,7 +58,7 @@ internal static partial class MarkdownReader {
                     .Select(source => new ImagePictureSource(source.Path, source.Media, source.Type, source.Sizes, source.SrcSet))
                     .ToList();
                 string? pictureFallbackPath = img.PictureFallbackPath;
-                img = new ImageBlock(resolvedPath!, img.Alt, img.Title, img.Width, img.Height, resolvedLink, img.LinkTitle, img.LinkTarget, img.LinkRel, img.PlainAlt) {
+                img = new ImageBlock(resolvedPath!, img.AltText, img.Title, img.Width, img.Height, resolvedLink, img.LinkTitle, img.LinkTarget, img.LinkRel, img.PlainAltText) {
                     Caption = img.Caption,
                     PictureFallbackPath = pictureFallbackPath
                 };

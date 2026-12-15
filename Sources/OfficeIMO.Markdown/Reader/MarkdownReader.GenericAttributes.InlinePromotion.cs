@@ -228,7 +228,7 @@ internal static partial class MarkdownReader {
 
         if (image == null ||
             !TryConsumeTrailingAttributesFromText(
-                image.Alt,
+                image.AltText,
                 MarkdownInlineMetadataSourceSpans.GetImageAltSpan(image),
                 out var altWithoutAttributeBlock,
                 out attributes,
@@ -238,7 +238,7 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        var plainAlt = TryStripPlainAltTrailingAttributes(image.PlainAlt, out var strippedPlainAlt)
+        var plainAlt = TryStripPlainAltTrailingAttributes(image.PlainAltText, out var strippedPlainAlt)
             ? strippedPlainAlt
             : altWithoutAttributeBlock;
         var rewritten = new ImageInline(altWithoutAttributeBlock, image.Src, image.Title, plainAlt);
@@ -260,7 +260,7 @@ internal static partial class MarkdownReader {
 
         if (image == null ||
             !TryConsumeTrailingAttributesFromText(
-                image.Alt,
+                image.AltText,
                 MarkdownInlineMetadataSourceSpans.GetImageAltSpan(image),
                 out var altWithoutAttributeBlock,
                 out attributes,
@@ -270,7 +270,7 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        var plainAlt = TryStripPlainAltTrailingAttributes(image.PlainAlt, out var strippedPlainAlt)
+        var plainAlt = TryStripPlainAltTrailingAttributes(image.PlainAltText, out var strippedPlainAlt)
             ? strippedPlainAlt
             : altWithoutAttributeBlock;
         var rewritten = new ImageLinkInline(altWithoutAttributeBlock, image.ImageUrl, image.LinkUrl, image.Title, image.LinkTitle, plainAlt);

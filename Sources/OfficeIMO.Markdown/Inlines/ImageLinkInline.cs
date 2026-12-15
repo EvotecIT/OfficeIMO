@@ -7,9 +7,9 @@ namespace OfficeIMO.Markdown;
 public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IMarkdownInlineAuxiliarySyntaxMetadataOwner {
     MarkdownInlineAuxiliarySyntaxMetadata? IMarkdownInlineAuxiliarySyntaxMetadataOwner.AuxiliarySyntaxMetadata { get; set; }
     /// <summary>Alternative text for the image.</summary>
-    public string Alt { get; }
+    public string AltText { get; }
     /// <summary>Plain-text alternate text used for HTML rendering and text extraction.</summary>
-    public string PlainAlt { get; }
+    public string PlainAltText { get; }
     /// <summary>Image source URL (e.g., a Shields.io badge).</summary>
     public string ImageUrl { get; }
     /// <summary>Link target URL.</summary>
@@ -29,9 +29,9 @@ public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline,
     /// <summary>Source span for the optional wrapping link title token when parsed from markdown.</summary>
     public MarkdownSourceSpan? LinkTitleSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
     /// <summary>Creates a linked image inline.</summary>
-    public ImageLinkInline(string alt, string imageUrl, string linkUrl, string? title = null, string? linkTitle = null, string? plainAlt = null) {
-        Alt = alt ?? string.Empty;
-        PlainAlt = plainAlt ?? Alt;
+    public ImageLinkInline(string altText, string imageUrl, string linkUrl, string? title = null, string? linkTitle = null, string? plainAltText = null) {
+        AltText = altText ?? string.Empty;
+        PlainAltText = plainAltText ?? AltText;
         ImageUrl = imageUrl ?? string.Empty;
         LinkUrl = linkUrl ?? string.Empty;
         Title = title;
@@ -58,7 +58,7 @@ public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline,
 
         var title = MarkdownEscaper.FormatOptionalTitle(Title);
         var linkTitle = MarkdownEscaper.FormatOptionalTitle(LinkTitle);
-        return $"[![{MarkdownEscaper.EscapeImageAlt(Alt)}]({MarkdownEscaper.EscapeImageSrc(ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(LinkUrl)}{linkTitle})";
+        return $"[![{MarkdownEscaper.EscapeImageAlt(AltText)}]({MarkdownEscaper.EscapeImageSrc(ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(LinkUrl)}{linkTitle})";
     }
     internal string RenderHtml() {
         var o = HtmlRenderContext.Options;
@@ -70,19 +70,19 @@ public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline,
         var imgExtra = imageAllowed ? ImageHtmlAttributes.BuildImageAttributes(o, ImageUrl) : string.Empty;
         var extra = linkAllowed ? LinkHtmlAttributes.BuildExternalLinkAttributes(o, LinkUrl) : string.Empty;
 
-        if (!linkAllowed && !imageAllowed) return ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAlt, o);
+        if (!linkAllowed && !imageAllowed) return ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAltText, o);
         if (!imageAllowed) {
-            return $"<a href=\"{HtmlAttributeUrlEncoder.Encode(LinkUrl, o)}\"{linkTitle}{extra}>{HtmlTextEncoder.Encode(PlainAlt, o)}</a>";
+            return $"<a href=\"{HtmlAttributeUrlEncoder.Encode(LinkUrl, o)}\"{linkTitle}{extra}>{HtmlTextEncoder.Encode(PlainAltText, o)}</a>";
         }
         if (!linkAllowed) {
-            return $"<img src=\"{HtmlAttributeUrlEncoder.Encode(ImageUrl, o)}\" alt=\"{HtmlTextEncoder.Encode(PlainAlt, o)}\"{title}{imgExtra} />";
+            return $"<img src=\"{HtmlAttributeUrlEncoder.Encode(ImageUrl, o)}\" alt=\"{HtmlTextEncoder.Encode(PlainAltText, o)}\"{title}{imgExtra} />";
         }
 
-        return $"<a href=\"{HtmlAttributeUrlEncoder.Encode(LinkUrl, o)}\"{linkTitle}{extra}><img src=\"{HtmlAttributeUrlEncoder.Encode(ImageUrl, o)}\" alt=\"{HtmlTextEncoder.Encode(PlainAlt, o)}\"{title}{imgExtra} /></a>";
+        return $"<a href=\"{HtmlAttributeUrlEncoder.Encode(LinkUrl, o)}\"{linkTitle}{extra}><img src=\"{HtmlAttributeUrlEncoder.Encode(ImageUrl, o)}\" alt=\"{HtmlTextEncoder.Encode(PlainAltText, o)}\"{title}{imgExtra} /></a>";
     }
     string IRenderableMarkdownInline.RenderMarkdown() => RenderMarkdown();
     string IRenderableMarkdownInline.RenderHtml() => RenderHtml();
-    void IPlainTextMarkdownInline.AppendPlainText(System.Text.StringBuilder sb) => sb.Append(PlainAlt);
+    void IPlainTextMarkdownInline.AppendPlainText(System.Text.StringBuilder sb) => sb.Append(PlainAltText);
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {
         var source = (ImageLinkInline)captured;

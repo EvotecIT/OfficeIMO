@@ -203,7 +203,7 @@ public sealed partial class TableBlock {
             RowIndex = cell.RowIndex,
             ColumnIndex = cell.ColumnIndex,
             Alignment = cell.Alignment,
-            BackgroundColor = cell.BackgroundColor,
+            FillColor = cell.FillColor,
             TextColor = cell.TextColor,
             Bold = cell.Bold,
             Italic = cell.Italic,

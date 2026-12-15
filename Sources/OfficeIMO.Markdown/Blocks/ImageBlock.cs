@@ -16,9 +16,9 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     /// <summary>Optional hyperlink rel attribute wrapping the image in HTML.</summary>
     public string? LinkRel { get; set; }
     /// <summary>Alternative text.</summary>
-    public string? Alt { get; }
+    public string? AltText { get; }
     /// <summary>Plain-text alternate text used for HTML rendering and text extraction.</summary>
-    public string? PlainAlt { get; }
+    public string? PlainAltText { get; }
     /// <summary>Source span for the image alternate-text token when parsed from markdown.</summary>
     public MarkdownSourceSpan? AltSourceSpan => AltSyntaxSpan;
     /// <summary>Source span for the image path token when parsed from markdown.</summary>
@@ -48,15 +48,15 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     internal MarkdownSourceSpan? LinkTitleSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
 
     /// <summary>Create an image block.</summary>
-    public ImageBlock(string path, string? alt, string? title)
-        : this(path, alt, title, null, null, null, null, null, null, null) {
+    public ImageBlock(string path, string? altText, string? title)
+        : this(path, altText, title, null, null, null, null, null, null, null) {
     }
 
     /// <summary>Create an image block with optional size hints.</summary>
-    public ImageBlock(string path, string? alt = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAlt = null) {
+    public ImageBlock(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) {
         Path = path;
-        Alt = alt;
-        PlainAlt = plainAlt ?? alt;
+        AltText = altText;
+        PlainAltText = plainAltText ?? altText;
         Title = title;
         Width = width;
         Height = height;
@@ -74,7 +74,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
             return ((IMarkdownBlock)this).RenderHtml();
         }
 
-        string alt = MarkdownEscaper.EscapeImageAlt(Alt ?? string.Empty);
+        string alt = MarkdownEscaper.EscapeImageAlt(AltText ?? string.Empty);
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
         string imageMarkdown = $"![{alt}]({MarkdownEscaper.EscapeImageSrc(Path)}{title})";
@@ -98,7 +98,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() {
         var o = HtmlRenderContext.Options;
-        string alt = HtmlTextEncoder.Encode(PlainAlt ?? string.Empty, o);
+        string alt = HtmlTextEncoder.Encode(PlainAltText ?? string.Empty, o);
         string title = string.IsNullOrEmpty(Title) ? string.Empty : $" title=\"{HtmlTextEncoder.Encode(Title!, o)}\"";
         string size = string.Empty;
         string sizeStyle = string.Empty;
@@ -106,7 +106,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
         AppendHtmlDimension("height", Height, ref size, ref sizeStyle);
         if (!UrlOriginPolicy.IsAllowedHttpImage(o, Path)) {
             string captionBlocked = string.IsNullOrWhiteSpace(Caption) ? string.Empty : $"<div class=\"caption\">{HtmlTextEncoder.Encode(Caption!, o)}</div>";
-            return ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAlt, o) + captionBlocked;
+            return ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAltText, o) + captionBlocked;
         }
         var extra = ImageHtmlAttributes.BuildImageAttributes(o, Path);
         var imageAttributes = Attributes;
@@ -187,8 +187,8 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
 
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) {
         var nodes = new List<MarkdownSyntaxNode>();
-        if (!string.IsNullOrEmpty(Alt)) {
-            nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageAlt, AltSyntaxSpan, Alt));
+        if (!string.IsNullOrEmpty(AltText)) {
+            nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageAlt, AltSyntaxSpan, AltText));
         }
 
         nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageSource, SourceSyntaxSpan, Path));

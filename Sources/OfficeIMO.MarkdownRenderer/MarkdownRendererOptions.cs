@@ -35,7 +35,7 @@ public sealed class MarkdownRendererOptions {
     /// HTML rendering options. These control the CSS preset and optional Prism support.
     /// </summary>
     public MarkdownHtmlExportOptions HtmlOptions { get; set; } = new MarkdownHtmlExportOptions {
-        Style = MarkdownHtmlStyle.GithubAuto,
+        Style = OfficeHtmlStyle.GitHubLike,
         AssetMode = MarkdownAssetMode.Online,
         RawHtmlHandling = MarkdownRawHtmlHandling.Strip,
         ExternalLinksTargetBlank = true,
@@ -307,16 +307,16 @@ public sealed class MarkdownRendererOptions {
     public IList<IMarkdownDocumentTransform> DocumentTransforms { get; } = new List<IMarkdownDocumentTransform>();
 
     /// <summary>Mermaid support options.</summary>
-    public MermaidOptions Mermaid { get; } = new MermaidOptions();
+    public MarkdownMermaidOptions Mermaid { get; } = new MarkdownMermaidOptions();
 
     /// <summary>Chart.js support options.</summary>
-    public ChartOptions Chart { get; } = new ChartOptions();
+    public MarkdownChartOptions Chart { get; } = new MarkdownChartOptions();
 
     /// <summary>vis-network support options.</summary>
-    public NetworkOptions Network { get; } = new NetworkOptions();
+    public MarkdownNetworkOptions Network { get; } = new MarkdownNetworkOptions();
 
     /// <summary>Math (KaTeX) support options.</summary>
-    public MathOptions Math { get; } = new MathOptions();
+    public MarkdownMathOptions Math { get; } = new MarkdownMathOptions();
 
     /// <summary>
     /// Optional custom fenced code block renderers applied before built-in Mermaid/Chart/Math conversions.

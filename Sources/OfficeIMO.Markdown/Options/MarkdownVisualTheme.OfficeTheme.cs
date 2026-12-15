@@ -27,7 +27,7 @@ public sealed partial class MarkdownVisualTheme {
             OfficeColor? headerText = ColorDelta(palette.TableHeaderText, original.TableHeaderText);
             OfficeColor? bandFill = ColorDelta(palette.TableStripeBackground, original.TableStripeBackground);
             bool? emphasize = table.EmphasizeHeader != baseline.TableSnapshot.EmphasizeHeader ? table.EmphasizeHeader : null;
-            bool? banding = table.UseRowStripes != baseline.TableSnapshot.UseRowStripes ? table.UseRowStripes : null;
+            bool? banding = table.BandedRows != baseline.TableSnapshot.BandedRows ? table.BandedRows : null;
             OfficeLength? borderWidth = table.BorderWidth != baseline.TableSnapshot.BorderWidth ? table.BorderWidth : null;
             OfficeLength? padding = table.CellPaddingY != baseline.TableSnapshot.CellPaddingY ? table.CellPaddingY : null;
             if (accent == null && heading == null && text == null && muted == null && background == null && surface == null &&
@@ -53,7 +53,7 @@ public sealed partial class MarkdownVisualTheme {
     public static MarkdownVisualTheme FromOfficeTheme(OfficeTheme theme) {
         ArgumentNullException.ThrowIfNull(theme);
         return new MarkdownVisualTheme {
-            Name = theme.Name, HtmlStyle = MarkdownHtmlStyle.Clean, SourceTheme = theme,
+            Name = theme.Name, HtmlStyle = OfficeHtmlStyle.Clean, SourceTheme = theme,
             Palette = new MarkdownVisualPalette {
                 Accent = theme.Palette.Accent1.Resolve(theme), Heading = theme.TextStyle.HeadingColor.Resolve(theme), Text = theme.Palette.Text.Resolve(theme),
                 MutedText = theme.Palette.TextMuted.Resolve(theme), Background = theme.Palette.Background.Resolve(theme),
@@ -61,7 +61,7 @@ public sealed partial class MarkdownVisualTheme {
                 CodeBackground = theme.Surfaces.Surface.Resolve(theme), TableHeaderBackground = theme.TableStyle.HeaderFill.Resolve(theme),
                 TableHeaderText = theme.TableStyle.HeaderText.Resolve(theme), TableStripeBackground = theme.TableStyle.BandFill.Resolve(theme)
             },
-            Table = new MarkdownTableVisualStyle { UseRowStripes = theme.TableStyle.Banding, EmphasizeHeader = theme.TableStyle.HeaderBold,
+            Table = new MarkdownTableVisualStyle { BandedRows = theme.TableStyle.Banding, EmphasizeHeader = theme.TableStyle.HeaderBold,
                 BorderWidth = theme.TableStyle.BorderWidth, CellPaddingY = theme.TableStyle.CellPadding,
                 CellPaddingX = OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 1.4D) }
         };

@@ -16,11 +16,6 @@ public static class JupyterMarkdownConverterExtensions {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Project(notebook, options, preserveSource: false, out report, cancellationToken);
 
-    /// <summary>Returns Markdown text, optionally preserving the exact source within Markdown cells.</summary>
-    public static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToMarkdownText(options, out report, cancellationToken));
-
     /// <summary>Writes Markdown text, optionally preserving the exact source within Markdown cells.</summary>
     internal static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {

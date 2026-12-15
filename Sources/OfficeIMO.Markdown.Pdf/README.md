@@ -139,7 +139,7 @@ MarkdownVisualTheme theme = MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Boar
     .WithTable(table => {
         table.BorderWidth = OfficeLength.Points(0.9);
         table.CellPaddingX = OfficeLength.Points(8);
-        table.UseRowStripes = true;
+        table.BandedRows = true;
     });
 
 using MarkdownDocument document = MarkdownDocument.Parse(markdown);

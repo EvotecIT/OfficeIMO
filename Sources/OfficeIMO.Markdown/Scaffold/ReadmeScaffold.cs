@@ -11,19 +11,19 @@ public static class MarkdownScaffold {
         var opts = new MarkdownReadmeOptions(projectName);
         configure(opts);
 
-        var md = MarkdownDocument.Create()
-            .H1(projectName)
-            .Paragraph(opts.DescriptionText ?? "");
+        var md = MarkdownDocument.Create();
+        md.AddHeading(projectName, 1);
+        md.AddParagraph(opts.DescriptionText ?? "");
 
         if (opts.BadgeImageList.Count > 0) {
-            md.Paragraph(p => {
+            md.AddParagraph(p => {
                 for (int i = 0; i < opts.BadgeImageList.Count; i++) {
                     var b = opts.BadgeImageList[i];
                     p.ImageLink(b.Alt, b.ImageUrl, b.LinkUrl);
                 }
             });
         } else if (opts.BadgeList.Count > 0) {
-            md.Paragraph(p => {
+            md.AddParagraph(p => {
                 for (int i = 0; i < opts.BadgeList.Count; i++) {
                     var b = opts.BadgeList[i];
                     p.Link(b.Text, b.Url, b.Title);
@@ -32,25 +32,27 @@ public static class MarkdownScaffold {
         }
 
         if (!string.IsNullOrWhiteSpace(opts.NuGetPackageId)) {
-            md.H2("Install")
-              .Code("bash", string.IsNullOrWhiteSpace(opts.InstallCommand)
+            md.AddHeading("Install", 2);
+            md.AddCode("bash", string.IsNullOrWhiteSpace(opts.InstallCommand)
                     ? $"dotnet add package {opts.NuGetPackageId}"
                     : opts.InstallCommand!);
         }
 
         if (!string.IsNullOrWhiteSpace(opts.GettingStartedCode)) {
-            md.H2("Getting started")
-              .Code("csharp", opts.GettingStartedCode!);
+            md.AddHeading("Getting started", 2);
+            md.AddCode("csharp", opts.GettingStartedCode!);
         }
 
         if (opts.LinkList.Count > 0) {
-            md.H2("Links").BulletList(ul => {
+            md.AddHeading("Links", 2);
+            md.AddList(ul => {
                 foreach (var l in opts.LinkList) ul.ItemLink(l.Text, l.Url);
             });
         }
 
         if (opts.LicenseMITRequested) {
-            md.H2("License").Paragraph("MIT");
+            md.AddHeading("License", 2);
+            md.AddParagraph("MIT");
         }
 
         return md;

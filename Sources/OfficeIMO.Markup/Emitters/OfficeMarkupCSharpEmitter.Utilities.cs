@@ -12,7 +12,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
             case OfficeMarkupCodeBlock code:
                 return code.Language;
             case OfficeMarkupChartBlock chart:
-                return chart.Title ?? chart.Source ?? chart.ChartType;
+                return chart.Title ?? chart.Source ?? chart.ChartTypeText;
             case OfficeMarkupTextBoxBlock textBox:
                 return textBox.Text;
             case OfficeMarkupColumnBlock column:

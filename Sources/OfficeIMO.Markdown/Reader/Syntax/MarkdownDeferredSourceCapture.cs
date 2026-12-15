@@ -4,7 +4,7 @@ namespace OfficeIMO.Markdown;
 /// Source information of a parsed document that is captured the first time something reads it.
 /// </summary>
 /// <remarks>
-/// <see cref="MarkdownDocument.Parse(string, MarkdownLoadOptions?)"/> builds the semantic document
+/// <see cref="MarkdownDocument.Parse(string, MarkdownLoadOptions?, CancellationToken)"/> builds the semantic document
 /// first. Source spans, the syntax tree and <see cref="MarkdownDocument.ParseInfo"/> are captured from
 /// a source-backed parse of the same text when one of them is first read, and attached to the objects
 /// the caller already holds. The semantic and source-backed parses build the same object structure,

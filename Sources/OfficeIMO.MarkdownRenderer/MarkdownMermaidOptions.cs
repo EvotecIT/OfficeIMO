@@ -4,7 +4,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// Options controlling Mermaid rendering when used in a WebView/browser context.
 /// Mermaid transforms <c>```mermaid</c> fenced code blocks into diagrams at runtime.
 /// </summary>
-public sealed class MermaidOptions {
+public sealed class MarkdownMermaidOptions {
     /// <summary>Enable Mermaid support. Default: true.</summary>
     public bool Enabled { get; set; } = true;
 

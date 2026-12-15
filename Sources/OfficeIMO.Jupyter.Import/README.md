@@ -84,7 +84,7 @@ companion. OfficeIMO does not search for sidecars.
 var imported = JupyterImporter.Load("report.ps1", JupyterImportFormat.PowerShellScript);
 using var notebook = imported.Value;
 notebook.Save("report.ipynb");
-JupyterPowerShellScript.Save(notebook, "roundtrip.ps1", new JupyterPowerShellExportOptions {
+notebook.SaveAsPowerShell("roundtrip.ps1", new JupyterPowerShellExportOptions {
     LossPolicy = OfficeLossPolicy.Fail
 });
 ```

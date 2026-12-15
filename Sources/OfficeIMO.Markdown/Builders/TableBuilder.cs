@@ -528,9 +528,9 @@ public sealed partial class MarkdownTableBuilder {
     }
 
     /// <summary>Sets column alignments for the table header/columns.</summary>
-    public MarkdownTableBuilder Align(params MarkdownColumnAlignment[] alignments) { _table.Alignments.Clear(); _table.Alignments.AddRange(alignments); return this; }
+    public MarkdownTableBuilder Align(params OfficeAlignment?[] alignments) { _table.Alignments.Clear(); _table.Alignments.AddRange(alignments); return this; }
     /// <summary>Sets a uniform alignment for all columns (applied to header + cells).</summary>
-    public MarkdownTableBuilder AlignAll(MarkdownColumnAlignment alignment) {
+    public MarkdownTableBuilder AlignAll(OfficeAlignment? alignment) {
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : (_table.Rows.Count > 0 ? _table.Rows[0].Count : 0);
         _table.Alignments.Clear();
         for (int i = 0; i < cols; i++) _table.Alignments.Add(alignment);
@@ -538,16 +538,16 @@ public sealed partial class MarkdownTableBuilder {
     }
 
     /// <summary>Set left alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignLeft(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Left, cols);
+    public MarkdownTableBuilder AlignLeft(params int[] cols) => AlignPreset(OfficeAlignment.Left, cols);
     /// <summary>Set right alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignRight(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Right, cols);
+    public MarkdownTableBuilder AlignRight(params int[] cols) => AlignPreset(OfficeAlignment.Right, cols);
     /// <summary>Set center alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignCenter(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Center, cols);
+    public MarkdownTableBuilder AlignCenter(params int[] cols) => AlignPreset(OfficeAlignment.Center, cols);
     /// <summary>Remove alignment (default) on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignNone(params int[] cols) => AlignPreset(MarkdownColumnAlignment.None, cols);
+    public MarkdownTableBuilder AlignNone(params int[] cols) => AlignPreset(null, cols);
 
     /// <summary>Align columns by matching header names (case-insensitive).</summary>
-    public MarkdownTableBuilder AlignByHeaders(MarkdownColumnAlignment alignment, params string[] headerNames) {
+    public MarkdownTableBuilder AlignByHeaders(OfficeAlignment? alignment, params string[] headerNames) {
         if (headerNames == null || headerNames.Length == 0) return this;
         if (_table.Headers.Count == 0) return this;
         var set = new HashSet<string>(headerNames.Where(h => !string.IsNullOrWhiteSpace(h)), StringComparer.OrdinalIgnoreCase);
@@ -558,10 +558,10 @@ public sealed partial class MarkdownTableBuilder {
         return AlignPreset(alignment, idxs.ToArray());
     }
 
-    private MarkdownTableBuilder AlignPreset(MarkdownColumnAlignment alignment, params int[] cols) {
+    private MarkdownTableBuilder AlignPreset(OfficeAlignment? alignment, params int[] cols) {
         int count = _table.Headers.Count > 0 ? _table.Headers.Count : (_table.Rows.Count > 0 ? _table.Rows[0].Count : 0);
         if (count <= 0) return this;
-        if (_table.Alignments.Count < count) { for (int i = _table.Alignments.Count; i < count; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
+        if (_table.Alignments.Count < count) { for (int i = _table.Alignments.Count; i < count; i++) _table.Alignments.Add(null); }
         if (cols == null || cols.Length == 0) { for (int i = 0; i < count; i++) _table.Alignments[i] = alignment; } else { foreach (var c in cols) if (c >= 0 && c < count) _table.Alignments[c] = alignment; }
         return this;
     }
@@ -570,7 +570,7 @@ public sealed partial class MarkdownTableBuilder {
     public MarkdownTableBuilder AlignNumericRight(double threshold = 0.8) {
         if (_table.Rows.Count == 0) return this;
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : _table.Rows[0].Count;
-        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
+        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(null); }
         for (int c = 0; c < cols; c++) {
             int total = 0; int numeric = 0;
             foreach (var row in _table.Rows) {
@@ -579,10 +579,10 @@ public sealed partial class MarkdownTableBuilder {
                 total++;
                 if (LooksNumeric(cell)) numeric++;
             }
-            if (total > 0 && (double)numeric / total >= threshold) _table.Alignments[c] = MarkdownColumnAlignment.Right;
+            if (total > 0 && (double)numeric / total >= threshold) _table.Alignments[c] = OfficeAlignment.Right;
         }
         // Default unspecified alignments to Left to produce explicit alignment markers (:---) for readability
-        for (int c = 0; c < cols; c++) if (_table.Alignments[c] == MarkdownColumnAlignment.None) _table.Alignments[c] = MarkdownColumnAlignment.Left;
+        for (int c = 0; c < cols; c++) if (_table.Alignments[c] == null) _table.Alignments[c] = OfficeAlignment.Left;
         return this;
     }
 
@@ -628,7 +628,7 @@ public sealed partial class MarkdownTableBuilder {
     public MarkdownTableBuilder AlignDatesCenter(double threshold = 0.6) {
         if (_table.Rows.Count == 0) return this;
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : _table.Rows[0].Count;
-        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
+        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(null); }
         for (int c = 0; c < cols; c++) {
             int total = 0; int dates = 0;
             foreach (var row in _table.Rows) {
@@ -637,7 +637,7 @@ public sealed partial class MarkdownTableBuilder {
                 total++;
                 if (LooksDate(cell)) dates++;
             }
-            if (total > 0 && (double)dates / total >= threshold) _table.Alignments[c] = MarkdownColumnAlignment.Center;
+            if (total > 0 && (double)dates / total >= threshold) _table.Alignments[c] = OfficeAlignment.Center;
         }
         return this;
     }

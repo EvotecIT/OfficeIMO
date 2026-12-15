@@ -14,7 +14,7 @@ public sealed class MarkdownTableVisualStyle {
     private OfficeLength _cellPaddingY = OfficeLength.Points(5);
 
     /// <summary>When true, exporters should use alternating row fills where supported.</summary>
-    public bool UseRowStripes { get; set; } = true;
+    public bool BandedRows { get; set; } = true;
 
     /// <summary>When true, exporters should emphasize the first row as a header.</summary>
     public bool EmphasizeHeader { get; set; } = true;
@@ -39,7 +39,7 @@ public sealed class MarkdownTableVisualStyle {
 
     /// <summary>Creates a copy of this table style.</summary>
     public MarkdownTableVisualStyle Clone() => new MarkdownTableVisualStyle {
-        UseRowStripes = UseRowStripes,
+        BandedRows = BandedRows,
         EmphasizeHeader = EmphasizeHeader,
         BorderWidth = BorderWidth,
         CellPaddingX = CellPaddingX,

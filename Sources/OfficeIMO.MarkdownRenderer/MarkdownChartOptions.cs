@@ -6,7 +6,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// IntelligenceX/chat hosts can opt into the <c>ix-chart</c> alias by applying <see cref="MarkdownRendererPlugins.IntelligenceXVisuals"/>
 /// or the chat preset family.
 /// </summary>
-public sealed class ChartOptions {
+public sealed class MarkdownChartOptions {
     /// <summary>Enable Chart.js support. Default: false.</summary>
     public bool Enabled { get; set; } = false;
 

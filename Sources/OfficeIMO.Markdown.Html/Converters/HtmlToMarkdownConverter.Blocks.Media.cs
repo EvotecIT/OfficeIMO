@@ -53,7 +53,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 : Array.Empty<IMarkdownBlock>();
         }
 
-        var pictureImage = new ImageBlock(preferredSrc, alt: null, title: null);
+        var pictureImage = new ImageBlock(preferredSrc, altText: null, title: null);
         ApplyPictureMetadata(element, pictureImage, null, context);
         return new IMarkdownBlock[] { pictureImage };
     }

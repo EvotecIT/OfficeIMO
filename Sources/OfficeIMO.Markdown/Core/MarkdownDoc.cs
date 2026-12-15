@@ -388,113 +388,15 @@ public partial class MarkdownDocument : MarkdownObject {
         return this;
     }
 
-    /// <summary>Adds a level 1 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H1(string text) { AddHeading(text, 1); return this; }
-    /// <summary>Adds a level 2 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H2(string text) { AddHeading(text, 2); return this; }
-    /// <summary>Adds a level 3 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H3(string text) { AddHeading(text, 3); return this; }
-    /// <summary>Adds a level 4 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H4(string text) { AddHeading(text, 4); return this; }
-    /// <summary>Adds a level 5 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H5(string text) { AddHeading(text, 5); return this; }
-    /// <summary>Adds a level 6 heading. Shortcut for <see cref="AddHeading(string, int)"/>.</summary>
-    public MarkdownDocument H6(string text) { AddHeading(text, 6); return this; }
-
-    /// <summary>Adds a paragraph with plain text. Shortcut for <see cref="AddParagraph(string)"/>.</summary>
-    public MarkdownDocument Paragraph(string text) { AddParagraph(text); return this; }
-
-    /// <summary>Adds a paragraph composed with the inline model. Shortcut for <see cref="AddParagraph(Action{InlineSequence})"/>.</summary>
-    public MarkdownDocument Paragraph(Action<InlineSequence> build) { AddParagraph(build); return this; }
-
-    /// <summary>Adds a simple block quote with a single line of text.</summary>
-    public MarkdownDocument Quote(string text) => Append(new QuoteBlock(new[] { text ?? string.Empty }));
-
-    /// <summary>Adds a block quote composed via <see cref="MarkdownQuoteBuilder"/>.</summary>
-    public MarkdownDocument Quote(Action<MarkdownQuoteBuilder> build) {
-        MarkdownQuoteBuilder builder = new MarkdownQuoteBuilder();
-        build(builder);
-        return Append(builder.Build());
-    }
-
-    /// <summary>Adds a collapsible details block.</summary>
-    public MarkdownDocument Details(string summary, Action<MarkdownDocument> buildBody, bool open = false) {
-        var inner = MarkdownDocument.Create();
-        buildBody(inner);
-        var details = new DetailsBlock(new SummaryBlock(summary), inner.Blocks, open);
-        return Append(details);
-    }
-
-    /// <summary>Adds a horizontal rule.</summary>
-    public MarkdownDocument HorizontalRule() => Append(new HorizontalRuleBlock());
-
-    /// <summary>Adds a callout/admonition block (Docs-style).</summary>
-    public MarkdownDocument Callout(string kind, string title, string body) => Append(new CalloutBlock(kind, title, body));
-
-    /// <summary>Adds a callout/admonition block with structured markdown body content.</summary>
-    public MarkdownDocument Callout(string kind, string title, Action<MarkdownDocument> buildBody) {
-        ArgumentNullException.ThrowIfNull(buildBody);
-
-        var body = MarkdownDocument.Create();
-        buildBody(body);
-        return Append(new CalloutBlock(kind, title, body.Blocks));
-    }
-
-    /// <summary>Adds a bulleted list. Shortcut for <see cref="AddList(Action{MarkdownUnorderedListBuilder})"/>.</summary>
-    public MarkdownDocument BulletList(Action<MarkdownUnorderedListBuilder> build) { AddList(build); return this; }
-
-    /// <summary>Adds a numbered list. Shortcut for <see cref="AddOrderedList(Action{MarkdownOrderedListBuilder})"/>.</summary>
-    public MarkdownDocument NumberedList(Action<MarkdownOrderedListBuilder> build) { AddOrderedList(build); return this; }
-
-    /// <summary>Adds a definition list. Shortcut for <see cref="AddDefinitionList(Action{MarkdownDefinitionListBuilder})"/>.</summary>
-    public MarkdownDocument DefinitionList(Action<MarkdownDefinitionListBuilder> build) { AddDefinitionList(build); return this; }
-
-    /// <summary>Adds a fenced code block.</summary>
-    public MarkdownDocument Code(string language, string content) {
-        CodeBlock code = new CodeBlock(language, content);
-        Append(code);
-        return this;
-    }
-
-    /// <summary>Sets a caption for the last captionable block (image/code), or appends a paragraph.</summary>
+    /// <summary>Sets the caption of the last block when it takes one (an image or code block).</summary>
+    /// <exception cref="InvalidOperationException">The last block does not take a caption.</exception>
     public MarkdownDocument Caption(string caption) {
-        if (_lastBlock is ICaptionable cap) {
-            cap.Caption = caption;
-        } else {
-            // Fallback: render as simple paragraph text
-            Paragraph(caption);
+        if (_lastBlock is not ICaptionable captionable) {
+            throw new InvalidOperationException("The last block does not take a caption. Captions apply to image and code blocks.");
         }
+        captionable.Caption = caption;
         return this;
     }
-
-    /// <summary>Adds an image. Shortcut for <see cref="AddImage(string, string?, string?, OfficeLength?, OfficeLength?)"/>.</summary>
-    public MarkdownDocument Image(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null) {
-        AddImage(path, altText, title, width, height);
-        return this;
-    }
-
-    /// <summary>Adds a table. Shortcut for <see cref="AddTable(Action{MarkdownTableBuilder})"/>.</summary>
-    public MarkdownDocument Table(Action<MarkdownTableBuilder> build) { AddTable(build); return this; }
-
-    /// <summary>
-    /// Adds a table with numeric/date alignment heuristics. Shortcut for
-    /// <see cref="AddTable(Action{MarkdownTableBuilder})"/> followed by the builder's AlignDatesCenter and AlignNumericRight.
-    /// </summary>
-    public MarkdownDocument TableAuto(Action<MarkdownTableBuilder> build, bool alignNumeric = true, bool alignDates = true) {
-        ArgumentNullException.ThrowIfNull(build);
-        AddTable(builder => {
-            build(builder);
-            if (alignDates) builder.AlignDatesCenter();
-            if (alignNumeric) builder.AlignNumericRight();
-        });
-        return this;
-    }
-
-    /// <summary>Adds a bulleted list from item values. Shortcut for <see cref="AddList{T}(IEnumerable{T})"/>.</summary>
-    public MarkdownDocument BulletList<T>(System.Collections.Generic.IEnumerable<T> items) { AddList(items); return this; }
-
-    /// <summary>Adds a numbered list from item values. Shortcut for <see cref="AddOrderedList{T}(IEnumerable{T}, int)"/>.</summary>
-    public MarkdownDocument NumberedList<T>(System.Collections.Generic.IEnumerable<T> items, int start = 1) { AddOrderedList(items, start); return this; }
 
     /// <summary>Returns rendered parts for advanced embedding (Head, Body, Css, Scripts).</summary>
     /// <remarks>The loss policy, size limit and report callback apply to the parts as they do to the text of a complete conversion.</remarks>
@@ -521,65 +423,31 @@ public partial class MarkdownDocument : MarkdownObject {
 
 
     /// <summary>
-    /// Generates a MarkdownTable of Contents from headings already present in the document and inserts it.
+    /// Adds a table of contents built from the document's headings when it is rendered, with a title heading above it
+    /// when <see cref="MarkdownTocOptions.IncludeTitle"/> is set.
     /// </summary>
-    /// <param name="configure">Optional TOC options.</param>
-    /// <param name="placeAtTop">When true, inserts TOC as the first block; otherwise appended.</param>
-    public MarkdownDocument Toc(System.Action<MarkdownTocOptions>? configure = null, bool placeAtTop = false) {
-        var opts = new MarkdownTocOptions();
-        configure?.Invoke(opts);
-
+    /// <param name="options">Levels, title, scope, layout and placement, or null for the defaults.</param>
+    /// <returns>The table of contents placeholder block.</returns>
+    public IMarkdownBlock AddTableOfContents(MarkdownTocOptions? options = null) {
+        MarkdownTocOptions opts = options ?? new MarkdownTocOptions();
         var placeholder = new TocPlaceholderBlock(opts, titleHeadingAlreadyInserted: opts.IncludeTitle);
         if (opts.IncludeTitle) {
-            // Insert a title heading above the TOC
             var heading = new HeadingBlock(opts.TitleLevel, opts.Title);
-            if (placeAtTop) {
+            if (opts.PlaceAtTop) {
                 _blocks.Insert(0, heading);
                 _blocks.Insert(1, placeholder);
             } else {
                 _blocks.Add(heading);
                 _blocks.Add(placeholder);
             }
+        } else if (opts.PlaceAtTop) {
+            _blocks.Insert(0, placeholder);
         } else {
-            if (placeAtTop) _blocks.Insert(0, placeholder); else _blocks.Add(placeholder);
+            _blocks.Add(placeholder);
         }
         _lastBlock = placeholder;
         MarkdownObjectTreeBinder.BindDocument(this);
-        return this;
-    }
-
-    /// <summary>
-    /// Convenience helper to insert a MarkdownTable of Contents at the top with common parameters.
-    /// </summary>
-    public MarkdownDocument TocAtTop(string title = "Contents", int min = 1, int max = 3, bool ordered = false, int titleLevel = 2) {
-        return Toc(opts => { opts.Title = title; opts.MinLevel = min; opts.MaxLevel = max; opts.Ordered = ordered; opts.TitleLevel = titleLevel; }, placeAtTop: true);
-    }
-
-    /// <summary>
-    /// Inserts a TOC placeholder at the current position without a title heading by default.
-    /// </summary>
-    public MarkdownDocument TocHere(System.Action<MarkdownTocOptions>? configure = null) {
-        var opts = new MarkdownTocOptions { IncludeTitle = false };
-        configure?.Invoke(opts);
-        var placeholder = new TocPlaceholderBlock(opts);
-        _blocks.Add(placeholder);
-        _lastBlock = placeholder;
-        MarkdownObjectTreeBinder.BindDocument(this);
-        return this;
-    }
-
-    /// <summary>
-    /// Inserts a section TOC for the nearest preceding heading. Useful to place a small TOC under a section.
-    /// </summary>
-    public MarkdownDocument TocForPreviousHeading(string? title = "Contents", int min = 2, int max = 6, bool ordered = false, int titleLevel = 3) {
-        return Toc(opts => { opts.Title = title ?? ""; opts.IncludeTitle = !string.IsNullOrEmpty(title); opts.MinLevel = min; opts.MaxLevel = max; opts.Ordered = ordered; opts.TitleLevel = titleLevel; opts.Scope = MarkdownTocScope.PreviousHeading; }, placeAtTop: false);
-    }
-
-    /// <summary>
-    /// Inserts a section TOC scoped to the named heading.
-    /// </summary>
-    public MarkdownDocument TocForSection(string headingTitle, string? title = "Contents", int min = 2, int max = 6, bool ordered = false, int titleLevel = 3) {
-        return Toc(opts => { opts.Title = title ?? ""; opts.IncludeTitle = !string.IsNullOrEmpty(title); opts.MinLevel = min; opts.MaxLevel = max; opts.Ordered = ordered; opts.TitleLevel = titleLevel; opts.Scope = MarkdownTocScope.HeadingTitle; opts.ScopeHeadingTitle = headingTitle; }, placeAtTop: false);
+        return placeholder;
     }
 
     private (IReadOnlyList<IMarkdownBlock> Blocks, MarkdownHeadingCatalog HeadingCatalog) RealizeTocPlaceholders(

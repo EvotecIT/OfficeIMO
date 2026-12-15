@@ -236,7 +236,7 @@ public static partial class MarkdownRenderer {
         return "<div class=\"omd-math\">$$\n" + safe + "\n$$</div>";
     }
 
-    private static bool IsMathFenceLanguageAllowed(string lang, MathOptions mathOptions) {
+    private static bool IsMathFenceLanguageAllowed(string lang, MarkdownMathOptions mathOptions) {
         if (string.IsNullOrWhiteSpace(lang)) return false;
         if (mathOptions == null) return false;
         var allowed = mathOptions.FencedMathLanguages;

@@ -86,18 +86,18 @@ public static partial class MarkdownPdfConverterExtensions {
             case SubscriptSequenceInline subscriptSequence:
                 AppendInlines(builder, subscriptSequence.Inlines, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript));
                 break;
-            case ImageInline image when TryAppendInlineImage(builder, image.Src, image.PlainAlt, linkUrl: null, style):
+            case ImageInline image when TryAppendInlineImage(builder, image.Src, image.PlainAltText, linkUrl: null, style):
                 break;
-            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAlt, imageLink.LinkUrl, style):
+            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAltText, imageLink.LinkUrl, style):
                 break;
             case ImageInline image:
                 style.Anchors?.ReportInlineImageAsText(image.Src);
-                ApplyStyle(builder, style.With(italic: true)).AddText("[Image: " + (image.PlainAlt.Length == 0 ? image.Src : image.PlainAlt) + "]");
+                ApplyStyle(builder, style.With(italic: true)).AddText("[Image: " + (image.PlainAltText.Length == 0 ? image.Src : image.PlainAltText) + "]");
                 break;
             case ImageLinkInline imageLink:
                 // A linked inline image, such as a status badge, keeps its link and reads as its alternative text.
                 style.Anchors?.ReportInlineImageAsText(imageLink.ImageUrl);
-                AppendLinkInline(builder, new LinkInline(imageLink.PlainAlt.Length == 0 ? imageLink.LinkUrl : imageLink.PlainAlt,
+                AppendLinkInline(builder, new LinkInline(imageLink.PlainAltText.Length == 0 ? imageLink.LinkUrl : imageLink.PlainAltText,
                     imageLink.LinkUrl, imageLink.LinkTitle), style);
                 break;
             case HardBreakInline:

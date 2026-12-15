@@ -504,7 +504,7 @@ internal static class MarkdownInlineSyntaxBuilder {
         nodes.Add(new MarkdownSyntaxNode(
             MarkdownSyntaxKind.ImageAlt,
             MarkdownInlineMetadataSourceSpans.GetImageAltSpan(image),
-            literal: image.Alt ?? string.Empty));
+            literal: image.AltText ?? string.Empty));
 
         AddMarkerNode(
             nodes,
@@ -544,7 +544,7 @@ internal static class MarkdownInlineSyntaxBuilder {
         nodes.Add(new MarkdownSyntaxNode(
             MarkdownSyntaxKind.ImageAlt,
             MarkdownInlineMetadataSourceSpans.GetImageAltSpan(imageLink),
-            literal: imageLink.Alt ?? string.Empty));
+            literal: imageLink.AltText ?? string.Empty));
         nodes.Add(new MarkdownSyntaxNode(
             MarkdownSyntaxKind.ImageSource,
             MarkdownInlineMetadataSourceSpans.GetImageSourceSpan(imageLink),

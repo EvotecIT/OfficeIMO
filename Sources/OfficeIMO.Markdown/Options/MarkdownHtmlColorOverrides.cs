@@ -2,7 +2,7 @@ namespace OfficeIMO.Markdown;
 
 /// <summary>
 /// Optional color overrides for Markdown HTML rendering. Values are CSS color strings (e.g., #RRGGBB).
-/// Leave null to keep defaults from the selected MarkdownHtmlStyle.
+/// Leave null to keep defaults from the selected OfficeHtmlStyle.
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class MarkdownHtmlColorOverrides {

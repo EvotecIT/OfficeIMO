@@ -104,7 +104,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
     private static void AddChart(WorkbookExportContext context, OfficeMarkupChartBlock chart) {
         var (sheet, placementCell) = ResolveChartTarget(context, chart);
         var (row, column, width, height) = ResolveChartPlacement(context.Options, chart, placementCell);
-        var type = ParseChartType(chart.ChartType);
+        var type = ParseChartType(chart.ChartTypeText);
 
         if (!string.IsNullOrWhiteSpace(chart.Source)) {
             var (sourceSheet, source) = ResolveChartSource(context, sheet, chart.Source!);
@@ -243,7 +243,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         }
 
         var seriesColors = ResolveChartPalette(source);
-        var normalizedType = Normalize(source.ChartType);
+        var normalizedType = Normalize(source.ChartTypeText);
 
         for (var index = 0; index < seriesCount; index++) {
             var color = OfficeColor.Parse(seriesColors[index % seriesColors.Count], OfficeColorSyntax.Hex);

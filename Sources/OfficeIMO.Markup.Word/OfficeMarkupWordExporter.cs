@@ -256,13 +256,13 @@ internal sealed class OfficeMarkupWordExporter {
         var data = chart.Data.Count > 1 ? ParseChartData(chart) : null;
         if (data == null || data.Series.Count == 0) {
             if (context.Options.IncludeUnsupportedBlocksAsText) {
-                context.AddParagraph($"Chart: {chart.Title ?? chart.ChartType}");
+                context.AddParagraph($"Chart: {chart.Title ?? chart.ChartTypeText}");
             }
 
             return;
         }
 
-        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartType, data.Categories);
+        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartTypeText, data.Categories);
         // Pie and doughnut slices take their colors from the theme, and only the first column is drawn.
         bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
         var series = data.Series.Take(slices ? 1 : data.Series.Count).Select((item, index) =>

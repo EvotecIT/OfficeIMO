@@ -197,9 +197,9 @@ public sealed partial class TableBlock {
         var cells = new string[columnCount];
         for (int i = 0; i < columnCount; i++) {
             cells[i] = GetAlignment(i) switch {
-                MarkdownColumnAlignment.Left => ":---",
-                MarkdownColumnAlignment.Center => ":---:",
-                MarkdownColumnAlignment.Right => "---:",
+                OfficeAlignment.Left => ":---",
+                OfficeAlignment.Center => ":---:",
+                OfficeAlignment.Right => "---:",
                 _ => "---"
             };
         }

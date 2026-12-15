@@ -291,8 +291,8 @@ public sealed class MarkdownNativeImageBlock : MarkdownNativeBlock {
         : base(MarkdownNativeBlockKind.Image, image, syntaxNode) {
         Image = image;
         Source = image.Path;
-        Alt = image.Alt;
-        PlainAlt = image.PlainAlt;
+        Alt = image.AltText;
+        PlainAlt = image.PlainAltText;
         Title = image.Title;
         Width = image.Width;
         Height = image.Height;

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Jupyter.Import;
 
-public static partial class JupyterPowerShellScript {
+internal static partial class JupyterPowerShellScript {
     private const string Language = "powershell";
     private const string HeaderPrefix = "# OfficeIMO PowerShell Notebook ";
     private const string Header = HeaderPrefix + "v1 ";

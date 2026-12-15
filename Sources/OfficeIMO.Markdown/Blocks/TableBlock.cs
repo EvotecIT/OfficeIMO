@@ -91,7 +91,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     /// <summary>Parsed inline representation of the current data rows.</summary>
     public IReadOnlyList<IReadOnlyList<InlineSequence>> RowInlines => BuildRowInlines();
     /// <summary>Optional column alignments per column (used when headers are present).</summary>
-    public IList<MarkdownColumnAlignment> Alignments { get; } = new List<MarkdownColumnAlignment>();
+    public IList<OfficeAlignment?> Alignments { get; } = new List<OfficeAlignment?>();
     /// <summary>Optional fixed physical column widths. Null entries are sized by weights or defaults.</summary>
     public IList<OfficeLength?> ColumnWidths { get; } = new List<OfficeLength?>();
     /// <summary>Optional relative column width weights. Missing columns default to 1.0 in consumers that support widths.</summary>
@@ -212,7 +212,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var alignRow = new string[columnCount];
             for (int i = 0; i < columnCount; i++) {
                 var a = GetAlignment(i);
-                alignRow[i] = a switch { MarkdownColumnAlignment.Left => ":---", MarkdownColumnAlignment.Center => ":---:", MarkdownColumnAlignment.Right => "---:", _ => "---" };
+                alignRow[i] = a switch { OfficeAlignment.Left => ":---", OfficeAlignment.Center => ":---:", OfficeAlignment.Right => "---:", _ => "---" };
             }
             AppendRow(sb, alignRow);
 
@@ -328,7 +328,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         sb.Append("</table>");
     }
 
-    private static void AppendCellHtml(StringBuilder sb, string tag, TableCell cell, MarkdownColumnAlignment alignment) {
+    private static void AppendCellHtml(StringBuilder sb, string tag, TableCell cell, OfficeAlignment? alignment) {
         sb.Append('<').Append(tag).Append(RenderCellAttributes(cell, alignment)).Append('>');
         cell.AppendHtml(sb);
         sb.Append("</").Append(tag).Append('>');
@@ -469,10 +469,10 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return ColumnWidthWeights.Count > 0;
     }
 
-    private MarkdownColumnAlignment GetHtmlAlignment(int index, bool[] numericColumns) {
-        MarkdownColumnAlignment authored = GetAlignment(index);
-        return authored == MarkdownColumnAlignment.None && index < numericColumns.Length && numericColumns[index]
-            ? MarkdownColumnAlignment.Right
+    private OfficeAlignment? GetHtmlAlignment(int index, bool[] numericColumns) {
+        OfficeAlignment? authored = GetAlignment(index);
+        return authored == null && index < numericColumns.Length && numericColumns[index]
+            ? OfficeAlignment.Right
             : authored;
     }
 
@@ -480,7 +480,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     // Plain and GitHub-compatible output keep the source alignment exactly.
     private bool[] ResolveNumericColumns() {
         var options = HtmlRenderContext.Options;
-        if (options == null || HtmlRenderer.GetEffectiveStyle(options) == MarkdownHtmlStyle.Plain || options.GitHubTaskListHtml || Rows.Count == 0) {
+        if (options == null || HtmlRenderer.GetEffectiveStyle(options) == OfficeHtmlStyle.Plain || options.GitHubTaskListHtml || Rows.Count == 0) {
             return Array.Empty<bool>();
         }
 
@@ -504,7 +504,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return numeric;
     }
 
-    private static string RenderCellAttributes(TableCell? cell, MarkdownColumnAlignment alignment) {
+    private static string RenderCellAttributes(TableCell? cell, OfficeAlignment? alignment) {
         if (cell == null) {
             return RenderStyleAttribute(alignment, null);
         }
@@ -533,14 +533,14 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return attributes?.ToString() ?? string.Empty;
     }
 
-    private static string RenderStyleAttribute(MarkdownColumnAlignment alignment, TableCell? cell) {
+    private static string RenderStyleAttribute(OfficeAlignment? alignment, TableCell? cell) {
         StringBuilder? style = null;
-        MarkdownColumnAlignment effectiveAlignment = cell != null && cell.Alignment != MarkdownColumnAlignment.None ? cell.Alignment : alignment;
+        OfficeAlignment? effectiveAlignment = cell != null && cell.Alignment != null ? cell.Alignment : alignment;
         string alignAttribute = string.Empty;
-        if (effectiveAlignment != MarkdownColumnAlignment.None) {
+        if (effectiveAlignment != null) {
             string alignmentValue = effectiveAlignment switch {
-                MarkdownColumnAlignment.Center => "center",
-                MarkdownColumnAlignment.Right => "right",
+                OfficeAlignment.Center => "center",
+                OfficeAlignment.Right => "right",
                 _ => "left"
             };
             if (HtmlRenderContext.Options?.GitHubTableAlignmentHtml == true) {
@@ -552,8 +552,8 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             }
         }
 
-        AppendStyleDeclaration(ref style, "background-color", cell?.BackgroundColor);
-        AppendStyleDeclaration(ref style, "color", cell?.TextColor);
+        AppendStyleDeclaration(ref style, "background-color", cell?.FillColor?.ToCssColor());
+        AppendStyleDeclaration(ref style, "color", cell?.TextColor?.ToCssColor());
         if (cell?.Bold == true) {
             AppendStyleDeclaration(ref style, "font-weight", "bold");
         }
