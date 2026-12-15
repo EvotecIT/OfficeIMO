@@ -43,11 +43,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 new ValidationRow { Check = "Theme", Status = "Info", Details = presentation.ThemeName ?? "Default" }
             };
 
-            PowerPointTable table = results.AddTable(
-                summaryRows,                o => {
-                    o.HeaderCase = HeaderCase.Title;
-                    o.PinFirst("Check");
-                },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
+            PowerPointTable table = results.AddTable(summaryRows, new PowerPointTableOptions { Order = { "Check" }, Left = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()), Top = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()), Width = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()), Height = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()) });
             table.ApplyStyle(PowerPointTableStylePreset.Default);
             table.ColumnWidthsEvenly();
             for (int c = 0; c < table.ColumnCount; c++) {

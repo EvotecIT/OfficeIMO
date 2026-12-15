@@ -39,7 +39,7 @@ public class PowerPointTablesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             PowerPointTable table = presentation.Slides[0].Tables.Single();
-            table.ApplyStyleByName("Medium Style 2 - Accent 1");
+            table.ApplyStyle("Medium Style 2 - Accent 1");
             Assert.Equal("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", table.StyleId);
             saved = presentation.ToBytes();
         }
@@ -206,7 +206,7 @@ public class PowerPointTablesWithoutSdkTests {
         table.RowHeight(0, OfficeLength.Points(30));
         table.LastRow = true;
         table.BandedColumns = true;
-        table.ApplyStyleByName("Medium Style 2 - Accent 2");
+        table.ApplyStyle("Medium Style 2 - Accent 2");
         cell.ReplaceAll("Two", "Three");
     }
 
@@ -228,7 +228,7 @@ public class PowerPointTablesWithoutSdkTests {
 
     private static byte[] CreateDeck() {
         using var presentation = PowerPointDocument.Create();
-        PowerPointTable table = presentation.AddSlide().AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(480), OfficeLength.Points(180));
+        PowerPointTable table = presentation.AddSlide().AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(80), Width = OfficeLength.Points(480), Height = OfficeLength.Points(180) });
         table.GetCell(2, 2).Text = "Total";
         return presentation.ToBytes();
     }

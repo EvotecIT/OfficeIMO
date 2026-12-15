@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointSlide second = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             second.AddTextBox("Second slide " + marker,                global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(4200000),global::OfficeIMO.OfficeLength.Emus(800000));
-            PowerPointTable table = second.AddTable(2,2,                global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(2200000),global::OfficeIMO.OfficeLength.Emus(5000000),global::OfficeIMO.OfficeLength.Emus(1500000));
+            PowerPointTable table = second.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(900000), Top = global::OfficeIMO.OfficeLength.Emus(2200000), Width = global::OfficeIMO.OfficeLength.Emus(5000000), Height = global::OfficeIMO.OfficeLength.Emus(1500000) });
             table.HeaderRow = true;
             table.GetCell(0, 0).Text = "Region";
             table.GetCell(0, 1).Text = "Revenue";

@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                     Assert.False(string.IsNullOrWhiteSpace(style.StyleId));
                     string styleName = string.IsNullOrWhiteSpace(style.Name) ? style.StyleId : style.Name;
 
-                    PowerPointTable table = slide.AddTable(rows: 2,columns: 2,styleName: styleName,left: global::OfficeIMO.OfficeLength.Centimeters(8),top: global::OfficeIMO.OfficeLength.Centimeters(4),width: global::OfficeIMO.OfficeLength.Centimeters(6),height: global::OfficeIMO.OfficeLength.Centimeters(3),                        firstRow: true,bandedRows: true);
+                    PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(8), Top = global::OfficeIMO.OfficeLength.Centimeters(4), Width = global::OfficeIMO.OfficeLength.Centimeters(6), Height = global::OfficeIMO.OfficeLength.Centimeters(3), Style = styleName, FirstRow = true, BandedRows = true });
                     table.GetCell(0, 0).Text = "Header";
                     table.GetCell(1, 0).Text = "Value";
                     table.GetCell(0, 0).TextAutoFit(PowerPointTextAutoFit.Normal,
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
                     chart.SetSeriesLineColor("Profit", OfficeColor.Parse("F26A3D"), width: OfficeLength.Points(2.5));
                     chart.ValueAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D8D5CC"), lineWidth: OfficeLength.Points(0.75));
 
-                    PowerPointTable table = dashboard.AddTable(rows: 3,columns: 2,                        styleName: presentation.TableStyles.First().Name,left: global::OfficeIMO.OfficeLength.Centimeters(16.8),top: global::OfficeIMO.OfficeLength.Centimeters(1.5),width: global::OfficeIMO.OfficeLength.Centimeters(7.0),height: global::OfficeIMO.OfficeLength.Centimeters(3.8),                        firstRow: true,bandedRows: true);
+                    PowerPointTable table = dashboard.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(16.8), Top = global::OfficeIMO.OfficeLength.Centimeters(1.5), Width = global::OfficeIMO.OfficeLength.Centimeters(7.0), Height = global::OfficeIMO.OfficeLength.Centimeters(3.8), Style = presentation.TableStyles.First().Name, FirstRow = true, BandedRows = true });
                     table.GetCell(0, 0).Text = "Metric";
                     table.GetCell(0, 1).Text = "Value";
                     table.GetCell(1, 0).Text = "Revenue";

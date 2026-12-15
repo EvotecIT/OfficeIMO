@@ -14,7 +14,7 @@ public static partial class PowerPointIWorkConverter {
         double height = QuantizePositiveEmuPoints(TableAxisExtent(source.RowCount,
             source.RowHeightPoints, source.DefaultRowHeightPoints, source.Geometry?.HeightPoints,
             Math.Max(36d, 24d * source.RowCount)));
-        PowerPointTable table = slide.AddTable(source.RowCount,source.ColumnCount,            global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
+        PowerPointTable table = slide.AddTableAt(source.RowCount,source.ColumnCount, global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
         table.AltText = source.AccessibilityDescription;
         table.Rotation = source.Geometry?.RotationDegrees ?? 0d;
         // Native region styles are expanded below. Destination heading and

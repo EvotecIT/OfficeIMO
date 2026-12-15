@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 run.Capitalization = PowerPointCapitalization.AllCaps;
             }
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(55)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(175), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(55) }).GetCell(0, 0);
             cell.Text = "seed";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
             cellParagraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             textBoxRun.Capitalization = PowerPointCapitalization.AllCaps;
             textBoxParagraph.AddLineBreak().AddField("custom", "TextBoxField");
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(170),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(170), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
             cell.Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
             cell.Paragraphs[0].AddLineBreak().AddField("custom", "CellField");
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 new A.DefaultRunProperties { Capital = A.TextCapsValues.All, Language = "tr-TR" }));
             textParagraph.Runs[0].BaselinePercent = 5D;
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
             cellParagraph.SetFixtureParagraphProperties(new A.ParagraphProperties(

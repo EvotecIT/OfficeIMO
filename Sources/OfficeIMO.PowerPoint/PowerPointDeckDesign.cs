@@ -44,7 +44,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a deck design from a brand accent, deck seed, and named creative direction.
         /// </summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public static PowerPointDeckDesign FromBrand(OfficeColor accentColor, string seed,
+#pragma warning restore RS0026, RS0027
             PowerPointDesignDirection direction, string? name = null, string? eyebrow = null,
             string? footerLeft = null, string? footerRight = null) {
             ArgumentNullException.ThrowIfNull(direction);

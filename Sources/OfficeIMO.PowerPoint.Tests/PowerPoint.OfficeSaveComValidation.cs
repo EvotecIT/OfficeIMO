@@ -112,7 +112,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(path);
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
         Placeholder(slide, PowerPointPlaceholderType.Title, "Sales");
-        PowerPointTable table = slide.AddTable(4, 4, OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(600), OfficeLength.Points(200));
+        PowerPointTable table = slide.AddTable(4, 4, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(120), Width = OfficeLength.Points(600), Height = OfficeLength.Points(200) });
         string[] header = { "Product", "Q1", "Q2", "Q3" };
         for (int column = 0; column < header.Length; column++) {
             PowerPointTableCell cell = table.GetCell(0, column);
@@ -136,7 +136,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         table.RowHeight(0, OfficeLength.Points(30));
 
         PowerPointSlide merged = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        PowerPointTable mergeTable = merged.AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(500), OfficeLength.Points(150));
+        PowerPointTable mergeTable = merged.AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(60), Width = OfficeLength.Points(500), Height = OfficeLength.Points(150) });
         mergeTable.GetCell(0, 0).Text = "Merged header";
         mergeTable.MergeCells(0, 0, 0, 2);
         mergeTable.GetCell(1, 0).Text = "Tall";
@@ -324,7 +324,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
                     Left = OfficeLength.Points(40), Top = OfficeLength.Points(100),
                     Width = OfficeLength.Points(400), Height = OfficeLength.Points(250)
                 });
-            added.AddTable(2, 2, OfficeLength.Points(480), OfficeLength.Points(100), OfficeLength.Points(300), OfficeLength.Points(80))
+            added.AddTable(2, 2, new PowerPointTableOptions { Left = OfficeLength.Points(480), Top = OfficeLength.Points(100), Width = OfficeLength.Points(300), Height = OfficeLength.Points(80) })
                 .GetCell(0, 0).Text = "Added table";
             added.Notes.Text = "Notes added while editing.";
             presentation.Slides[0].Transition = PowerPointSlideTransition.Fade;

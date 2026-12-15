@@ -7,7 +7,7 @@ public static partial class PowerPointDocumentService {
     internal static PowerPointDeckDesign CreateDesign(PowerPointDocument document, PowerPointDeckStyle style,
         string? purpose, PowerPointAutoLayoutStrategy? strategy, string? seed) {
         var theme = document.GetTheme();
-        var brief = PowerPointDesignBrief.FromBrand(theme.Palette.Accent1.ToRgbHex(), seed ?? "document", purpose);
+        var brief = PowerPointDesignBrief.FromBrand(theme.Palette.Accent1, seed ?? "document", purpose);
         if (style == PowerPointDeckStyle.Auto && purpose == null) brief.AddDirection(PowerPointDesignDirection.Structured);
         if (style != PowerPointDeckStyle.Auto) {
             brief.CreativeDirectionPack(style switch {

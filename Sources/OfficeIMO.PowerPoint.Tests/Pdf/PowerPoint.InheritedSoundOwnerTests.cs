@@ -97,7 +97,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointShape shape;
         if (table) {
-            PowerPointTable value = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
+            PowerPointTable value = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(60) });
             value.GetCell(1, 1).Text = "Sounded";
             shape = value;
         } else {

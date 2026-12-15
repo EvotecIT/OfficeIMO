@@ -33,7 +33,7 @@ public sealed class PowerPointPdfThumbnailSlideLinkTests {
         grouped.Paragraphs[0].AddText(" HIDDEN").Hyperlink(hidden);
         grouped.Paragraphs[0].AddText(" ABSENT").Hyperlink = new Uri("#slide-99", UriKind.Relative);
         first.GroupShapes(new PowerPointShape[] { grouped, first.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(350), OfficeIMO.OfficeLength.Points(2)) });
-        PowerPointTable table = first.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(210),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(70));
+        PowerPointTable table = first.AddTable(1, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(210), Width = global::OfficeIMO.OfficeLength.Points(350), Height = global::OfficeIMO.OfficeLength.Points(70) });
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "TABLE TARGET"; cell.Paragraphs[0].Runs[0].Hyperlink(fifth);
         PowerPointTableCell flowing = table.GetCell(0, 1);

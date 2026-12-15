@@ -246,8 +246,8 @@ public sealed partial class IWorkBoundaryTests {
             PowerPointTable table = Assert.Single(Assert.Single(reopened.Slides).Tables);
             // Existing PPTX policy scales recovered dimensions to the native drawable extent.
             double expectedHeight = unknownIndex ? 60.25d / 3d : 30d * 60.25d / 50d;
-            Assert.InRange(Math.Abs((table.GetRowHeight(2)).ToPoints() - expectedHeight), 0d, 1d / 12700d);
-            Assert.Equal(40.5d, (table.GetColumnWidth(0)).ToPoints(), 5);
+            Assert.InRange(Math.Abs((table.Rows[2].Height!.Value).ToPoints() - expectedHeight), 0d, 1d / 12700d);
+            Assert.Equal(40.5d, (table.Columns[0].Width!.Value).ToPoints(), 5);
         }
     }
 }

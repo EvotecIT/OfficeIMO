@@ -144,7 +144,10 @@ namespace OfficeIMO.PowerPoint {
                 OfficeRect tableBounds = new OfficeRect(resolved.TableBounds.Left,
                     resolved.TableBounds.Top, resolved.TableBounds.Width, tableHeight);
                 PowerPointTable table = slide.AddTable(rows.GetRange(page.Offset, page.Count), bindings,
-                    tableBounds, includeHeaders);
+                    new PowerPointTableOptions {
+                        IncludeHeaders = includeHeaders, Left = tableBounds.Left, Top = tableBounds.Top,
+                        Width = tableBounds.Width, Height = tableBounds.Height
+                    });
                 ApplyRowHeights(table, resolved.MinimumRowHeight);
                 resolved.ConfigureTable?.Invoke(table, context);
                 slides.Add(slide);

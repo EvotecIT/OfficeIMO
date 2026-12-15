@@ -200,7 +200,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         PowerPointSlide second = presentation.AddSlide();
         PowerPointImage picture = first.AddImage(new MemoryStream(PdfPngTestImages.Create16BitRgbPng()), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40)).WithFrame(PowerPointUnits.FromPoints(20), PowerPointUnits.FromPoints(20), PowerPointUnits.FromPoints(60), PowerPointUnits.FromPoints(40));
         picture.Rotation = 30; picture.Hyperlink(second);
-        PowerPointTableCell cell = first.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(90)).GetCell(0, 0);
+        PowerPointTableCell cell = first.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(100), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(90) }).GetCell(0, 0);
         cell.Text = "Cell target"; cell.Paragraphs[0].Runs[0].Hyperlink(second);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);

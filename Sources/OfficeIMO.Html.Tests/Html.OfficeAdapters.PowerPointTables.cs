@@ -15,8 +15,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         using var presentation = PowerPointDocument.Create();
         presentation.ThemeLatinFonts("Source Major", "Source Minor");
         var slide = presentation.AddSlide();
-        var table = slide.AddTable(1, 4, OfficeLength.Points(20), OfficeLength.Points(30),
-            OfficeLength.Points(480), OfficeLength.Points(60));
+        var table = slide.AddTable(1, 4, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(30), Width = OfficeLength.Points(480), Height = OfficeLength.Points(60) });
         table.StyleId = null;
         table.ApplyStyle(PowerPointTableStylePreset.Plain);
         string[] labels = { "Default", "Theme linked", "Explicit", "Master inherited" };
@@ -351,7 +350,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
     public void PowerPointHtml_RoundTripsMergedTableCells() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
-        PowerPointTable table = slide.AddTable(3,3,global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(360),global::OfficeIMO.OfficeLength.Points(150));
+        PowerPointTable table = slide.AddTable(3, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(70), Top = global::OfficeIMO.OfficeLength.Points(90), Width = global::OfficeIMO.OfficeLength.Points(360), Height = global::OfficeIMO.OfficeLength.Points(150) });
         table.GetCell(0, 0).Text = "Merged heading";
         table.GetCell(2, 0).Text = "Tail";
         table.MergeCells(0, 0, 1, 1);
@@ -449,7 +448,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
 </a:tblStyle>"));
         stylesPart.MarkEdited();
 
-        PowerPointTable table = slide.AddTable(2,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(100));
+        PowerPointTable table = slide.AddTable(2, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(100) });
         table.StyleId = styleId;
         table.FirstRow = true;
         table.GetCell(0, 0).Text = "Header";
@@ -479,8 +478,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("123456"));
         presentation.ThemeColor(OfficeColorRole.Background, OfficeColor.Parse("FFFFFF"));
         PowerPointSlide slide = presentation.AddSlide();
-        PowerPointTable table = slide.AddTable(2, 1, OfficeLength.Points(20), OfficeLength.Points(30),
-            OfficeLength.Points(220), OfficeLength.Points(100));
+        PowerPointTable table = slide.AddTable(2, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(30), Width = OfficeLength.Points(220), Height = OfficeLength.Points(100) });
         table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
         table.FirstRow = true;
         table.BandedRows = false;

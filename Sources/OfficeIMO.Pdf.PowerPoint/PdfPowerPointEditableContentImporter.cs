@@ -680,8 +680,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 EditableBounds bounds = primary
                     ? (tableBounds.TryGetValue(extraction.Table, out EditableBounds sourceBounds) ? sourceBounds : MapTableBounds(page, extraction.Table, placement))
                     : GetContinuationTableBounds(presentation, options);
-                PptCore.PowerPointTable table = slide.AddTable(
-                    rowCount,                    segment.ColumnCount,                    ResolveReconstructedTableStyle(options.TableStyle),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Left)),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Top)),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Width))),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Height))));
+                PptCore.PowerPointTable table = slide.AddTableAt(rowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Left)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Top)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Width))), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Height))));
+                table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
                 PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
                 ApplyEditableTableTypography(
                     table,

@@ -174,8 +174,8 @@ public static partial class PdfPowerPointConverterExtensions {
                     slide.AddTitle(BuildTitle(extraction, segmentIndex, segments.Count));
                 }
 
-                PptCore.PowerPointTable table = slide.AddTable(
-                    tableRowCount,                    segment.ColumnCount,                    ResolveReconstructedTableStyle(options.TableStyle),                    global::OfficeIMO.OfficeLength.Emus(options.TableLeft),                    global::OfficeIMO.OfficeLength.Emus(options.TableTop),                    global::OfficeIMO.OfficeLength.Emus(options.TableWidth),                    global::OfficeIMO.OfficeLength.Emus(options.TableHeight));
+                PptCore.PowerPointTable table = slide.AddTableAt(tableRowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(options.TableLeft), global::OfficeIMO.OfficeLength.Emus(options.TableTop), global::OfficeIMO.OfficeLength.Emus(options.TableWidth), global::OfficeIMO.OfficeLength.Emus(options.TableHeight));
+                table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
                 PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
 
                 results.Add(new PdfPowerPointTableImportEntry(
@@ -382,8 +382,8 @@ public static partial class PdfPowerPointConverterExtensions {
             headerRowIncluded,
             presentation.SlideSize.Width.ToPoints(),
             presentation.SlideSize.Height.ToPoints());
-        PptCore.PowerPointTable table = slide.AddTable(
-            rowCount,            segment.ColumnCount,            ResolveReconstructedTableStyle(options.TableStyle),            global::OfficeIMO.OfficeLength.Emus(left),            global::OfficeIMO.OfficeLength.Emus(top),            global::OfficeIMO.OfficeLength.Emus(width),            global::OfficeIMO.OfficeLength.Emus(height));
+        PptCore.PowerPointTable table = slide.AddTableAt(rowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(left), global::OfficeIMO.OfficeLength.Emus(top), global::OfficeIMO.OfficeLength.Emus(width), global::OfficeIMO.OfficeLength.Emus(height));
+        table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
         PopulateTable(table, sourceTable, data, segment, headerRowIncluded, options, cancellationToken);
         // The overlay sits on the rendered page: size its text like the source and paint unfilled cells white so
         // the editable text replaces, rather than doubles, the rendered table.

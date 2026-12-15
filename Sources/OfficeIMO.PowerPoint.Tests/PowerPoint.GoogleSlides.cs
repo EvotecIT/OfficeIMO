@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             slide.AddTextBox("Hello Slides",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80)).Paragraphs[0].Runs[0].Bold = true;
             PowerPointTextBox hiddenText = slide.AddTextBox("Hidden shape",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(40));
             hiddenText.Hidden = true;
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(400),global::OfficeIMO.OfficeLength.Points(160));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(140), Width = global::OfficeIMO.OfficeLength.Points(400), Height = global::OfficeIMO.OfficeLength.Points(160) });
             table.Rows[0].Cells[0].Text = "A1";
             table.Rows[0].Cells[0].Runs[0].Italic = true;
             slide.Notes.Text = "Speaker note";
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide source = presentation.AddSlide();
             PowerPointSlide target = presentation.AddSlide();
             PowerPointTextRun shapeRun = source.AddTextBox("Shape link").Paragraphs.Single().Runs.Single();
-            PowerPointTextRun tableRun = source.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60))
+            PowerPointTextRun tableRun = source.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(100), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) })
                 .GetCell(0, 0).Runs.Single();
             tableRun.Text = "Table link";
             shapeRun.Hyperlink(target);
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "table";
             string baselineFingerprint = string.Join("|", GoogleSlidesDiffPlanner.CreateCheckpoint(presentation).ContentHashes
                 .Where(pair => pair.Key.Contains("/element/", StringComparison.Ordinal))
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "table";
             textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
@@ -348,7 +348,7 @@ namespace OfficeIMO.Tests {
             list.Append(new OfficeXmlNode(markup, markup.Root));
             styles.MarkEdited();
 
-            PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120));
+            PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(120) });
             table.StyleId = styleId;
             table.FirstRow = true;
             table.FirstColumn = true;
@@ -389,7 +389,7 @@ namespace OfficeIMO.Tests {
         public void BatchCompiler_PreservesTableFieldsAndLineBreaksInAuthoredOrder() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTableCell cell = presentation.AddSlide()
-                .AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(100))
+                .AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(100) })
                 .GetCell(0, 0);
             PowerPointParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = "Before ";
@@ -482,7 +482,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void BatchCompiler_RasterizesMergedTablesToPreserveCellLayout() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PowerPointTable table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(120));
+            PowerPointTable table = presentation.AddSlide().AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(120) });
             table.MergeCells(0, 0, 1, 1);
 
             GoogleSlidesBatch batch = presentation.BuildGoogleSlidesBatch();
@@ -575,7 +575,7 @@ namespace OfficeIMO.Tests {
                 run.Superscript();
             }
             authoredSlide.AddTextShape(OfficePresetShapeType.RightArrow, "Next step", OfficeIMO.OfficeLength.Points(340), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell styledCell = authoredSlide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell styledCell = authoredSlide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             styledCell.Text = "Styled cell";
             styledCell.Runs[0].Italic = true;
             styledCell.Runs[0].Underline = true;
@@ -1449,7 +1449,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(projected, ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation)));
 
             using PowerPointDocument tablePresentation = PowerPointDocument.Create();
-            PowerPointTextRun tableRun = tablePresentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0).Runs.Single();
+            PowerPointTextRun tableRun = tablePresentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0).Runs.Single();
             tableRun.Text = "Cell";
             string tableBaseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(tablePresentation));
             tableRun.Strikethrough = true;

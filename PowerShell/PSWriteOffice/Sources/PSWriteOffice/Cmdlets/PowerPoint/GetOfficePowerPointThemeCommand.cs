@@ -32,7 +32,8 @@ public sealed class GetOfficePowerPointThemeCommand : OfficeCmdlet {
             var colors = document.GetThemeColors(index);
             var fonts = document.GetThemeFonts(index);
             string name = PowerPointTemplate.Inspect(document).Masters.Single(master => master.MasterIndex == index).ThemeName;
-            WriteObject(new PowerPointThemeInfo(index, name, colors, fonts));
+            WriteObject(new PowerPointThemeInfo(index, name,
+                colors.ToDictionary(pair => pair.Key, pair => pair.Value.ToRgbHex().ToUpperInvariant()), fonts));
         } catch (ArgumentException error) { InvalidArgument(error, document); }
     }
 }

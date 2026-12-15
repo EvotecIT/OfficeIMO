@@ -180,6 +180,15 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             Assert.Empty(PowerPointPackageFixture.ReadSlideMarkup(projected.Slides[0])
                 .Descendants<A.PictureBullet>());
+
+            // The dropped bullet image is a load loss: reported by default, refused under LossPolicy.Fail.
+            var reports = new List<OfficeConversionReport>();
+            using (PowerPointDocument.Load(new MemoryStream(truncatedBytes, writable: false),
+                       new PowerPointLoadOptions { OnReport = reports.Add })) { }
+            Assert.True(Assert.Single(reports).HasLoss);
+            Assert.Throws<OfficeConversionException>(() => PowerPointDocument.Load(
+                new MemoryStream(truncatedBytes, writable: false),
+                new PowerPointLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
         }
 
         [Fact]

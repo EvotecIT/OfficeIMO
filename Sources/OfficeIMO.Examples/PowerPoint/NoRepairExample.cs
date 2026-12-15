@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             // Slide 2: features + image
             PowerPointSlide features = presentation.AddSlide();
             features.AddTitle("What you can build",global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
-            PowerPointTextBox bullets = features.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
+            PowerPointTextBox bullets = features.AddTextBox(string.Empty,                leftColumn.Left,leftColumn.Top,leftColumn.Width,leftColumn.Height);
             bullets.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             bullets.AddList(new[] {
                 "Clean PPTX output without repair dialogs",
@@ -62,11 +62,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             };
 
             PowerPointTable table = dataSlide.AddTable(
-                rows,                columns: new[] {
+                rows, new[] {
                     PowerPointTableColumn<MetricRow>.Create("Product", r => r.Product).Width(global::OfficeIMO.OfficeLength.Centimeters(3.2)),
                     PowerPointTableColumn<MetricRow>.Create("Q1", r => r.Q1),
                     PowerPointTableColumn<MetricRow>.Create("Q2", r => r.Q2)
-                },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
+                }, new PowerPointTableOptions {
+                    Left = leftColumn.Left, Top = leftColumn.Top,
+                    Width = leftColumn.Width, Height = leftColumn.Height
+                });
             table.ApplyStyle(PowerPointTableStylePreset.Default);
             table.ColumnWidthsEvenly();
             table.HeaderRow = true;

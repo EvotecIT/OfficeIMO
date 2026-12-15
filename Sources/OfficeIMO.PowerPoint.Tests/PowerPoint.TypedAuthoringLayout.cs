@@ -87,7 +87,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var table = slide.AddTable(Rows, new[] {
             new PowerPointTableColumn<Revenue>("Period", row => row.Period),
             new PowerPointTableColumn<Revenue>("Amount", row => row.Amount)
-        }, fixedBox);
+        }, new PowerPointTableOptions { Left = fixedBox.Left, Top = fixedBox.Top, Width = fixedBox.Width, Height = fixedBox.Height });
         slide.AddTable(2, 2);
         AssertBox(fixedBox, title.Bounds);
         AssertBox(fixedBox, chart.Bounds);

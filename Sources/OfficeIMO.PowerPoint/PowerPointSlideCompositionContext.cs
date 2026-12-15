@@ -123,7 +123,9 @@ namespace OfficeIMO.PowerPoint {
             AddCardGrid(cards, ToBox(Zone), options);
 
         /// <summary>Adds the Cards composition inside a caller-selected region.</summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointShape> AddCardGrid(IEnumerable<PowerPointCardContent> cards, OfficeRect bounds,
+#pragma warning restore RS0026, RS0027
             PowerPointCardGridSlideOptions? options = null) {
             return CaptureAddedShapes(() => {
             List<PowerPointCardContent> list = PowerPointDesignExtensions.NormalizeCards(cards);
@@ -141,7 +143,9 @@ namespace OfficeIMO.PowerPoint {
             AddProcessTimeline(steps, ToBox(Zone), options);
 
         /// <summary>Adds the Process composition inside a caller-selected region.</summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointShape> AddProcessTimeline(IEnumerable<PowerPointProcessStep> steps, OfficeRect bounds,
+#pragma warning restore RS0026, RS0027
             PowerPointProcessSlideOptions? options = null) {
             return CaptureAddedShapes(() => {
             List<PowerPointProcessStep> list = PowerPointDesignExtensions.NormalizeSteps(steps);
@@ -174,7 +178,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Adds an image (contained) or, without one, a surface placeholder inside explicit bounds.</summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointShape> AddVisualFrame(OfficeRect bounds, string? imagePath = null) {
+#pragma warning restore RS0026, RS0027
             return CaptureAddedShapes(() => {
             AddVisualFrame(bounds, imagePath, PowerPointVisualFrameVariant.Auto);
                     });

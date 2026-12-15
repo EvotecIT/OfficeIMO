@@ -89,7 +89,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             }, PowerPointLayout.Closing, "Owners and dates go into the plan this week.") { Eyebrow = "Next steps" });
 
             // Brand values come from the theme itself, so composition keeps the Modern palette and fonts.
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#" + theme.Palette.Accent1.ToRgbHex(), "modern-example",
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(theme.Palette.Accent1, "modern-example",
                 headingFontFamily: theme.Fonts.Heading.Family, bodyFontFamily: theme.Fonts.Body.Family, footerLeft: "OfficeIMO · Modern deck");
             PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(design);
             options.ApplyTheme = false;

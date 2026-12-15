@@ -47,8 +47,7 @@ public sealed class PowerPointPdfBuiltInTableStylesTests {
         PowerPointDocument.Load(new MemoryStream(template, writable: false));
 
     private static PowerPointTable AddStyledTable(PowerPointDocument deck) {
-        PowerPointTable table = Assert.Single(deck.Slides).AddTable(3, 3,
-            OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(170));
+        PowerPointTable table = Assert.Single(deck.Slides).AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(40), Width = OfficeLength.Points(400), Height = OfficeLength.Points(170) });
         table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
         table.GetCell(0, 0).Text = TableText;
         return table;

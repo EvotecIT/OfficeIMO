@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointDesignRecipe recipe = PowerPointDesignRecipe.FindBuiltIn("consulting portfolio")
                 ?? PowerPointDesignRecipe.ConsultingPortfolio;
             IReadOnlyList<PowerPointDeckDesign> alternatives = recipe.CreateAlternativesFromBrand(
-                "#008C95", "designer-example", name: "OfficeIMO Teal", eyebrow: "OfficeIMO.PowerPoint",
+                OfficeColor.Parse("#008C95"), "designer-example", name: "OfficeIMO Teal", eyebrow: "OfficeIMO.PowerPoint",
                 footerLeft: "OFFICEIMO", footerRight: "The Good Slides");
             PowerPointDeckDesign design = alternatives[0];
             PowerPointDeckPlan plan = new PowerPointDeckPlan();

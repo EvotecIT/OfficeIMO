@@ -256,8 +256,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static PowerPointTableCell Cell(PowerPointSlide slide) =>
-            slide.AddTable(1, 1, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20),
-                OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(100)).GetCell(0, 0);
+            slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeIMO.OfficeLength.Points(20), Top = OfficeIMO.OfficeLength.Points(20), Width = OfficeIMO.OfficeLength.Points(200), Height = OfficeIMO.OfficeLength.Points(100) }).GetCell(0, 0);
 
         private static List<A.Paragraph> SavedParagraphs(MemoryStream stream) {
             stream.Position = 0;

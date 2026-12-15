@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             link.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             link.FillColor = OfficeColor.Parse("FFFFFF");
             link.Paragraphs.Single().Runs.Single().Hyperlink("https://example.test");
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(60));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(70), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(60) });
             table.GetCell(0, 0).Text = "Metric";
             table.GetCell(0, 1).Text = "Value";
             table.GetCell(1, 0).Text = "Users";
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(50),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(70));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(50), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(70) });
             table.HeaderRow = false;
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(210), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Group anchor");
             slide.GroupShapes(new PowerPointShape[] { table, anchor }, "Accessibility group");

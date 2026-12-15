@@ -101,8 +101,8 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(20d, table.Top.ToPoints(), 5);
         Assert.Equal(60d, table.Width.ToPoints(), 5);
         Assert.Equal(40d, table.Height.ToPoints(), 5);
-        Assert.Equal(30d, (table.GetColumnWidth(0)).ToPoints(), 5);
-        Assert.Equal(20d, (table.GetRowHeight(0)).ToPoints(), 5);
+        Assert.Equal(30d, (table.Columns[0].Width!.Value).ToPoints(), 5);
+        Assert.Equal(20d, (table.Rows[0].Height!.Value).ToPoints(), 5);
     }
 
     [Fact]

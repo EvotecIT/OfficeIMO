@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointParagraph paragraph;
             if (tableCell) {
-                var cell = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(130)).GetCell(0, 0);
+                var cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(280), Height = OfficeLength.Points(130) }).GetCell(0, 0);
                 cell.FontSize = OfficeLength.Points(20);
                 cell.Text = "Leading first";
                 cell.PaddingLeft = cell.PaddingRight = cell.PaddingTop = cell.PaddingBottom = OfficeLength.Zero;

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ReportsOversizedTableAndEnforcesStrictOmissionPolicy() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointTable table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(40));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(10), Top = OfficeLength.Points(10), Width = OfficeLength.Points(80), Height = OfficeLength.Points(40) });
             var row = table.TableNode.Child(OfficeXmlNamespaces.DrawingML, "tr");
             for (int index = 1; index <= 4096; index++) table.TableNode.Append(row.Clone());
 

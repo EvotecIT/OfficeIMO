@@ -43,7 +43,7 @@ public class PowerPointContentWithoutSdkTests {
         ("add a table with text", presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointSlide slide = presentation.Slides[0];
-            PowerPointTable table = slide.AddTable(3, 4, OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(503), OfficeLength.Points(121));
+            PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(100), Width = OfficeLength.Points(503), Height = OfficeLength.Points(121) });
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = row == 0 ? "Head " + column : "Cell " + row + "," + column + (column == 3 ? "\nsecond" : string.Empty);
             }

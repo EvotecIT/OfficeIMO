@@ -86,8 +86,8 @@ public sealed partial class IWorkBoundaryTests {
             Assert.True(rendered.Succeeded);
             string svg = System.Text.Encoding.UTF8.GetString(rendered.Bytes!);
             var target = reopened.Slides[0].Tables.First();
-            double right = target.Left.ToPoints() + Enumerable.Range(0, columns).Sum(index => target.GetColumnWidth(index).ToPoints());
-            double bottom = target.Top.ToPoints() + Enumerable.Range(0, rows).Sum(index => target.GetRowHeight(index).ToPoints());
+            double right = target.Left.ToPoints() + Enumerable.Range(0, columns).Sum(index => target.Columns[index].Width!.Value.ToPoints());
+            double bottom = target.Top.ToPoints() + Enumerable.Range(0, rows).Sum(index => target.Rows[index].Height!.Value.ToPoints());
             AssertRenderedBorder(svg, right, target.Top.ToPoints(), right, bottom, columns == 2 ? 2d : 1d);
             AssertRenderedBorder(svg, target.Left.ToPoints(), bottom, right, bottom, rows == 3 ? 2d : 1d);
             saved.Position = 0; using var zip = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true);

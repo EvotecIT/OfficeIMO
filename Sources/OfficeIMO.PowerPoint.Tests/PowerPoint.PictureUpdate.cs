@@ -12,6 +12,9 @@ namespace OfficeIMO.Tests {
             new object[] { "snail.bmp", OfficeImageFormat.Bmp, "image/bmp" },
         };
 
+        public static IEnumerable<object[]> ReplacementImageData =>
+            ImageData.Select(data => new[] { data[0], data[2] });
+
         [Fact]
         public void UpdateImageDropsTheOldVectorSourceOfAnSvgPicture() {
             byte[] original = System.Text.Encoding.UTF8.GetBytes(
@@ -120,8 +123,8 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [MemberData(nameof(ImageData))]
-        public void CanUpdatePicture(string newImage, OfficeImageFormat type, string expectedContentType) {
+        [MemberData(nameof(ReplacementImageData))]
+        public void CanUpdatePicture(string newImage, string expectedContentType) {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             string originalImage = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
             string newImagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", newImage);

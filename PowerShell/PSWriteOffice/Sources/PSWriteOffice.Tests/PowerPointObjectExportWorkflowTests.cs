@@ -191,7 +191,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         using (var template = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Classic })) {
             template.ThemeColorForAllMasters(OfficeColorRole.Accent2, OfficeColor.Parse("987654"));
             template.ThemeLatinFontsForAllMasters("Georgia", "Verdana");
-            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("123456", "template"));
+            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("123456"), "template"));
             options.ApplyTheme = false;
             template.Compose(new PowerPointDeckPlan().AddContent("Template sample", Array.Empty<PowerPointLayoutBlock>(), PowerPointLayout.Title), options);
             template.Save(templatePath);

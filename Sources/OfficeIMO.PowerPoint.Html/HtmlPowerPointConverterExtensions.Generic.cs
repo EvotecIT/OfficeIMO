@@ -614,7 +614,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(pictureLeft), OfficeLength.Points(pictureTop), OfficeLength.Points(pictureWidth), OfficeLength.Points(pictureHeight));
             nativeRegionShapes.Add(picture);
             if (!string.IsNullOrWhiteSpace(image.AlternativeText)) picture.AltText = image.AlternativeText;
-            if (image.Opacity < 0.999D) picture.FillOpacity = (int)Math.Round((1D - image.Opacity) * 100D);
+            if (image.Opacity < 0.999D) picture.FillOpacity = Math.Max(0D, image.Opacity);
             if (image.SourceCrop.HasCrop) {
                 picture.CropPercent(
                     image.SourceCrop.Left * 100D,

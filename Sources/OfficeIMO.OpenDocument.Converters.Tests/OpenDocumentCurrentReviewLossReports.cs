@@ -389,7 +389,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointSlide slide = source.AddSlide();
         PowerPointParagraph textBoxParagraph = slide.AddTextBox("Before",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50))
             .Paragraphs.Single();
-        PowerPointParagraph tableParagraph = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50))
+        PowerPointParagraph tableParagraph = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(50) })
             .GetCell(0, 0).SetParagraphs(new[] { "Before" }).Single();
         PowerPointParagraph noteParagraph = slide.Notes.SetParagraphs(new[] { "Before" }).Single();
 

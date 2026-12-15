@@ -183,7 +183,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
     private void ApplyStyle(PowerPointTable table) {
         if (string.IsNullOrWhiteSpace(Style)) return;
         if (Guid.TryParse(Style, out Guid id)) table.StyleId = id.ToString("B").ToUpperInvariant();
-        else table.ApplyStyleByName(Style!, ignoreCase: true);
+        else table.ApplyStyle(Style!);
     }
 
     private PowerPointTable CreateSizedTable(PowerPointSlide slide) {
@@ -195,7 +195,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             throw new ArgumentOutOfRangeException(nameof(Columns), "Columns must be greater than 0.");
         }
 
-        return slide.AddTable(Rows, Columns, _left, Y, _width, Height);
+        return slide.AddTable(Rows, Columns, new PowerPointTableOptions { Left = _left, Top = Y, Width = _width, Height = Height });
     }
 
     private PowerPointTable CreateDataTable(PowerPointSlide slide) {
@@ -235,7 +235,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
                 row => row.TryGetValue(header, out var value) ? value : null))
             .ToList();
 
-        return slide.AddTable(rows, columns, includeHeaders: !NoHeader.IsPresent, _left, Y, _width, Height);
+        return slide.AddTable(rows, columns, new PowerPointTableOptions { IncludeHeaders = !NoHeader.IsPresent, Left = _left, Top = Y, Width = _width, Height = Height });
     }
 
     private PowerPointTable CreateStructuredTable(PowerPointSlide slide, OfficeTableSpec spec) {
@@ -243,7 +243,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             PowerPointTableCellSpecService.Validate(placement.Cell);
         }
 
-        var table = slide.AddTable(spec.RowCount, spec.ColumnCount, _left, Y, _width, Height);
+        var table = slide.AddTable(spec.RowCount, spec.ColumnCount, new PowerPointTableOptions { Left = _left, Top = Y, Width = _width, Height = Height });
         foreach (var placement in spec.Placements) {
             var cell = table.GetCell(placement.RowIndex, placement.ColumnIndex);
             PowerPointTableCellSpecService.Apply(cell, placement.Cell);

@@ -135,20 +135,16 @@ public sealed class SetOfficePowerPointShapeLayoutCommand : PSCmdlet
         }
     }
 
+    private OfficeRect? ResolveBounds(PowerPointSlide slide)
+    {
+        if (Margin.HasValue) return slide.GetContentBox(Margin.Value);
+        if (ToSlide.IsPresent) return slide.GetContentBox();
+        return null;
+    }
+
     private void InvokeAlign(PowerPointSlide slide, IReadOnlyList<PowerPointShape> shapes)
     {
-        if (Margin.HasValue)
-        {
-            slide.AlignShapesToSlideContent(shapes, Alignment, Margin.Value);
-        }
-        else if (ToSlide.IsPresent)
-        {
-            slide.AlignShapesToSlide(shapes, Alignment);
-        }
-        else
-        {
-            slide.AlignShapes(shapes, Alignment);
-        }
+        slide.AlignShapes(shapes, Alignment, ResolveBounds(slide));
     }
 
     private void InvokeDistribute(PowerPointSlide slide, IReadOnlyList<PowerPointShape> shapes)
@@ -161,42 +157,11 @@ public sealed class SetOfficePowerPointShapeLayoutCommand : PSCmdlet
                 Alignment = Center.IsPresent ?
                     Distribute == PowerPointShapeDistribution.Horizontal ? PowerPointShapeAlignment.Center : PowerPointShapeAlignment.Middle : null
             };
-            if (Margin.HasValue) slide.DistributeShapesWithSpacingToSlideContent(shapes, Distribute, Margin.Value, options);
-            else if (ToSlide.IsPresent) slide.DistributeShapesWithSpacingToSlide(shapes, Distribute, options);
-            else slide.DistributeShapesWithSpacing(shapes, Distribute, options);
+            slide.DistributeShapesWithSpacing(shapes, Distribute, ResolveBounds(slide), options);
             return;
         }
 
-        if (Margin.HasValue)
-        {
-            if (CrossAxisAlignment.HasValue)
-            {
-                slide.DistributeShapesToSlideContent(shapes, Distribute, Margin.Value, CrossAxisAlignment.Value);
-            }
-            else
-            {
-                slide.DistributeShapesToSlideContent(shapes, Distribute, Margin.Value);
-            }
-        }
-        else if (ToSlide.IsPresent)
-        {
-            if (CrossAxisAlignment.HasValue)
-            {
-                slide.DistributeShapesToSlide(shapes, Distribute, CrossAxisAlignment.Value);
-            }
-            else
-            {
-                slide.DistributeShapesToSlide(shapes, Distribute);
-            }
-        }
-        else if (CrossAxisAlignment.HasValue)
-        {
-            slide.DistributeShapes(shapes, Distribute, CrossAxisAlignment.Value);
-        }
-        else
-        {
-            slide.DistributeShapes(shapes, Distribute);
-        }
+        slide.DistributeShapes(shapes, Distribute, ResolveBounds(slide), CrossAxisAlignment);
     }
 
     private void InvokeGrid(PowerPointSlide slide, IReadOnlyList<PowerPointShape> shapes)
@@ -206,37 +171,19 @@ public sealed class SetOfficePowerPointShapeLayoutCommand : PSCmdlet
             throw new PSArgumentException("Specify -Columns and -Rows, or use -AutoGrid.", nameof(Columns));
         }
 
-        var resizeToCell = !NoResize.IsPresent;
+        var options = new PowerPointShapeGridOptions {
+            GutterX = GutterX,
+            GutterY = GutterY,
+            ResizeToCell = !NoResize.IsPresent,
+            Flow = Flow
+        };
         if (AutoGrid.IsPresent)
         {
-            if (Margin.HasValue)
-            {
-                slide.ArrangeShapesInGridAutoToSlideContent(shapes, Margin.Value, GutterX, GutterY, resizeToCell, Flow);
-            }
-            else if (ToSlide.IsPresent)
-            {
-                slide.ArrangeShapesInGridAutoToSlide(shapes, GutterX, GutterY, resizeToCell, Flow);
-            }
-            else
-            {
-                slide.ArrangeShapesInGridAuto(shapes, GutterX, GutterY, resizeToCell, Flow);
-            }
-
+            slide.ArrangeShapesInGridAuto(shapes, ResolveBounds(slide), options);
             return;
         }
 
-        if (Margin.HasValue)
-        {
-            slide.ArrangeShapesInGridToSlideContent(shapes, Columns!.Value, Rows!.Value, Margin.Value, GutterX, GutterY, resizeToCell, Flow);
-        }
-        else if (ToSlide.IsPresent)
-        {
-            slide.ArrangeShapesInGridToSlide(shapes, Columns!.Value, Rows!.Value, GutterX, GutterY, resizeToCell, Flow);
-        }
-        else
-        {
-            slide.ArrangeShapesInGrid(shapes, Columns!.Value, Rows!.Value, GutterX, GutterY, resizeToCell, Flow);
-        }
+        slide.ArrangeShapesInGrid(shapes, Columns!.Value, Rows!.Value, ResolveBounds(slide), options);
     }
 
     private void AddInput(object? value)

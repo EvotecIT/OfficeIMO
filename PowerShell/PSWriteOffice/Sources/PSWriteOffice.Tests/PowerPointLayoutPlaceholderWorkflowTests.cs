@@ -39,7 +39,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal("Template title", run.Text);
         Assert.Equal(31.5, run.FontSize!.Value.ToPoints());
         Assert.Equal("Arial", run.FontFamily);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse(saved.GetThemeColor(OfficeColorRole.Accent2)!.ToRgbHex()), run.Color);
+        Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), run.Color);
         Assert.Equal(OfficeColor.Parse("FFFF00"), run.BackgroundColor);
         Assert.False(run.Bold);
         Assert.False(run.Italic);

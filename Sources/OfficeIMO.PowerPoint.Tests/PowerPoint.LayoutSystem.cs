@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
         public void TableFrame_FollowsGridWhenColumnsAndRowsChange() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointTable table = slide.AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(875), OfficeLength.Points(390));
+            PowerPointTable table = slide.AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(40), Width = OfficeLength.Points(875), Height = OfficeLength.Points(390) });
             table.ColumnWidths(OfficeLength.Points(200), OfficeLength.Points(180), OfficeLength.Points(180));
             for (int r = 0; r < table.RowCount; r++) table.RowHeight(r, OfficeLength.Points(30));
             Assert.Equal(560, (table.Width).ToPoints(), 1);

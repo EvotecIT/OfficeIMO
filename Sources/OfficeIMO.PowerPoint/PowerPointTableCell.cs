@@ -94,11 +94,13 @@ namespace OfficeIMO.PowerPoint {
             properties.RemoveChildren(D, "hlinkMouseOver");
         }
 
-        /// <summary>
-        ///     Gets or sets the merge information for this cell.
-        ///     Tuple is in format (rows, columns).
-        /// </summary>
-        public (int rows, int columns) Merge {
+        /// <summary>Number of rows this cell spans; 1 when it isn't merged down.</summary>
+        public int RowSpan => Merge.rows;
+
+        /// <summary>Number of columns this cell spans; 1 when it isn't merged across.</summary>
+        public int ColumnSpan => Merge.columns;
+
+        internal (int rows, int columns) Merge {
             get {
                 OfficeXmlNode cell = Element;
                 return (cell.Int32Attribute("rowSpan") ?? 1, cell.Int32Attribute("gridSpan") ?? 1);

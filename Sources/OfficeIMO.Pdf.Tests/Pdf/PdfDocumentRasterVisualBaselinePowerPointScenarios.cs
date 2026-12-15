@@ -47,7 +47,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         slide.AddImage(new MemoryStream(CreatePowerPointVisualGatePng()), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(250)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(22)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(98),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(98), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(48) });
         table.ApplyToCells(cell => cell.FontSize = global::OfficeIMO.OfficeLength.Points(8));
         table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(50));
         table.RowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(28));
@@ -124,7 +124,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 paragraph.Hanging(global::OfficeIMO.OfficeLength.Points(10));
             });
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(118),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(40));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(118), Width = global::OfficeIMO.OfficeLength.Points(132), Height = global::OfficeIMO.OfficeLength.Points(40) });
         table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(76),global::OfficeIMO.OfficeLength.Points(56));
         table.RowHeights(global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(22));
         table.GetCell(0, 0).Text = "Section";

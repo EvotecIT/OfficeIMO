@@ -1386,7 +1386,7 @@ public partial class HtmlOfficeAdapters {
             picture.AltText = "Gallery picture";
         }
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(280), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(80) });
         table.GetCell(0, 0).Text = "Milestone";
         table.GetCell(0, 1).Text = "State";
         table.GetCell(1, 0).Text = "HTML";
@@ -1468,7 +1468,7 @@ public partial class HtmlOfficeAdapters {
             picture.AltText = "Reusable renderer badge";
         }
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(280), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(80) });
         table.GetCell(0, 0).Text = "Milestone";
         table.GetCell(0, 1).Text = "State";
         table.GetCell(1, 0).Text = "HTML";
@@ -1915,7 +1915,7 @@ public partial class HtmlOfficeAdapters {
 
     [Fact]
     public void PowerPointHtml_LoadPreservesNonPngImageMediaTypes() {
-        string image = Convert.ToBase64String(OnePixelPng);
+        string image = Convert.ToBase64String(OfficeTiffCodec.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)));
         string html = $"""
             <main>
               <section class="officeimo-slide">

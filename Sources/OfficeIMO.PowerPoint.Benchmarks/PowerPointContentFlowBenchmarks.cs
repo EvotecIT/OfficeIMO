@@ -101,7 +101,7 @@ public class PowerPointContentFlowBenchmarks {
         slide.AddTextBox("Quarterly results\nRevenue grew in every region", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(120));
 
     private static void AddTable(PowerPointSlide slide) {
-        PowerPointTable table = slide.AddTable(5, 4, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(250));
+        PowerPointTable table = slide.AddTableAt(5, 4, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(250));
         for (int row = 0; row < 5; row++) {
             for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = row == 0 ? "Region " + column : (row * 100 + column).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }

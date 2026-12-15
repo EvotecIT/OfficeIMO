@@ -337,7 +337,7 @@ Zażółć gęślą jaźń
         PowerPointTextBox polish = slide.AddTextBox("Zażółć gęślą jaźń",global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(250),global::OfficeIMO.OfficeLength.Points(28));
         polish.FontFamily = FamilyName;
         polish.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(118),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(98));
+        PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(32), Top = global::OfficeIMO.OfficeLength.Points(118), Width = global::OfficeIMO.OfficeLength.Points(280), Height = global::OfficeIMO.OfficeLength.Points(98) });
         table.GetCell(0, 0).Text = "Region";
         table.GetCell(0, 1).Text = "Signal";
         table.GetCell(1, 0).Text = "Ελλάδα";

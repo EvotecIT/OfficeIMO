@@ -459,7 +459,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(50) });
             table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(45),global::OfficeIMO.OfficeLength.Points(75));
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30));
             table.Rotation = 5D;
@@ -686,7 +686,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), "Filtered shape");
             shape.FillColor = OfficeColor.Parse("ABCDEF");
             slide.AddTextBox("FILTERED TEXT",global::OfficeIMO.OfficeLength.Points(48),global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(24));
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(44),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(12), Top = global::OfficeIMO.OfficeLength.Points(44), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(30) });
             table.GetCell(0, 0).Text = "FILTERED TABLE";
             slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "FILTERED CATEGORY" }, new[] {
                     new OfficeSeries("FILTERED CHART", new[] { 42D })

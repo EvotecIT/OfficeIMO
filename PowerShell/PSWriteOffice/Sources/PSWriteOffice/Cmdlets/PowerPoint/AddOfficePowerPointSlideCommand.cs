@@ -97,7 +97,7 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
                 Eyebrow = Eyebrow, MapLabel = MapLabel, NoFooter = NoFooter, NoSlideNumber = NoSlideNumber, TemplateLayout = template
             };
             var options = PowerPointCompositionOptions.FromDesign(document.LayoutDeck.Design ?? PowerPointDeckDesign.FromBrand(
-                document.GetThemeColor(OfficeColorRole.Accent1) ?? "#2563EB", seed ?? "document"));
+                document.GetThemeColor(OfficeColorRole.Accent1) ?? OfficeColor.Parse("#2563EB"), seed ?? "document"));
             options.ApplyTheme = false;
             var result = content.Complete(slide, options, physicalSlides => {
                 foreach (var physical in physicalSlides) {

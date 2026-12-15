@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             AddMetricCard(slide, "Retention", "96%", "10B981", 116, 42);
             AddMetricCard(slide, "Risk", "Low", "F59E0B", 214, 42);
 
-            PowerPointTable table = slide.AddTable(4,2,global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(104),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(54));
+            PowerPointTable table = slide.AddTable(4, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(18), Top = global::OfficeIMO.OfficeLength.Points(104), Width = global::OfficeIMO.OfficeLength.Points(132), Height = global::OfficeIMO.OfficeLength.Points(54) });
             table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(66),global::OfficeIMO.OfficeLength.Points(66));
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5));
             string[] regions = { "North", "South", "East", "West" };

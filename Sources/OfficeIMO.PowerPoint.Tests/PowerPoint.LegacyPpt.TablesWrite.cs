@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             source.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
             var slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             slide.BackgroundColor = OfficeColor.Parse("FFFF00");
-            var table = slide.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
+            var table = slide.AddTable(1, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(48) });
             table.GetCell(0, 0).NoFill = true;
             table.GetCell(0, 1).FillColor = OfficeColor.Parse("FF0000");
             Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointTable sourceTable = source
                     .AddSlide(PowerPointSlideLayoutType.Blank)
-                    .AddTable(3,3,PowerPointTableStylePreset.Default,                        global::OfficeIMO.OfficeLength.Points(24D),                        global::OfficeIMO.OfficeLength.Points(36D),                        global::OfficeIMO.OfficeLength.Points(300D),                        global::OfficeIMO.OfficeLength.Points(144D));
+                    .AddTable(3, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(24D), Top = global::OfficeIMO.OfficeLength.Points(36D), Width = global::OfficeIMO.OfficeLength.Points(300D), Height = global::OfficeIMO.OfficeLength.Points(144D) }).ApplyStyle(PowerPointTableStylePreset.Default);
                 sourceTable.GetCell(0, 0).Text = "Region";
                 sourceTable.GetCell(0, 1).Text = "Revenue";
                 sourceTable.GetCell(0, 1).Paragraphs[0].Runs[0].Hyperlink(

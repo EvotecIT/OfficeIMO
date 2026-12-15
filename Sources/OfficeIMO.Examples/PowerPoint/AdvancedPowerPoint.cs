@@ -83,11 +83,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointSlide slide3 = presentation.AddSlide();
             slide3.AddTitle("KPI Table",titleBox);
             slide3.Transition = PowerPointSlideTransition.Wipe;
-            PowerPointTable kpiTable = slide3.AddTable(
-                kpis,                o => {
-                    o.HeaderCase = HeaderCase.Title;
-                    o.PinFirst("Metric");
-                },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
+            PowerPointTable kpiTable = slide3.AddTable(kpis, new PowerPointTableOptions { Order = { "Metric" }, Left = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()), Top = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()), Width = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()), Height = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()) });
             kpiTable.ApplyStyle(PowerPointTableStylePreset.Default);
             kpiTable.ColumnWidths(global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
             kpiTable.RowHeight(0,global::OfficeIMO.OfficeLength.Points(28));

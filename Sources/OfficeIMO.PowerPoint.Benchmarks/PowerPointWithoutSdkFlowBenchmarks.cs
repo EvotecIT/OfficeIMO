@@ -96,7 +96,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         slide.AddTextBox("Quarterly results", OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(600), OfficeLength.Points(50));
         slide.AddImage(new MemoryStream(_image, writable: false),
             OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(150));
-        PowerPointTable table = slide.AddTable(4, 3, OfficeLength.Points(260), OfficeLength.Points(100), OfficeLength.Points(400), OfficeLength.Points(160));
+        PowerPointTable table = slide.AddTableAt(4, 3, OfficeLength.Points(260), OfficeLength.Points(100), OfficeLength.Points(400), OfficeLength.Points(160));
         for (int row = 0; row < 4; row++) {
             for (int column = 0; column < 3; column++) table.GetCell(row, column).Text = row == 0 ? "Region " + column : (row * 100 + column).ToString();
         }
@@ -144,7 +144,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     // range, an added row and widths shared out by ratio.
     private static void Tables(PowerPointDocument presentation) {
         foreach (PowerPointSlide slide in presentation.Slides) {
-            PowerPointTable table = slide.AddTable(4, 3, OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(480), OfficeLength.Points(160));
+            PowerPointTable table = slide.AddTableAt(4, 3, OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(480), OfficeLength.Points(160));
             for (int column = 0; column < 3; column++) {
                 PowerPointTableCell header = table.GetCell(0, column);
                 header.Text = "Region " + column;

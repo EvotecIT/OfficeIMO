@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 namespace PSWriteOffice.Tests;
@@ -23,7 +24,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         var run = Assert.Single(paragraph.Runs);
         Assert.True(run.Bold); Assert.True(run.Italic); Assert.True(run.Strikethrough);
         Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse(saved.GetThemeColor(OfficeColorRole.Accent2)!.ToRgbHex()), run.Color);
+        Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), run.Color);
         Assert.Equal(OfficeIMO.OfficeColor.Parse("FEF3C7"), run.BackgroundColor);
         Assert.Equal("Aptos", run.FontFamily);
         Assert.Equal(18D, run.FontSize?.ToPoints());

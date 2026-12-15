@@ -82,7 +82,7 @@ public sealed class AddOfficePowerPointImageCommand : OfficeVisualCommandBase {
             picture = visual == null ? target.Slide.AddImage(path!, left, top, width, height)
                 : target.Slide.AddVisualArtifact(visual, new OfficeRect(left, top, width, height));
             if (AlternativeText != null) picture.AltText = AlternativeText;
-            if (Title != null) picture.Title = Title;
+            if (Title != null) picture.AltTextTitle = Title;
             bool fixedPlacement = Slide != null || Column.HasValue || Span.HasValue
                 || PowerPointManualPlacement.HasExplicitBounds(MyInvocation.BoundParameters.Keys);
             if (fixedPlacement && MyInvocation.BoundParameters.ContainsKey(nameof(FocalPoint))) {

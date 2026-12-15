@@ -45,7 +45,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered list to the textbox.
         /// </summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items,
+#pragma warning restore RS0026, RS0027
             PowerPointNumberingScheme style, int start = 1,
             int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
@@ -74,7 +76,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered list to the textbox using the default numbering style.
         /// </summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items,
+#pragma warning restore RS0026, RS0027
             int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
             return AddNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
@@ -82,7 +86,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Replaces all paragraphs with a numbered list.
         /// </summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items,
+#pragma warning restore RS0026, RS0027
             PowerPointNumberingScheme style, int start = 1,
             int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
@@ -108,7 +114,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Replaces all paragraphs with a numbered list using the default numbering style.
         /// </summary>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items,
+#pragma warning restore RS0026, RS0027
             int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
             return SetNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
@@ -128,7 +136,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered item to the textbox.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int start = 1) {
+#pragma warning restore RS0026, RS0027
             PowerPointParagraph paragraph = AddParagraph(text);
             paragraph.SetNumbered(style, start);
             PowerPointListParagraphDefaults.Apply(paragraph);
@@ -139,7 +149,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered item to the textbox using the default numbering style.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public PowerPointParagraph AddNumberedItem(string text, int start = 1) {
+#pragma warning restore RS0026, RS0027
             PowerPointParagraph paragraph = AddParagraph(text);
             paragraph.SetNumbered(start);
             PowerPointListParagraphDefaults.Apply(paragraph);

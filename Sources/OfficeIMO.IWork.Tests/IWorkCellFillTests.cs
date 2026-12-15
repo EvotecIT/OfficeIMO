@@ -257,7 +257,10 @@ public sealed partial class IWorkBoundaryTests {
         } else {
             using var result = source.ConvertToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.Equal(coveredContent, result.IsVisualFallback);
-            if (!coveredContent) Assert.Equal((1, 2), Assert.Single(result.Value.Slides[0].Tables).GetCell(0, 0).Merge);
+            if (!coveredContent) {
+                var merged = Assert.Single(result.Value.Slides[0].Tables).GetCell(0, 0);
+                Assert.Equal((1, 2), (merged.RowSpan, merged.ColumnSpan));
+            }
         }
     }
 

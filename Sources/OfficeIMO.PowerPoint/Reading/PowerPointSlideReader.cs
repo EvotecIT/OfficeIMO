@@ -71,7 +71,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Passwords and binary PPT input are not supported.
         /// </param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public static PowerPointSlideReader Open(string path, PowerPointLoadOptions? options = null,
+#pragma warning restore RS0026, RS0027
             CancellationToken cancellationToken = default) =>
             OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(path, options, cancellationToken));
 
@@ -96,7 +98,9 @@ namespace OfficeIMO.PowerPoint {
         /// </param>
         /// <param name="options">Input limits, as for <see cref="Open(string, PowerPointLoadOptions?, CancellationToken)"/>.</param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public static PowerPointSlideReader Open(Stream stream, PowerPointLoadOptions? options = null,
+#pragma warning restore RS0026, RS0027
             CancellationToken cancellationToken = default) =>
             OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(stream, options, cancellationToken));
 

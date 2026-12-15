@@ -134,7 +134,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Accent))) {
                 OfficeTheme theme = document.GetTheme();
                 OfficeColor color = Accent.Resolve(theme);
-                var brand = PowerPointDesignTheme.FromBrand(color.ToRgbHex());
+                var brand = PowerPointDesignTheme.FromBrand(color);
                 document.ApplyTheme(theme.WithPalette(theme.Palette.With(accent1: color,
                     accent2: brand.Accent2Color, accent3: brand.Accent3Color)));
             }

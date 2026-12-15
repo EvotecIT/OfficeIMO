@@ -235,7 +235,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Assert.Equal(text + " small tail", string.Concat(bodies.SelectMany(b => b.Paragraphs).Select(p => p.Text)));
         foreach (var paragraph in bodies.SelectMany(b => b.Paragraphs)) {
             double maximum = paragraph.Runs.Max(r => r.FontSize?.ToPoints() ?? 0);
-            Assert.True(paragraph.LineSpacing?.ToPoints() >= maximum);
+            Assert.True(paragraph.LineSpacing?.Height?.ToPoints() >= maximum);
         }
         Assert.All(bodies.SelectMany(b => b.Paragraphs).SelectMany(p => p.Runs).Where(r => r.FontSize?.ToPoints() == 24), r => Assert.True(r.Italic));
         Assert.Empty(saved.ValidateDocument());

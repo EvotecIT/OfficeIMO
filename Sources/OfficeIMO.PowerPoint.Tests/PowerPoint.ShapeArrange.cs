@@ -222,8 +222,7 @@ namespace OfficeIMO.Tests {
             reopened.AddConnector(OfficeLength.Points(0), OfficeLength.Points(0),
                 OfficeLength.Points(50), OfficeLength.Points(50), new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
             reopened.AddImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
-            reopened.AddTable(1, 1, new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(20),
-                OfficeLength.Points(90), OfficeLength.Points(40)));
+            reopened.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(20), Width = OfficeLength.Points(90), Height = OfficeLength.Points(40) });
             reopened.AddChart();
             PowerPointSmartArt diagram = reopened.AddSmartArt(OfficeDiagramKind.Process, new[] { "Original" });
             diagram.NodeTexts[0] = "Edited";

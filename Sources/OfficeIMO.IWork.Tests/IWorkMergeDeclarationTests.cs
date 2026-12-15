@@ -93,7 +93,7 @@ public sealed partial class IWorkBoundaryTests {
             partial.Value.Save(saved); saved.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(saved);
             Assert.Equal("42", reopened.Slides[0].Tables.First().GetCell(0, 0).Text);
-            Assert.Equal(unreadableRange ? 1 : 2, reopened.Slides[0].Tables.First().GetCell(3, 0).Merge.columns);
+            Assert.Equal(unreadableRange ? 1 : 2, reopened.Slides[0].Tables.First().GetCell(3, 0).ColumnSpan);
         }
     }
 

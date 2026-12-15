@@ -75,11 +75,11 @@ public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<Power
                 ? PowerPointTemplate.Inspect(document).Masters.Select(master => master.MasterIndex).ToArray()
                 : new[] { Master - 1 };
             // Resolve every override before changing any master, including under WhatIf.
-            var overrides = new Dictionary<int, Dictionary<OfficeColorRole, string>>();
+            var overrides = new Dictionary<int, Dictionary<OfficeColorRole, OfficeColor>>();
             foreach (int master in masters) {
                 OfficeTheme palette = theme ?? document.GetTheme(master);
                 if (theme != null) document.GetThemeColors(master); // Validate the selected master before restyling.
-                var colors = new Dictionary<OfficeColorRole, string>();
+                var colors = new Dictionary<OfficeColorRole, OfficeColor>();
                 if (Colors != null) foreach (DictionaryEntry entry in Colors) {
                     string key = LanguagePrimitives.ConvertTo<string>(entry.Key);
                     if (!OpenXmlValueParser.TryParse<OfficeColorRole>(key, out var slot) ||
@@ -87,7 +87,7 @@ public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<Power
                         throw new ArgumentException($"Unknown theme color slot '{key}'.", nameof(Colors));
                     OfficeColor color = OfficeColorTransformationAttribute.Bind(entry.Value).Resolve(palette);
                     if (color.A != byte.MaxValue) throw new ArgumentException("Theme colors must be opaque.", nameof(Colors));
-                    colors[slot] = color.ToRgbHex().ToUpperInvariant();
+                    colors[slot] = color;
                 }
                 overrides.Add(master, colors);
             }

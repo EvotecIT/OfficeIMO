@@ -16,7 +16,9 @@ namespace OfficeIMO.PowerPoint {
         ///     The connector's kind, the connection sites (see <see cref="PowerPointShape.ConnectionSites" />; the closest
         ///     facing sites when omitted), stroke and arrowheads.
         /// </param>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public PowerPointConnector AddConnector(PowerPointShape from, PowerPointShape to, PowerPointConnectorOptions? options = null) {
+#pragma warning restore RS0026, RS0027
             ValidateGlueTarget(from, nameof(from));
             ValidateGlueTarget(to, nameof(to));
             if (ReferenceEquals(from, to)) throw new ArgumentException("A connector needs two different shapes.", nameof(to));
@@ -48,7 +50,9 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="endX">The horizontal position of the end.</param>
         /// <param name="endY">The vertical position of the end.</param>
         /// <param name="options">The connector's kind, stroke and arrowheads. Connection sites don't apply to a free connector.</param>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public PowerPointConnector AddConnector(OfficeLength startX, OfficeLength startY, OfficeLength endX,
+#pragma warning restore RS0026, RS0027
             OfficeLength endY, PowerPointConnectorOptions? options = null) {
             options ??= new PowerPointConnectorOptions();
             if (options.StartSite != null || options.EndSite != null) {

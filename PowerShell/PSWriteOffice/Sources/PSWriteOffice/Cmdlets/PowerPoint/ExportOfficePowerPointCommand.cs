@@ -117,7 +117,7 @@ public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {
             using var document = PowerPointObjectExport.CreateDocument(Theme,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Accent)) ? Accent : (OfficeColor?)null);
             var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(
-                document.GetThemeColor(OfficeColorRole.Accent1) ?? "2563EB", "object-export"));
+                document.GetThemeColor(OfficeColorRole.Accent1) ?? OfficeColor.Parse("2563EB"), "object-export"));
             options.ApplyTheme = false;
             document.Compose(plan, options);
             if (!ShouldProcess(path, "Export PowerPoint presentation")) return;

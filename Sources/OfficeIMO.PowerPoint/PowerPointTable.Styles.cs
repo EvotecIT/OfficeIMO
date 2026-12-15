@@ -9,7 +9,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a style preset to the table.
         /// </summary>
+#pragma warning disable RS0026 // A preset and a style name are different inputs; calls stay unambiguous.
         public PowerPointTable ApplyStyle(PowerPointTableStylePreset preset) {
+#pragma warning restore RS0026
             if (!string.IsNullOrWhiteSpace(preset.StyleId)) {
                 StyleId = preset.StyleId;
             }
@@ -35,28 +37,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Applies a table style by name, with optional banding/heading toggles.
+        ///     Applies a table style by its name or style id, matched without regard to case, with optional banding and
+        ///     heading toggles.
         /// </summary>
-        public PowerPointTable ApplyStyleByName(string styleName, bool ignoreCase = true,
+        /// <exception cref="InvalidOperationException">The presentation has no table style with that name or id.</exception>
+#pragma warning disable RS0026 // A preset and a style name are different inputs; calls stay unambiguous.
+        public PowerPointTable ApplyStyle(string nameOrId,
+#pragma warning restore RS0026
             bool? firstRow = null, bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null,
             bool? bandedRows = null, bool? bandedColumns = null) {
-            if (!TryApplyStyleByName(styleName, ignoreCase, firstRow, lastRow, firstColumn, lastColumn, bandedRows, bandedColumns)) {
-                throw new InvalidOperationException($"Table style '{styleName}' was not found in the presentation.");
-            }
-            return this;
-        }
+            ArgumentException.ThrowIfNullOrWhiteSpace(nameOrId);
 
-        /// <summary>
-        ///     Tries to apply a table style by name. Returns false if the style is not found.
-        /// </summary>
-        public bool TryApplyStyleByName(string styleName, bool ignoreCase = true,
-            bool? firstRow = null, bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null,
-            bool? bandedRows = null, bool? bandedColumns = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(styleName);
-
-            string? styleId = ResolveStyleId(styleName, ignoreCase);
+            string? styleId = ResolveStyleId(nameOrId, ignoreCase: true);
             if (string.IsNullOrWhiteSpace(styleId)) {
-                return false;
+                throw new InvalidOperationException($"Table style '{nameOrId}' was not found in the presentation.");
             }
 
             StyleId = styleId;
@@ -78,8 +72,7 @@ namespace OfficeIMO.PowerPoint {
             if (bandedColumns.HasValue) {
                 BandedColumns = bandedColumns.Value;
             }
-
-            return true;
+            return this;
         }
 
         private string? ResolveStyleId(string styleName, bool ignoreCase) {

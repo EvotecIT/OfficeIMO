@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using OfficeIMO.PowerPoint;
 using DocumentFormat.OpenXml.Packaging;
@@ -69,7 +70,7 @@ public sealed partial class PowerPointContentWorkflowTests {
             Assert.Empty(saved.ValidateDocument());
             Assert.Contains(saved.Slides[0].TextBoxes, box => box.Text == "Updated classification");
             var appendedFooter = Assert.Single(saved.Slides.Last().TextBoxes, box => box.Text == "Updated classification");
-            Assert.Equal(OfficeIMO.OfficeColor.Parse(saved.GetThemeColor(OfficeColorRole.TextMuted)!.ToRgbHex()), appendedFooter.Paragraphs[0].Runs[0].Color);
+            Assert.Equal(saved.GetThemeColor(OfficeColorRole.TextMuted), appendedFooter.Paragraphs[0].Runs[0].Color);
             Assert.All(saved.Slides.Skip(1).Take(originalCount - 2), slide =>
                 Assert.Contains(slide.TextBoxes, box => box.Text == "Local source"));
         }

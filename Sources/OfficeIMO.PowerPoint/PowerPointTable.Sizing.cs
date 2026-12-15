@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets the width of a specific column as a physical length.
         /// </summary>
-        public OfficeLength GetColumnWidth(int columnIndex) {
+        internal OfficeLength GetColumnWidth(int columnIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(columnIndex, ColumnCount);
             return OfficeLength.Emus(NthChild(GridNode, "gridCol", columnIndex).Int64Attribute("w") ?? 0L);
@@ -154,7 +154,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets the height of a specific row as a physical length.
         /// </summary>
-        public OfficeLength GetRowHeight(int rowIndex) {
+        internal OfficeLength GetRowHeight(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(rowIndex, RowCount);
             return OfficeLength.Emus(NthChild(TableNode, "tr", rowIndex).Int64Attribute("h") ?? 0L);

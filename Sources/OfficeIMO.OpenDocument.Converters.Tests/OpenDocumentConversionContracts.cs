@@ -402,7 +402,7 @@ public sealed class OpenDocumentConversionContracts {
         PowerPointTextBox title = slide.AddTextBox("OpenDocument deck",global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(40));
         title.Paragraphs[0].Runs[0].Bold = true;
         slide.AddRectangle(OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), "Panel").FillColor = OfficeColor.Parse("DDEEFF");
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(150),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(80));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(150), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(80) });
         table.GetCell(0, 0).Text = "A";
         table.GetCell(1, 1).Text = "B";
         table.MergeCells(0, 0, 0, 1);
@@ -480,7 +480,7 @@ public sealed class OpenDocumentConversionContracts {
     public void PowerPointAndOdpTableCellsRoundTripParagraphsRunsAndHyperlinks() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTableCell sourceCell = source.AddSlide()
-            .AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(80))
+            .AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(80) })
             .GetCell(0, 0);
         IReadOnlyList<PowerPointParagraph> sourceParagraphs = sourceCell.SetParagraphs(new[] { "Bold", "Second" });
         sourceParagraphs[0].Runs[0].Bold = true;
@@ -666,7 +666,7 @@ public sealed class OpenDocumentConversionContracts {
     [Fact]
     public void PowerPointToOdpRejectsTablesBeyondConfiguredBounds() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.AddSlide().AddTable(1,3,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(40));
+        source.AddSlide().AddTable(1, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(40) });
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             source.ConvertToOdpWithEvidence(new PowerPointOdpExportOptions {
