@@ -30,7 +30,7 @@ public partial class Word {
     public void LegacyDoc_SaveFieldInsideHyperlinkWritesNestedFieldEndFlags() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Nested prefix ");
-        paragraph.AddHyperlink("NestedLinkMarker", new Uri("https://example.test/nested-field"), addStyle: true);
+        paragraph.AddHyperlink("NestedLinkMarker", new Uri("https://example.test/nested-field"), new WordHyperlinkOptions { ApplyStyle = true });
         Assert.NotNull(paragraph.Hyperlink);
         paragraph.Edit(p => p.Elements<Hyperlink>().Single().Append(new SimpleField(new Run(new Text("1"))) { Instruction = "PAGE" }));
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
@@ -64,7 +64,7 @@ public partial class Word {
             WordParagraph reference = document.AddParagraph("Endnote ").AddEndNote("Note prefix ").Paragraph;
             paragraph = reference.EndNote!.Paragraphs![1];
         } else paragraph = document.AddParagraph("Body prefix ");
-        paragraph.AddHyperlink("DOCLinkMarker", new Uri("https://example.test/doc-fields"), addStyle: true);
+        paragraph.AddHyperlink("DOCLinkMarker", new Uri("https://example.test/doc-fields"), new WordHyperlinkOptions { ApplyStyle = true });
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"];

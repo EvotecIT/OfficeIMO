@@ -369,9 +369,9 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Page ").AddField(WordFieldType.Page);
             document.AddParagraph("Pages ").AddField(WordFieldType.NumPages);
             document.AddParagraph("Date ").AddField(WordFieldType.Date);
-            document.AddParagraph("External link: ").AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+            document.AddParagraph("External link: ").AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
             document.AddParagraph("Fields target").AddBookmark("FieldsTarget");
-            document.AddParagraph("Internal link: ").AddHyperlink("jump to target", "FieldsTarget");
+            document.AddParagraph("Internal link: ").AddBookmarkLink("jump to target", "FieldsTarget");
         }
 
         private static void WriteSections(WordDocument document) {

@@ -120,7 +120,7 @@ namespace OfficeIMO.Word.Html {
                 run.Remove();
             }
 
-            WordHyperlink.AddHyperlink(paragraph, displayText, uri);
+            paragraph.AddHyperlink(displayText, uri);
         }
 
         private void InsertTopBookmarkIfNeeded(WordDocument doc) {

@@ -419,12 +419,12 @@ namespace OfficeIMO.Word.Markdown {
                             _nestingDepth);
                         if (anchorLabelRuns.Count > 0) {
                             ApplyHyperlinkRunFormattingOmd(anchorLabelRuns, _options);
-                            WordHyperlink.AddHyperlink(_paragraph, anchorLabelRuns, internalAnchor);
+                            WordHyperlink.AddBookmarkLink(_paragraph, anchorLabelRuns, internalAnchor);
                             return;
                         }
                     }
 
-                    var anchorLink = _paragraph.AddHyperlink(inline.Text, internalAnchor);
+                    var anchorLink = _paragraph.AddBookmarkLink(inline.Text, internalAnchor);
                     ApplyHyperlinkFormattingOmd(anchorLink.Paragraph, _fmt, _defaultFont, _options);
                     return;
                 }

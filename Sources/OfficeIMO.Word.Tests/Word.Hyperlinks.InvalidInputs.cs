@@ -10,18 +10,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal("text", Assert.Throws<ArgumentNullException>(() => document.AddHyperlink(null!, new Uri("https://example.com")).Paragraph).ParamName);
             Assert.Throws<ArgumentException>(() => document.AddHyperlink(string.Empty, new Uri("https://example.com")).Paragraph);
             Assert.Throws<ArgumentException>(() => document.AddHyperlink(" ", new Uri("https://example.com")).Paragraph);
-            Assert.Equal("text", Assert.Throws<ArgumentNullException>(() => document.AddHyperlink(null!, "Bookmark").Paragraph).ParamName);
-            Assert.Throws<ArgumentException>(() => document.AddHyperlink(string.Empty, "Bookmark").Paragraph);
-            Assert.Throws<ArgumentException>(() => document.AddHyperlink(" ", "Bookmark").Paragraph);
+            Assert.Equal("text", Assert.Throws<ArgumentNullException>(() => document.AddBookmarkLink(null!, "Bookmark").Paragraph).ParamName);
+            Assert.Throws<ArgumentException>(() => document.AddBookmarkLink(string.Empty, "Bookmark").Paragraph);
+            Assert.Throws<ArgumentException>(() => document.AddBookmarkLink(" ", "Bookmark").Paragraph);
         }
 
         [Fact]
-        public void Test_AddHyperlink_InvalidUriOrAnchorThrows() {
+        public void Test_AddHyperlink_InvalidUriOrBookmarkThrows() {
             using var document = WordDocument.Create();
-            Assert.Throws<ArgumentException>(() => document.AddHyperlink("Test", (Uri)null!).Paragraph);
-            Assert.Equal("anchor", Assert.Throws<ArgumentNullException>(() => document.AddHyperlink("Test", (string)null!).Paragraph).ParamName);
-            Assert.Throws<ArgumentException>(() => document.AddHyperlink("Test", string.Empty).Paragraph);
-            Assert.Throws<ArgumentException>(() => document.AddHyperlink("Test", " ").Paragraph);
+            Assert.Equal("uri", Assert.Throws<ArgumentNullException>(() => document.AddHyperlink("Test", (Uri)null!).Paragraph).ParamName);
+            Assert.Equal("bookmarkName", Assert.Throws<ArgumentNullException>(() => document.AddBookmarkLink("Test", (string)null!).Paragraph).ParamName);
+            Assert.Throws<ArgumentException>(() => document.AddBookmarkLink("Test", string.Empty).Paragraph);
+            Assert.Throws<ArgumentException>(() => document.AddBookmarkLink("Test", " ").Paragraph);
         }
     }
 }

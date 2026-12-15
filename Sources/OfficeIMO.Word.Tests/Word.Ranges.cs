@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"(?<=: )\w+"), match => match.Value.ToUpperInvariant()));
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true)));
+                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), new WordHyperlinkOptions { ApplyStyle = true })));
                 document.Find("{{logo}}").Ranges.Single()
                     .Replace(paragraph => paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Points(40), OfficeLength.Points(20)));
                 document.Save();

@@ -902,7 +902,7 @@ public static partial class WordRtfConverterExtensions {
             }
 
             if (run.Hyperlink != null) {
-                wordRun = wordParagraph.AddHyperlink(run.Text, run.Hyperlink, addStyle: true).Paragraph;
+                wordRun = wordParagraph.AddHyperlink(run.Text, run.Hyperlink, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
             } else {
                 wordRun = wordParagraph.AddText(run.Text);
             }

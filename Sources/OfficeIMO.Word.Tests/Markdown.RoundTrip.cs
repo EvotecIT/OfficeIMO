@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests
                 int level2 = 0;
                 list1.AddItem("One", level2);
                 list1.AddTaskItem("Done", true, level2);
-                list1.AddLinkItem("Docs", new Uri("https://example.com"), false, level2);
+                list1.AddLinkItem("Docs", new Uri("https://example.com"), level2);
                 level2++;
                 list1.AddItem("SubOne", level2);
                 level2++;

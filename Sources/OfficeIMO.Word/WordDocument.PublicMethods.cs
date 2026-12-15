@@ -120,45 +120,31 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a hyperlink pointing to an external URI.
+        /// Adds a hyperlink to an external address in a new paragraph.
         /// </summary>
         /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="uri">Target URI.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip for the hyperlink.</param>
-        /// <param name="history">Whether to track link history.</param>
+        /// <param name="uri">Target address. Use <c>AddBookmarkLink</c> to link to a bookmark in the document.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
+        public WordHyperlink AddHyperlink(string text, Uri uri, WordHyperlinkOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
-
-            if (uri == null) {
-                throw new ArgumentException("Uri cannot be null.", nameof(uri));
-            }
-
-            return this.AddParagraph().AddHyperlink(text, uri, addStyle, tooltip, history);
+            ArgumentNullException.ThrowIfNull(uri);
+            return this.AddParagraph().AddHyperlink(text, uri, options);
         }
 
         /// <summary>
-        /// Adds an internal hyperlink pointing to a bookmark.
+        /// Adds a link to a bookmark in the document in a new paragraph.
         /// </summary>
-        /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="anchor">Bookmark anchor.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip for the hyperlink.</param>
-        /// <param name="history">Whether to track link history.</param>
+        /// <param name="text">Display text for the link.</param>
+        /// <param name="bookmarkName">Name of the target bookmark.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
+        public WordHyperlink AddBookmarkLink(string text, string bookmarkName, WordHyperlinkOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
-
-            ArgumentException.ThrowIfNullOrWhiteSpace(anchor);
-
-            return this.AddParagraph().AddHyperlink(text, anchor, addStyle, tooltip, history);
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return this.AddParagraph().AddBookmarkLink(text, bookmarkName, options);
         }
 
         /// <summary>Adds a paragraph holding a chart frame without data, which the typed and shared AddChart overloads fill.</summary>

@@ -20,7 +20,7 @@ public partial class Word {
         WordParagraph heading = document.AddParagraph("PlainMarker ").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         heading.AddText("ItalicMarker ").Italic = true;
-        heading.AddHyperlink("LinkedMarker", new Uri(uri), tooltip: "Heading link metadata");
+        heading.AddHyperlink("LinkedMarker", new Uri(uri), new WordHyperlinkOptions { Tooltip = "Heading link metadata" });
         document.Save();
         using var reopened = WordDocument.Load(source);
         WordHyperlink sourceLink = Assert.Single(reopened.Paragraphs[0].GetRuns(), run => run.IsHyperlink).Hyperlink!;

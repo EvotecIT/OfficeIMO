@@ -368,10 +368,10 @@ public static partial class WordOdtConverterExtensions {
                     OdtHyperlink? link = leaf.TargetLink;
                     if (link != null) {
                         if (OdfUriReference.TryDecodeFragment(link.Href, out string fragment)) {
-                            output = target.AddHyperlink(displayText, fragment, addStyle: true).Paragraph;
+                            output = target.AddBookmarkLink(displayText, fragment, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                         } else if (!link.Href.StartsWith("#", StringComparison.Ordinal)
                             && Uri.TryCreate(link.Href, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-                            output = target.AddHyperlink(displayText, uri, addStyle: true).Paragraph;
+                            output = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                         }
                         if (output != null && convertedLinks.Add(link)) {
                             hyperlinks++;
@@ -467,10 +467,10 @@ public static partial class WordOdtConverterExtensions {
                         OdtHyperlink? fieldLink = leaf.TargetLink;
                         if (fieldLink != null) {
                             if (OdfUriReference.TryDecodeFragment(fieldLink.Href, out string fragment)) {
-                                result = target.AddHyperlink(displayText, fragment, addStyle: true).Paragraph;
+                                result = target.AddBookmarkLink(displayText, fragment, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                             } else if (!fieldLink.Href.StartsWith("#", StringComparison.Ordinal)
                                 && Uri.TryCreate(fieldLink.Href, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-                                result = target.AddHyperlink(displayText, uri, addStyle: true).Paragraph;
+                                result = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                             }
                             if (result != null && convertedLinks.Add(fieldLink)) {
                                 hyperlinks++;

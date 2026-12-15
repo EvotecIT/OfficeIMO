@@ -12,33 +12,33 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-bookmark"), addStyle: true);
+                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-bookmark"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(bodyParagraph, "71", "BodyHyperlinkBookmark", "BodyMarked");
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell-bookmark@example.org"), addStyle: true);
+                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell-bookmark@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(cellParagraph, "72", "CellHyperlinkBookmark", "CellMarked");
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-bookmark"), addStyle: true);
+                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-bookmark"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(headerParagraph, "73", "HeaderHyperlinkBookmark", "HeaderMarked");
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer-bookmark@example.org"), addStyle: true);
+                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer-bookmark@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(footerParagraph, "74", "FooterHyperlinkBookmark", "FooterMarked");
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-bookmark"), addStyle: true);
+                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-bookmark"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(footnoteBody, "75", "FootnoteHyperlinkBookmark", "FootnoteMarked");
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote-bookmark@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote-bookmark@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     ReplaceHyperlinkDisplayWithBookmark(endnoteBody, "76", "EndnoteHyperlinkBookmark", "EndnoteMarked");
 
                     document.Save(docPath);

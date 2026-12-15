@@ -3925,7 +3925,7 @@ namespace OfficeIMO.Tests {
         private WordDocument BuildGoogleDocsBookmarkDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Bookmarks";
-            document.AddParagraph("Jump to ").AddHyperlink("target", "TargetBookmark");
+            document.AddParagraph("Jump to ").AddBookmarkLink("target", "TargetBookmark");
             document.AddParagraph("Target paragraph").AddBookmark("TargetBookmark");
             return document;
         }

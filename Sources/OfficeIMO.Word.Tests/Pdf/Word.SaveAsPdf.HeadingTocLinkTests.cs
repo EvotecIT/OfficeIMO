@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph heading = document.AddParagraph();
                 heading.Style(WordParagraphStyles.Heading1);
-                heading.AddHyperlink("Native linked heading", new System.Uri(linkUri), addStyle: true, tooltip: "Native heading metadata");
+                heading.AddHyperlink("Native linked heading", new System.Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native heading metadata" });
                 document.AddParagraph("Native body after linked heading");
 
                 document.Save();
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Native heading bookmark target").AddBookmark("NativeHeadingTarget");
                 WordParagraph heading = document.AddParagraph();
                 heading.Style(WordParagraphStyles.Heading1);
-                heading.AddHyperlink("Native bookmark linked heading", "NativeHeadingTarget", addStyle: true, tooltip: "Native bookmark heading metadata");
+                heading.AddBookmarkLink("Native bookmark linked heading", "NativeHeadingTarget", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native bookmark heading metadata" });
                 document.AddParagraph("Native body after bookmark linked heading");
 
                 document.Save();
@@ -134,9 +134,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Native paragraph bookmark target").AddBookmark("NativeParagraphTarget");
                 WordParagraph external = document.AddParagraph();
-                external.AddHyperlink("Native paragraph external link", new System.Uri(linkUri), addStyle: true, tooltip: "Native paragraph external metadata");
+                external.AddHyperlink("Native paragraph external link", new System.Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native paragraph external metadata" });
                 WordParagraph internalLink = document.AddParagraph();
-                internalLink.AddHyperlink("Native paragraph bookmark link", "NativeParagraphTarget", addStyle: true, tooltip: "Native paragraph bookmark metadata");
+                internalLink.AddBookmarkLink("Native paragraph bookmark link", "NativeParagraphTarget", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native paragraph bookmark metadata" });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

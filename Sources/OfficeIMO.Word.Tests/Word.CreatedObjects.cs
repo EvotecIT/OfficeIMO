@@ -86,7 +86,7 @@ public sealed class WordCreatedObjectTests {
         using var document = WordDocument.Create();
         WordBookmark bookmark = document.AddBookmark("Original");
         bookmark.Name = "Destination";
-        WordHyperlink link = document.AddHyperlink("Go", "Original");
+        WordHyperlink link = document.AddBookmarkLink("Go", "Original");
         link.Anchor = "Destination";
         WordEquation equation = document.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
         equation.Text = "y";

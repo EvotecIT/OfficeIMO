@@ -1017,6 +1017,46 @@
         "before": "WordReviewReport report = document.InspectReview(token, accepted, rejected);",
         "after": "WordReviewReport report = document.InspectReview([accepted, rejected], token);"
       }
+    },
+    {
+      "id": "word-bookmark-links",
+      "title": "Word links to bookmarks use `AddBookmarkLink`",
+      "action": "rename",
+      "old": [
+        "AddHyperlink(string text, string anchor, bool addStyle, string tooltip, bool history)",
+        "AddHyperlink(string text, Uri uri, bool addStyle, string tooltip, bool history)",
+        "WordRange.AddHyperlink(string anchor)",
+        "WordHyperlink.AddHyperlink(paragraph, ...)",
+        "WordHyperlink.CreateFormattedHyperlink",
+        "WordList.AddLinkItem(text, destination, bool addStyle, int level)"
+      ],
+      "new": [
+        "AddBookmarkLink(string text, string bookmarkName, WordHyperlinkOptions? options)",
+        "AddHyperlink(string text, Uri uri, WordHyperlinkOptions? options)",
+        "WordRange.AddBookmarkLink(string bookmarkName)",
+        "WordHyperlinkOptions",
+        "WordHyperlink.InsertFormattedHyperlinkAfter",
+        "WordList.AddLinkItem(text, destination, int level, WordHyperlinkOptions? options)"
+      ],
+      "replacement": "`AddHyperlink` on documents, sections, headers, footers, paragraphs and ranges takes only a `Uri`, so a string target can no longer turn into a bookmark link by accident; ODF, PDF and Excel all read a string link target as an address. Links to a bookmark use `AddBookmarkLink(text, bookmarkName)`, as in PDF, and the fluent scopes have `BookmarkLink(...)`. The `addStyle`, `tooltip` and `history` arguments moved to `WordHyperlinkOptions` (`ApplyStyle`, `Tooltip`, `History`). The static `WordHyperlink.AddHyperlink(paragraph, text, ...)` overloads are gone (call the paragraph method); the overloads that turn existing runs into a link stay as `WordHyperlink.AddHyperlink(paragraph, runs, uri, options)` and `WordHyperlink.AddBookmarkLink(paragraph, runs, bookmarkName, options)`. `WordHyperlink.CreateFormattedHyperlink(reference, ...)` is `reference.InsertFormattedHyperlinkAfter(...)`.",
+      "renames": [
+        {
+          "old": "paragraph.AddHyperlink(\"See below\", \"Details\")",
+          "new": "paragraph.AddBookmarkLink(\"See below\", \"Details\")"
+        },
+        {
+          "old": "paragraph.AddHyperlink(text, uri, true, \"Tip\")",
+          "new": "paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = \"Tip\" })"
+        },
+        {
+          "old": "range.AddHyperlink(\"Details\")",
+          "new": "range.AddBookmarkLink(\"Details\")"
+        },
+        {
+          "old": "WordHyperlink.CreateFormattedHyperlink(reference, text, uri)",
+          "new": "reference.InsertFormattedHyperlinkAfter(text, uri)"
+        }
+      ]
     }
   ]
 }

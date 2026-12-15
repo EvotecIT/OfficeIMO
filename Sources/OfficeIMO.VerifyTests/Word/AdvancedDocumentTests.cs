@@ -60,14 +60,14 @@ public class AdvancedDocumentTests {
         list.AddItem("Second element of list", 1);
 
         var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"),
-            true, "URL with tooltip").Paragraph;
+            new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "URL with tooltip" }).Paragraph;
         // you can also change the hyperlink text, uri later on using properties
         paragraphWithHyperlink.Hyperlink!.Uri = new Uri("https://evotec.xyz/hub");
         paragraphWithHyperlink.Alignment = WordParagraphAlignment.Center;
 
         list.AddItem("3rd element of list, but added after hyperlink", 0);
         list.AddItem("4th element with hyperlink ")
-            .AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), addStyle: true);
+            .AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), new WordHyperlinkOptions { ApplyStyle = true });
 
         document.AddParagraph();
 

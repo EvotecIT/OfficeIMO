@@ -1583,7 +1583,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             WordTableCell cell = table.Rows[0].Cells[0];
-            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperlink("Native table link", new Uri(linkUri), addStyle: true, tooltip: "Native table link metadata").Paragraph;
+            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperlink("Native table link", new Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native table link metadata" }).Paragraph;
             linkParagraph.Hyperlink!.Anchor = "IgnoredWhenExternalUriExists";
 
             document.Save();
@@ -1830,11 +1830,11 @@ public partial class Word {
                 }
             }
 
-            table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), addStyle: true, tooltip: "Column span metadata");
+            table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Column span metadata" });
             table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
             table.Rows[0].Cells[2].Paragraphs[0].Text = "TopTail";
 
-            table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), addStyle: true, tooltip: "Row span metadata");
+            table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Row span metadata" });
             table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Upper";
             table.Rows[1].Cells[2].Paragraphs[0].Text = "UpperTail";

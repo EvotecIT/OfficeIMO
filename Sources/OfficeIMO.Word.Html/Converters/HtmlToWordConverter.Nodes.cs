@@ -864,9 +864,9 @@ namespace OfficeIMO.Word.Html {
                                         listStack, fmtAnchor, cell, headerFooter, headingList);
                                     linkParaAnchor = inlineContent.Count > 0
                                         ? WordConverterNodes.AddHyperlinkContent(currentParagraph!, inlineContent, anchor, tooltip: title ?? string.Empty, moveContent: true)
-                                        : currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
+                                        : currentParagraph!.AddBookmarkLink(element.TextContent, anchor).Paragraph;
                                 } else {
-                                    linkParaAnchor = currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
+                                    linkParaAnchor = currentParagraph!.AddBookmarkLink(element.TextContent, anchor).Paragraph;
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } anchorFont) {

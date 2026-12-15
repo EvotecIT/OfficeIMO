@@ -381,6 +381,8 @@
 *REMOVED*OfficeIMO.Word.WordImage.ToStream() -> System.IO.MemoryStream!
 *REMOVED*OfficeIMO.Word.WordImageOptimizationItem.Final.get -> OfficeIMO.Drawing.OfficeImageInfo!
 *REMOVED*OfficeIMO.Word.WordImageOptimizationItem.Original.get -> OfficeIMO.Drawing.OfficeImageInfo!
+*REMOVED*OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
@@ -798,11 +800,11 @@ OfficeIMO.Word.WordCustomXmlPart.SchemaReferences.get -> System.Collections.Gene
 OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
 OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
 OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
+OfficeIMO.Word.WordDocument.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
-OfficeIMO.Word.WordDocument.AddHyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordDocument.AddHyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordDocument.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordDocument.AddImageAsync(System.Uri! uri, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, OfficeIMO.OfficeRemoteLoadOptions? remoteImageOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordImage!>!
 OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.Legacy.DocWriteAssessment!
 OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
@@ -840,9 +842,9 @@ OfficeIMO.Word.WordDocument.SaveMacros(string! path, long? maxBytes = null) -> v
 OfficeIMO.Word.WordDocument.SetCommentAuthor(string! name, string! userId, string! providerId = "AD") -> void
 OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.WordFieldUpdateReport!
+OfficeIMO.Word.WordDocumentScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Hyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Hyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Properties(System.Action<OfficeIMO.OfficeDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
@@ -881,8 +883,8 @@ OfficeIMO.Word.WordEffectiveFormatting.SpacingBefore.get -> OfficeIMO.OfficeLeng
 OfficeIMO.Word.WordEffectiveFormatting.Strike.get -> bool
 OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
 OfficeIMO.Word.WordEffectiveFormatting.VerticalTextPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
-OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
-OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+OfficeIMO.Word.WordFooterScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFormField
 OfficeIMO.Word.WordFormField.CalculateOnExit.get -> bool
 OfficeIMO.Word.WordFormField.CalculateOnExit.set -> void
@@ -927,12 +929,12 @@ OfficeIMO.Word.WordFormFieldType
 OfficeIMO.Word.WordFormFieldType.CheckBox = 1 -> OfficeIMO.Word.WordFormFieldType
 OfficeIMO.Word.WordFormFieldType.DropDown = 2 -> OfficeIMO.Word.WordFormFieldType
 OfficeIMO.Word.WordFormFieldType.Text = 0 -> OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordHeaderFooter.AddHyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordHeaderFooter.AddHyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordHeaderFooter.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordHeaderFooter.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordHeaderFooter.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordHeaderFooter.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
-OfficeIMO.Word.WordHeaderScope.Hyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
-OfficeIMO.Word.WordHeaderScope.Hyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+OfficeIMO.Word.WordHeaderScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+OfficeIMO.Word.WordHeaderScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHyperlink
 OfficeIMO.Word.WordHyperlink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordHyperlink.Anchor.get -> string?
@@ -962,6 +964,15 @@ OfficeIMO.Word.WordHyperlink.Tooltip.set -> void
 OfficeIMO.Word.WordHyperlink.Uri.get -> System.Uri?
 OfficeIMO.Word.WordHyperlink.Uri.set -> void
 OfficeIMO.Word.WordHyperlinkFluent
+OfficeIMO.Word.WordHyperlinkOptions
+OfficeIMO.Word.WordHyperlinkOptions.ApplyStyle.get -> bool
+OfficeIMO.Word.WordHyperlinkOptions.ApplyStyle.set -> void
+OfficeIMO.Word.WordHyperlinkOptions.History.get -> bool
+OfficeIMO.Word.WordHyperlinkOptions.History.set -> void
+OfficeIMO.Word.WordHyperlinkOptions.Tooltip.get -> string?
+OfficeIMO.Word.WordHyperlinkOptions.Tooltip.set -> void
+OfficeIMO.Word.WordHyperlinkOptions.WordHyperlinkOptions() -> void
+OfficeIMO.Word.WordHyperlinkOptionsFluent
 OfficeIMO.Word.WordHyperlinkScope
 OfficeIMO.Word.WordHyperlinkScope.Anchor(string? value) -> OfficeIMO.Word.WordHyperlinkScope!
 OfficeIMO.Word.WordHyperlinkScope.DocLocation(string? value) -> OfficeIMO.Word.WordHyperlinkScope!
@@ -993,6 +1004,8 @@ OfficeIMO.Word.WordLineNumbering.Restart.set -> void
 OfficeIMO.Word.WordLineNumbering.Start.get -> int
 OfficeIMO.Word.WordLineNumbering.Start.set -> void
 OfficeIMO.Word.WordLineNumberingFluent
+OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.get -> bool
 OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.set -> void
 OfficeIMO.Word.WordLoadOptions.LossPolicy.get -> OfficeIMO.OfficeLossPolicy
@@ -1035,10 +1048,10 @@ OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.OfficeHeaderFoot
 OfficeIMO.Word.WordPageSetup.IsHeaderLinkedToPrevious(OfficeIMO.OfficeHeaderFooterKind type) -> bool
 OfficeIMO.Word.WordPageSetup.LinkFooterToPrevious(OfficeIMO.OfficeHeaderFooterKind type, bool linked = true) -> void
 OfficeIMO.Word.WordPageSetup.LinkHeaderToPrevious(OfficeIMO.OfficeHeaderFooterKind type, bool linked = true) -> void
+OfficeIMO.Word.WordParagraph.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
-OfficeIMO.Word.WordParagraph.AddHyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordParagraph.AddHyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordParagraph.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
 OfficeIMO.Word.WordParagraph.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
 OfficeIMO.Word.WordParagraph.Alignment.set -> void
@@ -1047,30 +1060,30 @@ OfficeIMO.Word.WordParagraph.Hyperlink.get -> OfficeIMO.Word.WordHyperlink?
 OfficeIMO.Word.WordParagraph.IsHyperlink.get -> bool
 OfficeIMO.Word.WordParagraph.RemoveHyperlink(bool includingParagraph = false) -> void
 OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Hyperlink(System.Action<OfficeIMO.Word.WordHyperlink!>! configure) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.Hyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.Hyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordRange.AddBookmarkLink(string! bookmarkName) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
 OfficeIMO.Word.WordRange.AddHyperlink(System.Uri! uri) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordRange.AddHyperlink(string! anchor) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordReviewReport.GetRevisionsByAuthor(string! author) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
 OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
 OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
 OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
 OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
 OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
+OfficeIMO.Word.WordSection.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text, OfficeIMO.OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
-OfficeIMO.Word.WordSection.AddHyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordSection.AddHyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordSection.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordSection.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordSection.LineNumbering.get -> OfficeIMO.Word.WordLineNumbering!
 OfficeIMO.Word.WordSection.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
 OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
-OfficeIMO.Word.WordSectionScope.Hyperlink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Hyperlink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
+OfficeIMO.Word.WordSectionScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
+OfficeIMO.Word.WordSectionScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.LineNumbering(System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.VerticalAlignment(OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionVerticalAlignment
@@ -1171,11 +1184,8 @@ static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.Word
 static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordFooter.RemoveFooters(OfficeIMO.Word.WordDocument! document, params OfficeIMO.OfficeHeaderFooterKind[]! types) -> void
 static OfficeIMO.Word.WordHeader.RemoveHeaders(OfficeIMO.Word.WordDocument! document, params OfficeIMO.OfficeHeaderFooterKind[]! types) -> void
-static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperlink!
-static OfficeIMO.Word.WordHyperlink.CreateFormattedHyperlink(OfficeIMO.Word.WordHyperlink! reference, string! newText, System.Uri! newUri) -> OfficeIMO.Word.WordHyperlink!
+static OfficeIMO.Word.WordHyperlink.AddBookmarkLink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
+static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlink.DuplicateHyperlink(OfficeIMO.Word.WordHyperlink! reference) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlinkFluent.Anchor(this OfficeIMO.Word.WordHyperlink! wordHyperlink, string? value) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlinkFluent.DocLocation(this OfficeIMO.Word.WordHyperlink! wordHyperlink, string? value) -> OfficeIMO.Word.WordHyperlink!
@@ -1186,6 +1196,9 @@ static OfficeIMO.Word.WordHyperlinkFluent.TargetFrame(this OfficeIMO.Word.WordHy
 static OfficeIMO.Word.WordHyperlinkFluent.Text(this OfficeIMO.Word.WordHyperlink! wordHyperlink, string! value) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlinkFluent.Tooltip(this OfficeIMO.Word.WordHyperlink! wordHyperlink, string? value) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlinkFluent.Uri(this OfficeIMO.Word.WordHyperlink! wordHyperlink, System.Uri? value) -> OfficeIMO.Word.WordHyperlink!
+static OfficeIMO.Word.WordHyperlinkOptionsFluent.ApplyStyle(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, bool value = true) -> OfficeIMO.Word.WordHyperlinkOptions!
+static OfficeIMO.Word.WordHyperlinkOptionsFluent.History(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, bool value = true) -> OfficeIMO.Word.WordHyperlinkOptions!
+static OfficeIMO.Word.WordHyperlinkOptionsFluent.Tooltip(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, string? value) -> OfficeIMO.Word.WordHyperlinkOptions!
 static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!

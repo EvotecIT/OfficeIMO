@@ -345,10 +345,10 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void ReplaceAll_ReplacesSelectedHyperlinkPropertiesOnce(bool withHeader) {
             using WordDocument document = WordDocument.Create();
-            if (withHeader) document.PageSetup.Header.AddHyperlink("Header jump", "Old-target", tooltip: "Old header tip");
+            if (withHeader) document.PageSetup.Header.AddBookmarkLink("Header jump", "Old-target", new WordHyperlinkOptions { Tooltip = "Old header tip" });
             document.AddBookmark("Old-target");
-            document.AddHyperlink("Old site", new Uri("https://old.example.com/page"), tooltip: "Old tip");
-            document.AddHyperlink("Old jump", "Old-target", tooltip: "Old anchor tip");
+            document.AddHyperlink("Old site", new Uri("https://old.example.com/page"), new WordHyperlinkOptions { Tooltip = "Old tip" });
+            document.AddBookmarkLink("Old jump", "Old-target", new WordHyperlinkOptions { Tooltip = "Old anchor tip" });
 
             Assert.Equal(2, document.ReplaceAll("Old", "Older Old"));
             Assert.Equal("https://old.example.com/page", document.Hyperlinks[0].Uri!.OriginalString);

@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "",
+  "breaking": [
+    "word/word-bookmark-links"
+  ]
+}

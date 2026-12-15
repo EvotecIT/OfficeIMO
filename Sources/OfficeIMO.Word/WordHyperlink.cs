@@ -269,37 +269,45 @@ namespace OfficeIMO.Word {
             MarkChanged();
         }
 
-        /// <summary>Adds a hyperlink pointing to the specified anchor within the document.</summary>
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public static WordHyperlink AddHyperlink(WordParagraph paragraph, string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
-#pragma warning restore RS0026, RS0027
-            AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, anchor, null, addStyle, tooltip, history, moveContent: true);
+        /// <summary>Turns existing runs of a paragraph into a link to a bookmark in the document.</summary>
+        /// <param name="paragraph">Paragraph that owns the runs.</param>
+        /// <param name="runs">Runs that become the link text.</param>
+        /// <param name="bookmarkName">Name of the target bookmark.</param>
+        /// <param name="options">Optional link settings.</param>
+        /// <returns>The created link.</returns>
+        public static WordHyperlink AddBookmarkLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string bookmarkName, WordHyperlinkOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return AddLink(paragraph, ReadRuns(runs), bookmarkName, null, options, moveContent: false);
+        }
 
-        /// <summary>Adds a hyperlink pointing to the specified anchor using existing runs.</summary>
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public static WordHyperlink AddHyperlink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
-#pragma warning restore RS0026, RS0027
-            AddLink(paragraph, ReadRuns(runs), anchor, null, addStyle, tooltip, history, moveContent: false);
+        /// <summary>Turns existing runs of a paragraph into a hyperlink to an external address.</summary>
+        /// <param name="paragraph">Paragraph that owns the runs.</param>
+        /// <param name="runs">Runs that become the link text.</param>
+        /// <param name="uri">Link target.</param>
+        /// <param name="options">Optional link settings.</param>
+        /// <returns>The created hyperlink.</returns>
+        public static WordHyperlink AddHyperlink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, WordHyperlinkOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(uri);
+            return AddLink(paragraph, ReadRuns(runs), null, uri, options, moveContent: false);
+        }
 
-        /// <summary>Adds a hyperlink pointing to an external URI.</summary>
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public static WordHyperlink AddHyperlink(WordParagraph paragraph, string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
-#pragma warning restore RS0026, RS0027
-            AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, null, uri, addStyle, tooltip, history, moveContent: true);
+        internal static WordHyperlink AddBookmarkLink(WordParagraph paragraph, string text, string bookmarkName, WordHyperlinkOptions? options) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, bookmarkName, null, options, moveContent: true);
+        }
 
-        /// <summary>Adds a hyperlink pointing to an external URI using existing runs.</summary>
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public static WordHyperlink AddHyperlink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
-#pragma warning restore RS0026, RS0027
-            AddLink(paragraph, ReadRuns(runs), null, uri, addStyle, tooltip, history, moveContent: false);
+        internal static WordHyperlink AddHyperlink(WordParagraph paragraph, string text, Uri uri, WordHyperlinkOptions? options) {
+            ArgumentNullException.ThrowIfNull(uri);
+            return AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, null, uri, options, moveContent: true);
+        }
 
         internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
             bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-            AddLink(paragraph, inlineContent, anchor, null, addStyle, tooltip, history, moveContent).Paragraph;
+            AddLink(paragraph, inlineContent, anchor, null, new WordHyperlinkOptions { ApplyStyle = addStyle, Tooltip = tooltip, History = history }, moveContent).Paragraph;
 
         internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
             bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-            AddLink(paragraph, inlineContent, null, uri, addStyle, tooltip, history, moveContent).Paragraph;
+            AddLink(paragraph, inlineContent, null, uri, new WordHyperlinkOptions { ApplyStyle = addStyle, Tooltip = tooltip, History = history }, moveContent).Paragraph;
 
         private static IEnumerable<OfficeXmlNode> ReadRuns(IEnumerable<WordParagraph> runs) {
             ArgumentNullException.ThrowIfNull(runs);
@@ -307,8 +315,11 @@ namespace OfficeIMO.Word {
         }
 
         private static WordHyperlink AddLink(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string? anchor,
-            Uri? uri, bool addStyle, string tooltip, bool history, bool moveContent) {
+            Uri? uri, WordHyperlinkOptions? options, bool moveContent) {
             ArgumentNullException.ThrowIfNull(paragraph);
+            bool addStyle = options?.ApplyStyle ?? false;
+            string? tooltip = options?.Tooltip;
+            bool history = options?.History ?? true;
             ArgumentNullException.ThrowIfNull(inlineContent);
             OfficeXmlNode parent = paragraph.ParagraphNode;
             OfficeXmlNode link = parent.CreateElement(WordXml.W, "hyperlink");
@@ -356,20 +367,6 @@ namespace OfficeIMO.Word {
             }
             if (properties.WChild("u").IsNone)
                 properties.AddOrdered(WordXml.W, "u", WRPrView.Order).SetAttribute(WordXml.W, "val", "single");
-        }
-
-        /// <summary>
-        /// Creates a hyperlink inserted after the reference link while copying
-        /// the reference formatting.
-        /// </summary>
-        /// <param name="reference">Existing hyperlink used for formatting.</param>
-        /// <param name="newText">Text for the new hyperlink.</param>
-        /// <param name="newUri">Destination of the new hyperlink.</param>
-        /// <returns>Newly created hyperlink.</returns>
-        public static WordHyperlink CreateFormattedHyperlink(WordHyperlink reference, string newText, Uri newUri) {
-            ArgumentNullException.ThrowIfNull(reference);
-
-            return reference.InsertFormattedHyperlinkAfter(newText, newUri);
         }
 
         /// <summary>

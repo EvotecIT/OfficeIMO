@@ -502,7 +502,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var textBox = document.AddTextBox("Hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 // Ensure adding a hyperlink inside a text box doesn't throw and document saves correctly
                 document.Save();
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests {
                 var defaultHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var textBox = defaultHeader.AddTextBox("Header hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 document.Save();
             }

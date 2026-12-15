@@ -3079,11 +3079,11 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Visit ");
-                    paragraph.AddHyperlink("OfficeIMO", new Uri("https://officeimo.net/docs"), addStyle: true);
+                    paragraph.AddHyperlink("OfficeIMO", new Uri("https://officeimo.net/docs"), new WordHyperlinkOptions { ApplyStyle = true });
                     paragraph.AddText(" today");
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Table link", new Uri("mailto:support@example.org"), addStyle: true);
+                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Table link", new Uri("mailto:support@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
 
                     document.Save(docPath);
                 }
@@ -3125,7 +3125,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Mixed ");
-                    paragraph.AddHyperlink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
+                    paragraph.AddHyperlink("A", new Uri("https://officeimo.net/mixed"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new TabChar()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -3166,7 +3166,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    document.AddParagraph("Jump ").AddHyperlink("inside", "TargetBookmark", addStyle: true);
+                    document.AddParagraph("Jump ").AddBookmarkLink("inside", "TargetBookmark", new WordHyperlinkOptions { ApplyStyle = true });
                     document.AddParagraph("Target").AddBookmark("TargetBookmark");
 
                     document.Save(docPath);
@@ -3670,7 +3670,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Open ");
-                paragraph.AddHyperlink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
+                paragraph.AddHyperlink("site", new Uri("https://officeimo.net/docs"), new WordHyperlinkOptions { ApplyStyle = true });
                 WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, h => h.AppendChild(new Run(new FootnoteReference { Id = 1 })));
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -3710,33 +3710,33 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
+                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, bodyParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC body hyperlink inline content control", "BodyLinkOne", "BodyLinkNested", "BodyLinkTwo"));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell@example.org"), addStyle: true);
+                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, cellParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC table hyperlink inline content control", "CellLinkOne", "CellLinkNested", "CellLinkTwo"));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-inline-control"), addStyle: true);
+                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, headerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC header hyperlink inline content control", "HeaderLinkOne", "HeaderLinkNested", "HeaderLinkTwo"));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footer hyperlink inline content control", "FooterLinkOne", "FooterLinkNested", "FooterLinkTwo"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), addStyle: true);
+                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footnote hyperlink inline content control", "FootnoteLinkOne", "FootnoteLinkNested", "FootnoteLinkTwo"));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC endnote hyperlink inline content control", "EndnoteLinkOne", "EndnoteLinkNested", "EndnoteLinkTwo"));
 
                     document.Save(docPath);
@@ -4296,7 +4296,7 @@ namespace OfficeIMO.Tests {
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header ");
-                    header.AddHyperlink("site", new Uri("https://officeimo.net/header"), addStyle: true);
+                    header.AddHyperlink("site", new Uri("https://officeimo.net/header"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4307,7 +4307,7 @@ namespace OfficeIMO.Tests {
                     });
                     header.AddText(" done");
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footer.AddHyperlink("mail", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footer.AddHyperlink("mail", new Uri("mailto:footer@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4438,7 +4438,7 @@ namespace OfficeIMO.Tests {
 
                     WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), addStyle: true);
+                    footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4450,7 +4450,7 @@ namespace OfficeIMO.Tests {
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("endnote ").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6266,7 +6266,7 @@ namespace OfficeIMO.Tests {
                     });
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperlink("A", new Uri("https://officeimo.net/hyphens"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/hyphens"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new NoBreakHyphen()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6318,7 +6318,7 @@ namespace OfficeIMO.Tests {
                     body.Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperlink("A", new Uri("https://officeimo.net/rendered-page-break"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/rendered-page-break"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new LastRenderedPageBreak()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6369,35 +6369,35 @@ namespace OfficeIMO.Tests {
                     WordParagraph body = document.AddParagraph("Body");
                     body.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
                     WordParagraph bodyLink = document.AddParagraph("BodyLink ");
-                    bodyLink.AddHyperlink("site", new Uri("https://officeimo.net/proofing"), addStyle: true);
+                    bodyLink.AddHyperlink("site", new Uri("https://officeimo.net/proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, bodyLink.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cell = table.Rows[0].Cells[0].AddParagraph("Cell", removeExistingParagraphs: true);
                     cell.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.GrammarStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.GrammarEnd }));
-                    cell.AddHyperlink("link", new Uri("https://officeimo.net/table-proofing"), addStyle: true);
+                    cell.AddHyperlink("link", new Uri("https://officeimo.net/table-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, cell.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header");
                     header.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    header.AddHyperlink("link", new Uri("https://officeimo.net/header-proofing"), addStyle: true);
+                    header.AddHyperlink("link", new Uri("https://officeimo.net/header-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer");
                     footer.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footer.AddHyperlink("link", new Uri("https://officeimo.net/footer-proofing"), addStyle: true);
+                    footer.AddHyperlink("link", new Uri("https://officeimo.net/footer-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
                     WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
                     footnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), addStyle: true);
+                    footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
                     WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
                     endnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     document.Save(docPath);

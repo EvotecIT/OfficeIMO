@@ -8,7 +8,7 @@ public sealed class WordHyperlinkRunTests {
     public void AddedRunsKeepTheirOwnFormattingInsideOneLink() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("See ");
-        var link = WordHyperlink.AddHyperlink(paragraph, "the ", new Uri("https://example.com/report?q=1"), tooltip: "Report");
+        var link = WordHyperlink.AddHyperlink(paragraph, "the ", new Uri("https://example.com/report?q=1"), new WordHyperlinkOptions { Tooltip = "Report" });
         var strong = link.AddText("full\treport");
         strong.Bold = true;
         var note = link.AddText("now\nplease");

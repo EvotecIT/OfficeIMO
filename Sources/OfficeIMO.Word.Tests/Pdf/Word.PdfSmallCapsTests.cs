@@ -173,7 +173,7 @@ public sealed class WordPdfSmallCapsTests {
         using WordDocument document = CreateDocument();
         const string uri = "https://example.com/small-caps";
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddHyperlink("AaBb", new Uri(uri), tooltip: "Small caps reference").Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+        paragraph.AddHyperlink("AaBb", new Uri(uri), new WordHyperlinkOptions { Tooltip = "Small caps reference" }).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         byte[] bytes = document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal("AABB", pdf.GetPage(1).Text);

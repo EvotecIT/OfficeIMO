@@ -22,7 +22,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
             document.Save();
             document.SaveAsPdf(pdfPath);
         }

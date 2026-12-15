@@ -72,7 +72,7 @@ public class ImageAndTextBoxTests {
         textBox.AutoFit = WordTextBoxAutoFitType.ResizeShapeToFitText;
         textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
         textBox.VerticalPositionOffset = OfficeLength.Centimeters(1.5);
-        textBox.Paragraphs[0].AddHyperlink(" link", new Uri("https://officeimo.example/header"), addStyle: true);
+        textBox.Paragraphs[0].AddHyperlink(" link", new Uri("https://officeimo.example/header"), new WordHyperlinkOptions { ApplyStyle = true });
 
         await Verifier.Verify(document);
     }

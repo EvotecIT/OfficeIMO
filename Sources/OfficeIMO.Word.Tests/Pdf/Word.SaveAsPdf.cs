@@ -460,7 +460,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfHyperlink.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
             document.Save();
 
             document.SaveAsPdf(pdfPath);
@@ -520,7 +520,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             var target = document.AddParagraph("Bookmark target");
             target.AddBookmark("TargetBookmark");
-            document.AddHyperlink("Go to bookmark", "TargetBookmark");
+            document.AddBookmarkLink("Go to bookmark", "TargetBookmark");
             document.Save();
 
             document.SaveAsPdf(pdfPath);

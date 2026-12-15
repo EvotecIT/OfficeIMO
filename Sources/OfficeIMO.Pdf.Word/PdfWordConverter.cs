@@ -607,8 +607,8 @@ namespace OfficeIMO.Pdf.Word {
                 PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
                 string page = link.PageNumber.ToString(CultureInfo.InvariantCulture);
                 WordParagraph hyperlink = target.IsUri
-                    ? paragraph.AddHyperlink(segment.Text, target.Uri!, addStyle: true, tooltip: "Imported PDF link from page " + page).Paragraph
-                    : paragraph.AddHyperlink(segment.Text, target.Anchor!, addStyle: true, tooltip: "Imported PDF internal link from page " + page).Paragraph;
+                    ? paragraph.AddHyperlink(segment.Text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
+                    : paragraph.AddBookmarkLink(segment.Text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
                 if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
                 if (segment.IsBold) hyperlink.Bold();
                 if (segment.IsItalic) hyperlink.Italic();
@@ -755,9 +755,9 @@ namespace OfficeIMO.Pdf.Word {
             ApplySourceParagraphSpacing(paragraph, options);
             WordParagraph hyperlink;
             if (target.IsUri) {
-                hyperlink = paragraph.AddHyperlink(text, target.Uri!, addStyle: true, tooltip: "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture)).Paragraph;
+                hyperlink = paragraph.AddHyperlink(text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             } else {
-                hyperlink = paragraph.AddHyperlink(text, target.Anchor!, addStyle: true, tooltip: "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture)).Paragraph;
+                hyperlink = paragraph.AddBookmarkLink(text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             }
             if (fontSizePoints > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(BoundEditableFontSize(fontSizePoints.Value));
             ReportReconstructedLink(link, target, text, options);
