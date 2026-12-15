@@ -29,3 +29,5 @@ OfficeIMO.Yaml.YamlSaveOptions.SequenceDashOffset.set -> void
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.get -> int?
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.set -> void
 OfficeIMO.Yaml.YamlWriterOptions.Clone() -> OfficeIMO.Yaml.YamlWriterOptions!
+*REMOVED*OfficeIMO.Yaml.YamlDocument.ToString(OfficeIMO.Yaml.YamlSaveOptions? options) -> string!
+OfficeIMO.Yaml.YamlDocument.ToYaml(OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!

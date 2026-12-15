@@ -14,7 +14,7 @@ public sealed class VCardDocumentTests {
         ContentLineComponent first = document.Cards[0];
         first.AddProperty("EMAIL", "alternate@example.com").SetParameter("TYPE", "home");
 
-        VCardDocument reparsed = VCardDocument.Parse(document.Serialize());
+        VCardDocument reparsed = VCardDocument.Parse(document.ToVCard());
         ContentLineComponent reparsedFirst = reparsed.Cards[0];
 
         Assert.Equal(2, reparsed.Cards.Count);
@@ -38,7 +38,7 @@ public sealed class VCardDocumentTests {
         ContentLineComponent card = document.AddCard(version);
         card.AddProperty("FN", "Versioned contact");
 
-        VCardDocument reparsed = VCardDocument.Parse(document.Serialize());
+        VCardDocument reparsed = VCardDocument.Parse(document.ToVCard());
 
         Assert.Equal(expected, reparsed.Cards.Single().GetFirstProperty("VERSION")!.Value);
     }
@@ -176,7 +176,7 @@ public sealed class VCardDocumentTests {
             issue.Code == "VCARD_COMPONENT_NESTING_INVALID" &&
             issue.ComponentName == "X-VENDOR-COMPONENT");
         Assert.Same(nested, Assert.Single(card.Components));
-        Assert.Contains("BEGIN:X-VENDOR-COMPONENT", document.Serialize(), StringComparison.Ordinal);
+        Assert.Contains("BEGIN:X-VENDOR-COMPONENT", document.ToVCard(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -307,7 +307,7 @@ public sealed class VCardDocumentTests {
             new[] { "urn:uuid:alice", "urn:uuid:bob" });
         group.AddVCardText("NOTE", "Line one\nLine two; retained");
 
-        VCardDocument reparsed = VCardDocument.Parse(document.Serialize());
+        VCardDocument reparsed = VCardDocument.Parse(document.ToVCard());
         ContentLineComponent reparsedGroup = reparsed.Cards.Single();
 
         Assert.Equal("Engineering, Europe", reparsedGroup.GetVCardText("FN"));
@@ -352,7 +352,7 @@ public sealed class VCardDocumentTests {
             "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=\r\n =A9\r\nEND:VCARD\r\n";
 
         VCardDocument parsed = VCardDocument.Parse(source);
-        string serialized = parsed.Serialize();
+        string serialized = parsed.ToVCard();
         VCardDocument reparsed = VCardDocument.Parse(serialized);
 
         Assert.Equal("Jos=C3=A9", parsed.Cards.Single().GetFirstProperty("FN")!.Value);
@@ -371,7 +371,7 @@ public sealed class VCardDocumentTests {
 
         Assert.Equal("AlphaBeta", formattedName.Value);
         Assert.Equal("Doe\", John", formattedName.GetParameter("X-NAME")!.Values.Single());
-        ContentLineProperty reparsed = VCardDocument.Parse(VCardDocument.Parse(source).Serialize())
+        ContentLineProperty reparsed = VCardDocument.Parse(VCardDocument.Parse(source).ToVCard())
             .Cards.Single().GetFirstProperty("FN")!;
         Assert.Equal("AlphaBeta", reparsed.Value);
         Assert.Equal("Doe\", John", reparsed.GetParameter("X-NAME")!.Values.Single());
@@ -389,7 +389,7 @@ public sealed class VCardDocumentTests {
             .SetParameter("CHARSET", "UTF-8")
             .SetParameter("ENCODING", "QUOTED-PRINTABLE");
 
-        string serialized = document.Serialize();
+        string serialized = document.ToVCard();
         string actual = VCardDocument.Parse(serialized).Cards.Single().GetFirstProperty("FN")!.Value;
 
         Assert.DoesNotContain("=\r\n ", serialized, StringComparison.Ordinal);
@@ -421,7 +421,7 @@ public sealed class VCardDocumentTests {
         Assert.Equal("alpha\"beta", parsed.Cards[1].GetFirstProperty("FN")!
             .Parameters.Single().Values.Single());
 
-        string serialized = parsed.Serialize();
+        string serialized = parsed.ToVCard();
         Assert.Contains("X-LITERAL=alpha^nbeta", serialized, StringComparison.Ordinal);
         Assert.DoesNotContain("X-LITERAL=alpha^^nbeta", serialized, StringComparison.Ordinal);
         Assert.Contains("X-QUOTE=alpha^'beta", serialized, StringComparison.Ordinal);
@@ -442,11 +442,11 @@ public sealed class VCardDocumentTests {
         VCardDocument.SetVersion(multiline.Cards.Single(), VCardVersion.V2_1);
         multiline.Cards.Single().AddProperty("FN", "Legacy").SetParameter("X-NAME", "a\nb");
 
-        string serialized = quoted.Serialize();
+        string serialized = quoted.ToVCard();
         Assert.Contains("X-NAME=\"a\\\"b\"", serialized, StringComparison.Ordinal);
         Assert.Equal("a\"b", VCardDocument.Parse(serialized).Cards.Single()
             .GetFirstProperty("FN")!.GetParameter("X-NAME")!.Values.Single());
-        Assert.Throws<InvalidDataException>(() => multiline.Serialize());
+        Assert.Throws<InvalidDataException>(() => multiline.ToVCard());
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public sealed class VCardDocumentTests {
             VCardDocument.SetVersion(document.Cards.Single(), VCardVersion.V3_0);
             document.Cards.Single().AddProperty("FN", "Legacy").SetParameter("X-NAME", value);
 
-            string serialized = document.Serialize();
+            string serialized = document.ToVCard();
             string reparsed = VCardDocument.Parse(serialized).Cards.Single()
                 .GetFirstProperty("FN")!.GetParameter("X-NAME")!.Values.Single();
 
@@ -471,7 +471,7 @@ public sealed class VCardDocumentTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "safe\nEND:VCARD\nBEGIN:VCARD");
 
-        Assert.Throws<InvalidDataException>(() => document.Serialize());
+        Assert.Throws<InvalidDataException>(() => document.ToVCard());
     }
 
     [Theory]
@@ -498,7 +498,7 @@ public sealed class VCardDocumentTests {
 
         Assert.DoesNotContain(document.Validate(), issue =>
             issue.Code == "VCARD_PARAMETER_VALUE_REQUIRED");
-        Assert.Contains("TEL;HOME:12345", document.Serialize(), StringComparison.Ordinal);
+        Assert.Contains("TEL;HOME:12345", document.ToVCard(), StringComparison.Ordinal);
     }
 
     [Fact]

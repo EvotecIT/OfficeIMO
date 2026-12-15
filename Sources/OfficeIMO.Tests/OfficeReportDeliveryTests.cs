@@ -55,7 +55,7 @@ public sealed class OfficeReportDeliveryTests {
             () => LatexDocument.Parse("Text").ToBytes(new LatexSaveOptions { OnReport = reports.Add }),
             () => outline.ToOpml(new OpmlSaveOptions { OnReport = reports.Add }),
             () => CsvDocument.Parse("A\n1").ToCsv(new CsvSaveOptions { OnReport = reports.Add }),
-            () => YamlDocument.Parse("a: 1").ToString(new YamlSaveOptions { OnReport = reports.Add }),
+            () => YamlDocument.Parse("a: 1").ToYaml(new YamlSaveOptions { OnReport = reports.Add }),
             () => markdown.ToMarkdown(new MarkdownSaveOptions { OnReport = reports.Add }),
             () => markdown.ToBytes(new MarkdownSaveOptions { OnReport = reports.Add }),
             () => markdown.ToHtmlParts(new MarkdownHtmlExportOptions { OnReport = reports.Add }),

@@ -49,7 +49,7 @@ public static class YamlFormatter {
             Layout = options.ToWriterOptions(document.WriterOptions),
             QuoteStyle = options.QuoteStyle
         };
-        string text = document.ToString(save);
+        string text = document.ToYaml(save);
         if (options.FinalNewline) return text;
         string trimmed = YamlModelWriter.TrimFinalBreak(text);
         if (trimmed.Length == text.Length) return text;

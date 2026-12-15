@@ -91,7 +91,7 @@ public sealed class BibliographySaveOptions : OfficeOutputOptions {
 }
 
 /// <summary>Result of writing or converting bibliography data.</summary>
-public sealed class BibliographyWriteResult {
+internal sealed class BibliographyWriteResult {
     internal BibliographyWriteResult(string content, byte[] bytes, BibliographyFormat format, bool usedOriginalSource, BibliographyConversionReport report) {
         Content = content;
         Bytes = bytes;

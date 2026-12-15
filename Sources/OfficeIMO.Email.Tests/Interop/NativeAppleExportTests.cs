@@ -48,7 +48,7 @@ public sealed partial class NativeAppleExportTests {
         string zone = SerializeZone(Assert.Single(calendar.GetComponents("VTIMEZONE")));
         meeting.SetProperty("SUMMARY", "OfficeIMO managed edit — Zażółć 日本語");
 
-        IcsDocument reopened = IcsDocument.Parse(calendar.Serialize());
+        IcsDocument reopened = IcsDocument.Parse(calendar.ToIcs());
         Assert.DoesNotContain(reopened.Validate(), issue => issue.Severity == ContentLineValidationSeverity.Error);
         Assert.Equal(zone, SerializeZone(Assert.Single(reopened.GetComponents("VTIMEZONE"))));
         ContentLineComponent updated = Assert.Single(reopened.GetComponents("VEVENT"));
@@ -73,7 +73,7 @@ public sealed partial class NativeAppleExportTests {
             .Where(parameter => parameter.Name.Equals("TYPE", StringComparison.OrdinalIgnoreCase)).SelectMany(parameter => parameter.Values));
         card.SetVCardText("FN", "OfficeIMO managed edit — Zażółć 日本語");
 
-        ContentLineComponent reopened = Assert.Single(VCardDocument.Parse(document.Serialize()).Cards);
+        ContentLineComponent reopened = Assert.Single(VCardDocument.Parse(document.ToVCard()).Cards);
         Assert.Equal("OfficeIMO managed edit — Zażółć 日本語", reopened.GetVCardText("FN"));
         Assert.Equal(ContactPhotoHash, Hash(Convert.FromBase64String(reopened.GetFirstProperty("PHOTO")!.Value)));
         Assert.Equal(email.Parameters.SelectMany(parameter => parameter.Values),
@@ -86,7 +86,7 @@ public sealed partial class NativeAppleExportTests {
     private static string SerializeZone(ContentLineComponent zone) {
         var document = new IcsDocument();
         document.Calendars[0].Components.Add(zone);
-        return document.Serialize();
+        return document.ToIcs();
     }
     private static readonly string[] AttachmentHashes = {
         "a31bc9e0d54f843f4a3c088c88f7542e3ca553a0d9f2ec5956bb1e3ae23621d5",

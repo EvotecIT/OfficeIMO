@@ -52,6 +52,6 @@ public sealed class Settings {
 
 For syntax validation, set `YamlLoadOptions.Strict` or use `Test-OfficeYaml -Strict`. The CLI's `yaml lint --strict` makes warnings fail the command. These switches serve different purposes. Default document loading accepts common indentation extensions and warns on duplicate keys. Configuration providers reject keys that collide after flattening.
 
-If a downstream parser rejects an edited file with an empty mapping key, an implicit document boundary or tabs on a blank line, try `document.ToString(new YamlSaveOptions { Reformat = true })` on a copy. Compare the data in the target application before replacing the file. Reformatting can change unrelated lines.
+If a downstream parser rejects an edited file with an empty mapping key, an implicit document boundary or tabs on a blank line, try `document.ToYaml(new YamlSaveOptions { Reformat = true })` on a copy. Compare the data in the target application before replacing the file. Reformatting can change unrelated lines.
 
 See [typed YAML](/docs/yaml/read-typed/), [editing and merging](/docs/yaml/edit-merge/), [configuration](/docs/yaml/configuration/) and [benchmark evidence](/benchmarks/yaml/).
