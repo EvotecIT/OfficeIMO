@@ -55,6 +55,6 @@ internal static class ProjectDeliveryGantt {
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), view.ToImages(options: images).Single().Bytes);
         File.WriteAllBytes(Path.Combine(folder, "preview.svg"), view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.RenderingProfile(typography)).Single().Bytes);
         view.SaveAsPdf(Path.Combine(folder, "preview.pdf"), new ProjectPdfExportOptions { Typography = typography });
-        view.SaveAsWord(Path.Combine(folder, "report.docx"), new ProjectOfficeExportOptions { Images = images });
+        view.SaveAsWord(Path.Combine(folder, "report.docx"), new ProjectWordExportOptions { Images = images });
     }
 }

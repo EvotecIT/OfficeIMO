@@ -1221,8 +1221,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasemanipulation-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseManipulation.cs.txt",
-      "bytes": 6119,
-      "sha256": "b44e8c08f20ba8aaf08e0da46b6826cb22ebfd70b7ed2c4922b7ded0d7f0e92e",
+      "bytes": 6130,
+      "sha256": "53a11b3be070e0524f7d576d68aedaae2f545b8906d543b8fc6c5730a85b89bd",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1573,8 +1573,8 @@
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5150,
-      "sha256": "92da12a00925d7134ded19d07d47a0bc40984594106cb51eec8c40226956e3bb",
+      "bytes": 5195,
+      "sha256": "456d5017d40f673e4c8cd07b4f86916258a2789ae4fa66a720a06f8fadbc8095",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2621,8 +2621,8 @@
     {
       "id": "project-delivery-gantt-source",
       "path": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "bytes": 3652,
-      "sha256": "e016017d8f73d2f4e72a8677115d4dd37a1ea64ab86f19576d82dd78397ed9fc",
+      "bytes": 3650,
+      "sha256": "c10e0d46958232d39cccbf3102dfcc6dd0d20b6dfe09d5c7ec4441070789be83",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2733,8 +2733,8 @@
     {
       "id": "project-milestone-timeline-source",
       "path": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "bytes": 2831,
-      "sha256": "122e6d98f46e5bcf8d9f14c8cbaf601ef63cf1180b0f0318e8bd620c389203ab",
+      "bytes": 2835,
+      "sha256": "5eb905e73739cb6f103e19f410bf2dd5b2918b9e821d3431d0632b7170cbdb70",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
