@@ -93,7 +93,7 @@ public sealed class EmailMailbox : IDisposable {
     public static Task<EmailMailbox> LoadAsync(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         EmailMailboxReader reader = Reader(options);
-        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await reader.ReadAsync(path, cancellationToken).ConfigureAwait(false), options, path));
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, () => LoadCoreAsync(reader.ReadAsync(path, cancellationToken), options, path));
     }
 
     /// <summary>Asynchronously loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
@@ -103,8 +103,11 @@ public sealed class EmailMailbox : IDisposable {
     public static Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EmailMailboxReader reader = Reader(options);
-        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await reader.ReadAsync(stream, cancellationToken).ConfigureAwait(false), options));
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, () => LoadCoreAsync(reader.ReadAsync(stream, cancellationToken), options, null));
     }
+
+    private static async Task<EmailMailbox> LoadCoreAsync(Task<EmailMailboxReadResult> reading, EmailMailboxLoadOptions? options, string? path) =>
+        RequireMailbox(await reading.ConfigureAwait(false), options, path);
 
     private static EmailMailboxReader Reader(EmailMailboxLoadOptions? options) => new EmailMailboxReader(options ?? new EmailMailboxLoadOptions());
 
