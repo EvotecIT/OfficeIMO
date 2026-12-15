@@ -104,10 +104,10 @@ public sealed class NotebookLinkTests {
     private static OneNoteNotebook CreateNotebook() {
         var notebook = new OneNoteNotebook { Name = "Team" };
         var plans = new OneNoteSection { Name = "Plans" };
-        plans.Pages.Add(new OneNotePage { Title = "Roadmap" });
+        plans.AddPage(new OneNotePage { Title = "Roadmap" });
         var work = new OneNoteSection { Name = "Work" };
         var page = new OneNotePage { Title = "Tasks" };
-        work.Pages.Add(page);
+        work.AddPage(page);
         AddLink(page, "by title", "onenote:Plans.one#Roadmap&end");
         AddLink(page, "whole section", "onenote:Plans.one");
         AddLink(page, "outside", Outside);

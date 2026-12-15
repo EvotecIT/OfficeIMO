@@ -145,7 +145,7 @@ public sealed class ReproducibleWriterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Stable content" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 }

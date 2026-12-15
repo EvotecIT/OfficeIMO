@@ -22,7 +22,7 @@ public sealed class OneNotePdfVisualScenarioTests {
             MediaType = "image/png",
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         var result = section.ConvertToPdfWithEvidence(null, default);
         byte[] pdf = result.ToBytes();

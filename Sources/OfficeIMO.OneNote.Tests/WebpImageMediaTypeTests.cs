@@ -14,7 +14,7 @@ public sealed class WebpImageMediaTypeTests {
             MediaType = "image/webp",
             Bytes = OneNoteBinaryPayload.FromBytes(payload)
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         using var stream = new MemoryStream(section.ToBytes());
         OneNoteSection loaded = OneNoteSection.Load(stream);

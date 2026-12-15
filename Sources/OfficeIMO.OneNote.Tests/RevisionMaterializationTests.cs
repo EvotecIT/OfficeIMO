@@ -8,7 +8,7 @@ public sealed class RevisionMaterializationTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Body" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         byte[] data = section.ToBytes();
         var options = new OneNoteLoadOptions();
 

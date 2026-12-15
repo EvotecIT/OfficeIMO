@@ -15,7 +15,7 @@ public sealed class OutlineElementPreservationTests {
         page.DirectContent.Add(image);
         page.DirectContent.Add(nested);
         var section = new OneNoteSection { Name = "Wrappers" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         OneNoteWriteObjectSpace pageSpace = graph.ObjectSpaces[1];

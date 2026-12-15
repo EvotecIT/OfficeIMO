@@ -465,7 +465,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         var page = new OneNotePage { Title = "Review" };
         paragraph = new OneNoteParagraph();
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

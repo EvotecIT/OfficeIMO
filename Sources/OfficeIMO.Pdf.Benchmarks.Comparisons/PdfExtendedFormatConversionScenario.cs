@@ -113,7 +113,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
                 paragraph.Runs.Add(new OneNoteTextRun { Text = PdfFormatConversionRecordManifest.RecordLine(index) });
                 page.DirectContent.Add(paragraph);
             }
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
         using var stream = new MemoryStream();
         section.Save(stream);

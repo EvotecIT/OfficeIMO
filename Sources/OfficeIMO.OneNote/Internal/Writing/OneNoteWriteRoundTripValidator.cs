@@ -15,8 +15,8 @@ internal static class OneNoteWriteRoundTripValidator {
     }
 
     private static void ValidatePageList(
-        IList<OneNotePage> expected,
-        IList<OneNotePage> actual,
+        IReadOnlyList<OneNotePage> expected,
+        IReadOnlyList<OneNotePage> actual,
         string path,
         PageRole role) {
         if (expected.Count != actual.Count) Fail(path + " page count");
@@ -58,8 +58,8 @@ internal static class OneNoteWriteRoundTripValidator {
             ValidateElement(expected.Outlines[index], actual.Outlines[index], path + "/outline[" + index + "]");
         }
         ValidateElementList(expected.DirectContent, actual.DirectContent, path + "/direct");
-        ValidatePageList(expected.ConflictPages, actual.ConflictPages, path + "/conflicts", PageRole.Conflict);
-        ValidatePageList(expected.VersionHistory, actual.VersionHistory, path + "/versions", PageRole.Version);
+        ValidatePageList(expected.ConflictPages.ToList(), actual.ConflictPages.ToList(), path + "/conflicts", PageRole.Conflict);
+        ValidatePageList(expected.VersionHistory.ToList(), actual.VersionHistory.ToList(), path + "/versions", PageRole.Version);
     }
 
     private static void ValidateElementList(

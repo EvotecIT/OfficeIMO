@@ -111,7 +111,7 @@ internal sealed class OneNoteBuildLane : ScalingLane {
             var paragraph = new OneNoteParagraph();
             paragraph.Runs.Add(new OneNoteTextRun { Text = $"Body text for page {i}." });
             page.DirectContent.Add(paragraph);
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
 
         return section.ToBytes();

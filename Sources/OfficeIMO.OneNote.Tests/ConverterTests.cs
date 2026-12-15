@@ -289,7 +289,7 @@ public sealed class ConverterTests {
             MediaType = "image/tiff",
             Bytes = OneNoteBinaryPayload.FromBytes(sourceTiff)
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
         string html = section.ToHtml(new OneNoteHtmlExportOptions { Mode = OneNoteHtmlProjectionMode.VisualPages }, out OfficeConversionReport report);
 
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -305,7 +305,7 @@ public sealed class ConverterTests {
             var paragraph = new OneNoteParagraph { Layout = new OneNoteLayout { XHalfInches = -0.1D, YHalfInches = 0D, WidthHalfInches = 1D } };
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Clipped" });
             page.DirectContent.Add(paragraph);
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
 
         string html = section.ToHtml(FragmentOptions());
@@ -378,7 +378,7 @@ public sealed class ConverterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Plans", Hyperlink = target });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new System.IO.MemoryStream(section.ToBytes()));
         string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
@@ -396,7 +396,7 @@ public sealed class ConverterTests {
         var section = new OneNoteSection { Name = "Uncovered" };
         var page = new OneNotePage { Title = "Glyphs", PageSize = OneNotePageSize.IndexCard };
         page.DirectContent.Add(Paragraph("Covered words ͸ stay searchable"));
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         var result = section.ConvertToPdfWithEvidence(new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages }, default);
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
@@ -532,7 +532,7 @@ public sealed class ConverterTests {
         var page = new OneNotePage { Title = "Native\vtitle" };
         OneNoteParagraph paragraph = Paragraph(nativeText);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string text = OneNoteMarkdownProjection.ToText(page);
         string markdown = MarkdownText(section, null);
@@ -562,7 +562,7 @@ public sealed class ConverterTests {
         };
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Bounded item" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
@@ -581,7 +581,7 @@ public sealed class ConverterTests {
         var outline = new OneNoteOutline();
         outline.Children.Add(outline);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => OneNoteMarkdownProjection.ToText(outline));
         AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => OneNoteMarkdownProjection.ToMarkdown(outline));
@@ -614,10 +614,10 @@ public sealed class ConverterTests {
         var section = new OneNoteSection { Name = "Related" };
         var conflict = new OneNotePage { Title = "Conflict root" };
         conflict.ConflictPages.Add(conflict);
-        section.Pages.Add(conflict);
+        section.AddPage(conflict);
         var version = new OneNotePage { Title = "Version root" };
         version.VersionHistory.Add(version);
-        section.Pages.Add(version);
+        section.AddPage(version);
 
         string currentOnly = MarkdownText(section, null);
 
@@ -636,7 +636,7 @@ public sealed class ConverterTests {
         var page = new OneNotePage { Title = "Deep page" };
         page.ConflictPages.Add(new OneNotePage { Title = "Nested" });
         var section = new OneNoteSection { Name = "Depth" };
-        section.Pages.Add(page);
+        section.AddPage(page);
         AssertProjectionError(
             "ONENOTE_PROJECTION_PAGE_DEPTH",
             () => section.ToMarkdown(new OneNoteMarkdownExportOptions {
@@ -649,7 +649,7 @@ public sealed class ConverterTests {
         AssertProjectionError(
             "ONENOTE_PROJECTION_CONTENT_DEPTH",
             () => new OneNoteSection {
-                Pages = { new OneNotePage { Outlines = { parent } } }
+                PageList = { new OneNotePage { Outlines = { parent } } }
             }.ToMarkdown(new OneNoteMarkdownExportOptions { MaxContentDepth = 1 }));
     }
 
@@ -659,11 +659,11 @@ public sealed class ConverterTests {
         var contentPage = new OneNotePage { Title = "Content" };
         contentPage.DirectContent.Add(sharedContent);
         contentPage.DirectContent.Add(sharedContent);
-        var contentSection = new OneNoteSection { Pages = { contentPage } };
+        var contentSection = new OneNoteSection { PageList = { contentPage } };
         AssertProjectionError("ONENOTE_PROJECTION_SHARED_CONTENT", () => contentSection.ToMarkdown());
 
         var sharedPage = new OneNotePage { Title = "Page" };
-        var pageSection = new OneNoteSection { Pages = { sharedPage, sharedPage } };
+        var pageSection = new OneNoteSection { PageList = { sharedPage, sharedPage } };
         AssertProjectionError("ONENOTE_PROJECTION_SHARED_PAGE", () => pageSection.ToMarkdown());
 
         var sharedGroup = new OneNoteSectionGroup { Name = "Group" };
@@ -678,7 +678,7 @@ public sealed class ConverterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(null!);
         var section = new OneNoteSection {
-            Pages = { new OneNotePage { DirectContent = { paragraph } } }
+            PageList = { new OneNotePage { DirectContent = { paragraph } } }
         };
 
         AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => OneNoteMarkdownProjection.ToText(paragraph));
@@ -703,7 +703,7 @@ public sealed class ConverterTests {
         var section = new OneNoteSection { Name = "Projection" };
         var page = new OneNotePage { Title = "Title\n# literal heading" };
         page.DirectContent.Add(Paragraph("Text\n> literal quote\n- literal item\n1. literal ordered item"));
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
@@ -720,7 +720,7 @@ public sealed class ConverterTests {
         var section = new OneNoteSection { Name = "Projection" };
         var page = new OneNotePage { Title = "<script>alert('title')</script>" };
         page.DirectContent.Add(Paragraph("<img src=x onerror=alert('body')>"));
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
@@ -746,7 +746,7 @@ public sealed class ConverterTests {
             Hyperlink = unsafeDestination,
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1 })
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
         var projectionOptions = new OneNoteMarkdownExportOptions { AssetUriResolver = _ => unsafeDestination };
 
         string markdown = MarkdownText(section, projectionOptions);
@@ -767,7 +767,7 @@ public sealed class ConverterTests {
         page.DirectContent.Add(new OneNoteMath {
             Latex = "```\n~~~\n<script>alert('math')</script>"
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
@@ -786,7 +786,7 @@ public sealed class ConverterTests {
         row.Cells.Add(Cell("Left | Right"));
         table.Rows.Add(row);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
 
@@ -807,7 +807,7 @@ public sealed class ConverterTests {
         row.Cells.Add(cell);
         table.Rows.Add(row);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = MarkdownText(section, null);
 
@@ -817,7 +817,7 @@ public sealed class ConverterTests {
 
     private static OneNoteSection SectionWithPage(string sectionName, string pageTitle) {
         var section = new OneNoteSection { Name = sectionName };
-        section.Pages.Add(new OneNotePage { Title = pageTitle });
+        section.AddPage(new OneNotePage { Title = pageTitle });
         return section;
     }
 
@@ -871,7 +871,7 @@ public sealed class ConverterTests {
         version.ConflictPages.Add(new OneNotePage { Title = "Historical conflict", IsConflictPage = true });
         page.VersionHistory.Add(version);
 
-        section.Pages.Add(page);
+        section.AddPage(page);
         group.AddSection(section);
         notebook.AddSectionGroup(group);
         return notebook;

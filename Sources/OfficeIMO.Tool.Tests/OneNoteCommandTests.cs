@@ -72,7 +72,7 @@ public sealed class OneNoteCommandTests {
             var section = new OneNoteSection { Name = "Files" };
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(payload) });
-            section.Pages.Add(page);
+            section.AddPage(page);
             string input = Path.Combine(allowed, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
             string attachment = Assert.Single(Directory.GetFiles(Path.Combine(allowed, "Files_onefiles"), "*.onebin"));
@@ -111,7 +111,7 @@ public sealed class OneNoteCommandTests {
             var section = new OneNoteSection { Name = "Files" };
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(inside) });
-            section.Pages.Add(page);
+            section.AddPage(page);
             string input = Path.Combine(allowed, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
             string attachment = Assert.Single(Directory.GetFiles(Path.Combine(allowed, "Files_onefiles"), "*.onebin"));
@@ -144,7 +144,7 @@ public sealed class OneNoteCommandTests {
             var section = new OneNoteSection { Name = "Files" };
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(new byte[4096]) });
-            section.Pages.Add(page);
+            section.AddPage(page);
             string input = Path.Combine(directory, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
             long length = OneNoteLoadOptions.DefaultMaxAssetBytes + 1;

@@ -58,7 +58,7 @@ public sealed class PreservationWriterTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Content " + index });
             outline.Children.Add(paragraph);
             page.Outlines.Add(outline);
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
         section.Pages[1].VersionHistory.Add(new OneNotePage { Title = "Page 1 previous" });
 
@@ -118,7 +118,7 @@ public sealed class PreservationWriterTests {
         AssertNativeSeriesLayout(rewritten, new[] { 3 });
 
         OneNoteSection edited = OneNoteSection.Load(new MemoryStream(native));
-        edited.Pages.Insert(1, new OneNotePage { Title = "Inserted" });
+        edited.InsertPage(1, new OneNotePage { Title = "Inserted" });
         byte[] editedBytes = edited.ToBytes();
         OneNoteSection editedRoundTrip = OneNoteSection.Load(new MemoryStream(editedBytes));
         Assert.Equal(
@@ -143,7 +143,7 @@ public sealed class PreservationWriterTests {
         var current = new OneNotePage { Title = "Current" };
         current.ConflictPages.Add(new OneNotePage { Title = "Conflict without flag" });
         current.VersionHistory.Add(new OneNotePage { Title = "Version without flag" });
-        section.Pages.Add(current);
+        section.AddPage(current);
 
         OneNoteSection roundTrip = OneNoteSection.Load(
             new MemoryStream(section.ToBytes()));
@@ -165,7 +165,7 @@ public sealed class PreservationWriterTests {
         expectedTable.Rows.Add(expectedRow);
         expectedOutline.Children.Add(expectedTable);
         expectedPage.Outlines.Add(expectedOutline);
-        expected.Pages.Add(expectedPage);
+        expected.AddPage(expectedPage);
 
         var actual = new OneNoteSection { Name = "Topology" };
         var actualPage = new OneNotePage { Title = "Page" };
@@ -176,7 +176,7 @@ public sealed class PreservationWriterTests {
         actualTable.Rows.Add(actualRow);
         actualOutline.Children.Add(actualTable);
         actualPage.Outlines.Add(actualOutline);
-        actual.Pages.Add(actualPage);
+        actual.AddPage(actualPage);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(
             () => OneNoteWriteRoundTripValidator.ValidateSection(expected, actual));
@@ -246,7 +246,7 @@ public sealed class PreservationWriterTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Typed content to delete" });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

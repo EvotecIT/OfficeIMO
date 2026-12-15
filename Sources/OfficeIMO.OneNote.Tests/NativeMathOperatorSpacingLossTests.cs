@@ -13,7 +13,7 @@ public sealed class NativeMathOperatorSpacingLossTests {
         OfficeMathExpression expression = OfficeMathMarkup.FromMathMl(mathMl);
         var section = new OneNoteSection { Name = "Operator metadata" };
         var page = new OneNotePage { Title = "Math" };
-        section.Pages.Add(page);
+        section.AddPage(page);
         if (entryPoint == "block-expression") {
             page.DirectContent.Add(new OneNoteMath().Expression(expression));
         } else if (entryPoint == "block-mathml") {

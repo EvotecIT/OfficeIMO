@@ -53,7 +53,7 @@ public sealed class CorruptionSafetyTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Bounded content" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder(1024).BuildSection(section);
         OfficeLimitExceededException layoutException = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -99,7 +99,7 @@ public sealed class CorruptionSafetyTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "first" });
         paragraph.Runs.Add(new OneNoteTextRun { Text = "second" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         OneNoteWriteObjectSpace pageSpace = graph.ObjectSpaces[1];
         int richTextIndex = pageSpace.Objects.ToList().FindIndex(item => item.Jcid == OneNoteSchema.JcidRichTextNode);

@@ -190,7 +190,7 @@ internal static partial class OneNoteReaderAdapter {
         string notebookName = string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : OneNoteTextProjection.Normalize(notebook.Name);
         var aggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
         var metadataAggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
-        foreach (OneNoteDiagnostic diagnostic in notebook.Diagnostics) aggregate.Diagnostics.Add(diagnostic);
+        foreach (OneNoteDiagnostic diagnostic in notebook.Diagnostics) aggregate.DiagnosticList.Add(diagnostic);
         var hierarchy = new List<string>();
         NotebookSectionScope[] scopes = EnumerateNotebookSections(notebook, notebookName).ToArray();
         foreach (NotebookSectionScope scope in scopes) {
@@ -198,16 +198,16 @@ internal static partial class OneNoteReaderAdapter {
             OneNoteSection section = scope.Section;
             PageSelection selection = SelectPages(section, native);
             for (int index = 0; index < selection.Section.Pages.Count; index++) {
-                aggregate.Pages.Add(selection.Section.Pages[index]);
+                aggregate.AddPage(selection.Section.Pages[index]);
                 hierarchy.Add(scope.ParentHierarchy + " > " + selection.Hierarchy[index]);
             }
-            foreach (OneNotePage page in section.Pages) metadataAggregate.Pages.Add(page);
+            foreach (OneNotePage page in section.Pages) metadataAggregate.AddPage(page);
             foreach (OneNoteRevision revision in section.Revisions) {
-                aggregate.Revisions.Add(revision);
-                metadataAggregate.Revisions.Add(revision);
+                aggregate.RevisionList.Add(revision);
+                metadataAggregate.RevisionList.Add(revision);
             }
-            foreach (OneNoteOpaqueObject item in section.UnknownObjects) aggregate.UnknownObjects.Add(item);
-            foreach (OneNoteDiagnostic diagnostic in section.Diagnostics) aggregate.Diagnostics.Add(diagnostic);
+            foreach (OneNoteOpaqueObject item in section.UnknownObjects) aggregate.UnknownObjectList.Add(item);
+            foreach (OneNoteDiagnostic diagnostic in section.Diagnostics) aggregate.DiagnosticList.Add(diagnostic);
         }
         string[] pageHierarchy = hierarchy.ToArray();
         var chunks = new List<ReaderChunk>(BuildChunks(aggregate, source, reader, cancellationToken, pageHierarchy));

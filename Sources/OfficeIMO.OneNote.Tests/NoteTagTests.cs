@@ -111,7 +111,7 @@ public sealed class NoteTagTests {
         table.Rows.Add(row);
         outline.Children.Add(table);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
 
@@ -138,7 +138,7 @@ public sealed class NoteTagTests {
         var outline = new OneNoteOutline();
         outline.Children.Add(Paragraph("Call back", new OneNoteTag { ActionItemType = 40, Shape = 13, Label = "Urgent customer escalation" }));
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string markdown = section.ToMarkdown(new OneNoteMarkdownExportOptions(), out OfficeConversionReport report).ToMarkdown();
 

@@ -104,7 +104,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                 ImportBlock(block, outline.Children, options, result, budget);
             }
             if (outline.Children.Count > 0) page.Outlines.Add(outline);
-            target.Pages.Add(page);
+            target.AddPage(page);
             result.Pages++;
         }
     }

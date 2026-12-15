@@ -146,8 +146,8 @@ public sealed partial class OneNoteRenderingTests {
     [Fact]
     public void SectionAndNotebookBatchExportUseStablePageSelectionAndNames() {
         var section = new OneNoteSection { Name = "Visuals" };
-        section.Pages.Add(CreateVisualPage("First"));
-        section.Pages.Add(CreateVisualPage("Second"));
+        section.AddPage(CreateVisualPage("First"));
+        section.AddPage(CreateVisualPage("Second"));
         var notebook = new OneNoteNotebook { Name = "Notebook" };
         notebook.AddSection(section);
 
@@ -178,7 +178,7 @@ public sealed partial class OneNoteRenderingTests {
     [Fact]
     public void ExportRejectsSelectionsAndSettingsItCannotHonour() {
         var section = new OneNoteSection { Name = "Visuals" };
-        section.Pages.Add(CreateVisualPage("First"));
+        section.AddPage(CreateVisualPage("First"));
         OneNotePage page = section.Pages[0];
 
         Assert.Throws<ArgumentException>(() =>

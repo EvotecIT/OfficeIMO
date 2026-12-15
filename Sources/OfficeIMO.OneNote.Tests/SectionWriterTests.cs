@@ -20,7 +20,7 @@ public sealed class SectionWriterTests {
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
         var section = new OneNoteSection { Name = "Lengths" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         using var stream = new MemoryStream(section.ToBytes());
         OneNotePage read = Assert.Single(OneNoteSection.Load(stream).Pages);
@@ -81,7 +81,7 @@ public sealed class SectionWriterTests {
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void MaximumPageHierarchyLevelRoundTripsWithoutArithmeticOverflow(OneNoteStorageFormat storageFormat) {
         var section = new OneNoteSection { Name = "Hierarchy" };
-        section.Pages.Add(new OneNotePage { Title = "Extreme level", Level = int.MaxValue });
+        section.AddPage(new OneNotePage { Title = "Extreme level", Level = int.MaxValue });
 
         byte[] data = section.ToBytes(new OneNoteSaveOptions {
             StorageFormat = storageFormat
@@ -210,7 +210,7 @@ public sealed class SectionWriterTests {
             FileName = "direct.bin",
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
         Assert.Empty(page.DirectContent);
@@ -421,7 +421,7 @@ public sealed class SectionWriterTests {
         });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
         OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
@@ -468,7 +468,7 @@ public sealed class SectionWriterTests {
             CreatedUtc = created
         });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
 
@@ -489,7 +489,7 @@ public sealed class SectionWriterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Tags.Add(new OneNoteTag { IsTask = true, IsCheckable = false });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -499,7 +499,7 @@ public sealed class SectionWriterTests {
     [Fact]
     public void PageDeletionMarkerCanBeSetAndClearedAcrossPreservedWrites() {
         var section = new OneNoteSection { Name = "Deleted pages" };
-        section.Pages.Add(new OneNotePage { Title = "Recoverable", IsDeleted = true });
+        section.AddPage(new OneNotePage { Title = "Recoverable", IsDeleted = true });
 
         OneNoteSection deleted = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         Assert.True(Assert.Single(deleted.Pages).IsDeleted);
@@ -519,7 +519,7 @@ public sealed class SectionWriterTests {
         conflictParagraph.Runs.Add(new OneNoteTextRun { Text = "Conflicting content" });
         conflict.DirectContent.Add(conflictParagraph);
         page.ConflictPages.Add(conflict);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
         OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
@@ -596,7 +596,7 @@ public sealed class SectionWriterTests {
         });
         version.ConflictPages.Add(versionConflict);
         current.VersionHistory.Add(version);
-        section.Pages.Add(current);
+        section.AddPage(current);
 
         byte[] data = section.ToBytes(new OneNoteSaveOptions { StorageFormat = storageFormat });
         OneNotePage roundTrip = Assert.Single(OneNoteSection.Load(new MemoryStream(data)).Pages);
@@ -674,7 +674,7 @@ public sealed class SectionWriterTests {
         });
         outline.Children.Add(new OneNoteMath { Text = "x+y" });
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         return section;
     }
@@ -701,8 +701,8 @@ public sealed class SectionWriterTests {
         paragraph.Runs.Add(second);
         outline.Children.Add(paragraph);
         parent.Outlines.Add(outline);
-        section.Pages.Add(parent);
-        section.Pages.Add(new OneNotePage { Title = "Child page", Level = 1 });
+        section.AddPage(parent);
+        section.AddPage(new OneNotePage { Title = "Child page", Level = 1 });
         return section;
     }
 
@@ -710,7 +710,7 @@ public sealed class SectionWriterTests {
         var section = new OneNoteSection { Name = "Native table" };
         var page = new OneNotePage { Title = "Table" };
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 
@@ -742,7 +742,7 @@ public sealed class SectionWriterTests {
         versionOutline.Children.Add(versionParagraph);
         version.Outlines.Add(versionOutline);
         page.VersionHistory.Add(version);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

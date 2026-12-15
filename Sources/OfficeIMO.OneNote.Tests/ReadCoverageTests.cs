@@ -47,7 +47,7 @@ public sealed class ReadCoverageTests {
     public void MissingCurrentPageContentAllowsReadingButBlocksNativeSectionSave() {
         var source = new OneNoteSection {
             Name = "Planning",
-            Pages = { new OneNotePage { Title = "Available" }, new OneNotePage { Title = "Unavailable" } }
+            PageList = { new OneNotePage { Title = "Available" }, new OneNotePage { Title = "Unavailable" } }
         };
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(source);
         OneNoteWriteObjectSpace missingPageSpace = graph.ObjectSpaces.Single(space => space.Id.Equals(source.Pages[1].Id));
@@ -69,7 +69,7 @@ public sealed class ReadCoverageTests {
 
     [Fact]
     public void DuplicateCurrentPageReferencesKeepTheSectionComplete() {
-        var source = new OneNoteSection { Name = "Planning", Pages = { new OneNotePage { Title = "Current" } } };
+        var source = new OneNoteSection { Name = "Planning", PageList = { new OneNotePage { Title = "Current" } } };
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(source);
         OneNoteWriteObjectSpace sectionSpace = graph.ObjectSpaces.Single(space => space.Id.Equals(graph.RootObjectSpaceId));
         OneNoteWriteObject series = sectionSpace.Objects.Single(item => item.Jcid == OneNoteSchema.JcidPageSeriesNode);

@@ -32,7 +32,7 @@ public sealed class OneNoteImageExportTextShapingTests {
     [Fact]
     public void OneNoteVisualPdf_ReachesTheSharedTextShapingProvider() {
         var section = new OneNoteSection { Name = "Shaping" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });
@@ -60,7 +60,7 @@ public sealed class OneNoteImageExportTextShapingTests {
     [Fact]
     public async Task OneNoteVisualPdfAsync_ObservesCancellationBeforeHostShaping() {
         var section = new OneNoteSection { Name = "Cancelled shaping" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });

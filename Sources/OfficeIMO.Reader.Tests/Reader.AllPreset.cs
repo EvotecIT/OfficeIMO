@@ -314,7 +314,7 @@ public sealed class ReaderAllPresetTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Reader All OneNote content" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         notebook.AddSection(section);
         return notebook;
     }

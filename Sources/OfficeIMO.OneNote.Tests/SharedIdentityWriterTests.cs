@@ -8,7 +8,7 @@ public sealed class SharedIdentityWriterTests {
         var page = new OneNotePage { Title = "Shared tags" };
         page.DirectContent.Add(TaggedParagraph("First", definitionId));
         page.DirectContent.Add(TaggedParagraph("Second", definitionId));
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));
@@ -32,7 +32,7 @@ public sealed class SharedIdentityWriterTests {
         var page = new OneNotePage { Title = "Shared assets" };
         page.DirectContent.Add(Image("first.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
         page.DirectContent.Add(Image("second.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));

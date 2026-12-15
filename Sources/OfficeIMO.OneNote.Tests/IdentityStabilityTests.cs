@@ -62,7 +62,7 @@ public sealed class IdentityStabilityTests {
         second.Author = shared;
         page.DirectContent.Add(first);
         page.DirectContent.Add(second);
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { StorageFormat = storageFormat };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));
@@ -156,7 +156,7 @@ public sealed class IdentityStabilityTests {
         version.DirectContent.Add(Paragraph("Version text"));
         page.VersionHistory.Add(version);
 
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

@@ -244,7 +244,7 @@ public sealed class ConversionPairRoutesTests {
                 settings.RtfHtml = new RtfHtmlExportOptions();
                 settings.RtfHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
             } else if (extension == ".one") {
-                using (var section = OneNoteSection.Create()) { section.Pages.Add(new OneNotePage { Title = "Styled" }); section.Save(input); }
+                using (var section = OneNoteSection.Create()) { section.AddPage(new OneNotePage { Title = "Styled" }); section.Save(input); }
                 settings.OneNoteHtml = new OneNoteHtmlExportOptions();
                 settings.OneNoteHtml.HtmlOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
             } else {
@@ -295,12 +295,12 @@ public sealed class ConversionPairRoutesTests {
         notebook.Name = "Notebook";
         var section = OneNoteSection.Create();
         section.Name = "Root";
-        section.Pages.Add(new OneNotePage { Title = "Root marker" });
+        section.AddPage(new OneNotePage { Title = "Root marker" });
         notebook.AddSection(section);
         var group = new OneNoteSectionGroup { Name = "Group" };
         var nested = OneNoteSection.Create();
         nested.Name = "Nested";
-        nested.Pages.Add(new OneNotePage { Title = "Nested marker" });
+        nested.AddPage(new OneNotePage { Title = "Nested marker" });
         group.AddSection(nested);
         notebook.AddSectionGroup(group);
         return notebook;

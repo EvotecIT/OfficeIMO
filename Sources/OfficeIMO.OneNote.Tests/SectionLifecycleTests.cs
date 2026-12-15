@@ -9,7 +9,7 @@ public sealed class SectionLifecycleTests {
         try {
             using var section = OneNoteSection.Create(path);
             section.Name = "Lifecycle";
-            section.Pages.Add(new OneNotePage { Title = "First" });
+            section.AddPage(new OneNotePage { Title = "First" });
             Assert.False(File.Exists(path));
             section.Save();
             using var loaded = OneNoteSection.Load(path);

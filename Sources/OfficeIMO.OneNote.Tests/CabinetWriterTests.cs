@@ -69,7 +69,7 @@ public sealed class CabinetWriterTests {
         var outline = new OneNoteOutline();
         outline.Children.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) } } });
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
         notebook.AddSection(section);
 
         byte[] stored = notebook.ToBytes();

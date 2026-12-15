@@ -110,7 +110,7 @@ public sealed class HtmlImportTests {
     [Fact]
     public void OneNoteHtmlExportExposesTheSharedTextResultContract() {
         var section = new OneNoteSection { Name = "Notes" };
-        section.Pages.Add(new OneNotePage { Title = "Page" });
+        section.AddPage(new OneNotePage { Title = "Page" });
 
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence();
 
@@ -129,7 +129,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -154,7 +154,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -175,7 +175,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence(
             new OneNoteMarkdownExportOptions { MaxContentDepth = 1 }).Value;
@@ -198,7 +198,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         Assert.Contains("<ol data-level=\"0\" start=\"4\"><li>Four</li><li>Five</li><li value=\"9\">Nine</li></ol>", html, StringComparison.Ordinal);
@@ -234,7 +234,7 @@ public sealed class HtmlImportTests {
         table.Rows.Add(row);
         page.DirectContent.Add(paragraph);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         Assert.Contains("#33669980", html, StringComparison.OrdinalIgnoreCase);
@@ -272,7 +272,7 @@ public sealed class HtmlImportTests {
         child.Runs.Add(new OneNoteTextRun { Text = "Child" });
         parent.Children.Add(child);
         page.DirectContent.Add(parent);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -290,7 +290,7 @@ public sealed class HtmlImportTests {
             OfficeIMO.Drawing.OfficeMath.Number("2"));
         paragraph.AddMath(expected);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         HtmlToOneNoteSectionResult imported = HtmlConversionDocument.Parse(html).ConvertToOneNoteSectionWithEvidence();

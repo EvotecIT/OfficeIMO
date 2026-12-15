@@ -134,7 +134,7 @@ public sealed class OneNoteTextFormattingTests {
         var page = new OneNotePage { Title = "Typography", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
         var section = new OneNoteSection { Name = "Typography" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OfficeImageExportResult result = Assert.Single(section.ToImages(new OneNoteImageExportOptions { Format = format }));
 

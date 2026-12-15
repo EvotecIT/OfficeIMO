@@ -476,7 +476,7 @@ public sealed class FssHttpPackageTests {
                 Bytes = OneNoteBinaryPayload.FromBytes(payloads[index])
             });
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section.ToBytes(new OneNoteSaveOptions { StorageFormat = OneNoteStorageFormat.FileSynchronizationPackage });
     }
 

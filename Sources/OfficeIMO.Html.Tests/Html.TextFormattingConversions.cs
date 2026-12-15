@@ -864,7 +864,7 @@ public class HtmlTextFormattingConversionTests {
         authored.Style.Subscript = true;
         paragraph.Runs.Add(authored);
         page.DirectContent.Add(paragraph);
-        source.Pages.Add(page);
+        source.AddPage(page);
 
         HtmlTextConversionResult exported = source.ConvertToHtmlWithEvidence();
         Assert.Contains("font-family:&quot;Aptos&quot;", exported.Value, StringComparison.OrdinalIgnoreCase);

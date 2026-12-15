@@ -6,14 +6,14 @@ public sealed class OneNotePageSemanticsTests {
     [Fact]
     public void NamedPageSizesWriteCanonicalDimensionsForTheirOrientation() {
         var section = new OneNoteSection { Name = "Page geometry" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "Portrait",
             PageSize = OneNotePageSize.Letter,
             Orientation = OfficePageOrientation.Portrait,
             WidthHalfInches = 999,
             HeightHalfInches = 888
         });
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "Landscape",
             PageSize = OneNotePageSize.Letter,
             Orientation = OfficePageOrientation.Landscape,
@@ -32,7 +32,7 @@ public sealed class OneNotePageSemanticsTests {
     [Fact]
     public void CustomPageSizeRequiresBothNativeDimensions() {
         var section = new OneNoteSection { Name = "Custom page geometry" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "Incomplete custom page",
             PageSize = OneNotePageSize.Custom,
             WidthHalfInches = 17
@@ -95,7 +95,7 @@ public sealed class OneNotePageSemanticsTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Overlay" });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject imageNode = Assert.Single(pageSpace.Objects, item => item.Jcid == OneNoteSchema.JcidImageNode);

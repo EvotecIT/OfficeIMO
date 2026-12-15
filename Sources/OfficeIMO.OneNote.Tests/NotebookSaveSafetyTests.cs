@@ -13,7 +13,7 @@ public sealed class NotebookSaveSafetyTests {
             var notebook = new OneNoteNotebook { Name = "Source" };
             OneNoteSection section = OneNoteSection.Create();
             section.Name = "Notes";
-            section.Pages.Add(new OneNotePage { Title = "Original page" });
+            section.AddPage(new OneNotePage { Title = "Original page" });
             notebook.AddSection(section);
             notebook.Save(packagePath);
             if (!readPackage) notebook.SaveToDirectory(notebookPath);
@@ -135,7 +135,7 @@ public sealed class NotebookSaveSafetyTests {
         try {
             string sectionPath = Path.Combine(directory, "Planning.one");
             using (OneNoteSection section = OneNoteSection.Create(sectionPath)) {
-                section.Pages.Add(new OneNotePage { Title = "Before" });
+                section.AddPage(new OneNotePage { Title = "Before" });
                 section.Save();
             }
 
@@ -159,7 +159,7 @@ public sealed class NotebookSaveSafetyTests {
         string sectionPath = Path.Combine(directory, "Planning.one");
         try {
             using OneNoteSection section = OneNoteSection.Create(sectionPath);
-            section.Pages.Add(new OneNotePage { Title = "Original" });
+            section.AddPage(new OneNotePage { Title = "Original" });
             section.Save();
             byte[] original = File.ReadAllBytes(sectionPath);
             File.SetAttributes(sectionPath, File.GetAttributes(sectionPath) | FileAttributes.ReadOnly);

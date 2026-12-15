@@ -186,17 +186,41 @@ public sealed partial class OneNoteSection : IDisposable {
     /// </summary>
     public string? SensitivityLabelInfo { get; set; }
 
-    /// <summary>Ordered top-level pages and subpages.</summary>
-    public IList<OneNotePage> Pages { get; } = new List<OneNotePage>();
+    /// <summary>
+    /// Ordered top-level pages and subpages. Use <see cref="AddPage"/>, <see cref="InsertPage"/> and <see cref="RemovePage"/> to change them.
+    /// </summary>
+    public IReadOnlyList<OneNotePage> Pages => PageList;
 
     /// <summary>Revision metadata associated with the section object space.</summary>
-    public IList<OneNoteRevision> Revisions { get; } = new List<OneNoteRevision>();
+    public IReadOnlyList<OneNoteRevision> Revisions => RevisionList;
 
     /// <summary>Opaque section objects preserved for loss-aware writing.</summary>
-    public IList<OneNoteOpaqueObject> UnknownObjects { get; } = new List<OneNoteOpaqueObject>();
+    public IReadOnlyList<OneNoteOpaqueObject> UnknownObjects => UnknownObjectList;
 
     /// <summary>Diagnostics produced while loading the section.</summary>
-    public IList<OneNoteDiagnostic> Diagnostics { get; } = new List<OneNoteDiagnostic>();
+    public IReadOnlyList<OneNoteDiagnostic> Diagnostics => DiagnosticList;
+
+    internal List<OneNotePage> PageList { get; } = new List<OneNotePage>();
+    internal List<OneNoteRevision> RevisionList { get; } = new List<OneNoteRevision>();
+    internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
+    internal List<OneNoteDiagnostic> DiagnosticList { get; } = new List<OneNoteDiagnostic>();
+
+    /// <summary>Appends a page or subpage and returns it. A subpage follows its parent and uses a higher <see cref="OneNotePage.Level"/>.</summary>
+    public OneNotePage AddPage(OneNotePage page) {
+        ArgumentNullException.ThrowIfNull(page);
+        PageList.Add(page);
+        return page;
+    }
+
+    /// <summary>Inserts a page or subpage at a zero-based position and returns it.</summary>
+    public OneNotePage InsertPage(int index, OneNotePage page) {
+        ArgumentNullException.ThrowIfNull(page);
+        PageList.Insert(index, page);
+        return page;
+    }
+
+    /// <summary>Removes a page. Returns false when the page is not in the section.</summary>
+    public bool RemovePage(OneNotePage page) => PageList.Remove(page);
 
 }
 

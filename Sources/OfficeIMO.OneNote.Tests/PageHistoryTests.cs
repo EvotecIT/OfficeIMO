@@ -47,7 +47,7 @@ public sealed class PageHistoryTests {
     public void NewSectionsHaveNoRetainedRevisions() {
         var section = new OneNoteSection { Name = "New" };
         var page = new OneNotePage { Title = "Draft" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         Assert.Empty(section.GetPageRevisions(page));
         Assert.Throws<InvalidOperationException>(() => section.LoadPageRevision(page, new OneNoteRevision()));

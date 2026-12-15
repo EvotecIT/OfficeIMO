@@ -25,7 +25,7 @@ public sealed class NativeInkMathWriterTests {
         stroke.AddPoint(0.1, 0.2, 0.25).AddPoint(0.4, 0.8, 1.0).AddPoint(1.1, 0.6, 0.5);
         ink.Ink.Add(stroke);
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNotePage resultPage = Assert.Single(roundTrip.Pages);
@@ -69,7 +69,7 @@ public sealed class NativeInkMathWriterTests {
         var ink = new OneNoteInk();
         ink.Ink.Add(new OfficeInkStroke().AddPoint(0.1D, 0.2D).AddPoint(0.3D, 0.4D));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
         byte[] bytes = section.ToBytes();
         var options = new OneNoteLoadOptions { MaxInkPathValues = 3 };
 
@@ -87,7 +87,7 @@ public sealed class NativeInkMathWriterTests {
         var ink = new OneNoteInk();
         ink.Ink.Add(new OfficeInkStroke().AddPoint(0.1D, 0.2D).AddPoint(0.3D, 0.4D));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
@@ -113,7 +113,7 @@ public sealed class NativeInkMathWriterTests {
         }.AddPoint(0.2, 0.5).AddPoint(0.8, 0.5);
         ink.Ink.Add(highlighter);
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace graph = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         ulong[] transparency = graph.Objects
@@ -139,7 +139,7 @@ public sealed class NativeInkMathWriterTests {
         var ink = new OneNoteInk();
         ink.Ink.Add(new OfficeInkStroke { Width = 2D, Height = 4D }.AddPoint(10D, 20D));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace graph = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject inkData = Assert.Single(graph.Objects, item => item.Jcid == OneNoteSchema.JcidInkDataNode);
@@ -160,7 +160,7 @@ public sealed class NativeInkMathWriterTests {
             OfficeMath.Row(OfficeMath.Identifier("x"), OfficeMath.Operator("+"), OfficeMath.Number("1")),
             OfficeMath.Radical(OfficeMath.Identifier("y")));
         page.DirectContent.Add(new OneNoteMath { MathMl = OfficeMathMarkup.ToMathMl(expression) });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteParagraph result = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.Single());
@@ -179,7 +179,7 @@ public sealed class NativeInkMathWriterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.AddMath(expression);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteParagraph result = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.Single());
@@ -196,7 +196,7 @@ public sealed class NativeInkMathWriterTests {
         ink.PreservedStrokeObjectIds.Add(preservedStrokeId);
         ink.PreservedInkBoundingBox = InkBounds(-10, -20, 30, 40);
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject inkData = Assert.Single(pageSpace.Objects, item => item.Jcid == OneNoteSchema.JcidInkDataNode);
@@ -217,7 +217,7 @@ public sealed class NativeInkMathWriterTests {
         ink.PreservedStrokeObjectIds.Add(preservedStrokeId);
         ink.Ink.Add(new OfficeInkStroke().AddPoint(0.1D, 0.2D).AddPoint(0.3D, 0.4D));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder(preserveUnknownData: false).BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject inkData = Assert.Single(pageSpace.Objects, item => item.Jcid == OneNoteSchema.JcidInkDataNode);
@@ -241,7 +241,7 @@ public sealed class NativeInkMathWriterTests {
         stroke.RecognitionAlternatives.Add("hullo");
         ink.Ink.Add(stroke);
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNotePage loadedPage = Assert.Single(loaded.Pages);
@@ -287,7 +287,7 @@ public sealed class NativeInkMathWriterTests {
             Transform = OfficeTransform.Scale(2, 3)
         }.AddPoint(0.1, 0.2).AddPoint(0.3, 0.4));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OfficeInkStroke actual = Assert.Single(Assert.IsType<OneNoteInk>(
@@ -310,7 +310,7 @@ public sealed class NativeInkMathWriterTests {
             Transform = new OfficeTransform(1D, 0D, 0.5D, 1D, 0D, 0D)
         }.AddPoint(0.1D, 0.2D).AddPoint(0.3D, 0.4D));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -327,7 +327,7 @@ public sealed class NativeInkMathWriterTests {
         ink.PreservedStrokeObjectIds.Add(new OneNoteExtendedGuid(Guid.NewGuid(), 7, 17));
         ink.Ink.Add(new OfficeInkStroke().AddPoint(2, 3).AddPoint(4, 5));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject inkData = Assert.Single(pageSpace.Objects, item => item.Jcid == OneNoteSchema.JcidInkDataNode);
@@ -347,7 +347,7 @@ public sealed class NativeInkMathWriterTests {
         var ink = new OneNoteInk();
         ink.PreservedStrokeObjectIds.Add(new OneNoteExtendedGuid(Guid.NewGuid(), 7, 17));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -362,7 +362,7 @@ public sealed class NativeInkMathWriterTests {
         var stroke = new OfficeInkStroke().AddPoint(0.1, 0.2).AddPoint(0.3, 0.4);
         ink.Ink.Add(stroke);
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNotePage loadedPage = Assert.Single(loaded.Pages);
@@ -422,7 +422,7 @@ public sealed class NativeInkMathWriterTests {
         ink.Ink.Add(new OfficeInkStroke { Width = 0.04, Height = 0.06 }
             .AddPoint(0.25, 0.5).AddPoint(1.5, 2.25));
         page.DirectContent.Add(ink);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNotePage loadedPage = Assert.Single(loaded.Pages);
@@ -452,7 +452,7 @@ public sealed class NativeInkMathWriterTests {
         var child = new OneNoteInk();
         child.Ink.Add(new OfficeInkStroke().AddPoint(0.1, 0.2).AddPoint(0.3, 0.4));
         page.DirectContent.Add(child);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNotePage loadedPage = Assert.Single(loaded.Pages);
@@ -487,7 +487,7 @@ public sealed class NativeInkMathWriterTests {
             RecordingId = recordingId,
             Duration = TimeSpan.FromMilliseconds(12_345)
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] bytes = section.ToBytes();
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(bytes));
@@ -515,7 +515,7 @@ public sealed class NativeInkMathWriterTests {
             RecordingKind = OneNoteMediaKind.Video,
             RecordingId = Guid.NewGuid()
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteMedia actual = Assert.IsType<OneNoteMedia>(
@@ -538,7 +538,7 @@ public sealed class NativeInkMathWriterTests {
         paragraph.AddMath(expression);
         paragraph.Runs.Add(new OneNoteTextRun { Text = "." });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteParagraph result = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.Single());
@@ -562,7 +562,7 @@ public sealed class NativeInkMathWriterTests {
         second.Style.Bold = true;
         second.Hyperlink = "https://example.com/math";
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteParagraph actual = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.Single());
@@ -603,7 +603,7 @@ public sealed class NativeInkMathWriterTests {
         var paragraph = new OneNoteParagraph();
         OneNoteTextRun authoredRun = paragraph.AddMath(expression);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] bytes = section.ToBytes();
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(bytes));
@@ -625,7 +625,7 @@ public sealed class NativeInkMathWriterTests {
             OfficeMath.Function("sin", OfficeMath.Identifier("beta"))));
         run.TransformTextCase(OfficeTextCase.Uppercase, CultureInfo.InvariantCulture);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteTextRun actual = Assert.Single(Assert.IsType<OneNoteParagraph>(
@@ -701,7 +701,7 @@ public sealed class NativeInkMathWriterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.AddMath(OfficeMath.Matrix(1, 256, Enumerable.Range(0, 256).Select(index => OfficeMath.Number(index.ToString())).ToArray()));
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -722,7 +722,7 @@ public sealed class NativeInkMathWriterTests {
             var paragraph = new OneNoteParagraph();
             paragraph.AddMath(expression);
             page.DirectContent.Add(paragraph);
-            section.Pages.Add(page);
+            section.AddPage(page);
 
             OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -763,7 +763,7 @@ public sealed class NativeInkMathWriterTests {
         var section = new OneNoteSection { Name = "Preserved math" };
         var page = new OneNotePage { Title = "Math" };
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];
         OneNoteWriteObject richText = Assert.Single(pageSpace.Objects, item =>

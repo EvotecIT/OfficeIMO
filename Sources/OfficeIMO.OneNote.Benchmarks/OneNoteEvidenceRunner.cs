@@ -179,7 +179,7 @@ internal static class OneNoteEvidenceRunner {
             return new OneNoteOperationResult(null, loaded);
         }
 
-        loaded.Pages.Add(OneNoteBenchmarkCorpus.CreateEditPage(loaded.Pages.Count));
+        loaded.AddPage(OneNoteBenchmarkCorpus.CreateEditPage(loaded.Pages.Count));
         byte[] edited = loaded.ToBytes(CreateEvidenceWriterOptions());
         return new OneNoteOperationResult(edited, loaded);
     }
@@ -206,7 +206,7 @@ internal static class OneNoteEvidenceRunner {
             throw new InvalidOperationException(operation + "/" + scale.Name + " lost the edit marker.");
         }
         OneNoteSection expectedSection = OneNoteBenchmarkCorpus.CreateSection(scale.PageCount);
-        if (edited) expectedSection.Pages.Add(OneNoteBenchmarkCorpus.CreateEditPage(expectedSection.Pages.Count));
+        if (edited) expectedSection.AddPage(OneNoteBenchmarkCorpus.CreateEditPage(expectedSection.Pages.Count));
         OneNoteCorpusObservation expected = OneNoteBenchmarkCorpus.Observe(expectedSection);
         if (observation != expected) {
             throw new InvalidOperationException(operation + "/" + scale.Name + " failed exact ordered semantic validation.");

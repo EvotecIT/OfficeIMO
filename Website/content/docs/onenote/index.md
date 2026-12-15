@@ -57,7 +57,7 @@ foreach (string task in new[] { "Validate the package", "Update the docs", "Publ
     page.DirectContent.Add(item);
 }
 
-section.Pages.Add(page);
+section.AddPage(page);
 section.Save();
 ```
 

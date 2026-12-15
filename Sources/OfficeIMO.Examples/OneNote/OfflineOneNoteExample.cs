@@ -36,7 +36,7 @@ internal static class OfflineOneNoteExample {
             IsCheckable = true
         });
         page.DirectContent.Add(item);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string sectionPath = Path.Combine(folderPath, "OfficeIMO-OneNote.one");
         section.Save(sectionPath);

@@ -65,7 +65,7 @@ public sealed class OneNoteVisualPdfLifecycleTests {
     [InlineData(true)]
     public void VisualByteOutputProducesReadablePdf(bool notebookSource) {
         var section = new OneNoteSection { Name = "Visual lifecycle" };
-        section.Pages.Add(new OneNotePage { Title = "A", PageSize = OneNotePageSize.IndexCard });
+        section.AddPage(new OneNotePage { Title = "A", PageSize = OneNotePageSize.IndexCard });
         var notebook = new OneNoteNotebook();
         notebook.AddSection(section);
         var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages };

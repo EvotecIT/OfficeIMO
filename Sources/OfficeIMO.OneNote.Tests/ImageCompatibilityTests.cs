@@ -98,7 +98,7 @@ public sealed class ImageCompatibilityTests {
             HeightHalfInches = 10.6666669845581,
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
         return new OneNoteWriteGraphBuilder().BuildSection(section);
     }
 
