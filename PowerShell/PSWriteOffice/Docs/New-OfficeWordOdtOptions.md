@@ -4,25 +4,25 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeWordOpenDocumentOptions
+# New-OfficeWordOdtOptions
 ## SYNOPSIS
-Creates Word/OpenDocument conversion settings.
+Creates Word to ODT conversion settings.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordOpenDocumentOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
+New-OfficeWordOdtOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates Word/OpenDocument conversion settings.
+Creates Word to ODT conversion settings.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeWordOpenDocumentOptions -NoImages -NoHeadersAndFooters
-Convert-OfficeDocument -Path .\Report.docx -To OpenDocument -OutputPath .\Report.odt -Options $options
+PS> $options = New-OfficeWordOdtOptions -NoImages -NoHeadersAndFooters
+Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $options
 ```
 
 
@@ -45,7 +45,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoHeadersAndFooters
-Copy default headers and footers.
+Omit default headers and footers.
 
 ```yaml
 Type: SwitchParameter
@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoImages
-Copy supported inline images.
+Omit embedded images.
 
 ```yaml
 Type: SwitchParameter
@@ -85,7 +85,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions`
+- `OfficeIMO.Word.OpenDocument.WordOdtExportOptions`
 
 ## RELATED LINKS
 

@@ -4,32 +4,48 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficePowerPointOpenDocumentOptions
+# New-OfficeOdsExcelOptions
 ## SYNOPSIS
-Creates PowerPoint/OpenDocument conversion settings.
+Creates ODS to Excel conversion settings.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointOpenDocumentOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoSpeakerNotes] [-NoBasicFormatting] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [<CommonParameters>]
+New-OfficeOdsExcelOptions [-LossPolicy <OfficeLossPolicy>] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Creates PowerPoint/OpenDocument conversion settings.
+Creates ODS to Excel conversion settings.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficePowerPointOpenDocumentOptions -NoSpeakerNotes
-Convert-OfficeDocument -Path ./Review.pptx -To OpenDocument -Options $options
+PS> $options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $options
 ```
 
 
 ## PARAMETERS
 
+### -IncludeBasicStyles
+Copy common font, fill, and number-format styles.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -LossPolicy
-Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).
+Whether conversion loss is reported or rejected.
 
 ```yaml
 Type: OfficeLossPolicy
@@ -44,8 +60,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxTableColumns
-Gets or sets the maximum number of columns in a converted table.
+### -MaxCells
+Maximum cells materialized during conversion.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxColumns
+Maximum spreadsheet columns.
 
 ```yaml
 Type: Int32
@@ -60,59 +92,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxTableRows
-Gets or sets the maximum number of rows in a converted table.
+### -MaxRows
+Maximum spreadsheet rows.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoBasicFormatting
-Gets or sets whether common fill, outline and run formatting is omitted.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoImages
-Gets or sets whether embedded images are omitted.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSpeakerNotes
-Gets or sets whether speaker notes are omitted.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -133,7 +117,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions`
+- `OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions`
 
 ## RELATED LINKS
 

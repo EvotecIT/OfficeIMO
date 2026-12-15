@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Open-OfficeAsciiDoc
 ## SYNOPSIS
-Parses an AsciiDoc file or source string into OfficeIMO's native document model.
+Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAsciiDoc [-Path] <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc [-Path] <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAsciiDoc -LiteralPath <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc -LiteralPath <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeAsciiDoc -Text <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc -Text <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,22 +48,6 @@ Open-OfficeAsciiDoc -Text 'Value'
 
 
 ## PARAMETERS
-
-### -AsResult
-Return the parse result with diagnostics instead of only the document.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -LiteralPath
 Exact input path without wildcard expansion.
@@ -139,7 +123,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.AsciiDoc.AsciiDocDocument`
-- `OfficeIMO.AsciiDoc.AsciiDocParseResult`
 
 ## RELATED LINKS
 
