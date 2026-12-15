@@ -24,6 +24,27 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
+            List<string>? styles = GetFloatingLayoutStyles(anchor, wrap, image.Width?.ToEmus() ?? 0D, image.OccurrenceNode, document);
+            if (styles == null) return;
+
+            // Inline SVG markup is parsed into its own document, so the output document is passed explicitly.
+            string? ownStyle = element.GetAttribute("style");
+            string layout = string.Join(";", styles);
+            SetOutputAttribute(owner, element, "style",
+                string.IsNullOrWhiteSpace(ownStyle) ? layout : ownStyle!.TrimEnd(' ', ';') + ";" + layout, "Image:float");
+        }
+
+        /// <summary>
+        /// The CSS for an anchored drawing of the given width: square, tight and through wrapping float to the side
+        /// the drawing sits on, with Word's wrap distances as margins, and top-and-bottom wrapping puts it on its
+        /// own line. Null for wrapping that leaves the drawing in the text flow (behind or in front of the text).
+        /// </summary>
+        private static List<string>? GetFloatingLayoutStyles(
+            OfficeXmlNode anchor,
+            WordImageTextWrapping? wrap,
+            double widthEmus,
+            OfficeXmlNode occurrence,
+            WordDocument document) {
             var styles = new List<string>();
             // A distance on the square, tight or through wrap element overrides the anchor's.
             OfficeXmlNode wrapElement = GetSideWrapElement(anchor);
@@ -33,7 +54,7 @@ namespace OfficeIMO.Word.Html {
                 case WordImageTextWrapping.Square:
                 case WordImageTextWrapping.Tight:
                 case WordImageTextWrapping.Through:
-                    string? side = GetFloatSide(anchor, wrapElement, image, document);
+                    string? side = GetFloatSide(anchor, wrapElement, widthEmus, occurrence, document);
                     if (side == null) {
                         AddBlockLayout(styles, "center", top, bottom);
                         break;
@@ -49,14 +70,9 @@ namespace OfficeIMO.Word.Html {
                     AddBlockLayout(styles, GetHorizontalAlignment(anchor), top, bottom);
                     break;
                 default:
-                    return;
+                    return null;
             }
-
-            // Inline SVG markup is parsed into its own document, so the output document is passed explicitly.
-            string? ownStyle = element.GetAttribute("style");
-            string layout = string.Join(";", styles);
-            SetOutputAttribute(owner, element, "style",
-                string.IsNullOrWhiteSpace(ownStyle) ? layout : ownStyle!.TrimEnd(' ', ';') + ";" + layout, "Image:float");
+            return styles;
 
             long? Distance(string name) => wrapElement.Int64Attribute(name) ?? anchor.Int64Attribute(name);
         }
@@ -79,7 +95,7 @@ namespace OfficeIMO.Word.Html {
 
         // Word wraps text on both sides of a picture centred between them, which CSS cannot draw, so a
         // centred picture gets a line of its own (null).
-        private static string? GetFloatSide(OfficeXmlNode anchor, OfficeXmlNode wrapElement, WordImage image, WordDocument document) {
+        private static string? GetFloatSide(OfficeXmlNode anchor, OfficeXmlNode wrapElement, double widthEmus, OfficeXmlNode occurrence, WordDocument document) {
             switch (wrapElement.Attribute("wrapText")) {
                 case "left":
                     return "right";
@@ -98,7 +114,7 @@ namespace OfficeIMO.Word.Html {
                     return null;
             }
 
-            return IsRightOfCentre(anchor, image, document) ? "right" : "left";
+            return IsRightOfCentre(anchor, widthEmus, occurrence, document) ? "right" : "left";
         }
 
         private static string? GetHorizontalAlignment(OfficeXmlNode anchor) {
@@ -106,19 +122,18 @@ namespace OfficeIMO.Word.Html {
             return alignment.IsNone ? null : alignment.InnerText.Trim();
         }
 
-        private static bool IsRightOfCentre(OfficeXmlNode anchor, WordImage image, WordDocument document) {
+        private static bool IsRightOfCentre(OfficeXmlNode anchor, double widthEmus, OfficeXmlNode occurrence, WordDocument document) {
             OfficeXmlNode position = anchor.Child(WordXml.Wp, "positionH");
             if (!long.TryParse(position.Child(WordXml.Wp, "posOffset").InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long offset)) {
                 return false;
             }
-            double? referenceWidth = GetHorizontalReferenceWidthEmus(image, document, position.Attribute("relativeFrom"));
+            double? referenceWidth = GetHorizontalReferenceWidthEmus(occurrence, document, position.Attribute("relativeFrom"));
             if (referenceWidth is not double width || width <= 0) return false;
-            double pictureWidth = image.Width?.ToEmus() ?? 0D;
-            return offset + pictureWidth / 2D > width / 2D;
+            return offset + widthEmus / 2D > width / 2D;
         }
 
-        private static double? GetHorizontalReferenceWidthEmus(WordImage image, WordDocument document, string? relativeFrom) {
-            OfficeXmlNode paragraph = image.OccurrenceNode.AncestorOrSelf(WordXml.W, "p");
+        private static double? GetHorizontalReferenceWidthEmus(OfficeXmlNode occurrence, WordDocument document, string? relativeFrom) {
+            OfficeXmlNode paragraph = occurrence.AncestorOrSelf(WordXml.W, "p");
             WordSection? section = paragraph.IsNone ? null : WordParagraph.Wrap(document, paragraph).GetBodySection();
             section ??= document.Sections.FirstOrDefault();
             if (section?.PageSetup.Size.Width is not OfficeLength pageWidth) return null;
