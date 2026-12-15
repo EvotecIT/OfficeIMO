@@ -28,10 +28,12 @@ internal static class DrawDocument {
         edited.Save(Path.Combine(folderPath, "workflow-edited.odg"));
 
         // This profile approximates text and styling; inspect the report before using the preview.
-        OdfConversionResult<OfficeDrawing> projection = edited.Pages[0].ToDrawing();
-        foreach (var mapping in projection.Report.Mappings)
+        OdfConversionReport? report = null;
+        OfficeDrawing scene = edited.Pages[0].ToDrawing(new OdgDrawingOptions {
+            OnReport = finished => report = (OdfConversionReport)finished
+        });
+        foreach (var mapping in report!.Mappings)
             Console.WriteLine($"{mapping.Feature}: {mapping.Status}");
-        OfficeDrawing scene = projection.Value;
         File.WriteAllText(Path.Combine(folderPath, "workflow.svg"),
             OfficeDrawingSvgExporter.ToSvg(scene, 1, OfficeSvgSizeUnit.Point));
         PdfDocument.Create().Compose(document => document.Page(pdfPage => pdfPage

@@ -17,7 +17,7 @@ public class OpenDocumentOdgGeometryTests {
         var shape = kind == "path" ? page.Shapes.AddPath(bounds, box, "M0 0L11 0 11 11 0 11Z") :
             kind == "polygon" ? page.Shapes.AddPolygon(bounds, box, points) : page.Shapes.AddPolyline(bounds, box, points);
         foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var projected = Assert.Single(read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+            var projected = Assert.Single(read.Pages[0].ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Equal(new OfficePoint(100, 100), projected.PathCommands[2].Point);
             Assert.Equal(100, projected.Width); Assert.Equal(100, projected.Height);
         }
@@ -84,7 +84,7 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Equal(6, document.Pages.Count);
         foreach (OdgPage page in document.Pages) {
             OdgShape shape = Assert.Single(page.Shapes);
-            var result = page.ToDrawing().RequireSupported();
+            var result = page.ProjectDrawing().RequireSupported();
             Assert.Single(result.Value.Elements.OfType<OfficeDrawingEffectGroup>());
             Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "page-style");
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "hairline-stroke");
@@ -110,7 +110,7 @@ public class OpenDocumentOdgGeometryTests {
         var bounds = new OdfRect(OdfLength.Points(10), OdfLength.Points(20), OdfLength.Points(80), OdfLength.Points(40));
         var shape = page.Shapes.AddPath(bounds, new OdfViewBox(-100, 50, 400, 200), "M-100 50 L300 50 L300 250 Z");
         shape.FillRule = OfficeFillRule.EvenOdd;
-        var projected = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
+        var projected = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(10, projected.X); Assert.Equal(20, projected.Y);
         Assert.Equal(new OfficePoint(0, 0), projected.Shape.PathCommands[0].Point);
         Assert.Equal(new OfficePoint(80, 40), projected.Shape.PathCommands[2].Point);
@@ -118,7 +118,7 @@ public class OpenDocumentOdgGeometryTests {
         shape.PathCommands(new[] { OfficePathCommand.MoveTo(-100, 50), OfficePathCommand.QuadraticBezierTo(100, 150, 300, 250) });
         shape.Bounds = new OdfRect(bounds.X, bounds.Y, OdfLength.Points(160), bounds.Height);
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
-        projected = Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
+        projected = Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(OfficePathCommandKind.QuadraticBezierTo, projected.Shape.PathCommands[1].Kind);
         Assert.Equal(new OfficePoint(160, 40), projected.Shape.PathCommands[1].Point);
         Assert.Equal(new OfficePoint(80, 20), projected.Shape.PathCommands[1].ControlPoint1);
@@ -134,7 +134,7 @@ public class OpenDocumentOdgGeometryTests {
         polygon.Points(Enumerable.Reverse(points));
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(Enumerable.Reverse(points), read.Pages[0].Shapes[0].Points);
-        var geometry = read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>().ToList();
+        var geometry = read.Pages[0].ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>().ToList();
         Assert.Equal(2, geometry.Count);
         Assert.Equal(OfficePathCommandKind.Close, geometry[0].Shape.PathCommands.Last().Kind);
         Assert.Equal(OfficePathCommandKind.LineTo, geometry[1].Shape.PathCommands.Last().Kind);
@@ -145,12 +145,12 @@ public class OpenDocumentOdgGeometryTests {
     public void RoundedRectangleRadiiFollowNativePrecedenceAndClampToTheCurrentBounds() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddRoundedRectangle(OdfRect.FromCentimeters(1, 1, 4, 2), OdfLength.Centimeters(5));
-        var rounded = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+        var rounded = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(OfficeShapeKind.RoundedRectangle, rounded.Kind);
         Assert.Equal(OdfLength.Centimeters(1).ToPoints(), rounded.CornerRadius, 3);
         shape.CornerRadiusX = OdfLength.Centimeters(1); shape.CornerRadiusY = OdfLength.Centimeters(0.25);
         Assert.Null(shape.CornerRadius);
-        var elliptical = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+        var elliptical = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(OfficeShapeKind.Path, elliptical.Kind);
         Assert.Contains(elliptical.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
         shape.CornerRadius = OdfLength.Points(5);
@@ -173,6 +173,6 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Throws<ArgumentException>(() => shape.ViewBox = default);
         Assert.Single(page.Shapes);
         shape.Element.SetAttributeValue(OdfNamespaces.Svg + "d", "invalid");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 }

@@ -16,7 +16,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var shape = Custom(document.AddPage(), data, new OdfViewBox(0, 0, 100, 100));
         shape.Bounds = new OdfRect(P(0), P(0), P(100), P(100));
         foreach (var read in RoundTrips(document)) {
-            var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
+            var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
             var first = commands[commands.Count - 2];
             var second = commands.Last();
@@ -39,7 +39,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var page = document.AddPage();
         var shape = Custom(page, path, new OdfViewBox(0, 0, 100, 50));
         shape.Bounds = new OdfRect(P(10), P(20), P(100), P(50));
-        var drawing = page.ToDrawing().RequireSupported().Value;
+        var drawing = page.ProjectDrawing().RequireSupported().Value;
         var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
         Assert.Equal(new OfficePoint(x, y), commands[path[0] == 'M' ? 1 : 0].Point);
         Assert.Equal(OfficePathCommandKind.CubicBezierTo, commands.Last().Kind);
@@ -52,7 +52,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var page = document.AddPage();
         var shape = Custom(page, "M0 50 T100 50 100 50 0 0.00000001 N", new OdfViewBox(0, 0, 200, 100));
         shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
-        var drawing = page.ToDrawing().RequireSupported().Value;
+        var drawing = page.ProjectDrawing().RequireSupported().Value;
         var endpoint = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands.Last().Point;
         Assert.Equal(200, endpoint.X, 8);
         Assert.Equal(50.00000001745329, endpoint.Y, 9);
@@ -66,7 +66,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var shape = Custom(document.AddPage(), path, new OdfViewBox(0, 0, 200, 100));
         shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
         foreach (var read in RoundTrips(document)) {
-            var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
+            var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
             Assert.Equal(x, commands[0].Point.X, 8);
             Assert.Equal(y, commands[0].Point.Y, 8);
@@ -92,7 +92,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
             native.SetAttributeValue(OdfNamespaces.Draw + "mirror-horizontal", mirrorX);
             native.SetAttributeValue(OdfNamespaces.Draw + "mirror-vertical", mirrorY); document.MarkPartDirty("content.xml");
             foreach (var read in RoundTrips(document)) {
-                var result = read.Pages[0].ToDrawing().RequireSupported();
+                var result = read.Pages[0].ProjectDrawing().RequireSupported();
                 var projected = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
                 Assert.Equal(new OfficePoint(mirrorX ? size : 0, mirrorY ? size : 0), projected.PathCommands[0].Point);
                 Assert.Equal(new OfficePoint(mirrorX ? 0 : size, mirrorY ? 0 : size), projected.PathCommands[2].Point);
@@ -112,7 +112,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         }) {
             var document = OdgDocument.Create(); var page = document.AddPage();
             Custom(page, path, new OdfViewBox(0, 0, 100, 100));
-            var projected = Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>());
+            var projected = Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>());
             var commands = projected.Shape.PathCommands.ToArray(); Assert.Equal(20000, commands.Length);
             if (expected != null) Assert.Equal(expected, commands);
             expected = commands;
@@ -134,7 +134,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         string expected = native.ToString(); document.MarkPartDirty("content.xml");
         foreach (var read in RoundTrips(document)) {
             string before = read.GetXml("content.xml").ToString();
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var projected = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(10, projected.X); Assert.Equal(20, projected.Y);
             Assert.Equal(new OfficePoint(mirrorX ? 160 : 0, mirrorY ? 40 : 0), projected.Shape.PathCommands[0].Point);
@@ -151,7 +151,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         shape.Bounds = new OdfRect(P(10), P(10), P(100), P(100)); shape.FillRule = OfficeFillRule.NonZero;
         shape.FillColor = OdfColor.Parse("00ff00"); shape.StrokeColor = null;
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var geometry = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Equal(OfficeFillRule.EvenOdd, geometry.FillRule);
             var pixels = OfficeDrawingRasterRenderer.Render(result.Value);
@@ -165,7 +165,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, "M0,0 Q25 50 50 0 C50 -1e1 75 -10 100 0 N", new OdfViewBox(0, -10, 100, 60));
         shape.Bounds = new OdfRect(P(10), P(20), P(100), P(60));
-        var path = Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+        var path = Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
         Assert.Equal(OfficePathCommandKind.QuadraticBezierTo, path[1].Kind);
         Assert.Equal(new OfficePoint(25, 60), path[1].ControlPoint1);
         Assert.Equal(OfficePathCommandKind.CubicBezierTo, path[2].Kind);
@@ -181,7 +181,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var shape = Custom(page, FormattableString.Invariant($"U100 50 100 50 {start} {end} Z N"), new OdfViewBox(0, 0, 200, 100));
         shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
         foreach (var read in RoundTrips(document)) {
-            var geometry = Assert.Single(read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+            var geometry = Assert.Single(read.Pages[0].ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Contains(geometry.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
             Assert.All(geometry.PathCommands.Where(command => command.Kind == OfficePathCommandKind.CubicBezierTo), command => {
                 foreach (OfficePoint point in new[] { command.Point, command.ControlPoint1, command.ControlPoint2 }) {
@@ -218,11 +218,11 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + "type", "rectangle");
         shape.Text = "Retained caption";
         foreach (var read in RoundTrips(document)) {
-            string before = read.GetXml("content.xml").ToString(); var result = read.Pages[0].ToDrawing();
+            string before = read.GetXml("content.xml").ToString(); var result = read.Pages[0].ProjectDrawing();
             Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             Assert.Equal(data, (string?)read.Pages[0].Shapes[0].Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.Attribute(OdfNamespaces.Draw + "enhanced-path"));
             Assert.Equal(before, read.GetXml("content.xml").ToString());
         }
@@ -237,8 +237,8 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, "M0 0L100 100 N", new OdfViewBox(0, 0, 100, 100));
         shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + name, value);
-        Assert.Empty(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Empty(page.ProjectDrawing().Value.Elements);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -246,9 +246,9 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, "M0 0L100 0 100 100Z N", new OdfViewBox(0, 0, 100, 100)); shape.Text = "Caption";
         shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + "text-areas", "25 25 75 75");
-        var result = page.ToDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()); Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var result = page.ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()); Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":enhanced-text-area", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         shape.Element.Add(new XElement(OdfNamespaces.Text + "p"));
         shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + "text-areas", "25 25 75 75");
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":enhanced-text-area", StringComparison.Ordinal));
         }
@@ -275,11 +275,11 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         shape.AddList(numbered).AddItem("");
         shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + attribute, value);
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
+            var result = read.Pages[0].ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             var caption = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.False(string.IsNullOrEmpty(Assert.Single(caption.Paragraphs).Label?.Run.Text));
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":enhanced-text-area", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }
     }
 
@@ -288,7 +288,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-master-artwork.odg"));
         foreach (var read in RoundTrips(document)) {
             string[] before = new[] { read.GetXml("content.xml").ToString(), read.GetXml("styles.xml").ToString() };
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Equal(6, result.Value.Elements.OfType<OfficeDrawingShape>().Count());
             Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("modifier references"));
             Assert.Equal(before, new[] { read.GetXml("content.xml").ToString(), read.GetXml("styles.xml").ToString() });
@@ -302,7 +302,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         string path = textLimit ? new string(' ', 1024 * 1024 + 1) : "M0 0" + string.Concat(Enumerable.Repeat("L1 1", 20000)) + " N";
         var shape = Custom(page, path, new OdfViewBox(0, 0, 100, 100));
-        string before = shape.ToXml().ToString(); var result = page.ToDrawing();
+        string before = shape.ToXml().ToString(); var result = page.ProjectDrawing();
         Assert.Empty(result.Value.Elements);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("exceeds"));
         Assert.Equal(before, shape.ToXml().ToString());

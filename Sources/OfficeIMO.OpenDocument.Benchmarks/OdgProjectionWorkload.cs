@@ -10,7 +10,7 @@ public sealed class OdgProjectionWorkload {
     private readonly int _pageCount;
     private readonly bool _fields;
     private readonly string[] _sourceParts;
-    private OdfConversionResult<IReadOnlyList<OfficeDrawing>>? _result;
+    private IReadOnlyList<OfficeDrawing>? _result;
 
     /// <summary>Creates pages sharing one master/layout; input preparation is outside measurement.</summary>
     public OdgProjectionWorkload(int pageCount, bool fields) {
@@ -33,16 +33,17 @@ public sealed class OdgProjectionWorkload {
 
     /// <summary>Projects the entire document using the public bounded conversion contract.</summary>
     public void Execute() {
-        _result = _document.ToDrawings();
-        _result.Report.RequireNoSkippedOrUnsupported();
+        _result = _document.ToDrawings(new OdgDrawingOptions {
+            OnReport = report => ((OdfConversionReport)report).RequireNoSkippedOrUnsupported()
+        });
     }
 
     /// <summary>Checks every output page and leaves input generation/readback outside timing.</summary>
     public void Validate() {
-        if (_result == null || _result.Value.Count != _pageCount) throw new InvalidOperationException("Projection did not return every source page.");
+        if (_result == null || _result.Count != _pageCount) throw new InvalidOperationException("Projection did not return every source page.");
         long checksum = 0;
         for (int index = 0; index < _pageCount; index++) {
-            var drawing = _result.Value[index];
+            var drawing = _result[index];
             if (Math.Abs(drawing.Width - OdfLength.Centimeters(21).ToPoints()) > 0.000001 ||
                 Math.Abs(drawing.Height - OdfLength.Centimeters(29.7).ToPoints()) > 0.000001)
                 throw new InvalidOperationException("Projection changed page dimensions.");

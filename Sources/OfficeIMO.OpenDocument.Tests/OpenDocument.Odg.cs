@@ -22,7 +22,7 @@ public class OpenDocumentOdgTests {
         Assert.Equal("VCLMTF", Encoding.ASCII.GetString(expected, 0, 6));
         using var flat = new MemoryStream(); preview.SaveFlatXml(flat); flat.Position = 0;
         Assert.Equal(expected, OdgDocument.LoadFlatXml(flat).Pages[0].Shapes[0].GetImageBytes());
-        Assert.True(preview.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+        Assert.True(preview.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
     }
 
     [Fact]
@@ -70,11 +70,11 @@ public class OpenDocumentOdgTests {
         page.Shapes[0].Text = "Edited text";
         OdgDocument loaded = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.True(XNode.DeepEquals(custom, loaded.Pages[0].Shapes[1].ToXml()));
-        OdfConversionResult<OfficeDrawing> projection = loaded.Pages[0].ToDrawing();
+        OdfConversionResult<OfficeDrawing> projection = loaded.Pages[0].ProjectDrawing();
         Assert.True(projection.Report.HasSkippedOrUnsupported);
         Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:3D" && mapping.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains("Edited text", OfficeDrawingSvgExporter.ToSvg(projection.Value!, 1, OfficeSvgSizeUnit.Point));
-        Assert.Throws<OdfConversionLossException>(() => loaded.Pages[0].ToDrawing(OfficeLossPolicy.Fail));
+        Assert.Throws<OdfConversionLossException>(() => loaded.Pages[0].ProjectDrawing(OfficeLossPolicy.Fail));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class OpenDocumentOdgTests {
         front.Element.SetAttributeValue(OdfNamespaces.Draw + "z-index", 5);
         back.Element.SetAttributeValue(OdfNamespaces.Draw + "z-index", 2);
         Assert.Equal(new[] { "Back", "Front" }, page.Shapes.Select(shape => shape.Name));
-        Assert.Equal(new[] { "Back", "Front" }, page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
+        Assert.Equal(new[] { "Back", "Front" }, page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
         page.Shapes.Move(0, 1);
         OdgShape added = page.Shapes.AddEllipse(OdfRect.FromCentimeters(3, 3, 1, 1), "Last");
         Assert.Equal(new[] { "Front", "Back", "Last" }, page.Shapes.Select(shape => shape.Name));

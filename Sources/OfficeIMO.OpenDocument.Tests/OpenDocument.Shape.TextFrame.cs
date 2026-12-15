@@ -30,7 +30,7 @@ public sealed class OpenDocumentShapeTextFrameTests {
             Assert.Null(properties.Attribute(OdfNamespaces.Fo + "padding"));
 
             string[] before = XmlState(reopened);
-            var drawing = reopened.Pages[0].ToDrawing().RequireSupported();
+            var drawing = reopened.Pages[0].ProjectDrawing().RequireSupported();
             var text = Assert.Single(drawing.Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal(area, text.TextAreaAlignment); Assert.Equal(wrap, text.WrapText);
             Assert.Equal(vertical switch {
@@ -124,11 +124,11 @@ public sealed class OpenDocumentShapeTextFrameTests {
         var reopened = Reopen(document, flat); var actual = reopened.Pages[0].Shapes[0];
         Assert.Equal(padding, actual.TextPadding);
         Assert.Null(GraphicStyle(actual).Element.Element(OdfNamespaces.Style + "graphic-properties")!.Attribute(OdfNamespaces.Fo + "padding"));
-        string[] before = XmlState(reopened); var result = reopened.Pages[0].ToDrawing();
+        string[] before = XmlState(reopened); var result = reopened.Pages[0].ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped &&
             mapping.Message != null && mapping.Message.IndexOf("padding", StringComparison.Ordinal) >= 0);
-        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(reopened));
         actual.TextPadding = null; Assert.Null(actual.TextPadding);
     }
@@ -247,7 +247,7 @@ public sealed class OpenDocumentShapeTextFrameTests {
         AssertMargins(imported); AssertMargins(Reopen(destination, flat).Pages[0]);
 
         static void AssertMargins(OdgPage actualPage) {
-            var texts = actualPage.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
+            var texts = actualPage.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
             Assert.Equal(2, texts.Length);
             // A default shorthand captured above a named parent must not hide that parent's explicit right side.
             var sideMargins = Assert.Single(texts[1].Paragraphs).Margins;
@@ -376,11 +376,11 @@ public sealed class OpenDocumentShapeTextFrameTests {
         Assert.Equal(OdfTextAreaVerticalAlignment.Justify, actual.TextVerticalAlignment);
         Assert.Equal("justify", (string?)GraphicStyle(actual).Element.Element(OdfNamespaces.Style + "graphic-properties")!
             .Attribute(OdfNamespaces.Draw + "textarea-vertical-align"));
-        string[] before = XmlState(reopened); var result = reopened.Pages[0].ToDrawing();
+        string[] before = XmlState(reopened); var result = reopened.Pages[0].ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped &&
             mapping.Message != null && mapping.Message.IndexOf("vertical alignment", StringComparison.Ordinal) >= 0);
-        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(reopened));
     }
 

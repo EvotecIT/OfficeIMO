@@ -11,7 +11,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         using var package = new MemoryStream(); source.Save(package); package.Position = 0;
         using var flat = new MemoryStream(); source.SaveFlatXml(flat); flat.Position = 0;
         foreach (var document in new[] { source, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) }) {
-            var result = document.Pages[0].ToDrawing();
+            var result = document.Pages[0].ProjectDrawing();
             var paragraphs = result.Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(t => t.Paragraphs).ToArray();
             Assert.Equal(8, paragraphs.Length);
             Assert.Equal(new[] { ".", "-", "_", ".", ".", ".", "_", "-" }, paragraphs.Select(p => p.TabStops!.Stops[0].LeaderText));
@@ -37,7 +37,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         Assert.All(reopened.GetXml("content.xml").Descendants(OdfNamespaces.Style + "tab-stop"),
             stop => Assert.Equal("solid", (string?)stop.Attribute(OdfNamespaces.Style + "leader-style")));
         string before = reopened.GetXml("content.xml").ToString();
-        var result = reopened.Pages[0].ToDrawing().RequireSupported();
+        var result = reopened.Pages[0].ProjectDrawing().RequireSupported();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(new[] { ".", "-", "_", "." }, text.Paragraphs[0].TabStops!.Stops.Select(s => s.LeaderText));
         Assert.Equal("A\tB\tC\t123,45", text.PlainText);
@@ -58,7 +58,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-text", leader);
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-style", "wave");
         if (separateStyle) stop.SetAttributeValue(OdfNamespaces.Style + "leader-text-style", "StyledLeader");
-        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ToDrawing();
+        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ProjectDrawing();
         var projected = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].TabStops!.Stops.Single();
         Assert.Equal(50, projected.Position); Assert.Equal(supported ? leader : null, projected.LeaderText);
         Assert.Equal(!supported, result.Report.HasSkippedOrUnsupported);

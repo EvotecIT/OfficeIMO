@@ -30,7 +30,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
             AssertAvoids(route, 295.9, 155.9, 344.1, 204.1, skipLast: true);
             AssertClose(new OfficePoint(70, 100), route[0]); AssertClose(new OfficePoint(300, 180), route.Last());
             Assert.Equal(OdgConnectorKind.Standard, saved.ConnectorKind);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
         string beforeRepeat = connector.ToXml().ToString();
         connector.RouteOrthogonalAroundShapes(new[] { obstacle }, respectEscapeDirections: true, padding: 4);
@@ -110,7 +110,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
             Assert.Equal(transform, saved.Transform); AssertRoute(route, OdgGluePointEscapeDirection.Down, OdgGluePointEscapeDirection.Down);
             AssertClose(new OfficePoint(70, 100), route[0]); AssertClose(new OfficePoint(300, 180), route.Last());
             AssertAvoids(route, 155.9, 105.9, 214.1, 174.1);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
     }
 

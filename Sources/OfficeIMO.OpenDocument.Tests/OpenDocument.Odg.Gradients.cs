@@ -58,7 +58,7 @@ public class OpenDocumentOdgGradientTests {
         Assert.Equal(Blue.ToString(), raw.Elements().First().Attribute(LoExt + "color-value")!.Value);
         Assert.Equal("endpoint", raw.Elements().First().Attribute(XNamespace.Get("urn:test") + "metadata")!.Value);
         Assert.All(RoundTrips(document), read => Assert.Equal(OdfGradientStyle.Axial, read.Styles.FindGradient("Paint")!.Pattern.Style));
-        Assert.All(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>(), paint => Assert.NotNull(paint.Shape.FillGradient));
+        Assert.All(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>(), paint => Assert.NotNull(paint.Shape.FillGradient));
     }
 
     [Theory]
@@ -122,11 +122,11 @@ public class OpenDocumentOdgGradientTests {
             case "OffAreaRadial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue, centerX: -.1); break;
             default: raw.SetAttributeValue(OdfNamespaces.Draw + "style", kind.ToLowerInvariant()); break;
         }
-        document.MarkPartDirty("styles.xml"); string before = Xml(document); var result = page.ToDrawing();
+        document.MarkPartDirty("styles.xml"); string before = Xml(document); var result = page.ProjectDrawing();
         OfficeShape paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.NotNull(paint.StrokeColor); Assert.Null(paint.FillGradient); Assert.Null(paint.FillRadialGradient); Assert.Null(paint.FillColor);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Gradient:fill-gradient" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, Xml(document));
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported()); Assert.Equal(before, Xml(document));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class OpenDocumentOdgGradientTests {
         var path = page.Shapes.AddPath(new OdfRect(P(10), P(10), P(100), P(60)), new OdfViewBox(0, 0, 100, 60), "M0 0L100 60");
         path.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill", "gradient");
         path.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-gradient-name", "Missing");
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         Assert.False(result.Report.HasSkippedOrUnsupported); Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":inactive-fill"));
         Assert.Null(Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillGradient);
     }
@@ -153,10 +153,10 @@ public class OpenDocumentOdgGradientTests {
         var document = new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics, OdfVersion.V1_2), null); var page = document.AddPage();
         document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue)); var shape = page.Shapes.AddRectangle(new OdfRect(P(40), P(40), P(160), P(60)), "Gradient"); shape.FillGradientName = "Paint";
         Definition(document).SetAttributeValue(OdfNamespaces.Draw + "angle", "900"); document.MarkPartDirty("styles.xml");
-        Assert.True(page.ToDrawing().Report.HasSkippedOrUnsupported);
+        Assert.True(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
         Assert.Throws<InvalidOperationException>(() => document.ToBytes());
         Assert.Throws<NotSupportedException>(() => OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))).Styles.FindGradient("Paint")!.Pattern);
-        Definition(document).SetAttributeValue(OdfNamespaces.Draw + "angle", "90deg"); Assert.False(page.ToDrawing().Report.HasSkippedOrUnsupported);
+        Definition(document).SetAttributeValue(OdfNamespaces.Draw + "angle", "90deg"); Assert.False(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
         Assert.Equal(90, OdgDocument.Load(new MemoryStream(document.ToBytes())).Styles.FindGradient("Paint")!.Pattern.AngleDegrees);
     }
 
@@ -167,7 +167,7 @@ public class OpenDocumentOdgGradientTests {
     [InlineData(OdfGradientStyle.Radial, 0, 0, 80, 70, 119, 56, 134)]
     public void PaintMatchesNativeSamplesOnANonsquareShape(OdfGradientStyle style, double angle, double border, int x, int y, int r, int g, int b) {
         var (_, page, shape) = Scene(new OdfGradientPattern(style, Red, Blue, angle, border)); shape.StrokeColor = null;
-        var result = page.ToDrawing().RequireSupported(); var pixel = OfficeDrawingRasterRenderer.Render(result.Value).GetPixel(x, y);
+        var result = page.ProjectDrawing().RequireSupported(); var pixel = OfficeDrawingRasterRenderer.Render(result.Value).GetPixel(x, y);
         Assert.InRange(Math.Abs(pixel.R - r), 0, 4); Assert.InRange(Math.Abs(pixel.G - g), 0, 4); Assert.InRange(Math.Abs(pixel.B - b), 0, 4);
         string svg = OfficeDrawingSvgExporter.ToSvg(result.Value); Assert.Contains(style == OdfGradientStyle.Radial ? "radialGradient" : "linearGradient", svg);
     }
@@ -175,9 +175,9 @@ public class OpenDocumentOdgGradientTests {
     [Fact]
     public void RadialPaintUsesPhysicalCircularRadiusAndKeepsUniformFillOpacity() {
         var (_, page, shape) = Scene(new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue, border: .3, endIntensity: .4)); shape.StrokeColor = null; shape.FillOpacity = .5;
-        var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing().Value); var pixel = bitmap.GetPixel(120, 70);
+        var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value); var pixel = bitmap.GetPixel(120, 70);
         Assert.InRange(pixel.A, 126, 129); Assert.InRange(pixel.B, 86, 94);
-        var gradient = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillRadialGradient!;
+        var gradient = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillRadialGradient!;
         Assert.Equal(gradient.EndRadiusX * 160, gradient.EndRadiusY * 60, 8);
     }
 
@@ -188,10 +188,10 @@ public class OpenDocumentOdgGradientTests {
     [InlineData("scale(.7 .7)", false)]
     public void AffineNativeRefittingLimitsAreReportedWithoutDiscardingTheDeclaredGradient(string transform, bool unsupported) {
         var (_, page, shape) = Scene(new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue, 45)); shape.Transform = transform;
-        var result = page.ToDrawing(); Assert.Equal(unsupported, result.Report.HasSkippedOrUnsupported);
+        var result = page.ProjectDrawing(); Assert.Equal(unsupported, result.Report.HasSkippedOrUnsupported);
         if (unsupported) {
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Gradient:fill-gradient-transform" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         }
         Assert.Contains("linearGradient", OfficeDrawingSvgExporter.ToSvg(result.Value));
     }

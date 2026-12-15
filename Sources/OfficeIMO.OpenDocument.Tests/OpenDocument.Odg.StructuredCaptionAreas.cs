@@ -34,7 +34,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         double angle = line ? Math.Atan2(.8, .6) : 0;
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
+            var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var frame = Assert.Single(Frames(drawing));
             double innerWidth = area == "justify" ? 125 : intrinsicWidth;
             Assert.Equal(innerWidth + 25, frame.Text.Width, 6);
@@ -54,7 +54,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             new OdfRect(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(180), OdfLength.Points(100)), string.Empty);
         ConfigureNumberedTabBody(document, shape);
         foreach (var read in RoundTrips(document)) AssertNumberedTabFields(
-            read.Pages[0].ToDrawing().RequireSupported().Value, 0,
+            read.Pages[0].ProjectDrawing().RequireSupported().Value, 0,
             OdfLength.Centimeters(1.5).ToPoints(), OdfLength.Centimeters(.6).ToPoints(), new OfficeRasterCanvas(new OfficeRasterImage(1, 1)));
     }
 
@@ -92,13 +92,13 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             double expected = (relative ? margin : 0) + 80 - new OfficeRasterCanvas(new OfficeRasterImage(1, 1)).MeasureText("123", 10, "Arial");
             string before = document.GetXml("content.xml").ToString();
             foreach (var read in RoundTrips(document)) {
-                var result = read.Pages[0].ToDrawing(); var frame = Assert.Single(Frames(result.Value));
+                var result = read.Pages[0].ProjectDrawing(); var frame = Assert.Single(Frames(result.Value));
                 Assert.Equal(new[] { "1.", null, "2." }, frame.Text.Paragraphs.Select(p => p.Label?.Run.Text));
                 Assert.All(frame.Text.Paragraphs, p => Assert.Equal(margin, p.Margins.Left, 6));
                 if (separator == "listtab") {
                     Assert.EndsWith(":list-tab-stops", Assert.Single(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Unsupported).Feature);
-                    Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
-                } else read.Pages[0].ToDrawing().RequireSupported();
+                    Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
+                } else read.Pages[0].ProjectDrawing().RequireSupported();
                 var origin = frame.Transform.TransformPoint(new OfficePoint(frame.Text.X + frame.Text.Padding.Left, frame.Text.Y));
                 XNamespace svg = "http://www.w3.org/2000/svg";
                 var fields = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value)).Descendants(svg + "text").Where(n => n.Value == "123,45").ToArray();

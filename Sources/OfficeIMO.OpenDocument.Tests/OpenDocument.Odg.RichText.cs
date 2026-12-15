@@ -59,7 +59,7 @@ public class OpenDocumentOdgRichTextTests {
             Assert.True(XNode.DeepEquals(bookmark, p.ToXml().Element(OdfNamespaces.Text + "bookmark")));
             Assert.True(XNode.DeepEquals(annotation, p.ToXml().Element(OdfNamespaces.Office + "annotation")));
             Assert.True(text.Lists.Single().IsOrdered);
-            Assert.Contains(read.Pages[0].ToDrawing().Report.Mappings, m => m.Feature.EndsWith(":text", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
+            Assert.Contains(read.Pages[0].ProjectDrawing().Report.Mappings, m => m.Feature.EndsWith(":text", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
         }
     }
 

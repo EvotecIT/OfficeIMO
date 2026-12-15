@@ -102,7 +102,7 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
 
         Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = reopened.Paragraphs).LimitName);
         Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = reopened.Text).LimitName);
-        var result = read.Pages[0].ToDrawing();
+        var result = read.Pages[0].ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped &&
             mapping.Message?.Contains("MaximumContainerDepth") == true);
@@ -128,7 +128,7 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
         string before = read.GetXml("content.xml").ToString();
         Assert.Throws<OfficeLimitExceededException>(() => paragraph.TransformTextCase(OfficeTextCase.Uppercase));
         Assert.Equal(before, read.GetXml("content.xml").ToString());
-        var result = read.Pages[0].ToDrawing();
+        var result = read.Pages[0].ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped &&
             mapping.Message?.Contains("MaximumContainerDepth") == true);

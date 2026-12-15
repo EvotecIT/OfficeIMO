@@ -21,7 +21,7 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "FontReferences", "SourceSansPro-Regular.otf"));
         var actualDocument = Create(caption, alignment, grouped, true, resource);
         var expectedDocument = Create(caption, alignment, false, false, resource);
-        OfficeDrawing expected = expectedDocument.Pages[0].ToDrawing().RequireSupported().Value;
+        OfficeDrawing expected = expectedDocument.Pages[0].ProjectDrawing().RequireSupported().Value;
         expected.Fonts.Add(Family, font);
         OfficeRasterImage reference = OfficeDrawingRasterRenderer.Render(expected);
         bool outsideInk = Enumerable.Range(0, reference.Height).Any(y => Enumerable.Range(0, reference.Width)
@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
         foreach (OdgDocument read in RoundTrips(actualDocument)) {
             OdgShape image = grouped ? read.Pages[0].Shapes[0].Children[0] : read.Pages[0].Shapes[0];
             string content = read.GetXml("content.xml").ToString(), styles = read.GetXml("styles.xml").ToString();
-            OfficeDrawing actual = read.Pages[0].ToDrawing().RequireSupported().Value;
+            OfficeDrawing actual = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             // Post-projection registration is part of the drawing's render-time font contract.
             actual.Fonts.Add(Family, font);
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(actual);

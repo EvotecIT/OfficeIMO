@@ -178,6 +178,37 @@
       "replacement": "`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained."
     },
     {
+      "id": "odg-drawing-projection",
+      "title": "Draw page projection",
+      "action": "change",
+      "old": [
+        "OdgPage.ToDrawing(lossPolicy, forPrint, ...)",
+        "OdgPage.ToDrawing(renderingProfile, lossPolicy, forPrint, cancellationToken, dateTimeFields)",
+        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, ...)",
+        "OdgDocument.ToDrawings(renderingProfile, lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields)"
+      ],
+      "new": [
+        "OdgDrawingOptions",
+        "OdgPage.ToDrawing(options, cancellationToken)",
+        "OdgDocument.ToDrawings(options, cancellationToken)"
+      ],
+      "replacement": "`OdgPage.ToDrawing` and `OdgDocument.ToDrawings` take one `OdgDrawingOptions` object and the cancellation token last. They return the `OfficeDrawing` or the list of drawings instead of `OdfConversionResult<T>`; the `OdfConversionReport` goes to `OnReport` on the options. Move positional arguments to `LossPolicy`, `ForPrint`, `MaxPages`, `DateTimeFields` and `RenderingProfile`. To accept approximations but reject skipped content, keep `LossPolicy = OfficeLossPolicy.Report` and call `RequireNoSkippedOrUnsupported()` on the report.",
+      "renames": [
+        {
+          "old": "page.ToDrawing(OfficeLossPolicy.Report, false, token, fieldOptions)",
+          "new": "page.ToDrawing(new OdgDrawingOptions { DateTimeFields = fieldOptions }, token)"
+        },
+        {
+          "old": "document.ToDrawings(profile, lossPolicy, forPrint, maxPages)",
+          "new": "document.ToDrawings(new OdgDrawingOptions { RenderingProfile = profile, LossPolicy = lossPolicy, ForPrint = forPrint, MaxPages = maxPages })"
+        },
+        {
+          "old": "projection.Value / projection.Report",
+          "new": "the returned drawing / the report passed to OnReport"
+        }
+      ]
+    },
+    {
       "id": "iwork-set-methods",
       "title": "iWork `Set...` methods",
       "action": "rename",
@@ -1104,6 +1135,25 @@
         {
           "old": "ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }",
           "new": "MaxOutputBytes = limit"
+        }
+      ]
+    },
+    {
+      "id": "chm-html-document",
+      "title": "CHM HTML projection",
+      "action": "change",
+      "old": [
+        "ChmDocument.ToHtmlDocumentResult(...)",
+        "ChmConversionResult<T>"
+      ],
+      "new": [
+        "ChmDocument.ToHtmlDocument(options, cancellationToken)"
+      ],
+      "replacement": "`ChmDocument.ToHtmlDocument(options, cancellationToken)` returns the `HtmlConversionDocument` like every other `To{Target}` method. The `ChmConversionReport` goes to `OnReport` on `ChmConversionOptions`; `LossPolicy = OfficeLossPolicy.Fail` throws `OfficeConversionException` after the report is delivered. `ChmConversionResult<T>` is no longer public.",
+      "renames": [
+        {
+          "old": "var result = chm.ToHtmlDocumentResult(options); var html = result.Value; var report = result.Report;",
+          "new": "options.OnReport = r => report = (ChmConversionReport)r; HtmlConversionDocument html = chm.ToHtmlDocument(options);"
         }
       ]
     },

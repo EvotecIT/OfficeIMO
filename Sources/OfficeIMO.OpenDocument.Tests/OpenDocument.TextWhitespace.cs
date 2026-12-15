@@ -24,11 +24,11 @@ public sealed class OpenDocumentTextWhitespaceTests {
         Assert.Equal(paragraph.Text, string.Concat(paragraph.InlineNodes.Select(n => n.Text)));
         Assert.Equal("Beta Gamma ", span.Text);
         Assert.Equal("Gamma ", Assert.Single(paragraph.Hyperlinks).Text);
-        var projected = Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+        var projected = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(paragraph.Text, projected.PlainText);
         Assert.Contains(projected.Runs, r => r.Bold && r.Text.Contains("Beta"));
         Assert.Contains(projected.Runs, r => r.Text == "Gamma ");
-        Assert.Contains("https://example.com/", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value));
+        Assert.Contains("https://example.com/", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
         Assert.Equal(before, paragraph.Element.ToString(SaveOptions.DisableFormatting));
         using var bytes = new MemoryStream();
         if (flat) document.SaveFlatXml(bytes); else document.Save(bytes);
@@ -78,7 +78,7 @@ public sealed class OpenDocumentTextWhitespaceTests {
         var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Budget");
         shape.AddParagraph().Element.Add(new string(' ', 100_000), "B");
         Assert.Equal("B", shape.Text);
-        var result = page.ToDrawing();
+        var result = page.ProjectDrawing();
         Assert.DoesNotContain(result.Value.Elements, e => e is OfficeDrawingRichText);
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Budget:text" && m.Status == OdfConversionMappingStatus.Skipped);
     }

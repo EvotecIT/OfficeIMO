@@ -11,7 +11,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
         return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
     }
-    private static OfficeDrawingRichText Text(OdgPage page) => Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+    private static OfficeDrawingRichText Text(OdgPage page) => Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
 
     [Theory]
     [InlineData(false)]
@@ -32,7 +32,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
             var text = Text(read.Pages[0]); var leader = text.Paragraphs[0].TabStops!.Stops[0];
             Assert.Equal("A\tB", text.PlainText); Assert.Equal(OfficeLength.Points(30), leader.LeaderStyle!.FontSize); Assert.True(leader.LeaderStyle.Bold);
             Assert.Equal(OfficeColor.Blue, leader.LeaderStyle.Color);
-            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ToDrawing().Value));
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value));
             var glyph = Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
             Assert.Equal(OfficeColor.Blue, OfficeColor.Parse((string)glyph.Attribute("fill")!));
             Assert.Equal(readBefore, Parts(read));
@@ -59,7 +59,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         paragraph.TabStops(new[] { stop });
         var reopened = OdgDocument.Load(new MemoryStream(source.ToBytes()));
         string[] before = Parts(reopened);
-        var result = reopened.Pages[0].ToDrawing().RequireSupported();
+        var result = reopened.Pages[0].ProjectDrawing().RequireSupported();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         var projected = text.Paragraphs[0].TabStops!.Stops[0];
         Assert.Equal(OfficeLength.Emus(1), textual ? projected.LeaderStyle!.FontSize : projected.LineLeader!.Width);
@@ -76,7 +76,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var first = p.AddRun("A\t"); first.FontSize = OdfLength.Points(24); first.Bold = true; first.Color = OdfColor.Parse("#008800"); first.TextOpacity = .5;
         var second = p.AddRun("B\tC"); second.FontSize = OdfLength.Points(12); second.Color = OdfColor.Parse("#008800"); second.TextOpacity = .25;
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OdfLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
-        string[] before = Parts(doc); var result = doc.Pages[0].ToDrawing().RequireSupported();
+        string[] before = Parts(doc); var result = doc.Pages[0].ProjectDrawing().RequireSupported();
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value));
         var glyphs = svg.Descendants().Where(e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.')).ToArray();
         Assert.Equal(2, glyphs.Length); Assert.Equal(new[] { "24", "12" }, glyphs.Select(e => (string?)e.Attribute("font-size")));
@@ -120,12 +120,12 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         }
         foreach (var read in Copies(doc)) {
             string[] before = Parts(read);
-            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ToDrawing().Value));
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value));
             var glyph = Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
             Assert.Equal(OfficeColor.Parse(expected), OfficeColor.Parse((string)glyph.Attribute("fill")!)); Assert.Equal(before, Parts(read));
             var destination = OdgDocument.Create(); destination.AddPage(); destination.Styles.CreateNamed("SharedLeader", OdfStyleFamily.Text).Color = OdfColor.Parse("#ffff00");
             var imported = destination.ImportPage(read, 0);
-            var importedSvg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(imported.ToDrawing().Value));
+            var importedSvg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(imported.ProjectDrawing().Value));
             var importedGlyph = Assert.Single(importedSvg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
             Assert.Equal(OfficeColor.Parse(expected), OfficeColor.Parse((string)importedGlyph.Attribute("fill")!));
         }

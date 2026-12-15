@@ -63,13 +63,13 @@ public sealed class OpenDocumentOdgDocumentFieldTests {
         string[] before = Parts(document);
         var pages = document.Pages;
         Assert.Equal(expectedNames, pages.Select(page => page.Name));
-        var projected = document.ToDrawings().RequireSupported();
+        var projected = document.ProjectDrawings().RequireSupported();
         Assert.Equal(expectedNames.Length, projected.Value.Count);
         Assert.Equal(before, Parts(document));
         for (int index = 0; index < pages.Count; index++) {
             string[] expectedText = { "Page [" + expectedNumbers[index] + "] of " + expectedCount, expectedNames[index] };
             Assert.Equal(expectedText, Text(projected.Value[index]));
-            var standalone = pages[index].ToDrawing().RequireSupported();
+            var standalone = pages[index].ProjectDrawing().RequireSupported();
             Assert.Equal(expectedText, Text(standalone.Value));
             Assert.Equal(new[] { NumberCache, CountCache }, pages[index].MasterShapes[0].Paragraphs[0].Fields.Select(field => field.DisplayText));
             Assert.Equal(before, Parts(document));
@@ -79,11 +79,11 @@ public sealed class OpenDocumentOdgDocumentFieldTests {
     private static void AssertDetachedProjection(OdgDocument document, OdgPage removed) {
         string[] before = Parts(document);
         string detachedXml = removed.Element.ToString(SaveOptions.DisableFormatting);
-        var projected = removed.ToDrawing();
+        var projected = removed.ProjectDrawing();
         Assert.Equal(new[] { "Page [" + NumberCache + "] of " + CountCache, removed.Name }, Text(projected.Value));
         Assert.Contains(projected.Report.Mappings, mapping => mapping.Feature.EndsWith(":field-page-context", StringComparison.Ordinal) &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => removed.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => removed.ProjectDrawing().RequireSupported());
         Assert.Equal(new[] { NumberCache, CountCache }, removed.MasterShapes[0].Paragraphs[0].Fields.Select(field => field.DisplayText));
         Assert.Equal(before, Parts(document));
         Assert.Equal(detachedXml, removed.Element.ToString(SaveOptions.DisableFormatting));
