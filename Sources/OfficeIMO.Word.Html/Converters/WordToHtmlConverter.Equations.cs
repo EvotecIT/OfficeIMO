@@ -182,6 +182,13 @@ namespace OfficeIMO.Word.Html {
                 span.AppendChild(node);
                 node = span;
             }
+            List<string> effectStyles = GetTextEffectStyles(htmlDocument, run, options);
+            if (effectStyles.Count > 0) {
+                var span = CreateOutputElement(htmlDocument, "span");
+                SetOutputAttribute(span, "style", string.Join(";", effectStyles), "EquationRunFormatting:effects");
+                span.AppendChild(node);
+                node = span;
+            }
             if (options.IncludeRunColorStyles || options.IncludeRunHighlightStyles) {
                 var styles = new List<string>();
                 if (options.IncludeRunColorStyles &&
