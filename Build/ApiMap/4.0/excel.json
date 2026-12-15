@@ -1397,6 +1397,535 @@
         "before": "OfficeImageExportResult image = await chart.ToImageAsync();",
         "after": "OfficeImageExportResult image = (await chart.ToImageAsync()).Value;"
       }
+    },
+    {
+      "id": "excel-formula-inspection",
+      "title": "Formula analysis merges into `InspectFormulas`",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.AnalyzeFormulas",
+        "ExcelFormulaAnalysisReport",
+        "ExcelFormulaInfo"
+      ],
+      "new": [
+        "ExcelDocument.InspectFormulas"
+      ],
+      "replacement": "`InspectFormulas` returns one report that also lists each formula's `Functions` and `References` and flags `IsVolatile` and `HasExternalReference`, with totals for each. `AnalyzeFormulas`, `ExcelFormulaAnalysisReport` and `ExcelFormulaInfo` are removed.",
+      "example": {
+        "language": "csharp",
+        "before": "var report = document.AnalyzeFormulas();",
+        "after": "var report = document.InspectFormulas();"
+      }
+    },
+    {
+      "id": "excel-named-range-reads",
+      "title": "Named range reads",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.GetAllNamedRanges",
+        "ExcelDocument.ListNamedRanges",
+        "ExcelNamedRangeInfo.BuiltIn"
+      ],
+      "new": [
+        "ExcelDocument.GetNamedRanges",
+        "ExcelSheet.GetNamedRanges",
+        "ExcelNamedRangeInfo.IsBuiltIn"
+      ],
+      "replacement": "`ExcelDocument.GetNamedRanges(scope, includeBuiltIn, includeHidden)` and `ExcelSheet.GetNamedRanges(includeBuiltIn, includeHidden)` return `ExcelNamedRangeInfo` items, replacing `GetAllNamedRanges` and `ListNamedRanges`. `ExcelNamedRangeInfo.BuiltIn` is now `IsBuiltIn`."
+    },
+    {
+      "id": "excel-workbook-inspection-types",
+      "title": "One set of workbook inspection types",
+      "action": "merge",
+      "old": [
+        "ExcelCellStyleInfo.FillGradientStops"
+      ],
+      "new": [
+        "ExcelWorksheetInfo.AutoFilters"
+      ],
+      "replacement": "`ExcelWorkbookInfo` and `ExcelWorksheetInfo` hold the same `...Info` types the live API returns (tables, named ranges, validations, filters), so the duplicate snapshot types are removed. `ExcelWorksheetInfo.AutoFilters` lists every filter. `ExcelCellStyleInfo.FillGradientStops` is a list of `OfficeGradientStop`."
+    },
+    {
+      "id": "excel-inspection-values",
+      "title": "Values read by workbook inspection",
+      "action": "behavior",
+      "replacement": "Validation `Type` keeps Excel's spelling instead of lower case, a table without the header attribute reports `HasHeaderRow = true` as Excel does, and `TotalsRowShown` comes from the table's totals row count."
+    },
+    {
+      "id": "excel-set-named-range",
+      "title": "`SetNamedRange` is one method",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.SetNamedRange",
+        "ExcelSheet.SetNamedRange"
+      ],
+      "replacement": "Call `SetNamedRange(name, range, save, hidden, validationMode)`; the overloads that differed only in which of these they took are removed."
+    },
+    {
+      "id": "excel-replace-all",
+      "title": "Find and replace",
+      "action": "merge",
+      "old": [
+        "ExcelSheet.ReplaceIgnoreCase",
+        "ExcelSheet.ReplaceAll(string, string)"
+      ],
+      "new": [
+        "ExcelSheet.ReplaceAll(text, replacement, options)",
+        "ExcelDocument.ReplaceAll"
+      ],
+      "replacement": "`ExcelSheet.ReplaceAll(text, replacement, OfficeTextSearchOptions?)` and the new `ExcelDocument.ReplaceAll` return the number of replacements. Set `MatchCase = false` in the options instead of calling `ReplaceIgnoreCase`.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.ReplaceIgnoreCase(\"draft\", \"final\");",
+        "after": "int count = sheet.ReplaceAll(\"draft\", \"final\", new OfficeTextSearchOptions { MatchCase = false });"
+      }
+    },
+    {
+      "id": "excel-remote-load-options",
+      "title": "Remote workbook settings",
+      "action": "change",
+      "old": [
+        "ExcelHttpLoadOptions"
+      ],
+      "new": [
+        "ExcelLoadOptions.Remote"
+      ],
+      "replacement": "The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemoteLoadOptions` shared with the other formats. Defaults: 100 MiB, 100 seconds, 10 redirects."
+    },
+    {
+      "id": "excel-load-limits",
+      "title": "Excel load limits",
+      "action": "change",
+      "old": [
+        "ExcelLoadOptions.MaxPackageBytes"
+      ],
+      "new": [
+        "ExcelLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "`MaxInputBytes` is a `long` that is never null (default 512 MiB) and also limits XLSB packages, so `MaxPackageBytes` is removed. `MaxLegacyInputBytes` still caps binary XLS and XML Spreadsheet 2003 input."
+    },
+    {
+      "id": "excel-load-loss-policy",
+      "title": "Excel loading reports or refuses lossy imports",
+      "action": "behavior",
+      "new": [
+        "ExcelLoadOptions.LossPolicy"
+      ],
+      "replacement": "`ExcelLoadOptions.LossPolicy` decides what happens when a converted input loses content on load. The default, `OfficeLossPolicy.Report`, loads the workbook and lists the loss in the load report; `OfficeLossPolicy.Fail` refuses the load with `OfficeConversionException`."
+    },
+    {
+      "id": "excel-reader-cancellation",
+      "title": "Cancellation for data readers and tables",
+      "action": "change",
+      "old": [
+        "ExcelReaderOptions.CancellationToken",
+        "ExcelTableOptions.CancellationToken"
+      ],
+      "new": [
+        "ExcelDocument.OpenReader",
+        "ExcelDocument.CreateDataReader",
+        "ExcelSheet.CreateDataReader",
+        "ExcelSheet.AddTable"
+      ],
+      "replacement": "`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed.",
+      "example": {
+        "language": "csharp",
+        "before": "using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { CancellationToken = token });",
+        "after": "using var reader = ExcelDocument.OpenReader(path, cancellationToken: token);"
+      }
+    },
+    {
+      "id": "excel-image-properties",
+      "title": "Worksheet image properties",
+      "action": "rename",
+      "old": [
+        "ExcelImage.Title",
+        "ExcelImage.Description",
+        "ExcelImage.IsAspectRatioLocked",
+        "ExcelImage.CropLeftRatio",
+        "ExcelImage.RotationDegrees",
+        "ExcelImage.FlipHorizontal",
+        "ExcelImage.IsDecorative",
+        "ExcelImageOptions.ContentType",
+        "ExcelImageOptions.LeaveOpen"
+      ],
+      "new": [
+        "ExcelImage.AltTextTitle",
+        "ExcelImage.AltText",
+        "ExcelImage.LockAspectRatio",
+        "ExcelImage.Crop",
+        "ExcelImage.Rotation",
+        "ExcelImage.HorizontalFlip",
+        "ExcelImage.Decorative",
+        "ExcelImage.Length",
+        "ExcelImage.OpenRead"
+      ],
+      "replacement": "Image settings are properties: `AltText`, `AltTextTitle` and `Decorative` (setting alternative text clears `Decorative`), `LockAspectRatio`, `Width` and `Height`, `Crop` (an `OfficeImageSourceCrop`), `Rotation`, `HorizontalFlip` and `VerticalFlip`. `Length` and `OpenRead()` read the embedded picture. `ExcelImageOptions` uses the same names; `ContentType` and `LeaveOpen` are removed because the format is detected and streams stay open. Image bytes added without a size use the picture's own size, as files and streams already did.",
+      "renames": [
+        {
+          "old": "image.Description",
+          "new": "image.AltText"
+        },
+        {
+          "old": "image.Title",
+          "new": "image.AltTextTitle"
+        },
+        {
+          "old": "image.IsDecorative",
+          "new": "image.Decorative"
+        },
+        {
+          "old": "image.Decorative()",
+          "new": "image.Decorative = true"
+        },
+        {
+          "old": "image.IsAspectRatioLocked",
+          "new": "image.LockAspectRatio"
+        },
+        {
+          "old": "image.CropLeftRatio",
+          "new": "image.Crop.Left"
+        },
+        {
+          "old": "image.RotationDegrees",
+          "new": "image.Rotation"
+        },
+        {
+          "old": "image.FlipHorizontal",
+          "new": "image.HorizontalFlip"
+        },
+        {
+          "old": "image.FlipVertical",
+          "new": "image.VerticalFlip"
+        }
+      ]
+    },
+    {
+      "id": "excel-image-replace-detects-format",
+      "title": "Replacing images detects the format",
+      "action": "change",
+      "old": [
+        "ExcelImage.ReplaceImage(byte[], string)",
+        "ExcelHeaderFooterSection.SetImageFromUrlAsync"
+      ],
+      "new": [
+        "ExcelImage.ReplaceImage(byte[])",
+        "ExcelHeaderFooterSection.SetImageAsync"
+      ],
+      "replacement": "`ExcelImage.ReplaceImage(bytes)` and the header and footer `SetImage` read the picture format from the bytes; the content type argument is removed. `SetImageFromUrlAsync` is now `SetImageAsync(Uri, width, height, OfficeRemoteLoadOptions?, cancellationToken)`."
+    },
+    {
+      "id": "excel-cell-style-info-types",
+      "title": "Typed cell style read-back",
+      "action": "change",
+      "old": [
+        "ExcelCellStyleInfo.FontColorArgb",
+        "ExcelCellStyleInfo.FillColorArgb",
+        "ExcelCellStyleInfo.FontName",
+        "ExcelCellStyleInfo.TextIndent",
+        "ExcelCellStyleInfo.VerticalTextAlignment",
+        "ExcelBorderSideInfo.ColorArgb",
+        "ExcelWorksheetInfo.TabColorArgb"
+      ],
+      "new": [
+        "ExcelCellStyleInfo.FontColor",
+        "ExcelCellStyleInfo.FillColor",
+        "ExcelCellStyleInfo.FontFamily",
+        "ExcelCellStyleInfo.Indent",
+        "ExcelCellStyleInfo.Baseline",
+        "ExcelBorderSideInfo.Color",
+        "ExcelWorksheetInfo.TabColor"
+      ],
+      "replacement": "`ExcelCellStyleInfo` returns typed values: `FontColor`, `FillColor` and the pattern and gradient colours are `OfficeColor?`, `FillPatternType` is `ExcelPatternType?`, `HorizontalAlignment` and `VerticalAlignment` are the Excel alignment enums, `FontName` is `FontFamily`, `TextIndent` is `Indent` and `VerticalTextAlignment` is `Baseline`. `ExcelBorderSideInfo.Color` and `ExcelWorksheetInfo.TabColor` are `OfficeColor?`; the ARGB strings are removed.",
+      "example": {
+        "language": "csharp",
+        "before": "string? argb = style.FontColorArgb;",
+        "after": "OfficeColor? color = style.FontColor;"
+      }
+    },
+    {
+      "id": "excel-text-decoration-enums",
+      "title": "Underline and baseline use the shared enums",
+      "action": "rename",
+      "old": [
+        "ExcelUnderlineStyle",
+        "ExcelVerticalTextAlignment"
+      ],
+      "new": [
+        "OfficeTextDecorationStyle",
+        "OfficeTextBaseline"
+      ],
+      "replacement": "`ExcelUnderlineStyle` is replaced by `OfficeTextDecorationStyle` (Excel supports `Single`, `Double`, `SingleAccounting` and `DoubleAccounting`; other values throw `NotSupportedException`), and `ExcelVerticalTextAlignment` by `OfficeTextBaseline`.",
+      "renames": [
+        {
+          "old": "ExcelUnderlineStyle.Single",
+          "new": "OfficeTextDecorationStyle.Single"
+        },
+        {
+          "old": "ExcelVerticalTextAlignment.Superscript",
+          "new": "OfficeTextBaseline.Superscript"
+        },
+        {
+          "old": "ExcelVerticalTextAlignment.Baseline",
+          "new": "OfficeTextBaseline.Normal"
+        }
+      ]
+    },
+    {
+      "id": "excel-cell-formatting-properties",
+      "title": "Cell and range formatting properties",
+      "action": "property",
+      "new": [
+        "ExcelCell.Bold",
+        "ExcelRange.Bold",
+        "ExcelCell.FontColor",
+        "ExcelRange.NumberFormat"
+      ],
+      "replacement": "`ExcelCell` and `ExcelRange` expose `NumberFormat`, `Bold`, `Italic`, `Underline`, `UnderlineStyle`, `Strikethrough`, `Baseline`, `FontFamily`, `FontSize`, `FontColor`, `HorizontalAlignment`, `VerticalAlignment`, `WrapText`, `ShrinkToFit`, `TextRotation`, `Indent`, `Locked` and `FormulaHidden` as properties; reading a range returns its first cell. The fluent methods keep these names. `cell.Color(...)` is now `cell.FontColor(...)` and `cell.Underline(style)` is `cell.UnderlineStyle(style)`.",
+      "renames": [
+        {
+          "old": "cell.Color(...)",
+          "new": "cell.FontColor(color)"
+        },
+        {
+          "old": "cell.Underline(style)",
+          "new": "cell.UnderlineStyle(style)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "sheet.Range(\"A1:C1\").Bold().Color(OfficeColor.Red);",
+        "after": "var header = sheet.Range(\"A1:C1\");\nheader.Bold = true;\nheader.FontColor = OfficeColor.Red;"
+      }
+    },
+    {
+      "id": "excel-row-heights",
+      "title": "Row heights are lengths",
+      "action": "change",
+      "old": [
+        "ExcelSheet.RowHeight(int, ExcelColumnWidth)",
+        "ExcelSheet.DefaultRowHeight"
+      ],
+      "new": [
+        "ExcelSheet.RowHeight(int, OfficeLength)"
+      ],
+      "replacement": "`RowHeight`, `DefaultRowHeight` and `ExcelRowLayoutOptions.Height` take `OfficeLength` (points) instead of `ExcelColumnWidth`. `ExcelSheet.DefaultRowHeight` reads back an `OfficeLength?`.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.RowHeight(1, ExcelColumnWidth.Points(30));",
+        "after": "sheet.RowHeight(1, OfficeLength.Points(30));"
+      }
+    },
+    {
+      "id": "excel-live-tables",
+      "title": "Tables are edited through `ExcelTable`",
+      "action": "merge",
+      "old": [
+        "ExcelSheet.SetTableTotals",
+        "ExcelSheet.ClearTableTotals",
+        "ExcelSheet.GetTableRange",
+        "ExcelSheet.RenameTable",
+        "ExcelSheet.SetTableSchema",
+        "ExcelSheet.ResizeTable",
+        "ExcelRange.CreateTable"
+      ],
+      "new": [
+        "ExcelTable.Style",
+        "ExcelTable.Remove"
+      ],
+      "replacement": "`ExcelTable` has settable `Style`, `ShowFirstColumn`, `ShowLastColumn`, `ShowRowStripes` and `ShowColumnStripes`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`."
+    },
+    {
+      "id": "excel-default-table-style",
+      "title": "Default table style",
+      "action": "behavior",
+      "replacement": "Tables added without a style use `TableStyleMedium2`, Excel's own default, instead of `TableStyleMedium9`. Pass the style to keep the earlier look."
+    },
+    {
+      "id": "excel-active-sheet",
+      "title": "Active sheet",
+      "action": "property",
+      "old": [
+        "ExcelDocument.SetActiveWorksheet"
+      ],
+      "new": [
+        "ExcelDocument.ActiveSheet",
+        "ExcelDocument.ActiveSheetIndex"
+      ],
+      "replacement": "Read or set `ExcelDocument.ActiveSheet` or `ActiveSheetIndex`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SetActiveWorksheet(\"Summary\");",
+        "after": "document.ActiveSheet = document.GetSheet(\"Summary\");"
+      }
+    },
+    {
+      "id": "excel-sheet-operations",
+      "title": "Sheet copy, import, move and merge",
+      "action": "rename",
+      "old": [
+        "ExcelWorksheetCopyOptions",
+        "ExcelWorksheetMergeOptions",
+        "ExcelWorksheetMergeResult"
+      ],
+      "new": [
+        "ExcelSheetImportOptions",
+        "ExcelSheetMergeOptions",
+        "ExcelSheetMergeResult"
+      ],
+      "replacement": "Sheet operations take the `ExcelSheet` and use the `Sheet` noun: `DuplicateSheet`, `ImportSheet`, `MoveSheet`, `MergeSheets` and `CompareSheets`. The options and result types are `ExcelSheetImportOptions`, `ExcelSheetMergeOptions` and `ExcelSheetMergeResult`. `RemoveSheet` returns whether a sheet was removed.",
+      "renames": [
+        {
+          "old": "document.CopyWorksheet(\"Data\", ...)",
+          "new": "document.DuplicateSheet(document.GetSheet(\"Data\"), \"Data copy\")"
+        },
+        {
+          "old": "document.MoveSheet(\"Data\", 0)",
+          "new": "document.MoveSheet(sheet, 0)"
+        }
+      ]
+    },
+    {
+      "id": "excel-hyperlinks",
+      "title": "Hyperlinks",
+      "action": "merge",
+      "old": [
+        "ExcelSheet.SetHyperlink(string, string, string?, bool)",
+        "ExcelSheet.SetHyperlinkReference",
+        "ExcelSheet.SetHyperlinkSmart",
+        "ExcelSheet.SetHyperlinkHost",
+        "ExcelSheet.LinkCellsToInternalSheets"
+      ],
+      "new": [
+        "ExcelSheet.SetHyperlink(string, Uri, ExcelHyperlinkOptions?)",
+        "ExcelSheet.RemoveHyperlink",
+        "ExcelHyperlinkOptions"
+      ],
+      "replacement": "`SetHyperlink(cell, Uri, ExcelHyperlinkOptions?)` and `SetInternalLink(cell, targetSheet, targetA1, options?)` replace the string overloads; `Display`, `Tooltip`, `Style` and `KeepCellValue` move into `ExcelHyperlinkOptions`. `RemoveHyperlink` removes a link. `SetHyperlinkReference`, `SetHyperlinkSmart`, `SetHyperlinkHost` and `LinkCellsToInternalSheets` are removed.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.SetHyperlink(\"A1\", \"https://example.com\", \"Docs\");",
+        "after": "sheet.SetHyperlink(\"A1\", new Uri(\"https://example.com\"), new ExcelHyperlinkOptions { Display = \"Docs\" });"
+      }
+    },
+    {
+      "id": "excel-comments",
+      "title": "Comments",
+      "action": "rename",
+      "old": [
+        "ExcelSheet.SetComment",
+        "ExcelSheet.SetCommentRichText"
+      ],
+      "new": [
+        "ExcelSheet.AddComment"
+      ],
+      "replacement": "`AddComment(cell, text, author, initials)` and `AddComment(cell, runs, author, initials)` replace `SetComment` and `SetCommentRichText` and return the comment they wrote. The author defaults to `OfficeIMO` when omitted."
+    },
+    {
+      "id": "excel-header-footer-names",
+      "title": "Header, footer and margin names",
+      "action": "rename",
+      "old": [
+        "ExcelSheetPageSetup.DifferentOddEven",
+        "ExcelHeaderFooterInfo.DifferentOddEven",
+        "ExcelSheetPageMargins.Header",
+        "ExcelSheetPageMargins.Footer"
+      ],
+      "new": [
+        "ExcelSheetPageSetup.DifferentOddAndEvenPages",
+        "ExcelSheetPageMargins.HeaderDistance",
+        "ExcelSheetPageMargins.FooterDistance"
+      ],
+      "replacement": "`DifferentOddEven` is `DifferentOddAndEvenPages`, and the header and footer margins are `HeaderDistance` and `FooterDistance`."
+    },
+    {
+      "id": "excel-protection",
+      "title": "Workbook and table protection",
+      "action": "change",
+      "old": [
+        "ExcelSheet.ProtectTableEditing"
+      ],
+      "new": [
+        "ExcelDocument.UnprotectWorkbook",
+        "ExcelSheet.Protect"
+      ],
+      "replacement": "`UnprotectWorkbook(ExcelWorkbookProtectionOptions?)` removes all protection when called without options and otherwise only the parts the options select. `ProtectTableEditing` is removed; call `Protect(ExcelSheetProtectionOptions.TableEditing(password))`."
+    },
+    {
+      "id": "excel-drawing-collections",
+      "title": "Drawing collections",
+      "action": "readonly",
+      "old": [
+        "ExcelSheet.Shapes",
+        "ExcelSheet.Connectors",
+        "ExcelSheet.Images"
+      ],
+      "replacement": "`ExcelSheet.Shapes`, `Connectors`, `Images` and `TopLevelDrawings` return read-only lists. Use `Add...` and `Remove()` to change them."
+    },
+    {
+      "id": "excel-drawing-vocabulary",
+      "title": "Shape, connector and group names",
+      "action": "rename",
+      "old": [
+        "ExcelConnectorKind",
+        "ExcelImagePlacement",
+        "ExcelSheet.GroupDrawings",
+        "ExcelShape.Preset",
+        "ExcelShape.OutlineColor",
+        "ExcelConnector.LineColor"
+      ],
+      "new": [
+        "OfficeConnectorKind",
+        "ExcelDrawingPlacement",
+        "ExcelSheet.GroupShapes",
+        "ExcelShape.ShapeType",
+        "ExcelShape.StrokeColor",
+        "ExcelConnector.StrokeColor"
+      ],
+      "replacement": "Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`.",
+      "renames": [
+        {
+          "old": "options.Preset",
+          "new": "options.ShapeType"
+        },
+        {
+          "old": "options.OutlineColor",
+          "new": "options.StrokeColor"
+        },
+        {
+          "old": "connector.LineWidth",
+          "new": "connector.StrokeWidth"
+        },
+        {
+          "old": "options.StartConnectionSite",
+          "new": "options.StartSite"
+        },
+        {
+          "old": "shape.Description",
+          "new": "shape.AltText"
+        },
+        {
+          "old": "shape.RotationDegrees",
+          "new": "shape.Rotation"
+        }
+      ]
+    },
+    {
+      "id": "excel-image-async-results",
+      "title": "Worksheet and range images return their report",
+      "action": "change",
+      "old": [
+        "ExcelSheet.ToImageAsync",
+        "ExcelSheet.ToImagesAsync",
+        "ExcelDocument.ToImagesAsync",
+        "ExcelRange.ToImageAsync"
+      ],
+      "replacement": "`ToImageAsync` and `ToImagesAsync` on `ExcelRange`, `ExcelSheet` and `ExcelDocument` return `OfficeConversionResult<...>`: read the image from `Value` and the report from `Report`. The report is no longer passed to `OnReport`.",
+      "example": {
+        "language": "csharp",
+        "before": "OfficeImageExportResult image = await sheet.ToImageAsync();",
+        "after": "OfficeImageExportResult image = (await sheet.ToImageAsync()).Value;"
+      }
     }
   ]
 }
