@@ -121,11 +121,31 @@ namespace OfficeIMO.Word.Html {
                 string name = image.FileName ?? string.Empty;
                 string extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
                 if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
-                string fileName = options.ImageFileNamePrefix + (++imageFileCount).ToString(CultureInfo.InvariantCulture) + "." + extension;
                 byte[] bytes = ReadEmbeddedImageBytes(image, name);
+                if (IsMetafileImage(image) && TryConvertMetafile(bytes, out byte[] svg)) {
+                    bytes = svg;
+                    extension = "svg";
+                }
+                string fileName = options.ImageFileNamePrefix + (++imageFileCount).ToString(CultureInfo.InvariantCulture) + "." + extension;
                 global::OfficeIMO.Core.Internal.OfficeConversionAssets.WriteFile(Path.Combine(options.ImageDirectory!, fileName),
                     output => output.Write(bytes, 0, bytes.Length));
                 return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
+            }
+
+            // A browser cannot show a metafile at all, so a picture drawn in part is still written as SVG and reported.
+            bool TryConvertMetafile(byte[] metafile, out byte[] svg) {
+                if (!global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken)) {
+                    AddExportDiagnostic(options, "word-image-metafile-not-converted",
+                        "An EMF or WMF picture could not be converted to SVG, so it is written as a metafile that browsers do not display.",
+                        OfficeConversionLossKind.Omission);
+                    return false;
+                }
+                if (!complete) {
+                    AddExportDiagnostic(options, "word-image-metafile-approximated",
+                        "An EMF or WMF picture was converted to SVG, but some of its drawing records (such as arcs, regions or gradient fills) were not drawn.",
+                        OfficeConversionLossKind.Approximation);
+                }
+                return true;
             }
 
             byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null, bool inlineMarkup = false) {
@@ -522,6 +542,17 @@ namespace OfficeIMO.Word.Html {
                                 }
                             } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
                                 SetOutputAttribute(htmlDoc, img, "src", WriteImageFile(imgObj), "Image:src");
+                            } else if (IsMetafileImage(imgObj)) {
+                                // A browser cannot show a metafile, so it is drawn as SVG; its size is only known once converted.
+                                byte[] metafileBytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image");
+                                string metafileMime = string.IsNullOrWhiteSpace(imgObj.ContentType)
+                                    ? MimeFromFileName(imgObj.FileName ?? string.Empty)
+                                    : imgObj.ContentType;
+                                if (TryConvertMetafile(metafileBytes, out byte[] svg)) {
+                                    metafileBytes = svg;
+                                    metafileMime = "image/svg+xml";
+                                }
+                                SetOutputAttribute(htmlDoc, img, "src", Base64DataUri("data:" + metafileMime + ";base64,", metafileBytes), "Image:src");
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)

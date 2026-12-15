@@ -4,7 +4,8 @@ using System.Threading;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeMetafileSvgConverter {
-    private static string? ConvertEmf(byte[] data, CancellationToken cancellationToken) {
+    private static string? ConvertEmf(byte[] data, out bool complete, CancellationToken cancellationToken) {
+        complete = false;
         int boundsLeft = ReadInt32(data, 8), boundsTop = ReadInt32(data, 12), boundsRight = ReadInt32(data, 16), boundsBottom = ReadInt32(data, 20);
         int frameLeft = ReadInt32(data, 24), frameTop = ReadInt32(data, 28), frameRight = ReadInt32(data, 32), frameBottom = ReadInt32(data, 36);
         int deviceWidth = ReadInt32(data, 72), deviceHeight = ReadInt32(data, 76);
@@ -34,6 +35,7 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         if (!canvas.HasContent) return null;
+        complete = !canvas.SkippedDrawing;
         double viewLeft, viewTop, viewWidth, viewHeight;
         if (frameRight > frameLeft && frameBottom > frameTop) {
             viewLeft = frameLeft / 100D * pixelsPerMillimeterX;
@@ -230,6 +232,30 @@ internal static partial class OfficeMetafileSvgConverter {
             case 83: // EXTTEXTOUTA
             case 84: // EXTTEXTOUTW
                 PlayEmfText(canvas, data, offset, end, wide: type == 84);
+                break;
+            case 15: // SETPIXELV
+            case 41: // ANGLEARC
+            case 45: // ARC
+            case 46: // CHORD
+            case 47: // PIE
+            case 53: // EXTFLOODFILL
+            case 55: // ARCTO
+            case 56: // POLYDRAW
+            case 71: // FILLRGN
+            case 72: // FRAMERGN
+            case 73: // INVERTRGN
+            case 74: // PAINTRGN
+            case 78: // MASKBLT
+            case 79: // PLGBLT
+            case 80: // SETDIBITSTODEVICE
+            case 92: // POLYDRAW16
+            case 96: // POLYTEXTOUTA
+            case 97: // POLYTEXTOUTW
+            case 108: // SMALLTEXTOUT
+            case 114: // ALPHABLEND
+            case 116: // TRANSPARENTBLT
+            case 118: // GRADIENTFILL
+                canvas.SkippedDrawing = true;
                 break;
         }
     }

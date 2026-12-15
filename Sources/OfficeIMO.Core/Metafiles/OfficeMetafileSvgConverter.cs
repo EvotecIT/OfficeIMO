@@ -30,14 +30,25 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>Converts EMF or WMF bytes to UTF-8 SVG bytes.</summary>
     /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
-    internal static bool TryConvert(byte[]? data, out byte[] svg, CancellationToken cancellationToken = default) {
+    internal static bool TryConvert(byte[]? data, out byte[] svg, CancellationToken cancellationToken = default) =>
+        TryConvert(data, out svg, out _, cancellationToken);
+
+    /// <summary>Converts EMF or WMF bytes to UTF-8 SVG bytes and reports whether every drawing record was drawn.</summary>
+    /// <param name="data">The metafile bytes.</param>
+    /// <param name="svg">The SVG bytes, or an empty array when the metafile is not converted.</param>
+    /// <param name="complete"><c>false</c> when the metafile holds drawing records the converter does not draw (arcs, pies,
+    /// regions, gradients and similar), so the SVG shows only part of the picture.</param>
+    /// <param name="cancellationToken">Cancels a long conversion.</param>
+    /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
+    internal static bool TryConvert(byte[]? data, out byte[] svg, out bool complete, CancellationToken cancellationToken = default) {
         svg = Array.Empty<byte>();
+        complete = false;
         if (data == null) return false;
         bool emf = IsEmf(data);
         if (!emf && !IsWmf(data)) return false;
         string? text;
         try {
-            text = emf ? ConvertEmf(data, cancellationToken) : ConvertWmf(data, cancellationToken);
+            text = emf ? ConvertEmf(data, out complete, cancellationToken) : ConvertWmf(data, out complete, cancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
             // A malformed record leaves the picture unconverted instead of failing the document.
             return false;
@@ -179,6 +190,9 @@ internal static partial class OfficeMetafileSvgConverter {
         internal Dictionary<int, object> Objects { get; } = new();
         internal StringBuilder? Path { get; private set; }
         internal bool HasContent => _elementCount > 0;
+
+        /// <summary>Set when a drawing record was skipped because the converter does not draw it.</summary>
+        internal bool SkippedDrawing { get; set; }
 
         /// <summary>Maps device coordinates for a format whose logical space is placed by its own frame (WMF).</summary>
         internal Func<(double X, double Y), (double X, double Y)>? PageMapping { get; set; }
