@@ -15,7 +15,7 @@ OfficeIMO owns the offline OneNote format engine. Microsoft Graph and GraphEssen
 
 The two `.one` encodings share one semantic model. Conversion and Reader packages do not parse binary OneNote data themselves.
 
-Loaded `.one` and `.onetoc2` artifacts preserve their desktop or FSSHTTP physical encoding by default. `OneNoteSaveOptions.StorageFormat` can select either encoding explicitly; new native artifacts default to the desktop revision store. `.onepkg` remains a separate Cabinet container created through `OneNotePackageWriter`.
+Loaded `.one` and `.onetoc2` artifacts preserve their desktop or FSSHTTP physical encoding by default. `OneNoteSaveOptions.StorageFormat` can select either encoding explicitly; new native artifacts default to the desktop revision store. `.onepkg` remains a separate Cabinet container written by `OneNoteNotebook.Save`.
 
 The shared `OfficeIMO.Core` Cabinet reader handles uncompressed, MSZIP, and LZX folders with checksum and expansion-limit validation. `.onepkg` writing uses uncompressed folders by default and MSZIP folders on request. Cabinet sets, split data blocks, and Quantum compression are outside the supported package profile.
 
@@ -40,7 +40,7 @@ Picture width and height are IEEE-754 floating-point properties expressed in hal
 
 OneNote/RichEdit vertical tabs and form feeds project as line breaks. Other unsupported control characters, Unicode noncharacters, and unpaired surrogate code units project as `?`. This normalization is limited to conversion and Reader output; it does not rewrite source strings in the typed OneNote model.
 
-Current pages are the default Reader and conversion surface. `OneNoteMarkdownExportOptions` and `ReaderOneNoteOptions` provide separate opt-ins for conflict pages and version-history snapshots so applications do not accidentally ingest superseded content. Reader metadata still reports current, conflict, and version counts. Notebook readers similarly exclude `OneNote_RecycleBin` by default and expose it through `OneNoteNotebookReaderOptions.IncludeRecycleBin`.
+Current pages are the default Reader and conversion surface. `OneNoteMarkdownExportOptions` and `ReaderOneNoteOptions` provide separate opt-ins for conflict pages and version-history snapshots so applications do not accidentally ingest superseded content. Reader metadata still reports current, conflict, and version counts. Notebook readers similarly exclude `OneNote_RecycleBin` by default and expose it through `OneNoteLoadOptions.IncludeRecycleBin`.
 
 Native notebook saves require a complete source hierarchy and section contents. `IsContentComplete` distinguishes authored empty sections from unread source placeholders and stays false when diagnostics or model entries are removed. A caller preparing a native save must include an existing recycle bin. File-path writes stage the completed artifact for atomic publication. Notebook folders are staged on the destination volume and published as a whole. A new folder uses the platform's normal permissions, while a pre-created empty folder retains its Windows access rules or Unix access mode.
 

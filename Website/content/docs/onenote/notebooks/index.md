@@ -20,7 +20,7 @@ limits: .onepkg reading supports single Cabinet archives with uncompressed, MSZI
 verified: 2026-11-14
 ---
 
-A OneNote notebook is a folder with an `Open Notebook.onetoc2` table of contents, `.one` section files and subfolders for section groups. A `.onepkg` file is the same notebook packed into a Cabinet archive. `OneNoteNotebookReader` opens the folder form and `OneNotePackageReader` opens the package; both return a `OneNoteNotebook` with section groups, sections and pages. `OneNoteNotebookWriter` and `OneNotePackageWriter` write them back.
+A OneNote notebook is a folder with an `Open Notebook.onetoc2` table of contents, `.one` section files and subfolders for section groups. A `.onepkg` file is the same notebook packed into a Cabinet archive. `OneNoteNotebook.Load` opens either form and returns a `OneNoteNotebook` with section groups, sections and pages. `Save` writes a `.onepkg` package and `SaveToDirectory` writes the folder form.
 
 ## Open a notebook folder or table of contents
 
@@ -29,9 +29,9 @@ A OneNote notebook is a folder with an `Open Notebook.onetoc2` table of contents
 ```csharp
 using OfficeIMO.OneNote;
 
-OneNoteNotebook notebook = OneNoteNotebookReader.Read(
+using OneNoteNotebook notebook = OneNoteNotebook.Load(
     Path.Combine("Work notebook", "Open Notebook.onetoc2"),
-    new OneNoteNotebookReaderOptions {
+    new OneNoteLoadOptions {
         IncludeRecycleBin = false,
         ContinueOnSectionError = true
     });
@@ -56,9 +56,9 @@ $notebook.Sections | Select-Object Name
 ```csharp
 using OfficeIMO.OneNote;
 
-OneNoteNotebook notebook = OneNotePackageReader.Read("Work notebook.onepkg");
+using OneNoteNotebook notebook = OneNoteNotebook.Load("Work notebook.onepkg");
 
-void PrintGroup(string name, IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups, int depth) {
+void PrintGroup(string name, IReadOnlyList<OneNoteSection> sections, IReadOnlyList<OneNoteSectionGroup> groups, int depth) {
     string indent = new string(' ', depth * 2);
     Console.WriteLine($"{indent}[{name}]");
     foreach (OneNoteSection section in sections) {
@@ -92,9 +92,9 @@ Set `LoadSectionContent = false` to read only the table of contents, which is fa
 ```csharp
 using OfficeIMO.OneNote;
 
-OneNoteNotebook notebook = OneNoteNotebookReader.Read(
+using OneNoteNotebook notebook = OneNoteNotebook.Load(
     Path.Combine("Work notebook", "Open Notebook.onetoc2"),
-    new OneNoteNotebookReaderOptions { LoadSectionContent = false });
+    new OneNoteLoadOptions { LoadSectionContent = false });
 
 foreach (OneNoteSection section in notebook.Sections) {
     Console.WriteLine(section.Name);
@@ -118,7 +118,7 @@ Open-OfficeOneNote -Path '.\Work notebook\Open Notebook.onetoc2' -Options $optio
 ```csharp
 using OfficeIMO.OneNote;
 
-var notebook = new OneNoteNotebook { Name = "Offline notebook" };
+using OneNoteNotebook notebook = OneNoteNotebook.Create("Offline notebook.onepkg");
 
 var section = OneNoteSection.Create();
 section.Name = "Meetings";
@@ -127,11 +127,11 @@ var paragraph = new OneNoteParagraph();
 paragraph.Runs.Add(new OneNoteTextRun { Text = "Agreed scope and timeline." });
 page.DirectContent.Add(paragraph);
 section.Pages.Add(page);
-notebook.Sections.Add(section);
+notebook.AddSection(section);
 
-OneNoteNotebookWriter.Write(notebook, "Offline notebook");
-OneNotePackageWriter.Write(notebook, "Offline notebook.onepkg");
+notebook.SaveToDirectory("Offline notebook");
+notebook.Save();
 
-OneNoteNotebook reopened = OneNotePackageReader.Read("Offline notebook.onepkg");
+using OneNoteNotebook reopened = OneNoteNotebook.Load("Offline notebook.onepkg");
 Console.WriteLine($"{reopened.Name}: {reopened.Sections.Count} section(s)");
 ```

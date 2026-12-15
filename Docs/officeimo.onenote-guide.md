@@ -73,7 +73,7 @@ var options = new OneNoteSaveOptions {
 section.Save(options);
 ```
 
-`OneNoteSaveOptions.StorageFormat` applies to native `.one` and `.onetoc2` payloads. Use `OneNotePackageWriter` for the Cabinet-based `.onepkg` container. The same options also provide tighter output, package-entry, section-group-depth, related-page-depth, and content-depth limits when needed.
+`OneNoteSaveOptions.StorageFormat` applies to native `.one` and `.onetoc2` payloads. `OneNoteNotebook.Save` writes the Cabinet-based `.onepkg` container. The same options also provide tighter output, package-entry, section-group-depth, related-page-depth, and content-depth limits when needed.
 
 ## Reproducible native creation
 
@@ -94,18 +94,18 @@ The same logical model, seed, timestamp and physical encoding produce repeatable
 
 
 ```csharp
-var notebook = new OneNoteNotebook { Name = "Offline notebook" };
-notebook.Sections.Add(section);
+using OneNoteNotebook notebook = OneNoteNotebook.Create("Offline notebook.onepkg");
+notebook.AddSection(section);
 
-OneNoteNotebookWriter.Write(notebook, "Offline notebook"); // directory + .onetoc2 + .one
-OneNotePackageWriter.Write(notebook, "Offline notebook.onepkg");
+notebook.SaveToDirectory("Offline notebook"); // directory + .onetoc2 + .one
+notebook.Save(); // .onepkg
 
-OneNoteNotebook reopened = OneNotePackageReader.Read("Offline notebook.onepkg");
+using OneNoteNotebook reopened = OneNoteNotebook.Load("Offline notebook.onepkg");
 ```
 
-`OneNoteNotebookReader` opens a local `.onetoc2` file or a notebook directory containing a root TOC. A directory read prefers `Open Notebook.onetoc2` and accepts a single alternate TOC. Pass the file path when the folder has several alternate TOCs. `OneNotePackageReader` uses the same root selection for `.onepkg`. Both retain section-group and page/subpage hierarchy. An ambiguous section group's metadata stays visible with a diagnostic and prevents a native save.
+`OneNoteNotebook.Load` opens a `.onepkg` package, a local `.onetoc2` file or a notebook directory containing a root TOC. A directory read prefers `Open Notebook.onetoc2` and accepts a single alternate TOC. Pass the file path when the folder has several alternate TOCs. Packages use the same root selection. Every form retains section-group and page/subpage hierarchy. An ambiguous section group's metadata stays visible with a diagnostic and prevents a native save.
 
-Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Native notebook and package writers reject incomplete models. Re-open with all section content and groups included before saving. A standalone TOC stream can still be rewritten with `OneNoteTableOfContentsWriter` when its direct entries are complete.
+Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Notebook saves reject incomplete models. Re-open with all section content and groups included before saving.
 
 Path saves stage the complete section, TOC, or package before replacing the destination. When a notebook directory is new, the writer publishes the completed directory in one move.
 
@@ -275,7 +275,7 @@ Semantic HTML embeds pictures as data URIs by default (set `OneNoteHtmlExportOpt
 
 Conflict copies and version-history snapshots are opt-in in direct conversions through `OneNoteMarkdownExportOptions`. Reader reports their counts in structured metadata while keeping current pages as the default chunk surface.
 
-Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteNotebookReaderOptions.IncludeRecycleBin = true` to inspect it or prepare a complete native save when the source contains a recycle bin. When creating a recycle bin, mark the group with `IsRecycleBin = true`. The writer emits the canonical directory name and can write an empty recycle bin with its own table of contents.
+Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteLoadOptions.IncludeRecycleBin = true` to inspect it or prepare a complete native save when the source contains a recycle bin. When creating a recycle bin, mark the group with `IsRecycleBin = true`. The writer emits the canonical directory name and can write an empty recycle bin with its own table of contents.
 
 ## Compatibility evidence
 
